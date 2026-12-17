@@ -5,9 +5,14 @@ import static com.agentlab.platform.test.model.ScriptedChatModel.toolCall;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FIXED_CLOCK;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_RATE_ON_RATE_DATE;
-import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_SOURCE;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.PROVIDER;
+import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.answeredWithRate;
+import static com.agentlab.research.test.fixtures.ModelReplyFixtures.RATE_ANSWER;
+import static com.agentlab.research.test.fixtures.ModelReplyFixtures.RATE_CALL;
+import static com.agentlab.research.test.fixtures.ModelReplyFixtures.finalAnswer;
+import static com.agentlab.research.test.fixtures.ModelReplyFixtures.withUsage;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 
@@ -15,12 +20,11 @@ import com.agentlab.platform.prompt.PromptRegistry;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.test.model.ScriptedChatModel;
 import com.agentlab.research.application.config.ResearchProperties;
+import com.agentlab.research.domain.exceptions.ModelServerException;
 import com.agentlab.research.domain.exchange.ExchangeRateLookup;
 import com.agentlab.research.domain.exchange.ExchangeRateProvider;
 import com.agentlab.research.domain.question.Question;
-import com.agentlab.research.domain.report.Citation;
 import com.agentlab.research.domain.report.ReportValidator;
-import com.agentlab.research.domain.report.ResearchReport;
 import com.agentlab.research.domain.research.ResearchRun;
 import com.agentlab.research.domain.weather.WeatherLookup;
 import com.agentlab.research.domain.weather.WeatherProvider;
@@ -42,18 +46,16 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.MessageType;
-import org.springframework.ai.chat.metadata.ChatResponseMetadata;
-import org.springframework.ai.chat.metadata.DefaultUsage;
+import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.model.tool.ToolCallingManager;
+import org.springframework.web.client.RestClientException;
 
 @ExtendWith(MockitoExtension.class)
 class HandWrittenLoopResearchAdapterTest {
 
   private static final Question QUESTION = new Question("What is 100 NOK in EUR today?");
-  private static final String RATE_CALL = "{\"from\":\"NOK\",\"to\":\"EUR\",\"amount\":100}";
-  private static final String ANSWER = "{\"answer\":\"100 NOK is 8.51 EUR.\",\"citations\":[0]}";
   private static final ResearchProperties PROPERTIES = ResearchPropertiesFixtures.SCRIPTED;
 
   @Mock private ExchangeRateProvider provider;
@@ -67,13 +69,13 @@ class HandWrittenLoopResearchAdapterTest {
     given(provider.rate(NOK_EUR, null)).willReturn(NOK_EUR_RATE_ON_RATE_DATE);
     var model =
         ScriptedChatModel.replying(
-            toolCall("call-1", "exchange_rate", RATE_CALL), finalAnswer(ANSWER));
+            toolCall("call-1", "exchange_rate", RATE_CALL), finalAnswer(RATE_ANSWER));
 
     // when
     var run = adapter(model).research(QUESTION);
 
     // then
-    assertThat(run).isEqualTo(answeredWithRate(run));
+    assertThat(run).isEqualTo(answeredWithRate(run.runId()));
     assertThat(model.prompts()).hasSize(2);
     then(provider).should().rate(NOK_EUR, null);
   }
@@ -94,13 +96,13 @@ class HandWrittenLoopResearchAdapterTest {
             .build();
     var model =
         ScriptedChatModel.replying(
-            new ChatResponse(List.of(new Generation(assistant))), finalAnswer(ANSWER));
-    adapter(model).research(QUESTION);
+            new ChatResponse(List.of(new Generation(assistant))), finalAnswer(RATE_ANSWER));
 
     // when
-    var second = model.prompts().get(1).getInstructions();
+    adapter(model).research(QUESTION);
 
     // then
+    var second = model.prompts().get(1).getInstructions();
     assertThat(second.stream().map(message -> message.getMessageType()).toList())
         .containsExactly(
             MessageType.SYSTEM, MessageType.USER, MessageType.ASSISTANT, MessageType.TOOL);
@@ -148,13 +150,13 @@ class HandWrittenLoopResearchAdapterTest {
         ScriptedChatModel.replying(
             toolCall("call-1", "exchange_rate", RATE_CALL),
             finalAnswer("{\"answer\":\"100 NOK is 8.51 EUR.\",\"citations\":[3]}"),
-            finalAnswer(ANSWER));
+            finalAnswer(RATE_ANSWER));
 
     // when
     var run = adapter(model).research(QUESTION);
 
     // then
-    assertThat(run).isEqualTo(answeredWithRate(run));
+    assertThat(run).isEqualTo(answeredWithRate(run.runId()));
     assertThat(model.prompts()).hasSize(3);
   }
 
@@ -165,7 +167,7 @@ class HandWrittenLoopResearchAdapterTest {
     given(provider.rate(NOK_EUR, null)).willReturn(NOK_EUR_RATE_ON_RATE_DATE);
     var model =
         ScriptedChatModel.replying(
-            toolCall("call-1", "exchange_rate", RATE_CALL), finalAnswer(ANSWER));
+            toolCall("call-1", "exchange_rate", RATE_CALL), finalAnswer(RATE_ANSWER));
 
     // when
     var run = adapter(model, ResearchPropertiesFixtures.withRun(1, 60_000)).research(QUESTION);
@@ -206,21 +208,38 @@ class HandWrittenLoopResearchAdapterTest {
     assertThat(run).isEqualTo(new ResearchRun.Stopped(run.runId(), RunOutcome.BUDGET_EXHAUSTED));
   }
 
-  private static ResearchRun answeredWithRate(ResearchRun run) {
-    return new ResearchRun.Answered(
-        run.runId(),
-        new ResearchReport(
-            "100 NOK is 8.51 EUR.", List.of(new Citation(0)), List.of(NOK_EUR_SOURCE)));
+  @Test
+  void shouldEndRunWhenToolCallLimitIsExceeded() {
+    // given
+    var model =
+        ScriptedChatModel.replying(
+            ScriptedChatModel.toolCalls(
+                new AssistantMessage.ToolCall(
+                    "call-1", "function", "wiki_search", "{\"query\":\"Lisbon\"}"),
+                new AssistantMessage.ToolCall(
+                    "call-2", "function", "wiki_search", "{\"query\":\"Oslo\"}")));
+    var limited = ToolCallingManager.builder().maxCallsPerTool(1).build();
+
+    // when
+    var run = adapter(model, PROPERTIES, limited).research(QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(new ResearchRun.InvalidAnswer(run.runId()));
+    assertThat(model.prompts()).hasSize(1);
   }
 
-  private static ChatResponse finalAnswer(String argumentsJson) {
-    return toolCall("call-final", "final_answer", argumentsJson);
-  }
+  @Test
+  void shouldReportModelFailureAsModelServerException() {
+    // given
+    ChatModel failing =
+        prompt -> {
+          throw new RestClientException("model down");
+        };
 
-  private static ChatResponse withUsage(ChatResponse response, int input, int output) {
-    return new ChatResponse(
-        response.getResults(),
-        ChatResponseMetadata.builder().usage(new DefaultUsage(input, output)).build());
+    // when/then
+    assertThatThrownBy(() -> adapter(failing, PROPERTIES, plainManager()).research(QUESTION))
+        .isInstanceOf(ModelServerException.class)
+        .hasCauseInstanceOf(RestClientException.class);
   }
 
   private HandWrittenLoopResearchAdapter adapter(ScriptedChatModel model) {
@@ -229,10 +248,17 @@ class HandWrittenLoopResearchAdapterTest {
 
   private HandWrittenLoopResearchAdapter adapter(
       ScriptedChatModel model, ResearchProperties properties) {
+    return adapter(model, properties, plainManager());
+  }
+
+  private static ToolCallingManager plainManager() {
+    return ToolCallingManager.builder().build();
+  }
+
+  private HandWrittenLoopResearchAdapter adapter(
+      ChatModel model, ResearchProperties properties, ToolCallingManager delegate) {
     var mapper = new ToolMapperImpl();
-    var manager =
-        new RepairingToolCallingManager(
-            ToolCallingManager.builder().build(), new ReportValidator());
+    var manager = new RepairingToolCallingManager(delegate, new ReportValidator());
     return new HandWrittenLoopResearchAdapter(
         ChatClient.builder(
                 model,

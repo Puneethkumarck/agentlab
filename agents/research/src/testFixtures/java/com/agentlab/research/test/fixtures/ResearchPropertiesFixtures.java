@@ -15,12 +15,21 @@ public final class ResearchPropertiesFixtures {
   public static final ResearchProperties SCRIPTED = withRun(10, 60_000);
 
   public static ResearchProperties withRun(int maxSteps, long tokenBudget) {
+    return properties(maxSteps, tokenBudget, ResearchProperties.Loop.FRAMEWORK);
+  }
+
+  public static ResearchProperties withLoop(ResearchProperties.Loop loop) {
+    return properties(10, 60_000, loop);
+  }
+
+  private static ResearchProperties properties(
+      int maxSteps, long tokenBudget, ResearchProperties.Loop loop) {
     return new ResearchProperties(
         new ResearchProperties.Model(
             "scripted", Map.of("scripted", "scripted-model"), 1024, "medium"),
         new ResearchProperties.Prompt("v4", "v2"),
         new ResearchProperties.Tools(30),
         new ResearchProperties.Run(maxSteps, tokenBudget, Duration.ofMinutes(2)),
-        ResearchProperties.Loop.FRAMEWORK);
+        loop);
   }
 }

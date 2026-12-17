@@ -32,7 +32,7 @@ research:
   tools:
     wikipedia-extract-max-chars: 8000
   # framework (ToolCallingAdvisor) or hand-written (HandWrittenLoopResearchAdapter)
-  loop: ${RESEARCH_LOOP:framework}
+  loop: framework
   run:
     max-steps: 10
     token-budget: 60000

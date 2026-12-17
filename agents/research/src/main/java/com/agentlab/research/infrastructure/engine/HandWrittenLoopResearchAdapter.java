@@ -12,21 +12,27 @@ import com.agentlab.research.domain.research.ResearchRun;
 import com.anthropic.errors.AnthropicException;
 import com.openai.errors.OpenAIException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.client.AdvisorParams;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.model.tool.ToolCallLimitExceededException;
 import org.springframework.ai.model.tool.ToolCallingManager;
+import org.springframework.ai.model.tool.ToolExecutionResult;
 import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class HandWrittenLoopResearchAdapter implements ResearchEngine {
@@ -72,26 +78,41 @@ public class HandWrittenLoopResearchAdapter implements ResearchEngine {
             .isPresent()) {
           break;
         }
-        if (reply == null || !reply.hasToolCalls()) {
+        if (reply == null) {
+          break;
+        }
+        if (!reply.hasToolCalls()) {
           if (run.finalAnswer().isPresent() || !run.startRepair()) {
             break;
           }
+          log.info("run {} reply ended without final_answer, repairing", run.id());
           messages = new ArrayList<>(messages);
-          if (reply != null) {
-            messages.add(reply.getResult().getOutput());
-          }
+          messages.add(reply.getResult().getOutput());
           messages.add(new UserMessage(REMINDER));
           continue;
         }
-        var result = toolCallingManager.executeToolCalls(prompt, reply);
-        messages = result.conversationHistory();
-        if (result.returnDirect()) {
+        var result = runTools(run, prompt, reply);
+        if (result == null || result.returnDirect()) {
           break;
         }
+        messages = result.conversationHistory();
       }
     } catch (AnthropicException | OpenAIException | RestClientException exception) {
       throw ModelServerException.forRun(run.id(), exception);
     }
+    run.stopOutcome()
+        .ifPresent(stop ->
+            log.info("run {} stopped: {} after {}", run.id(), stop, run.platform().usage()));
     return run.outcome(validator);
+  }
+
+  private @Nullable ToolExecutionResult runTools(
+      ResearchRunContext run, Prompt prompt, ChatResponse reply) {
+    try {
+      return toolCallingManager.executeToolCalls(prompt, reply);
+    } catch (ToolCallLimitExceededException exception) {
+      log.info("run {} ended: {}", run.id(), exception.getMessage());
+      return null;
+    }
   }
 }
