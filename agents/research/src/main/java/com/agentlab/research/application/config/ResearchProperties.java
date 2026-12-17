@@ -1,8 +1,13 @@
 package com.agentlab.research.application.config;
 
+import static java.util.Objects.requireNonNull;
+
+import com.agentlab.platform.run.ModelPrice;
 import com.agentlab.platform.run.RunBudget;
 
 import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -41,11 +46,26 @@ public record ResearchProperties(
       int maxTokens,
       String effort,
       @Nullable Retry retry,
-      @Nullable CircuitBreaker circuitBreaker) {
+      @Nullable CircuitBreaker circuitBreaker,
+      @Nullable Map<String, ModelPrice> prices) {
 
     public Model {
       retry = retry == null ? Retry.DEFAULT : retry;
       circuitBreaker = circuitBreaker == null ? CircuitBreaker.DEFAULT : circuitBreaker;
+      prices = prices == null ? Map.of() : Map.copyOf(prices);
+    }
+
+    public Map<String, ModelPrice> selectedPrices() {
+      var selected = new LinkedHashMap<String, ModelPrice>();
+      for (var id : List.of(pinnedId(), fallbackId())) {
+        var price = requireNonNull(prices).get(id);
+        if (price == null) {
+          throw new IllegalStateException(
+              "No price for model %s; set research.model.prices".formatted(id));
+        }
+        selected.put(id, price);
+      }
+      return Map.copyOf(selected);
     }
 
     public String providerKey() {

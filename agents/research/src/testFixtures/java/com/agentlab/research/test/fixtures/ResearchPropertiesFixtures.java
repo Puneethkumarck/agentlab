@@ -2,6 +2,7 @@ package com.agentlab.research.test.fixtures;
 
 import static lombok.AccessLevel.PRIVATE;
 
+import com.agentlab.platform.run.ModelPrice;
 import com.agentlab.research.application.config.ResearchProperties;
 
 import lombok.NoArgsConstructor;
@@ -32,7 +33,8 @@ public final class ResearchPropertiesFixtures {
             1024,
             "medium",
             null,
-            null),
+            null,
+            Map.of("scripted-model", ModelPrice.FREE, "scripted-fallback-model", ModelPrice.FREE)),
         new ResearchProperties.Prompt("v5", "v2"),
         new ResearchProperties.Tools(30),
         new ResearchProperties.Run(maxSteps, tokenBudget, Duration.ofMinutes(2)),
