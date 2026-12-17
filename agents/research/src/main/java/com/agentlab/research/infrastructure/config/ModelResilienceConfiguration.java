@@ -17,8 +17,8 @@ import org.springframework.core.retry.RetryPolicy;
 public class ModelResilienceConfiguration {
 
   @Bean
-  AnthropicHttpClientBuilderCustomizer anthropicRefusalCustomizer() {
-    return builder -> builder.interceptor(new AnthropicRefusalInterceptor());
+  AnthropicHttpClientBuilderCustomizer anthropicEmptyReplyCustomizer() {
+    return builder -> builder.interceptor(new AnthropicEmptyReplyInterceptor());
   }
 
   @Bean

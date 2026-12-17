@@ -8,7 +8,7 @@ Issue #29, found in #11. Spring AI 2.1's `AnthropicChatModel` turns a reply with
 
 - A reply that carries nothing (no generation, or one whose output has no text and no tool call) is treated like a reply that ended without calling `final_answer`: the run gets its one repair, and an empty reply after the repair ends the run as Invalid answer (`AGL-RES-0001`).
 - The repair request adds no assistant message for an empty reply, since the Messages API rejects an assistant message with empty content; it carries only the `AGL-RES-0108` reminder.
-- This holds under both loops and for any provider, since the fix sits where the loops read the reply, not in the Anthropic client.
+- This holds under both loops and for any provider, since the fix sits where the loops read the reply. #11's Anthropic interceptor is widened from empty refusals to every empty reply, so the reply's tokens still count against the run budget.
 - `AnthropicStubs` gains an empty `end_turn` reply.
 
 ## Capabilities
@@ -24,6 +24,6 @@ None.
 ## Impact
 
 - `platform-core`: `ModelReplies.output(reply)`, the reply's assistant message when it carries text or a tool call.
-- `agents/research`: `FinalAnswerReminderAdvisor` and `HandWrittenLoopResearchAdapter` use it in their repair.
+- `agents/research`: `FinalAnswerReminderAdvisor` and `HandWrittenLoopResearchAdapter` use it in their repair; `AnthropicRefusalInterceptor` becomes `AnthropicEmptyReplyInterceptor`.
 - `platform-test`: `AnthropicStubs.emptyReply()`.
 - No HTTP contract change: the response is the existing 200 outcomes, never a 500.

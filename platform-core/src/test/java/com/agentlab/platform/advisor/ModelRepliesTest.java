@@ -9,12 +9,17 @@ import com.agentlab.platform.run.ToolCallRequest;
 import com.agentlab.platform.test.model.ScriptedChatModel;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.AssistantMessage.ToolCall;
+import org.springframework.ai.chat.messages.part.OpaquePayload;
+import org.springframework.ai.chat.messages.part.ReasoningPart;
 import org.springframework.ai.chat.metadata.ChatResponseMetadata;
 import org.springframework.ai.chat.metadata.DefaultUsage;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
 
 class ModelRepliesTest {
 
@@ -155,6 +160,27 @@ class ModelRepliesTest {
   void shouldGiveNoOutputForBlankReply() {
     // when
     var output = ModelReplies.output(text(" "));
+
+    // then
+    assertThat(output).isEmpty();
+  }
+
+  @Test
+  void shouldGiveNoOutputForReplyWithOnlyThinking() {
+    // given
+    var message =
+        AssistantMessage.builder()
+            .reasoning(
+                new ReasoningPart(
+                    "let me think",
+                    null,
+                    new OpaquePayload("anthropic", "signature", "sig-1"),
+                    Map.of()))
+            .content("")
+            .build();
+
+    // when
+    var output = ModelReplies.output(new ChatResponse(List.of(new Generation(message))));
 
     // then
     assertThat(output).isEmpty();
