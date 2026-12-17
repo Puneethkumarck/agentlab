@@ -12,7 +12,7 @@ The framework loop is Spring AI's `ToolCallingAdvisor`. `ChatClientAutoConfigura
 
 ## Decisions
 
-- **Repair by decorating the `ToolCallingManager`.** `RepairingToolCallingManager` wraps the delegate's `executeToolCalls`. When the result is `returnDirect`, it reads the run's `RunContext` from the prompt's tool context and validates the recorded final answer.
+- **Repair by decorating the `ToolCallingManager`.** `RepairingToolCallingManager` wraps the delegate's `executeToolCalls`. When the turn's tool responses include `final_answer`, whether or not the result is `returnDirect` (Spring AI ANDs it across the turn's tools), it reads the run's `RunContext` from the prompt's tool context and validates the recorded final answer.
   - If the answer is invalid and the run has not been repaired yet, the decorator:
     1. marks the repair;
     2. clears the recorded answer;
@@ -22,7 +22,8 @@ The framework loop is Spring AI's `ToolCallingAdvisor`. `ChatClientAutoConfigura
   - Otherwise the result passes through unchanged.
   - A `BeanPostProcessor` wraps the `ToolCallingManager` bean. The fallback resolver and the limits Spring AI configured on it stay as they are.
   - This keeps the framework loop the default (AG-H5) and needs no second model client.
-- **Final-answer shape.** `FinalAnswerArguments` gains `notAnswerable`, and domain `FinalAnswer` gains `@Nullable missingPart`. A blank value counts as absent.
+- **Reply without a final answer.** `FinalAnswerReminderAdvisor` sits just inside the `ToolCallingAdvisor` (order `DEFAULT_ORDER + 1`), so it sees every model call of the loop. When a reply has no tool call, no final answer is recorded, and the run has its repair left, it calls the model once more with the reply and a user message carrying the `AGL-RES-0108` error. The run gets one repair in all.
+- **Final-answer shape.** `FinalAnswerArguments` gains `notAnswerable`, and domain `FinalAnswer` gains `@Nullable missingPart`. A blank value counts as absent; the `FinalAnswer` constructor decides this, not the mapper. A missing part over 200 characters fails validation.
   - With a missing part, `ReportValidator` requires no answer text and no citations: a half answer is never returned beside "not found".
   - Without one, the existing rules apply: an answer, at least one citation, and every citation pointing at a source fetched in the run.
 - **Outcome.**

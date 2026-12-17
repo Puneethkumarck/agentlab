@@ -8,8 +8,6 @@ import com.agentlab.research.domain.report.Citation;
 import com.agentlab.research.domain.report.FinalAnswer;
 import com.agentlab.research.domain.report.ReportValidator;
 
-import tools.jackson.databind.json.JsonMapper;
-
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -29,37 +27,51 @@ import org.springframework.ai.model.tool.ToolExecutionResult;
 class RepairingToolCallingManagerTest {
 
   private static final ChatResponse RESPONSE = new ChatResponse(List.of());
+  private static final UserMessage QUESTION = new UserMessage("Hi");
   private static final ToolResponseMessage.ToolResponse RATE_RESPONSE =
       new ToolResponseMessage.ToolResponse("call-1", "exchange_rate", "{\"source\":0}");
   private static final ToolResponseMessage.ToolResponse FINAL_RESPONSE =
-      new ToolResponseMessage.ToolResponse("call-2", FinalAnswerTool.NAME, "Final answer recorded");
+      new ToolResponseMessage.ToolResponse(
+          "call-2", FinalAnswerTool.NAME, "Final answer recorded.");
 
   @Mock private ToolCallingManager delegate;
 
   @Test
-  void shouldReplaceOnlyFinalAnswerResultOnFirstInvalidAnswer() {
+  void shouldRepairInvalidFinalAnswerCalledBesideAnotherTool() {
     // given
     var run = runWith(new FinalAnswer("8.51 EUR.", List.of(new Citation(3))));
     var prompt = prompt(run);
-    given(delegate.executeToolCalls(prompt, RESPONSE)).willReturn(direct(history()));
+    given(delegate.executeToolCalls(prompt, RESPONSE))
+        .willReturn(result(false, RATE_RESPONSE, FINAL_RESPONSE));
 
     // when
     var result = manager().executeToolCalls(prompt, RESPONSE);
 
     // then
-    var responses = ((ToolResponseMessage) result.conversationHistory().getLast()).getResponses();
-    assertThat(result.returnDirect()).isFalse();
-    assertThat(responses.getFirst()).isEqualTo(RATE_RESPONSE);
-    assertThat(
-            JsonMapper.builder()
-                .build()
-                .readValue(responses.get(1).responseData(), ToolError.class))
+    assertThat(result)
+        .usingRecursiveComparison()
         .isEqualTo(
-            ToolError.of(
-                "AGL-RES-0108",
-                "Citation 3 points to no source fetched in this run",
-                RepairingToolCallingManager.FIX));
+            result(
+                false,
+                RATE_RESPONSE,
+                repaired("Citation 3 points to no source fetched in this run")));
     assertThat(run.finalAnswer()).isEmpty();
+  }
+
+  @Test
+  void shouldRepairFinalAnswerWhoseArgumentsCouldNotBeRead() {
+    // given
+    var run = new RunContext(RunId.random());
+    var prompt = prompt(run);
+    given(delegate.executeToolCalls(prompt, RESPONSE)).willReturn(result(true, FINAL_RESPONSE));
+
+    // when
+    var result = manager().executeToolCalls(prompt, RESPONSE);
+
+    // then
+    assertThat(result)
+        .usingRecursiveComparison()
+        .isEqualTo(result(false, repaired(RepairingToolCallingManager.UNREADABLE)));
   }
 
   @Test
@@ -70,7 +82,7 @@ class RepairingToolCallingManagerTest {
     run.startRepair();
     run.recordFinalAnswer(answer);
     var prompt = prompt(run);
-    var direct = direct(history());
+    var direct = result(true, FINAL_RESPONSE);
     given(delegate.executeToolCalls(prompt, RESPONSE)).willReturn(direct);
 
     // when
@@ -78,15 +90,13 @@ class RepairingToolCallingManagerTest {
 
     // then
     assertThat(result).isSameAs(direct);
-    assertThat(run.finalAnswer()).contains(answer);
   }
 
   @Test
   void shouldPassValidAnswerThrough() {
     // given
-    var run = runWith(FinalAnswer.notAnswerable("the BTC/EUR exchange rate"));
-    var prompt = prompt(run);
-    var direct = direct(history());
+    var prompt = prompt(runWith(FinalAnswer.notAnswerable("the BTC/EUR exchange rate")));
+    var direct = result(true, FINAL_RESPONSE);
     given(delegate.executeToolCalls(prompt, RESPONSE)).willReturn(direct);
 
     // when
@@ -97,10 +107,24 @@ class RepairingToolCallingManagerTest {
   }
 
   @Test
+  void shouldPassThroughTurnWithoutFinalAnswer() {
+    // given
+    var prompt = prompt(new RunContext(RunId.random()));
+    var turn = result(false, RATE_RESPONSE);
+    given(delegate.executeToolCalls(prompt, RESPONSE)).willReturn(turn);
+
+    // when
+    var result = manager().executeToolCalls(prompt, RESPONSE);
+
+    // then
+    assertThat(result).isSameAs(turn);
+  }
+
+  @Test
   void shouldPassThroughPromptWithoutRun() {
     // given
-    var prompt = new Prompt(List.<Message>of(new UserMessage("Hi")));
-    var direct = direct(history());
+    var prompt = new Prompt(List.<Message>of(QUESTION));
+    var direct = result(true, FINAL_RESPONSE);
     given(delegate.executeToolCalls(prompt, RESPONSE)).willReturn(direct);
 
     // when
@@ -122,17 +146,23 @@ class RepairingToolCallingManagerTest {
 
   private static Prompt prompt(RunContext run) {
     return new Prompt(
-        List.<Message>of(new UserMessage("Hi")),
+        List.<Message>of(QUESTION),
         ToolCallingChatOptions.builder().toolContext(run.asToolContext()).build());
   }
 
-  private static List<Message> history() {
-    return List.of(
-        new UserMessage("Hi"),
-        ToolResponseMessage.builder().responses(List.of(RATE_RESPONSE, FINAL_RESPONSE)).build());
+  private static ToolResponseMessage.ToolResponse repaired(String problems) {
+    return new ToolResponseMessage.ToolResponse(
+        "call-2",
+        FinalAnswerTool.NAME,
+        RepairingToolCallingManager.error(problems, RepairingToolCallingManager.FIX));
   }
 
-  private static ToolExecutionResult direct(List<Message> history) {
-    return ToolExecutionResult.builder().conversationHistory(history).returnDirect(true).build();
+  private static ToolExecutionResult result(
+      boolean returnDirect, ToolResponseMessage.ToolResponse... responses) {
+    return ToolExecutionResult.builder()
+        .conversationHistory(
+            List.of(QUESTION, ToolResponseMessage.builder().responses(List.of(responses)).build()))
+        .returnDirect(returnDirect)
+        .build();
   }
 }

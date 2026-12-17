@@ -1,6 +1,5 @@
 package com.agentlab.research;
 
-import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FETCHED_AT;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_EXTRACT;
@@ -85,13 +84,16 @@ class WikipediaQuestionBusinessTest extends BusinessTest {
     wikipedia.stubPage("Lisbon Oceanarium", aResponse().withStatus(503));
     anthropic.stubConversation(
         toolUse("toolu_1", "wiki_page", "{\"title\":\"Lisbon Oceanarium\"}"),
-        endTurn("I could not read the article."));
+        toolUse(
+            "toolu_2",
+            "final_answer",
+            "{\"notAnswerable\":\"when the Lisbon Oceanarium opened\"}"));
 
     // when
     var response = ask();
 
     // then
-    assertThat(response.outcome()).isEqualTo(RunOutcome.INVALID_ANSWER);
+    assertThat(response.outcome()).isEqualTo(RunOutcome.NOT_FOUND);
     assertThat(lastToolResult())
         .isEqualTo(
             ToolError.of(
@@ -103,13 +105,15 @@ class WikipediaQuestionBusinessTest extends BusinessTest {
   @Test
   void shouldReturnCodedErrorResultAndContinueWhenToolIsUnknown() {
     // given
-    anthropic.stubConversation(toolUse("toolu_1", "teleport", "{}"), endTurn("No such tool."));
+    anthropic.stubConversation(
+        toolUse("toolu_1", "teleport", "{}"),
+        toolUse("toolu_2", "final_answer", "{\"notAnswerable\":\"the question\"}"));
 
     // when
     var response = ask();
 
     // then
-    assertThat(response.outcome()).isEqualTo(RunOutcome.INVALID_ANSWER);
+    assertThat(response.outcome()).isEqualTo(RunOutcome.NOT_FOUND);
     assertThat(lastToolResult())
         .isEqualTo(
             ToolError.of(

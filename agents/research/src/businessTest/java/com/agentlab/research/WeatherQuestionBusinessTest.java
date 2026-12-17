@@ -1,6 +1,5 @@
 package com.agentlab.research;
 
-import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FETCHED_AT;
 import static com.agentlab.research.test.stubs.openmeteo.OpenMeteoStubs.current;
@@ -80,13 +79,13 @@ class WeatherQuestionBusinessTest extends BusinessTest {
     openMeteo.stubGeocode("Atlantis");
     anthropic.stubConversation(
         toolUse("toolu_1", "weather", "{\"place\":\"Atlantis\"}"),
-        endTurn("I could not find Atlantis."));
+        toolUse("toolu_2", "final_answer", "{\"notAnswerable\":\"the weather in Atlantis\"}"));
 
     // when
     var response = ask("What is the weather in Atlantis?");
 
     // then
-    assertThat(response.outcome()).isEqualTo(RunOutcome.INVALID_ANSWER);
+    assertThat(response.outcome()).isEqualTo(RunOutcome.NOT_FOUND);
     assertThat(lastToolResult())
         .isEqualTo(
             ToolError.of(
@@ -100,13 +99,16 @@ class WeatherQuestionBusinessTest extends BusinessTest {
     // given
     anthropic.stubConversation(
         toolUse("toolu_1", "weather", "{\"place\":\"Lisbon\",\"date\":\"1939-12-31\"}"),
-        endTurn("That date is too early."));
+        toolUse(
+            "toolu_2",
+            "final_answer",
+            "{\"notAnswerable\":\"the weather in Lisbon on 31 December 1939\"}"));
 
     // when
     var response = ask("What was the weather in Lisbon on 31 December 1939?");
 
     // then
-    assertThat(response.outcome()).isEqualTo(RunOutcome.INVALID_ANSWER);
+    assertThat(response.outcome()).isEqualTo(RunOutcome.NOT_FOUND);
     assertThat(lastToolResult())
         .isEqualTo(
             ToolError.of(

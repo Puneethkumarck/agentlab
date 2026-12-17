@@ -100,4 +100,32 @@ class ReportValidatorTest {
                     "A not-answerable final answer carries no answer text",
                     "A not-answerable final answer carries no citations")));
   }
+
+  @Test
+  void shouldTreatBlankMissingPartAsAnsweredFinalAnswer() {
+    // given
+    var answer = new FinalAnswer("100 NOK is 8.51 EUR.", List.of(new Citation(0)), "  ");
+
+    // when
+    var validation = validator.validate(answer, List.of(NOK_EUR_SOURCE));
+
+    // then
+    assertThat(answer).isEqualTo(new FinalAnswer("100 NOK is 8.51 EUR.", List.of(new Citation(0))));
+    assertThat(validation).isEqualTo(new ReportValidation(List.of()));
+  }
+
+  @Test
+  void shouldRejectMissingPartOverCap() {
+    // given
+    var answer = FinalAnswer.notAnswerable("x".repeat(201));
+
+    // when
+    var validation = validator.validate(answer, List.of(NOK_EUR_SOURCE));
+
+    // then
+    assertThat(validation)
+        .isEqualTo(
+            new ReportValidation(
+                List.of("The missing part is longer than 200 characters; name it in a few words")));
+  }
 }

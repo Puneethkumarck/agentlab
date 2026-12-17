@@ -26,11 +26,16 @@ public class RepairingToolCallingManager implements ToolCallingManager {
   static final String FIX =
       "Call final_answer again with the problems fixed: cite only source numbers that tool results"
           + " returned, or give only notAnswerable naming the part the sources cannot answer.";
+  static final String UNREADABLE = "The final_answer arguments could not be read";
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final ToolCallingManager delegate;
   private final ReportValidator validator;
+
+  static String error(String message, String fix) {
+    return JSON.writeValueAsString(ToolError.of(ToolErrorCodes.INVALID_FINAL_ANSWER, message, fix));
+  }
 
   @Override
   public List<ToolDefinition> resolveToolDefinitions(ToolCallingChatOptions chatOptions) {
@@ -49,40 +54,36 @@ public class RepairingToolCallingManager implements ToolCallingManager {
   }
 
   private ToolExecutionResult repairIfInvalid(Prompt prompt, ToolExecutionResult result) {
-    if (!result.returnDirect()) {
-      return result;
-    }
     var run = RunContext.from(prompt).orElse(null);
-    if (run == null) {
+    if (run == null || !answeredFinally(result.conversationHistory())) {
       return result;
     }
-    var answer = run.finalAnswer().orElse(null);
-    if (answer == null) {
+    var problems =
+        run.finalAnswer()
+            .map(answer -> validator.validate(answer, run.sources().all()).problems())
+            .orElse(List.of(UNREADABLE));
+    if (problems.isEmpty() || !run.startRepair()) {
       return result;
     }
-    var validation = validator.validate(answer, run.sources().all());
-    if (validation.isValid() || !run.startRepair()) {
-      return result;
-    }
-    log.info("run {} final answer invalid, repairing: {}", run.id(), validation.problems());
-    var error =
-        JSON.writeValueAsString(
-            ToolError.of(
-                ToolErrorCodes.INVALID_FINAL_ANSWER,
-                String.join("; ", validation.problems()),
-                FIX));
+    log.info("run {} final answer invalid, repairing: {}", run.id(), problems);
     return ToolExecutionResult.builder()
-        .conversationHistory(withFinalAnswerResult(result.conversationHistory(), error))
+        .conversationHistory(
+            withFinalAnswerResult(
+                result.conversationHistory(), error(String.join("; ", problems), FIX)))
         .returnDirect(false)
         .build();
   }
 
+  private static boolean answeredFinally(List<Message> history) {
+    return !history.isEmpty()
+        && history.getLast() instanceof ToolResponseMessage responses
+        && responses.getResponses().stream()
+            .anyMatch(response -> FinalAnswerTool.NAME.equals(response.name()));
+  }
+
   private static List<Message> withFinalAnswerResult(List<Message> history, String error) {
     var messages = new ArrayList<>(history);
-    var last = messages.getLast();
-    if (!(last instanceof ToolResponseMessage toolResponses)) {
-      return messages;
-    }
+    var toolResponses = (ToolResponseMessage) messages.getLast();
     var responses =
         toolResponses.getResponses().stream()
             .map(response ->

@@ -1,5 +1,6 @@
 package com.agentlab.research;
 
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FETCHED_AT;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.PROVIDER;
@@ -35,6 +36,10 @@ class NotFoundAndRepairBusinessTest extends BusinessTest {
       "{\"answer\":\"100 NOK is 8.51 EUR.\",\"citations\":[3]}";
   private static final String DOCS =
       "https://github.com/Puneethkumarck/agentlab/blob/main/agents/research/ERRORS.md#agl-res-0003";
+  private static final String NO_CITATION = "{\"answer\":\"100 NOK is 8.51 EUR.\"}";
+  private static final String REPAIR_FIX =
+      "Call final_answer again with the problems fixed: cite only source numbers that tool results"
+          + " returned, or give only notAnswerable naming the part the sources cannot answer.";
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   NotFoundAndRepairBusinessTest(@LocalServerPort int port) {
@@ -104,19 +109,15 @@ class NotFoundAndRepairBusinessTest extends BusinessTest {
     assertThat(repairResult(2))
         .isEqualTo(
             ToolError.of(
-                "AGL-RES-0108",
-                "Citation 3 points to no source fetched in this run",
-                "Call final_answer again with the problems fixed: cite only source numbers that"
-                    + " tool results returned, or give only notAnswerable naming the part the"
-                    + " sources cannot answer."));
+                "AGL-RES-0108", "Citation 3 points to no source fetched in this run", REPAIR_FIX));
   }
 
   @Test
   void shouldBeInvalidAnswerWhenRepairedAnswerStillBreaksRules() {
     // given
     anthropic.stubConversation(
-        toolUse("toolu_1", "final_answer", "{\"answer\":\"100 NOK is 8.51 EUR.\"}"),
-        toolUse("toolu_2", "final_answer", UNFETCHED_CITATION));
+        toolUse("toolu_1", "final_answer", NO_CITATION),
+        toolUse("toolu_2", "final_answer", NO_CITATION));
 
     // when
     var response = ask(RATE_QUESTION);
@@ -128,7 +129,39 @@ class NotFoundAndRepairBusinessTest extends BusinessTest {
             new ResearchResponse(
                 RunOutcome.INVALID_ANSWER, "AGL-RES-0001", response.runId(), null, null));
     assertThat(anthropic.messageRequests()).hasSize(2);
-    assertThat(repairResult(1).error().message()).isEqualTo("The answer cites no source");
+    assertThat(repairResult(1))
+        .isEqualTo(ToolError.of("AGL-RES-0108", "The answer cites no source", REPAIR_FIX));
+  }
+
+  @Test
+  void shouldRemindModelOnceWhenReplyEndsWithoutFinalAnswer() {
+    // given
+    anthropic.stubConversation(
+        endTurn("BTC/EUR is not something I can look up."),
+        toolUse("toolu_1", "final_answer", "{\"notAnswerable\":\"the BTC/EUR exchange rate\"}"));
+
+    // when
+    var response = ask("What is the BTC/EUR rate?");
+
+    // then
+    assertThat(response)
+        .usingRecursiveComparison()
+        .isEqualTo(
+            new ResearchResponse(
+                RunOutcome.NOT_FOUND,
+                "AGL-RES-0005",
+                response.runId(),
+                null,
+                "the BTC/EUR exchange rate"));
+    var messages = anthropic.messageRequests().get(1).get("messages");
+    var reminder = messages.get(messages.size() - 1).get("content").asString();
+    assertThat(JSON.readValue(reminder, ToolError.class))
+        .isEqualTo(
+            ToolError.of(
+                "AGL-RES-0108",
+                "The reply ended without calling final_answer",
+                "Call final_answer with the answer and the source numbers it rests on, or with"
+                    + " only notAnswerable naming the part the sources cannot answer."));
   }
 
   @Test

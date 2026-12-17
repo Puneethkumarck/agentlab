@@ -2,7 +2,7 @@
 
 | Code | HTTP status | Meaning |
 | --- | --- | --- |
-| <a id="agl-res-0001"></a>AGL-RES-0001 | 200 | Invalid answer: the model's final answer broke its rules (no answer text, no citation, or a citation to a source not fetched in the run). The response carries the run ID and no report. |
+| <a id="agl-res-0001"></a>AGL-RES-0001 | 200 | Invalid answer: after its one repair (AGL-RES-0108), the model's final answer still broke its rules, or it still gave none. The rules are answer text, at least one citation, and only citations to sources fetched in the run. A not-answerable answer may carry no answer text or citations beside the missing part, and the missing part is at most 200 characters. The response carries the run ID and no report. |
 | <a id="agl-res-0002"></a>AGL-RES-0002 | 500 | The model provider failed or could not be reached. |
 | <a id="agl-res-0003"></a>AGL-RES-0003 | 400 | The request was malformed or failed validation (such as an empty question, or one over 2,000 characters); `details.errors` names each field. No model call is made. |
 | <a id="agl-res-0004"></a>AGL-RES-0004 | 500 | Any other internal failure. |
@@ -21,4 +21,4 @@ These codes never reach an HTTP client. When a tool call fails, the model receiv
 | <a id="agl-res-0105"></a>AGL-RES-0105 | The source answered with something unusable. |
 | <a id="agl-res-0106"></a>AGL-RES-0106 | The model called a tool this agent does not offer. |
 | <a id="agl-res-0107"></a>AGL-RES-0107 | Any other tool failure; the message hides its detail. |
-| <a id="agl-res-0108"></a>AGL-RES-0108 | The final answer broke its rules; the message lists the problems. Sent once per run as the `final_answer` result, so the model can repair it. A second invalid answer ends the run with AGL-RES-0001. |
+| <a id="agl-res-0108"></a>AGL-RES-0108 | The final answer broke its rules, its arguments could not be read, or the reply ended without one; the message says which. Sent once per run, so the model can repair it: as the `final_answer` result, or as a user message after a reply with no `final_answer` call. A second failure ends the run with AGL-RES-0001. |

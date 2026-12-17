@@ -32,6 +32,7 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
   static final String SYSTEM_PROMPT = "research-system";
   static final String QUESTION_PROMPT = "research-question";
   static final String TODAY_SLOT = "%TODAY%";
+  private static final FinalAnswerReminderAdvisor REMINDER = new FinalAnswerReminderAdvisor();
   private static final String QUESTION_SLOT = "%QUESTION%";
 
   private final ChatClient chatClient;
@@ -69,6 +70,7 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
           .options(options.forResearch())
           .tools(exchangeRateTool, wikipediaTools, weatherTool, finalAnswerTool.callback())
           .toolContext(run.asToolContext())
+          .advisors(REMINDER)
           .call()
           .chatResponse();
     } catch (AnthropicException | OpenAIException | RestClientException exception) {
