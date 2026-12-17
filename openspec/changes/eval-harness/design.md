@@ -18,11 +18,11 @@
 
 ### 2. Research observes the model through a recording `ChatModel`
 
-The research eval source set wraps the `ChatModel` bean (a `BeanPostProcessor`) in a recorder that keeps every reply of the current case: usage, tool calls with their arguments, and the tool results that come back in the next prompt. `ResearchEvalTarget` clears the recorder, calls `ResearchEngine.research`, times it, and maps the `ResearchRun` and the recording to a `CaseRun`. This sees both loops the same way and needs no change to the port or the production engine. Alternative: add tokens and the tool path to `ResearchRun`. Rejected: it widens the domain port for the eval's sake, and #12's spans will carry the same data for production.
+Research's test fixtures wrap the `ChatModel` bean (a `BeanPostProcessor`) in a recorder that keeps every reply of the current case: usage, tool calls with their arguments, and the tool results that come back in the next prompt. `ResearchEvalTarget` clears the recorder, calls `ResearchEngine.research`, times it, and maps the `ResearchRun` and the recording to a `CaseRun`. This sees both loops the same way and needs no change to the port or the production engine. Alternative: add tokens and the tool path to `ResearchRun`. Rejected: it widens the domain port for the eval's sake, and #12's spans will carry the same data for production.
 
 ### 3. Cost from a Spring-free price table
 
-`TokenUsage(input, output, cacheRead, cacheWrite)` and `ModelPrice(input, output, cacheRead, cacheWrite)` in USD per million tokens, with `ModelPrice.cost(TokenUsage)` as a `BigDecimal`, live in `com.agentlab.platform.run`. Research binds `research.model.prices.<model-id>` and fails at startup when the selected provider's pinned or fallback model has no price. Input tokens are Spring AI's prompt tokens; the apply step checks in Spring AI's Anthropic usage mapping whether they already exclude cache tokens (the Messages API's `input_tokens` does) and records the answer here.
+`TokenUsage(input, output, cacheRead, cacheWrite)` and `ModelPrice(input, output, cacheRead, cacheWrite)` in USD per million tokens, with `ModelPrice.cost(TokenUsage)` as a `BigDecimal`, live in `com.agentlab.platform.run`. Research binds `research.model.prices.<model-id>` and fails at startup when the selected provider's pinned or fallback model has no price. Spring AI 2.1's Anthropic mapping sets prompt tokens to `input_tokens + cache_read_input_tokens + cache_creation_input_tokens` (`AnthropicChatModel.promptTokens`), so the recorder prices `prompt - cacheRead - cacheWrite` as uncached input. Each call's usage is that call's own: `EvalTargetBusinessTest` sums two calls to exactly their stubbed counts.
 
 ### 4. Numbers grounded in tool results, not fixed values
 
@@ -34,7 +34,7 @@ The eval starts WireMock with a catch-all stub that proxies to `https://en.wikip
 
 ### 6. A key-gated source set, outside both gates
 
-`agents/research` gets a JVM test suite `eval` (`src/eval/java`) depending on `platform-eval`, `platform-test` and WireMock, and a task `eval` that is not wired into `check`. The task's `onlyIf` requires `ANTHROPIC_API_KEY` and logs "Eval skipped: set ANTHROPIC_API_KEY to run it" otherwise. The eval test loads `evals/seed.yaml`, runs it once per case (AG-E10, PR smoke tier), writes `evals/results.md`, logs each failed case with its reasons, and asserts the gate. `CHAT_MODEL` and `research.loop` choose the combination; the gate applies only to Claude with the framework loop.
+`agents/research` gets an `eval` source set (`src/eval/java`) on top of the test fixtures, and an `eval` task of type `JavaExec`. It is not a `Test` task on purpose: the root build blanks `ANTHROPIC_API_KEY` in every `Test` task, and coverage depends on every `Test` task, so a test suite would either never reach the model or run inside `make check`. The task's `onlyIf` requires `ANTHROPIC_API_KEY` and logs "Eval skipped: set ANTHROPIC_API_KEY to run the paid eval (AG-E12)." otherwise. The recorder, the Wikipedia proxy and `ResearchEvalTarget` live in the test fixtures, so `EvalTargetBusinessTest` drives them offline under both loops against stubbed replies. The program loads `evals/seed.yaml`, runs it once per case (AG-E10, PR smoke tier), writes `evals/results.md`, logs each failed case with its reasons, and asserts the gate. `CHAT_MODEL` and `research.loop` choose the combination; the gate applies only to Claude with the framework loop.
 
 ### 7. The seed set is checked offline
 

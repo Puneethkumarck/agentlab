@@ -59,3 +59,25 @@ _Avoid_: block, rejection
 **Audit log**:
 The record of every guard decision and every run stop, one structured event each, carrying the run ID and never the checked text.
 _Avoid_: event log, trace
+
+### Measuring an agent
+
+**Eval case**:
+One question an agent is graded on, with the run outcome it must reach and what its answer and tool path must hold. Graded by code checks only.
+_Avoid_: test case, golden, sample
+
+**Eval dataset**:
+An agent's eval cases in one YAML file, with its pass-rate threshold and the model and loop the gate applies to.
+_Avoid_: suite, benchmark
+
+**Tool path**:
+The tool calls a run made, in order, with their arguments. A right answer reached by the wrong tool path fails its eval case.
+_Avoid_: trajectory, trace
+
+**Pass-rate gate**:
+The share of an eval dataset's cases that must pass on the gated model and loop. Other models and loops are reported, not gated.
+_Avoid_: quality bar, threshold check
+
+**Run cost**:
+The USD price of a run's tokens (input, output, cache reads and cache writes), at the configured price per million tokens of the model each call went to.
+_Avoid_: spend, bill

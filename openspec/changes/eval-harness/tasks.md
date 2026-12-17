@@ -15,11 +15,11 @@
 
 ## 3. Research seed set and eval task
 
-- [ ] 3.1 Write `agents/research/evals/seed.yaml` (15 cases) and `SeedDatasetTest` checking its coverage, test-first
-- [ ] 3.2 Add the `eval` source set and task (outside `check`, skipped without `ANTHROPIC_API_KEY` with a message), the recording `ChatModel`, the WireMock Wikipedia proxy with the injection fixture, `ResearchEvalTarget` and `ResearchEvalTest`; check that the task compiles and is skipped without a key, and that `make fast` and `make check` do not run it
-- [ ] 3.3 Read Spring AI's Anthropic usage mapping and record in `design.md` whether prompt tokens exclude cache tokens; adjust `ModelPrice` use if not
-- [ ] 3.4 Add an empty `agents/research/evals/results.md` with the table header
+- [x] 3.1 Write `agents/research/evals/seed.yaml` (15 cases) and `SeedDatasetTest` checking its coverage, test-first
+- [x] 3.2 Add the recording `ChatModel`, the WireMock Wikipedia proxy with the injection fixture and `ResearchEvalTarget` to the test fixtures, test-first in `EvalTargetBusinessTest` (both loops); add the `eval` source set with `ResearchEval` and the `eval` `JavaExec` task (outside both gates, skipped without `ANTHROPIC_API_KEY` with a message); check the skip, and a run against a closed port that fails every case and the gate
+- [x] 3.3 Read Spring AI's Anthropic usage mapping and record in `design.md` whether prompt tokens exclude cache tokens; adjust `ModelPrice` use if not
+- [x] 3.4 Add an empty `agents/research/evals/results.md` with the table header
 
 ## 4. Docs
 
-- [ ] 4.1 Update `docs/agents/harness.md` (Evals line) and the research README or CONTEXT with how to run the eval, then run `make fast`
+- [x] 4.1 Update `docs/agents/harness.md` (Evals line) and the research README or CONTEXT with how to run the eval, then run `make fast`
