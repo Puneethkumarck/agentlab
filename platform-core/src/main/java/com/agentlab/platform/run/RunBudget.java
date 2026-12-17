@@ -2,7 +2,6 @@ package com.agentlab.platform.run;
 
 import java.time.Duration;
 
-/** The limits one run must stay within (AG-L1). */
 public record RunBudget(int maxSteps, long tokenBudget, Duration timeout) {
 
   public static final int DEFAULT_MAX_STEPS = 10;

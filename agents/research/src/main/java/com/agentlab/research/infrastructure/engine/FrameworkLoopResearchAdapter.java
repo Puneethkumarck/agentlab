@@ -1,5 +1,6 @@
 package com.agentlab.research.infrastructure.engine;
 
+import com.agentlab.platform.advisor.RunBudgetAdvisor;
 import com.agentlab.platform.prompt.PromptRegistry;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.research.application.config.ResearchProperties;
@@ -33,6 +34,7 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
   static final String QUESTION_PROMPT = "research-question";
   static final String TODAY_SLOT = "%TODAY%";
   private static final FinalAnswerReminderAdvisor REMINDER = new FinalAnswerReminderAdvisor();
+  private static final RunBudgetAdvisor RUN_BUDGET = new RunBudgetAdvisor();
   private static final String QUESTION_SLOT = "%QUESTION%";
 
   private final ChatClient chatClient;
@@ -48,7 +50,7 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
 
   @Override
   public ResearchRun research(Question question) {
-    var run = new RunContext(RunId.random());
+    var run = ResearchRunContext.start(RunId.random(), properties.run().budget());
     var system = prompts.load(SYSTEM_PROMPT, properties.prompt().systemVersion());
     var user = prompts.load(QUESTION_PROMPT, properties.prompt().questionVersion());
     log.info(
@@ -70,11 +72,15 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
           .options(options.forResearch())
           .tools(exchangeRateTool, wikipediaTools, weatherTool, finalAnswerTool.callback())
           .toolContext(run.asToolContext())
-          .advisors(REMINDER)
+          .advisors(REMINDER, RUN_BUDGET)
           .call()
           .chatResponse();
     } catch (AnthropicException | OpenAIException | RestClientException exception) {
       throw ModelServerException.forRun(run.id(), exception);
+    }
+    var stop = run.stopOutcome();
+    if (stop.isPresent()) {
+      return new ResearchRun.Stopped(run.id(), stop.get());
     }
     return run.finalAnswer()
         .<ResearchRun>map(answer -> toRun(run, answer))
@@ -85,7 +91,7 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
     return text.replace("<", "&lt;").replace(">", "&gt;");
   }
 
-  private ResearchRun toRun(RunContext run, FinalAnswer answer) {
+  private ResearchRun toRun(ResearchRunContext run, FinalAnswer answer) {
     var sources = run.sources().all();
     if (!validator.validate(answer, sources).isValid()) {
       return new ResearchRun.InvalidAnswer(run.id());

@@ -9,6 +9,7 @@ import com.anthropic.models.messages.OutputConfig;
 import com.anthropic.models.messages.ToolChoice;
 import com.anthropic.models.messages.ToolChoiceAuto;
 
+import java.time.Duration;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -76,6 +77,7 @@ class ModelOptionsFactoryTest {
     return new ResearchProperties(
         new ResearchProperties.Model(provider, PINNED_IDS, 8192, "medium"),
         new ResearchProperties.Prompt("v1", "v1"),
-        new ResearchProperties.Tools(8000));
+        new ResearchProperties.Tools(8000),
+        new ResearchProperties.Run(10, 60_000, Duration.ofMinutes(2)));
   }
 }

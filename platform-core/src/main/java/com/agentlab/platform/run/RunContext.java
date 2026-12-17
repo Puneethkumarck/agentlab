@@ -6,15 +6,8 @@ import java.util.function.LongSupplier;
 
 import org.jspecify.annotations.Nullable;
 
-/**
- * The typed state of one run (AG-L4): its ID, budget, goal tool, the steps and tokens it has used,
- * its start time, the previous step's tool calls and, once stopped, its stop outcome. Loops and
- * advisors call {@link #beforeModelCall()} and {@link #afterModelCall(long, Step)} around every
- * model call; the first stop outcome is kept.
- */
 public final class RunContext {
 
-  /** The key under which a run context travels in a model request's tool context. */
   public static final String KEY = "agentlab-run";
 
   private final RunId id;

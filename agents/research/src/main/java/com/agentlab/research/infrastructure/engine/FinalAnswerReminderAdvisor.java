@@ -24,10 +24,11 @@ class FinalAnswerReminderAdvisor implements CallAdvisor {
   public ChatClientResponse adviseCall(ChatClientRequest request, CallAdvisorChain chain) {
     var response = chain.nextCall(request);
     var chatResponse = response.chatResponse();
-    var run = RunContext.from(request.prompt()).orElse(null);
+    var run = ResearchRunContext.from(request.prompt()).orElse(null);
     if (chatResponse == null
         || chatResponse.hasToolCalls()
         || run == null
+        || run.stopOutcome().isPresent()
         || run.finalAnswer().isPresent()
         || !run.startRepair()) {
       return response;

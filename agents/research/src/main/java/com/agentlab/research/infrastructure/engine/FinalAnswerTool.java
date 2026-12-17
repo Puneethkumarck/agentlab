@@ -32,7 +32,7 @@ public class FinalAnswerTool {
   }
 
   private String record(FinalAnswerArguments arguments, ToolContext context) {
-    RunContext.from(context).recordFinalAnswer(mapper.toDomain(arguments));
+    ResearchRunContext.from(context).recordFinalAnswer(mapper.toDomain(arguments));
     return "Final answer recorded.";
   }
 }

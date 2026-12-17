@@ -7,6 +7,10 @@
 | <a id="agl-res-0003"></a>AGL-RES-0003 | 400 | The request was malformed or failed validation (such as an empty question, or one over 2,000 characters); `details.errors` names each field. No model call is made. |
 | <a id="agl-res-0004"></a>AGL-RES-0004 | 500 | Any other internal failure. |
 | <a id="agl-res-0005"></a>AGL-RES-0005 | 200 | Not found: some part of the question cannot be answered from the sources. The response carries the run ID and `missingPart`, and no report. |
+| <a id="agl-res-0006"></a>AGL-RES-0006 | 200 | Step limit: the run took its maximum steps (`research.run.max-steps`, default 10) without a final answer. The response carries the run ID and no report. |
+| <a id="agl-res-0007"></a>AGL-RES-0007 | 200 | Budget exhausted: the run's model calls used its token budget (`research.run.token-budget`, default 60,000). The response carries the run ID and no report. |
+| <a id="agl-res-0008"></a>AGL-RES-0008 | 200 | Timeout: the run reached its wall-clock limit (`research.run.timeout`, default 120 s), checked between model calls. The response carries the run ID and no report. |
+| <a id="agl-res-0009"></a>AGL-RES-0009 | 200 | Stagnated: two steps in a row asked for the same set of tool calls, with the same names and arguments. The response carries the run ID and no report. |
 
 ## Tool error results
 

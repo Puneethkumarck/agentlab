@@ -12,6 +12,10 @@ public final class ErrorCodes {
   public static final String INVALID_REQUEST = code(3);
   public static final String INTERNAL_ERROR = code(4);
   public static final String NOT_FOUND = code(5);
+  public static final String STEP_LIMIT = code(6);
+  public static final String BUDGET_EXHAUSTED = code(7);
+  public static final String TIMEOUT = code(8);
+  public static final String STAGNATED = code(9);
 
   static String code(int number) {
     if (number < 1 || number > 9999) {

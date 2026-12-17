@@ -26,13 +26,6 @@ import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 
-/**
- * Enforces a run's budget and stop rules on every model call of the framework loop (AG-L1 to
- * AG-L3). Ordered inside the tool-calling advisor, it checks the step cap and budget before each
- * call, and the budget, goal and stagnation after each reply. On a stop it records the outcome on
- * the {@link RunContext} and returns a reply with no tool calls, so the loop ends without running
- * them and without an exception. Requests that carry no run context pass through.
- */
 @Slf4j
 public class RunBudgetAdvisor implements CallAdvisor {
 

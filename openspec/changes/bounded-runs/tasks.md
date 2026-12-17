@@ -13,15 +13,15 @@
 
 ## 3. Test support (platform-test)
 
-- [ ] 3.1 `AnthropicStubs.withUsage(reply, input, output)` and a delayed conversation turn, with tests
+- [x] 3.1 `AnthropicStubs.withUsage(reply, input, output)` and a delayed conversation turn, with tests
 
 ## 4. Research agent
 
-- [ ] 4.1 `ResearchProperties.Run` with validation and `application.yml` defaults
-- [ ] 4.2 Rename `RunContext` to `ResearchRunContext`, composing the platform `RunContext`; register `RunBudgetAdvisor` on the research call; reminder skips a stopped run; adapter returns `ResearchRun.Stopped` before any other outcome; adapter unit tests for a stop and for the reminder not firing
-- [ ] 4.3 `ResearchRun.Stopped`, `ErrorCodes` 0006 to 0009 with `ErrorCodesTest`, mapper, `ERRORS.md`; controller test for a stopped run
+- [x] 4.1 `ResearchProperties.Run` with validation and `application.yml` defaults
+- [x] 4.2 Rename `RunContext` to `ResearchRunContext`, composing the platform `RunContext`; register `RunBudgetAdvisor` on the research call; reminder skips a stopped run; adapter returns `ResearchRun.Stopped` before any other outcome; adapter unit tests for a stop and for the reminder not firing
+- [x] 4.3 `ResearchRun.Stopped`, `ErrorCodes` 0006 to 0009 with `ErrorCodesTest`, mapper, `ERRORS.md`; controller test for a stopped run
 
 ## 5. Business tests
 
-- [ ] 5.1 `RunLimitsBusinessTest` (3 steps, 1,000 tokens): step limit, budget exhausted, stagnated, each 200 with outcome, code, run ID and no report, with the model request count
-- [ ] 5.2 `RunTimeoutBusinessTest` (1 s): timeout after a 1.5 s reply
+- [x] 5.1 `RunLimitsBusinessTest` (3 steps, 1,000 tokens): step limit, budget exhausted, stagnated, each 200 with outcome, code, run ID and no report, with the model request count
+- [x] 5.2 `RunTimeoutBusinessTest` (1 s): timeout after a 1.5 s reply

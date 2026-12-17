@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.agentlab.platform.run.RunId;
+import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.research.application.config.ApiProperties;
 import com.agentlab.research.application.controller.mapper.ResearchMapperImpl;
 import com.agentlab.research.domain.exceptions.ModelServerException;
@@ -166,6 +167,27 @@ class ResearchControllerIntegrationTest {
                     {"outcome":"NOT_FOUND","errorCode":"AGL-RES-0005",
                      "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","report":null,
                      "missingPart":"the BTC/EUR exchange rate"}\
+                    """,
+                    STRICT));
+  }
+
+  @Test
+  void shouldReturnStoppedRunWithItsCodeAndNoReport() throws Exception {
+    // given
+    given(engine.research(QUESTION))
+        .willReturn(new ResearchRun.Stopped(RUN_ID, RunOutcome.STAGNATED));
+
+    // when/then
+    mvc.perform(
+            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY))
+        .andExpect(status().isOk())
+        .andExpect(
+            content()
+                .json(
+                    """
+                    {"outcome":"STAGNATED","errorCode":"AGL-RES-0009",
+                     "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","report":null,
+                     "missingPart":null}\
                     """,
                     STRICT));
   }

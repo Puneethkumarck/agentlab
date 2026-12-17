@@ -3,6 +3,7 @@ package com.agentlab.research.infrastructure.engine;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
+import com.agentlab.platform.run.RunBudget;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.research.domain.report.Citation;
 import com.agentlab.research.domain.report.FinalAnswer;
@@ -61,7 +62,7 @@ class RepairingToolCallingManagerTest {
   @Test
   void shouldRepairFinalAnswerWhoseArgumentsCouldNotBeRead() {
     // given
-    var run = new RunContext(RunId.random());
+    var run = ResearchRunContext.start(RunId.random(), RunBudget.defaults());
     var prompt = prompt(run);
     given(delegate.executeToolCalls(prompt, RESPONSE)).willReturn(result(true, FINAL_RESPONSE));
 
@@ -109,7 +110,7 @@ class RepairingToolCallingManagerTest {
   @Test
   void shouldPassThroughTurnWithoutFinalAnswer() {
     // given
-    var prompt = prompt(new RunContext(RunId.random()));
+    var prompt = prompt(ResearchRunContext.start(RunId.random(), RunBudget.defaults()));
     var turn = result(false, RATE_RESPONSE);
     given(delegate.executeToolCalls(prompt, RESPONSE)).willReturn(turn);
 
@@ -138,13 +139,13 @@ class RepairingToolCallingManagerTest {
     return new RepairingToolCallingManager(delegate, new ReportValidator());
   }
 
-  private static RunContext runWith(FinalAnswer answer) {
-    var run = new RunContext(RunId.random());
+  private static ResearchRunContext runWith(FinalAnswer answer) {
+    var run = ResearchRunContext.start(RunId.random(), RunBudget.defaults());
     run.recordFinalAnswer(answer);
     return run;
   }
 
-  private static Prompt prompt(RunContext run) {
+  private static Prompt prompt(ResearchRunContext run) {
     return new Prompt(
         List.<Message>of(QUESTION),
         ToolCallingChatOptions.builder().toolContext(run.asToolContext()).build());

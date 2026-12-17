@@ -6,11 +6,6 @@ import lombok.NoArgsConstructor;
 
 import java.util.Optional;
 
-/**
- * The stop rules, in AG-L3's order: step cap, budget (tokens, then wall clock), goal met,
- * stagnation. Before a model call the step cap and budget decide whether the call may be made;
- * after the reply the budget, goal met and stagnation decide whether the run goes on.
- */
 @NoArgsConstructor(access = PRIVATE)
 public final class StopRules {
 

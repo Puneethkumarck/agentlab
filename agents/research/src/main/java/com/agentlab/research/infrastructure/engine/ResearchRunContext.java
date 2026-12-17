@@ -1,6 +1,9 @@
 package com.agentlab.research.infrastructure.engine;
 
+import com.agentlab.platform.run.RunBudget;
+import com.agentlab.platform.run.RunContext;
 import com.agentlab.platform.run.RunId;
+import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.research.domain.report.FinalAnswer;
 import com.agentlab.research.domain.research.RunSources;
 
@@ -13,36 +16,45 @@ import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 
-final class RunContext {
+final class ResearchRunContext {
 
   private static final String KEY = "research-run";
 
-  private final RunId id;
+  private final RunContext run;
   private final RunSources sources = new RunSources();
   private final AtomicReference<FinalAnswer> finalAnswer = new AtomicReference<>();
   private final AtomicBoolean repaired = new AtomicBoolean();
 
-  RunContext(RunId id) {
-    this.id = id;
+  ResearchRunContext(RunContext run) {
+    this.run = run;
   }
 
-  static RunContext from(ToolContext context) {
-    return (RunContext) context.getContext().get(KEY);
+  static ResearchRunContext start(RunId id, RunBudget budget) {
+    return new ResearchRunContext(RunContext.start(id, budget, FinalAnswerTool.NAME));
   }
 
-  static Optional<RunContext> from(Prompt prompt) {
+  static ResearchRunContext from(ToolContext context) {
+    return (ResearchRunContext) context.getContext().get(KEY);
+  }
+
+  static Optional<ResearchRunContext> from(Prompt prompt) {
     return prompt.getOptions() instanceof ToolCallingChatOptions options
-            && options.getToolContext().get(KEY) instanceof RunContext run
+            && options.getToolContext() != null
+            && options.getToolContext().get(KEY) instanceof ResearchRunContext run
         ? Optional.of(run)
         : Optional.empty();
   }
 
   Map<String, Object> asToolContext() {
-    return Map.of(KEY, this);
+    return Map.of(KEY, this, RunContext.KEY, run);
   }
 
   RunId id() {
-    return id;
+    return run.id();
+  }
+
+  Optional<RunOutcome> stopOutcome() {
+    return run.stopOutcome();
   }
 
   RunSources sources() {

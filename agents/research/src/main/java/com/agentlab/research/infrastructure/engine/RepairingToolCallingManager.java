@@ -54,7 +54,7 @@ public class RepairingToolCallingManager implements ToolCallingManager {
   }
 
   private ToolExecutionResult repairIfInvalid(Prompt prompt, ToolExecutionResult result) {
-    var run = RunContext.from(prompt).orElse(null);
+    var run = ResearchRunContext.from(prompt).orElse(null);
     if (run == null || !answeredFinally(result.conversationHistory())) {
       return result;
     }

@@ -46,7 +46,7 @@ public class ExchangeRateTool {
           @Nullable BigDecimal amount,
       ToolContext context) {
     var quote = lookup.quote(from, to, date);
-    var index = RunContext.from(context).sources().add(quote.source());
+    var index = ResearchRunContext.from(context).sources().add(quote.source());
     return mapper.toToolResult(index, quote, amount, amount == null ? null : quote.convert(amount));
   }
 }
