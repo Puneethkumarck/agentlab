@@ -19,7 +19,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatModel;
@@ -40,6 +42,7 @@ public final class RecordingChatModel implements ChatModel {
   private final Set<ToolResponseMessage.ToolResponse> toolResults = new LinkedHashSet<>();
   private TokenUsage usage = TokenUsage.NONE;
   private BigDecimal cost = BigDecimal.ZERO;
+  private final List<Map<String, Object>> exchanges = new ArrayList<>();
 
   public RecordingChatModel(ChatModel delegate, Supplier<ModelPrices> prices) {
     this.delegate = delegate;
@@ -51,6 +54,7 @@ public final class RecordingChatModel implements ChatModel {
     toolResults.clear();
     usage = TokenUsage.NONE;
     cost = BigDecimal.ZERO;
+    exchanges.clear();
   }
 
   public synchronized Recording recording() {
@@ -58,15 +62,89 @@ public final class RecordingChatModel implements ChatModel {
         List.copyOf(toolCalls),
         toolResults.stream().map(ToolResponseMessage.ToolResponse::responseData).toList(),
         usage,
-        cost);
+        cost,
+        List.copyOf(exchanges));
   }
 
   @Override
   public ChatResponse call(Prompt prompt) {
     recordToolResults(prompt);
-    var response = delegate.call(prompt);
-    record(prompt, response);
-    return response;
+    var started = System.nanoTime();
+    ChatResponse response = null;
+    try {
+      response = delegate.call(prompt);
+      record(prompt, response);
+      return response;
+    } finally {
+      recordExchange(prompt, response, (System.nanoTime() - started) / 1_000_000);
+    }
+  }
+
+  private synchronized void recordExchange(
+      Prompt prompt, @Nullable ChatResponse response, long latencyMillis) {
+    var exchange = new LinkedHashMap<String, Object>();
+    exchange.put("call", exchanges.size() + 1);
+    exchange.put("model", prompt.getOptions() == null ? null : prompt.getOptions().getModel());
+    exchange.put("latencyMillis", latencyMillis);
+    exchange.put(
+        "request", prompt.getInstructions().stream().map(RecordingChatModel::message).toList());
+    exchange.put("response", response == null ? "no response: the call failed" : reply(response));
+    exchanges.add(exchange);
+  }
+
+  private static Map<String, Object> reply(ChatResponse response) {
+    var reply = new LinkedHashMap<String, Object>();
+    reply.put(
+        "generations",
+        response.getResults().stream()
+            .map(generation -> {
+              var output = message(generation.getOutput());
+              output.put("finishReason", generation.getMetadata().getFinishReason());
+              return output;
+            })
+            .toList());
+    var usage = response.getMetadata().getUsage();
+    var tokens = new LinkedHashMap<String, Object>();
+    tokens.put("promptTokens", usage.getPromptTokens());
+    tokens.put("completionTokens", usage.getCompletionTokens());
+    tokens.put("cacheReadTokens", usage.getCacheReadInputTokens());
+    tokens.put("cacheWriteTokens", usage.getCacheWriteInputTokens());
+    reply.put("usage", tokens);
+    return reply;
+  }
+
+  private static Map<String, Object> message(Message message) {
+    var entry = new LinkedHashMap<String, Object>();
+    entry.put("role", message.getMessageType().getValue());
+    if (message instanceof ToolResponseMessage toolResponse) {
+      entry.put(
+          "toolResults",
+          toolResponse.getResponses().stream()
+              .map(result -> {
+                var item = new LinkedHashMap<String, Object>();
+                item.put("id", result.id());
+                item.put("name", result.name());
+                item.put("result", result.responseData());
+                return item;
+              })
+              .toList());
+      return entry;
+    }
+    entry.put("text", message.getText());
+    if (message instanceof AssistantMessage assistant && assistant.hasToolCalls()) {
+      entry.put(
+          "toolCalls",
+          assistant.getToolCalls().stream()
+              .map(call -> {
+                var item = new LinkedHashMap<String, Object>();
+                item.put("id", call.id());
+                item.put("name", call.name());
+                item.put("arguments", call.arguments());
+                return item;
+              })
+              .toList());
+    }
+    return entry;
   }
 
   @Override
@@ -139,5 +217,9 @@ public final class RecordingChatModel implements ChatModel {
   }
 
   public record Recording(
-      List<ToolCall> toolCalls, List<String> toolResults, TokenUsage usage, BigDecimal cost) {}
+      List<ToolCall> toolCalls,
+      List<String> toolResults,
+      TokenUsage usage,
+      BigDecimal cost,
+      List<Map<String, Object>> exchanges) {}
 }

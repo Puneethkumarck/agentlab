@@ -11,24 +11,44 @@ import com.agentlab.research.domain.research.ResearchEngine;
 import com.agentlab.research.domain.research.ResearchRun;
 
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.databind.json.JsonMapper;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
+
+import org.jspecify.annotations.Nullable;
 
 @Slf4j
 public final class ResearchEvalTarget implements EvalTarget {
 
   public static final String ERROR = "ERROR";
 
+  private static final JsonMapper JSON = JsonMapper.builder().build();
+
   private final ResearchEngine engine;
   private final RecordingChatModel recorder;
   private final EvalWikipedia wikipedia;
+  private final @Nullable Path transcripts;
 
   public ResearchEvalTarget(
       ResearchEngine engine, RecordingChatModel recorder, EvalWikipedia wikipedia) {
+    this(engine, recorder, wikipedia, null);
+  }
+
+  public ResearchEvalTarget(
+      ResearchEngine engine,
+      RecordingChatModel recorder,
+      EvalWikipedia wikipedia,
+      @Nullable Path transcripts) {
     this.engine = engine;
     this.recorder = recorder;
     this.wikipedia = wikipedia;
+    this.transcripts = transcripts;
   }
 
   @Override
@@ -36,23 +56,48 @@ public final class ResearchEvalTarget implements EvalTarget {
     recorder.reset();
     wikipedia.apply(evalCase.fixture());
     try {
-      return answer(evalCase);
+      return transcribed(evalCase, answer(evalCase));
     } catch (ModelUnavailableException | InternalException e) {
       log.warn("Eval case {} ended in an error", evalCase.id(), e);
       var recording = recorder.recording();
-      return new CaseRun(
-          ERROR,
-          null,
-          List.of(),
-          0,
-          recording.toolCalls(),
-          recording.toolResults(),
-          recording.usage(),
-          recording.cost(),
-          Duration.ZERO);
+      return transcribed(
+          evalCase,
+          new CaseRun(
+              ERROR,
+              null,
+              List.of(),
+              0,
+              recording.toolCalls(),
+              recording.toolResults(),
+              recording.usage(),
+              recording.cost(),
+              Duration.ZERO));
     } finally {
       wikipedia.clear();
     }
+  }
+
+  private CaseRun transcribed(EvalCase evalCase, CaseRun run) {
+    if (transcripts == null) {
+      return run;
+    }
+    var transcript = new LinkedHashMap<String, Object>();
+    transcript.put("case", evalCase.id());
+    transcript.put("question", evalCase.question());
+    transcript.put("outcome", run.outcome());
+    transcript.put("answer", run.answer());
+    transcript.put("usage", run.usage());
+    transcript.put("costUsd", run.cost());
+    transcript.put("calls", recorder.recording().exchanges());
+    try {
+      Files.createDirectories(transcripts);
+      Files.writeString(
+          transcripts.resolve(evalCase.id() + ".json"),
+          JSON.writerWithDefaultPrettyPrinter().writeValueAsString(transcript));
+    } catch (IOException e) {
+      throw new UncheckedIOException("Cannot write the transcript of " + evalCase.id(), e);
+    }
+    return run;
   }
 
   private CaseRun answer(EvalCase evalCase) {

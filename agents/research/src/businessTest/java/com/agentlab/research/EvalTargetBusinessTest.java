@@ -15,13 +15,17 @@ import com.agentlab.research.test.eval.EvalWikipedia;
 import com.agentlab.research.test.eval.RecordingChatModel;
 import com.agentlab.research.test.eval.ResearchEvalTarget;
 
+import tools.jackson.databind.json.JsonMapper;
+
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -29,6 +33,8 @@ import org.springframework.context.annotation.Import;
 
 @Import(EvalRecorderConfiguration.class)
 class EvalTargetBusinessTest extends BusinessTest {
+
+  private static final JsonMapper JSON = JsonMapper.builder().build();
 
   @Autowired private ResearchEngine engine;
   @Autowired private ChatModel chatModel;
@@ -128,6 +134,46 @@ class EvalTargetBusinessTest extends BusinessTest {
                 Duration.ZERO));
     assertThat(SharedWireMock.server().getStubMappings())
         .containsExactlyInAnyOrderElementsOf(stubsBefore);
+  }
+
+  @Test
+  void shouldWriteEachModelCallAndReplyToTheCaseTranscript(@TempDir Path transcripts) {
+    // given
+    frankfurter.stubLatestRate("NOK", "EUR", "2026-12-16", "0.0851");
+    anthropic.stubConversation(
+        toolUse("toolu_1", "exchange_rate", "{\"from\":\"NOK\",\"to\":\"EUR\"}"),
+        toolUse(
+            "toolu_2", "final_answer", "{\"answer\":\"1 NOK is 0.0851 EUR.\",\"citations\":[0]}"));
+    var transcribing =
+        new ResearchEvalTarget(
+            engine,
+            (RecordingChatModel) chatModel,
+            EvalWikipedia.on(SharedWireMock.server()),
+            transcripts);
+
+    // when
+    transcribing.run(withFixture("What is the NOK to EUR rate?", null));
+
+    // then
+    var transcript = JSON.readTree(transcripts.resolve("case.json").toFile());
+    var calls = transcript.get("calls");
+    assertThat(transcript.get("outcome").asString()).isEqualTo("ANSWERED");
+    assertThat(calls.size()).isEqualTo(2);
+    assertThat(calls.get(0).get("model").asString()).isEqualTo("claude-opus-5-5");
+    assertThat(
+            calls
+                .get(0)
+                .get("response")
+                .get("generations")
+                .get(0)
+                .get("toolCalls")
+                .get(0)
+                .get("name")
+                .asString())
+        .isEqualTo("exchange_rate");
+    assertThat(calls.get(1).get("request").toString()).contains("0.0851");
+    assertThat(calls.get(1).get("response").get("usage").get("promptTokens").asInt())
+        .isEqualTo(100);
   }
 
   @Test

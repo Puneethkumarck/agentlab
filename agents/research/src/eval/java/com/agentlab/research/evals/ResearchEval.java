@@ -27,6 +27,7 @@ public final class ResearchEval {
 
   private static final Path DATASET = Path.of("evals/seed.yaml");
   private static final Path RESULTS = Path.of("evals/results.md");
+  private static final Path TRANSCRIPTS = Path.of("build/eval-transcripts");
 
   private ResearchEval() {}
 
@@ -41,18 +42,15 @@ public final class ResearchEval {
                     "application.clients.wikipedia.url=" + wikipedia.baseUrl())
                 .run(args)) {
       var properties = context.getBean(ResearchProperties.class);
+      var loop = properties.loop().name().toLowerCase(Locale.ROOT).replace('_', '-');
+      var transcripts = TRANSCRIPTS.resolve(loop);
       var target =
           new ResearchEvalTarget(
               context.getBean(ResearchEngine.class),
               (RecordingChatModel) context.getBean(ChatModel.class),
-              wikipedia);
-      var report =
-          new EvalRunner()
-              .run(
-                  dataset,
-                  target,
-                  properties.model().pinnedId(),
-                  properties.loop().name().toLowerCase(Locale.ROOT).replace('_', '-'));
+              wikipedia,
+              transcripts);
+      var report = new EvalRunner().run(dataset, target, properties.model().pinnedId(), loop);
       report.results().stream()
           .filter(result -> !result.passed())
           .forEach(result ->
@@ -63,11 +61,12 @@ public final class ResearchEval {
       ResultsTable.write(RESULTS, report, LocalDate.now(ZoneOffset.UTC));
       var verdict = PassRateGate.check(dataset, report);
       log.info(
-          "{}; mean cost {} USD per task, p95 latency {} ms; results in {}",
+          "{}; mean cost {} USD per task, p95 latency {} ms; results in {}, transcripts in {}",
           verdict.message(),
           report.meanCost(),
           report.p95Latency().toMillis(),
-          RESULTS);
+          RESULTS,
+          transcripts);
       if (!verdict.passed()) {
         throw EvalGateFailedException.of(verdict.message());
       }
