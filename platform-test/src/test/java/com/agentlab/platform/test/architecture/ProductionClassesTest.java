@@ -8,23 +8,24 @@ import org.junit.jupiter.api.Test;
 
 class ProductionClassesTest {
 
+  private final ClassFileImporter importer =
+      new ClassFileImporter().withImportOption(AgentArchitectureTest.PRODUCTION_CLASSES);
+
   @Test
   void shouldLeaveOutTestClasses() {
-    var classes =
-        new ClassFileImporter()
-            .withImportOption(AgentArchitectureTest.PRODUCTION_CLASSES)
-            .importPackages("com.agentlab.fixtures.architecture");
+    // when
+    var classes = importer.importPackages("com.agentlab.fixtures.architecture");
 
+    // then
     assertThat(classes).isEmpty();
   }
 
   @Test
   void shouldKeepProductionClasses() {
-    var classes =
-        new ClassFileImporter()
-            .withImportOption(AgentArchitectureTest.PRODUCTION_CLASSES)
-            .importPackages("com.agentlab.platform.test.architecture");
+    // when
+    var classes = importer.importPackages("com.agentlab.platform.test.architecture");
 
+    // then
     assertThat(classes.contain(AgentArchitectureRules.class)).isTrue();
   }
 }

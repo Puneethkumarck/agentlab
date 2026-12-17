@@ -13,10 +13,13 @@ class RunPackageArchitectureTest {
 
   @Test
   void shouldKeepRunPackageFreeOfSpring() {
-    runPackageIsSpringFree()
-        .check(
-            new ClassFileImporter()
-                .withImportOption(AgentArchitectureTest.PRODUCTION_CLASSES)
-                .importPackages(RUN_PACKAGE));
+    // given
+    var classes =
+        new ClassFileImporter()
+            .withImportOption(AgentArchitectureTest.PRODUCTION_CLASSES)
+            .importPackages(RUN_PACKAGE);
+
+    // when/then
+    runPackageIsSpringFree().check(classes);
   }
 }

@@ -7,7 +7,7 @@ Holds every agent module, and the platform's Spring-free `run` package, to one s
 ## ADDED Requirements
 
 ### Requirement: Hexagonal layers
-For an agent's base package, the shared rules SHALL allow only these dependencies between layers: domain on no other layer; application and infrastructure on the domain, the contracts and `application.config`, never on each other.
+For an agent's base package, the shared rules SHALL allow only these dependencies between layers: domain on no other layer; application (all of `<base>.application` but `application.config`) and infrastructure on the domain, the contracts and `application.config`, never on each other; `application.config` never on infrastructure.
 
 #### Scenario: Domain depends on infrastructure
 - **WHEN** a class in `<base>.domain` depends on a class in `<base>.infrastructure`
@@ -15,6 +15,14 @@ For an agent's base package, the shared rules SHALL allow only these dependencie
 
 #### Scenario: Application depends on infrastructure
 - **WHEN** a class in `<base>.application.controller` depends on a class in `<base>.infrastructure`
+- **THEN** the layer rule fails
+
+#### Scenario: Any application class depends on infrastructure
+- **WHEN** a class in `<base>.application.service` depends on a class in `<base>.infrastructure`
+- **THEN** the layer rule fails
+
+#### Scenario: Configuration depends on infrastructure
+- **WHEN** a class in `<base>.application.config` depends on a class in `<base>.infrastructure`
 - **THEN** the layer rule fails
 
 #### Scenario: Compliant layers
@@ -44,11 +52,22 @@ The shared rules SHALL require JPA entities to live in `<base>.infrastructure.db
 - **THEN** the adapter rule fails
 
 ### Requirement: General coding rules
-The shared rules SHALL forbid standard streams, `java.util.logging`, field injection and throwing generic exceptions in production classes.
+The shared rules SHALL forbid standard streams, `java.util.logging`, field injection and throwing generic exceptions in production classes under the base package.
 
 #### Scenario: Production class prints to standard out
 - **WHEN** a production class calls `System.out.println`
 - **THEN** the general coding rule fails
+
+#### Scenario: Class outside the base package
+- **WHEN** the general coding rules for one base package are checked against classes outside it
+- **THEN** those classes are not checked
+
+### Requirement: Tests in the package of their class
+The shared rules SHALL require each test class to reside in the package of the class it tests.
+
+#### Scenario: Test in another package
+- **WHEN** `ThingTest` lives in a different package from `Thing`
+- **THEN** the test-package rule fails
 
 ### Requirement: No Spring AI or provider SDK in domain or application
 The shared rules SHALL forbid classes in `<base>.domain` and `<base>.application` from depending on `org.springframework.ai` or a provider SDK (`com.anthropic`, `com.openai`).
