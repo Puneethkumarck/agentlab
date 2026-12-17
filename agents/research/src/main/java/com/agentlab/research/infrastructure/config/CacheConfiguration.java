@@ -18,7 +18,14 @@ import org.springframework.context.annotation.Configuration;
 public class CacheConfiguration {
 
   static final List<String> TOOL_CACHES =
-      List.of("wikipedia-search", "wikipedia-page", "exchange-rate");
+      List.of(
+          "wikipedia-search",
+          "wikipedia-page",
+          "exchange-rate",
+          "geocoding",
+          "weather-current",
+          "weather-forecast-day",
+          "weather-archive-day");
 
   @Bean
   CacheManager cacheManager(ToolCacheProperties properties) {

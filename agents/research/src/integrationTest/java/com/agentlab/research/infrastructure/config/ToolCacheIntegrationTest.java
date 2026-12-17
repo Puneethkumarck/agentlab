@@ -1,6 +1,7 @@
 package com.agentlab.research.infrastructure.config;
 
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR;
+import static com.agentlab.research.test.fixtures.WeatherFixtures.LISBON;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_EXTRACT;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_REVISION;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_TITLE;
@@ -11,9 +12,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.research.ResearchIntegrationTest;
 import com.agentlab.research.domain.exchange.ExchangeRateProvider;
+import com.agentlab.research.domain.weather.WeatherProvider;
 import com.agentlab.research.domain.wikipedia.WikipediaProvider;
 import com.agentlab.research.test.stubs.frankfurter.FrankfurterStubs;
+import com.agentlab.research.test.stubs.openmeteo.OpenMeteoStubs;
 import com.agentlab.research.test.stubs.wikipedia.WikipediaStubs;
+
+import java.time.LocalDate;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,10 +28,12 @@ import org.springframework.cache.CacheManager;
 class ToolCacheIntegrationTest extends ResearchIntegrationTest {
 
   private final WikipediaStubs wikipediaStubs = new WikipediaStubs(SharedWireMock.server());
+  private final OpenMeteoStubs openMeteoStubs = new OpenMeteoStubs(SharedWireMock.server());
   private final FrankfurterStubs frankfurterStubs = new FrankfurterStubs(SharedWireMock.server());
 
   @Autowired private WikipediaProvider wikipedia;
   @Autowired private ExchangeRateProvider exchangeRates;
+  @Autowired private WeatherProvider weather;
   @Autowired private CacheManager cacheManager;
 
   @BeforeEach
@@ -67,6 +74,66 @@ class ToolCacheIntegrationTest extends ResearchIntegrationTest {
   }
 
   @Test
+  void shouldGeocodeSamePlaceOnceWithinTtl() {
+    // given
+    openMeteoStubs.stubGeocode(
+        "Lisbon",
+        OpenMeteoStubs.place("Lisbon", "Lisbon", "Portugal", "PT", "38.71667", "-9.13333", 517802));
+
+    // when
+    var first = weather.geocode("Lisbon");
+    var second = weather.geocode("Lisbon");
+
+    // then
+    assertThat(second).isEqualTo(first);
+    assertThat(openMeteoStubs.geocodeRequestCount("Lisbon")).isEqualTo(1);
+  }
+
+  @Test
+  void shouldReadSameCurrentConditionsOnceWithinTtl() {
+    // given
+    openMeteoStubs.stubCurrent(
+        "38.71667",
+        "-9.13333",
+        OpenMeteoStubs.current("Europe/Lisbon", "2026-12-17T09:30", "14.2", "0.0", "11.5", 3));
+
+    // when
+    var first = weather.current(LISBON);
+    var second = weather.current(LISBON);
+
+    // then
+    assertThat(second).isEqualTo(first);
+    assertThat(openMeteoStubs.currentRequestCount()).isEqualTo(1);
+  }
+
+  @Test
+  void shouldReadSameForecastAndArchiveDaysOnceEach() {
+    // given
+    openMeteoStubs.stubForecastDay(
+        "38.71667",
+        "-9.13333",
+        "2026-12-20",
+        OpenMeteoStubs.day("Europe/Lisbon", "2026-12-20", "16.1", "9.4", "2.3", 61));
+    openMeteoStubs.stubArchiveDay(
+        "38.71667",
+        "-9.13333",
+        "1990-06-01",
+        OpenMeteoStubs.day("Europe/Lisbon", "1990-06-01", "24.0", "15.5", "0.0", 1));
+    var forecastDay = LocalDate.parse("2026-12-20");
+    var archiveDay = LocalDate.parse("1990-06-01");
+
+    // when
+    weather.forecastDay(LISBON, forecastDay);
+    weather.forecastDay(LISBON, forecastDay);
+    weather.archiveDay(LISBON, archiveDay);
+    weather.archiveDay(LISBON, archiveDay);
+
+    // then
+    assertThat(openMeteoStubs.dayRequestCount("2026-12-20")).isEqualTo(1);
+    assertThat(openMeteoStubs.dayRequestCount("1990-06-01")).isEqualTo(1);
+  }
+
+  @Test
   void shouldFetchSameRateOnceWithinTtl() {
     // given
     frankfurterStubs.stubLatestRate("NOK", "EUR", "2026-12-16", "0.0851");
@@ -84,6 +151,13 @@ class ToolCacheIntegrationTest extends ResearchIntegrationTest {
   void shouldConfigureEachToolCache() {
     // then
     assertThat(cacheManager.getCacheNames())
-        .containsExactlyInAnyOrder("wikipedia-search", "wikipedia-page", "exchange-rate");
+        .containsExactlyInAnyOrder(
+            "wikipedia-search",
+            "wikipedia-page",
+            "exchange-rate",
+            "geocoding",
+            "weather-current",
+            "weather-forecast-day",
+            "weather-archive-day");
   }
 }

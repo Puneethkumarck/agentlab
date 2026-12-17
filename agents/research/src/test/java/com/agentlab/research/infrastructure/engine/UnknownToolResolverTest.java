@@ -22,7 +22,7 @@ class UnknownToolResolverTest {
             ToolError.of(
                 "AGL-RES-0106",
                 "There is no tool named teleport",
-                "Use only these tools: exchange_rate, wiki_search, wiki_page, final_answer."));
+                "Use only these tools: exchange_rate, wiki_search, wiki_page, weather, final_answer."));
     assertThat(callback.getToolDefinition().name()).isEqualTo("teleport");
   }
 
@@ -40,6 +40,6 @@ class UnknownToolResolverTest {
             ToolError.of(
                 "AGL-RES-0106",
                 "There is no tool named ",
-                "Use only these tools: exchange_rate, wiki_search, wiki_page, final_answer."));
+                "Use only these tools: exchange_rate, wiki_search, wiki_page, weather, final_answer."));
   }
 }

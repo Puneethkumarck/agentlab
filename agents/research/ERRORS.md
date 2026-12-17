@@ -13,8 +13,8 @@ These codes never reach an HTTP client. When a tool call fails, the model receiv
 
 | Code | Meaning |
 | --- | --- |
-| <a id="agl-res-0101"></a>AGL-RES-0101 | An argument is invalid: a blank query or title, or an unknown currency code. |
-| <a id="agl-res-0102"></a>AGL-RES-0102 | Nothing exists for the arguments: no Wikipedia page with that title, or no rate for that pair and date. |
+| <a id="agl-res-0101"></a>AGL-RES-0101 | An argument is invalid: a blank query, title or place, an invalid article title, an unknown currency code, or a weather date before 1940-01-01 or more than 14 days ahead. |
+| <a id="agl-res-0102"></a>AGL-RES-0102 | Nothing exists for the arguments: no Wikipedia page with that title, no place matching the name, or no rate for that pair and date. |
 | <a id="agl-res-0103"></a>AGL-RES-0103 | The source is unavailable after retries (5xx or timeout). |
 | <a id="agl-res-0104"></a>AGL-RES-0104 | The source rejected the request (4xx). |
 | <a id="agl-res-0105"></a>AGL-RES-0105 | The source answered with something unusable. |

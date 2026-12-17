@@ -1,6 +1,7 @@
 package com.agentlab.research.application.controller;
 
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_SOURCE;
+import static com.agentlab.research.test.fixtures.WeatherFixtures.LISBON_NOW_SOURCE;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_SOURCE;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
@@ -97,6 +98,33 @@ class ResearchControllerIntegrationTest {
                      "report":{"answer":"It opened on 22 May 1998.","citations":[{"source":0}],
                      "sources":[{"kind":"wikipedia","provider":"en.wikipedia.org","title":"Lisbon Oceanarium",
                      "url":"https://en.wikipedia.org/wiki/Lisbon_Oceanarium","revisionId":1268234567,
+                     "fetchedAt":"2026-12-17T09:30:00Z"}]}}\
+                    """,
+                    STRICT));
+  }
+
+  @Test
+  void shouldReturnWeatherSourceWithResolvedPlace() throws Exception {
+    // given
+    given(engine.research(QUESTION))
+        .willReturn(
+            new ResearchRun.Answered(
+                RUN_ID,
+                new ResearchReport(
+                    "It is 14.2 °C.", List.of(new Citation(0)), List.of(LISBON_NOW_SOURCE))));
+
+    // when/then
+    mvc.perform(
+            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY))
+        .andExpect(status().isOk())
+        .andExpect(
+            content()
+                .json(
+                    """
+                    {"outcome":"ANSWERED","errorCode":null,"runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b",
+                     "report":{"answer":"It is 14.2 °C.","citations":[{"source":0}],
+                     "sources":[{"kind":"weather","provider":"open-meteo.com","place":"Lisbon, Lisbon, PT",
+                     "country":"Portugal","latitude":38.71667,"longitude":-9.13333,"date":null,
                      "fetchedAt":"2026-12-17T09:30:00Z"}]}}\
                     """,
                     STRICT));

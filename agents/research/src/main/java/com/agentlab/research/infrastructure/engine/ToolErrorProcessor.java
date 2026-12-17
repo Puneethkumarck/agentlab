@@ -5,6 +5,10 @@ import com.agentlab.research.domain.exceptions.FrankfurterClientException;
 import com.agentlab.research.domain.exceptions.FrankfurterResponseException;
 import com.agentlab.research.domain.exceptions.FrankfurterServerException;
 import com.agentlab.research.domain.exceptions.InvalidToolArgumentException;
+import com.agentlab.research.domain.exceptions.OpenMeteoClientException;
+import com.agentlab.research.domain.exceptions.OpenMeteoResponseException;
+import com.agentlab.research.domain.exceptions.OpenMeteoServerException;
+import com.agentlab.research.domain.exceptions.PlaceNotFoundException;
 import com.agentlab.research.domain.exceptions.UnknownCurrencyException;
 import com.agentlab.research.domain.exceptions.WikipediaClientException;
 import com.agentlab.research.domain.exceptions.WikipediaPageNotFoundException;
@@ -37,19 +41,32 @@ public class ToolErrorProcessor implements ToolExecutionExceptionProcessor {
               ToolErrorCodes.NOT_FOUND,
               "Call wiki_search and read a title it returns."),
           new Rule(
+              List.of(PlaceNotFoundException.class),
+              ToolErrorCodes.NOT_FOUND,
+              "Check the spelling, or add the country after a comma, as in Paris, FR."),
+          new Rule(
               List.of(ExchangeRateNotFoundException.class),
               ToolErrorCodes.NOT_FOUND,
               "The European Central Bank publishes no rate for this pair or date; do not retry it."),
           new Rule(
-              List.of(WikipediaServerException.class, FrankfurterServerException.class),
+              List.of(
+                  WikipediaServerException.class,
+                  FrankfurterServerException.class,
+                  OpenMeteoServerException.class),
               ToolErrorCodes.SOURCE_UNAVAILABLE,
               "The source is down after retries. Do not call it again with the same arguments."),
           new Rule(
-              List.of(WikipediaClientException.class, FrankfurterClientException.class),
+              List.of(
+                  WikipediaClientException.class,
+                  FrankfurterClientException.class,
+                  OpenMeteoClientException.class),
               ToolErrorCodes.SOURCE_REJECTED,
               "Change the arguments before calling the tool again."),
           new Rule(
-              List.of(WikipediaResponseException.class, FrankfurterResponseException.class),
+              List.of(
+                  WikipediaResponseException.class,
+                  FrankfurterResponseException.class,
+                  OpenMeteoResponseException.class),
               ToolErrorCodes.UNUSABLE_RESPONSE,
               "The source answered with something unusable. Do not retry the same call."));
 

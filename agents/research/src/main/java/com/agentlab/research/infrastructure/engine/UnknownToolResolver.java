@@ -16,7 +16,11 @@ public class UnknownToolResolver implements ToolCallbackResolver {
 
   static final List<String> OFFERED_TOOLS =
       List.of(
-          ExchangeRateTool.NAME, WikipediaTools.SEARCH, WikipediaTools.PAGE, FinalAnswerTool.NAME);
+          ExchangeRateTool.NAME,
+          WikipediaTools.SEARCH,
+          WikipediaTools.PAGE,
+          WeatherTool.NAME,
+          FinalAnswerTool.NAME);
   static final String BLANK_NAME = "(blank)";
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
