@@ -27,7 +27,7 @@ No test calls a paid API, and no test reads a real `ANTHROPIC_API_KEY`.
 
 `/issue-to-pr` (`.claude/skills/issue-to-pr/`) takes one `ready-for-agent` issue from pick to merged pull request. `/loop /issue-to-pr` repeats it until no issue is eligible.
 
-- **Model:** the run uses `claude-opus-5-5`; reviewers in step 4 use `claude-opus-5-5`.
+- **Model:** the run uses `claude-opus-5-5`; reviewers in step 4 use `claude-fable-5-2` (Agent tool `model: fable`), so the review is not by the model that wrote the code.
 - **Fast gate:** `make fast`: format, static checks, unit and architecture tests.
 - **Full gate:** `make check`: everything above plus integration tests and coverage. Runs once per issue, in step 7. Paid model evals are not part of it.
 - **Evals:** none yet. `platform-eval` will add a key-gated eval task, run on the owner's pull requests and nightly (Agent Engineering Standards, AG-E12).
