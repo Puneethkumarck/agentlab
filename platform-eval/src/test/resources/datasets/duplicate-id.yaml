@@ -1,0 +1,6 @@
+agent: research
+threshold: 0.8
+gate: { model: m, loop: framework }
+cases:
+  - { id: rate-1, question: one, outcome: ANSWERED }
+  - { id: rate-1, question: two, outcome: ANSWERED }
