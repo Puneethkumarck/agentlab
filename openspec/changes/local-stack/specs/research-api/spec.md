@@ -8,8 +8,8 @@ The research service SHALL expose `/actuator/health` and the readiness probe `/a
 - **THEN** both answer 200 with status `UP`
 
 #### Scenario: Healthy on Ollama
-- **WHEN** the service starts with `CHAT_MODEL=ollama` and is asked for `/actuator/health/readiness`
-- **THEN** it answers 200 with status `UP`, and no request reaches the model server
+- **WHEN** the service starts with `CHAT_MODEL=ollama`, its Ollama server unreachable, and is asked for `/actuator/health/readiness`
+- **THEN** it answers 200 with status `UP`
 
 ### Requirement: Starts without keys for providers it does not use
 The research service SHALL start with only the selected provider's credentials in the environment: no OpenAI key when the provider is Anthropic or Ollama, and no key at all when it is Ollama. It SHALL create no model beans other than the selected chat model.

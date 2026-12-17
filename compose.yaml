@@ -1,0 +1,76 @@
+# The local stack (agents/research/README.md, "Local stack"): the research assistant, Ollama and
+# Grafana LGTM. Claude by default with ANTHROPIC_API_KEY from your shell; CHAT_MODEL=ollama runs on
+# the stack's Ollama with no key. LocalStackComposeTest keeps this file in step with application.yml.
+name: agentlab
+
+services:
+  research:
+    build:
+      context: .
+      dockerfile: agents/research/Dockerfile
+    image: agentlab/research:0.1.0-SNAPSHOT
+    ports:
+      - 127.0.0.1:8080:8080
+    environment:
+      CHAT_MODEL: ${CHAT_MODEL:-anthropic}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      SPRING_AI_OLLAMA_BASE_URL: http://ollama:11434
+      AGENTLAB_OTLP_ENABLED: "true"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
+    depends_on:
+      lgtm:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+      ollama-models:
+        condition: service_completed_successfully
+    healthcheck:
+      # The image has no curl: bash's /dev/tcp asks the readiness probe.
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health/readiness HTTP/1.0\r\n\r\n' >&3 && grep -q '"status":"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  ollama:
+    image: ollama/ollama:0.40.23
+    # No published port: the host's own Ollama usually holds 11434.
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: [CMD, ollama, list]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  ollama-models:
+    image: ollama/ollama:0.40.23
+    # One-shot: pulls the pinned primary and fallback models (research.model.ids and fallback-ids).
+    environment:
+      OLLAMA_HOST: ollama:11434
+      PULL_MODELS: qwen3:8b qwen3:4b
+    entrypoint: [bash, -c]
+    command: [for model in $$PULL_MODELS; do ollama pull "$$model" || exit 1; done]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
+  lgtm:
+    image: grafana/otel-lgtm:0.43.0
+    ports:
+      - 127.0.0.1:3000:3000
+    healthcheck:
+      test: [CMD, /otel-lgtm/docker/healthcheck.sh]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  ollama-models:
