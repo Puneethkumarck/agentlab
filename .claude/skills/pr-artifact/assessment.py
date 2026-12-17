@@ -65,8 +65,9 @@ merged_by = (pr.get("mergedBy") or {}).get("login", "")
 mc = (pr.get("mergeCommit") or {}).get("oid", "")[:7]
 md = [f"## Assessment of #{pr['number']}", "",
       f"**{pr['title']}**", "",
-      f"- **State:** merged {pr['mergedAt'][:10]}" + (f" by @{merged_by}" if merged_by else "") +
-      (f" as `{mc}`" if mc else "") + f"; `{pr['headRefName']}` → `{pr['baseRefName']}`, {len(pr['commits'])} commit(s).",
+      "- **State:** " + (f"merged {pr['mergedAt'][:10]}" + (f" by @{merged_by}" if merged_by else "") +
+                         (f" as `{mc}`" if mc else "") if pr.get("mergedAt") else "open") +
+      f"; `{pr['headRefName']}` → `{pr['baseRefName']}`, {len(pr['commits'])} commit(s).",
       f"- **Size:** +{pr['additions']:,} −{pr['deletions']:,} in {len(pr['files'])} files. "
       f"{tot['Recorded or generated'][0]:,} of those lines are recorded or generated files; "
       f"{tot['Production code'][0]:,} are production code and {tot['Tests'][0]:,} are tests.",
