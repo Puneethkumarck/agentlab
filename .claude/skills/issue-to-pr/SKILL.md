@@ -78,7 +78,7 @@ Done when each learning is a check in this branch that passes the fast gate, a `
 
 ### 6. Archive
 
-Run the `openspec-archive-change` skill so `openspec/specs/` carries the change's requirements for the next proposal, and commit. The archive folder is gitignored and stays local, so the commit holds the updated `openspec/specs/` and the removal of `openspec/changes/<change-name>`.
+Run the `openspec-archive-change` skill so `openspec/specs/` carries the change's requirements for the next proposal, and commit. The archive folder `openspec/changes/archive/` is committed, so the commit holds the updated `openspec/specs/` and the move of `openspec/changes/<change-name>` to `openspec/changes/archive/<date>-<change-name>`.
 
 Done when `openspec/changes/<change-name>` is gone from the committed tree and `openspec validate --all` passes.
 

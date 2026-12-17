@@ -28,7 +28,7 @@ PR = {
 }
 
 
-def state_line(pr):
+def assessment_lines(pr):
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         (tmp / "pr.json").write_text(json.dumps(pr))
@@ -40,8 +40,15 @@ def state_line(pr):
         subprocess.run(
             [sys.executable, str(SCRIPT), "42", str(tmp / "notes.json"), str(tmp)],
             check=True, capture_output=True, text=True, env=env)
-        lines = (tmp / "assessment-42.md").read_text().splitlines()
-        return next(line for line in lines if line.startswith("- **State:**"))
+        return (tmp / "assessment-42.md").read_text().splitlines()
+
+
+def state_line(pr):
+    return next(line for line in assessment_lines(pr) if line.startswith("- **State:**"))
+
+
+def size_line(pr):
+    return next(line for line in assessment_lines(pr) if line.startswith("- **Size:**"))
 
 
 class StateLineTest(unittest.TestCase):
@@ -70,6 +77,21 @@ class StateLineTest(unittest.TestCase):
             line,
             "- **State:** merged 2026-12-17 by @octocat as `abc1234`; "
             "`feat/42-a-change` → `main`, 1 commit(s).")
+
+
+class AreaTest(unittest.TestCase):
+
+    def test_every_gradle_test_source_set_counts_as_tests(self):
+        files = [{"path": f"agents/x/src/{source_set}/java/T.java", "additions": 1, "deletions": 0}
+                 for source_set in ("test", "integrationTest", "businessTest", "testFixtures", "eval")]
+        files.append({"path": "agents/x/src/main/java/A.java", "additions": 2, "deletions": 0})
+
+        line = size_line({**PR, "additions": 7, "deletions": 0, "files": files})
+
+        self.assertEqual(
+            line,
+            "- **Size:** +7 −0 in 6 files. 0 of those lines are recorded or generated files; "
+            "2 are production code and 5 are tests.")
 
 
 if __name__ == "__main__":
