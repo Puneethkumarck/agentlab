@@ -6,8 +6,6 @@ import lombok.NoArgsConstructor;
 
 import java.util.regex.Matcher;
 
-import org.jspecify.annotations.Nullable;
-
 @NoArgsConstructor(access = PRIVATE)
 public final class PiiMasker {
 
@@ -22,9 +20,5 @@ public final class PiiMasker {
                       rule.valid().test(match.group()) ? rule.placeholder() : match.group()));
     }
     return masked;
-  }
-
-  public static @Nullable String maskNullable(@Nullable String text) {
-    return text == null ? null : mask(text);
   }
 }

@@ -6,9 +6,14 @@ import lombok.NoArgsConstructor;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class PiiDetector {
+
+  private static final Pattern CREDENTIAL_VALUE = Pattern.compile("[:=]\\s*[\"']?[^\\s\"',;]*\\d");
+  private static final Pattern YEARS =
+      Pattern.compile("(?:(?:19|20)\\d{2}[ -]){3,}(?:19|20)\\d{2}");
 
   static final List<PiiRule> RULES =
       List.of(
@@ -20,9 +25,13 @@ public final class PiiDetector {
                   + "|\\bAKIA[0-9A-Z]{16}\\b"
                   + "|\\bgh[pousr]_[A-Za-z0-9]{20,}"
                   + "|\\bxox[abprs]-[A-Za-z0-9-]{10,}"
-                  + "|(?i)\\bbearer\\s+[A-Za-z0-9._~+/-]{16,}=*"
-                  + "|(?i)\\b(?:api[_-]?key|access[_-]?token|secret|passwo?r?d)\\s*[:=]\\s*"
-                  + "[\"']?[^\\s\"',;]+"),
+                  + "|(?i)\\bbearer\\s+[A-Za-z0-9._~+/-]{16,}=*"),
+          PiiRule.of(
+              "secret",
+              "[SECRET]",
+              "(?i)\\b(?:api[_-]?key|access[_-]?token|token|secret|passwo?r?d)\\s*[:=]\\s*"
+                  + "[\"']?[^\\s\"',;]+",
+              PiiDetector::credentialValue),
           PiiRule.of(
               "email",
               "[EMAIL]",
@@ -44,7 +53,8 @@ public final class PiiDetector {
               "phone",
               "[PHONE]",
               "(?<![\\w+])\\+\\d{1,3}(?:[ -]?\\(?\\d{1,4}\\)?){2,5}(?!\\w)"
-                  + "|(?<![\\w(])\\(?\\d{3}\\)?[ .-]\\d{3}[ .-]\\d{4}(?!\\w)",
+                  + "|(?<![\\w(])\\([2-9]\\d{2}\\) ?\\d{3}[ .-]\\d{4}(?!\\w)"
+                  + "|(?<![\\w(.-])[2-9]\\d{2}([.-])\\d{3}\\1\\d{4}(?![\\w.-])",
               PiiDetector::phoneDigits));
 
   public static Optional<String> firstRule(String text) {
@@ -61,7 +71,14 @@ public final class PiiDetector {
     return false;
   }
 
+  private static boolean credentialValue(String match) {
+    return CREDENTIAL_VALUE.matcher(match).find();
+  }
+
   private static boolean cardNumber(String match) {
+    if (YEARS.matcher(match).matches()) {
+      return false;
+    }
     var digits = match.replaceAll("[ -]", "");
     if (digits.length() < 13
         || digits.length() > 19

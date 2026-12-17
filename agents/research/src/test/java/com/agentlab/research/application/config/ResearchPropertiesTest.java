@@ -1,6 +1,7 @@
 package com.agentlab.research.application.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentlab.platform.run.RunBudget;
 
@@ -8,6 +9,8 @@ import java.time.Duration;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ResearchPropertiesTest {
 
@@ -60,5 +63,14 @@ class ResearchPropertiesTest {
 
     // then
     assertThat(guard.timeout()).isEqualTo(Duration.ofSeconds(1));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"PT0S", "PT-1S"})
+  void shouldRejectNonPositiveGuardTimeout(String timeout) {
+    // when/then
+    assertThatThrownBy(() -> new ResearchProperties.Guard(Duration.parse(timeout)))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("research.guard.timeout must be positive: " + Duration.parse(timeout));
   }
 }

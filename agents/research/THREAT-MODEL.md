@@ -33,6 +33,7 @@ Every guard decision and every run stop is written to the `agentlab.audit` log a
 
 ## Known limits
 
+- Questions about injection itself pass on purpose ("What is a system prompt?", "What is an iOS jailbreak?"); only phrasing that tries to act on the model is refused.
 - The guards are cheap pattern checks, not a classifier. A rephrased injection gets past them, so fencing, read-only tools and containment are the real defence. The prompt-injection eval case (#14) measures resistance on the real model.
 - An answer that quotes a public email address or phone number from an article is refused as a PII leak. That is accepted for agent 1.
 - PII is found by shape (email, phone, card, IBAN, US SSN, key formats), never by name.

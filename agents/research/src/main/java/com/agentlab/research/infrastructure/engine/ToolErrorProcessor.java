@@ -20,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
+import java.util.Objects;
 
 import org.springframework.ai.tool.execution.ToolExecutionException;
 import org.springframework.ai.tool.execution.ToolExecutionExceptionProcessor;
@@ -81,7 +82,9 @@ public class ToolErrorProcessor implements ToolExecutionExceptionProcessor {
             .findFirst()
             .map(rule ->
                 ToolError.of(
-                    rule.code(), PiiMasker.mask(String.valueOf(cause.getMessage())), rule.fix()))
+                    rule.code(),
+                    PiiMasker.mask(Objects.requireNonNullElse(cause.getMessage(), "")),
+                    rule.fix()))
             .orElse(null);
     if (error == null) {
       log.warn("Unexpected tool failure tool={} code={}", tool, ToolErrorCodes.FAILED, cause);

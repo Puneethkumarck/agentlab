@@ -9,19 +9,20 @@ class FenceTest {
   @Test
   void shouldWrapTextInNamedTagOnItsOwnLines() {
     // when
-    var fenced = Fence.wrap("question", "What is 100 NOK in EUR?");
+    var fenced = Fence.wrap("tool_result", "exchange_rate", "{\"rate\":1}");
 
     // then
-    assertThat(fenced).isEqualTo("<question>\nWhat is 100 NOK in EUR?\n</question>");
+    assertThat(fenced)
+        .isEqualTo("<tool_result name=\"exchange_rate\">\n{\"rate\":1}\n</tool_result>");
   }
 
   @Test
   void shouldEscapeAmpersandAndAngleBrackets() {
     // when
-    var fenced = Fence.wrap("question", "AT&T <b>&lt;</b>");
+    var escaped = Fence.escape("AT&T <b>&lt;</b>");
 
     // then
-    assertThat(fenced).isEqualTo("<question>\nAT&amp;T &lt;b&gt;&amp;lt;&lt;/b&gt;\n</question>");
+    assertThat(escaped).isEqualTo("AT&amp;T &lt;b&gt;&amp;lt;&lt;/b&gt;");
   }
 
   @Test

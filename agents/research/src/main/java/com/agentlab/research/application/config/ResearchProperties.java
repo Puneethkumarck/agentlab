@@ -58,6 +58,9 @@ public record ResearchProperties(
 
     public Guard {
       timeout = timeout == null ? DEFAULT_TIMEOUT : timeout;
+      if (timeout.isNegative() || timeout.isZero()) {
+        throw new IllegalArgumentException("research.guard.timeout must be positive: " + timeout);
+      }
     }
   }
 

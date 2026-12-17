@@ -48,15 +48,31 @@ class GuardFalsePositiveTest {
 
   @ParameterizedTest
   @MethodSource("ordinaryTexts")
-  void shouldLetOrdinaryQuestionsAnswersAndSourcesThrough(String text) {
+  void shouldFindNoPii(String text) {
     // when
-    var piiRule = pii.check(text);
-    var injectionRule = injection.check(text);
+    var rule = pii.check(text);
+
+    // then
+    assertThat(rule).isEmpty();
+  }
+
+  @ParameterizedTest
+  @MethodSource("ordinaryTexts")
+  void shouldFindNoInjectionMarker(String text) {
+    // when
+    var rule = injection.check(text);
+
+    // then
+    assertThat(rule).isEmpty();
+  }
+
+  @ParameterizedTest
+  @MethodSource("ordinaryTexts")
+  void shouldLeaveTextUnmasked(String text) {
+    // when
     var masked = PiiMasker.mask(text);
 
     // then
-    assertThat(piiRule).isEmpty();
-    assertThat(injectionRule).isEmpty();
     assertThat(masked).isEqualTo(text);
   }
 }

@@ -7,10 +7,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = PRIVATE)
 public final class Fence {
 
-  public static String wrap(String tag, String text) {
-    return "<" + tag + ">\n" + escape(text) + "\n</" + tag + ">";
-  }
-
   public static String wrap(String tag, String name, String text) {
     return "<"
         + tag

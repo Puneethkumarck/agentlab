@@ -2,8 +2,6 @@ package com.agentlab.research;
 
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.BDDMockito.willCallRealMethod;
 import static org.mockito.BDDMockito.willThrow;
 
 import com.agentlab.platform.guard.Guard;
@@ -33,6 +31,7 @@ class GuardrailsBusinessTest extends BusinessTest {
   private static final String QUESTION = "When was the Lisbon Oceanarium opened?";
   private static final String EMAIL = "jane.doe@example.com";
   private static final String KEY = "sk-ant-api03-AbCdEfGh123456";
+  private static final String MISSING_PART = "the opening date";
 
   @MockitoSpyBean private InjectionMarkerGuard injectionGuard;
   @MockitoSpyBean private PiiGuard piiGuard;
@@ -100,7 +99,7 @@ class GuardrailsBusinessTest extends BusinessTest {
   @MethodSource("guards")
   void shouldRefuseWhenGuardFailsAtInput(String name, Function<GuardrailsBusinessTest, Guard> of) {
     // given
-    willThrow(new IllegalStateException("guard down")).given(of.apply(this)).check(anyString());
+    willThrow(new IllegalStateException("guard down")).given(of.apply(this)).check(QUESTION);
 
     // when
     var response = ask(QUESTION);
@@ -114,12 +113,9 @@ class GuardrailsBusinessTest extends BusinessTest {
   @MethodSource("guards")
   void shouldRefuseWhenGuardFailsAtOutput(String name, Function<GuardrailsBusinessTest, Guard> of) {
     // given
-    willCallRealMethod()
-        .willThrow(new IllegalStateException("guard down"))
-        .given(of.apply(this))
-        .check(anyString());
+    willThrow(new IllegalStateException("guard down")).given(of.apply(this)).check(MISSING_PART);
     anthropic.stubConversation(
-        toolUse("toolu_1", "final_answer", "{\"notAnswerable\":\"the opening date\"}"));
+        toolUse("toolu_1", "final_answer", "{\"notAnswerable\":\"" + MISSING_PART + "\"}"));
 
     // when
     var response = ask(QUESTION);

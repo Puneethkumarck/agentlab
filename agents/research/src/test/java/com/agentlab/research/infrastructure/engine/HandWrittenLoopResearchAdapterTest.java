@@ -16,7 +16,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 
-import com.agentlab.platform.advisor.GuardAdvisor;
 import com.agentlab.platform.audit.AuditEvent;
 import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.guard.Guardrails;
@@ -98,6 +97,26 @@ class HandWrittenLoopResearchAdapterTest {
     // then
     assertThat(run).isEqualTo(new ResearchRun.Stopped(run.runId(), RunOutcome.GUARD_TRIPPED));
     assertThat(model.prompts()).isEmpty();
+  }
+
+  @Test
+  void shouldCountRefusedReplyInAuditedStop() {
+    // given
+    var model =
+        ScriptedChatModel.replying(
+            withUsage(
+                finalAnswer("{\"answer\":\"Write to jane@example.com\",\"citations\":[0]}"),
+                100,
+                20));
+
+    // when
+    adapter(model).research(QUESTION);
+
+    // then
+    assertThat(events)
+        .filteredOn(AuditEvent.RunStopped.class::isInstance)
+        .usingRecursiveFieldByFieldElementComparatorIgnoringFields("runId", "elapsedMillis")
+        .containsExactly(new AuditEvent.RunStopped("", RunOutcome.GUARD_TRIPPED, 1, 120, 0));
   }
 
   @Test
@@ -334,7 +353,7 @@ class HandWrittenLoopResearchAdapterTest {
         manager,
         new ReportValidator(),
         properties,
-        new GuardAdvisor(guardrails),
+        guardrails,
         audit);
   }
 }

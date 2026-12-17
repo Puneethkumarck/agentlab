@@ -152,10 +152,10 @@ class RunContextTest {
     var run = run(new RunBudget(5, 100, Duration.ofSeconds(10)));
     run.beforeModelCall();
     run.afterModelCall(120, SEARCH);
+    run.beforeModelCall();
+    run.beforeModelCall();
 
     // when
-    run.beforeModelCall();
-    run.beforeModelCall();
     run.tripGuard();
 
     // then

@@ -3,6 +3,7 @@ package com.agentlab.research.infrastructure.engine;
 import com.agentlab.platform.advisor.GuardAdvisor;
 import com.agentlab.platform.advisor.ModelReplies;
 import com.agentlab.platform.audit.AuditLog;
+import com.agentlab.platform.guard.Guardrails;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.research.application.config.ResearchProperties;
 import com.agentlab.research.domain.exceptions.ModelServerException;
@@ -53,7 +54,7 @@ public class HandWrittenLoopResearchAdapter implements ResearchEngine {
   private final ToolCallingManager toolCallingManager;
   private final ReportValidator validator;
   private final ResearchProperties properties;
-  private final GuardAdvisor guard;
+  private final Guardrails guardrails;
   private final AuditLog audit;
 
   @Override
@@ -68,6 +69,9 @@ public class HandWrittenLoopResearchAdapter implements ResearchEngine {
     List<Message> messages =
         new ArrayList<>(
             List.of(new SystemMessage(rendered.system()), new UserMessage(rendered.user())));
+    if (!guardrails.checkInput(run.platform(), question.text())) {
+      return run.outcome(validator);
+    }
     try {
       while (run.platform().beforeModelCall().isEmpty()) {
         var prompt = new Prompt(messages, chatOptions);
@@ -75,7 +79,6 @@ public class HandWrittenLoopResearchAdapter implements ResearchEngine {
             chatClient
                 .prompt(prompt)
                 .advisors(AdvisorParams.toolCallingAdvisorAutoRegister(false))
-                .advisors(spec -> spec.advisors(guard).param(GuardAdvisor.INPUT, question.text()))
                 .call()
                 .chatResponse();
         if (run.platform()
@@ -83,7 +86,9 @@ public class HandWrittenLoopResearchAdapter implements ResearchEngine {
             .isPresent()) {
           break;
         }
-        if (reply == null) {
+        if (reply == null
+            || !guardrails.checkOutput(
+                run.platform(), GuardAdvisor.written(reply, run.platform()))) {
           break;
         }
         if (!reply.hasToolCalls()) {

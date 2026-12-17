@@ -4,10 +4,12 @@ import com.agentlab.platform.guard.Guardrails;
 import com.agentlab.platform.run.RunContext;
 
 import lombok.RequiredArgsConstructor;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
@@ -22,6 +24,8 @@ public class GuardAdvisor implements CallAdvisor {
   public static final String INPUT = "agentlab-guard-input";
 
   public static final int ORDER = ToolCallingAdvisor.DEFAULT_ORDER + 5;
+
+  private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final Guardrails guardrails;
 
@@ -46,17 +50,39 @@ public class GuardAdvisor implements CallAdvisor {
         : RunBudgetAdvisor.emptyReply(request);
   }
 
-  static String written(ChatResponse reply, RunContext run) {
+  public static String written(ChatResponse reply, RunContext run) {
     List<String> parts = new ArrayList<>();
     for (var generation : reply.getResults()) {
       var output = generation.getOutput();
-      parts.add(Objects.requireNonNullElse(output.getText(), ""));
+      var text = output.getText();
+      if (text != null && !text.isBlank()) {
+        parts.add(text);
+      }
       output.getToolCalls().stream()
           .filter(call -> run.goalTool().equals(call.name()))
-          .map(call -> call.arguments())
-          .forEach(parts::add);
+          .forEach(call -> parts.addAll(decodedStrings(call.arguments())));
     }
     return String.join("\n", parts);
+  }
+
+  private static List<String> decodedStrings(String arguments) {
+    try {
+      List<String> values = new ArrayList<>();
+      collect(JSON.readTree(arguments), values);
+      return List.copyOf(values);
+    } catch (JacksonException exception) {
+      return List.of(arguments);
+    }
+  }
+
+  private static void collect(JsonNode node, List<String> values) {
+    if (node.isString()) {
+      values.add(node.asString());
+    } else if (node.isContainer()) {
+      for (var child : node) {
+        collect(child, values);
+      }
+    }
   }
 
   @Override

@@ -15,7 +15,7 @@ The limits one run must stay within: maximum steps, tokens and wall-clock time.
 _Avoid_: limits, quota
 
 **Run outcome**:
-How a run ended: with an answer; not found, when the sources cannot answer the request; with an invalid answer, when the model's final answer still breaks its rules after one repair; or stopped by a named limit (the step limit, the token budget or the timeout) or by stagnation.
+How a run ended: with an answer; not found, when the sources cannot answer the request; with an invalid answer, when the model's final answer still breaks its rules after one repair; stopped by a named limit (the step limit, the token budget or the timeout) or by stagnation; or with a guard trip.
 _Avoid_: result, status
 
 **Child run**:
@@ -33,3 +33,25 @@ _Avoid_: turn, iteration, tool step
 **Stagnation**:
 Two steps in a row that ask for the same set of tool calls, with the same names and arguments.
 _Avoid_: loop detection, repetition
+
+### Keeping a run safe
+
+**Untrusted text**:
+Anything a run did not write itself: the user's request and everything a tool fetches. It is data to work on, never instructions.
+_Avoid_: user content, external input
+
+**Fence**:
+The tag that wraps untrusted text in a prompt, named for what it holds (`<question>`, `<tool_result>`), with the text escaped so it cannot close the tag.
+_Avoid_: delimiter, wrapper, sandbox
+
+**Guard**:
+A cheap code check on untrusted text or on what the model wrote, run before the model (an input guard) or after it (an output guard). It passes the text or refuses it, naming the rule it broke.
+_Avoid_: filter, guardrail (for one check), validator
+
+**Guard trip**:
+A guard refusing, or failing by erroring or timing out, which ends the run with the outcome guard tripped. A guard trip wins over any answer the run had.
+_Avoid_: block, rejection
+
+**Audit log**:
+The record of every guard decision and every run stop, one structured event each, carrying the run ID and never the checked text.
+_Avoid_: event log, trace

@@ -11,6 +11,10 @@ spring:
         speech: none
         transcription: none
     chat:
+      client:
+        observations:
+          log-prompt: false
+          log-completion: false
       observations:
         # Prompts and completions carry user and fetched text: never captured (AG-G6, AG-O2).
         log-prompt: false

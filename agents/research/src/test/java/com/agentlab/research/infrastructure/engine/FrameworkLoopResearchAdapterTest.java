@@ -8,6 +8,7 @@ import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_R
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_SOURCE;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.PROVIDER;
 import static com.agentlab.research.test.fixtures.ModelReplyFixtures.finalAnswer;
+import static com.agentlab.research.test.fixtures.ModelReplyFixtures.withUsage;
 import static com.agentlab.research.test.fixtures.WeatherFixtures.DAY;
 import static com.agentlab.research.test.fixtures.WeatherFixtures.LISBON;
 import static com.agentlab.research.test.fixtures.WeatherFixtures.LISBON_DAY;
@@ -106,6 +107,26 @@ class FrameworkLoopResearchAdapterTest {
     // then
     assertThat(run).isEqualTo(new ResearchRun.Stopped(run.runId(), RunOutcome.GUARD_TRIPPED));
     assertThat(model.prompts()).isEmpty();
+  }
+
+  @Test
+  void shouldCountRefusedReplyInAuditedStop() {
+    // given
+    var model =
+        ScriptedChatModel.replying(
+            withUsage(
+                finalAnswer("{\"answer\":\"Write to jane@example.com\",\"citations\":[0]}"),
+                100,
+                20));
+
+    // when
+    adapter(model).research(QUESTION);
+
+    // then
+    assertThat(events)
+        .filteredOn(AuditEvent.RunStopped.class::isInstance)
+        .usingRecursiveFieldByFieldElementComparatorIgnoringFields("runId", "elapsedMillis")
+        .containsExactly(new AuditEvent.RunStopped("", RunOutcome.GUARD_TRIPPED, 1, 120, 0));
   }
 
   @Test
