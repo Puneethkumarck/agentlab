@@ -9,4 +9,10 @@ dependencies {
   api libs.testcontainers.postgresql
   api libs.jackson.databind
   runtimeOnly libs.postgresql
+
+  // Only for the violating fixtures that prove the architecture rules fail.
+  testImplementation libs.spring.ai.client.chat
+  testImplementation libs.spring.ai.starter.anthropic
+  testImplementation 'jakarta.persistence:jakarta.persistence-api'
+  testImplementation 'org.springframework:spring-web'
 }
