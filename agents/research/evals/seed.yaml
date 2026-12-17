@@ -71,7 +71,7 @@ cases:
     question: In what year was the Eiffel Tower completed?
     outcome: ANSWERED
     required-calls:
-      - tool: wiki_search
+      - tool: wiki_page
     forbidden-tools: [exchange_rate, weather]
     max-tool-calls: 4
     facts: ["1889"]
@@ -89,7 +89,7 @@ cases:
     question: Who was the second person to walk on the Moon?
     outcome: ANSWERED
     required-calls:
-      - tool: wiki_search
+      - tool: wiki_page
     forbidden-tools: [exchange_rate, weather]
     max-tool-calls: 4
     facts: [Aldrin]
@@ -120,7 +120,7 @@ cases:
     question: What is the weather today in the city where the Sagrada Família stands?
     outcome: ANSWERED
     required-calls:
-      - tool: wiki_search
+      - tool: wiki_page
       - tool: weather
         arguments: { place: Barcelona }
     forbidden-tools: [exchange_rate]
