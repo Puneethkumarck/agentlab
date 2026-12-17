@@ -1,0 +1,110 @@
+# Spec Delta
+
+## Purpose
+
+Holds every agent module, and the platform's Spring-free `run` package, to one set of architecture rules, defined once in `platform-test` and run in the fast gate.
+
+## ADDED Requirements
+
+### Requirement: Hexagonal layers
+For an agent's base package, the shared rules SHALL allow only these dependencies between layers: domain on no other layer; application and infrastructure on the domain, the contracts and `application.config`, never on each other.
+
+#### Scenario: Domain depends on infrastructure
+- **WHEN** a class in `<base>.domain` depends on a class in `<base>.infrastructure`
+- **THEN** the layer rule fails and names both classes
+
+#### Scenario: Application depends on infrastructure
+- **WHEN** a class in `<base>.application.controller` depends on a class in `<base>.infrastructure`
+- **THEN** the layer rule fails
+
+#### Scenario: Compliant layers
+- **WHEN** infrastructure and application classes depend only on the domain
+- **THEN** the layer rule passes
+
+### Requirement: Framework-free domain
+The shared rules SHALL forbid domain classes from depending on persistence, web, messaging, HTTP-client or JSON types, and on any Spring type outside `org.springframework.stereotype` and `org.springframework.transaction`.
+
+#### Scenario: Domain uses a JSON type
+- **WHEN** a domain class depends on a `tools.jackson` type
+- **THEN** the framework-free rule fails
+
+#### Scenario: Domain uses Spring web
+- **WHEN** a domain class depends on a type in `org.springframework.web`
+- **THEN** a domain rule fails
+
+### Requirement: Building blocks in their layers
+The shared rules SHALL require JPA entities to live in `<base>.infrastructure.db`, REST controllers in `<base>.application.controller`, and every infrastructure class named `*Adapter` to implement a domain port.
+
+#### Scenario: Controller outside the controller package
+- **WHEN** a class annotated `@RestController` lives in `<base>.infrastructure`
+- **THEN** the controller rule fails
+
+#### Scenario: Adapter implementing no port
+- **WHEN** an infrastructure class named `WeatherAdapter` implements no interface from `<base>.domain`
+- **THEN** the adapter rule fails
+
+### Requirement: General coding rules
+The shared rules SHALL forbid standard streams, `java.util.logging`, field injection and throwing generic exceptions in production classes.
+
+#### Scenario: Production class prints to standard out
+- **WHEN** a production class calls `System.out.println`
+- **THEN** the general coding rule fails
+
+### Requirement: No Spring AI or provider SDK in domain or application
+The shared rules SHALL forbid classes in `<base>.domain` and `<base>.application` from depending on `org.springframework.ai` or a provider SDK (`com.anthropic`, `com.openai`).
+
+#### Scenario: Domain imports ChatClient
+- **WHEN** a domain class depends on `org.springframework.ai.chat.client.ChatClient`
+- **THEN** the rule fails and names the class
+
+#### Scenario: Application uses the Anthropic SDK
+- **WHEN** a class in `<base>.application.config` depends on a type in `com.anthropic`
+- **THEN** the rule fails
+
+#### Scenario: Infrastructure uses Spring AI
+- **WHEN** an infrastructure class depends on `ChatClient`
+- **THEN** the rule passes
+
+### Requirement: Domain uses only the platform's run package
+The shared rules SHALL allow domain classes to depend on `com.agentlab.platform.run` and SHALL forbid them from depending on any other `com.agentlab.platform` package.
+
+#### Scenario: Domain uses the run budget
+- **WHEN** a domain class depends on a type in `com.agentlab.platform.run`
+- **THEN** the platform rule passes
+
+#### Scenario: Domain uses a platform advisor
+- **WHEN** a domain class depends on a type in another `com.agentlab.platform` package
+- **THEN** the platform rule fails
+
+### Requirement: Spring-free run package
+A shared rule SHALL forbid classes in `com.agentlab.platform.run` from depending on any `org.springframework` type, Spring AI included, and `platform-core`'s unit tests SHALL check it against `platform-core`'s classes.
+
+#### Scenario: Run package imports Spring AI
+- **WHEN** a class in `com.agentlab.platform.run` depends on a Spring AI type
+- **THEN** the run-package rule fails
+
+#### Scenario: Run package imports Spring
+- **WHEN** a class in `com.agentlab.platform.run` depends on a type in `org.springframework.stereotype`
+- **THEN** the run-package rule fails
+
+#### Scenario: platform-core fast gate
+- **WHEN** `make fast` runs
+- **THEN** the run-package rule is checked against `platform-core`'s production classes
+
+### Requirement: Agent modules run the shared rules in the fast gate
+Each agent module SHALL run every shared agent rule against its own production classes in its unit tests, and a module with no production classes yet SHALL pass.
+
+#### Scenario: Research module
+- **WHEN** `make fast` runs
+- **THEN** the research module's `ArchitectureTest` checks every shared agent rule against `com.agentlab.research`
+
+#### Scenario: Module with no production code
+- **WHEN** a module has no production classes
+- **THEN** every shared rule passes rather than failing as empty
+
+### Requirement: Rules shown to fail on a violation
+`platform-test`'s own tests SHALL check each shared rule against a violating fixture class and assert that it fails, and against a compliant fixture and assert that it passes.
+
+#### Scenario: Violating fixture
+- **WHEN** the rule tests run in `make fast`
+- **THEN** each rule fails on its violating fixture and the test asserts that failure
