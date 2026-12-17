@@ -5,6 +5,7 @@ name: check
 
 on:
   push:
+    branches: ['**']
   pull_request:
     branches: [main]
 
@@ -13,7 +14,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Every commit on main keeps its own result, so /issue-to-pr can read main's head.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   fast:

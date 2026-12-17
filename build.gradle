@@ -24,6 +24,30 @@ spotless {
   }
 }
 
+// make fast at the root: formatting of root files (*.gradle, *.md, *.yml) and the CI
+// workflows' promise of no secrets. The subprojects' fast tasks cover the Java side.
+def workflowFiles = fileTree('.github/workflows') { include '*.yml', '*.yaml' }
+
+tasks.register('noSecretsInWorkflows') {
+  group = 'verification'
+  description = 'Fails when a CI workflow references a secret: no job may reach a paid API.'
+  inputs.files(workflowFiles)
+  doLast {
+    def offenders = workflowFiles.files.findAll {
+      it.text.contains('secrets.')
+    }*.name.sort()
+    if (offenders) {
+      throw new GradleException("CI workflows must not reference secrets: ${offenders}")
+    }
+  }
+}
+
+tasks.register('fast') {
+  group = 'verification'
+  description = 'Format check of root files and the no-secrets check of CI workflows.'
+  dependsOn 'spotlessCheck', 'noSecretsInWorkflows'
+}
+
 // Every Java module: the conventions from Project Structure, adapted in ADR-0001.
 configure(subprojects.findAll { it.path != ':agents' }) {
   apply plugin: 'java-library'

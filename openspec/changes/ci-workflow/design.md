@@ -23,11 +23,12 @@ The repo is a Gradle 9 monorepo on Java 25 with no sources yet. `make fast` maps
 - **`gradle/actions/setup-gradle`** for the wrapper and the Gradle cache. Cache writes only from `main` (the action's default), so branches do not pollute it.
 - **Key guard as a step.** A first step fails when `ANTHROPIC_API_KEY` is non-empty, so a later edit that adds the key is caught in the run itself. "Absent" means the workflow never sets it; the guard proves it.
 - **Actions pinned by major tag** (`@v7`, `@v6`). The standards set no pinning rule; first-party and Gradle-owned actions by tag keep upgrades simple.
-- **`concurrency` per workflow and ref, cancel in progress**, so a quick second push does not queue a stale run.
+- **`concurrency` per workflow, event and ref**: a quick second push to a branch cancels the stale run, but runs on `main` are never cancelled, so every commit on `main` keeps a result.
+- **No-secrets check in the build.** `noSecretsInWorkflows` fails `make fast` when a workflow holds a `secrets.` expression, which also covers a key injected into a single step's `env`, where the key guard step cannot see it.
 
 ## Risks / Trade-offs
 
-- [Root Spotless (`*.yml`, `*.md`, `*.gradle`) runs in `check`, not in `fast`] → run `./gradlew spotlessCheck` locally after writing the workflow; the full gate on the pull request also covers it.
+- [Root Spotless (`*.yml`, `*.md`, `*.gradle`) ran only in `check`, so a push to `main` could be green with badly formatted root files, as `build.gradle` already was] → a root `fast` task runs the root `spotlessCheck` and `noSecretsInWorkflows`, so the push gate covers them.
 - [Coverage verification with no execution data on empty modules] → the full gate on this pull request shows whether it passes; a failure is fixed in the build, not by loosening a threshold.
 - [Action major versions drift] → upgraded by a later issue when needed.
 

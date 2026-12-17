@@ -24,5 +24,5 @@ None.
 ## Impact
 
 - New file `.github/workflows/check.yml`; edits to two lines of `docs/agents/harness.md`.
-- No Java code or Gradle build changes. Uses public actions (`actions/checkout`, `actions/setup-java`, `gradle/actions/setup-gradle`) and the runner's Docker for integration tests.
+- `build.gradle`: a root `fast` task, so `make fast` also checks the formatting of root files (`*.gradle`, `*.md`, `*.yml`) and that no CI workflow references a secret; and the formatting fix to `build.gradle` that this check requires. No Java code changes. Uses public actions (`actions/checkout`, `actions/setup-java`, `gradle/actions/setup-gradle`) and the runner's Docker for integration tests.
 - Once merged, `/issue-to-pr` step 1 reads `main`'s CI result and step 8 waits for pull request checks.
