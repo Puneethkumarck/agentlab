@@ -207,6 +207,22 @@ class HandWrittenLoopResearchAdapterTest {
   }
 
   @Test
+  void shouldRepairReplyWithoutGenerationsWithoutSendingItBack() {
+    // given
+    var model =
+        ScriptedChatModel.replying(new ChatResponse(List.of()), new ChatResponse(List.of()));
+
+    // when
+    var run = adapter(model).research(QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(new ResearchRun.InvalidAnswer(run.runId()));
+    assertThat(model.prompts()).hasSize(2);
+    assertThat(model.prompts().get(1).getInstructions())
+        .noneMatch(AssistantMessage.class::isInstance);
+  }
+
+  @Test
   void shouldBeInvalidAnswerWhenModelTwiceEndsWithoutFinalAnswer() {
     // given
     var model = ScriptedChatModel.replying(text("No."), text("Still no."));

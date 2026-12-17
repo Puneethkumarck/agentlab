@@ -11,10 +11,14 @@ import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
+import org.springframework.util.StringUtils;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class ModelReplies {
@@ -51,6 +55,16 @@ public final class ModelReplies {
         && reply.getResults().stream()
             .anyMatch(
                 generation -> REFUSAL.equalsIgnoreCase(generation.getMetadata().getFinishReason()));
+  }
+
+  public static Optional<AssistantMessage> output(@Nullable ChatResponse reply) {
+    if (reply == null) {
+      return Optional.empty();
+    }
+    return reply.getResults().stream()
+        .findFirst()
+        .map(Generation::getOutput)
+        .filter(message -> message.hasToolCalls() || StringUtils.hasText(message.getText()));
   }
 
   private static String canonical(String arguments) {

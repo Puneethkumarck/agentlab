@@ -117,4 +117,55 @@ class ModelRepliesTest {
     // then
     assertThat(refused).isFalse();
   }
+
+  @Test
+  void shouldGiveTextReplyAsOutput() {
+    // given
+    var reply = text("done");
+
+    // when
+    var output = ModelReplies.output(reply);
+
+    // then
+    assertThat(output).contains(reply.getResult().getOutput());
+  }
+
+  @Test
+  void shouldGiveToolCallReplyWithoutTextAsOutput() {
+    // given
+    var reply = toolCalls(new ToolCall("c1", "function", "search", "{}"));
+
+    // when
+    var output = ModelReplies.output(reply);
+
+    // then
+    assertThat(output).contains(reply.getResult().getOutput());
+  }
+
+  @Test
+  void shouldGiveNoOutputForReplyWithoutGenerations() {
+    // when
+    var output = ModelReplies.output(new ChatResponse(List.of()));
+
+    // then
+    assertThat(output).isEmpty();
+  }
+
+  @Test
+  void shouldGiveNoOutputForBlankReply() {
+    // when
+    var output = ModelReplies.output(text(" "));
+
+    // then
+    assertThat(output).isEmpty();
+  }
+
+  @Test
+  void shouldGiveNoOutputForMissingReply() {
+    // when
+    var output = ModelReplies.output(null);
+
+    // then
+    assertThat(output).isEmpty();
+  }
 }

@@ -1,5 +1,7 @@
 package com.agentlab.research.infrastructure.engine;
 
+import com.agentlab.platform.advisor.ModelReplies;
+
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
@@ -35,7 +37,7 @@ class FinalAnswerReminderAdvisor implements CallAdvisor {
     }
     log.info("run {} reply ended without final_answer, repairing", run.id());
     var messages = new ArrayList<Message>(request.prompt().getInstructions());
-    messages.add(chatResponse.getResult().getOutput());
+    ModelReplies.output(chatResponse).ifPresent(messages::add);
     messages.add(new UserMessage(RepairingToolCallingManager.error(NO_FINAL_ANSWER, FIX)));
     var repair =
         request.mutate().prompt(request.prompt().mutate().messages(messages).build()).build();

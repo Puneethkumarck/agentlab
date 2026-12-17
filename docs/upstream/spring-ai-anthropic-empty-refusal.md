@@ -135,7 +135,7 @@ The workaround is tested two ways. Unit tests cover the interceptor. An end-to-e
 
 ## Not covered by the workaround
 
-An empty reply that is not a refusal, such as an empty `end_turn`, still reaches the application as a `ChatResponse` with no generations. Our own loop code then fails on `getResult().getOutput()`. That part is our application's bug, not Spring AI's. The fix suggested above would give it a well-formed empty generation as well.
+An empty reply that is not a refusal, such as an empty `end_turn`, still reaches the application as a `ChatResponse` with no generations. Our own loop code then failed on `getResult().getOutput()`. That part was our application's bug, not Spring AI's, and is fixed in #29: both loops now treat a reply with no generation as a reply without a final answer, and send no empty assistant message back. The fix suggested above would give it a well-formed empty generation as well.
 
 ## Related observation (not a bug)
 
