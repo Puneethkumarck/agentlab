@@ -195,11 +195,39 @@ configure(subprojects.findAll { it.path != ':agents' }) {
     }
   }
 
+  // Coding Standards: no comments but the allow-list. Checkstyle is not wired in, so this does it.
+  def javaSources = fileTree('src') { include '*/java/**/*.java' }
+  tasks.register('noComments') {
+    group = 'verification'
+    description = 'Fails on Javadoc, block comments and line comments outside the Coding Standards allow-list.'
+    inputs.files(javaSources)
+    doLast {
+      def allowed = ~/\/\/ (given|when|then|when\/then|when \/ then|@formatter:(off|on)|TODO\([A-Z]+-?\d+\): .+|fixed-port-ok: .+)/
+      def offenders = []
+      javaSources.files.sort().each { file ->
+        def lines = file.readLines()
+        lines.eachWithIndex { line, i ->
+          def code = line.trim()
+          def isComment = code.startsWith('/*') || code.startsWith('//')
+          def nearSuppression = [i - 1, i + 1].any { j ->
+            j >= 0 && j <lines.size() && lines[j].contains('@SuppressWarnings')
+          }
+          if (isComment && !(code ==~ allowed) && !(code.startsWith('//') && nearSuppression)) {
+            offenders << "${rootProject.relativePath(file)}:${i + 1}: ${code}"
+          }
+        }
+      }
+      if (offenders) {
+        throw new GradleException("Comments outside the Coding Standards allow-list:\n" + offenders.join('\n'))
+      }
+    }
+  }
+
   // make fast: format, static checks (Error Prone + NullAway run in compileJava), unit and architecture tests.
   tasks.register('fast') {
     group = 'verification'
     description = 'Format check, static checks, unit and architecture tests.'
-    dependsOn 'spotlessCheck', 'compileTestFixturesJava', 'test'
+    dependsOn 'spotlessCheck', 'noComments', 'compileTestFixturesJava', 'test'
   }
 
   // make check: everything above plus integration tests and coverage.

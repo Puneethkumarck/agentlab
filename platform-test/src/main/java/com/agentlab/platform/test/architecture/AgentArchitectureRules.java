@@ -1,0 +1,203 @@
+package com.agentlab.platform.test.architecture;
+
+import static com.tngtech.archunit.base.DescribedPredicate.describe;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsideOfPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsideOfPackages;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
+import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
+import static com.tngtech.archunit.library.GeneralCodingRules.ACCESS_STANDARD_STREAMS;
+import static com.tngtech.archunit.library.GeneralCodingRules.BE_ANNOTATED_WITH_AN_INJECTION_ANNOTATION;
+import static com.tngtech.archunit.library.GeneralCodingRules.THROW_GENERIC_EXCEPTIONS;
+import static com.tngtech.archunit.library.GeneralCodingRules.USE_JAVA_UTIL_LOGGING;
+import static com.tngtech.archunit.library.GeneralCodingRules.testClassesShouldResideInTheSamePackageAsImplementation;
+import static lombok.AccessLevel.PRIVATE;
+
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.CompositeArchRule;
+import lombok.NoArgsConstructor;
+
+import java.util.List;
+
+@NoArgsConstructor(access = PRIVATE)
+public final class AgentArchitectureRules {
+
+  public static final String RUN_PACKAGE = "com.agentlab.platform.run";
+
+  private static final String PLATFORM_PACKAGE = "com.agentlab.platform";
+
+  private static final String[] SPRING_AI_AND_PROVIDER_SDKS = {
+    "org.springframework.ai..", "com.anthropic..", "com.openai.."
+  };
+
+  private static final String[] FRAMEWORKS_OUTSIDE_THE_DOMAIN = {
+    "jakarta.persistence..",
+    "org.springframework.web..",
+    "org.springframework.cloud..",
+    "org.springframework.messaging..",
+    "org.springframework.kafka..",
+    "org.springframework.data..",
+    "io.awspring..",
+    "io.namastack..",
+    "feign..",
+    "com.fasterxml.jackson..",
+    "tools.jackson.."
+  };
+
+  public static List<ArchRule> agentRules(String base) {
+    return List.of(
+        layersRespectDependencyDirection(base),
+        domainIsFrameworkFree(base),
+        domainUsesSpringOnlyForWiringAndTransactions(base),
+        noSpringAiOrProviderSdkInDomainOrApplication(base),
+        domainUsesOnlyTheRunPackageOfThePlatform(base),
+        entitiesStayInPersistenceAdapters(base),
+        controllersStayInApplication(base),
+        adaptersImplementDomainPorts(base),
+        generalCodingRules(base));
+  }
+
+  public static ArchRule layersRespectDependencyDirection(String base) {
+    return layeredArchitecture()
+        .consideringOnlyDependenciesInLayers()
+        .withOptionalLayers(true)
+        .layer("CONTRACTS")
+        .definedBy(base + ".api.model..")
+        .layer("CONFIG")
+        .definedBy(base + ".application.config..")
+        .layer("APPLICATION")
+        .definedBy(
+            resideInAPackage(base + ".application..")
+                .and(resideOutsideOfPackage(base + ".application.config..")))
+        .layer("DOMAIN")
+        .definedBy(base + ".domain..")
+        .layer("INFRASTRUCTURE")
+        .definedBy(base + ".infrastructure..")
+        .whereLayer("CONTRACTS")
+        .mayNotAccessAnyLayer()
+        .whereLayer("CONFIG")
+        .mayOnlyAccessLayers("CONTRACTS", "APPLICATION", "DOMAIN")
+        .whereLayer("DOMAIN")
+        .mayNotAccessAnyLayer()
+        .whereLayer("APPLICATION")
+        .mayOnlyAccessLayers("CONTRACTS", "CONFIG", "DOMAIN")
+        .whereLayer("INFRASTRUCTURE")
+        .mayOnlyAccessLayers("CONTRACTS", "CONFIG", "DOMAIN")
+        .allowEmptyShould(true);
+  }
+
+  public static ArchRule domainIsFrameworkFree(String base) {
+    return noClasses()
+        .that()
+        .resideInAPackage(base + ".domain..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage(FRAMEWORKS_OUTSIDE_THE_DOMAIN)
+        .allowEmptyShould(true);
+  }
+
+  public static ArchRule domainUsesSpringOnlyForWiringAndTransactions(String base) {
+    return noClasses()
+        .that()
+        .resideInAPackage(base + ".domain..")
+        .should()
+        .dependOnClassesThat(
+            resideInAPackage("org.springframework..")
+                .and(
+                    resideOutsideOfPackages(
+                        "org.springframework.stereotype..",
+                        "org.springframework.transaction.annotation..")))
+        .allowEmptyShould(true);
+  }
+
+  public static ArchRule noSpringAiOrProviderSdkInDomainOrApplication(String base) {
+    return noClasses()
+        .that()
+        .resideInAnyPackage(base + ".domain..", base + ".application..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAnyPackage(SPRING_AI_AND_PROVIDER_SDKS)
+        .because("AG-H1: Spring AI and provider SDKs belong in infrastructure")
+        .allowEmptyShould(true);
+  }
+
+  public static ArchRule domainUsesOnlyTheRunPackageOfThePlatform(String base) {
+    return noClasses()
+        .that()
+        .resideInAPackage(base + ".domain..")
+        .should()
+        .dependOnClassesThat(
+            resideInAPackage(PLATFORM_PACKAGE + "..")
+                .and(resideOutsideOfPackages(RUN_PACKAGE + "..")))
+        .because("AG-H1: the rest of platform-core is Spring AI advisors, for infrastructure")
+        .allowEmptyShould(true);
+  }
+
+  public static ArchRule runPackageIsSpringFree() {
+    return noClasses()
+        .that()
+        .resideInAPackage(RUN_PACKAGE + "..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage("org.springframework..")
+        .because("AG-H1: the domain and the advisors both use the run package")
+        .allowEmptyShould(true);
+  }
+
+  public static ArchRule entitiesStayInPersistenceAdapters(String base) {
+    return classes()
+        .that()
+        .areAnnotatedWith("jakarta.persistence.Entity")
+        .should()
+        .resideInAPackage(base + ".infrastructure.db..")
+        .allowEmptyShould(true);
+  }
+
+  public static ArchRule controllersStayInApplication(String base) {
+    return classes()
+        .that()
+        .areAnnotatedWith("org.springframework.web.bind.annotation.RestController")
+        .should()
+        .resideInAPackage(base + ".application.controller..")
+        .allowEmptyShould(true);
+  }
+
+  public static ArchRule adaptersImplementDomainPorts(String base) {
+    return classes()
+        .that()
+        .resideInAPackage(base + ".infrastructure..")
+        .and()
+        .haveSimpleNameEndingWith("Adapter")
+        .should()
+        .implement(
+            describe(
+                "a domain port",
+                (JavaClass port) -> port.getPackageName().startsWith(base + ".domain")))
+        .allowEmptyShould(true);
+  }
+
+  public static ArchRule generalCodingRules(String base) {
+    var inModule = base + "..";
+    return CompositeArchRule.of(
+            noClasses().that().resideInAPackage(inModule).should(ACCESS_STANDARD_STREAMS))
+        .and(noClasses().that().resideInAPackage(inModule).should(USE_JAVA_UTIL_LOGGING))
+        .and(
+            noFields()
+                .that()
+                .areDeclaredInClassesThat()
+                .resideInAPackage(inModule)
+                .should(BE_ANNOTATED_WITH_AN_INJECTION_ANNOTATION)
+                .as("no classes should use field injection"))
+        .and(noClasses().that().resideInAPackage(inModule).should(THROW_GENERIC_EXCEPTIONS))
+        .allowEmptyShould(true);
+  }
+
+  public static ArchRule testsResideInPackageOfTheirClass(String base) {
+    return testClassesShouldResideInTheSamePackageAsImplementation()
+        .as("tests in " + base + " reside in the package of their class")
+        .allowEmptyShould(true);
+  }
+}
