@@ -91,18 +91,18 @@ This also covers an empty `end_turn`, which would then arrive as an empty genera
 
 ## Workaround in use
 
-Without replacing the autoconfigured `AnthropicChatModel`, a bean of type `AnthropicHttpClientBuilderCustomizer` adds an OkHttp interceptor through `SpringAiAnthropicHttpClient.Builder.interceptor(...)`. The Anthropic auto-configuration picks the bean up. The interceptor rewrites only a 200 JSON reply whose `stop_reason` is `refusal` and whose `content` is empty, giving it one empty text block. Spring AI then builds a generation whose finish reason is `refusal`, and keeps the usage and metadata. Errors, streams and all other replies pass through untouched.
+Without replacing the autoconfigured `AnthropicChatModel`, a bean of type `AnthropicHttpClientBuilderCustomizer` adds an OkHttp interceptor through `SpringAiAnthropicHttpClient.Builder.interceptor(...)`. The Anthropic auto-configuration picks the bean up. The interceptor rewrites only a 200 JSON Messages API reply whose `content` is empty, whatever its stop reason, giving it one empty text block. Spring AI then builds a generation whose finish reason is the reply's stop reason (`refusal`, `end_turn`, …), and keeps the usage and metadata. Errors, streams and all other replies pass through untouched. The application then treats a generation with no text and no tool call as an empty reply.
 
 ```java
 @Bean
 AnthropicHttpClientBuilderCustomizer anthropicRefusalCustomizer() {
-  return builder -> builder.interceptor(new AnthropicRefusalInterceptor());
+  return builder -> builder.interceptor(new AnthropicEmptyReplyInterceptor());
 }
 
-final class AnthropicRefusalInterceptor implements Interceptor {
+final class AnthropicEmptyReplyInterceptor implements Interceptor {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
-  private static final String REFUSAL = "refusal";
+  private static final String MESSAGE = "message";
 
   @Override
   public Response intercept(Chain chain) throws IOException {
@@ -116,9 +116,8 @@ final class AnthropicRefusalInterceptor implements Interceptor {
   }
 
   private static String normalised(String text) {
-    if (!text.contains(REFUSAL)
-        || !(JSON.readTree(text) instanceof ObjectNode message)
-        || !REFUSAL.equals(message.path("stop_reason").asString())
+    if (!(JSON.readTree(text) instanceof ObjectNode message)
+        || !MESSAGE.equals(message.path("type").asString())
         || !(message.get("content") instanceof ArrayNode content)
         || !content.isEmpty()) {
       return text;
@@ -135,7 +134,7 @@ The workaround is tested two ways. Unit tests cover the interceptor. An end-to-e
 
 ## Not covered by the workaround
 
-An empty reply that is not a refusal, such as an empty `end_turn`, still reaches the application as a `ChatResponse` with no generations. Our own loop code then fails on `getResult().getOutput()`. That part is our application's bug, not Spring AI's. The fix suggested above would give it a well-formed empty generation as well.
+Before #29, an empty reply that was not a refusal, such as an empty `end_turn`, still reached the application as a `ChatResponse` with no generations. Our own loop code then failed on `getResult().getOutput()`. That part was our application's bug, not Spring AI's, and is fixed in #29: both loops now treat a reply with no generation as a reply without a final answer, and send no empty assistant message back. #29 also widened the interceptor (now `AnthropicEmptyReplyInterceptor`) to every empty reply, so the usage of an empty `end_turn` is kept too. The fix suggested above would give it a well-formed empty generation as well.
 
 ## Related observation (not a bug)
 

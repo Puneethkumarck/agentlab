@@ -1,7 +1,9 @@
 package com.agentlab.research.infrastructure.config;
 
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.emptyReply;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.refusal;
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.withUsage;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
@@ -16,12 +18,12 @@ import tools.jackson.databind.json.JsonMapper;
 
 import org.junit.jupiter.api.Test;
 
-class AnthropicRefusalInterceptorTest {
+class AnthropicEmptyReplyInterceptorTest {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final MediaType APPLICATION_JSON = MediaType.get("application/json");
 
-  private final AnthropicRefusalInterceptor interceptor = new AnthropicRefusalInterceptor();
+  private final AnthropicEmptyReplyInterceptor interceptor = new AnthropicEmptyReplyInterceptor();
 
   @Test
   void shouldGiveEmptyRefusalOneEmptyTextBlock() throws Exception {
@@ -36,6 +38,21 @@ class AnthropicRefusalInterceptorTest {
     assertThat(body.get("content")).isEqualTo(JSON.readTree("[{\"type\":\"text\",\"text\":\"\"}]"));
     assertThat(body.get("stop_reason").asString()).isEqualTo("refusal");
     assertThat(body.get("usage")).isEqualTo(JSON.readTree(refusal()).get("usage"));
+  }
+
+  @Test
+  void shouldGiveEmptyEndTurnReplyOneEmptyTextBlock() throws Exception {
+    // given
+    var chain = chain(200, withUsage(emptyReply(), 70000, 0), APPLICATION_JSON);
+
+    // when
+    var response = interceptor.intercept(chain);
+
+    // then
+    var body = JSON.readTree(response.body().string());
+    assertThat(body.get("content")).isEqualTo(JSON.readTree("[{\"type\":\"text\",\"text\":\"\"}]"));
+    assertThat(body.get("stop_reason").asString()).isEqualTo("end_turn");
+    assertThat(body.get("usage").get("input_tokens").asInt()).isEqualTo(70000);
   }
 
   @Test

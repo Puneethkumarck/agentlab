@@ -67,6 +67,7 @@ import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
+import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.model.tool.ToolCallingManager;
 
 @ExtendWith(MockitoExtension.class)
@@ -258,6 +259,22 @@ class FrameworkLoopResearchAdapterTest {
     return JsonMapper.builder()
         .build()
         .readValue(response.getResponses().getFirst().responseData(), type);
+  }
+
+  @Test
+  void shouldRepairReplyWithoutGenerationsWithoutSendingItBack() {
+    // given
+    var model =
+        ScriptedChatModel.replying(new ChatResponse(List.of()), new ChatResponse(List.of()));
+
+    // when
+    var run = adapter(model).research(QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(new ResearchRun.InvalidAnswer(run.runId()));
+    assertThat(model.prompts()).hasSize(2);
+    assertThat(model.prompts().get(1).getInstructions())
+        .noneMatch(AssistantMessage.class::isInstance);
   }
 
   @Test

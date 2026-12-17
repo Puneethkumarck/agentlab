@@ -124,6 +124,12 @@ public final class AnthropicStubs {
     return JSON.writeValueAsString(message);
   }
 
+  public static String emptyReply() {
+    var message = (ObjectNode) JSON.readTree(message("", "end_turn"));
+    ((ObjectNode) message.get("usage")).put("output_tokens", 0);
+    return JSON.writeValueAsString(message);
+  }
+
   public static String withThinking(String reply, String thinking, String signature) {
     var message = (ObjectNode) JSON.readTree(reply);
     var content = (ArrayNode) message.get("content");

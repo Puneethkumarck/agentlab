@@ -9,10 +9,10 @@ import tools.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
 
-final class AnthropicRefusalInterceptor implements Interceptor {
+final class AnthropicEmptyReplyInterceptor implements Interceptor {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
-  private static final String REFUSAL = "refusal";
+  private static final String MESSAGE = "message";
 
   @Override
   public Response intercept(Chain chain) throws IOException {
@@ -26,9 +26,8 @@ final class AnthropicRefusalInterceptor implements Interceptor {
   }
 
   private static String normalised(String text) {
-    if (!text.contains(REFUSAL)
-        || !(JSON.readTree(text) instanceof ObjectNode message)
-        || !REFUSAL.equals(message.path("stop_reason").asString())
+    if (!(JSON.readTree(text) instanceof ObjectNode message)
+        || !MESSAGE.equals(message.path("type").asString())
         || !(message.get("content") instanceof ArrayNode content)
         || !content.isEmpty()) {
       return text;

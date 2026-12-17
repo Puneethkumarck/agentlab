@@ -1,5 +1,6 @@
 package com.agentlab.platform.test.wiremock;
 
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.emptyReply;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.refusal;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
@@ -151,6 +152,17 @@ class AnthropicStubsTest {
     assertThat(body.get("stop_reason").asString()).isEqualTo("refusal");
     assertThat(body.get("content").isEmpty()).isTrue();
     assertThat(body.get("stop_details").get("type").asString()).isEqualTo("refusal");
+  }
+
+  @Test
+  void shouldBuildEmptyEndTurnReply() {
+    // when
+    var body = json.readTree(emptyReply());
+
+    // then
+    assertThat(body.get("stop_reason").asString()).isEqualTo("end_turn");
+    assertThat(body.get("content").isEmpty()).isTrue();
+    assertThat(body.get("usage").get("output_tokens").asInt()).isZero();
   }
 
   @Test

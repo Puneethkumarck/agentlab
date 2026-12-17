@@ -103,7 +103,7 @@ public class HandWrittenLoopResearchAdapter implements ResearchEngine {
           }
           log.info("run {} reply ended without final_answer, repairing", run.id());
           messages = new ArrayList<>(messages);
-          messages.add(reply.getResult().getOutput());
+          ModelReplies.output(reply).ifPresent(messages::add);
           messages.add(new UserMessage(REMINDER));
           continue;
         }
