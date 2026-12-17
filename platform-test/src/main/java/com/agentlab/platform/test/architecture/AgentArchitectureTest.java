@@ -2,6 +2,8 @@ package com.agentlab.platform.test.architecture;
 
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.adaptersImplementDomainPorts;
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.controllersStayInApplication;
+import static com.agentlab.platform.test.architecture.AgentArchitectureRules.domainExceptionConstructorsArePrivate;
+import static com.agentlab.platform.test.architecture.AgentArchitectureRules.domainExceptionsLiveInExceptionsPackage;
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.domainIsFrameworkFree;
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.domainUsesOnlyTheRunPackageOfThePlatform;
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.domainUsesSpringOnlyForWiringAndTransactions;
@@ -76,6 +78,16 @@ public abstract class AgentArchitectureTest {
   @Test
   void shouldImplementDomainPortInEveryAdapter() {
     adaptersImplementDomainPorts(basePackage()).check(classes());
+  }
+
+  @Test
+  void shouldKeepDomainExceptionsInExceptionsPackage() {
+    domainExceptionsLiveInExceptionsPackage(basePackage()).check(classes());
+  }
+
+  @Test
+  void shouldBuildDomainExceptionsThroughStaticFactories() {
+    domainExceptionConstructorsArePrivate(basePackage()).check(classes());
   }
 
   @Test

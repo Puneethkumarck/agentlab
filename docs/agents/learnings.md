@@ -34,3 +34,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 - When an entry turns out to be wrong or no longer true, delete it.
 
 ## Entries
+
+### The base standards' Feign-era rules still apply to agents: walk their checklists before apply
+
+#4, 2026-12-17. Code review raised 9 findings from base-standard rules the first draft skipped, because their text is written for Feign and payment services: MapStruct at every layer boundary (tool arguments, tool results and API responses too), one `@RestControllerAdvice` returning `ApiError`, the client rules on a `RestClient` adapter (2 s connect and 5 s read timeouts, `@Retryable` on 5xx or timeout, typed exceptions in `domain.exceptions`, `application.clients.<name>.url`), and AG-H6's ban on pass-through domain services. Before writing production code, go through the checklist at the end of `docs/agents/standards/coding-standards.md` and the agent standards' "Base standard area" table. A `@Retryable` adapter is proxied, so its test injects the port, not the class. Not a check because these rules cover design choices (whether a mapper or a service is warranted) that ArchUnit cannot see; exception placement and private constructors are now checked by `AgentArchitectureRules`.
