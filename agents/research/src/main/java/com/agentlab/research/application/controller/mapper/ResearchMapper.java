@@ -1,14 +1,17 @@
 package com.agentlab.research.application.controller.mapper;
 
 import com.agentlab.research.api.model.AskQuestionRequest;
+import com.agentlab.research.api.model.ExchangeRateSourceResponse;
 import com.agentlab.research.api.model.ReportResponse;
 import com.agentlab.research.api.model.ResearchResponse;
 import com.agentlab.research.api.model.SourceResponse;
+import com.agentlab.research.api.model.WikipediaSourceResponse;
 import com.agentlab.research.application.controller.ErrorCodes;
 import com.agentlab.research.domain.question.Question;
 import com.agentlab.research.domain.report.ExchangeRateSource;
 import com.agentlab.research.domain.report.ResearchReport;
 import com.agentlab.research.domain.report.Source;
+import com.agentlab.research.domain.report.WikipediaSource;
 import com.agentlab.research.domain.research.ResearchRun;
 
 import org.mapstruct.Mapper;
@@ -43,10 +46,12 @@ public interface ResearchMapper {
   default SourceResponse toSource(Source source) {
     return switch (source) {
       case ExchangeRateSource rate -> toExchangeRateSource(rate);
+      case WikipediaSource article -> toWikipediaSource(article);
     };
   }
 
-  @Mapping(target = "kind", constant = "exchange_rate")
   @Mapping(target = "currencyPair", expression = "java(source.pair().toString())")
-  SourceResponse toExchangeRateSource(ExchangeRateSource source);
+  ExchangeRateSourceResponse toExchangeRateSource(ExchangeRateSource source);
+
+  WikipediaSourceResponse toWikipediaSource(WikipediaSource source);
 }

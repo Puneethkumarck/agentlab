@@ -171,6 +171,18 @@ class FrankfurterExchangeRateAdapterIntegrationTest {
             "The exchange-rate service sent an unusable response for NOK/EUR: no rate date");
   }
 
+  @Test
+  void shouldRejectUnreadableBody() {
+    // given
+    stubs.stubLatest("NOK", "EUR", okJson("{not json"));
+
+    // when/then
+    assertThatThrownBy(() -> adapter.rate(NOK_EUR, null))
+        .isInstanceOf(FrankfurterResponseException.class)
+        .hasMessage(
+            "The exchange-rate service sent an unusable response for NOK/EUR: unreadable body");
+  }
+
   @TestConfiguration(proxyBeanMethods = false)
   @EnableConfigurationProperties(ClientProperties.class)
   static class Wiring {

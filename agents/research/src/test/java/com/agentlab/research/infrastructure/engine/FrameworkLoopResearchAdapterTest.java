@@ -7,6 +7,10 @@ import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_RATE_ON_RATE_DATE;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_SOURCE;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.PROVIDER;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_SOURCE;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_TITLE;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.WIKIPEDIA;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
@@ -20,6 +24,9 @@ import com.agentlab.research.domain.report.Citation;
 import com.agentlab.research.domain.report.ReportValidator;
 import com.agentlab.research.domain.report.ResearchReport;
 import com.agentlab.research.domain.research.ResearchRun;
+import com.agentlab.research.domain.wikipedia.WikipediaHit;
+import com.agentlab.research.domain.wikipedia.WikipediaLookup;
+import com.agentlab.research.domain.wikipedia.WikipediaProvider;
 import com.agentlab.research.infrastructure.engine.mapper.ToolMapperImpl;
 
 import java.util.List;
@@ -42,9 +49,11 @@ class FrameworkLoopResearchAdapterTest {
       new ResearchProperties(
           new ResearchProperties.Model(
               "scripted", Map.of("scripted", "scripted-model"), 1024, "medium"),
-          new ResearchProperties.Prompt("v1", "v1"));
+          new ResearchProperties.Prompt("v2", "v1"),
+          new ResearchProperties.Tools(30));
 
   @Mock private ExchangeRateProvider provider;
+  @Mock private WikipediaProvider wikipedia;
 
   @Test
   void shouldAnswerFromFinalAnswerCitingFetchedSource() {
@@ -67,6 +76,34 @@ class FrameworkLoopResearchAdapterTest {
                 new ResearchReport(
                     "100 NOK is 8.51 EUR.", List.of(new Citation(0)), List.of(NOK_EUR_SOURCE))));
     assertThat(model.prompts()).hasSize(2);
+  }
+
+  @Test
+  void shouldAnswerTopicQuestionCitingReadArticle() {
+    // given
+    given(wikipedia.search("Lisbon Oceanarium"))
+        .willReturn(List.of(new WikipediaHit(OCEANARIUM_TITLE, "an aquarium")));
+    given(wikipedia.name()).willReturn(WIKIPEDIA);
+    given(wikipedia.page(OCEANARIUM_TITLE)).willReturn(OCEANARIUM);
+    var model =
+        ScriptedChatModel.replying(
+            toolCall("call-1", "wiki_search", "{\"query\":\"Lisbon Oceanarium\"}"),
+            toolCall("call-2", "wiki_page", "{\"title\":\"Lisbon Oceanarium\"}"),
+            finalAnswer("{\"answer\":\"It opened on 22 May 1998.\",\"citations\":[0]}"));
+
+    // when
+    var run = adapter(model).research(new Question("When was the Lisbon Oceanarium opened?"));
+
+    // then
+    assertThat(run)
+        .isEqualTo(
+            new ResearchRun.Answered(
+                run.runId(),
+                new ResearchReport(
+                    "It opened on 22 May 1998.",
+                    List.of(new Citation(0)),
+                    List.of(OCEANARIUM_SOURCE))));
+    assertThat(model.prompts()).hasSize(3);
   }
 
   @Test
@@ -160,6 +197,7 @@ class FrameworkLoopResearchAdapterTest {
         new PromptRegistry(),
         new ModelOptionsFactory(PROPERTIES),
         new ExchangeRateTool(new ExchangeRateLookup(provider, FIXED_CLOCK), mapper),
+        new WikipediaTools(new WikipediaLookup(wikipedia, FIXED_CLOCK), mapper, PROPERTIES),
         new FinalAnswerTool(mapper),
         new ReportValidator(),
         PROPERTIES);

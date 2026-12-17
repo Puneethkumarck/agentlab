@@ -6,3 +6,17 @@
 | <a id="agl-res-0002"></a>AGL-RES-0002 | 500 | The model provider failed or could not be reached. |
 | <a id="agl-res-0003"></a>AGL-RES-0003 | 400 | The request was malformed or failed validation; `details.errors` names each field. |
 | <a id="agl-res-0004"></a>AGL-RES-0004 | 500 | Any other internal failure. |
+
+## Tool error results
+
+These codes never reach an HTTP client. When a tool call fails, the model receives `{"error":{"code","message","fix"}}` as the tool's result, and the run goes on.
+
+| Code | Meaning |
+| --- | --- |
+| <a id="agl-res-0101"></a>AGL-RES-0101 | An argument is invalid: a blank query or title, or an unknown currency code. |
+| <a id="agl-res-0102"></a>AGL-RES-0102 | Nothing exists for the arguments: no Wikipedia page with that title, or no rate for that pair and date. |
+| <a id="agl-res-0103"></a>AGL-RES-0103 | The source is unavailable after retries (5xx or timeout). |
+| <a id="agl-res-0104"></a>AGL-RES-0104 | The source rejected the request (4xx). |
+| <a id="agl-res-0105"></a>AGL-RES-0105 | The source answered with something unusable. |
+| <a id="agl-res-0106"></a>AGL-RES-0106 | The model called a tool this agent does not offer. |
+| <a id="agl-res-0107"></a>AGL-RES-0107 | Any other tool failure; the message hides its detail. |

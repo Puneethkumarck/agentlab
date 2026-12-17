@@ -10,6 +10,11 @@ spring:
       audio:
         speech: none
         transcription: none
+    tools:
+      resolution:
+        # An unknown tool name reaches UnknownToolResolver, which answers with AGL-RES-0106.
+        fallback:
+          enabled: true
     anthropic:
       api-key: ${ANTHROPIC_API_KEY:}
 
@@ -22,8 +27,10 @@ research:
     max-tokens: 8192
     effort: medium
   prompt:
-    system-version: v1
+    system-version: v2
     question-version: v1
+  tools:
+    wikipedia-extract-max-chars: 8000
 
 application:
   api:
@@ -33,3 +40,20 @@ application:
       url: ${FRANKFURTER_URL:https://api.frankfurter.dev/v1}
       connect-timeout: 2s
       read-timeout: 5s
+    wikipedia:
+      url: ${WIKIPEDIA_URL:https://en.wikipedia.org}
+      connect-timeout: 2s
+      read-timeout: 5s
+      user-agent: ${WIKIPEDIA_USER_AGENT:AgentLab-research/0.1}
+      search-limit: 5
+  cache:
+    specs:
+      wikipedia-search:
+        ttl: 1h
+        maximum-size: 1000
+      wikipedia-page:
+        ttl: 1h
+        maximum-size: 500
+      exchange-rate:
+        ttl: 1h
+        maximum-size: 1000

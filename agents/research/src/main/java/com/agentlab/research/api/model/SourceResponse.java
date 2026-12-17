@@ -1,13 +1,12 @@
 package com.agentlab.research.api.model;
 
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.time.LocalDate;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 
-public record SourceResponse(
-    String kind,
-    String provider,
-    String currencyPair,
-    BigDecimal rate,
-    LocalDate rateDate,
-    Instant fetchedAt) {}
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "kind")
+@JsonSubTypes({
+  @JsonSubTypes.Type(value = ExchangeRateSourceResponse.class, name = "exchange_rate"),
+  @JsonSubTypes.Type(value = WikipediaSourceResponse.class, name = "wikipedia")
+})
+public sealed interface SourceResponse
+    permits ExchangeRateSourceResponse, WikipediaSourceResponse {}

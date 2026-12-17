@@ -5,10 +5,13 @@ import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.research.test.config.FixedClockConfiguration;
 import com.agentlab.research.test.config.WireMockProperties;
 import com.agentlab.research.test.stubs.frankfurter.FrankfurterStubs;
+import com.agentlab.research.test.stubs.wikipedia.WikipediaStubs;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -22,6 +25,7 @@ abstract class BusinessTest {
 
   protected final AnthropicStubs anthropic = new AnthropicStubs(SharedWireMock.server());
   protected final FrankfurterStubs frankfurter = new FrankfurterStubs(SharedWireMock.server());
+  protected final WikipediaStubs wikipedia = new WikipediaStubs(SharedWireMock.server());
   protected final RestClient client;
 
   protected BusinessTest(int port) {
@@ -33,8 +37,11 @@ abstract class BusinessTest {
     WireMockProperties.register(registry);
   }
 
+  @Autowired private CacheManager cacheManager;
+
   @BeforeEach
-  void resetWireMock() {
+  void resetWireMockAndCaches() {
     SharedWireMock.server().resetAll();
+    cacheManager.getCacheNames().forEach(name -> cacheManager.getCache(name).clear());
   }
 }

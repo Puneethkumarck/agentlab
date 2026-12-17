@@ -1,6 +1,7 @@
 package com.agentlab.research.application.controller;
 
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_SOURCE;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_SOURCE;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.springframework.test.json.JsonCompareMode.STRICT;
@@ -67,6 +68,35 @@ class ResearchControllerIntegrationTest {
                      "report":{"answer":"100 NOK is 8.51 EUR.","citations":[{"source":0}],
                      "sources":[{"kind":"exchange_rate","provider":"frankfurter.dev (European Central Bank)",
                      "currencyPair":"NOK/EUR","rate":0.0851,"rateDate":"2026-12-16",
+                     "fetchedAt":"2026-12-17T09:30:00Z"}]}}\
+                    """,
+                    STRICT));
+  }
+
+  @Test
+  void shouldReturnWikipediaSourceWithUrlAndRevision() throws Exception {
+    // given
+    given(engine.research(QUESTION))
+        .willReturn(
+            new ResearchRun.Answered(
+                RUN_ID,
+                new ResearchReport(
+                    "It opened on 22 May 1998.",
+                    List.of(new Citation(0)),
+                    List.of(OCEANARIUM_SOURCE))));
+
+    // when/then
+    mvc.perform(
+            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY))
+        .andExpect(status().isOk())
+        .andExpect(
+            content()
+                .json(
+                    """
+                    {"outcome":"ANSWERED","errorCode":null,"runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b",
+                     "report":{"answer":"It opened on 22 May 1998.","citations":[{"source":0}],
+                     "sources":[{"kind":"wikipedia","provider":"en.wikipedia.org","title":"Lisbon Oceanarium",
+                     "url":"https://en.wikipedia.org/wiki/Lisbon_Oceanarium","revisionId":1268234567,
                      "fetchedAt":"2026-12-17T09:30:00Z"}]}}\
                     """,
                     STRICT));
