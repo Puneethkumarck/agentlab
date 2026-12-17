@@ -13,6 +13,14 @@ Each run SHALL produce one trace in which a run span is the parent of every mode
 - **WHEN** a scripted run calls one tool and then answers
 - **THEN** its trace holds a run span with two model-call spans and one tool-call span as descendants, all sharing one trace ID
 
+#### Scenario: Every exit path
+- **WHEN** a run ends by an answer, a stop rule, an input-guard trip before the first model call, or a model outage that fails the request
+- **THEN** its run span is ended with the outcome (or `error` for a failed request), and the run is counted and summarised once
+
+#### Scenario: Every run sampled
+- **WHEN** the agent runs with default configuration
+- **THEN** every run's trace is recorded (sampling probability 1.0), so the trace stays the run's full history (AG-C1)
+
 #### Scenario: Run span attributes
 - **WHEN** a run ends with any outcome
 - **THEN** its run span carries the run ID, the outcome, the step count, input, output, cache-read and cache-write tokens, the cost in USD, the model ID and the prompt versions
@@ -25,11 +33,15 @@ Every model-call span SHALL carry the model, input, output, cache-read and cache
 - **THEN** its span carries the cache-read token count and the finish reason, and no attribute holds message text
 
 ### Requirement: Payloads kept as referenced log records
-Each model call's prompt and reply, and each tool call's result, SHALL be written as an OpenTelemetry log record in the context of its span, with PII masked, and the span SHALL carry the record's ID and size in bytes (ADR 0002, AG-O2).
+Each model call's new prompt messages (the whole prompt on a run's first call, then only the messages appended since the run's previous call) and its reply, and each tool call's result, SHALL be written as an OpenTelemetry log record in the context of its span, with PII masked, and the span SHALL carry the record's ID and size in bytes (ADR 0002, AG-O2).
 
 #### Scenario: Tool result recorded
 - **WHEN** a tool returns a result during a run
 - **THEN** a log record holding that result shares the tool span's trace and span IDs, and the tool span's reference attribute names that record's ID and size
+
+#### Scenario: History recorded once
+- **WHEN** a run makes two model calls
+- **THEN** the second call's record holds only the messages added after the first call, plus its reply
 
 #### Scenario: PII masked in payloads
 - **WHEN** a question holds an e-mail address
@@ -54,8 +66,16 @@ The agent SHALL publish Micrometer metrics for runs by outcome, steps, tokens by
 - **THEN** the run counter for outcome ANSWERED, the tool-call counter for that tool with result success, and the cost and latency distributions each record that run
 
 #### Scenario: Tool error
-- **WHEN** a tool call ends with a tool error
+- **WHEN** a tool call returns a tool error (any AGL error code, including a rejected `final_answer`)
 - **THEN** the tool-call counter for that tool with result error increases
+
+#### Scenario: Fallback and circuit breaker
+- **WHEN** the primary model fails and a run is answered by the fallback model
+- **THEN** the fallback counter increases, and the circuit-breaker state metric for the primary model reflects the breaker's state
+
+#### Scenario: Masked span attributes and tags
+- **WHEN** a value holding an e-mail address would be recorded as a span attribute or meter tag
+- **THEN** it is recorded in masked form
 
 ### Requirement: Telemetry export by configuration
 Traces, metrics and payload log records SHALL be exported over OTLP to endpoints set by environment, and SHALL not be exported when no endpoint is set.

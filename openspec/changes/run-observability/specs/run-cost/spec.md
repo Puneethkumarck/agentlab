@@ -12,3 +12,7 @@ Every run SHALL keep its token usage by kind (input, output, cache-read, cache-w
 #### Scenario: Fallback mid-run
 - **WHEN** a run's first call is served by the primary model and its second by the fallback model
 - **THEN** each call is priced at its own model's price
+
+#### Scenario: Unknown model on a reply
+- **WHEN** a reply names no model, or a model with no configured price
+- **THEN** the call is priced at the model the request asked for, and the run never fails for lack of a price
