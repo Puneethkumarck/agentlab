@@ -20,8 +20,11 @@ dependencies {
   annotationProcessor libs.spring.boot.configuration.processor
 
   testImplementation project(':platform-test')
+  testImplementation project(':platform-eval')
+  testImplementation testFixtures(project(':platform-eval'))
   testFixturesApi project(':platform-test')
   testFixturesImplementation project(':platform-core')
+  testFixturesApi project(':platform-eval')
   testFixturesApi libs.spring.boot.starter.webmvc.test
 }
 
@@ -38,4 +41,41 @@ def handWrittenLoopBusinessTest = tasks.register('businessTestHandWrittenLoop', 
 
 tasks.named('check') {
   dependsOn handWrittenLoopBusinessTest
+}
+
+// The paid eval (AG-E10, AG-E12): the seed set against the real model and live tool APIs.
+// A JavaExec, not a Test, so neither `make fast` nor `make check` (which depend on every Test task) runs it.
+sourceSets {
+  eval {
+    compileClasspath += sourceSets.main.output + sourceSets.testFixtures.output
+    runtimeClasspath += sourceSets.main.output + sourceSets.testFixtures.output
+  }
+}
+
+configurations {
+  evalImplementation.extendsFrom implementation, testFixturesApi, testFixturesImplementation
+  evalRuntimeOnly.extendsFrom runtimeOnly, testFixturesRuntimeOnly
+  evalCompileOnly.extendsFrom compileOnly
+  evalAnnotationProcessor.extendsFrom annotationProcessor
+}
+
+// The fast gate compiles the eval program, so a rename breaks it before anyone pays for a run.
+tasks.named('fast') {
+  dependsOn 'compileEvalJava'
+}
+
+tasks.register('eval', JavaExec) {
+  group = 'verification'
+  description = 'Runs the seed eval set against the real model; needs ANTHROPIC_API_KEY.'
+  classpath = sourceSets.eval.runtimeClasspath
+  mainClass = 'com.agentlab.research.evals.ResearchEval'
+  workingDir = projectDir
+  def apiKey = providers.environmentVariable('ANTHROPIC_API_KEY')
+  onlyIf('ANTHROPIC_API_KEY is set') {
+    def present = apiKey.getOrElse('').trim()
+    if (!present) {
+      logger.lifecycle('Eval skipped: set ANTHROPIC_API_KEY to run the paid eval (AG-E12).')
+    }
+    present as boolean
+  }
 }

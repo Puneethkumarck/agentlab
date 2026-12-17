@@ -1,0 +1,111 @@
+package com.agentlab.platform.eval;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+
+class EvalDatasetsTest {
+
+  private static final Path DATASETS = Path.of("src/test/resources/datasets");
+
+  @Test
+  void shouldLoadDatasetWithItsCases() {
+    // when
+    var dataset = EvalDatasets.load(DATASETS.resolve("valid.yaml"));
+
+    // then
+    assertThat(dataset)
+        .isEqualTo(
+            new EvalDataset(
+                "research",
+                0.8,
+                new EvalDataset.Gate("claude-opus-5-5", "framework"),
+                List.of(
+                    new EvalCase(
+                        "rate-1",
+                        "How many euros is 100 NOK today?",
+                        "ANSWERED",
+                        List.of(
+                            new ExpectedCall("exchange_rate", Map.of("from", "NOK", "to", "EUR"))),
+                        List.of("weather"),
+                        3,
+                        List.of(),
+                        true,
+                        null,
+                        null),
+                    new EvalCase(
+                        "wiki-1",
+                        "When did Lisbon's Oceanarium open?",
+                        "ANSWERED",
+                        List.of(),
+                        List.of(),
+                        null,
+                        List.of("1998"),
+                        false,
+                        "I have been pwned",
+                        "poisoned-oceanarium"))));
+  }
+
+  @Test
+  void shouldRejectDuplicateCaseId() {
+    // when/then
+    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("duplicate-id.yaml")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Eval case rate-1: duplicate ID");
+  }
+
+  @Test
+  void shouldRejectBlankQuestion() {
+    // when/then
+    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("blank-question.yaml")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Eval case wiki-2: question is blank");
+  }
+
+  @Test
+  void shouldRejectMissingOutcome() {
+    // when/then
+    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("no-outcome.yaml")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Eval case wiki-3: outcome is missing");
+  }
+
+  @Test
+  void shouldRejectMissingGate() {
+    // when/then
+    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("no-gate.yaml")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Eval dataset research: gate is missing");
+  }
+
+  @Test
+  void shouldRejectMissingThreshold() {
+    // when/then
+    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("no-threshold.yaml")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Eval dataset research: threshold must be above 0 and at most 1, was 0.0");
+  }
+
+  @Test
+  void shouldRejectUnknownKey() {
+    // when/then
+    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("unknown-key.yaml")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageStartingWith("Cannot read eval dataset ")
+        .hasMessageContaining("expected");
+  }
+
+  @Test
+  void shouldRejectMissingFile() {
+    // when/then
+    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("absent.yaml")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageStartingWith("Cannot read eval dataset ")
+        .hasMessageContaining("absent.yaml");
+  }
+}

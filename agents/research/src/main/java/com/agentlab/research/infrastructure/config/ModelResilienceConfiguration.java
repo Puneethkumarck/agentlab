@@ -1,6 +1,7 @@
 package com.agentlab.research.infrastructure.config;
 
 import com.agentlab.platform.advisor.ModelFallbackAdvisor;
+import com.agentlab.platform.run.ModelPrices;
 import com.agentlab.research.application.config.ResearchProperties;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
@@ -19,6 +20,11 @@ public class ModelResilienceConfiguration {
   @Bean
   AnthropicHttpClientBuilderCustomizer anthropicEmptyReplyCustomizer() {
     return builder -> builder.interceptor(new AnthropicEmptyReplyInterceptor());
+  }
+
+  @Bean
+  ModelPrices modelPrices(ResearchProperties properties) {
+    return new ModelPrices(properties.model().selectedPrices());
   }
 
   @Bean

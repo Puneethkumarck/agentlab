@@ -30,7 +30,7 @@ No test calls a paid API, and no test reads a real `ANTHROPIC_API_KEY`.
 - **Model:** the run uses `claude-opus-5-5`; reviewers in step 4 use `claude-fable-5-2` (Agent tool `model: fable`), so the review is not by the model that wrote the code.
 - **Fast gate:** `make fast`: format, static checks, unit and architecture tests.
 - **Full gate:** `make check`: everything above plus integration tests and coverage. Runs once per issue, in step 7. Paid model evals are not part of it.
-- **Evals:** none yet. `platform-eval` will add a key-gated eval task, run on the owner's pull requests and nightly (Agent Engineering Standards, AG-E12).
+- **Evals:** `./gradlew :agents:research:eval` runs agent 1's seed set (`agents/research/evals/seed.yaml`) against the real model and live tool APIs, writes `agents/research/evals/results.md` and fails under the dataset's pass-rate gate. It needs `ANTHROPIC_API_KEY` and is skipped without it; neither gate runs it. `CHAT_MODEL` and `RESEARCH_LOOP` pick the row. A CI job on the owner's pull requests and a nightly run are later tickets (Agent Engineering Standards, AG-E12).
 - **CI on main:** the `check` workflow (`.github/workflows/check.yml`) runs `make fast` on every push, to any branch. Step 1 reads `main`'s result with `gh run list --workflow check --commit "$(git rev-parse origin/main)" --json databaseId,status,conclusion,attempt`, and a failed run's log with `gh run view <databaseId> --log-failed`.
 - **CI on pull requests:** the same `check` workflow runs `make check` on every pull request against `main`, with no secrets. Step 8 waits for it with `gh pr checks <pr> --watch`; a failed check counts as a failed gate.
 - **Standards:** the table under Standards above, with the copies in `docs/agents/standards/`.

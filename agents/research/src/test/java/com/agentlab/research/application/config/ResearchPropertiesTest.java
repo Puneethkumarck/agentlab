@@ -3,8 +3,10 @@ package com.agentlab.research.application.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.agentlab.platform.run.ModelPrice;
 import com.agentlab.platform.run.RunBudget;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Map;
 
@@ -14,6 +16,16 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class ResearchPropertiesTest {
 
+  private static final ModelPrice OPUS =
+      new ModelPrice(
+          new BigDecimal("4"), new BigDecimal("20"), new BigDecimal("0.20"), new BigDecimal("5"));
+  private static final ModelPrice SONNET =
+      new ModelPrice(
+          new BigDecimal("2"),
+          new BigDecimal("10"),
+          new BigDecimal("0.10"),
+          new BigDecimal("2.50"));
+
   private static final ResearchProperties.Model MODEL =
       new ResearchProperties.Model(
           "anthropic",
@@ -22,7 +34,10 @@ class ResearchPropertiesTest {
           8192,
           "medium",
           null,
-          null);
+          null,
+          Map.of(
+              "claude-opus-5-5", OPUS,
+              "claude-sonnet-5-5", SONNET));
   private static final ResearchProperties.Prompt PROMPT = new ResearchProperties.Prompt("v4", "v2");
   private static final ResearchProperties.Tools TOOLS = new ResearchProperties.Tools(8000);
 
@@ -90,11 +105,40 @@ class ResearchPropertiesTest {
   }
 
   @Test
+  void shouldGivePricesOfPinnedAndFallbackModels() {
+    // when
+    var prices = MODEL.selectedPrices();
+
+    // then
+    assertThat(prices).isEqualTo(Map.of("claude-opus-5-5", OPUS, "claude-sonnet-5-5", SONNET));
+  }
+
+  @Test
+  void shouldFailWhenSelectedModelHasNoPrice() {
+    // given
+    var model =
+        new ResearchProperties.Model(
+            "anthropic",
+            Map.of("anthropic", "claude-opus-5-5"),
+            Map.of("anthropic", "claude-sonnet-5-5"),
+            8192,
+            "medium",
+            null,
+            null,
+            Map.of("claude-opus-5-5", OPUS));
+
+    // when/then
+    assertThatThrownBy(model::selectedPrices)
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("No price for model claude-sonnet-5-5; set research.model.prices");
+  }
+
+  @Test
   void shouldFailWhenSelectedProviderHasNoFallbackId() {
     // given
     var model =
         new ResearchProperties.Model(
-            "Ollama", Map.of("ollama", "qwen3:8b"), Map.of(), 8192, "medium", null, null);
+            "Ollama", Map.of("ollama", "qwen3:8b"), Map.of(), 8192, "medium", null, null, null);
 
     // when/then
     assertThatThrownBy(model::fallbackId)

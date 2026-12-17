@@ -1,0 +1,4 @@
+agent: research
+gate: { model: m, loop: framework }
+cases:
+  - { id: a, question: When?, outcome: ANSWERED }

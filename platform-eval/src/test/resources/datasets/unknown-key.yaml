@@ -1,0 +1,5 @@
+agent: research
+threshold: 0.8
+gate: { model: m, loop: framework }
+cases:
+  - { id: wiki-4, question: When?, outcome: ANSWERED, expected: x }
