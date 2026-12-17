@@ -20,8 +20,10 @@ dependencies {
   annotationProcessor libs.spring.boot.configuration.processor
 
   testImplementation project(':platform-test')
+  testImplementation project(':platform-eval')
   testFixturesApi project(':platform-test')
   testFixturesImplementation project(':platform-core')
+  testFixturesApi project(':platform-eval')
   testFixturesApi libs.spring.boot.starter.webmvc.test
 }
 
