@@ -168,7 +168,16 @@ class AgentArchitectureRulesTest {
   }
 
   @Test
-  void shouldPassWhenDomainUsesSpringStereotypes() {
+  void shouldFailWhenDomainUsesTransactionTypesBeyondAnnotations() {
+    assertViolation(
+        "transactionmanagerindomain",
+        AgentArchitectureRules::domainUsesSpringOnlyForWiringAndTransactions,
+        "ManagesTransactions",
+        "PlatformTransactionManager");
+  }
+
+  @Test
+  void shouldPassWhenDomainUsesStereotypesTransactionalAndValidation() {
     assertCompliant(AgentArchitectureRules::domainUsesSpringOnlyForWiringAndTransactions);
   }
 

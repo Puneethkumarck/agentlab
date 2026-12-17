@@ -108,7 +108,8 @@ public final class AgentArchitectureRules {
             resideInAPackage("org.springframework..")
                 .and(
                     resideOutsideOfPackages(
-                        "org.springframework.stereotype..", "org.springframework.transaction..")))
+                        "org.springframework.stereotype..",
+                        "org.springframework.transaction.annotation..")))
         .allowEmptyShould(true);
   }
 

@@ -15,4 +15,6 @@ dependencies {
   testImplementation libs.spring.ai.starter.openai
   testImplementation 'jakarta.persistence:jakarta.persistence-api'
   testImplementation 'org.springframework:spring-web'
+  testImplementation 'org.springframework:spring-tx'
+  testImplementation 'jakarta.validation:jakarta.validation-api'
 }

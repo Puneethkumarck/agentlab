@@ -30,7 +30,7 @@ For an agent's base package, the shared rules SHALL allow only these dependencie
 - **THEN** the layer rule passes
 
 ### Requirement: Framework-free domain
-The shared rules SHALL forbid domain classes from depending on persistence, web, messaging, HTTP-client or JSON types, and on any Spring type outside `org.springframework.stereotype` and `org.springframework.transaction`.
+The shared rules SHALL forbid domain classes from depending on persistence, web, messaging, HTTP-client or JSON types, and on any Spring type outside `org.springframework.stereotype` and `org.springframework.transaction.annotation`, the Spring exceptions the Architecture Standards' layer table allows.
 
 #### Scenario: Domain uses a JSON type
 - **WHEN** a domain class depends on a `tools.jackson` type
@@ -40,6 +40,14 @@ The shared rules SHALL forbid domain classes from depending on persistence, web,
 - **WHEN** a domain class depends on a type in `org.springframework.web`
 - **THEN** a domain rule fails
 
+
+#### Scenario: Domain uses the allowed Spring exceptions
+- **WHEN** a domain class is annotated `@Service` or `@Component`, has a `@Transactional` method and a `jakarta.validation` constraint
+- **THEN** the domain rules pass
+
+#### Scenario: Domain uses a transaction manager
+- **WHEN** a domain class depends on `org.springframework.transaction.PlatformTransactionManager`
+- **THEN** the Spring rule fails
 ### Requirement: Building blocks in their layers
 The shared rules SHALL require JPA entities to live in `<base>.infrastructure.db`, REST controllers in `<base>.application.controller`, and every infrastructure class named `*Adapter` to implement a domain port.
 
