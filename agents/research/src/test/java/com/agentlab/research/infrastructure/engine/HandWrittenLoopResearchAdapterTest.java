@@ -1,0 +1,254 @@
+package com.agentlab.research.infrastructure.engine;
+
+import static com.agentlab.platform.test.model.ScriptedChatModel.text;
+import static com.agentlab.platform.test.model.ScriptedChatModel.toolCall;
+import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FIXED_CLOCK;
+import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR;
+import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_RATE_ON_RATE_DATE;
+import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_SOURCE;
+import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.PROVIDER;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
+
+import com.agentlab.platform.prompt.PromptRegistry;
+import com.agentlab.platform.run.RunOutcome;
+import com.agentlab.platform.test.model.ScriptedChatModel;
+import com.agentlab.research.application.config.ResearchProperties;
+import com.agentlab.research.domain.exchange.ExchangeRateLookup;
+import com.agentlab.research.domain.exchange.ExchangeRateProvider;
+import com.agentlab.research.domain.question.Question;
+import com.agentlab.research.domain.report.Citation;
+import com.agentlab.research.domain.report.ReportValidator;
+import com.agentlab.research.domain.report.ResearchReport;
+import com.agentlab.research.domain.research.ResearchRun;
+import com.agentlab.research.domain.weather.WeatherLookup;
+import com.agentlab.research.domain.weather.WeatherProvider;
+import com.agentlab.research.domain.wikipedia.WikipediaLookup;
+import com.agentlab.research.domain.wikipedia.WikipediaProvider;
+import com.agentlab.research.infrastructure.engine.mapper.ToolMapperImpl;
+import com.agentlab.research.test.fixtures.ResearchPropertiesFixtures;
+
+import io.micrometer.observation.ObservationRegistry;
+
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.MessageType;
+import org.springframework.ai.chat.metadata.ChatResponseMetadata;
+import org.springframework.ai.chat.metadata.DefaultUsage;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.model.tool.ToolCallingManager;
+
+@ExtendWith(MockitoExtension.class)
+class HandWrittenLoopResearchAdapterTest {
+
+  private static final Question QUESTION = new Question("What is 100 NOK in EUR today?");
+  private static final String RATE_CALL = "{\"from\":\"NOK\",\"to\":\"EUR\",\"amount\":100}";
+  private static final String ANSWER = "{\"answer\":\"100 NOK is 8.51 EUR.\",\"citations\":[0]}";
+  private static final ResearchProperties PROPERTIES = ResearchPropertiesFixtures.SCRIPTED;
+
+  @Mock private ExchangeRateProvider provider;
+  @Mock private WikipediaProvider wikipedia;
+  @Mock private WeatherProvider weather;
+
+  @Test
+  void shouldAnswerAfterRunningToolOnce() {
+    // given
+    given(provider.name()).willReturn(PROVIDER);
+    given(provider.rate(NOK_EUR, null)).willReturn(NOK_EUR_RATE_ON_RATE_DATE);
+    var model =
+        ScriptedChatModel.replying(
+            toolCall("call-1", "exchange_rate", RATE_CALL), finalAnswer(ANSWER));
+
+    // when
+    var run = adapter(model).research(QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(answeredWithRate(run));
+    assertThat(model.prompts()).hasSize(2);
+    then(provider).should().rate(NOK_EUR, null);
+  }
+
+  @Test
+  void shouldPassAssistantMessageBackUnchangedBeforeToolResult() {
+    // given
+    given(provider.name()).willReturn(PROVIDER);
+    given(provider.rate(NOK_EUR, null)).willReturn(NOK_EUR_RATE_ON_RATE_DATE);
+    var assistant =
+        AssistantMessage.builder()
+            .content("")
+            .properties(Map.of("signature", "thinking-signature"))
+            .toolCalls(
+                List.of(
+                    new AssistantMessage.ToolCall(
+                        "call-1", "function", "exchange_rate", RATE_CALL)))
+            .build();
+    var model =
+        ScriptedChatModel.replying(
+            new ChatResponse(List.of(new Generation(assistant))), finalAnswer(ANSWER));
+    adapter(model).research(QUESTION);
+
+    // when
+    var second = model.prompts().get(1).getInstructions();
+
+    // then
+    assertThat(second.stream().map(message -> message.getMessageType()).toList())
+        .containsExactly(
+            MessageType.SYSTEM, MessageType.USER, MessageType.ASSISTANT, MessageType.TOOL);
+    assertThat(second.get(2)).isSameAs(assistant);
+  }
+
+  @Test
+  void shouldRemindOnceWhenReplyEndsWithoutFinalAnswer() {
+    // given
+    var model =
+        ScriptedChatModel.replying(
+            text("I cannot look that up."),
+            finalAnswer("{\"notAnswerable\":\"the BTC/EUR rate\"}"));
+
+    // when
+    var run = adapter(model).research(QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(new ResearchRun.NotFound(run.runId(), "the BTC/EUR rate"));
+    assertThat(model.prompts().get(1).getInstructions().getLast().getText())
+        .isEqualTo(
+            RepairingToolCallingManager.error(
+                FinalAnswerReminderAdvisor.NO_FINAL_ANSWER, FinalAnswerReminderAdvisor.FIX));
+  }
+
+  @Test
+  void shouldBeInvalidAnswerWhenModelTwiceEndsWithoutFinalAnswer() {
+    // given
+    var model = ScriptedChatModel.replying(text("No."), text("Still no."));
+
+    // when
+    var run = adapter(model).research(QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(new ResearchRun.InvalidAnswer(run.runId()));
+    assertThat(model.prompts()).hasSize(2);
+  }
+
+  @Test
+  void shouldAnswerAfterRepairingCitationToUnfetchedSource() {
+    // given
+    given(provider.name()).willReturn(PROVIDER);
+    given(provider.rate(NOK_EUR, null)).willReturn(NOK_EUR_RATE_ON_RATE_DATE);
+    var model =
+        ScriptedChatModel.replying(
+            toolCall("call-1", "exchange_rate", RATE_CALL),
+            finalAnswer("{\"answer\":\"100 NOK is 8.51 EUR.\",\"citations\":[3]}"),
+            finalAnswer(ANSWER));
+
+    // when
+    var run = adapter(model).research(QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(answeredWithRate(run));
+    assertThat(model.prompts()).hasSize(3);
+  }
+
+  @Test
+  void shouldStopAtStepLimitAfterRunningTheStepsTools() {
+    // given
+    given(provider.name()).willReturn(PROVIDER);
+    given(provider.rate(NOK_EUR, null)).willReturn(NOK_EUR_RATE_ON_RATE_DATE);
+    var model =
+        ScriptedChatModel.replying(
+            toolCall("call-1", "exchange_rate", RATE_CALL), finalAnswer(ANSWER));
+
+    // when
+    var run = adapter(model, ResearchPropertiesFixtures.withRun(1, 60_000)).research(QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(new ResearchRun.Stopped(run.runId(), RunOutcome.STEP_LIMIT));
+    assertThat(model.prompts()).hasSize(1);
+    then(provider).should().rate(NOK_EUR, null);
+  }
+
+  @Test
+  void shouldStopStagnatedRunWithoutRunningRepeatedCalls() {
+    // given
+    var model =
+        ScriptedChatModel.replying(
+            toolCall("call-1", "wiki_search", "{\"query\":\"Lisbon\"}"),
+            toolCall("call-2", "wiki_search", "{\"query\":\"Lisbon\"}"));
+
+    // when
+    var run = adapter(model).research(QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(new ResearchRun.Stopped(run.runId(), RunOutcome.STAGNATED));
+    assertThat(model.prompts()).hasSize(2);
+    then(wikipedia).should().search("Lisbon");
+  }
+
+  @Test
+  void shouldPutBudgetBeforeFinalAnswer() {
+    // given
+    var model =
+        ScriptedChatModel.replying(withUsage(finalAnswer("{\"notAnswerable\":\"x\"}"), 900, 200));
+
+    // when
+    var run = adapter(model, ResearchPropertiesFixtures.withRun(10, 1_000)).research(QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(new ResearchRun.Stopped(run.runId(), RunOutcome.BUDGET_EXHAUSTED));
+  }
+
+  private static ResearchRun answeredWithRate(ResearchRun run) {
+    return new ResearchRun.Answered(
+        run.runId(),
+        new ResearchReport(
+            "100 NOK is 8.51 EUR.", List.of(new Citation(0)), List.of(NOK_EUR_SOURCE)));
+  }
+
+  private static ChatResponse finalAnswer(String argumentsJson) {
+    return toolCall("call-final", "final_answer", argumentsJson);
+  }
+
+  private static ChatResponse withUsage(ChatResponse response, int input, int output) {
+    return new ChatResponse(
+        response.getResults(),
+        ChatResponseMetadata.builder().usage(new DefaultUsage(input, output)).build());
+  }
+
+  private HandWrittenLoopResearchAdapter adapter(ScriptedChatModel model) {
+    return adapter(model, PROPERTIES);
+  }
+
+  private HandWrittenLoopResearchAdapter adapter(
+      ScriptedChatModel model, ResearchProperties properties) {
+    var mapper = new ToolMapperImpl();
+    var manager =
+        new RepairingToolCallingManager(
+            ToolCallingManager.builder().build(), new ReportValidator());
+    return new HandWrittenLoopResearchAdapter(
+        ChatClient.builder(
+                model,
+                ObservationRegistry.NOOP,
+                null,
+                null,
+                ToolCallingAdvisor.builder().toolCallingManager(manager))
+            .build(),
+        new ResearchPrompts(new PromptRegistry(), FIXED_CLOCK, PROPERTIES),
+        new ModelOptionsFactory(PROPERTIES),
+        new ExchangeRateTool(new ExchangeRateLookup(provider), mapper),
+        new WikipediaTools(new WikipediaLookup(wikipedia), mapper, PROPERTIES),
+        new WeatherTool(new WeatherLookup(weather, FIXED_CLOCK), mapper),
+        new FinalAnswerTool(mapper),
+        manager,
+        new ReportValidator(),
+        properties);
+  }
+}

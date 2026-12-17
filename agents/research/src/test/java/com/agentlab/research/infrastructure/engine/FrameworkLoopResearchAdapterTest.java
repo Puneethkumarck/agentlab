@@ -39,14 +39,13 @@ import com.agentlab.research.domain.wikipedia.WikipediaHit;
 import com.agentlab.research.domain.wikipedia.WikipediaLookup;
 import com.agentlab.research.domain.wikipedia.WikipediaProvider;
 import com.agentlab.research.infrastructure.engine.mapper.ToolMapperImpl;
+import com.agentlab.research.test.fixtures.ResearchPropertiesFixtures;
 
 import io.micrometer.observation.ObservationRegistry;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -65,13 +64,7 @@ class FrameworkLoopResearchAdapterTest {
 
   private static final Question QUESTION = new Question("What is 100 NOK in EUR today?");
   private static final String RATE_CALL = "{\"from\":\"NOK\",\"to\":\"EUR\",\"amount\":100}";
-  private static final ResearchProperties PROPERTIES =
-      new ResearchProperties(
-          new ResearchProperties.Model(
-              "scripted", Map.of("scripted", "scripted-model"), 1024, "medium"),
-          new ResearchProperties.Prompt("v4", "v2"),
-          new ResearchProperties.Tools(30),
-          new ResearchProperties.Run(10, 60_000, Duration.ofMinutes(2)));
+  private static final ResearchProperties PROPERTIES = ResearchPropertiesFixtures.SCRIPTED;
 
   @Mock private ExchangeRateProvider provider;
   @Mock private WikipediaProvider wikipedia;
@@ -436,11 +429,7 @@ class FrameworkLoopResearchAdapterTest {
   }
 
   private static ResearchProperties budget(int maxSteps) {
-    return new ResearchProperties(
-        PROPERTIES.model(),
-        PROPERTIES.prompt(),
-        PROPERTIES.tools(),
-        new ResearchProperties.Run(maxSteps, 60_000, Duration.ofMinutes(2)));
+    return ResearchPropertiesFixtures.withRun(maxSteps, 60_000);
   }
 
   private FrameworkLoopResearchAdapter adapter(ScriptedChatModel model) {
@@ -461,12 +450,11 @@ class FrameworkLoopResearchAdapterTest {
                         new RepairingToolCallingManager(
                             ToolCallingManager.builder().build(), new ReportValidator())))
             .build(),
-        new PromptRegistry(),
+        new ResearchPrompts(new PromptRegistry(), FIXED_CLOCK, PROPERTIES),
         new ModelOptionsFactory(PROPERTIES),
         new ExchangeRateTool(new ExchangeRateLookup(provider), mapper),
         new WikipediaTools(new WikipediaLookup(wikipedia), mapper, PROPERTIES),
         new WeatherTool(new WeatherLookup(weather, FIXED_CLOCK), mapper),
-        FIXED_CLOCK,
         new FinalAnswerTool(mapper),
         new ReportValidator(),
         properties);

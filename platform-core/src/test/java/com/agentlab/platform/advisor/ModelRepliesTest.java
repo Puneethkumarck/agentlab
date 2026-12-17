@@ -1,0 +1,92 @@
+package com.agentlab.platform.advisor;
+
+import static com.agentlab.platform.test.model.ScriptedChatModel.text;
+import static com.agentlab.platform.test.model.ScriptedChatModel.toolCalls;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.agentlab.platform.run.Step;
+import com.agentlab.platform.run.ToolCallRequest;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.messages.AssistantMessage.ToolCall;
+import org.springframework.ai.chat.metadata.ChatResponseMetadata;
+import org.springframework.ai.chat.metadata.DefaultUsage;
+import org.springframework.ai.chat.model.ChatResponse;
+
+class ModelRepliesTest {
+
+  @Test
+  void shouldGatherParallelCallsIntoOneStepWithCanonicalJson() {
+    // given
+    var reply =
+        toolCalls(
+            new ToolCall("c1", "function", "search", "{ \"q\": \"a\", \"n\": 1 }"),
+            new ToolCall("c2", "function", "search", "{}"));
+
+    // when
+    var step = ModelReplies.step(reply);
+
+    // then
+    assertThat(step)
+        .isEqualTo(
+            Step.of(
+                new ToolCallRequest("search", "{\"n\":1,\"q\":\"a\"}"),
+                new ToolCallRequest("search", "{}")));
+  }
+
+  @Test
+  void shouldKeepArgumentsThatAreNotJson() {
+    // given
+    var reply = toolCalls(new ToolCall("c1", "function", "search", "not json"));
+
+    // when
+    var step = ModelReplies.step(reply);
+
+    // then
+    assertThat(step).isEqualTo(Step.of(new ToolCallRequest("search", "not json")));
+  }
+
+  @Test
+  void shouldGiveEmptyStepForMissingReply() {
+    // when
+    var step = ModelReplies.step(null);
+
+    // then
+    assertThat(step).isEqualTo(Step.of());
+  }
+
+  @Test
+  void shouldTotalTokensFromUsage() {
+    // given
+    var reply =
+        new ChatResponse(
+            text("done").getResults(),
+            ChatResponseMetadata.builder().usage(new DefaultUsage(900, 200)).build());
+
+    // when
+    var tokens = ModelReplies.tokens(reply);
+
+    // then
+    assertThat(tokens).isEqualTo(1_100);
+  }
+
+  @Test
+  void shouldCountZeroTokensWithoutUsage() {
+    // when
+    var tokens = ModelReplies.tokens(new ChatResponse(List.of()));
+
+    // then
+    assertThat(tokens).isZero();
+  }
+
+  @Test
+  void shouldCountZeroTokensForMissingReply() {
+    // when
+    var tokens = ModelReplies.tokens(null);
+
+    // then
+    assertThat(tokens).isZero();
+  }
+}

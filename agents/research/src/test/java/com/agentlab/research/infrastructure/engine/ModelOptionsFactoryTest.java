@@ -78,6 +78,7 @@ class ModelOptionsFactoryTest {
         new ResearchProperties.Model(provider, PINNED_IDS, 8192, "medium"),
         new ResearchProperties.Prompt("v1", "v1"),
         new ResearchProperties.Tools(8000),
-        new ResearchProperties.Run(10, 60_000, Duration.ofMinutes(2)));
+        new ResearchProperties.Run(10, 60_000, Duration.ofMinutes(2)),
+        ResearchProperties.Loop.FRAMEWORK);
   }
 }

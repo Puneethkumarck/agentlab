@@ -16,10 +16,16 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("research")
 public record ResearchProperties(
-    Model model, Prompt prompt, @Valid Tools tools, @Nullable Run run) {
+    Model model, Prompt prompt, @Valid Tools tools, @Nullable Run run, @Nullable Loop loop) {
 
   public ResearchProperties {
     run = run == null ? Run.DEFAULT : run;
+    loop = loop == null ? Loop.FRAMEWORK : loop;
+  }
+
+  public enum Loop {
+    FRAMEWORK,
+    HAND_WRITTEN
   }
 
   public record Model(String provider, Map<String, String> ids, int maxTokens, String effort) {

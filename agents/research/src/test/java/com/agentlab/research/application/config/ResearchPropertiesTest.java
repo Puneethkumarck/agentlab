@@ -19,10 +19,19 @@ class ResearchPropertiesTest {
   @Test
   void shouldUseDefaultBudgetWhenRunIsNotConfigured() {
     // when
-    var properties = new ResearchProperties(MODEL, PROMPT, TOOLS, null);
+    var properties = new ResearchProperties(MODEL, PROMPT, TOOLS, null, null);
 
     // then
     assertThat(properties.run().budget()).isEqualTo(RunBudget.defaults());
+  }
+
+  @Test
+  void shouldRunFrameworkLoopWhenLoopIsNotConfigured() {
+    // when
+    var properties = new ResearchProperties(MODEL, PROMPT, TOOLS, null, null);
+
+    // then
+    assertThat(properties.loop()).isEqualTo(ResearchProperties.Loop.FRAMEWORK);
   }
 
   @Test

@@ -23,3 +23,18 @@ dependencies {
   testFixturesApi project(':platform-test')
   testFixturesApi libs.spring.boot.starter.webmvc.test
 }
+
+// Every business scenario also runs under the hand-written loop (AG-H5): same classes, other engine.
+def handWrittenLoopBusinessTest = tasks.register('businessTestHandWrittenLoop', Test) {
+  group = 'verification'
+  description = 'Runs the business test suite with research.loop=hand-written.'
+  testClassesDirs = testing.suites.businessTest.sources.output.classesDirs
+  classpath = testing.suites.businessTest.sources.runtimeClasspath
+  systemProperty 'research.loop', 'hand-written'
+  useJUnitPlatform()
+  shouldRunAfter tasks.named('businessTest')
+}
+
+tasks.named('check') {
+  dependsOn handWrittenLoopBusinessTest
+}
