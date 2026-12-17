@@ -15,10 +15,11 @@ pr = json.loads(gh("pr", "view", n, "--json",
                    "number,title,url,state,mergedAt,mergedBy,additions,deletions,files,headRefName,baseRefName,headRefOid,mergeCommit,commits,reviewDecision"))
 notes = json.load(open(notes_path))
 FOLD = re.compile(notes.get("fold", r"src/test/resources/.*\.json$|/openapi/|\.lock$|lockfile"))
+TEST_SOURCES = re.compile(r"(^|/)src/(test|integrationTest|businessTest|testFixtures|eval)/")
 
 def area(p):
     if FOLD.search(p): return "Recorded or generated"
-    if "/src/test/" in p: return "Tests"
+    if TEST_SOURCES.search(p): return "Tests"
     if "/src/main/" in p: return "Production code"
     if p.startswith("website/"): return "Website"
     return "Docs and config"
