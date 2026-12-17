@@ -12,8 +12,8 @@
 
 ## 2. Run telemetry
 
-- [ ] 2.1 Add `RunTelemetry` in `platform-core` (run observation, summary log line, run metrics) test-first with `TestObservationRegistry` and `SimpleMeterRegistry`; verify attributes, one summary line per outcome, and meter values
-- [ ] 2.2 Open the run telemetry before the input guard and finish it in a `finally` in both research adapters, with the model ID and prompt versions; verify adapter unit tests cover answered, guard-tripped and model-failure exits
+- [x] 2.1 Add `RunTelemetry` in `platform-core` (run observation, summary log line, run metrics) test-first with `TestObservationRegistry` and `SimpleMeterRegistry`; verify attributes, one summary line per outcome, and meter values
+- [x] 2.2 Open the run telemetry before the input guard and finish it in a `finally` in both research adapters, with the model ID and prompt versions; verify adapter unit tests cover answered, guard-tripped and model-failure exits
 - [ ] 2.3 Count tool calls by tool and result where `ToolError` results are produced, guard trips by guard and stage, and fallbacks; bind circuit-breaker metrics with `resilience4j-micrometer`; verify unit tests for each counter
 
 ## 3. Payload records

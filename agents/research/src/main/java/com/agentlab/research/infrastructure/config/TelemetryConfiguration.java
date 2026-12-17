@@ -1,0 +1,22 @@
+package com.agentlab.research.infrastructure.config;
+
+import com.agentlab.platform.run.ModelPrices;
+import com.agentlab.platform.telemetry.RunTelemetry;
+
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.observation.ObservationRegistry;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+class TelemetryConfiguration {
+
+  static final String AGENT = "research";
+
+  @Bean
+  RunTelemetry runTelemetry(
+      ObservationRegistry observations, MeterRegistry meters, ModelPrices prices) {
+    return new RunTelemetry(AGENT, observations, meters, prices);
+  }
+}

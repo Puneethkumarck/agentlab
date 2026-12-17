@@ -5,6 +5,7 @@ import com.agentlab.platform.advisor.ModelReplies;
 import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.guard.Guardrails;
 import com.agentlab.platform.run.RunId;
+import com.agentlab.platform.telemetry.RunTelemetry;
 import com.agentlab.research.application.config.ResearchProperties;
 import com.agentlab.research.domain.exceptions.ModelServerException;
 import com.agentlab.research.domain.exceptions.ModelUnavailableException;
@@ -59,10 +60,26 @@ public class HandWrittenLoopResearchAdapter implements ResearchEngine {
   private final ResearchProperties properties;
   private final Guardrails guardrails;
   private final AuditLog audit;
+  private final RunTelemetry telemetry;
 
   @Override
   public ResearchRun research(Question question) {
     var run = ResearchRunContext.start(RunId.random(), properties.run().budget(), audit);
+    var span = telemetry.start(run.id());
+    var outcome = RunTelemetry.ERROR;
+    try {
+      var result = research(run, question);
+      outcome = result.outcome().name();
+      return result;
+    } catch (RuntimeException failure) {
+      span.fail(failure);
+      throw failure;
+    } finally {
+      span.finish(run.platform(), outcome, prompts.versions());
+    }
+  }
+
+  private ResearchRun research(ResearchRunContext run, Question question) {
     var rendered = prompts.render(run.id(), question);
     var tools =
         new ArrayList<>(List.of(ToolCallbacks.from(exchangeRateTool, wikipediaTools, weatherTool)));

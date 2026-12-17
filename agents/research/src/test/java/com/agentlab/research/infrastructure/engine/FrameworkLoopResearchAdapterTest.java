@@ -27,6 +27,8 @@ import com.agentlab.platform.advisor.GuardAdvisor;
 import com.agentlab.platform.audit.AuditEvent;
 import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.guard.Guardrails;
+import com.agentlab.platform.run.ModelPrices;
+import com.agentlab.platform.telemetry.RunTelemetry;
 import com.agentlab.platform.guard.InjectionMarkerGuard;
 import com.agentlab.platform.guard.PiiGuard;
 import com.agentlab.platform.prompt.PromptRegistry;
@@ -49,6 +51,7 @@ import com.agentlab.research.domain.wikipedia.WikipediaProvider;
 import com.agentlab.research.infrastructure.engine.mapper.ToolMapperImpl;
 import com.agentlab.research.test.fixtures.ResearchPropertiesFixtures;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.observation.ObservationRegistry;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -76,6 +79,11 @@ class FrameworkLoopResearchAdapterTest {
   private static final Question QUESTION = new Question("What is 100 NOK in EUR today?");
   private static final String RATE_CALL = "{\"from\":\"NOK\",\"to\":\"EUR\",\"amount\":100}";
   private static final ResearchProperties PROPERTIES = ResearchPropertiesFixtures.SCRIPTED;
+
+  private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+  private final RunTelemetry telemetry =
+      new RunTelemetry(
+          "research", ObservationRegistry.NOOP, meters, new ModelPrices(java.util.Map.of()));
 
   @Mock private ExchangeRateProvider provider;
   @Mock private WikipediaProvider wikipedia;
@@ -108,6 +116,7 @@ class FrameworkLoopResearchAdapterTest {
     // then
     assertThat(run).isEqualTo(new ResearchRun.Stopped(run.runId(), RunOutcome.GUARD_TRIPPED));
     assertThat(model.prompts()).isEmpty();
+    assertThat(runs(RunOutcome.GUARD_TRIPPED)).isEqualTo(1);
   }
 
   @Test
@@ -171,6 +180,7 @@ class FrameworkLoopResearchAdapterTest {
                 new ResearchReport(
                     "100 NOK is 8.51 EUR.", List.of(new Citation(0)), List.of(NOK_EUR_SOURCE))));
     assertThat(model.prompts()).hasSize(2);
+    assertThat(runs(RunOutcome.ANSWERED)).isEqualTo(1);
   }
 
   @Test
@@ -584,6 +594,11 @@ class FrameworkLoopResearchAdapterTest {
         new ReportValidator(),
         properties,
         new GuardAdvisor(guardrails),
-        audit);
+        audit,
+        telemetry);
+  }
+
+  private double runs(RunOutcome outcome) {
+    return meters.counter("agentlab.runs", "agent", "research", "outcome", outcome.name()).count();
   }
 }
