@@ -128,6 +128,21 @@ class AnthropicStubsTest {
   }
 
   @Test
+  void shouldFailForModelOnceItsScriptedTurnsAreUsed() throws Exception {
+    // given
+    stubs.stubConversationFor("primary", endTurn("one"));
+    stubs.stubFailureFor("primary", 500);
+
+    // when
+    var first = send("{\"model\":\"primary\"}");
+    var second = send("{\"model\":\"primary\"}");
+
+    // then
+    assertThat(json.readTree(first.body())).isEqualTo(json.readTree(endTurn("one")));
+    assertThat(second.statusCode()).isEqualTo(500);
+  }
+
+  @Test
   void shouldScriptRefusalAsAnthropicMessage() {
     // when
     var body = json.readTree(refusal());

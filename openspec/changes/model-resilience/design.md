@@ -8,7 +8,7 @@ Facts that shape the design, read from the 2.1.0 jars and the Claude platform do
 
 - Spring AI's `AnthropicChatModel` has no Spring retry. The Anthropic SDK retries on its own (`DEFAULT_MAX_RETRIES = 2`), on 408, 409, 429 and 5xx and on `X-Should-Retry`. A retried 409 breaks AG-M8, so the SDK cannot own the retries.
 - Spring AI replays a `ReasoningPart` to any Anthropic model (`replayableTo("anthropic")` checks the provider, not the model). A same-provider fallback therefore receives the primary's thinking blocks unless we strip them. The docs allow stripping them on a model switch.
-- A refusal is HTTP 200 with `"content": []`, `"stop_reason": "refusal"` and `stop_details`. Spring AI keeps the raw stop reason as the generation's finish reason.
+- A refusal is HTTP 200 with `"content": []`, `"stop_reason": "refusal"` and `stop_details`. Spring AI keeps the raw stop reason as the generation's finish reason, but only when there is a generation: `AnthropicChatModel.internalCall` returns `new ChatResponse(List.of())` for a reply with empty content, which drops the stop reason, usage and metadata.
 
 ## Goals / Non-Goals
 
@@ -47,6 +47,8 @@ Transient classifier (`ModelErrors` in research `infrastructure.config`): Anthro
 
 ### 5. Refusal is a stop on the run
 
+An OkHttp interceptor in research (`AnthropicRefusalInterceptor`, registered through an `AnthropicHttpClientBuilderCustomizer` bean, which the Anthropic auto-configuration applies) rewrites a 200 JSON reply whose `stop_reason` is `refusal` and whose `content` is empty to carry one empty text block. Spring AI then keeps a generation with finish reason `refusal` and the reply's usage. Other replies, errors and streams pass through unchanged. Alternatives rejected: reading the stop reason from response metadata (Spring AI drops it on this path), and replacing the autoconfigured `ChatModel` (decision 1).
+
 `ModelReplies.refused(reply)` is true when a generation's finish reason equals `refusal`, case ignored. `RunContext.afterRefusal(tokens)` counts the step and tokens and stops with `MODEL_REFUSED` unless a stop is set, so the refusal wins over a budget stop the same reply would trigger, and it is audited like every stop. `RunBudgetAdvisor` calls it instead of `afterModelCall` for a refused reply; the hand-written loop does the same. Because the stop is set before the reply reaches `FinalAnswerReminderAdvisor` (outer, order + 1) or the hand-written loop's repair branch, neither repairs it. `ResearchRunContext.outcome` is unchanged: a guard trip wins, then a recorded final answer, then the stop.
 
 ### 6. Errors
@@ -69,4 +71,5 @@ Transient classifier (`ModelErrors` in research `infrastructure.config`): Anthro
 - [A fallback model with different tools or effort support] → Spec scenario checks the fallback request shape; Sonnet 5.5 accepts both.
 - [A breaker opened by a burst blocks the primary for 30 s] → Acceptable: the fallback answers meanwhile, and the half-open state probes the primary.
 - [Stripping thinking loses context the fallback might use] → The fallback model cannot read the primary's blocks anyway (docs); stripping saves tokens.
+- [An empty `end_turn` reply that is not a refusal still reaches the loops as a reply with no generations] → Out of scope here; it predates this change and is recorded as a learning.
 - [Changing 500 to 503 for `AGL-RES-0002`] → No client depends on it yet; `ERRORS.md` documents the new status.

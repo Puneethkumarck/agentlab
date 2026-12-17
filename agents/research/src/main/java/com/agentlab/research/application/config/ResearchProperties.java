@@ -73,7 +73,6 @@ public record ResearchProperties(
     }
   }
 
-  /** Retries of one model call on a transient error (AG-M8: at most 3). */
   public record Retry(int maxRetries, Duration delay, double multiplier, Duration maxDelay) {
 
     static final Retry DEFAULT = new Retry(3, Duration.ofMillis(500), 2.0, Duration.ofSeconds(5));
@@ -86,7 +85,6 @@ public record ResearchProperties(
     }
   }
 
-  /** The circuit breaker in front of the primary model. */
   public record CircuitBreaker(
       float failureRateThreshold,
       int slidingWindowSize,

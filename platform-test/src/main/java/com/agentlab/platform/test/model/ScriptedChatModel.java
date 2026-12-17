@@ -41,7 +41,6 @@ public final class ScriptedChatModel implements ChatModel {
     return new ScriptedChatModel(Arrays.asList(turns));
   }
 
-  /** One scripted call: a reply, or a failure the call throws. */
   public record Turn(@Nullable ChatResponse reply, @Nullable RuntimeException failure) {
 
     public static Turn of(ChatResponse reply) {

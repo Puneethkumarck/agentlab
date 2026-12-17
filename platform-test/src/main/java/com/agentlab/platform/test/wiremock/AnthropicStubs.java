@@ -25,6 +25,7 @@ public final class AnthropicStubs {
   public static final String MESSAGES_PATH = "/v1/messages";
 
   private static final String SCENARIO = "anthropic-conversation";
+  private static final int FALLBACK_PRIORITY = 10;
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final WireMockServer server;
@@ -53,7 +54,6 @@ public final class AnthropicStubs {
     }
   }
 
-  /** Scripts successive replies to requests for one model, in a scenario of its own. */
   public void stubConversationFor(String model, String... responseBodies) {
     var scenario = SCENARIO + "-" + model;
     for (var turn = 0; turn < responseBodies.length; turn++) {
@@ -66,9 +66,8 @@ public final class AnthropicStubs {
     }
   }
 
-  /** Every request for one model fails with the status, whatever the scenario state. */
   public void stubFailureFor(String model, int status) {
-    server.stubFor(forModel(model).atPriority(1).willReturn(failure(status)));
+    server.stubFor(forModel(model).atPriority(FALLBACK_PRIORITY).willReturn(failure(status)));
   }
 
   public List<JsonNode> messageRequestsFor(String model) {
@@ -114,7 +113,6 @@ public final class AnthropicStubs {
     return message(content, "end_turn");
   }
 
-  /** A refusal: empty content and {@code stop_reason: refusal}, as the Messages API sends it. */
   public static String refusal() {
     var message = (ObjectNode) JSON.readTree(message("", "refusal"));
     message
@@ -126,7 +124,6 @@ public final class AnthropicStubs {
     return JSON.writeValueAsString(message);
   }
 
-  /** The reply with a signed thinking block before its other content. */
   public static String withThinking(String reply, String thinking, String signature) {
     var message = (ObjectNode) JSON.readTree(reply);
     var content = (ArrayNode) message.get("content");

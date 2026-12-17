@@ -6,7 +6,6 @@ import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 
-/** Both the primary and the fallback model failed with a transient error after their retries. */
 public class ModelUnavailableException extends RuntimeException {
 
   private final @Nullable RunId runId;

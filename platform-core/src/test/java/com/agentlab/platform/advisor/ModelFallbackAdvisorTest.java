@@ -323,7 +323,6 @@ class ModelFallbackAdvisorTest {
     }
   }
 
-  /** Sends each prompt to the scripted model its options name. */
   private record RoutingModel(ChatModel primary, ChatModel fallback) implements ChatModel {
 
     @Override

@@ -25,11 +25,11 @@
 
 ## 5. Business tests (both loops)
 
-- [ ] 5.1 Write `ModelResilienceBusinessTest` (replacing `ModelFailureBusinessTest`): primary 5xx from step 2, thinking block at step 1, fallback answers → 200 `ANSWERED`, 1 + 4 primary requests, fallback requests with model `claude-sonnet-5-5` and no `thinking` block but the `tool_use` and `tool_result`; refusal → 200 `MODEL_REFUSED` `AGL-RES-0011` after one request; both down → 503 `AGL-RES-0002` with a UUID `details.errors.runId`, 4 requests per model; 400 → 500 `AGL-RES-0004` after one request. Run it, then the same class with `-Dresearch.loop=hand-written` through `businessTestHandWrittenLoop --tests`
+- [x] 5.1 Write `ModelResilienceBusinessTest` (replacing `ModelFailureBusinessTest`): primary 5xx from step 2, thinking block at step 1, fallback answers → 200 `ANSWERED`, 1 + 4 primary requests, fallback requests with model `claude-sonnet-5-5` and no `thinking` block but the `tool_use` and `tool_result`; refusal → 200 `MODEL_REFUSED` `AGL-RES-0011` after one request; both down → 503 `AGL-RES-0002` with a UUID `details.errors.runId`, 4 requests per model; 400 → 500 `AGL-RES-0004` after one request. Run it, then the same class with `-Dresearch.loop=hand-written` through `businessTestHandWrittenLoop --tests`
 
 ## 6. Documentation
 
-- [ ] 6.1 Update `agents/research/ERRORS.md` (0002 now 503 with run ID, 0004 covers a rejected model request, new 0011) and the platform `CONTEXT.md` run outcome (refused by the model) and add **Fallback model**; run `make fast` and verify it exits 0
+- [x] 6.1 Update `agents/research/ERRORS.md` (0002 now 503 with run ID, 0004 covers a rejected model request, new 0011) and the platform `CONTEXT.md` run outcome (refused by the model) and add **Fallback model**; run `make fast` and verify it exits 0
 
 ## Workflow follow-up
 

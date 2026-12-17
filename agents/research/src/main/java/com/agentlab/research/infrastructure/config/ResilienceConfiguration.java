@@ -7,6 +7,7 @@ import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.ai.anthropic.http.okhttp.AnthropicHttpClientBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.retry.RetryPolicy;
@@ -16,6 +17,11 @@ import org.springframework.resilience.annotation.EnableResilientMethods;
 @Configuration(proxyBeanMethods = false)
 @EnableResilientMethods
 public class ResilienceConfiguration {
+
+  @Bean
+  AnthropicHttpClientBuilderCustomizer anthropicRefusalCustomizer() {
+    return builder -> builder.interceptor(new AnthropicRefusalInterceptor());
+  }
 
   @Bean
   CircuitBreaker modelCircuitBreaker(ResearchProperties properties) {

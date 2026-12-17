@@ -21,11 +21,6 @@ import org.springframework.core.retry.RetryException;
 import org.springframework.core.retry.RetryPolicy;
 import org.springframework.core.retry.RetryTemplate;
 
-/**
- * Retries transient model failures, keeps the primary model behind a circuit breaker, and sends a
- * call the primary cannot serve to the fallback model (AG-M7, AG-M8). Innermost advisor: a failed
- * primary plus the fallback's reply count as one step.
- */
 @Slf4j
 public class ModelFallbackAdvisor implements CallAdvisor {
 

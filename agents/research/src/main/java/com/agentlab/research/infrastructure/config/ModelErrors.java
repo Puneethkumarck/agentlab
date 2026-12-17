@@ -13,7 +13,6 @@ import lombok.NoArgsConstructor;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientResponseException;
 
-/** Which model-call failures are transient: retried, and sent to the fallback model (AG-M8). */
 @NoArgsConstructor(access = PRIVATE)
 final class ModelErrors {
 
