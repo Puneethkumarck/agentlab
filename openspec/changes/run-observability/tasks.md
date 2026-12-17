@@ -6,9 +6,9 @@
 
 ## 1. Usage and cost per run
 
-- [ ] 1.1 Add `ModelReplies.usage(reply)` (input = prompt − cache-read − cache-write) and a model resolver (reply's model, else the request's) test-first, after reading why `RecordingChatModel.model` takes the prompt; verify unit tests pass and `RecordingChatModel` uses them
-- [ ] 1.2 Extend `RunContext` to sum `TokenUsage` and cost per call through a pricing function, keeping the total-token budget unchanged; verify unit tests cover the two-call cache scenario and the fallback-priced call
-- [ ] 1.3 Pass each reply's usage and model from both loops and the run-budget advisor; verify existing run-budget and resilience unit tests still pass
+- [x] 1.1 Add `ModelReplies.usage(reply)` (input = prompt − cache-read − cache-write) and a model resolver (reply's model, else the request's) test-first, after reading why `RecordingChatModel.model` takes the prompt; verify unit tests pass and `RecordingChatModel` uses them
+- [x] 1.2 Extend `RunContext` to keep each `ModelCall` (served model and `TokenUsage`) and sum usage, and `ModelPrices.cost(calls)` to price each call at its own model (unpriced = 0), keeping the total-token budget unchanged; verify unit tests cover the two-call cache scenario and the unpriced model
+- [x] 1.3 Record each call in `ModelFallbackAdvisor`, which both loops pass through and which alone knows whether the primary or the fallback model served it; verify the fallback advisor test records primary then fallback
 
 ## 2. Run telemetry
 

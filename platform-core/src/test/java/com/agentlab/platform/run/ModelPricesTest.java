@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -35,5 +36,38 @@ class ModelPricesTest {
     assertThatThrownBy(() -> prices.of("gpt-x"))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("No price for model gpt-x");
+  }
+
+  @Test
+  void shouldPriceEachCallOfRunAtItsOwnModel() {
+    // given
+    var sonnet =
+        new ModelPrice(
+            new BigDecimal("2"), new BigDecimal("10"), new BigDecimal("0.10"), new BigDecimal("2.50"));
+    var prices = new ModelPrices(Map.of("claude-opus-5-5", OPUS, "claude-sonnet-5-5", sonnet));
+    var opusCall = new TokenUsage(3_000, 100, 0, 2_300);
+    var sonnetCall = new TokenUsage(500, 100, 2_300, 0);
+
+    // when
+    var cost =
+        prices.cost(
+            List.of(
+                new ModelCall("claude-opus-5-5", opusCall),
+                new ModelCall("claude-sonnet-5-5", sonnetCall)));
+
+    // then
+    assertThat(cost).isEqualByComparingTo(OPUS.cost(opusCall).add(sonnet.cost(sonnetCall)));
+  }
+
+  @Test
+  void shouldPriceCallOfUnpricedModelAtZero() {
+    // given
+    var prices = new ModelPrices(Map.of("claude-opus-5-5", OPUS));
+
+    // when
+    var cost = prices.cost(List.of(new ModelCall("gpt-x", new TokenUsage(1_000, 100, 0, 0))));
+
+    // then
+    assertThat(cost).isEqualByComparingTo(BigDecimal.ZERO);
   }
 }

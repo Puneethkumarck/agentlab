@@ -7,6 +7,7 @@ import static com.agentlab.platform.test.model.ScriptedChatModel.toolCall;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.agentlab.platform.run.ModelCall;
 import com.agentlab.platform.run.RunBudget;
 import com.agentlab.platform.run.RunContext;
 import com.agentlab.platform.run.RunId;
@@ -73,6 +74,24 @@ class ModelFallbackAdvisorTest {
     assertThat(fallback.prompts()).hasSize(1);
     assertThat(run.onFallbackModel()).isTrue();
     assertThat(breaker.getMetrics().getNumberOfFailedCalls()).isEqualTo(1);
+  }
+
+  @Test
+  void shouldRecordEachCallWithTheModelThatServedIt() {
+    // given
+    var primary =
+        ScriptedChatModel.scripted(
+            Turn.of(toolCall("c1", "search", "{}")), Turn.failure(new TransientFailure()),
+            Turn.failure(new TransientFailure()), Turn.failure(new TransientFailure()),
+            Turn.failure(new TransientFailure()));
+    var fallback = ScriptedChatModel.replying(text("from fallback"));
+    var run = run();
+
+    // when
+    call(primary, fallback, run);
+
+    // then
+    assertThat(run.calls()).extracting(ModelCall::model).containsExactly(PRIMARY, FALLBACK);
   }
 
   @Test

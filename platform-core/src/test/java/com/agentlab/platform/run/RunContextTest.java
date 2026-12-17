@@ -47,6 +47,23 @@ class RunContextTest {
   }
 
   @Test
+  void shouldSumUsageOfRecordedModelCallsByKind() {
+    // given
+    var run = run(RunBudget.defaults());
+    run.recordCall(new ModelCall("claude-opus-5-5", new TokenUsage(3_000, 100, 0, 2_300)));
+    run.recordCall(new ModelCall("claude-sonnet-5-5", new TokenUsage(500, 100, 2_300, 0)));
+
+    // when
+    var usage = run.tokenUsage();
+
+    // then
+    assertThat(usage).isEqualTo(new TokenUsage(3_500, 200, 2_300, 2_300));
+    assertThat(run.calls())
+        .extracting(ModelCall::model)
+        .containsExactly("claude-opus-5-5", "claude-sonnet-5-5");
+  }
+
+  @Test
   void shouldStopAtStepCapBeforeTheNextCall() {
     // given
     var run = run(new RunBudget(1, 1_000, Duration.ofSeconds(10)));

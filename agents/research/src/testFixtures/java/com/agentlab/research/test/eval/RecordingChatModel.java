@@ -1,6 +1,7 @@
 package com.agentlab.research.test.eval;
 
 import com.agentlab.platform.eval.ToolCall;
+import com.agentlab.platform.advisor.ModelReplies;
 import com.agentlab.platform.run.ModelPrices;
 import com.agentlab.platform.run.TokenUsage;
 
@@ -167,9 +168,10 @@ public final class RecordingChatModel implements ChatModel {
   }
 
   private synchronized void record(Prompt prompt, ChatResponse response) {
-    var callUsage = tokens(response.getMetadata().getUsage());
+    var callUsage = ModelReplies.usage(response);
     usage = usage.plus(callUsage);
-    cost = cost.add(prices.get().of(model(prompt, response)).cost(callUsage));
+    var model = ModelReplies.model(prompt, response).orElseThrow();
+    cost = cost.add(prices.get().of(model).cost(callUsage));
     response.getResults().stream()
         .map(Generation::getOutput)
         .flatMap(message -> message.getToolCalls().stream())
@@ -178,24 +180,8 @@ public final class RecordingChatModel implements ChatModel {
         .forEach(toolCalls::add);
   }
 
-  private static String model(Prompt prompt, ChatResponse response) {
-    return Optional.ofNullable(prompt.getOptions())
-        .map(ChatOptions::getModel)
-        .orElseGet(() -> response.getMetadata().getModel());
-  }
 
-  private static TokenUsage tokens(Usage usage) {
-    var cacheRead = orZero(usage.getCacheReadInputTokens());
-    var cacheWrite = orZero(usage.getCacheWriteInputTokens());
-    var prompt = usage.getPromptTokens() == null ? 0L : usage.getPromptTokens().longValue();
-    var output = usage.getCompletionTokens() == null ? 0L : usage.getCompletionTokens().longValue();
-    return new TokenUsage(
-        Math.max(prompt - cacheRead - cacheWrite, 0), output, cacheRead, cacheWrite);
-  }
 
-  private static long orZero(Long tokens) {
-    return tokens == null ? 0 : tokens;
-  }
 
   private static ToolCall toolCall(AssistantMessage.ToolCall call) {
     var arguments = new LinkedHashMap<String, String>();
