@@ -1,0 +1,17 @@
+# AgentLab
+
+Twelve production-grade Spring AI agents in one Gradle monorepo (Java 25, Spring Boot 4.2, Spring AI 2.1). Shared libraries are `platform-core`, `platform-test` and `platform-eval`; each agent is a module under `agents/`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues for `Puneethkumarck/agentlab`, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Multi-context: `CONTEXT-MAP.md` lists one `CONTEXT.md` per agent plus a shared platform context. See `docs/agents/domain.md`.
