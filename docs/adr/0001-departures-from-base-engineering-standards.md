@@ -1,0 +1,35 @@
+# Departures from the base Engineering Standards
+
+The base Engineering Standards were written for crypto-swap's payment services. AgentLab is twelve agent services built by one person to learn and publish, with no end users, no events between services and a model behind every use case. So it keeps most of those standards and departs from them in the places below. The Agent Engineering Standards' "How the base standards apply" table points here. A departure that later grows into a real debate gets its own ADR, which supersedes its section here.
+
+## No end-user authentication
+
+There is no OAuth2, `@Secured` or step-up auth: the agents serve no logged-in users. The threats that matter here are the model's own (injection, excessive agency, data leaks), and the Agent Engineering Standards cover them in AG-G1 to AG-G10.
+
+## No messaging
+
+There is no Kafka, Namastack outbox, listener or outbound event. Each agent is one synchronous service. Where an agent calls another (A2A on day 7), the call is an outbound adapter, not an event.
+
+## Postgres with pgvector instead of MySQL
+
+Sessions, long-term memory and retrieval all need vector search next to relational data. One Postgres with pgvector holds both, so there is no second store.
+
+## One module per agent, no `-api` or `-client` module
+
+Each agent is one Gradle module under `agents/`. No other service calls an agent through a Java client, so the `-api`/`-client` split would hold nothing. The platform libraries (`platform-core`, `platform-test`, `platform-eval`) are libraries, not hexagonal services.
+
+## Version catalog, no Sentry
+
+Versions live in `gradle/libs.versions.toml` instead of `gradle.properties`, because twelve modules share them. Errors go to the OpenTelemetry traces and Grafana (AG-O1), so there is no Sentry.
+
+## WireMock with dynamic ports and recorded model responses
+
+WireMock stubs run on dynamic ports so modules can test in parallel, and they replay model responses recorded from the real provider (AG-X6). No test calls a paid API.
+
+## Shared ArchUnit rules, in the fast gate
+
+The hexagonal rules, and the rule that domain code never imports Spring AI or a provider SDK (AG-H1), live once in `platform-test` and run in `make fast` for every agent, instead of each service writing its own.
+
+## Evals outside both gates, gated on pass rate
+
+A model's behaviour is not deterministic, so it is measured, not asserted. Evals are their own key-gated Gradle task, outside `make fast` and `make check` (AG-E12), and they gate on a pass rate against each agent's threshold instead of all-green.
