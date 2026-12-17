@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFont
 n, notes_path, out = sys.argv[1], sys.argv[2], sys.argv[3]
 gh = lambda *a: subprocess.run(["gh", *a], check=True, capture_output=True, text=True).stdout
 pr = json.loads(gh("pr", "view", n, "--json",
-                   "number,title,url,mergedAt,mergedBy,additions,deletions,files,headRefName,baseRefName,headRefOid,mergeCommit,commits,reviewDecision"))
+                   "number,title,url,state,mergedAt,mergedBy,additions,deletions,files,headRefName,baseRefName,headRefOid,mergeCommit,commits,reviewDecision"))
 notes = json.load(open(notes_path))
 FOLD = re.compile(notes.get("fold", r"src/test/resources/.*\.json$|/openapi/|\.lock$|lockfile"))
 
@@ -65,8 +65,10 @@ merged_by = (pr.get("mergedBy") or {}).get("login", "")
 mc = (pr.get("mergeCommit") or {}).get("oid", "")[:7]
 md = [f"## Assessment of #{pr['number']}", "",
       f"**{pr['title']}**", "",
-      f"- **State:** merged {pr['mergedAt'][:10]}" + (f" by @{merged_by}" if merged_by else "") +
-      (f" as `{mc}`" if mc else "") + f"; `{pr['headRefName']}` → `{pr['baseRefName']}`, {len(pr['commits'])} commit(s).",
+      "- **State:** " + (f"merged {pr['mergedAt'][:10]}" + (f" by @{merged_by}" if merged_by else "") +
+                         (f" as `{mc}`" if mc else "") if pr.get("mergedAt")
+                         else "closed without merging" if pr.get("state") == "CLOSED" else "open") +
+      f"; `{pr['headRefName']}` → `{pr['baseRefName']}`, {len(pr['commits'])} commit(s).",
       f"- **Size:** +{pr['additions']:,} −{pr['deletions']:,} in {len(pr['files'])} files. "
       f"{tot['Recorded or generated'][0]:,} of those lines are recorded or generated files; "
       f"{tot['Production code'][0]:,} are production code and {tot['Tests'][0]:,} are tests.",
