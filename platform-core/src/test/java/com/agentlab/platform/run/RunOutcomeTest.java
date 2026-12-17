@@ -1,0 +1,19 @@
+package com.agentlab.platform.run;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.Arrays;
+
+import org.junit.jupiter.api.Test;
+
+class RunOutcomeTest {
+
+  @Test
+  void shouldNameEachOutcomeAsItAppearsOnTheWire() {
+    // when
+    var names = Arrays.stream(RunOutcome.values()).map(RunOutcome::name).toList();
+
+    // then
+    assertThat(names).containsExactly("ANSWERED", "INVALID_ANSWER");
+  }
+}

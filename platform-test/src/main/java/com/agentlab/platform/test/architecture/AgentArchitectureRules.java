@@ -5,6 +5,7 @@ import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPac
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsideOfPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsideOfPackages;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.constructors;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
@@ -16,6 +17,7 @@ import static com.tngtech.archunit.library.GeneralCodingRules.testClassesShouldR
 import static lombok.AccessLevel.PRIVATE;
 
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.CompositeArchRule;
 import lombok.NoArgsConstructor;
@@ -57,6 +59,8 @@ public final class AgentArchitectureRules {
         entitiesStayInPersistenceAdapters(base),
         controllersStayInApplication(base),
         adaptersImplementDomainPorts(base),
+        domainExceptionsLiveInExceptionsPackage(base),
+        domainExceptionConstructorsArePrivate(base),
         generalCodingRules(base));
   }
 
@@ -176,6 +180,33 @@ public final class AgentArchitectureRules {
             describe(
                 "a domain port",
                 (JavaClass port) -> port.getPackageName().startsWith(base + ".domain")))
+        .allowEmptyShould(true);
+  }
+
+  public static ArchRule domainExceptionsLiveInExceptionsPackage(String base) {
+    return classes()
+        .that()
+        .resideInAPackage(base + ".domain..")
+        .and()
+        .areAssignableTo(Throwable.class)
+        .should()
+        .resideInAPackage(base + ".domain.exceptions..")
+        .allowEmptyShould(true);
+  }
+
+  public static ArchRule domainExceptionConstructorsArePrivate(String base) {
+    return constructors()
+        .that()
+        .areDeclaredInClassesThat()
+        .resideInAPackage(base + ".domain..")
+        .and()
+        .areDeclaredInClassesThat()
+        .areAssignableTo(Throwable.class)
+        .and()
+        .areDeclaredInClassesThat()
+        .doNotHaveModifier(JavaModifier.ABSTRACT)
+        .should()
+        .bePrivate()
         .allowEmptyShould(true);
   }
 

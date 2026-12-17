@@ -168,6 +168,22 @@ class AgentArchitectureRulesTest {
   }
 
   @Test
+  void shouldFailWhenDomainExceptionLivesOutsideExceptionsPackage() {
+    assertViolation(
+        "exceptionoutside",
+        AgentArchitectureRules::domainExceptionsLiveInExceptionsPackage,
+        "QuestionRejectedException");
+  }
+
+  @Test
+  void shouldFailWhenDomainExceptionHasPublicConstructor() {
+    assertViolation(
+        "exceptionoutside",
+        AgentArchitectureRules::domainExceptionConstructorsArePrivate,
+        "QuestionRejectedException");
+  }
+
+  @Test
   void shouldFailWhenDomainUsesTransactionTypesBeyondAnnotations() {
     assertViolation(
         "transactionmanagerindomain",

@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: research
+  ai:
+    model:
+      chat: ${CHAT_MODEL:anthropic}
+      embedding: none
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY:}
+
+research:
+  model:
+    provider: ${spring.ai.model.chat}
+    ids:
+      anthropic: claude-opus-5-5
+      ollama: qwen3:8b
+    max-tokens: 8192
+    effort: medium
+  prompt:
+    system-version: v1
+    question-version: v1
+
+application:
+  api:
+    error-docs-url: https://github.com/Puneethkumarck/agentlab/blob/main/agents/research/ERRORS.md
+  clients:
+    frankfurter:
+      url: ${FRANKFURTER_URL:https://api.frankfurter.dev/v1}
+      connect-timeout: 2s
+      read-timeout: 5s

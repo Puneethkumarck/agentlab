@@ -89,6 +89,10 @@ configure(subprojects.findAll { it.path != ':agents' }) {
     testFixturesCompileOnly libs.lombok
     testFixturesAnnotationProcessor libs.lombok
 
+    implementation libs.mapstruct
+    annotationProcessor libs.mapstruct.processor
+    annotationProcessor libs.lombok.mapstruct.binding
+
     api libs.jspecify
 
     errorprone libs.errorprone.core
@@ -103,6 +107,12 @@ configure(subprojects.findAll { it.path != ':agents' }) {
       '-parameters',
       '-Xlint:-options'
     ]
+    if (name == 'compileJava') {
+      options.compilerArgs += [
+        '-Amapstruct.defaultComponentModel=spring',
+        '-Amapstruct.unmappedTargetPolicy=ERROR'
+      ]
+    }
     options.errorprone {
       disableWarningsInGeneratedCode = true
       excludedPaths = '.*/build/generated/.*'
@@ -136,6 +146,18 @@ configure(subprojects.findAll { it.path != ':agents' }) {
           }
         }
       }
+      businessTest(JvmTestSuite) {
+        useJUnitJupiter()
+        dependencies {
+          implementation project()
+          implementation testFixtures(project())
+        }
+        targets {
+          all {
+            testTask.configure { shouldRunAfter(integrationTest) }
+          }
+        }
+      }
     }
   }
 
@@ -144,6 +166,10 @@ configure(subprojects.findAll { it.path != ':agents' }) {
     integrationTestCompileOnly.extendsFrom testCompileOnly
     integrationTestAnnotationProcessor.extendsFrom testAnnotationProcessor
     integrationTestRuntimeOnly.extendsFrom testRuntimeOnly
+    businessTestImplementation.extendsFrom testImplementation
+    businessTestCompileOnly.extendsFrom testCompileOnly
+    businessTestAnnotationProcessor.extendsFrom testAnnotationProcessor
+    businessTestRuntimeOnly.extendsFrom testRuntimeOnly
   }
 
   tasks.withType(Test).configureEach {
@@ -162,10 +188,16 @@ configure(subprojects.findAll { it.path != ':agents' }) {
     toolVersion = libs.versions.jacoco.get()
   }
 
+  // MapStruct-generated mappers are excluded: their null guards are not hand-written branches.
+  def generatedMappers = '**/*MapperImpl.class'
+
   def coverageReport = tasks.register('coverageReport', JacocoReport) {
     dependsOn tasks.withType(Test)
     executionData.from fileTree(layout.buildDirectory.dir('jacoco')).include('*.exec')
     sourceSets sourceSets.main
+    classDirectories.setFrom(sourceSets.main.output.classesDirs.asFileTree.matching {
+      exclude generatedMappers
+    })
     reports {
       xml.required = true
       html.required = true
@@ -176,6 +208,9 @@ configure(subprojects.findAll { it.path != ':agents' }) {
     dependsOn tasks.withType(Test)
     executionData.from fileTree(layout.buildDirectory.dir('jacoco')).include('*.exec')
     sourceSets sourceSets.main
+    classDirectories.setFrom(sourceSets.main.output.classesDirs.asFileTree.matching {
+      exclude generatedMappers
+    })
     violationRules {
       rule {
         limit { counter = 'LINE'; minimum = 0.80 }
@@ -232,6 +267,6 @@ configure(subprojects.findAll { it.path != ':agents' }) {
 
   // make check: everything above plus integration tests and coverage.
   tasks.named('check') {
-    dependsOn testing.suites.integrationTest, coverageVerification, coverageReport
+    dependsOn testing.suites.integrationTest, testing.suites.businessTest, coverageVerification, coverageReport
   }
 }
