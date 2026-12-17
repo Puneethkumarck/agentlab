@@ -46,7 +46,7 @@ public class WikipediaTools {
       @ToolParam(description = "Exact article title, as wiki_search returned it") String title,
       ToolContext context) {
     var page = lookup.read(title, properties.tools().wikipediaExtractMaxChars());
-    var index = RunContext.from(context).sources().add(page.source());
+    var index = ResearchRunContext.from(context).sources().add(page.source());
     return mapper.toToolResult(index, page);
   }
 }

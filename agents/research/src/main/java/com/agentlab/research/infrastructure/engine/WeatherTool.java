@@ -42,7 +42,7 @@ public class WeatherTool {
           @Nullable LocalDate date,
       ToolContext context) {
     var weather = lookup.read(place, date);
-    var index = RunContext.from(context).sources().add(weather.source());
+    var index = ResearchRunContext.from(context).sources().add(weather.source());
     return mapper.toToolResult(index, weather);
   }
 }

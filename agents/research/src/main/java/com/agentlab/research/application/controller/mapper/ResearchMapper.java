@@ -1,5 +1,6 @@
 package com.agentlab.research.application.controller.mapper;
 
+import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.research.api.model.AskQuestionRequest;
 import com.agentlab.research.api.model.ExchangeRateSourceResponse;
 import com.agentlab.research.api.model.ReportResponse;
@@ -30,6 +31,24 @@ public interface ResearchMapper {
       case ResearchRun.Answered answered -> toAnsweredResponse(answered);
       case ResearchRun.NotFound notFound -> toNotFoundResponse(notFound);
       case ResearchRun.InvalidAnswer invalid -> toInvalidAnswerResponse(invalid);
+      case ResearchRun.Stopped stopped -> toStoppedResponse(stopped);
+    };
+  }
+
+  @Mapping(target = "errorCode", expression = "java(errorCodeOf(run.outcome()))")
+  @Mapping(target = "runId", source = "runId.value")
+  @Mapping(target = "report", ignore = true)
+  @Mapping(target = "missingPart", ignore = true)
+  ResearchResponse toStoppedResponse(ResearchRun.Stopped run);
+
+  default String errorCodeOf(RunOutcome outcome) {
+    return switch (outcome) {
+      case STEP_LIMIT -> ErrorCodes.STEP_LIMIT;
+      case BUDGET_EXHAUSTED -> ErrorCodes.BUDGET_EXHAUSTED;
+      case TIMEOUT -> ErrorCodes.TIMEOUT;
+      case STAGNATED -> ErrorCodes.STAGNATED;
+      case ANSWERED, NOT_FOUND, INVALID_ANSWER ->
+          throw new IllegalArgumentException("Not a stop outcome: " + outcome);
     };
   }
 

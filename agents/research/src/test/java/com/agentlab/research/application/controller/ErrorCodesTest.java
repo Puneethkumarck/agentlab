@@ -17,11 +17,25 @@ class ErrorCodesTest {
             ErrorCodes.INVALID_ANSWER,
             ErrorCodes.MODEL_UNAVAILABLE,
             ErrorCodes.INVALID_REQUEST,
-            ErrorCodes.INTERNAL_ERROR);
+            ErrorCodes.INTERNAL_ERROR,
+            ErrorCodes.NOT_FOUND,
+            ErrorCodes.STEP_LIMIT,
+            ErrorCodes.BUDGET_EXHAUSTED,
+            ErrorCodes.TIMEOUT,
+            ErrorCodes.STAGNATED);
 
     // then
     assertThat(codes)
-        .containsExactly("AGL-RES-0001", "AGL-RES-0002", "AGL-RES-0003", "AGL-RES-0004");
+        .containsExactly(
+            "AGL-RES-0001",
+            "AGL-RES-0002",
+            "AGL-RES-0003",
+            "AGL-RES-0004",
+            "AGL-RES-0005",
+            "AGL-RES-0006",
+            "AGL-RES-0007",
+            "AGL-RES-0008",
+            "AGL-RES-0009");
   }
 
   @Test

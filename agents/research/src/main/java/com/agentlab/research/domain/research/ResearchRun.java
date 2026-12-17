@@ -26,6 +26,8 @@ public sealed interface ResearchRun {
     }
   }
 
+  record Stopped(RunId runId, RunOutcome outcome) implements ResearchRun {}
+
   record InvalidAnswer(RunId runId) implements ResearchRun {
 
     @Override

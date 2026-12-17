@@ -31,6 +31,10 @@ research:
     question-version: v2
   tools:
     wikipedia-extract-max-chars: 8000
+  run:
+    max-steps: 10
+    token-budget: 60000
+    timeout: 120s
 
 application:
   api:

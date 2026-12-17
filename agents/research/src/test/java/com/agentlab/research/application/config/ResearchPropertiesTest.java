@@ -1,0 +1,36 @@
+package com.agentlab.research.application.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.agentlab.platform.run.RunBudget;
+
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+
+class ResearchPropertiesTest {
+
+  private static final ResearchProperties.Model MODEL =
+      new ResearchProperties.Model(
+          "anthropic", Map.of("anthropic", "claude-opus-5-5"), 8192, "medium");
+  private static final ResearchProperties.Prompt PROMPT = new ResearchProperties.Prompt("v4", "v2");
+  private static final ResearchProperties.Tools TOOLS = new ResearchProperties.Tools(8000);
+
+  @Test
+  void shouldUseDefaultBudgetWhenRunIsNotConfigured() {
+    // when
+    var properties = new ResearchProperties(MODEL, PROMPT, TOOLS, null);
+
+    // then
+    assertThat(properties.run().budget()).isEqualTo(RunBudget.defaults());
+  }
+
+  @Test
+  void shouldUseDefaultTimeoutWhenOnlyTimeoutIsMissing() {
+    // when
+    var run = new ResearchProperties.Run(3, 1_000, null);
+
+    // then
+    assertThat(run.budget()).isEqualTo(new RunBudget(3, 1_000, RunBudget.DEFAULT_TIMEOUT));
+  }
+}

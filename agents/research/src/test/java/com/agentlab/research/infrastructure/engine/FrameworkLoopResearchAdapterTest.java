@@ -19,8 +19,10 @@ import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_U
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.WIKIPEDIA;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 
 import com.agentlab.platform.prompt.PromptRegistry;
+import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.test.model.ScriptedChatModel;
 import com.agentlab.research.application.config.ResearchProperties;
 import com.agentlab.research.domain.exchange.ExchangeRateLookup;
@@ -42,6 +44,7 @@ import io.micrometer.observation.ObservationRegistry;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -67,7 +70,8 @@ class FrameworkLoopResearchAdapterTest {
           new ResearchProperties.Model(
               "scripted", Map.of("scripted", "scripted-model"), 1024, "medium"),
           new ResearchProperties.Prompt("v4", "v2"),
-          new ResearchProperties.Tools(30));
+          new ResearchProperties.Tools(30),
+          new ResearchProperties.Run(10, 60_000, Duration.ofMinutes(2)));
 
   @Mock private ExchangeRateProvider provider;
   @Mock private WikipediaProvider wikipedia;
@@ -378,7 +382,73 @@ class FrameworkLoopResearchAdapterTest {
     return toolCall("call-final", "final_answer", argumentsJson);
   }
 
+  @Test
+  void shouldStopAtStepLimitWithoutAnotherModelCall() {
+    // given
+    var model =
+        ScriptedChatModel.replying(
+            toolCall("call-1", "wiki_search", "{\"query\":\"Lisbon\"}"),
+            toolCall("call-2", "wiki_search", "{\"query\":\"Oslo\"}"));
+
+    // when
+    var run = adapter(model, budget(1)).research(QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(new ResearchRun.Stopped(run.runId(), RunOutcome.STEP_LIMIT));
+    assertThat(model.prompts()).hasSize(1);
+  }
+
+  @Test
+  void shouldStopStagnatedRunWithoutRepairReminder() {
+    // given
+    var model =
+        ScriptedChatModel.replying(
+            toolCall("call-1", "wiki_search", "{\"query\":\"Lisbon\"}"),
+            toolCall("call-2", "wiki_search", "{\"query\":\"Lisbon\"}"),
+            finalAnswer("{\"notAnswerable\":\"never asked for\"}"));
+
+    // when
+    var run = adapter(model).research(QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(new ResearchRun.Stopped(run.runId(), RunOutcome.STAGNATED));
+    assertThat(model.prompts()).hasSize(2);
+    then(wikipedia).should().search("Lisbon");
+  }
+
+  @Test
+  void shouldKeepFinalAnswerGivenBesideAnotherToolWhenNextCallIsBeyondStepCap() {
+    // given
+    var model =
+        ScriptedChatModel.replying(
+            ScriptedChatModel.toolCalls(
+                new AssistantMessage.ToolCall(
+                    "call-1", "function", "wiki_search", "{\"query\":\"BTC\"}"),
+                new AssistantMessage.ToolCall(
+                    "call-2", "function", "final_answer", "{\"notAnswerable\":\"the BTC rate\"}")));
+
+    // when
+    var run = adapter(model, budget(1)).research(QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(new ResearchRun.NotFound(run.runId(), "the BTC rate"));
+    assertThat(model.prompts()).hasSize(1);
+  }
+
+  private static ResearchProperties budget(int maxSteps) {
+    return new ResearchProperties(
+        PROPERTIES.model(),
+        PROPERTIES.prompt(),
+        PROPERTIES.tools(),
+        new ResearchProperties.Run(maxSteps, 60_000, Duration.ofMinutes(2)));
+  }
+
   private FrameworkLoopResearchAdapter adapter(ScriptedChatModel model) {
+    return adapter(model, PROPERTIES);
+  }
+
+  private FrameworkLoopResearchAdapter adapter(
+      ScriptedChatModel model, ResearchProperties properties) {
     var mapper = new ToolMapperImpl();
     return new FrameworkLoopResearchAdapter(
         ChatClient.builder(
@@ -399,6 +469,6 @@ class FrameworkLoopResearchAdapterTest {
         FIXED_CLOCK,
         new FinalAnswerTool(mapper),
         new ReportValidator(),
-        PROPERTIES);
+        properties);
   }
 }

@@ -10,7 +10,9 @@ import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
+import java.time.Duration;
 import java.util.List;
 
 public final class AnthropicStubs {
@@ -27,13 +29,22 @@ public final class AnthropicStubs {
   }
 
   public void stubConversation(String... responseBodies) {
+    stubConversation(Duration.ZERO, responseBodies);
+  }
+
+  public void stubSlowConversation(Duration delay, String... responseBodies) {
+    stubConversation(delay, responseBodies);
+  }
+
+  private void stubConversation(Duration delay, String... responseBodies) {
     for (var turn = 0; turn < responseBodies.length; turn++) {
       server.stubFor(
           post(urlPathEqualTo(MESSAGES_PATH))
               .inScenario(SCENARIO)
               .whenScenarioStateIs(turn == 0 ? STARTED : "turn-" + turn)
               .willSetStateTo("turn-" + (turn + 1))
-              .willReturn(okJson(responseBodies[turn])));
+              .willReturn(
+                  okJson(responseBodies[turn]).withFixedDelay(Math.toIntExact(delay.toMillis()))));
     }
   }
 
@@ -66,6 +77,14 @@ public final class AnthropicStubs {
         "{\"type\":\"text\",\"text\":%s,\"citations\":null}"
             .formatted(JSON.writeValueAsString(text));
     return message(content, "end_turn");
+  }
+
+  public static String withUsage(String reply, int inputTokens, int outputTokens) {
+    var message = (ObjectNode) JSON.readTree(reply);
+    var usage = (ObjectNode) message.get("usage");
+    usage.put("input_tokens", inputTokens);
+    usage.put("output_tokens", outputTokens);
+    return JSON.writeValueAsString(message);
   }
 
   private static String message(String content, String stopReason) {
