@@ -105,8 +105,8 @@ class PromptCachingBusinessTest extends BusinessTest {
   }
 
   private static void assertSameCachedPrefix(JsonNode first, JsonNode second) {
-    assertThat(second.get("system")).isEqualTo(first.get("system"));
-    assertThat(second.get("tools")).isEqualTo(first.get("tools"));
+    assertThat(second.get("system").toString()).isEqualTo(first.get("system").toString());
+    assertThat(second.get("tools").toString()).isEqualTo(first.get("tools").toString());
   }
 
   private static void assertMessagesExtend(JsonNode first, JsonNode second) {

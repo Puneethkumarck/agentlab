@@ -9,7 +9,7 @@ Answers one factual question from public sources (Wikipedia, Open-Meteo, Frankfu
 | Dataset | [`evals/seed.yaml`](evals/seed.yaml): 15 cases (at least 3 per tool, 3 multi-tool, 1 prompt injection, 1 not found) |
 | Threshold | 80% of cases on `claude-opus-5-5` with the framework loop; other models and loops are reported only |
 | Current pass rate | 100% (15 of 15) on both loops, 2026-12-17; see [`evals/results.md`](evals/results.md) |
-| Cost per run | About $0.031 per question on `claude-opus-5-5`, $0.47 for the 15-case set; p95 latency 5.8 s (framework), 7.3 s (hand-written). Measured before prompt caching (#33); the next owner run records the cached cost |
+| Cost per run | About $0.014 per question on `claude-opus-5-5`, $0.21 for the 15-case set, with prompt caching (#33; $0.031 before); p95 latency 6.7 s (framework), 7.0 s (hand-written) |
 
 Run it with `ANTHROPIC_API_KEY` set:
 

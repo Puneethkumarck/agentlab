@@ -14,4 +14,4 @@
 
 ## Workflow follow-up
 
-- Owner: run `./gradlew :agents:research:eval` with `ANTHROPIC_API_KEY`, check cache-read tokens in `build/eval-transcripts`, and commit the new `results.md` rows and README cost line (AG-R3).
+- Owner-approved eval run done on 2026-12-17 with the owner's key: both loops 15 of 15, $0.0141 per task (was $0.0310); second and later calls read about 2,180 tokens from the cache. `results.md` and the README cost line are updated (AG-R3).
