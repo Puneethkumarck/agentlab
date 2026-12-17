@@ -6,6 +6,8 @@ import lombok.NoArgsConstructor;
 
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
+
 @NoArgsConstructor(access = PRIVATE)
 public final class StopRules {
 
@@ -17,12 +19,12 @@ public final class StopRules {
   }
 
   public static Optional<RunOutcome> afterReply(
-      RunBudget budget, RunUsage usage, Step step, Optional<Step> previous, String goalTool) {
+      RunBudget budget, RunUsage usage, Step step, @Nullable Step previous, String goalTool) {
     var overBudget = overBudget(budget, usage);
     if (overBudget.isPresent() || step.calls(goalTool)) {
       return overBudget;
     }
-    var stagnated = !step.toolCalls().isEmpty() && previous.map(step::equals).orElse(false);
+    var stagnated = !step.toolCalls().isEmpty() && step.equals(previous);
     return stagnated ? Optional.of(RunOutcome.STAGNATED) : Optional.empty();
   }
 

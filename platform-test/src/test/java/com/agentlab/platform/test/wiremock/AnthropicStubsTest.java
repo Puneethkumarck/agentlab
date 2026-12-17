@@ -74,13 +74,18 @@ class AnthropicStubsTest {
 
   @Test
   void shouldReplaceUsageOfScriptedReply() {
+    // given
+    var expected =
+        json.readTree(
+            endTurn("done")
+                .replace("\"input_tokens\":100", "\"input_tokens\":900")
+                .replace("\"output_tokens\":20", "\"output_tokens\":200"));
+
     // when
     var body = json.readTree(withUsage(endTurn("done"), 900, 200));
 
     // then
-    assertThat(body.get("usage").get("input_tokens").asInt()).isEqualTo(900);
-    assertThat(body.get("usage").get("output_tokens").asInt()).isEqualTo(200);
-    assertThat(body.get("content")).isEqualTo(json.readTree(endTurn("done")).get("content"));
+    assertThat(body).isEqualTo(expected);
   }
 
   @Test

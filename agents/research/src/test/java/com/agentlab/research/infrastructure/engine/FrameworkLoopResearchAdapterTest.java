@@ -416,6 +416,25 @@ class FrameworkLoopResearchAdapterTest {
     then(wikipedia).should().search("Lisbon");
   }
 
+  @Test
+  void shouldKeepFinalAnswerGivenBesideAnotherToolWhenNextCallIsBeyondStepCap() {
+    // given
+    var model =
+        ScriptedChatModel.replying(
+            ScriptedChatModel.toolCalls(
+                new AssistantMessage.ToolCall(
+                    "call-1", "function", "wiki_search", "{\"query\":\"BTC\"}"),
+                new AssistantMessage.ToolCall(
+                    "call-2", "function", "final_answer", "{\"notAnswerable\":\"the BTC rate\"}")));
+
+    // when
+    var run = adapter(model, budget(1)).research(QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(new ResearchRun.NotFound(run.runId(), "the BTC rate"));
+    assertThat(model.prompts()).hasSize(1);
+  }
+
   private static ResearchProperties budget(int maxSteps) {
     return new ResearchProperties(
         PROPERTIES.model(),

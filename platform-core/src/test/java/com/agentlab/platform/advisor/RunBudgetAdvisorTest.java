@@ -1,5 +1,6 @@
 package com.agentlab.platform.advisor;
 
+import static com.agentlab.platform.run.RunFixtures.GOAL;
 import static com.agentlab.platform.test.model.ScriptedChatModel.text;
 import static com.agentlab.platform.test.model.ScriptedChatModel.toolCall;
 import static com.agentlab.platform.test.model.ScriptedChatModel.toolCalls;
@@ -38,7 +39,6 @@ import org.springframework.ai.tool.metadata.ToolMetadata;
 
 class RunBudgetAdvisorTest {
 
-  private static final String GOAL = "final_answer";
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final List<String> toolInputs = new CopyOnWriteArrayList<>();
@@ -115,6 +115,25 @@ class RunBudgetAdvisorTest {
     assertThat(run.stopOutcome()).contains(RunOutcome.STAGNATED);
     assertThat(model.prompts()).hasSize(2);
     assertThat(toolInputs).containsExactly("{\"q\":\"a\",\"n\":1}", "{}");
+  }
+
+  @Test
+  void shouldCountParallelToolCallsAsOneStep() {
+    // given
+    var run = run(new RunBudget(5, 10_000, Duration.ofSeconds(10)));
+    var model =
+        ScriptedChatModel.replying(
+            toolCalls(
+                new ToolCall("c1", "function", "search", "{\"q\":\"a\"}"),
+                new ToolCall("c2", "function", "search", "{\"q\":\"b\"}")),
+            text("done"));
+    call(model, run);
+
+    // when
+    var usage = run.usage();
+
+    // then
+    assertThat(usage.steps()).isEqualTo(2);
   }
 
   @Test

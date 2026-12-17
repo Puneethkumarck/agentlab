@@ -78,12 +78,9 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
     } catch (AnthropicException | OpenAIException | RestClientException exception) {
       throw ModelServerException.forRun(run.id(), exception);
     }
-    var stop = run.stopOutcome();
-    if (stop.isPresent()) {
-      return new ResearchRun.Stopped(run.id(), stop.get());
-    }
     return run.finalAnswer()
-        .<ResearchRun>map(answer -> toRun(run, answer))
+        .map(answer -> toRun(run, answer))
+        .or(() -> run.stopOutcome().map(stop -> new ResearchRun.Stopped(run.id(), stop)))
         .orElseGet(() -> new ResearchRun.InvalidAnswer(run.id()));
   }
 

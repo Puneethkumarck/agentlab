@@ -1,21 +1,18 @@
 package com.agentlab.platform.run;
 
+import static com.agentlab.platform.run.RunFixtures.ANSWER;
+import static com.agentlab.platform.run.RunFixtures.GOAL;
+import static com.agentlab.platform.run.RunFixtures.OTHER_SEARCH;
+import static com.agentlab.platform.run.RunFixtures.SEARCH;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
-import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
 class StopRulesTest {
 
   private static final RunBudget BUDGET = new RunBudget(3, 1_000, Duration.ofSeconds(10));
-  private static final String GOAL = "final_answer";
-  private static final Step SEARCH =
-      Step.of(new ToolCallRequest("wiki_search", "{\"query\":\"a\"}"));
-  private static final Step OTHER_SEARCH =
-      Step.of(new ToolCallRequest("wiki_search", "{\"query\":\"b\"}"));
-  private static final Step ANSWER = Step.of(new ToolCallRequest(GOAL, "{\"answer\":\"x\"}"));
 
   @Test
   void shouldRefuseCallBeyondStepCap() {
@@ -71,7 +68,7 @@ class StopRulesTest {
     var usage = new RunUsage(3, 360, Duration.ofSeconds(1));
 
     // when
-    var stop = StopRules.afterReply(BUDGET, usage, ANSWER, Optional.of(SEARCH), GOAL);
+    var stop = StopRules.afterReply(BUDGET, usage, ANSWER, SEARCH, GOAL);
 
     // then
     assertThat(stop).isEmpty();
@@ -83,7 +80,7 @@ class StopRulesTest {
     var usage = new RunUsage(1, 1_000, Duration.ofSeconds(1));
 
     // when
-    var stop = StopRules.afterReply(BUDGET, usage, ANSWER, Optional.empty(), GOAL);
+    var stop = StopRules.afterReply(BUDGET, usage, ANSWER, null, GOAL);
 
     // then
     assertThat(stop).contains(RunOutcome.BUDGET_EXHAUSTED);
@@ -95,7 +92,7 @@ class StopRulesTest {
     var usage = new RunUsage(1, 100, Duration.ofSeconds(10));
 
     // when
-    var stop = StopRules.afterReply(BUDGET, usage, ANSWER, Optional.empty(), GOAL);
+    var stop = StopRules.afterReply(BUDGET, usage, ANSWER, null, GOAL);
 
     // then
     assertThat(stop).contains(RunOutcome.TIMEOUT);
@@ -107,7 +104,7 @@ class StopRulesTest {
     var usage = new RunUsage(2, 240, Duration.ofSeconds(1));
 
     // when
-    var stop = StopRules.afterReply(BUDGET, usage, ANSWER, Optional.of(ANSWER), GOAL);
+    var stop = StopRules.afterReply(BUDGET, usage, ANSWER, ANSWER, GOAL);
 
     // then
     assertThat(stop).isEmpty();
@@ -119,7 +116,7 @@ class StopRulesTest {
     var usage = new RunUsage(2, 240, Duration.ofSeconds(1));
 
     // when
-    var stop = StopRules.afterReply(BUDGET, usage, SEARCH, Optional.of(SEARCH), GOAL);
+    var stop = StopRules.afterReply(BUDGET, usage, SEARCH, SEARCH, GOAL);
 
     // then
     assertThat(stop).contains(RunOutcome.STAGNATED);
@@ -133,7 +130,7 @@ class StopRulesTest {
     var b = new ToolCallRequest("b", "2");
 
     // when
-    var stop = StopRules.afterReply(BUDGET, usage, Step.of(b, a), Optional.of(Step.of(a, b)), GOAL);
+    var stop = StopRules.afterReply(BUDGET, usage, Step.of(b, a), Step.of(a, b), GOAL);
 
     // then
     assertThat(stop).contains(RunOutcome.STAGNATED);
@@ -145,7 +142,7 @@ class StopRulesTest {
     var usage = new RunUsage(2, 240, Duration.ofSeconds(1));
 
     // when
-    var stop = StopRules.afterReply(BUDGET, usage, OTHER_SEARCH, Optional.of(SEARCH), GOAL);
+    var stop = StopRules.afterReply(BUDGET, usage, OTHER_SEARCH, SEARCH, GOAL);
 
     // then
     assertThat(stop).isEmpty();
@@ -157,7 +154,7 @@ class StopRulesTest {
     var usage = new RunUsage(2, 240, Duration.ofSeconds(1));
 
     // when
-    var stop = StopRules.afterReply(BUDGET, usage, Step.of(), Optional.of(Step.of()), GOAL);
+    var stop = StopRules.afterReply(BUDGET, usage, Step.of(), Step.of(), GOAL);
 
     // then
     assertThat(stop).isEmpty();

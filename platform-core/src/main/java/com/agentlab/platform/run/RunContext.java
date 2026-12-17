@@ -51,9 +51,7 @@ public final class RunContext {
     steps++;
     tokens += stepTokens;
     if (stopOutcome == null) {
-      stopOutcome =
-          StopRules.afterReply(budget, usage(), step, Optional.ofNullable(previous), goalTool)
-              .orElse(null);
+      stopOutcome = StopRules.afterReply(budget, usage(), step, previous, goalTool).orElse(null);
     }
     previous = step;
     return stopOutcome();

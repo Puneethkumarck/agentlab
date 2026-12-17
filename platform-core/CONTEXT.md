@@ -15,7 +15,7 @@ The limits one run must stay within: maximum steps, tokens and wall-clock time.
 _Avoid_: limits, quota
 
 **Run outcome**:
-How a run ended: with an answer; not found, when the sources cannot answer the request; with an invalid answer, when the model's final answer still breaks its rules after one repair; or stopped by a named limit such as the step limit, the token budget or the timeout.
+How a run ended: with an answer; not found, when the sources cannot answer the request; with an invalid answer, when the model's final answer still breaks its rules after one repair; or stopped by a named limit (the step limit, the token budget or the timeout) or by stagnation.
 _Avoid_: result, status
 
 **Child run**:

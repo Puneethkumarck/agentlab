@@ -1,5 +1,8 @@
 package com.agentlab.platform.run;
 
+import static com.agentlab.platform.run.RunFixtures.GOAL;
+import static com.agentlab.platform.run.RunFixtures.OTHER_SEARCH;
+import static com.agentlab.platform.run.RunFixtures.SEARCH;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
@@ -8,10 +11,6 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
 
 class RunContextTest {
-
-  private static final String GOAL = "final_answer";
-  private static final Step SEARCH = Step.of(new ToolCallRequest("wiki_search", "{\"q\":\"a\"}"));
-  private static final Step OTHER = Step.of(new ToolCallRequest("wiki_search", "{\"q\":\"b\"}"));
 
   private final AtomicLong nanos = new AtomicLong(1_000);
   private final RunId id = RunId.random();
@@ -25,14 +24,16 @@ class RunContextTest {
     // given
     var run = run(new RunBudget(5, 1_000, Duration.ofSeconds(10)));
 
-    // when
     run.beforeModelCall();
     run.afterModelCall(120, SEARCH);
     run.beforeModelCall();
-    run.afterModelCall(130, OTHER);
+    run.afterModelCall(130, OTHER_SEARCH);
+
+    // when
+    var usage = run.usage();
 
     // then
-    assertThat(run.usage()).isEqualTo(new RunUsage(2, 250, Duration.ZERO));
+    assertThat(usage).isEqualTo(new RunUsage(2, 250, Duration.ZERO));
   }
 
   @Test
