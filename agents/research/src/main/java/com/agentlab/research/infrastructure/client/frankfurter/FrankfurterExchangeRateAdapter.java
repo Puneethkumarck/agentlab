@@ -12,6 +12,7 @@ import com.agentlab.research.infrastructure.client.frankfurter.mapper.Frankfurte
 
 import lombok.extern.slf4j.Slf4j;
 
+import java.time.Clock;
 import java.time.LocalDate;
 
 import org.jspecify.annotations.Nullable;
@@ -33,9 +34,13 @@ public class FrankfurterExchangeRateAdapter implements ExchangeRateProvider {
 
   private final RestClient restClient;
   private final FrankfurterRateMapper mapper;
+  private final Clock clock;
 
   public FrankfurterExchangeRateAdapter(
-      RestClient.Builder builder, ClientProperties properties, FrankfurterRateMapper mapper) {
+      RestClient.Builder builder,
+      ClientProperties properties,
+      FrankfurterRateMapper mapper,
+      Clock clock) {
     var frankfurter = properties.frankfurter();
     var requestFactory = new SimpleClientHttpRequestFactory();
     requestFactory.setConnectTimeout(frankfurter.connectTimeout());
@@ -43,6 +48,7 @@ public class FrankfurterExchangeRateAdapter implements ExchangeRateProvider {
     this.restClient =
         builder.clone().baseUrl(frankfurter.url()).requestFactory(requestFactory).build();
     this.mapper = mapper;
+    this.clock = clock;
   }
 
   @Override
@@ -70,7 +76,7 @@ public class FrankfurterExchangeRateAdapter implements ExchangeRateProvider {
       log.info("Frankfurter has no rate pair={}", pair);
       throw ExchangeRateNotFoundException.forPair(pair);
     }
-    return mapper.toDomain(pair, rate, response.date());
+    return mapper.toDomain(pair, rate, response.date(), clock.instant());
   }
 
   private @Nullable FrankfurterRateResponse fetch(CurrencyPair pair, @Nullable LocalDate date) {

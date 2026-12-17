@@ -1,6 +1,7 @@
 package com.agentlab.research.domain.wikipedia;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 
@@ -62,5 +63,26 @@ class WikipediaExtractTest {
 
     // then
     assertThat(extract).isEqualTo(new WikipediaExtract("abcd", true));
+  }
+
+  @Test
+  void shouldIgnoreSentenceEndInFirstHalfAndCutAtLastSpace() {
+    // given
+    var text = "Short one. " + "word ".repeat(12);
+
+    // when
+    var extract = WikipediaExtract.bounded(text, 40);
+
+    // then
+    assertThat(extract)
+        .isEqualTo(new WikipediaExtract("Short one. word word word word word", true));
+  }
+
+  @Test
+  void shouldRejectNonPositiveCap() {
+    // when/then
+    assertThatThrownBy(() -> WikipediaExtract.bounded("text", 0))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("maxChars must be positive: 0");
   }
 }

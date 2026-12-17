@@ -1,5 +1,6 @@
 package com.agentlab.research.infrastructure.client.wikipedia;
 
+import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FETCHED_AT;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_EXTRACT;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_REVISION;
@@ -15,14 +16,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.research.application.config.ClientProperties;
+import com.agentlab.research.domain.exceptions.InvalidToolArgumentException;
 import com.agentlab.research.domain.exceptions.WikipediaClientException;
 import com.agentlab.research.domain.exceptions.WikipediaPageNotFoundException;
 import com.agentlab.research.domain.exceptions.WikipediaResponseException;
 import com.agentlab.research.domain.exceptions.WikipediaServerException;
+import com.agentlab.research.domain.wikipedia.WikipediaArticle;
 import com.agentlab.research.domain.wikipedia.WikipediaHit;
 import com.agentlab.research.domain.wikipedia.WikipediaProvider;
 import com.agentlab.research.infrastructure.client.wikipedia.mapper.WikipediaMapperImpl;
 import com.agentlab.research.infrastructure.config.ResilienceConfiguration;
+import com.agentlab.research.test.config.FixedClockConfiguration;
 import com.agentlab.research.test.stubs.wikipedia.WikipediaStubs;
 
 import java.util.List;
@@ -43,6 +47,7 @@ import org.springframework.web.client.RestClient;
       WikipediaAdapter.class,
       WikipediaMapperImpl.class,
       ResilienceConfiguration.class,
+      FixedClockConfiguration.class,
       WikipediaAdapterIntegrationTest.Wiring.class
     })
 class WikipediaAdapterIntegrationTest {
@@ -168,6 +173,73 @@ class WikipediaAdapterIntegrationTest {
     assertThatThrownBy(() -> adapter.page(OCEANARIUM_TITLE))
         .isInstanceOf(WikipediaResponseException.class)
         .hasMessage("Wikipedia sent an unusable response to the page request: unreadable body");
+  }
+
+  @Test
+  void shouldSendPlusSignInTitleEncoded() {
+    // given
+    stubs.stubPage(
+        "C++", article("C++", "https://en.wikipedia.org/wiki/C%2B%2B", 42L, "A language."));
+
+    // when
+    var page = adapter.page("C++");
+
+    // then
+    assertThat(page)
+        .isEqualTo(
+            new WikipediaArticle(
+                "C++", "https://en.wikipedia.org/wiki/C%2B%2B", 42L, "A language.", FETCHED_AT));
+  }
+
+  @Test
+  void shouldSendBracesInQueryAsText() {
+    // given
+    stubs.stubSearch("JSON {key}", hit("JSON", "a data format"));
+
+    // when
+    var hits = adapter.search("JSON {key}");
+
+    // then
+    assertThat(hits).isEqualTo(List.of(new WikipediaHit("JSON", "a data format")));
+  }
+
+  @Test
+  void shouldDecodeEntitiesInSnippet() {
+    // given
+    stubs.stubSearch("Expo", hit("Expo '98", "built for Expo &#039;98 &lt;Lisbon&gt; &amp; more"));
+
+    // when
+    var hits = adapter.search("Expo");
+
+    // then
+    assertThat(hits)
+        .isEqualTo(List.of(new WikipediaHit("Expo '98", "built for Expo '98 <Lisbon> & more")));
+  }
+
+  @Test
+  void shouldRejectInvalidTitle() {
+    // given
+    stubs.stubPage(
+        "<Lisbon>",
+        okJson(
+            "{\"query\":{\"pages\":[{\"title\":\"<Lisbon>\",\"invalidreason\":\"bad\",\"invalid\":true}]}}"));
+
+    // when/then
+    assertThatThrownBy(() -> adapter.page("<Lisbon>"))
+        .isInstanceOf(InvalidToolArgumentException.class)
+        .hasMessage("\"<Lisbon>\" is not a valid Wikipedia article title");
+  }
+
+  @Test
+  void shouldRetryRateLimitThenFailAsUnavailable() {
+    // given
+    stubs.stubPage(OCEANARIUM_TITLE, aResponse().withStatus(429));
+
+    // when/then
+    assertThatThrownBy(() -> adapter.page(OCEANARIUM_TITLE))
+        .isInstanceOf(WikipediaServerException.class)
+        .hasMessage("Wikipedia is unavailable for the page request");
+    assertThat(stubs.pageRequestCount(OCEANARIUM_TITLE)).isEqualTo(3);
   }
 
   @TestConfiguration(proxyBeanMethods = false)

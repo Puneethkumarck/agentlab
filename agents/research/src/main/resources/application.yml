@@ -53,7 +53,8 @@ application:
         maximum-size: 1000
       wikipedia-page:
         ttl: 1h
-        maximum-size: 500
+        # Article text varies from a few KB to hundreds; bound the total held (about 40 MB).
+        maximum-text-chars: 20000000
       exchange-rate:
         ttl: 1h
         maximum-size: 1000

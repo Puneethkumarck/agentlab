@@ -4,12 +4,14 @@ import com.agentlab.research.domain.wikipedia.WikipediaArticle;
 import com.agentlab.research.domain.wikipedia.WikipediaHit;
 import com.agentlab.research.infrastructure.client.wikipedia.WikipediaSearchResponse;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.regex.Pattern;
 
 import org.jspecify.annotations.Nullable;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.springframework.web.util.HtmlUtils;
 
 @Mapper
 public interface WikipediaMapper {
@@ -21,11 +23,10 @@ public interface WikipediaMapper {
   @Mapping(target = "snippet", expression = "java(plainText(hit.snippet()))")
   WikipediaHit toHit(WikipediaSearchResponse.Hit hit);
 
-  WikipediaArticle toArticle(String title, String url, long revisionId, String extract);
+  WikipediaArticle toArticle(
+      String title, String url, long revisionId, String extract, Instant fetchedAt);
 
   default String plainText(@Nullable String html) {
-    return html == null
-        ? ""
-        : MARKUP.matcher(html).replaceAll("").replace("&quot;", "\"").replace("&amp;", "&").strip();
+    return html == null ? "" : HtmlUtils.htmlUnescape(MARKUP.matcher(html).replaceAll("")).strip();
   }
 }

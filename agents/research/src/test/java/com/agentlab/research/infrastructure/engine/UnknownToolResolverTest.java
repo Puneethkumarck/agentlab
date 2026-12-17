@@ -25,4 +25,21 @@ class UnknownToolResolverTest {
                 "Use only these tools: exchange_rate, wiki_search, wiki_page, final_answer."));
     assertThat(callback.getToolDefinition().name()).isEqualTo("teleport");
   }
+
+  @Test
+  void shouldAnswerBlankToolNameInsteadOfFailing() {
+    // given
+    var callback = new UnknownToolResolver().resolve("");
+
+    // when
+    var result = JsonMapper.builder().build().readValue(callback.call("{}"), ToolError.class);
+
+    // then
+    assertThat(result)
+        .isEqualTo(
+            ToolError.of(
+                "AGL-RES-0106",
+                "There is no tool named ",
+                "Use only these tools: exchange_rate, wiki_search, wiki_page, final_answer."));
+  }
 }

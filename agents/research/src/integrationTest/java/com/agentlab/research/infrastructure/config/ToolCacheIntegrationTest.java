@@ -52,6 +52,21 @@ class ToolCacheIntegrationTest extends ResearchIntegrationTest {
   }
 
   @Test
+  void shouldSearchSameQueryOnceWithinTtl() {
+    // given
+    wikipediaStubs.stubSearch(
+        "Lisbon Oceanarium", WikipediaStubs.hit(OCEANARIUM_TITLE, "an aquarium"));
+
+    // when
+    var first = wikipedia.search("Lisbon Oceanarium");
+    var second = wikipedia.search("Lisbon Oceanarium");
+
+    // then
+    assertThat(second).isEqualTo(first);
+    assertThat(wikipediaStubs.searchRequestCount("Lisbon Oceanarium")).isEqualTo(1);
+  }
+
+  @Test
   void shouldFetchSameRateOnceWithinTtl() {
     // given
     frankfurterStubs.stubLatestRate("NOK", "EUR", "2026-12-16", "0.0851");

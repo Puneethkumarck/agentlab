@@ -11,6 +11,8 @@ public record WikipediaPageResponse(@Nullable Query query) {
   public record Page(
       @Nullable String title,
       @Nullable Boolean missing,
+      @Nullable Boolean invalid,
+      @Nullable Boolean special,
       @Nullable String fullurl,
       @Nullable String extract,
       @Nullable List<Revision> revisions) {}

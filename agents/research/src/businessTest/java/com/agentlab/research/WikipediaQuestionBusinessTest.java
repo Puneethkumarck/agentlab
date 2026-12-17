@@ -20,6 +20,7 @@ import com.agentlab.research.api.model.ReportResponse;
 import com.agentlab.research.api.model.ResearchResponse;
 import com.agentlab.research.api.model.WikipediaSourceResponse;
 import com.agentlab.research.infrastructure.engine.ToolError;
+import com.agentlab.research.infrastructure.engine.WikipediaSearchToolResult;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -73,6 +74,8 @@ class WikipediaQuestionBusinessTest extends BusinessTest {
                         FETCHED_AT))));
     assertThat(response).usingRecursiveComparison().isEqualTo(expected);
     assertThat(anthropic.messageRequests()).hasSize(3);
+    assertThat(toolResult(1, WikipediaSearchToolResult[].class))
+        .containsExactly(new WikipediaSearchToolResult(OCEANARIUM_TITLE, "an aquarium in Lisbon"));
   }
 
   @Test
@@ -115,10 +118,14 @@ class WikipediaQuestionBusinessTest extends BusinessTest {
   }
 
   private ToolError lastToolResult() {
-    var requests = anthropic.messageRequests();
-    assertThat(requests).hasSize(2);
-    var toolResult = requests.get(1).get("messages").get(2).get("content").get(0);
-    return JSON.readValue(toolResult.get("content").asString(), ToolError.class);
+    assertThat(anthropic.messageRequests()).hasSize(2);
+    return toolResult(1, ToolError.class);
+  }
+
+  private <T> T toolResult(int request, Class<T> type) {
+    var messages = anthropic.messageRequests().get(request).get("messages");
+    var toolResult = messages.get(messages.size() - 1).get("content").get(0);
+    return JSON.readValue(toolResult.get("content").asString(), type);
   }
 
   private ResearchResponse ask() {

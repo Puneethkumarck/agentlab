@@ -3,10 +3,15 @@ package com.agentlab.research.application.config;
 import java.util.Locale;
 import java.util.Map;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
+
+@Validated
 @ConfigurationProperties("research")
-public record ResearchProperties(Model model, Prompt prompt, Tools tools) {
+public record ResearchProperties(Model model, Prompt prompt, @Valid Tools tools) {
 
   public record Model(String provider, Map<String, String> ids, int maxTokens, String effort) {
 
@@ -27,5 +32,5 @@ public record ResearchProperties(Model model, Prompt prompt, Tools tools) {
 
   public record Prompt(String systemVersion, String questionVersion) {}
 
-  public record Tools(int wikipediaExtractMaxChars) {}
+  public record Tools(@Positive int wikipediaExtractMaxChars) {}
 }

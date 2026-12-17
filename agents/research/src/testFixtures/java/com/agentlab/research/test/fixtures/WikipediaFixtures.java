@@ -19,7 +19,7 @@ public final class WikipediaFixtures {
       "The Lisbon Oceanarium opened. It was built for Expo '98 and opened on 22 May 1998.";
   public static final WikipediaArticle OCEANARIUM =
       new WikipediaArticle(
-          OCEANARIUM_TITLE, OCEANARIUM_URL, OCEANARIUM_REVISION, OCEANARIUM_EXTRACT);
+          OCEANARIUM_TITLE, OCEANARIUM_URL, OCEANARIUM_REVISION, OCEANARIUM_EXTRACT, FETCHED_AT);
   public static final WikipediaSource OCEANARIUM_SOURCE =
       new WikipediaSource(
           WIKIPEDIA, OCEANARIUM_TITLE, OCEANARIUM_URL, OCEANARIUM_REVISION, FETCHED_AT);

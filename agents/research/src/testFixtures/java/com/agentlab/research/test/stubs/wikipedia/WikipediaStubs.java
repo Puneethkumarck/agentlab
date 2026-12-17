@@ -41,6 +41,16 @@ public final class WikipediaStubs {
     server.stubFor(page(title).willReturn(response));
   }
 
+  public int searchRequestCount(String query) {
+    return server
+        .countRequestsMatching(
+            getRequestedFor(urlPathEqualTo(API))
+                .withQueryParam("list", equalTo("search"))
+                .withQueryParam("srsearch", equalTo(query))
+                .build())
+        .getCount();
+  }
+
   public int pageRequestCount(String title) {
     return server
         .countRequestsMatching(

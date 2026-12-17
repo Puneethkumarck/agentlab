@@ -15,7 +15,9 @@ import org.springframework.stereotype.Component;
 public class UnknownToolResolver implements ToolCallbackResolver {
 
   static final List<String> OFFERED_TOOLS =
-      List.of("exchange_rate", "wiki_search", "wiki_page", FinalAnswerTool.NAME);
+      List.of(
+          ExchangeRateTool.NAME, WikipediaTools.SEARCH, WikipediaTools.PAGE, FinalAnswerTool.NAME);
+  static final String BLANK_NAME = "(blank)";
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -24,7 +26,7 @@ public class UnknownToolResolver implements ToolCallbackResolver {
     log.info("Unknown tool requested tool={}", toolName);
     var definition =
         ToolDefinition.builder()
-            .name(toolName)
+            .name(toolName.isBlank() ? BLANK_NAME : toolName)
             .description("Not a tool of this agent")
             .inputSchema("{\"type\":\"object\"}")
             .build();

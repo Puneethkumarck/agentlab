@@ -23,7 +23,7 @@ public final class ExchangeRateFixtures {
   public static final LocalDate RATE_DATE = LocalDate.parse("2026-12-16");
   public static final BigDecimal NOK_EUR_RATE = new BigDecimal("0.0851");
   public static final ExchangeRate NOK_EUR_RATE_ON_RATE_DATE =
-      new ExchangeRate(NOK_EUR, NOK_EUR_RATE, RATE_DATE);
+      new ExchangeRate(NOK_EUR, NOK_EUR_RATE, RATE_DATE, FETCHED_AT);
   public static final String PROVIDER = "frankfurter.dev (European Central Bank)";
   public static final ExchangeRateSource NOK_EUR_SOURCE =
       new ExchangeRateSource(PROVIDER, NOK_EUR, NOK_EUR_RATE, RATE_DATE, FETCHED_AT);

@@ -62,12 +62,18 @@ public class ToolErrorProcessor implements ToolExecutionExceptionProcessor {
             .filter(rule -> rule.matches(cause))
             .findFirst()
             .map(rule -> ToolError.of(rule.code(), cause.getMessage(), rule.fix()))
-            .orElseGet(() ->
-                ToolError.of(
-                    ToolErrorCodes.FAILED,
-                    "The " + tool + " tool failed",
-                    "Check the arguments against the tool's schema; do not retry the same call."));
-    log.info("Tool error tool={} code={}", tool, error.error().code());
+            .orElse(null);
+    if (error == null) {
+      log.warn("Unexpected tool failure tool={} code={}", tool, ToolErrorCodes.FAILED, cause);
+      error =
+          ToolError.of(
+              ToolErrorCodes.FAILED,
+              "The " + tool + " tool failed",
+              "Check the arguments against the tool's schema; do not retry the same call.");
+    } else {
+      log.info(
+          "Tool error tool={} code={} message={}", tool, error.error().code(), cause.getMessage());
+    }
     return JSON.writeValueAsString(error);
   }
 

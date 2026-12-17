@@ -1,7 +1,6 @@
 package com.agentlab.research.infrastructure.engine;
 
 import com.agentlab.research.application.config.ResearchProperties;
-import com.agentlab.research.domain.wikipedia.WikipediaHit;
 import com.agentlab.research.domain.wikipedia.WikipediaLookup;
 import com.agentlab.research.infrastructure.engine.mapper.ToolMapper;
 
@@ -22,20 +21,23 @@ public class WikipediaTools {
   private final ToolMapper mapper;
   private final ResearchProperties properties;
 
+  public static final String SEARCH = "wiki_search";
+  public static final String PAGE = "wiki_page";
+
   @Tool(
-      name = "wiki_search",
+      name = SEARCH,
       description =
           "Searches English Wikipedia and returns article titles with short snippets. Use it to"
               + " find the article that answers a topic question, then read that article with"
               + " wiki_page. Snippets are leads, not facts: never cite them. Do not use it for"
               + " exchange rates.")
-  public List<WikipediaHit> wikiSearch(
+  public List<WikipediaSearchToolResult> wikiSearch(
       @ToolParam(description = "What to search for, such as Lisbon Oceanarium") String query) {
-    return lookup.search(query);
+    return mapper.toSearchResults(lookup.search(query));
   }
 
   @Tool(
-      name = "wiki_page",
+      name = PAGE,
       description =
           "Reads one English Wikipedia article as plain text, cut to a fixed size, with its URL"
               + " and revision. Use a title wiki_search returned. The result's source number is"

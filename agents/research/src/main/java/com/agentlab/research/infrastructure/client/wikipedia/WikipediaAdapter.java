@@ -1,6 +1,7 @@
 package com.agentlab.research.infrastructure.client.wikipedia;
 
 import com.agentlab.research.application.config.ClientProperties;
+import com.agentlab.research.domain.exceptions.InvalidToolArgumentException;
 import com.agentlab.research.domain.exceptions.WikipediaClientException;
 import com.agentlab.research.domain.exceptions.WikipediaPageNotFoundException;
 import com.agentlab.research.domain.exceptions.WikipediaResponseException;
@@ -12,7 +13,9 @@ import com.agentlab.research.infrastructure.client.wikipedia.mapper.WikipediaMap
 
 import lombok.extern.slf4j.Slf4j;
 
+import java.time.Clock;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
@@ -40,9 +43,13 @@ public class WikipediaAdapter implements WikipediaProvider {
   private final RestClient restClient;
   private final WikipediaMapper mapper;
   private final int searchLimit;
+  private final Clock clock;
 
   public WikipediaAdapter(
-      RestClient.Builder builder, ClientProperties properties, WikipediaMapper mapper) {
+      RestClient.Builder builder,
+      ClientProperties properties,
+      WikipediaMapper mapper,
+      Clock clock) {
     var wikipedia = properties.wikipedia();
     var requestFactory = new SimpleClientHttpRequestFactory();
     requestFactory.setConnectTimeout(wikipedia.connectTimeout());
@@ -56,6 +63,7 @@ public class WikipediaAdapter implements WikipediaProvider {
             .build();
     this.mapper = mapper;
     this.searchLimit = wikipedia.searchLimit();
+    this.clock = clock;
   }
 
   @Override
@@ -77,10 +85,11 @@ public class WikipediaAdapter implements WikipediaProvider {
         fetch(
             SEARCH,
             null,
+            Map.of("query", query),
             uri ->
                 common(uri)
                     .queryParam("list", "search")
-                    .queryParam("srsearch", query)
+                    .queryParam("srsearch", "{query}")
                     .queryParam("srlimit", searchLimit)
                     .queryParam("srprop", "snippet"),
             WikipediaSearchResponse.class);
@@ -104,6 +113,7 @@ public class WikipediaAdapter implements WikipediaProvider {
         fetch(
             PAGE,
             title,
+            Map.of("title", title),
             uri ->
                 common(uri)
                     .queryParam("prop", "extracts|info|revisions")
@@ -111,13 +121,16 @@ public class WikipediaAdapter implements WikipediaProvider {
                     .queryParam("inprop", "url")
                     .queryParam("rvprop", "ids")
                     .queryParam("redirects", 1)
-                    .queryParam("titles", title),
+                    .queryParam("titles", "{title}"),
             WikipediaPageResponse.class);
     var pages = response == null || response.query() == null ? null : response.query().pages();
     if (pages == null || pages.size() != 1) {
       throw WikipediaResponseException.unexpectedResponse(PAGE, "not exactly one page");
     }
     var page = pages.getFirst();
+    if (Boolean.TRUE.equals(page.invalid()) || Boolean.TRUE.equals(page.special())) {
+      throw InvalidToolArgumentException.invalidTitle(title);
+    }
     if (Boolean.TRUE.equals(page.missing())) {
       log.info("Wikipedia has no page title={}", title);
       throw WikipediaPageNotFoundException.forTitle(title);
@@ -131,7 +144,11 @@ public class WikipediaAdapter implements WikipediaProvider {
           PAGE, "page without url, text or revision");
     }
     return mapper.toArticle(
-        page.title(), page.fullurl(), page.revisions().getFirst().revid(), page.extract());
+        page.title(),
+        page.fullurl(),
+        page.revisions().getFirst().revid(),
+        page.extract(),
+        clock.instant());
   }
 
   private static UriBuilder common(UriBuilder uri) {
@@ -142,9 +159,20 @@ public class WikipediaAdapter implements WikipediaProvider {
   }
 
   private <T> @Nullable T fetch(
-      String request, @Nullable String title, Function<UriBuilder, UriBuilder> uri, Class<T> type) {
+      String request,
+      @Nullable String title,
+      Map<String, String> variables,
+      Function<UriBuilder, UriBuilder> uri,
+      Class<T> type) {
     try {
-      return restClient.get().uri(builder -> uri.apply(builder).build()).retrieve().body(type);
+      return restClient
+          .get()
+          .uri(builder -> uri.apply(builder).build(variables))
+          .retrieve()
+          .body(type);
+    } catch (HttpClientErrorException.TooManyRequests exception) {
+      log.warn("Wikipedia rate-limited request={}", request);
+      throw WikipediaServerException.of(request, exception);
     } catch (HttpClientErrorException exception) {
       if (title != null && exception.getStatusCode().value() == 404) {
         log.info("Wikipedia has no page title={}", title);

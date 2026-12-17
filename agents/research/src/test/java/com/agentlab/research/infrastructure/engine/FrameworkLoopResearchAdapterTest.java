@@ -2,14 +2,15 @@ package com.agentlab.research.infrastructure.engine;
 
 import static com.agentlab.platform.test.model.ScriptedChatModel.text;
 import static com.agentlab.platform.test.model.ScriptedChatModel.toolCall;
-import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FIXED_CLOCK;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_RATE_ON_RATE_DATE;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_SOURCE;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.PROVIDER;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_REVISION;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_SOURCE;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_TITLE;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_URL;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.WIKIPEDIA;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
@@ -29,6 +30,8 @@ import com.agentlab.research.domain.wikipedia.WikipediaLookup;
 import com.agentlab.research.domain.wikipedia.WikipediaProvider;
 import com.agentlab.research.infrastructure.engine.mapper.ToolMapperImpl;
 
+import tools.jackson.databind.json.JsonMapper;
+
 import java.util.List;
 import java.util.Map;
 
@@ -38,6 +41,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.MessageType;
+import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 
 @ExtendWith(MockitoExtension.class)
@@ -104,6 +108,25 @@ class FrameworkLoopResearchAdapterTest {
                     List.of(new Citation(0)),
                     List.of(OCEANARIUM_SOURCE))));
     assertThat(model.prompts()).hasSize(3);
+    assertThat(toolResult(model, 1, WikipediaSearchToolResult[].class))
+        .containsExactly(new WikipediaSearchToolResult(OCEANARIUM_TITLE, "an aquarium"));
+    assertThat(toolResult(model, 2, WikipediaPageToolResult.class))
+        .isEqualTo(
+            new WikipediaPageToolResult(
+                0,
+                OCEANARIUM_TITLE,
+                OCEANARIUM_URL,
+                OCEANARIUM_REVISION,
+                "The Lisbon Oceanarium opened.",
+                true));
+  }
+
+  private static <T> T toolResult(ScriptedChatModel model, int prompt, Class<T> type) {
+    var messages = model.prompts().get(prompt).getInstructions();
+    var response = (ToolResponseMessage) messages.getLast();
+    return JsonMapper.builder()
+        .build()
+        .readValue(response.getResponses().getFirst().responseData(), type);
   }
 
   @Test
@@ -196,8 +219,8 @@ class FrameworkLoopResearchAdapterTest {
         ChatClient.create(model),
         new PromptRegistry(),
         new ModelOptionsFactory(PROPERTIES),
-        new ExchangeRateTool(new ExchangeRateLookup(provider, FIXED_CLOCK), mapper),
-        new WikipediaTools(new WikipediaLookup(wikipedia, FIXED_CLOCK), mapper, PROPERTIES),
+        new ExchangeRateTool(new ExchangeRateLookup(provider), mapper),
+        new WikipediaTools(new WikipediaLookup(wikipedia), mapper, PROPERTIES),
         new FinalAnswerTool(mapper),
         new ReportValidator(),
         PROPERTIES);
