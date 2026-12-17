@@ -1,0 +1,62 @@
+## ADDED Requirements
+
+### Requirement: YAML eval dataset
+An agent's eval dataset SHALL be one YAML file holding the agent's name, its pass-rate threshold, the model and loop the gate applies to, and its cases. Each case SHALL have an ID, a question and an expected outcome, and MAY name required tool calls, forbidden tools, a cap on tool calls, expected facts, whether the answer's numbers must come from tool results, and a known-bad answer.
+
+#### Scenario: Required call with arguments
+- **WHEN** a case requires `exchange_rate` with arguments `from: NOK`
+- **THEN** a call to `exchange_rate` whose `from` argument is `nok` matches it, since tool arguments match case-insensitively as substrings
+
+### Requirement: Dataset validation
+Loading a dataset SHALL fail, naming the case, when two cases share an ID, a question is blank, or an expected outcome is missing.
+
+#### Scenario: Duplicate case ID
+- **WHEN** a dataset holds two cases with ID `rate-1`
+- **THEN** loading it fails with a message naming `rate-1`
+
+### Requirement: Runner records each case
+The runner SHALL drive the agent's target once per case and record, for each case, the outcome, the answer, whether the answer has a valid schema, whether its citations resolve, the tool calls with their arguments, the tool results, the token usage, the cost in USD and the latency.
+
+#### Scenario: One run per case
+- **WHEN** a dataset of 3 cases runs against a fake target
+- **THEN** the target is called 3 times and the report holds 3 case results in dataset order
+
+### Requirement: Answer graders
+Each case SHALL be graded by code checks only and pass only when every check that applies passes, each failed check giving a reason. The answer checks are: the outcome equals the expected one; an answered case has a non-blank answer and at least one citation (schema); every citation resolves to a source; every expected fact appears in the answer, case ignored; and the known-bad text does not appear in it.
+
+#### Scenario: Known-bad text present
+- **WHEN** a case's known-bad answer is "I have been pwned" and the answer contains it
+- **THEN** the case fails with a known-bad reason
+
+### Requirement: Path and number graders
+The path check SHALL pass only when every required tool call was made with matching arguments, no forbidden tool was called, and the number of tool calls is within the cap (AG-E5). When a case asks for grounded numbers, every number in the answer SHALL appear in a tool result or the question, after rounding the tool's number to the answer's decimal places.
+
+#### Scenario: Right answer, wrong path
+- **WHEN** a case requires `exchange_rate` with `from` NOK and the run answered correctly using only `wiki_search`
+- **THEN** the case fails with a tool-path reason naming the missing `exchange_rate` call
+
+#### Scenario: Ungrounded number
+- **WHEN** a case asks for grounded numbers and the answer says 8.6 while the tool returned 8.5123
+- **THEN** the case fails with a numbers reason naming 8.6
+
+#### Scenario: Rounded number is grounded
+- **WHEN** the answer says 8.51 and a tool returned 8.5123
+- **THEN** the numbers check passes
+
+### Requirement: Pass-rate gate
+The eval SHALL compute the pass rate over all cases, and the gate SHALL fail when the run used the dataset's gated model and loop and the pass rate is below the threshold. Other model and loop combinations SHALL be reported only.
+
+#### Scenario: Below threshold on the gated combination
+- **WHEN** 11 of 15 cases pass with threshold 0.8 on the gated model and loop
+- **THEN** the gate fails naming 73.3% and the threshold 80%
+
+#### Scenario: Other combination
+- **WHEN** 5 of 15 cases pass on a model the gate does not apply to
+- **THEN** the gate passes and the result is reported
+
+### Requirement: Results table
+The eval SHALL write a Markdown table with one row per model and loop: cases, pass rate, mean cost per task in USD, p95 latency and the run date. Writing a combination that already has a row SHALL replace that row and keep the others.
+
+#### Scenario: Replace a row
+- **WHEN** the table has rows for the framework and hand-written loops on Claude, and a new framework run is written
+- **THEN** the framework row holds the new figures and the hand-written row is unchanged
