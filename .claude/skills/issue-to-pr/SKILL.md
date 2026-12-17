@@ -27,14 +27,14 @@ Then read the CI result of `main`'s head commit, as `harness.md` says. No result
 
 - A red-main issue is already open (`gh issue list --state open --search "main is red in:title"`): when it is labelled `ready-for-human`, report that `main` is red and waits for a human, end the run, and in a loop stop the loop. Otherwise resume it on its `fix/<n>-*` branch as **Fix a red main** says.
 - Read the failed log. When the cause is not in the code (a container that did not start, a cancelled run, a test `learnings.md` names as flaky) and it is the first attempt, rerun the failed jobs and go on to pick.
-- Otherwise `gh issue create --title "main is red: <run>" --label ready-for-agent`, with the failing lines and the commit in its body, assign it to this account, `git switch -c fix/<n>-main-red origin/main`, and follow **Fix a red main**. That is this run's pull request.
+- Otherwise `gh issue create --title "main is red: <run>" --label ready-for-agent --label bug`, with the other fields `harness.md` lists, with the failing lines and the commit in its body, assign it to this account, `git switch -c fix/<n>-main-red origin/main`, and follow **Fix a red main**. That is this run's pull request.
 
-Then count the learnings, leaving out entries marked `check pending`: `awk '/^## Entries/{f=1;next} f&&/^### /{c++} f&&/check pending: #/{p++} END{print c-p}' docs/agents/learnings.md`. When the count is over the cap (40, or what `harness.md` names), this run curates instead of picking an issue. A curate issue that is already open (`gh issue list --state open --search "Curate learnings in:title"`) is resumed on its `chore/<n>-*` branch. Otherwise `gh issue create --title "Curate learnings: <count> entries, cap <cap>" --label ready-for-agent`, assign it to this account, `git switch -c chore/<n>-curate-learnings origin/main`, and follow **Curate learnings**.
+Then count the learnings, leaving out entries marked `check pending`: `awk '/^## Entries/{f=1;next} f&&/^### /{c++} f&&/check pending: #/{p++} END{print c-p}' docs/agents/learnings.md`. When the count is over the cap (40, or what `harness.md` names), this run curates instead of picking an issue. A curate issue that is already open (`gh issue list --state open --search "Curate learnings in:title"`) is resumed on its `chore/<n>-*` branch. Otherwise `gh issue create --title "Curate learnings: <count> entries, cap <cap>" --label ready-for-agent`, with the other fields `harness.md` lists, assign it to this account, `git switch -c chore/<n>-curate-learnings origin/main`, and follow **Curate learnings**.
 
 Otherwise run `.claude/skills/issue-to-pr/next-issue.sh`.
 
 - `none`: report that nothing is eligible and end. In a loop, stop the loop.
-- `pick <n>`: `gh issue edit <n> --add-assignee @me`, `git fetch origin` and `git switch -c feat/<n>-<change-name> origin/main`. `<change-name>` is the kebab-case name the OpenSpec change will carry.
+- `pick <n>`: `gh issue edit <n> --add-assignee @me`, fill the issue's missing fields (`harness.md`, Issue and pull request fields), set its project Status to `In Progress`, `git fetch origin` and `git switch -c feat/<n>-<change-name> origin/main`. `<change-name>` is the kebab-case name the OpenSpec change will carry.
 - `resume <n>`: `git fetch origin`, switch to its `feat/<n>-*` branch and resume. When no such branch exists, create it as for `pick`.
 
 Done when `main`'s head did not fail (or fixing it is this run's work), the learnings are within their cap (or curating them is this run's work), the issue is assigned to this account, and its branch is checked out with a clean tree.
@@ -68,7 +68,7 @@ Done when every finding of the round is fixed or recorded as wrong, the fast gat
 
 Look back over the run: what cost a failed check, a review finding, a gate failure or a wrong turn, and what you would want to know at the start of the next issue. Most runs add nothing; record only what the code, an ADR and `harness.md` do not already say. Put each lasting learning as high up the ladder in `docs/agents/learnings.md` as it will go:
 
-1. **A check** that fails when the mistake is made. When it is small and lives in the build (a lint rule, an ArchUnit rule, a test), add it in this branch with a test that shows it failing on the mistake, then run that test and the fast gate, which must pass on the existing code. Otherwise, and always for a hook, anything under `.claude/` or a CI file, open a `ready-for-agent` issue for it (acceptance criteria: the check fails on the mistake, the fast gate passes, and the learnings entry is deleted) and add the learning as an entry marked `check pending: #<issue>`.
+1. **A check** that fails when the mistake is made. When it is small and lives in the build (a lint rule, an ArchUnit rule, a test), add it in this branch with a test that shows it failing on the mistake, then run that test and the fast gate, which must pass on the existing code. Otherwise, and always for a hook, anything under `.claude/` or a CI file, open a `ready-for-agent` issue for it, with the fields `harness.md` lists (acceptance criteria: the check fails on the mistake, the fast gate passes, and the learnings entry is deleted) and add the learning as an entry marked `check pending: #<issue>`.
 2. **A rule** under `## Rules from learnings` in `harness.md`, when it applies to every change but cannot be checked. Sharpen or replace an existing line there before adding one; that section is capped too (15 lines, or what `harness.md` names). An architectural decision goes to a `ready-for-human` issue for an ADR instead.
 3. **An entry** in `learnings.md`, in that file's form, saying why it cannot be a check. Sharpen or delete existing entries rather than adding duplicates.
 
@@ -90,9 +90,9 @@ sha=$(git rev-parse HEAD); <full gate> > <log> 2>&1; echo "$sha $?" > "$(git rev
 
 While it runs, do the rest of this step, which needs no build, and make no commit.
 
-`gh pr create` against `main`. The body starts with `Closes #<n>`, since the issues it blocks are released only when it closes. It then lists each acceptance criterion with the test that proves it, and any `## Review findings not fixed`. Then run `/pr-artifact <pr>` (`.claude/skills/pr-artifact/`) to attach the Assessment and the Code Tour to the pull request's head commit. Skip it only when `harness.md` sets the pull request summary to none. Pull request artifacts are a preview API: when publishing fails for a reason the notes cannot fix (a 403 or 404 from the artifacts endpoint, a missing Python package), add `Artifacts not published: <error>` to the pull request body and go on; it never blocks the merge. When a later commit changes behaviour, run it again, so the artifacts describe the commit that merges; each run saves a new version.
+`gh pr create` against `main`, with every field `harness.md` lists under Issue and pull request fields: `--assignee @me`, `--label <type>`, `--milestone "<the issue's milestone>"` and `--project AgentLab`, then set the pull request's project Status to `In Progress`. Check with `gh pr view <pr> --json assignees,labels,milestone,projectItems` that none is empty. The body starts with `Closes #<n>`, since the issues it blocks are released only when it closes. It then lists each acceptance criterion with the test that proves it, and any `## Review findings not fixed`. Then run `/pr-artifact <pr>` (`.claude/skills/pr-artifact/`) to attach the Assessment and the Code Tour to the pull request's head commit. Skip it only when `harness.md` sets the pull request summary to none. Pull request artifacts are a preview API: when publishing fails for a reason the notes cannot fix (a 403 or 404 from the artifacts endpoint, a missing Python package), add `Artifacts not published: <error>` to the pull request body and go on; it never blocks the merge. When a later commit changes behaviour, run it again, so the artifacts describe the commit that merges; each run saves a new version.
 
-Done when the gate was started on the branch's last commit, the pull request is open, its body starts with `Closes #<n>`, its head is the branch's last commit, and its Artifacts tab holds an Assessment and a Code Tour, or its body says why they were not published (or `harness.md` sets the summary to none).
+Done when the gate was started on the branch's last commit, the pull request is open with every field `harness.md` lists set, its body starts with `Closes #<n>`, its head is the branch's last commit, and its Artifacts tab holds an Assessment and a Code Tour, or its body says why they were not published (or `harness.md` sets the summary to none).
 
 ### 8. Merge
 
@@ -100,9 +100,10 @@ Done when the gate was started on the branch's last commit, the pull request is 
 2. **Pull request checks**: when `harness.md` says CI runs on pull requests, wait for them in the background (`gh pr checks <pr> --watch`) and treat a failure as a failed gate.
 3. `git fetch origin`. When `git merge-base --is-ancestor origin/main HEAD` fails, `main` has moved: merge `origin/main` into the branch, push, and run the gate again, so the tree that merges is the tree that passed.
 4. `gh pr merge <pr> --squash --match-head-commit <sha> --delete-branch`, so the issue lands on `main` as one commit.
-5. `git switch main` and `git pull --ff-only` (not in a worktree whose `main` is checked out elsewhere). The run ends here: step 1 of the next run reads the result of `main`'s CI.
+5. Set the project Status of the issue and the pull request to `Done`, in case the project's own workflows have not.
+6. `git switch main` and `git pull --ff-only` (not in a worktree whose `main` is checked out elsewhere). The run ends here: step 1 of the next run reads the result of `main`'s CI.
 
-Done when the pull request is merged, the issue is closed, the run is recorded, and `main` is checked out and up to date with `origin/main`.
+Done when the pull request is merged, the issue is closed, both show `Done` in the project, the run is recorded, and `main` is checked out and up to date with `origin/main`.
 
 ## Fix a red main
 
@@ -138,4 +139,4 @@ When `/curate-learnings` cannot bring the count down to the cap (most entries ar
 
 ## Hand off
 
-When a step says to hand off: add anything the run learned to `docs/agents/learnings.md` (step 5), comment on the issue with what blocks it and what a human must decide or do, `gh issue edit <n> --add-label ready-for-human --remove-label ready-for-agent --remove-assignee @me`, commit and push any work in progress to the branch, leave the branch and any pull request open, `git switch main`, and record the run. The run ends there; the next run picks another issue.
+When a step says to hand off: add anything the run learned to `docs/agents/learnings.md` (step 5), comment on the issue with what blocks it and what a human must decide or do, `gh issue edit <n> --add-label ready-for-human --remove-label ready-for-agent --remove-assignee @me`, set its project Status back to `Todo`, commit and push any work in progress to the branch, leave the branch and any pull request open, `git switch main`, and record the run. The run ends there; the next run picks another issue.
