@@ -5,12 +5,14 @@ import com.agentlab.research.api.model.ExchangeRateSourceResponse;
 import com.agentlab.research.api.model.ReportResponse;
 import com.agentlab.research.api.model.ResearchResponse;
 import com.agentlab.research.api.model.SourceResponse;
+import com.agentlab.research.api.model.WeatherSourceResponse;
 import com.agentlab.research.api.model.WikipediaSourceResponse;
 import com.agentlab.research.application.controller.ErrorCodes;
 import com.agentlab.research.domain.question.Question;
 import com.agentlab.research.domain.report.ExchangeRateSource;
 import com.agentlab.research.domain.report.ResearchReport;
 import com.agentlab.research.domain.report.Source;
+import com.agentlab.research.domain.report.WeatherSource;
 import com.agentlab.research.domain.report.WikipediaSource;
 import com.agentlab.research.domain.research.ResearchRun;
 
@@ -47,6 +49,7 @@ public interface ResearchMapper {
     return switch (source) {
       case ExchangeRateSource rate -> toExchangeRateSource(rate);
       case WikipediaSource article -> toWikipediaSource(article);
+      case WeatherSource weather -> toWeatherSource(weather);
     };
   }
 
@@ -54,4 +57,10 @@ public interface ResearchMapper {
   ExchangeRateSourceResponse toExchangeRateSource(ExchangeRateSource source);
 
   WikipediaSourceResponse toWikipediaSource(WikipediaSource source);
+
+  @Mapping(target = "place", expression = "java(source.place().label())")
+  @Mapping(target = "country", source = "place.country")
+  @Mapping(target = "latitude", source = "place.latitude")
+  @Mapping(target = "longitude", source = "place.longitude")
+  WeatherSourceResponse toWeatherSource(WeatherSource source);
 }

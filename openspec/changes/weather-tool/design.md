@@ -50,5 +50,5 @@
 - **Caches.**
   - `geocoding`: 1 day.
   - `weather-current`: 10 minutes.
-  - `weather-day`: 1 hour. One cache for forecast and archive days, keyed by method and arguments.
+  - `weather-forecast-day`: 1 hour, and `weather-archive-day`: 1 day. They are separate caches, because a cache key holds only the arguments, which are the same for both methods.
 - **Prompt `research-system` v3** adds `weather`, with when not to use it.

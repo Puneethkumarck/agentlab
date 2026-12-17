@@ -5,6 +5,7 @@ import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.research.test.config.FixedClockConfiguration;
 import com.agentlab.research.test.config.WireMockProperties;
 import com.agentlab.research.test.stubs.frankfurter.FrankfurterStubs;
+import com.agentlab.research.test.stubs.openmeteo.OpenMeteoStubs;
 import com.agentlab.research.test.stubs.wikipedia.WikipediaStubs;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +27,7 @@ abstract class BusinessTest {
   protected final AnthropicStubs anthropic = new AnthropicStubs(SharedWireMock.server());
   protected final FrankfurterStubs frankfurter = new FrankfurterStubs(SharedWireMock.server());
   protected final WikipediaStubs wikipedia = new WikipediaStubs(SharedWireMock.server());
+  protected final OpenMeteoStubs openMeteo = new OpenMeteoStubs(SharedWireMock.server());
   protected final RestClient client;
 
   protected BusinessTest(int port) {

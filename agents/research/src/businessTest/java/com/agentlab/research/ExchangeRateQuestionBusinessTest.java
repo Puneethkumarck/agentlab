@@ -131,7 +131,7 @@ class ExchangeRateQuestionBusinessTest extends BusinessTest {
 
     // then
     assertThat(output.getOut())
-        .contains("run " + response.runId() + " prompts research-system@v2 research-question@v1");
+        .contains("run " + response.runId() + " prompts research-system@v3 research-question@v1");
   }
 
   private ResearchResponse ask(String question) {

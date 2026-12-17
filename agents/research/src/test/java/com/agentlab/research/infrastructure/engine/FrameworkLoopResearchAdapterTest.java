@@ -2,10 +2,15 @@ package com.agentlab.research.infrastructure.engine;
 
 import static com.agentlab.platform.test.model.ScriptedChatModel.text;
 import static com.agentlab.platform.test.model.ScriptedChatModel.toolCall;
+import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FIXED_CLOCK;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_RATE_ON_RATE_DATE;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_SOURCE;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.PROVIDER;
+import static com.agentlab.research.test.fixtures.WeatherFixtures.DAY;
+import static com.agentlab.research.test.fixtures.WeatherFixtures.LISBON;
+import static com.agentlab.research.test.fixtures.WeatherFixtures.LISBON_DAY;
+import static com.agentlab.research.test.fixtures.WeatherFixtures.OPEN_METEO;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_REVISION;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_SOURCE;
@@ -24,7 +29,10 @@ import com.agentlab.research.domain.question.Question;
 import com.agentlab.research.domain.report.Citation;
 import com.agentlab.research.domain.report.ReportValidator;
 import com.agentlab.research.domain.report.ResearchReport;
+import com.agentlab.research.domain.report.WeatherSource;
 import com.agentlab.research.domain.research.ResearchRun;
+import com.agentlab.research.domain.weather.WeatherLookup;
+import com.agentlab.research.domain.weather.WeatherProvider;
 import com.agentlab.research.domain.wikipedia.WikipediaHit;
 import com.agentlab.research.domain.wikipedia.WikipediaLookup;
 import com.agentlab.research.domain.wikipedia.WikipediaProvider;
@@ -32,6 +40,7 @@ import com.agentlab.research.infrastructure.engine.mapper.ToolMapperImpl;
 
 import tools.jackson.databind.json.JsonMapper;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -58,6 +67,7 @@ class FrameworkLoopResearchAdapterTest {
 
   @Mock private ExchangeRateProvider provider;
   @Mock private WikipediaProvider wikipedia;
+  @Mock private WeatherProvider weather;
 
   @Test
   void shouldAnswerFromFinalAnswerCitingFetchedSource() {
@@ -119,6 +129,47 @@ class FrameworkLoopResearchAdapterTest {
                 OCEANARIUM_REVISION,
                 "The Lisbon Oceanarium opened.",
                 true));
+  }
+
+  @Test
+  void shouldGiveModelDayReadingForResolvedPlace() {
+    // given
+    given(weather.name()).willReturn(OPEN_METEO);
+    given(weather.geocode("Lisbon")).willReturn(List.of(LISBON));
+    given(weather.forecastDay(LISBON, DAY)).willReturn(LISBON_DAY);
+    var model =
+        ScriptedChatModel.replying(
+            toolCall("call-1", "weather", "{\"place\":\"Lisbon\",\"date\":\"2026-12-20\"}"),
+            finalAnswer("{\"answer\":\"Up to 16.1 °C.\",\"citations\":[0]}"));
+
+    // when
+    var run = adapter(model).research(new Question("How warm will Lisbon be on 20 December?"));
+
+    // then
+    assertThat(run)
+        .isEqualTo(
+            new ResearchRun.Answered(
+                run.runId(),
+                new ResearchReport(
+                    "Up to 16.1 °C.",
+                    List.of(new Citation(0)),
+                    List.of(new WeatherSource(OPEN_METEO, LISBON, DAY, LISBON_DAY.fetchedAt())))));
+    assertThat(toolResult(model, 1, WeatherToolResult.class))
+        .isEqualTo(
+            new WeatherToolResult(
+                0,
+                "Lisbon, Lisbon, PT",
+                LISBON.latitude(),
+                LISBON.longitude(),
+                "Europe/Lisbon",
+                null,
+                DAY,
+                null,
+                new BigDecimal("16.1"),
+                new BigDecimal("9.4"),
+                new BigDecimal("2.3"),
+                null,
+                61));
   }
 
   private static <T> T toolResult(ScriptedChatModel model, int prompt, Class<T> type) {
@@ -221,6 +272,7 @@ class FrameworkLoopResearchAdapterTest {
         new ModelOptionsFactory(PROPERTIES),
         new ExchangeRateTool(new ExchangeRateLookup(provider), mapper),
         new WikipediaTools(new WikipediaLookup(wikipedia), mapper, PROPERTIES),
+        new WeatherTool(new WeatherLookup(weather, FIXED_CLOCK), mapper),
         new FinalAnswerTool(mapper),
         new ReportValidator(),
         PROPERTIES);

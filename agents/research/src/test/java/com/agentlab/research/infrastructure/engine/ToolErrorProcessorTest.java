@@ -8,6 +8,10 @@ import com.agentlab.research.domain.exceptions.FrankfurterClientException;
 import com.agentlab.research.domain.exceptions.FrankfurterResponseException;
 import com.agentlab.research.domain.exceptions.FrankfurterServerException;
 import com.agentlab.research.domain.exceptions.InvalidToolArgumentException;
+import com.agentlab.research.domain.exceptions.OpenMeteoClientException;
+import com.agentlab.research.domain.exceptions.OpenMeteoResponseException;
+import com.agentlab.research.domain.exceptions.OpenMeteoServerException;
+import com.agentlab.research.domain.exceptions.PlaceNotFoundException;
 import com.agentlab.research.domain.exceptions.UnknownCurrencyException;
 import com.agentlab.research.domain.exceptions.WikipediaClientException;
 import com.agentlab.research.domain.exceptions.WikipediaPageNotFoundException;
@@ -16,6 +20,7 @@ import com.agentlab.research.domain.exceptions.WikipediaServerException;
 
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.LocalDate;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -52,6 +57,23 @@ class ToolErrorProcessorTest {
             ExchangeRateNotFoundException.forPair(NOK_EUR),
             "AGL-RES-0102",
             "The European Central Bank publishes no rate for this pair or date; do not retry it."),
+        Arguments.of(
+            PlaceNotFoundException.forPlace("Atlantis"),
+            "AGL-RES-0102",
+            "Check the spelling, or add the country after a comma, as in Paris, FR."),
+        Arguments.of(OpenMeteoServerException.of("current", cause), "AGL-RES-0103", DOWN),
+        Arguments.of(OpenMeteoClientException.of("archive", 400), "AGL-RES-0104", REJECTED),
+        Arguments.of(
+            OpenMeteoResponseException.unexpectedResponse("current", "missing current values"),
+            "AGL-RES-0105",
+            UNUSABLE),
+        Arguments.of(
+            InvalidToolArgumentException.dateOutOfRange(
+                LocalDate.parse("1900-01-01"),
+                LocalDate.parse("1940-01-01"),
+                LocalDate.parse("2027-01-02")),
+            "AGL-RES-0101",
+            CORRECT),
         Arguments.of(WikipediaServerException.of("page", cause), "AGL-RES-0103", DOWN),
         Arguments.of(FrankfurterServerException.of(NOK_EUR, cause), "AGL-RES-0103", DOWN),
         Arguments.of(WikipediaClientException.of("page", 400), "AGL-RES-0104", REJECTED),

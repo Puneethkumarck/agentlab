@@ -4,6 +4,7 @@ import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.research.test.stubs.frankfurter.FrankfurterStubs;
+import com.agentlab.research.test.stubs.openmeteo.OpenMeteoStubs;
 import com.agentlab.research.test.stubs.wikipedia.WikipediaStubs;
 
 import lombok.NoArgsConstructor;
@@ -23,5 +24,14 @@ public final class WireMockProperties {
     registry.add(
         "application.clients.wikipedia.url",
         () -> SharedWireMock.baseUrl() + WikipediaStubs.BASE_PATH);
+    registry.add(
+        "application.clients.open-meteo.geocoding-url",
+        () -> SharedWireMock.baseUrl() + OpenMeteoStubs.GEOCODING_PATH);
+    registry.add(
+        "application.clients.open-meteo.forecast-url",
+        () -> SharedWireMock.baseUrl() + OpenMeteoStubs.FORECAST_PATH);
+    registry.add(
+        "application.clients.open-meteo.archive-url",
+        () -> SharedWireMock.baseUrl() + OpenMeteoStubs.ARCHIVE_PATH);
   }
 }

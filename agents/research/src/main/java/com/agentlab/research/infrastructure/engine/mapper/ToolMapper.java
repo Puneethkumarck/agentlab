@@ -3,10 +3,14 @@ package com.agentlab.research.infrastructure.engine.mapper;
 import com.agentlab.research.domain.exchange.RateQuote;
 import com.agentlab.research.domain.report.Citation;
 import com.agentlab.research.domain.report.FinalAnswer;
+import com.agentlab.research.domain.weather.CurrentConditions;
+import com.agentlab.research.domain.weather.DailyWeather;
+import com.agentlab.research.domain.weather.WeatherRead;
 import com.agentlab.research.domain.wikipedia.PageRead;
 import com.agentlab.research.domain.wikipedia.WikipediaHit;
 import com.agentlab.research.infrastructure.engine.ExchangeRateToolResult;
 import com.agentlab.research.infrastructure.engine.FinalAnswerArguments;
+import com.agentlab.research.infrastructure.engine.WeatherToolResult;
 import com.agentlab.research.infrastructure.engine.WikipediaPageToolResult;
 import com.agentlab.research.infrastructure.engine.WikipediaSearchToolResult;
 
@@ -29,6 +33,42 @@ public interface ToolMapper {
 
   default Citation toCitation(Integer source) {
     return new Citation(source);
+  }
+
+  default WeatherToolResult toToolResult(int index, WeatherRead weather) {
+    var place = weather.source().place();
+    return switch (weather.reading()) {
+      case CurrentConditions now ->
+          new WeatherToolResult(
+              index,
+              place.label(),
+              place.latitude(),
+              place.longitude(),
+              now.timezone(),
+              now.time(),
+              null,
+              now.temperatureC(),
+              null,
+              null,
+              now.precipitationMm(),
+              now.windSpeedKmh(),
+              now.weatherCode());
+      case DailyWeather day ->
+          new WeatherToolResult(
+              index,
+              place.label(),
+              place.latitude(),
+              place.longitude(),
+              day.timezone(),
+              null,
+              day.date(),
+              null,
+              day.maxTemperatureC(),
+              day.minTemperatureC(),
+              day.precipitationMm(),
+              null,
+              day.weatherCode());
+    };
   }
 
   List<WikipediaSearchToolResult> toSearchResults(List<WikipediaHit> hits);

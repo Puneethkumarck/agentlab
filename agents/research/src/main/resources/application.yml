@@ -27,7 +27,7 @@ research:
     max-tokens: 8192
     effort: medium
   prompt:
-    system-version: v2
+    system-version: v3
     question-version: v1
   tools:
     wikipedia-extract-max-chars: 8000
@@ -38,6 +38,12 @@ application:
   clients:
     frankfurter:
       url: ${FRANKFURTER_URL:https://api.frankfurter.dev/v1}
+      connect-timeout: 2s
+      read-timeout: 5s
+    open-meteo:
+      geocoding-url: ${OPEN_METEO_GEOCODING_URL:https://geocoding-api.open-meteo.com}
+      forecast-url: ${OPEN_METEO_FORECAST_URL:https://api.open-meteo.com}
+      archive-url: ${OPEN_METEO_ARCHIVE_URL:https://archive-api.open-meteo.com}
       connect-timeout: 2s
       read-timeout: 5s
     wikipedia:
@@ -57,4 +63,16 @@ application:
         maximum-text-chars: 20000000
       exchange-rate:
         ttl: 1h
+        maximum-size: 1000
+      geocoding:
+        ttl: 1d
+        maximum-size: 1000
+      weather-current:
+        ttl: 10m
+        maximum-size: 1000
+      weather-forecast-day:
+        ttl: 1h
+        maximum-size: 1000
+      weather-archive-day:
+        ttl: 1d
         maximum-size: 1000
