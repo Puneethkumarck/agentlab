@@ -13,6 +13,7 @@ PR = {
     "number": 42,
     "title": "A change",
     "url": "https://github.com/o/r/pull/42",
+    "state": "OPEN",
     "mergedAt": None,
     "mergedBy": None,
     "additions": 3,
@@ -52,8 +53,15 @@ class StateLineTest(unittest.TestCase):
             line,
             "- **State:** open; `feat/42-a-change` → `main`, 1 commit(s).")
 
+    def test_closed_pull_request_says_closed_without_merging(self):
+        line = state_line({**PR, "state": "CLOSED"})
+
+        self.assertEqual(
+            line,
+            "- **State:** closed without merging; `feat/42-a-change` → `main`, 1 commit(s).")
+
     def test_merged_pull_request_keeps_merge_details(self):
-        merged = {**PR, "mergedAt": "2026-12-17T10:00:00Z", "mergedBy": {"login": "octocat"},
+        merged = {**PR, "state": "MERGED", "mergedAt": "2026-12-17T10:00:00Z", "mergedBy": {"login": "octocat"},
                   "mergeCommit": {"oid": "abc1234def"}}
 
         line = state_line(merged)
