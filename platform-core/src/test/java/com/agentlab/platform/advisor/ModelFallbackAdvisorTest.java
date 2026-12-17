@@ -175,7 +175,7 @@ class ModelFallbackAdvisorTest {
   void shouldSendFallbackSameToolsAndContextWithoutThinking() {
     // given
     var turns = new ArrayList<Turn>();
-    turns.add(Turn.of(thinkingToolCall()));
+    turns.add(Turn.of(thinkingToolCall("c1")));
     turns.addAll(List.of(transientFailures(ATTEMPTS)));
     var primary = ScriptedChatModel.scripted(turns.toArray(Turn[]::new));
     var fallback = ScriptedChatModel.replying(text("done"));
@@ -196,9 +196,28 @@ class ModelFallbackAdvisorTest {
     assertThat(assistant).hasSize(1);
     assertThat(assistant.getFirst().getReasoning()).isEmpty();
     assertThat(assistant.getFirst().getToolCalls())
-        .containsExactly(new ToolCall("c1", "function", "search", "{\"q\":\"a\"}"));
+        .containsExactly(new ToolCall("c1", "function", "search", "{\"q\":\"c1\"}"));
     assertThat(prompt.getInstructions()).hasAtLeastOneElementOfType(ToolResponseMessage.class);
     assertThat(assistantMessages(primary.prompts().get(1)).getFirst().getReasoning()).hasSize(1);
+  }
+
+  @Test
+  void shouldKeepFallbackThinkingOnLaterCallsOfSwitchedRun() {
+    // given
+    var turns = new ArrayList<Turn>();
+    turns.add(Turn.of(thinkingToolCall("c1")));
+    turns.addAll(List.of(transientFailures(ATTEMPTS)));
+    var primary = ScriptedChatModel.scripted(turns.toArray(Turn[]::new));
+    var fallback = ScriptedChatModel.replying(thinkingToolCall("c2"), text("done"));
+
+    // when
+    call(primary, fallback, run());
+
+    // then
+    var assistant = assistantMessages(fallback.prompts().get(1));
+    assertThat(assistant).hasSize(2);
+    assertThat(assistant.get(0).getReasoning()).isEmpty();
+    assertThat(assistant.get(1).getReasoning()).hasSize(1);
   }
 
   @Test
@@ -294,7 +313,7 @@ class ModelFallbackAdvisorTest {
         .toArray(Turn[]::new);
   }
 
-  private static ChatResponse thinkingToolCall() {
+  private static ChatResponse thinkingToolCall(String callId) {
     var message =
         AssistantMessage.builder()
             .reasoning(
@@ -304,7 +323,8 @@ class ModelFallbackAdvisorTest {
                     new OpaquePayload("anthropic", "signature", "sig-1"),
                     Map.of()))
             .content("")
-            .toolCalls(List.of(new ToolCall("c1", "function", "search", "{\"q\":\"a\"}")))
+            .toolCalls(
+                List.of(new ToolCall(callId, "function", "search", "{\"q\":\"" + callId + "\"}")))
             .build();
     return new ChatResponse(List.of(new Generation(message)));
   }

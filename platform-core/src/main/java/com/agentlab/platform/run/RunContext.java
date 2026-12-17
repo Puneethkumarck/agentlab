@@ -20,7 +20,7 @@ public final class RunContext {
   private long tokens;
   private @Nullable Step previous;
   private @Nullable RunOutcome stopOutcome;
-  private boolean onFallbackModel;
+  private int messagesBeforeFallback = -1;
 
   public RunContext(RunId id, RunBudget budget, String goalTool, LongSupplier nanoTime) {
     this(id, budget, goalTool, nanoTime, RunStopListener.NONE);
@@ -87,12 +87,18 @@ public final class RunContext {
     return stopOutcome();
   }
 
-  public synchronized void switchToFallbackModel() {
-    onFallbackModel = true;
+  public synchronized void switchToFallbackModel(int messagesAtSwitch) {
+    if (messagesBeforeFallback < 0) {
+      messagesBeforeFallback = messagesAtSwitch;
+    }
   }
 
   public synchronized boolean onFallbackModel() {
-    return onFallbackModel;
+    return messagesBeforeFallback >= 0;
+  }
+
+  public synchronized int messagesBeforeFallback() {
+    return messagesBeforeFallback;
   }
 
   public synchronized void tripGuard() {

@@ -17,7 +17,7 @@
 
 ## 4. Research wiring
 
-- [x] 4.1 Add `research.model.fallback-ids`, `research.model.retry.*` and `research.model.circuit-breaker.*` to `ResearchProperties` with `fallbackId()` failing when missing, test-first in `ResearchPropertiesTest`; set them and the provider retry switches (`spring.ai.anthropic.max-retries: 0`, `spring.ai.openai.max-retries: 0`, `spring.ai.retry.max-attempts: 1`) in `application.yml`
+- [x] 4.1 Add `research.model.fallback-ids`, `research.model.retry.*` and `research.model.circuit-breaker.*` to `ResearchProperties` with `fallbackId()` failing when missing, test-first in `ResearchPropertiesTest`; set them and the provider retry switches (`spring.ai.anthropic.max-retries: 0`, `spring.ai.openai.max-retries: 0`, `spring.ai.retry.max-attempts: 0`, `spring.ai.retry.on-http-codes: 429`) in `application.yml`
 - [x] 4.2 Add `ModelErrors.isTransient` for the Anthropic and OpenAI SDK exceptions and `RestClient` errors, test-first in `ModelErrorsTest`
 - [x] 4.3 Add the circuit breaker, retry policy and advisor beans and register the advisor as a default advisor on `researchChatClient`; set a 1 ms retry delay for tests in `WireMockProperties` and reset the breaker in `BusinessTest`
 - [x] 4.4 Add research `ModelUnavailableException(RunId)` (not an `InternalException`), map the platform exception to it in both adapters, answer it with 503 `AGL-RES-0002` and `details.errors.runId`, and send `ModelServerException` to the generic 500 `AGL-RES-0004` handler; add `MODEL_REFUSED` → `AGL-RES-0011` to `ErrorCodes` and `ResearchMapper`, test-first in `ErrorCodesTest` and `ResearchMapperTest`

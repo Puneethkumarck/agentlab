@@ -17,6 +17,8 @@ import com.openai.errors.OpenAIException;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.retry.NonTransientAiException;
+import org.springframework.ai.retry.TransientAiException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 
@@ -57,7 +59,11 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
           .chatResponse();
     } catch (com.agentlab.platform.advisor.ModelUnavailableException exception) {
       throw ModelUnavailableException.forRun(run.id(), exception);
-    } catch (AnthropicException | OpenAIException | RestClientException exception) {
+    } catch (AnthropicException
+        | OpenAIException
+        | RestClientException
+        | TransientAiException
+        | NonTransientAiException exception) {
       throw ModelServerException.forRun(run.id(), exception);
     }
     return run.outcome(validator);

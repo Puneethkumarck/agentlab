@@ -250,9 +250,11 @@ class RunContextTest {
     var run = run(RunBudget.defaults());
 
     // when
-    run.switchToFallbackModel();
+    run.switchToFallbackModel(3);
+    run.switchToFallbackModel(7);
 
     // then
     assertThat(run.onFallbackModel()).isTrue();
+    assertThat(run.messagesBeforeFallback()).isEqualTo(3);
   }
 }

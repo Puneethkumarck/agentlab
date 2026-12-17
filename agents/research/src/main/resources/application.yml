@@ -32,8 +32,11 @@ spring:
       max-retries: 0
     openai:
       max-retries: 0
+    # Spring AI's retry (Ollama): max-attempts counts retries, so 0 is one call. 429 is marked
+    # transient so the ModelFallbackAdvisor retries it and falls back.
     retry:
-      max-attempts: 1
+      max-attempts: 0
+      on-http-codes: 429
 
 research:
   model:

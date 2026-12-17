@@ -7,7 +7,7 @@ Keeps a run answering through a model outage: bounded retries on transient error
 ## ADDED Requirements
 
 ### Requirement: Transient errors retried, others not
-Every model call of a run SHALL be retried at most 3 times, with exponential backoff, when it fails with a 429, a 5xx, a 408 or a timeout or connection failure. Any other error SHALL NOT be retried, and no provider client SHALL retry on its own, so the attempts never stack.
+Every model call of a run SHALL be retried at most 3 times, with exponential backoff, when it fails with a 429, a 5xx, or a timeout or connection failure on the client side. Any other error SHALL NOT be retried, and no provider client SHALL retry on its own, so the attempts never stack.
 
 #### Scenario: Primary keeps failing
 - **WHEN** the primary model answers 500 to every request
@@ -47,11 +47,15 @@ Once a run has sent a call to the fallback model, every later model call of that
 - **THEN** the step 3 request goes to the fallback model and the primary receives none
 
 ### Requirement: Thinking dropped on the switch
-A call sent to the fallback model SHALL carry no thinking blocks from earlier replies. Text, tool calls and tool results SHALL stay as they were.
+A call sent to the fallback model SHALL carry no thinking blocks from the replies that came before the switch. Thinking blocks of the fallback model's own replies SHALL be sent back to it unchanged. Text, tool calls and tool results SHALL stay as they were.
 
 #### Scenario: Thinking before the switch
 - **WHEN** the primary replied with a thinking block and a tool call at step 1 and failed at step 2
 - **THEN** the fallback request holds the tool call and its result and no thinking block
+
+#### Scenario: Fallback keeps its own thinking
+- **WHEN** a switched run's fallback model replied with a thinking block and a tool call, and the run makes its next call
+- **THEN** that call holds the fallback's thinking block and no thinking block from before the switch
 
 ### Requirement: Outage past the fallback
 When the fallback model also fails with a transient error after its retries, the model call SHALL fail with a model-unavailable error that names the run.

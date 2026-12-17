@@ -18,6 +18,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.ai.retry.NonTransientAiException;
+import org.springframework.ai.retry.TransientAiException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.client.HttpClientErrorException;
@@ -31,7 +33,7 @@ class ModelErrorsTest {
         Arguments.of("Anthropic 500", anthropicServerError(500), true),
         Arguments.of("Anthropic 529", anthropicServerError(529), true),
         Arguments.of("Anthropic 429", anthropicRateLimit(), true),
-        Arguments.of("Anthropic 408", anthropicUnexpected(408), true),
+        Arguments.of("Anthropic 408", anthropicUnexpected(408), false),
         Arguments.of("Anthropic 409", anthropicUnexpected(409), false),
         Arguments.of("Anthropic 400", anthropicBadRequest(), false),
         Arguments.of("Anthropic I/O", new AnthropicIoException("timeout"), true),
@@ -47,6 +49,8 @@ class ModelErrorsTest {
         Arguments.of("RestClient 429", restClientError(HttpStatus.TOO_MANY_REQUESTS), true),
         Arguments.of("RestClient 404", restClientError(HttpStatus.NOT_FOUND), false),
         Arguments.of("RestClient timeout", new ResourceAccessException("timed out"), true),
+        Arguments.of("Spring AI transient", new TransientAiException("HTTP 503"), true),
+        Arguments.of("Spring AI non-transient", new NonTransientAiException("HTTP 400"), false),
         Arguments.of("Other", new IllegalStateException("bug"), false));
   }
 

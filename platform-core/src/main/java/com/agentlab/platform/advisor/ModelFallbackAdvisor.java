@@ -6,6 +6,7 @@ import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.client.ChatClientRequest;
@@ -54,13 +55,14 @@ public class ModelFallbackAdvisor implements CallAdvisor {
     }
     var start = breaker.getCurrentTimestamp();
     try {
-      var response = withRetries(request, chain);
+      var response = retry.execute(() -> chain.copy(this).nextCall(request));
       breaker.onSuccess(breaker.getCurrentTimestamp() - start, breaker.getTimestampUnit());
       return response;
-    } catch (RuntimeException failure) {
+    } catch (RetryException exhausted) {
+      var failure = exhausted.getLastException();
       if (!transientError.test(failure)) {
         breaker.releasePermission();
-        throw failure;
+        throw rethrown(failure);
       }
       breaker.onError(breaker.getCurrentTimestamp() - start, breaker.getTimestampUnit(), failure);
       log.warn(
@@ -73,12 +75,17 @@ public class ModelFallbackAdvisor implements CallAdvisor {
 
   private ChatClientResponse fallback(
       ChatClientRequest request, CallAdvisorChain chain, @Nullable RunContext run) {
-    if (run != null) {
-      run.switchToFallbackModel();
-    }
     var prompt = request.prompt();
+    var history = prompt.getInstructions();
+    if (run != null) {
+      run.switchToFallbackModel(history.size());
+    }
+    var beforeSwitch = run == null ? history.size() : run.messagesBeforeFallback();
     var messages =
-        prompt.getInstructions().stream().map(ModelFallbackAdvisor::withoutReasoning).toList();
+        IntStream.range(0, history.size())
+            .mapToObj(index ->
+                index < beforeSwitch ? withoutReasoning(history.get(index)) : history.get(index))
+            .toList();
     var options = prompt.getOptions();
     var fallbackOptions =
         options == null
@@ -90,24 +97,20 @@ public class ModelFallbackAdvisor implements CallAdvisor {
             .prompt(prompt.mutate().messages(messages).chatOptions(fallbackOptions).build())
             .build();
     try {
-      return withRetries(fallbackRequest, chain);
-    } catch (RuntimeException failure) {
+      return retry.execute(() -> chain.copy(this).nextCall(fallbackRequest));
+    } catch (RetryException exhausted) {
+      var failure = exhausted.getLastException();
       if (transientError.test(failure)) {
         throw ModelUnavailableException.afterFallback(run == null ? null : run.id(), failure);
       }
-      throw failure;
+      throw rethrown(failure);
     }
   }
 
-  private ChatClientResponse withRetries(ChatClientRequest request, CallAdvisorChain chain) {
-    try {
-      return retry.execute(() -> chain.copy(this).nextCall(request));
-    } catch (RetryException exhausted) {
-      if (exhausted.getLastException() instanceof RuntimeException last) {
-        throw last;
-      }
-      throw new IllegalStateException("Model call failed", exhausted.getLastException());
-    }
+  private static RuntimeException rethrown(Throwable failure) {
+    return failure instanceof RuntimeException unchecked
+        ? unchecked
+        : new IllegalStateException("Model call failed", failure);
   }
 
   private static Message withoutReasoning(Message message) {

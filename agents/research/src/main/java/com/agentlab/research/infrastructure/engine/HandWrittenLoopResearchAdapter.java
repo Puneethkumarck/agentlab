@@ -32,6 +32,8 @@ import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallLimitExceededException;
 import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.ai.model.tool.ToolExecutionResult;
+import org.springframework.ai.retry.NonTransientAiException;
+import org.springframework.ai.retry.TransientAiException;
 import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
@@ -113,7 +115,11 @@ public class HandWrittenLoopResearchAdapter implements ResearchEngine {
       }
     } catch (com.agentlab.platform.advisor.ModelUnavailableException exception) {
       throw ModelUnavailableException.forRun(run.id(), exception);
-    } catch (AnthropicException | OpenAIException | RestClientException exception) {
+    } catch (AnthropicException
+        | OpenAIException
+        | RestClientException
+        | TransientAiException
+        | NonTransientAiException exception) {
       throw ModelServerException.forRun(run.id(), exception);
     }
     run.stopOutcome()
