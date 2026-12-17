@@ -9,16 +9,16 @@
 
 ## 2. Research domain
 
-- [ ] 2.1 Records, `ResearchEngine` port, `ResearchService`, `RunSources`; unit tests; verify with `./gradlew :agents:research:test`
-- [ ] 2.2 Exchange-rate tool logic: currency pair, conversion, lookup through the `ExchangeRateProvider` port, unknown currency; unit tests first
-- [ ] 2.3 Report validation: at least one citation, every citation resolves; unit tests first
+- [x] 2.1 Records, `ResearchEngine` port, `ResearchService`, `RunSources`; unit tests; verify with `./gradlew :agents:research:test`
+- [x] 2.2 Exchange-rate tool logic: currency pair, conversion, lookup through the `ExchangeRateProvider` port, unknown currency; unit tests first
+- [x] 2.3 Report validation: at least one citation, every citation resolves; unit tests first
 
 ## 3. Research infrastructure and API
 
-- [ ] 3.1 Build: `businessTest` suite in the root build, in `check`, excluded by `PRODUCTION_CLASSES`; verify `./gradlew :agents:research:businessTest` runs
-- [ ] 3.2 Business test and request-shape test written first: WireMock Anthropic conversation and Frankfurter response, 200 Answered with run ID and cited report, request bodies checked, prompt version logged
-- [ ] 3.3 Frankfurter adapter with timeout; integration test against WireMock
-- [ ] 3.4 `exchange_rate` and `final_answer` tools, model options, framework-loop adapter, system prompt `research-system` v1; adapter test with `ScriptedChatModel` covering answered, no final answer and invalid citation
-- [ ] 3.5 Controller `POST /v1/questions`, `ErrorCodes`, config properties; integration test with MockMvc
-- [ ] 3.6 `CHAT_MODEL` selection: context tests for default Anthropic and `ollama`
-- [ ] 3.7 Run the business test and integration test classes written above, then `make fast`
+- [x] 3.1 Build: `businessTest` suite in the root build, in `check`, excluded by `PRODUCTION_CLASSES`; verify `./gradlew :agents:research:businessTest` runs
+- [x] 3.2 Business test and request-shape test written first: WireMock Anthropic conversation and Frankfurter response, 200 Answered with run ID and cited report, request bodies checked, prompt version logged
+- [x] 3.3 Frankfurter adapter with timeout; integration test against WireMock
+- [x] 3.4 `exchange_rate` and `final_answer` tools, model options, framework-loop adapter, system prompt `research-system` v1; adapter test with `ScriptedChatModel` covering answered, no final answer and invalid citation
+- [x] 3.5 Controller `POST /v1/questions`, `ErrorCodes`, config properties; integration test with MockMvc
+- [x] 3.6 `CHAT_MODEL` selection: context tests for default Anthropic and `ollama`
+- [x] 3.7 Run the business test and integration test classes written above, then `make fast`

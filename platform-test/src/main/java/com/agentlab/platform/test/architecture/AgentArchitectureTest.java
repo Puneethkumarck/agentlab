@@ -23,7 +23,7 @@ public abstract class AgentArchitectureTest {
 
   private static final Pattern NON_PRODUCTION_CLASSES =
       Pattern.compile(
-          ".*/build/classes/[^/]+/(testFixtures|integrationTest)/.*|.*-test-fixtures\\.jar.*");
+          ".*/build/classes/[^/]+/(testFixtures|integrationTest|businessTest)/.*|.*-test-fixtures\\.jar.*");
 
   public static final ImportOption PRODUCTION_CLASSES =
       location ->

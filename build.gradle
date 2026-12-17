@@ -136,6 +136,18 @@ configure(subprojects.findAll { it.path != ':agents' }) {
           }
         }
       }
+      businessTest(JvmTestSuite) {
+        useJUnitJupiter()
+        dependencies {
+          implementation project()
+          implementation testFixtures(project())
+        }
+        targets {
+          all {
+            testTask.configure { shouldRunAfter(integrationTest) }
+          }
+        }
+      }
     }
   }
 
@@ -144,6 +156,10 @@ configure(subprojects.findAll { it.path != ':agents' }) {
     integrationTestCompileOnly.extendsFrom testCompileOnly
     integrationTestAnnotationProcessor.extendsFrom testAnnotationProcessor
     integrationTestRuntimeOnly.extendsFrom testRuntimeOnly
+    businessTestImplementation.extendsFrom testImplementation
+    businessTestCompileOnly.extendsFrom testCompileOnly
+    businessTestAnnotationProcessor.extendsFrom testAnnotationProcessor
+    businessTestRuntimeOnly.extendsFrom testRuntimeOnly
   }
 
   tasks.withType(Test).configureEach {
@@ -232,6 +248,6 @@ configure(subprojects.findAll { it.path != ':agents' }) {
 
   // make check: everything above plus integration tests and coverage.
   tasks.named('check') {
-    dependsOn testing.suites.integrationTest, coverageVerification, coverageReport
+    dependsOn testing.suites.integrationTest, testing.suites.businessTest, coverageVerification, coverageReport
   }
 }
