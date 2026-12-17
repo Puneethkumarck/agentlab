@@ -4,6 +4,8 @@ import com.agentlab.platform.run.ModelCall;
 import com.agentlab.platform.run.RunContext;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.function.Predicate;
@@ -32,16 +34,23 @@ public class ModelFallbackAdvisor implements CallAdvisor {
   private final CircuitBreaker breaker;
   private final RetryTemplate retry;
   private final Predicate<Throwable> transientError;
+  private final Counter fallbacks;
 
   public ModelFallbackAdvisor(
       String fallbackModel,
       CircuitBreaker breaker,
       RetryPolicy retryPolicy,
-      Predicate<Throwable> transientError) {
+      Predicate<Throwable> transientError,
+      MeterRegistry meters) {
     this.fallbackModel = fallbackModel;
     this.breaker = breaker;
     this.retry = new RetryTemplate(retryPolicy);
     this.transientError = transientError;
+    this.fallbacks =
+        Counter.builder("agentlab.model.fallbacks")
+            .description("Model calls sent to the fallback model")
+            .tag("model", fallbackModel)
+            .register(meters);
   }
 
   @Override
@@ -76,6 +85,7 @@ public class ModelFallbackAdvisor implements CallAdvisor {
 
   private ChatClientResponse fallback(
       ChatClientRequest request, CallAdvisorChain chain, @Nullable RunContext run) {
+    fallbacks.increment();
     var prompt = request.prompt();
     var history = prompt.getInstructions();
     if (run != null) {

@@ -13,6 +13,7 @@ dependencies {
   implementation libs.spring.boot.starter.restclient
   implementation libs.spring.boot.starter.opentelemetry
   implementation libs.caffeine
+  implementation libs.resilience4j.micrometer
   implementation libs.spring.ai.starter.anthropic
   implementation libs.spring.ai.starter.ollama
   implementation libs.spring.ai.starter.openai

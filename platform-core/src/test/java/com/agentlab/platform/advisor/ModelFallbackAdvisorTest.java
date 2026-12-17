@@ -15,6 +15,7 @@ import com.agentlab.platform.test.model.ScriptedChatModel;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.observation.ObservationRegistry;
 
 import java.time.Duration;
@@ -92,6 +93,22 @@ class ModelFallbackAdvisorTest {
 
     // then
     assertThat(run.calls()).extracting(ModelCall::model).containsExactly(PRIMARY, FALLBACK);
+  }
+
+  @Test
+  void shouldCountEachCallSentToFallbackModel() {
+    // given
+    var meters = new SimpleMeterRegistry();
+    var advisor = advisor(breaker, meters);
+    var primary = ScriptedChatModel.scripted(transientFailures(ATTEMPTS));
+    var fallback = ScriptedChatModel.replying(text("from fallback"));
+
+    // when
+    call(primary, fallback, run(), advisor);
+
+    // then
+    assertThat(meters.counter("agentlab.model.fallbacks", "model", FALLBACK).count())
+        .isEqualTo(1);
   }
 
   @Test
@@ -277,6 +294,11 @@ class ModelFallbackAdvisorTest {
   }
 
   private ModelFallbackAdvisor advisor(CircuitBreaker circuitBreaker) {
+    return advisor(circuitBreaker, new SimpleMeterRegistry());
+  }
+
+  private ModelFallbackAdvisor advisor(
+      CircuitBreaker circuitBreaker, io.micrometer.core.instrument.MeterRegistry meters) {
     var transientError = (Predicate<Throwable>) TransientFailure.class::isInstance;
     return new ModelFallbackAdvisor(
         FALLBACK,
@@ -286,7 +308,8 @@ class ModelFallbackAdvisorTest {
             .delay(Duration.ofMillis(1))
             .predicate(transientError)
             .build(),
-        transientError);
+        transientError,
+        meters);
   }
 
   private ChatResponse call(ChatModel primary, ChatModel fallback, RunContext run) {
