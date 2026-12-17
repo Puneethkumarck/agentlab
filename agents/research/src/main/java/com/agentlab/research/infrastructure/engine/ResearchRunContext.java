@@ -5,6 +5,9 @@ import com.agentlab.platform.run.RunContext;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.research.domain.report.FinalAnswer;
+import com.agentlab.research.domain.report.ReportValidator;
+import com.agentlab.research.domain.report.ResearchReport;
+import com.agentlab.research.domain.research.ResearchRun;
 import com.agentlab.research.domain.research.RunSources;
 
 import java.util.Map;
@@ -49,6 +52,10 @@ final class ResearchRunContext {
     return Map.of(KEY, this, RunContext.KEY, run);
   }
 
+  RunContext platform() {
+    return run;
+  }
+
   RunId id() {
     return run.id();
   }
@@ -67,6 +74,25 @@ final class ResearchRunContext {
 
   Optional<FinalAnswer> finalAnswer() {
     return Optional.ofNullable(finalAnswer.get());
+  }
+
+  ResearchRun outcome(ReportValidator validator) {
+    return finalAnswer()
+        .map(answer -> answered(answer, validator))
+        .or(() -> stopOutcome().map(stop -> new ResearchRun.Stopped(id(), stop)))
+        .orElseGet(() -> new ResearchRun.InvalidAnswer(id()));
+  }
+
+  private ResearchRun answered(FinalAnswer answer, ReportValidator validator) {
+    var fetched = sources.all();
+    if (!validator.validate(answer, fetched).isValid()) {
+      return new ResearchRun.InvalidAnswer(id());
+    }
+    if (answer.missingPart() != null) {
+      return new ResearchRun.NotFound(id(), answer.missingPart());
+    }
+    return new ResearchRun.Answered(
+        id(), new ResearchReport(answer.answer(), answer.citations(), fetched));
   }
 
   boolean startRepair() {

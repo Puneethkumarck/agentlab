@@ -60,3 +60,10 @@ Stagnation SHALL be two consecutive steps whose sets of tool calls are equal and
 #### Scenario: Loop ends on a stop
 - **WHEN** the advisor stops a run after a reply that asks for a tool call
 - **THEN** the tool is not called, the loop makes no further model call, and the run context holds the stop outcome
+
+### Requirement: Reply to step
+`platform-core` SHALL provide one function that turns a model reply into its `Step` (the set of tool calls, with JSON arguments in canonical form) and one that gives its total tokens (zero when the reply has no usage), used by the budget advisor and by any hand-written loop.
+
+#### Scenario: Same step from both callers
+- **WHEN** a reply asks for `search({"q":"a","n":1})` and `search({})`
+- **THEN** the function gives the step with `search({"n":1,"q":"a"})` and `search({})`, whichever loop calls it

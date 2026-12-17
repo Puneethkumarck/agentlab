@@ -7,7 +7,6 @@ import com.anthropic.models.messages.ToolChoice;
 import com.anthropic.models.messages.ToolChoiceAuto;
 
 import org.springframework.ai.anthropic.AnthropicChatOptions;
-import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.stereotype.Component;
 
@@ -24,7 +23,7 @@ public class ModelOptionsFactory {
     this.modelId = model.pinnedId();
   }
 
-  public ChatOptions.Builder<?> forResearch() {
+  public ToolCallingChatOptions.Builder<?> forResearch() {
     if (ANTHROPIC.equals(model.providerKey())) {
       return AnthropicChatOptions.builder()
           .model(modelId)

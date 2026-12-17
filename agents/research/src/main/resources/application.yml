@@ -31,6 +31,8 @@ research:
     question-version: v2
   tools:
     wikipedia-extract-max-chars: 8000
+  # framework (ToolCallingAdvisor) or hand-written (HandWrittenLoopResearchAdapter)
+  loop: framework
   run:
     max-steps: 10
     token-budget: 60000
