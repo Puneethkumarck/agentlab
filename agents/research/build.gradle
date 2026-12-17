@@ -1,0 +1,25 @@
+plugins {
+  id 'org.springframework.boot'
+}
+
+description = 'Agent 1: research assistant (hand-written ReAct loop and ToolCallingAdvisor).'
+
+dependencies {
+  implementation project(':platform-core')
+  implementation libs.spring.boot.starter.webmvc
+  implementation libs.spring.boot.starter.validation
+  implementation libs.spring.boot.starter.actuator
+  implementation libs.spring.boot.starter.cache
+  implementation libs.spring.boot.starter.restclient
+  implementation libs.spring.boot.starter.opentelemetry
+  implementation libs.caffeine
+  implementation libs.spring.ai.starter.anthropic
+  implementation libs.spring.ai.starter.ollama
+  implementation libs.spring.ai.starter.openai
+  runtimeOnly libs.micrometer.registry.prometheus
+  annotationProcessor libs.spring.boot.configuration.processor
+
+  testImplementation project(':platform-test')
+  testFixturesApi project(':platform-test')
+  testFixturesApi libs.spring.boot.starter.webmvc.test
+}

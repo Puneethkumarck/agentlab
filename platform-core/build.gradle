@@ -1,0 +1,17 @@
+description = 'Shared agent runtime: model access, budget, guardrails, prompts, observability, resilience.'
+
+dependencies {
+  api libs.spring.ai.client.chat
+  api libs.spring.boot.autoconfigure
+  api libs.resilience4j.circuitbreaker
+  api 'io.micrometer:micrometer-core'
+  api 'io.micrometer:micrometer-observation'
+  implementation libs.jackson.databind
+  compileOnly libs.spring.ai.starter.anthropic
+  annotationProcessor libs.spring.boot.configuration.processor
+
+  testImplementation project(':platform-test')
+  testImplementation libs.spring.ai.starter.anthropic
+  testImplementation libs.spring.ai.starter.ollama
+  integrationTestImplementation project(':platform-test')
+}

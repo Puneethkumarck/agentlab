@@ -1,0 +1,182 @@
+plugins {
+  alias(libs.plugins.spring.boot) apply false
+  alias(libs.plugins.spotless)
+  alias(libs.plugins.errorprone) apply false
+}
+
+allprojects {
+  group = 'com.agentlab'
+  version = '0.1.0-SNAPSHOT'
+}
+
+spotless {
+  groovyGradle {
+    target '*.gradle', '**/*.gradle'
+    targetExclude '**/build/**'
+    greclipse()
+    leadingTabsToSpaces(2)
+  }
+  format 'misc', {
+    target '*.md', '.gitignore', '**/*.yml', '**/*.yaml'
+    targetExclude '**/build/**', '**/node_modules/**', '**/src/*/resources/wiremock/**'
+    trimTrailingWhitespace()
+    endWithNewline()
+  }
+}
+
+// Every Java module: the conventions from Project Structure, adapted in ADR-0001.
+configure(subprojects.findAll { it.path != ':agents' }) {
+  apply plugin: 'java-library'
+  apply plugin: 'java-test-fixtures'
+  apply plugin: 'jacoco'
+  apply plugin: 'jvm-test-suite'
+  apply plugin: 'com.diffplug.spotless'
+  apply plugin: 'net.ltgt.errorprone'
+
+  def libs = rootProject.libs
+
+  java {
+    toolchain {
+      languageVersion = JavaLanguageVersion.of(libs.versions.java.get())
+    }
+  }
+
+  dependencies {
+    def boms = [
+      platform(libs.spring.boot.bom),
+      platform(libs.spring.ai.bom),
+      platform(libs.resilience4j.bom)
+    ]
+    boms.each { bom ->
+      implementation bom
+      testFixturesImplementation bom
+      compileOnly bom
+      annotationProcessor bom
+      testCompileOnly bom
+      testAnnotationProcessor bom
+      testFixturesCompileOnly bom
+      testFixturesAnnotationProcessor bom
+    }
+
+    compileOnly libs.lombok
+    annotationProcessor libs.lombok
+    testCompileOnly libs.lombok
+    testAnnotationProcessor libs.lombok
+    testFixturesCompileOnly libs.lombok
+    testFixturesAnnotationProcessor libs.lombok
+
+    api libs.jspecify
+
+    errorprone libs.errorprone.core
+    errorprone libs.nullaway
+
+    testImplementation libs.spring.boot.starter.test
+  }
+
+  tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-parameters', '-Xlint:-options']
+    options.errorprone {
+      disableWarningsInGeneratedCode = true
+      excludedPaths = '.*/build/generated/.*'
+      // Lombok-generated code trips these; see ADR-0001.
+      disable('MissingSummary', 'UnusedVariable', 'SameNameButDifferent')
+      if (name.toLowerCase().contains('test') || name.toLowerCase().contains('eval')) {
+        disable('NullAway')
+      } else {
+        error('NullAway')
+        option('NullAway:OnlyNullMarked', 'true')
+        option('NullAway:JSpecifyMode', 'true')
+        option('NullAway:ExcludedFieldAnnotations', 'org.springframework.beans.factory.annotation.Value')
+      }
+    }
+  }
+
+  testing {
+    suites {
+      test {
+        useJUnitJupiter()
+      }
+      integrationTest(JvmTestSuite) {
+        useJUnitJupiter()
+        dependencies {
+          implementation project()
+          implementation testFixtures(project())
+        }
+        targets {
+          all {
+            testTask.configure { shouldRunAfter(test) }
+          }
+        }
+      }
+    }
+  }
+
+  configurations {
+    integrationTestImplementation.extendsFrom testImplementation
+    integrationTestCompileOnly.extendsFrom testCompileOnly
+    integrationTestAnnotationProcessor.extendsFrom testAnnotationProcessor
+    integrationTestRuntimeOnly.extendsFrom testRuntimeOnly
+  }
+
+  tasks.withType(Test).configureEach {
+    systemProperty 'pgvectorImage', 'pgvector/pgvector:pg18'
+    // No test may reach a paid API: tests never see the real keys.
+    environment 'ANTHROPIC_API_KEY', ''
+    environment 'OPENAI_API_KEY', ''
+    jvmArgs '-XX:+EnableDynamicAgentLoading', '-Xshare:off'
+    testLogging {
+      events 'failed'
+      exceptionFormat 'full'
+    }
+  }
+
+  jacoco {
+    toolVersion = libs.versions.jacoco.get()
+  }
+
+  def coverageReport = tasks.register('coverageReport', JacocoReport) {
+    dependsOn tasks.withType(Test)
+    executionData.from fileTree(layout.buildDirectory.dir('jacoco')).include('*.exec')
+    sourceSets sourceSets.main
+    reports {
+      xml.required = true
+      html.required = true
+    }
+  }
+
+  def coverageVerification = tasks.register('coverageVerification', JacocoCoverageVerification) {
+    dependsOn tasks.withType(Test)
+    executionData.from fileTree(layout.buildDirectory.dir('jacoco')).include('*.exec')
+    sourceSets sourceSets.main
+    violationRules {
+      rule {
+        limit { counter = 'LINE'; minimum = 0.80 }
+        limit { counter = 'BRANCH'; minimum = 0.70 }
+      }
+    }
+  }
+
+  spotless {
+    java {
+      target 'src/*/java/**/*.java'
+      googleJavaFormat(libs.versions.google.java.format.get()).reorderImports(false)
+      importOrder('\\#', 'com.agentlab', '', 'java', 'jakarta', 'org')
+      removeUnusedImports()
+      formatAnnotations()
+      toggleOffOn()
+    }
+  }
+
+  // make fast: format, static checks (Error Prone + NullAway run in compileJava), unit and architecture tests.
+  tasks.register('fast') {
+    group = 'verification'
+    description = 'Format check, static checks, unit and architecture tests.'
+    dependsOn 'spotlessCheck', 'compileTestFixturesJava', 'test'
+  }
+
+  // make check: everything above plus integration tests and coverage.
+  tasks.named('check') {
+    dependsOn testing.suites.integrationTest, coverageVerification, coverageReport
+  }
+}
