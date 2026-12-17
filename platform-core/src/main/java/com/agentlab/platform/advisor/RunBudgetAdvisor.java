@@ -53,7 +53,7 @@ public class RunBudgetAdvisor implements CallAdvisor {
     return ORDER;
   }
 
-  static Optional<RunContext> runOf(Prompt prompt) {
+  public static Optional<RunContext> runOf(Prompt prompt) {
     return prompt.getOptions() instanceof ToolCallingChatOptions options
             && options.getToolContext() != null
             && options.getToolContext().get(RunContext.KEY) instanceof RunContext run

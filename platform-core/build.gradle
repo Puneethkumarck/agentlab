@@ -7,6 +7,8 @@ dependencies {
   api 'io.micrometer:micrometer-core'
   api 'io.micrometer:micrometer-observation'
   implementation libs.jackson.databind
+  implementation libs.micrometer.tracing
+  implementation libs.opentelemetry.api
   compileOnly libs.spring.ai.starter.anthropic
   // Masking converters plug into the agent's logback; the agent brings logback at run time.
   compileOnly libs.logback.classic
@@ -15,5 +17,7 @@ dependencies {
   testImplementation project(':platform-test')
   testImplementation libs.spring.ai.starter.anthropic
   testImplementation libs.spring.ai.starter.ollama
+  testImplementation libs.micrometer.tracing.test
+  testImplementation libs.opentelemetry.sdk.testing
   integrationTestImplementation project(':platform-test')
 }

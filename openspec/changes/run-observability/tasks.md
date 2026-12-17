@@ -18,7 +18,7 @@
 
 ## 3. Payload records
 
-- [ ] 3.1 Add the payload `ObservationFilter` for chat-model and tool observations test-first: masked record in the span's context, reference ID and size on the observation; verify unit tests including PII masking
+- [x] 3.1 Add the payload `ObservationFilter` for chat-model and tool observations test-first: masked record in the span's context, reference ID and size on the observation; verify unit tests including PII masking
 
 ## 4. End to end and configuration
 
