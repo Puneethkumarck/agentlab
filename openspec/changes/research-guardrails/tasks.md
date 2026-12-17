@@ -2,9 +2,9 @@
 
 ## 1. Platform: run, audit, fence
 
-- [ ] 1.1 `RunOutcome.GUARD_TRIPPED`; `RunContext.tripGuard()`, `goalTool()` and an `AuditLog`-taking `start` overload that audits a stop once when first set. `RunContextTest` covers trip-then-before-call, a trip not replacing a budget stop, and one audit event after repeated checks
-- [ ] 1.2 `audit` package: `AuditLog`, `AuditEvent` (`GuardDecision`, `RunStopped`), `Slf4jAuditLog` writing one JSON line to `agentlab.audit`. Its test asserts the JSON fields with a logback `ListAppender`
-- [ ] 1.3 `guard.Fence.wrap` and `FencingToolCallingManager`. Tests cover escaping `&`, `<` and `>`, a break-out leaving one closing tag, every response of the last tool message fenced, and `returnDirect` kept
+- [x] 1.1 `RunOutcome.GUARD_TRIPPED`; `RunContext.tripGuard()`, `goalTool()` and an `AuditLog`-taking `start` overload that audits a stop once when first set. `RunContextTest` covers trip-then-before-call, a trip not replacing a budget stop, and one audit event after repeated checks
+- [x] 1.2 `audit` package: `AuditLog`, `AuditEvent` (`GuardDecision`, `RunStopped`), `Slf4jAuditLog` writing one JSON line to `agentlab.audit`. Its test asserts the JSON fields with a logback `ListAppender`
+- [x] 1.3 `guard.Fence.wrap` and `FencingToolCallingManager`. Tests cover escaping `&`, `<` and `>`, a break-out leaving one closing tag, every response of the last tool message fenced, and `returnDirect` kept
 
 ## 2. Platform: detectors, guards, masking
 
