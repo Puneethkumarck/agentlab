@@ -33,7 +33,7 @@ Every model-call span SHALL carry the model, input, output, cache-read and cache
 - **THEN** its span carries the cache-read token count and the finish reason, and no attribute holds message text
 
 ### Requirement: Payloads kept as referenced log records
-Each model call's new prompt messages (the whole prompt on a run's first call, then only the messages appended since the run's previous call) and its reply, and each tool call's result, SHALL be written as an OpenTelemetry log record in the context of its span, with PII masked, and the span SHALL carry the record's ID and size in bytes (ADR 0002, AG-O2).
+Each model call's new prompt messages (the whole prompt on a run's first call, then only the messages appended since the run's previous call) and its reply, and each tool call's result as the tool returned it, SHALL be written as an OpenTelemetry log record in the context of its span, with PII masked, and the span SHALL carry the record's ID and size in bytes (ADR 0002, AG-O2).
 
 #### Scenario: Tool result recorded
 - **WHEN** a tool returns a result during a run
@@ -55,11 +55,11 @@ Every run, whatever its outcome, SHALL end with one log line holding its run ID,
 - **THEN** exactly one summary line for its run ID is logged with every field filled
 
 #### Scenario: Stopped run
-- **WHEN** a run is stopped by its token budget
+- **WHEN** a run is stopped by a run limit (step cap or token budget)
 - **THEN** its summary line names the stop outcome
 
 ### Requirement: Run metrics
-The agent SHALL publish Micrometer metrics for runs by outcome, steps, tokens by kind, cost in USD, run latency with p50 and p99, tool calls by tool and result, guard trips by guard and stage, model fallbacks, and the primary model's circuit-breaker state (AG-O3).
+The agent SHALL publish Micrometer metrics for runs by outcome, steps, tokens by kind, cost in USD, run latency with p50 and p99, tool calls by tool and result, guard trips by guard, stage and verdict, model fallbacks, and the primary model's circuit-breaker state (AG-O3).
 
 #### Scenario: Scripted run
 - **WHEN** one scripted run ends answered after one successful tool call
@@ -78,8 +78,12 @@ The agent SHALL publish Micrometer metrics for runs by outcome, steps, tokens by
 - **THEN** it is recorded in masked form
 
 ### Requirement: Telemetry export by configuration
-Traces, metrics and payload log records SHALL be exported over OTLP to endpoints set by environment, and SHALL not be exported when no endpoint is set.
+Traces, metrics and payload log records SHALL be exported over OTLP only when export is switched on by environment (`AGENTLAB_OTLP_ENABLED`), to the OTLP endpoint set by environment (`OTEL_EXPORTER_OTLP_ENDPOINT`, default `http://localhost:4318`, the local stack's collector).
 
-#### Scenario: No endpoint
-- **WHEN** the agent starts with no OTLP endpoint configured
-- **THEN** it starts and serves runs without trying to export
+#### Scenario: Export off
+- **WHEN** the agent starts without export switched on
+- **THEN** it creates no OTLP exporter and no OTLP meter registry
+
+#### Scenario: Export on
+- **WHEN** the agent starts with export switched on and an endpoint set
+- **THEN** traces, payload records and metrics are exported to that endpoint's `/v1/traces`, `/v1/logs` and `/v1/metrics`

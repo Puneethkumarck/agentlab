@@ -279,6 +279,7 @@ class HandWrittenLoopResearchAdapterTest {
     // then
     assertThat(run).isEqualTo(new ResearchRun.Stopped(run.runId(), RunOutcome.STEP_LIMIT));
     assertThat(model.prompts()).hasSize(1);
+    assertThat(runs(RunOutcome.STEP_LIMIT)).isEqualTo(1);
     then(provider).should().rate(NOK_EUR, null);
   }
 

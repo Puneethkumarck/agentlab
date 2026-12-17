@@ -125,6 +125,10 @@ application:
         maximum-size: 1000
 
 management:
+  metrics:
+    # Every meter, the resilience4j ones included, is per agent (AG-O3).
+    tags:
+      agent: research
   tracing:
     # The trace is the run's history (AG-C1): every run is kept.
     sampling:

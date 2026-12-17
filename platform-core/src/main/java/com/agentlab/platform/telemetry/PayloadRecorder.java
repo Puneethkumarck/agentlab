@@ -53,7 +53,8 @@ public class PayloadRecorder implements ObservationFilter {
   @Override
   public Observation.Context map(Observation.Context context) {
     switch (context) {
-      case ChatModelObservationContext chat -> record(chat, "chat", chatPayload(chat));
+      case ChatModelObservationContext chat when chat.getResponse() != null ->
+          record(chat, "chat", chatPayload(chat));
       case ToolCallingObservationContext tool -> record(tool, "tool", toolPayload(tool));
       default -> {}
     }
@@ -61,7 +62,7 @@ public class PayloadRecorder implements ObservationFilter {
   }
 
   private void record(Observation.Context context, String kind, Map<String, Object> payload) {
-    var body = PiiMasker.mask(JSON.writeValueAsString(payload));
+    var body = JSON.writeValueAsString(payload);
     var id = UUID.randomUUID().toString();
     var record =
         logger
@@ -94,19 +95,38 @@ public class PayloadRecorder implements ObservationFilter {
   private static Map<String, Object> toolPayload(ToolCallingObservationContext tool) {
     var payload = new LinkedHashMap<String, Object>();
     payload.put("tool", tool.getToolDefinition().name());
-    payload.put("arguments", tool.getToolCallArguments());
-    payload.put("result", Optional.ofNullable(tool.getToolCallResult()).orElse(""));
+    payload.put("result", masked(tool.getToolCallResult()));
     return payload;
   }
 
   private static Map<String, Object> message(Message message) {
     var entry = new LinkedHashMap<String, Object>();
     entry.put("role", message.getMessageType().getValue());
-    entry.put("text", Optional.ofNullable(message.getText()).orElse(""));
+    entry.put("text", masked(message.getText()));
     switch (message) {
       case AssistantMessage assistant when assistant.hasToolCalls() ->
-          entry.put("toolCalls", assistant.getToolCalls());
-      case ToolResponseMessage tools -> entry.put("toolResponses", tools.getResponses());
+          entry.put(
+              "toolCalls",
+              assistant.getToolCalls().stream()
+                  .map(call ->
+                      Map.of(
+                          "id",
+                          call.id(),
+                          "name",
+                          call.name(),
+                          "arguments",
+                          masked(call.arguments())))
+                  .toList());
+      case ToolResponseMessage tools ->
+          entry.put(
+              "toolResponses",
+              tools.getResponses().stream()
+                  .map(response ->
+                      Map.of(
+                          "id", response.id(),
+                          "name", response.name(),
+                          "result", masked(response.responseData())))
+                  .toList());
       default -> {}
     }
     return entry;
@@ -116,6 +136,10 @@ public class PayloadRecorder implements ObservationFilter {
     return response == null
         ? List.of()
         : response.getResults().stream().map(result -> message(result.getOutput())).toList();
+  }
+
+  private static String masked(@Nullable String text) {
+    return text == null ? "" : PiiMasker.mask(text);
   }
 
   private static Optional<SpanContext> spanContext(Observation.Context context) {

@@ -20,6 +20,7 @@ import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_T
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_URL;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.WIKIPEDIA;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 
@@ -101,6 +102,19 @@ class FrameworkLoopResearchAdapterTest {
   @AfterEach
   void closeGuardrails() {
     guardrails.close();
+  }
+
+  @Test
+  void shouldSpanCountAndSummariseRunWhoseModelCallFails() {
+    // given
+    var model =
+        ScriptedChatModel.scripted(
+            ScriptedChatModel.Turn.failure(new IllegalStateException("model down")));
+
+    // when/then
+    assertThatThrownBy(() -> adapter(model).research(QUESTION)).hasMessage("model down");
+    assertThat(meters.counter("agentlab.runs", "agent", "research", "outcome", "error").count())
+        .isEqualTo(1);
   }
 
   @Test

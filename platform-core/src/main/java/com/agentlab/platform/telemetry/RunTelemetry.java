@@ -1,6 +1,5 @@
 package com.agentlab.platform.telemetry;
 
-import com.agentlab.platform.run.ModelCall;
 import com.agentlab.platform.run.ModelPrices;
 import com.agentlab.platform.run.RunContext;
 import com.agentlab.platform.run.RunId;
@@ -17,7 +16,6 @@ import tools.jackson.databind.json.JsonMapper;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.LinkedHashMap;
-import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -31,7 +29,6 @@ public class RunTelemetry {
 
   private static final Logger RUNS = LoggerFactory.getLogger(LOGGER);
   private static final JsonMapper JSON = JsonMapper.builder().build();
-  private static final String NO_MODEL = "none";
 
   private final String agent;
   private final ObservationRegistry observations;
@@ -46,25 +43,28 @@ public class RunTelemetry {
     this.prices = prices;
   }
 
-  public RunSpan start(RunId runId) {
+  public RunSpan start(RunId runId, String requestedModel) {
     var observation =
         Observation.createNotStarted(RUN_OBSERVATION, observations)
             .contextualName(agent + " run")
             .lowCardinalityKeyValue("agentlab.agent", agent)
             .highCardinalityKeyValue("agentlab.run.id", runId.toString())
             .start();
-    return new RunSpan(runId, observation, observation.openScope());
+    return new RunSpan(runId, requestedModel, observation, observation.openScope());
   }
 
   public final class RunSpan {
 
     private final RunId runId;
+    private final String requestedModel;
     private final Observation observation;
     private final Observation.Scope scope;
     private boolean finished;
 
-    private RunSpan(RunId runId, Observation observation, Observation.Scope scope) {
+    private RunSpan(
+        RunId runId, String requestedModel, Observation observation, Observation.Scope scope) {
       this.runId = runId;
+      this.requestedModel = requestedModel;
       this.observation = observation;
       this.scope = scope;
     }
@@ -81,7 +81,7 @@ public class RunTelemetry {
       var calls = run.calls();
       var usage = run.tokenUsage();
       var cost = prices.cost(calls);
-      var model = lastModel(calls);
+      var model = calls.isEmpty() ? requestedModel : calls.getLast().model();
       var steps = run.usage().steps();
       var latency = run.usage().elapsed();
       try {
@@ -158,9 +158,5 @@ public class RunTelemetry {
       line.put("prompts", prompts);
       RUNS.info("{}", JSON.writeValueAsString(line));
     }
-  }
-
-  private static String lastModel(List<ModelCall> calls) {
-    return calls.isEmpty() ? NO_MODEL : calls.getLast().model();
   }
 }

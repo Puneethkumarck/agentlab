@@ -4,7 +4,12 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 public record ModelPrices(Map<String, ModelPrice> byModel) {
+
+  private static final Logger log = LoggerFactory.getLogger(ModelPrices.class);
 
   public ModelPrices {
     byModel = Map.copyOf(byModel);
@@ -19,9 +24,15 @@ public record ModelPrices(Map<String, ModelPrice> byModel) {
   }
 
   public BigDecimal cost(List<ModelCall> calls) {
-    return calls.stream()
-        .filter(call -> byModel.containsKey(call.model()))
-        .map(call -> byModel.get(call.model()).cost(call.usage()))
-        .reduce(BigDecimal.ZERO, BigDecimal::add);
+    var cost = BigDecimal.ZERO;
+    for (var call : calls) {
+      var price = byModel.get(call.model());
+      if (price == null) {
+        log.warn("no price for model {}: its call is counted at 0", call.model());
+      } else {
+        cost = cost.add(price.cost(call.usage()));
+      }
+    }
+    return cost;
   }
 }

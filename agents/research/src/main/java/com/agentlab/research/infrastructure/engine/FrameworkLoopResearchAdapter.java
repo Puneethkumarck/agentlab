@@ -46,7 +46,7 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
   @Override
   public ResearchRun research(Question question) {
     var run = ResearchRunContext.start(RunId.random(), properties.run().budget(), audit);
-    var span = telemetry.start(run.id());
+    var span = telemetry.start(run.id(), properties.model().pinnedId());
     var outcome = RunTelemetry.ERROR;
     try {
       var result = research(run, question);

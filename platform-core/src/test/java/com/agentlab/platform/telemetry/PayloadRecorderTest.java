@@ -17,6 +17,7 @@ import io.opentelemetry.sdk.logs.SdkLoggerProvider;
 import io.opentelemetry.sdk.logs.data.LogRecordData;
 import io.opentelemetry.sdk.logs.export.SimpleLogRecordProcessor;
 import io.opentelemetry.sdk.testing.exporter.InMemoryLogRecordExporter;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -37,6 +38,8 @@ import org.springframework.ai.tool.definition.DefaultToolDefinition;
 import org.springframework.ai.tool.observation.ToolCallingObservationContext;
 
 class PayloadRecorderTest {
+
+  private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final InMemoryLogRecordExporter exporter = InMemoryLogRecordExporter.create();
   private final PayloadRecorder recorder =
@@ -64,7 +67,9 @@ class PayloadRecorderTest {
     var record = onlyRecord();
     assertThat(record.getSpanContext().getTraceId()).isEqualTo(span.traceId());
     assertThat(record.getSpanContext().getSpanId()).isEqualTo(span.spanId());
-    assertThat(record.getBodyValue().asString()).contains("{\\\"rate\\\":0.0851}");
+    assertThat(record.getBodyValue().asString())
+        .contains("{\\\"rate\\\":0.0851}")
+        .doesNotContain("arguments");
     assertThat(keyValues(context))
         .containsEntry(PayloadRecorder.REF, idOf(record))
         .containsEntry(PayloadRecorder.BYTES, bytesOf(record));
@@ -101,6 +106,36 @@ class PayloadRecorderTest {
   }
 
   @Test
+  void shouldMaskPiiNextToLineBreaksAndKeepBodyValidJson() {
+    // when
+    recorder.map(
+        traced(
+            chat(List.of(new UserMessage("card\n4111111111111111 and\nbob@example.com")), "ok")));
+
+    // then
+    var body = onlyRecord().getBodyValue().asString();
+    assertThat(body).doesNotContain("4111111111111111", "bob@example.com");
+    assertThat(JSON.readTree(body).get("messages").get(0).get("text").asString())
+        .startsWith("card\n")
+        .contains("\n[EMAIL]");
+  }
+
+  @Test
+  void shouldRecordNothingForFailedAttemptAndKeepItsMessagesForTheCallThatAnswers() {
+    // given
+    var question = new UserMessage("question one");
+    var failed = traced(unanswered(List.of(question)));
+    recorder.map(failed);
+
+    // when
+    recorder.map(traced(chat(List.of(question), "answer")));
+
+    // then
+    assertThat(onlyRecord().getBodyValue().asString()).contains("question one", "answer");
+    assertThat(failed.getAllKeyValues()).isEmpty();
+  }
+
+  @Test
   void shouldLeaveOtherObservationsUntouched() {
     // given
     var context = new Observation.Context();
@@ -125,6 +160,12 @@ class PayloadRecorderTest {
   }
 
   private ChatModelObservationContext chat(List<Message> messages, String reply) {
+    var context = unanswered(messages);
+    context.setResponse(new ChatResponse(List.of(new Generation(new AssistantMessage(reply)))));
+    return context;
+  }
+
+  private ChatModelObservationContext unanswered(List<Message> messages) {
     var prompt =
         new Prompt(
             messages,
@@ -132,10 +173,7 @@ class PayloadRecorderTest {
                 .model("claude-opus-5-5")
                 .toolContext(Map.of(RunContext.KEY, run))
                 .build());
-    var context =
-        ChatModelObservationContext.builder().prompt(prompt).provider("anthropic").build();
-    context.setResponse(new ChatResponse(List.of(new Generation(new AssistantMessage(reply)))));
-    return context;
+    return ChatModelObservationContext.builder().prompt(prompt).provider("anthropic").build();
   }
 
   private static ToolCallingObservationContext toolCall(String tool, String result) {

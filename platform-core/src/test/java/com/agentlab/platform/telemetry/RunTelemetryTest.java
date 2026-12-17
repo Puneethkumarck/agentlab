@@ -70,7 +70,7 @@ class RunTelemetryTest {
   void shouldSpanCountAndSummariseAnsweredRun() {
     // given
     var run = runWithTwoCalls();
-    var span = telemetry.start(RUN_ID);
+    var span = telemetry.start(RUN_ID, OPUS);
 
     // when
     span.finish(run, "ANSWERED", "research-system@v5,research-question@v2");
@@ -104,6 +104,9 @@ class RunTelemetryTest {
     assertThat(meters.get("agentlab.run.cost").summary().totalAmount())
         .isEqualTo(cost.doubleValue());
     assertThat(meters.get("agentlab.run.duration").timer().count()).isEqualTo(1);
+    assertThat(meters.get("agentlab.run.duration").timer().takeSnapshot().percentileValues())
+        .extracting(value -> value.percentile())
+        .containsExactly(0.5, 0.99);
     assertThat(onlySummary())
         .isEqualTo(
             JSON.readTree(
@@ -125,7 +128,7 @@ class RunTelemetryTest {
   void shouldSummariseRunWithoutModelCall() {
     // given
     var run = new RunContext(RUN_ID, RunBudget.defaults(), "final_answer", nanos::get);
-    var span = telemetry.start(RUN_ID);
+    var span = telemetry.start(RUN_ID, OPUS);
 
     // when
     span.finish(run, "GUARD_TRIPPED", "research-system@v5,research-question@v2");
@@ -133,7 +136,7 @@ class RunTelemetryTest {
     // then
     var summary = onlySummary();
     assertThat(summary.get("outcome").asString()).isEqualTo("GUARD_TRIPPED");
-    assertThat(summary.get("model").asString()).isEqualTo("none");
+    assertThat(summary.get("model").asString()).isEqualTo(OPUS);
     assertThat(summary.get("costUsd").decimalValue()).isEqualByComparingTo(BigDecimal.ZERO);
   }
 
@@ -141,7 +144,7 @@ class RunTelemetryTest {
   void shouldEndRunSpanWithErrorWhenRunFails() {
     // given
     var run = runWithTwoCalls();
-    var span = telemetry.start(RUN_ID);
+    var span = telemetry.start(RUN_ID, OPUS);
     var failure = new IllegalStateException("model down");
 
     // when
@@ -157,7 +160,7 @@ class RunTelemetryTest {
   @Test
   void shouldMakeRunSpanCurrentWhileRunIsOpen() {
     // given
-    var span = telemetry.start(RUN_ID);
+    var span = telemetry.start(RUN_ID, OPUS);
 
     // when
     var current = observations.getCurrentObservation();
@@ -172,7 +175,7 @@ class RunTelemetryTest {
   @Test
   void shouldFinishOnlyOnce() {
     // given
-    var span = telemetry.start(RUN_ID);
+    var span = telemetry.start(RUN_ID, OPUS);
     var run = runWithTwoCalls();
     span.finish(run, "ANSWERED", "p");
 
