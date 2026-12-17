@@ -16,11 +16,17 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("research")
 public record ResearchProperties(
-    Model model, Prompt prompt, @Valid Tools tools, @Nullable Run run, @Nullable Loop loop) {
+    Model model,
+    Prompt prompt,
+    @Valid Tools tools,
+    @Nullable Run run,
+    @Nullable Loop loop,
+    @Nullable Guard guard) {
 
   public ResearchProperties {
     run = run == null ? Run.DEFAULT : run;
     loop = loop == null ? Loop.FRAMEWORK : loop;
+    guard = guard == null ? Guard.DEFAULT : guard;
   }
 
   public enum Loop {
@@ -42,6 +48,16 @@ public record ResearchProperties(
                 .formatted(provider, providerKey()));
       }
       return id;
+    }
+  }
+
+  public record Guard(@Nullable Duration timeout) {
+
+    static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(1);
+    static final Guard DEFAULT = new Guard(DEFAULT_TIMEOUT);
+
+    public Guard {
+      timeout = timeout == null ? DEFAULT_TIMEOUT : timeout;
     }
   }
 

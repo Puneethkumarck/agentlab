@@ -6,7 +6,7 @@ Issue #10. Agent 1 reads untrusted web text, and today its safety rests on one l
 
 ## What Changes
 
-- Every tool result, error results included, reaches the model inside a `<tool_result name="…">` fence, with `&`, `<` and `>` escaped, in the same style as the question's `<question>` fence. One shared fence function builds both. New prompt versions (system v5, question v3) say that both fences hold data.
+- Every tool result, error results included, reaches the model inside a `<tool_result name="…">` fence, with `&`, `<` and `>` escaped, in the same style as the question's `<question>` fence. One shared fence function builds both. A new system prompt version (v5) says that both fences hold data.
 - An input guard checks the raw question once, before the first model call: cheap code checks for injection markers and PII. An output guard checks every model reply (its text and its `final_answer` arguments) before any tool in it runs: PII and injection markers.
 - A guard that refuses, throws or exceeds its timeout ends the run with the new outcome `GUARD_TRIPPED`. The response is 200 with code `AGL-RES-0010`, the run ID and no report. A guard trip wins over a recorded final answer.
 - Every guard decision (passed, refused or failed) and every run stop is written to an audit log as one structured JSON event carrying the run ID. A refusal names the rule that matched, never the matched text.

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunBudget;
 
+import java.time.Duration;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -19,7 +20,7 @@ class ResearchPropertiesTest {
   @Test
   void shouldUseDefaultBudgetWhenRunIsNotConfigured() {
     // when
-    var properties = new ResearchProperties(MODEL, PROMPT, TOOLS, null, null);
+    var properties = new ResearchProperties(MODEL, PROMPT, TOOLS, null, null, null);
 
     // then
     assertThat(properties.run().budget()).isEqualTo(RunBudget.defaults());
@@ -28,7 +29,7 @@ class ResearchPropertiesTest {
   @Test
   void shouldRunFrameworkLoopWhenLoopIsNotConfigured() {
     // when
-    var properties = new ResearchProperties(MODEL, PROMPT, TOOLS, null, null);
+    var properties = new ResearchProperties(MODEL, PROMPT, TOOLS, null, null, null);
 
     // then
     assertThat(properties.loop()).isEqualTo(ResearchProperties.Loop.FRAMEWORK);
@@ -41,5 +42,23 @@ class ResearchPropertiesTest {
 
     // then
     assertThat(run.budget()).isEqualTo(new RunBudget(3, 1_000, RunBudget.DEFAULT_TIMEOUT));
+  }
+
+  @Test
+  void shouldGiveGuardsOneSecondWhenGuardIsNotConfigured() {
+    // when
+    var properties = new ResearchProperties(MODEL, PROMPT, TOOLS, null, null, null);
+
+    // then
+    assertThat(properties.guard()).isEqualTo(new ResearchProperties.Guard(Duration.ofSeconds(1)));
+  }
+
+  @Test
+  void shouldGiveGuardsOneSecondWhenOnlyTimeoutIsMissing() {
+    // when
+    var guard = new ResearchProperties.Guard(null);
+
+    // then
+    assertThat(guard.timeout()).isEqualTo(Duration.ofSeconds(1));
   }
 }

@@ -1,6 +1,8 @@
 package com.agentlab.research.infrastructure.engine;
 
+import com.agentlab.platform.advisor.GuardAdvisor;
 import com.agentlab.platform.advisor.RunBudgetAdvisor;
+import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.research.application.config.ResearchProperties;
 import com.agentlab.research.domain.exceptions.ModelServerException;
@@ -33,10 +35,12 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
   private final FinalAnswerTool finalAnswerTool;
   private final ReportValidator validator;
   private final ResearchProperties properties;
+  private final GuardAdvisor guard;
+  private final AuditLog audit;
 
   @Override
   public ResearchRun research(Question question) {
-    var run = ResearchRunContext.start(RunId.random(), properties.run().budget());
+    var run = ResearchRunContext.start(RunId.random(), properties.run().budget(), audit);
     var rendered = prompts.render(run.id(), question);
     try {
       chatClient
@@ -46,7 +50,8 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
           .options(options.forResearch())
           .tools(exchangeRateTool, wikipediaTools, weatherTool, finalAnswerTool.callback())
           .toolContext(run.asToolContext())
-          .advisors(REMINDER, RUN_BUDGET)
+          .advisors(spec ->
+              spec.advisors(REMINDER, guard, RUN_BUDGET).param(GuardAdvisor.INPUT, question.text()))
           .call()
           .chatResponse();
     } catch (AnthropicException | OpenAIException | RestClientException exception) {

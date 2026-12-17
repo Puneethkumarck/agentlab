@@ -1,5 +1,6 @@
 package com.agentlab.research.infrastructure.engine;
 
+import com.agentlab.platform.masking.PiiMasker;
 import com.agentlab.research.domain.exceptions.ExchangeRateNotFoundException;
 import com.agentlab.research.domain.exceptions.FrankfurterClientException;
 import com.agentlab.research.domain.exceptions.FrankfurterResponseException;
@@ -78,7 +79,9 @@ public class ToolErrorProcessor implements ToolExecutionExceptionProcessor {
         RULES.stream()
             .filter(rule -> rule.matches(cause))
             .findFirst()
-            .map(rule -> ToolError.of(rule.code(), cause.getMessage(), rule.fix()))
+            .map(rule ->
+                ToolError.of(
+                    rule.code(), PiiMasker.mask(String.valueOf(cause.getMessage())), rule.fix()))
             .orElse(null);
     if (error == null) {
       log.warn("Unexpected tool failure tool={} code={}", tool, ToolErrorCodes.FAILED, cause);

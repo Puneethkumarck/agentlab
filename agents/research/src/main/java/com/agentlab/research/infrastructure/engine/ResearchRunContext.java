@@ -1,5 +1,6 @@
 package com.agentlab.research.infrastructure.engine;
 
+import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.run.RunBudget;
 import com.agentlab.platform.run.RunContext;
 import com.agentlab.platform.run.RunId;
@@ -32,8 +33,8 @@ final class ResearchRunContext {
     this.run = run;
   }
 
-  static ResearchRunContext start(RunId id, RunBudget budget) {
-    return new ResearchRunContext(RunContext.start(id, budget, FinalAnswerTool.NAME));
+  static ResearchRunContext start(RunId id, RunBudget budget, AuditLog audit) {
+    return new ResearchRunContext(RunContext.start(id, budget, FinalAnswerTool.NAME, audit));
   }
 
   static ResearchRunContext from(ToolContext context) {
@@ -77,6 +78,9 @@ final class ResearchRunContext {
   }
 
   ResearchRun outcome(ReportValidator validator) {
+    if (stopOutcome().filter(RunOutcome.GUARD_TRIPPED::equals).isPresent()) {
+      return new ResearchRun.Stopped(id(), RunOutcome.GUARD_TRIPPED);
+    }
     return finalAnswer()
         .map(answer -> answered(answer, validator))
         .or(() -> stopOutcome().map(stop -> new ResearchRun.Stopped(id(), stop)))

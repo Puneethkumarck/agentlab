@@ -47,6 +47,7 @@ public interface ResearchMapper {
       case BUDGET_EXHAUSTED -> ErrorCodes.BUDGET_EXHAUSTED;
       case TIMEOUT -> ErrorCodes.TIMEOUT;
       case STAGNATED -> ErrorCodes.STAGNATED;
+      case GUARD_TRIPPED -> ErrorCodes.GUARD_TRIPPED;
       case ANSWERED, NOT_FOUND, INVALID_ANSWER ->
           throw new IllegalArgumentException("Not a stop outcome: " + outcome);
     };

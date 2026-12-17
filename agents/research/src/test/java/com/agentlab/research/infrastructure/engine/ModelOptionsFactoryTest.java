@@ -79,6 +79,7 @@ class ModelOptionsFactoryTest {
         new ResearchProperties.Prompt("v1", "v1"),
         new ResearchProperties.Tools(8000),
         new ResearchProperties.Run(10, 60_000, Duration.ofMinutes(2)),
-        ResearchProperties.Loop.FRAMEWORK);
+        ResearchProperties.Loop.FRAMEWORK,
+        null);
   }
 }

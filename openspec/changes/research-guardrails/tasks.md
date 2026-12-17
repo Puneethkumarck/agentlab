@@ -14,11 +14,11 @@
 
 ## 3. Research: wiring
 
-- [ ] 3.1 `ErrorCodes.GUARD_TRIPPED` (`AGL-RES-0010`), the `ResearchMapper` case, an `ERRORS.md` row, and `ResearchRunContext.outcome` preferring a guard trip over a final answer. Unit tests extend `ErrorCodesTest`, `ResearchMapperTest` and the adapter tests
-- [ ] 3.2 `ResearchProperties.Guard(timeout)`; `GuardrailsConfiguration` (guards, `Guardrails`, `AuditLog`, observation and meter filters); the bean post-processor builds `Fencing(Repairing(…))`; both adapters pass the question as `GuardAdvisor.INPUT` and attach `GuardAdvisor`; `ResearchRunContext.start` passes the `AuditLog`. Unit tests: properties default, the adapters ending `GUARD_TRIPPED` with no repair call on an output trip
-- [ ] 3.3 Prompts system v5 and question v3 (both fences named as data), `ResearchPrompts` using `Fence`, and the `application.yml` bump. Extend the prompt tests
-- [ ] 3.4 `ToolErrorProcessor` masks the cause message; `logback-spring.xml`; Spring AI content capture set off in `application.yml`, with a unit test reading the YAML. Extend `ToolErrorProcessorTest`
-- [ ] 3.5 Detector false-positive test over the research fixtures' questions, answers and article texts
+- [x] 3.1 `ErrorCodes.GUARD_TRIPPED` (`AGL-RES-0010`), the `ResearchMapper` case, an `ERRORS.md` row, and `ResearchRunContext.outcome` preferring a guard trip over a final answer. Unit tests extend `ErrorCodesTest`, `ResearchMapperTest` and the adapter tests
+- [x] 3.2 `ResearchProperties.Guard(timeout)`; `GuardrailsConfiguration` (guards, `Guardrails`, `AuditLog`, observation and meter filters); the bean post-processor builds `Fencing(Repairing(…))`; both adapters pass the question as `GuardAdvisor.INPUT` and attach `GuardAdvisor`; `ResearchRunContext.start` passes the `AuditLog`. Unit tests: properties default, the adapters ending `GUARD_TRIPPED` with no repair call on an output trip
+- [x] 3.3 System prompt v5 (both fences named as data), `ResearchPrompts` escaping with `Fence.escape`, and the `application.yml` bump. Extend the prompt tests
+- [x] 3.4 `ToolErrorProcessor` masks the cause message; `logback-spring.xml`; Spring AI content capture set off in `application.yml`, with a unit test reading the YAML. Extend `ToolErrorProcessorTest`
+- [x] 3.5 Detector false-positive test over the research fixtures' questions, answers and article texts
 
 ## 4. Research: business tests (both loops)
 

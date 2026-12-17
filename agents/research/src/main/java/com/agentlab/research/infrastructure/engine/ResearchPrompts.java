@@ -1,5 +1,6 @@
 package com.agentlab.research.infrastructure.engine;
 
+import com.agentlab.platform.guard.Fence;
 import com.agentlab.platform.prompt.PromptRegistry;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.research.application.config.ResearchProperties;
@@ -41,12 +42,8 @@ class ResearchPrompts {
     return new Rendered(
         system.text(),
         user.text()
-            .replace(QUESTION_SLOT, fenced(question.text()))
+            .replace(QUESTION_SLOT, Fence.escape(question.text()))
             .replace(TODAY_SLOT, LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC).toString()));
-  }
-
-  private static String fenced(String text) {
-    return text.replace("<", "&lt;").replace(">", "&gt;");
   }
 
   record Rendered(String system, String user) {}

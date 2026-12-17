@@ -100,6 +100,23 @@ class ToolErrorProcessorTest {
   }
 
   @Test
+  void shouldMaskPiiInExceptionMessage() {
+    // given
+    var failure = PlaceNotFoundException.forPlace("jane@example.com, +351 21 123 4567");
+
+    // when
+    var result = read(processor.process(new ToolExecutionException(WIKI_PAGE, failure)));
+
+    // then
+    assertThat(result)
+        .isEqualTo(
+            ToolError.of(
+                "AGL-RES-0102",
+                "No place matches [EMAIL], [PHONE]",
+                "Check the spelling, or add the country after a comma, as in Paris, FR."));
+  }
+
+  @Test
   void shouldHideMessageOfUnexpectedFailure() {
     // given
     var failure = new IllegalStateException("internal detail");

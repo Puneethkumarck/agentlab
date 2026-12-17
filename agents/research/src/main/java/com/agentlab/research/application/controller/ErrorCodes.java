@@ -16,6 +16,7 @@ public final class ErrorCodes {
   public static final String BUDGET_EXHAUSTED = code(7);
   public static final String TIMEOUT = code(8);
   public static final String STAGNATED = code(9);
+  public static final String GUARD_TRIPPED = code(10);
 
   static String code(int number) {
     if (number < 1 || number > 9999) {
