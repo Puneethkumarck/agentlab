@@ -10,6 +10,8 @@ import com.anthropic.models.messages.ToolChoice;
 import com.anthropic.models.messages.ToolChoiceAuto;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.anthropic.AnthropicCacheOptions;
+import org.springframework.ai.anthropic.AnthropicCacheStrategy;
 import org.springframework.ai.anthropic.AnthropicChatModel;
 import org.springframework.ai.anthropic.AnthropicChatOptions;
 import org.springframework.ai.chat.model.ChatModel;
@@ -29,6 +31,10 @@ class DefaultChatModelIntegrationTest extends ResearchIntegrationTest {
             .maxTokens(8192)
             .effort(OutputConfig.Effort.MEDIUM)
             .toolChoice(ToolChoice.ofAuto(ToolChoiceAuto.builder().build()))
+            .cacheOptions(
+                AnthropicCacheOptions.builder()
+                    .strategy(AnthropicCacheStrategy.SYSTEM_AND_TOOLS)
+                    .build())
             .build();
 
     // when

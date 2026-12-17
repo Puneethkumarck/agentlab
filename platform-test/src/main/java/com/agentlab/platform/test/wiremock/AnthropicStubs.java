@@ -149,6 +149,14 @@ public final class AnthropicStubs {
     return JSON.writeValueAsString(message);
   }
 
+  public static String withCacheUsage(String reply, int cacheReadTokens, int cacheWriteTokens) {
+    var message = (ObjectNode) JSON.readTree(reply);
+    var usage = (ObjectNode) message.get("usage");
+    usage.put("cache_read_input_tokens", cacheReadTokens);
+    usage.put("cache_creation_input_tokens", cacheWriteTokens);
+    return JSON.writeValueAsString(message);
+  }
+
   private static String message(String content, String stopReason) {
     return """
     {"id":"msg_scripted","type":"message","role":"assistant","model":"claude-opus-5-5",\

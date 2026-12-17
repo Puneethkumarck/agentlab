@@ -45,3 +45,10 @@ The Anthropic stubs SHALL script a conversation or a lasting failure for one mod
 #### Scenario: Empty end_turn body
 - **WHEN** a test reads `emptyReply()`
 - **THEN** its `content` is an empty array, its `stop_reason` is `end_turn` and its `usage.output_tokens` is 0
+
+### Requirement: Stubbed reply with cache usage
+The Anthropic stubs SHALL build, from any scripted reply, a copy whose usage reports given cache-read and cache-write token counts, so a test can script the replies of a cached conversation.
+
+#### Scenario: Cache-read tokens reported
+- **WHEN** a test builds a reply with 2,000 cache-read and 0 cache-write tokens
+- **THEN** its `usage` has `cache_read_input_tokens` 2000 and `cache_creation_input_tokens` 0, and the rest of the reply is unchanged

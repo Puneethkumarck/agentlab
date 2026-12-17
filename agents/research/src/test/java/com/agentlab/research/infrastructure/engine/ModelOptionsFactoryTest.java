@@ -13,6 +13,8 @@ import java.time.Duration;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.anthropic.AnthropicCacheOptions;
+import org.springframework.ai.anthropic.AnthropicCacheStrategy;
 import org.springframework.ai.anthropic.AnthropicChatOptions;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 
@@ -22,7 +24,7 @@ class ModelOptionsFactoryTest {
       Map.of("anthropic", "claude-opus-5-5", "ollama", "qwen3:8b");
 
   @Test
-  void shouldSetPinnedModelMaxTokensEffortAndAutoToolChoiceForAnthropic() {
+  void shouldSetPinnedModelMaxTokensEffortAutoToolChoiceAndPrefixCachingForAnthropic() {
     // given
     var factory = new ModelOptionsFactory(properties("anthropic"));
     var expected =
@@ -31,6 +33,10 @@ class ModelOptionsFactoryTest {
             .maxTokens(8192)
             .effort(OutputConfig.Effort.MEDIUM)
             .toolChoice(ToolChoice.ofAuto(ToolChoiceAuto.builder().build()))
+            .cacheOptions(
+                AnthropicCacheOptions.builder()
+                    .strategy(AnthropicCacheStrategy.SYSTEM_AND_TOOLS)
+                    .build())
             .build();
 
     // when
