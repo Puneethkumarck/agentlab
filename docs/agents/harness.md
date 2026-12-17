@@ -38,6 +38,12 @@ No test calls a paid API, and no test reads a real `ANTHROPIC_API_KEY`.
 - **Rules from learnings:** the `## Rules from learnings` section below, at most 15 lines, which `/issue-to-pr` step 5 and `/curate-learnings` maintain.
 - **Run log:** one JSON line per issue and day, appended to `$(git rev-parse --path-format=absolute --git-common-dir)/issue-to-pr/runs.jsonl`, which no commit holds.
 - **Changes to the harness itself:** a run merges its own new or sharpened `learnings.md` entries, deletions of stale entries, and new checks, since a new check only makes the gate stricter. Anything that edits `## Rules from learnings`, a standard or an ADR, or removes or loosens a check (deleting a test, raising a threshold, adding a suppression), goes to a pull request labelled `ready-for-human` instead of being merged.
+- **Issue and pull request fields:** every issue and pull request carries all of these, so none is left blank in GitHub's sidebar.
+  - **Assignee:** this account (`@me`).
+  - **Milestone:** the parent spec's milestone; for day 1 that is `Day 1: CI, platform and agent 1` (spec #1). A pull request takes its issue's milestone, and an issue a run creates takes the milestone of the issue in hand.
+  - **Type label:** `enhancement` for a feature, `bug` for a fix or a red `main`, `documentation` for docs only; triage labels (`ready-for-agent` and the rest) stay on issues only.
+  - **Project:** the `AgentLab` user project (owner `Puneethkumarck`, number 2). Set its Status with `.claude/skills/issue-to-pr/project-status.sh <url> "<Todo|In Progress|Done>"`, which also adds the item.
+  - **Development link:** the pull request body starts with `Closes #<n>`. Reviewers: none, since the owner cannot request a review of their own pull request.
 - **Pull request summary:** `/pr-artifact`: an Assessment and a Code Tour in the pull request's Artifacts tab. Reviewers turn on Feature preview, Pull Request Artifacts to see the tab.
 
 ## Rules from learnings
