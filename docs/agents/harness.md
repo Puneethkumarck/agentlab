@@ -1,0 +1,42 @@
+# Coding harness
+
+## Standards
+
+Code, build and tests follow the shared engineering standards, plus the Agent Engineering Standards for everything a model, a prompt or a tool call touches. They are Claude artifacts. A Markdown copy of each sits in `docs/agents/standards/` in the main checkout, which git ignores; from a worktree, read it at `$(git rev-parse --path-format=absolute --git-common-dir)/../docs/agents/standards/`. Each file's first line names its artifact, revision and the date it was copied. Whoever edits a standard refreshes its copy: export it as Markdown with the Claude Docs connector, then run `bin/save-standards.py` on the session's transcript.
+
+| Area | Standard | Local copy |
+| --- | --- | --- |
+| Index and precedence | [Engineering Standards](https://claude.ai/artifact/E71vc1FPGtD4c1MWkPy1Ef) | `engineering-standards.md` |
+| Layers, flows, building blocks | [Architecture Standards](https://claude.ai/artifact/5mwpdRjK5yjvdTnjgX74mE) | `architecture-standards.md` |
+| Modules, build files, versions, configuration | [Project Structure and Build Configuration](https://claude.ai/artifact/PHT21RnVf3UCc4NXuZQeR1) | `project-structure-and-build-configuration.md` |
+| Code style | [Coding Standards](https://claude.ai/artifact/3njNEGsu5wh6C72w3WUGoa) | `coding-standards.md` |
+| Tests | [Testing Standards](https://claude.ai/artifact/8vnrhprzF3QPsLDKuyeatr) | `testing-standards.md` |
+| Models, prompts, tools, loops, evals | [Agent Engineering Standards](https://claude.ai/artifact/GguXxQMjYpgBJ2tmVdSC8j) | `agent-engineering-standards.md` |
+
+The base standards were written for crypto-swap's payment services; the Agent Engineering Standards' "How the base standards apply" table says which parts carry over. Precedence: an ADR in `docs/adr/` wins over the Agent Engineering Standards, which win over the base standards. Where a standard and a check disagree, the check is what holds.
+
+## Commands
+
+- `make fmt`: format (Spotless).
+- `make fast`: format check, static checks (Error Prone and NullAway in `compileJava`), unit and architecture tests. Run before ending a turn.
+- `make check`: everything in `fast` plus integration tests and coverage verification. Run before a merge.
+
+No test calls a paid API, and no test reads a real `ANTHROPIC_API_KEY`.
+
+## Work loop
+
+`/issue-to-pr` (`.claude/skills/issue-to-pr/`) takes one `ready-for-agent` issue from pick to merged pull request. `/loop /issue-to-pr` repeats it until no issue is eligible.
+
+- **Model:** the run uses `claude-opus-5-5`; reviewers in step 4 use `claude-opus-5-5`.
+- **Fast gate:** `make fast`: format, static checks, unit and architecture tests.
+- **Full gate:** `make check`: everything above plus integration tests and coverage. Runs once per issue, in step 7. Paid model evals are not part of it.
+- **Evals:** none yet. `platform-eval` will add a key-gated eval task, run on the owner's pull requests and nightly (Agent Engineering Standards, AG-E12).
+- **CI on main:** none yet. Until a CI workflow exists, step 1 skips the red-main check; the issue that adds CI updates this line to `gh run list --workflow check --commit "$(git rev-parse origin/main)" --json databaseId,status,conclusion,attempt`.
+- **CI on pull requests:** none yet.
+- **Standards:** the table under Standards above, with the copies in `docs/agents/standards/`.
+- **Learnings cap:** 40 entries in `docs/agents/learnings.md`, not counting `check pending` ones. Over it, the next run curates down to 30.
+- **Rules from learnings:** the `## Rules from learnings` section below, at most 15 lines, which `/issue-to-pr` step 5 and `/curate-learnings` maintain.
+- **Run log:** one JSON line per issue and day, appended to `$(git rev-parse --path-format=absolute --git-common-dir)/issue-to-pr/runs.jsonl`, which no commit holds.
+- **Pull request summary:** `/pr-artifact`: an Assessment and a Code Tour in the pull request's Artifacts tab. Reviewers turn on Feature preview, Pull Request Artifacts to see the tab.
+
+## Rules from learnings
