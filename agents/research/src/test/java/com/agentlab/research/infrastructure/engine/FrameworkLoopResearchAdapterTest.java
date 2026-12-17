@@ -2,11 +2,16 @@ package com.agentlab.research.infrastructure.engine;
 
 import static com.agentlab.platform.test.model.ScriptedChatModel.text;
 import static com.agentlab.platform.test.model.ScriptedChatModel.toolCall;
-import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FIXED_CLOCK;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_RATE_ON_RATE_DATE;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_SOURCE;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.PROVIDER;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_REVISION;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_SOURCE;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_TITLE;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_URL;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.WIKIPEDIA;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
@@ -20,7 +25,12 @@ import com.agentlab.research.domain.report.Citation;
 import com.agentlab.research.domain.report.ReportValidator;
 import com.agentlab.research.domain.report.ResearchReport;
 import com.agentlab.research.domain.research.ResearchRun;
+import com.agentlab.research.domain.wikipedia.WikipediaHit;
+import com.agentlab.research.domain.wikipedia.WikipediaLookup;
+import com.agentlab.research.domain.wikipedia.WikipediaProvider;
 import com.agentlab.research.infrastructure.engine.mapper.ToolMapperImpl;
+
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 import java.util.Map;
@@ -31,6 +41,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.MessageType;
+import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 
 @ExtendWith(MockitoExtension.class)
@@ -42,9 +53,11 @@ class FrameworkLoopResearchAdapterTest {
       new ResearchProperties(
           new ResearchProperties.Model(
               "scripted", Map.of("scripted", "scripted-model"), 1024, "medium"),
-          new ResearchProperties.Prompt("v1", "v1"));
+          new ResearchProperties.Prompt("v2", "v1"),
+          new ResearchProperties.Tools(30));
 
   @Mock private ExchangeRateProvider provider;
+  @Mock private WikipediaProvider wikipedia;
 
   @Test
   void shouldAnswerFromFinalAnswerCitingFetchedSource() {
@@ -67,6 +80,53 @@ class FrameworkLoopResearchAdapterTest {
                 new ResearchReport(
                     "100 NOK is 8.51 EUR.", List.of(new Citation(0)), List.of(NOK_EUR_SOURCE))));
     assertThat(model.prompts()).hasSize(2);
+  }
+
+  @Test
+  void shouldAnswerTopicQuestionCitingReadArticle() {
+    // given
+    given(wikipedia.search("Lisbon Oceanarium"))
+        .willReturn(List.of(new WikipediaHit(OCEANARIUM_TITLE, "an aquarium")));
+    given(wikipedia.name()).willReturn(WIKIPEDIA);
+    given(wikipedia.page(OCEANARIUM_TITLE)).willReturn(OCEANARIUM);
+    var model =
+        ScriptedChatModel.replying(
+            toolCall("call-1", "wiki_search", "{\"query\":\"Lisbon Oceanarium\"}"),
+            toolCall("call-2", "wiki_page", "{\"title\":\"Lisbon Oceanarium\"}"),
+            finalAnswer("{\"answer\":\"It opened on 22 May 1998.\",\"citations\":[0]}"));
+
+    // when
+    var run = adapter(model).research(new Question("When was the Lisbon Oceanarium opened?"));
+
+    // then
+    assertThat(run)
+        .isEqualTo(
+            new ResearchRun.Answered(
+                run.runId(),
+                new ResearchReport(
+                    "It opened on 22 May 1998.",
+                    List.of(new Citation(0)),
+                    List.of(OCEANARIUM_SOURCE))));
+    assertThat(model.prompts()).hasSize(3);
+    assertThat(toolResult(model, 1, WikipediaSearchToolResult[].class))
+        .containsExactly(new WikipediaSearchToolResult(OCEANARIUM_TITLE, "an aquarium"));
+    assertThat(toolResult(model, 2, WikipediaPageToolResult.class))
+        .isEqualTo(
+            new WikipediaPageToolResult(
+                0,
+                OCEANARIUM_TITLE,
+                OCEANARIUM_URL,
+                OCEANARIUM_REVISION,
+                "The Lisbon Oceanarium opened.",
+                true));
+  }
+
+  private static <T> T toolResult(ScriptedChatModel model, int prompt, Class<T> type) {
+    var messages = model.prompts().get(prompt).getInstructions();
+    var response = (ToolResponseMessage) messages.getLast();
+    return JsonMapper.builder()
+        .build()
+        .readValue(response.getResponses().getFirst().responseData(), type);
   }
 
   @Test
@@ -159,7 +219,8 @@ class FrameworkLoopResearchAdapterTest {
         ChatClient.create(model),
         new PromptRegistry(),
         new ModelOptionsFactory(PROPERTIES),
-        new ExchangeRateTool(new ExchangeRateLookup(provider, FIXED_CLOCK), mapper),
+        new ExchangeRateTool(new ExchangeRateLookup(provider), mapper),
+        new WikipediaTools(new WikipediaLookup(wikipedia), mapper, PROPERTIES),
         new FinalAnswerTool(mapper),
         new ReportValidator(),
         PROPERTIES);

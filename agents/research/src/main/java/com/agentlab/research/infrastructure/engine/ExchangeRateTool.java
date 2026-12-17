@@ -21,8 +21,10 @@ public class ExchangeRateTool {
   private final ExchangeRateLookup lookup;
   private final ToolMapper mapper;
 
+  public static final String NAME = "exchange_rate";
+
   @Tool(
-      name = "exchange_rate",
+      name = NAME,
       description =
           "Gets the European Central Bank exchange rate between two currencies, today or on a past"
               + " date, and converts an amount at that rate. Use it for any currency rate or"

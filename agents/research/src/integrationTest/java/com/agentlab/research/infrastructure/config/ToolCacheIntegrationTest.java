@@ -1,0 +1,89 @@
+package com.agentlab.research.infrastructure.config;
+
+import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_EXTRACT;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_REVISION;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_TITLE;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_URL;
+import static com.agentlab.research.test.stubs.wikipedia.WikipediaStubs.article;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.agentlab.platform.test.wiremock.SharedWireMock;
+import com.agentlab.research.ResearchIntegrationTest;
+import com.agentlab.research.domain.exchange.ExchangeRateProvider;
+import com.agentlab.research.domain.wikipedia.WikipediaProvider;
+import com.agentlab.research.test.stubs.frankfurter.FrankfurterStubs;
+import com.agentlab.research.test.stubs.wikipedia.WikipediaStubs;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.CacheManager;
+
+class ToolCacheIntegrationTest extends ResearchIntegrationTest {
+
+  private final WikipediaStubs wikipediaStubs = new WikipediaStubs(SharedWireMock.server());
+  private final FrankfurterStubs frankfurterStubs = new FrankfurterStubs(SharedWireMock.server());
+
+  @Autowired private WikipediaProvider wikipedia;
+  @Autowired private ExchangeRateProvider exchangeRates;
+  @Autowired private CacheManager cacheManager;
+
+  @BeforeEach
+  void reset() {
+    SharedWireMock.server().resetAll();
+    cacheManager.getCacheNames().forEach(name -> cacheManager.getCache(name).clear());
+  }
+
+  @Test
+  void shouldReadSamePageOnceWithinTtl() {
+    // given
+    wikipediaStubs.stubPage(
+        OCEANARIUM_TITLE,
+        article(OCEANARIUM_TITLE, OCEANARIUM_URL, OCEANARIUM_REVISION, OCEANARIUM_EXTRACT));
+
+    // when
+    var first = wikipedia.page(OCEANARIUM_TITLE);
+    var second = wikipedia.page(OCEANARIUM_TITLE);
+
+    // then
+    assertThat(second).isEqualTo(first);
+    assertThat(wikipediaStubs.pageRequestCount(OCEANARIUM_TITLE)).isEqualTo(1);
+  }
+
+  @Test
+  void shouldSearchSameQueryOnceWithinTtl() {
+    // given
+    wikipediaStubs.stubSearch(
+        "Lisbon Oceanarium", WikipediaStubs.hit(OCEANARIUM_TITLE, "an aquarium"));
+
+    // when
+    var first = wikipedia.search("Lisbon Oceanarium");
+    var second = wikipedia.search("Lisbon Oceanarium");
+
+    // then
+    assertThat(second).isEqualTo(first);
+    assertThat(wikipediaStubs.searchRequestCount("Lisbon Oceanarium")).isEqualTo(1);
+  }
+
+  @Test
+  void shouldFetchSameRateOnceWithinTtl() {
+    // given
+    frankfurterStubs.stubLatestRate("NOK", "EUR", "2026-12-16", "0.0851");
+
+    // when
+    var first = exchangeRates.rate(NOK_EUR, null);
+    var second = exchangeRates.rate(NOK_EUR, null);
+
+    // then
+    assertThat(second).isEqualTo(first);
+    assertThat(frankfurterStubs.latestRequestCount()).isEqualTo(1);
+  }
+
+  @Test
+  void shouldConfigureEachToolCache() {
+    // then
+    assertThat(cacheManager.getCacheNames())
+        .containsExactlyInAnyOrder("wikipedia-search", "wikipedia-page", "exchange-rate");
+  }
+}

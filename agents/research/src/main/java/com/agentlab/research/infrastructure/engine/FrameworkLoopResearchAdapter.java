@@ -33,6 +33,7 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
   private final PromptRegistry prompts;
   private final ModelOptionsFactory options;
   private final ExchangeRateTool exchangeRateTool;
+  private final WikipediaTools wikipediaTools;
   private final FinalAnswerTool finalAnswerTool;
   private final ReportValidator validator;
   private final ResearchProperties properties;
@@ -55,7 +56,7 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
           .system(system.text())
           .user(user.text().replace(QUESTION_SLOT, fenced(question.text())))
           .options(options.forResearch())
-          .tools(exchangeRateTool, finalAnswerTool.callback())
+          .tools(exchangeRateTool, wikipediaTools, finalAnswerTool.callback())
           .toolContext(run.asToolContext())
           .call()
           .chatResponse();

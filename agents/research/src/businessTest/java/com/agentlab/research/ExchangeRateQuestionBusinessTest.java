@@ -9,9 +9,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.research.api.model.AskQuestionRequest;
 import com.agentlab.research.api.model.CitationResponse;
+import com.agentlab.research.api.model.ExchangeRateSourceResponse;
 import com.agentlab.research.api.model.ReportResponse;
 import com.agentlab.research.api.model.ResearchResponse;
-import com.agentlab.research.api.model.SourceResponse;
 import com.agentlab.research.infrastructure.engine.ExchangeRateToolResult;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -60,13 +60,8 @@ class ExchangeRateQuestionBusinessTest extends BusinessTest {
                 "100 NOK is 8.51 EUR.",
                 List.of(new CitationResponse(0)),
                 List.of(
-                    new SourceResponse(
-                        "exchange_rate",
-                        PROVIDER,
-                        "NOK/EUR",
-                        new BigDecimal("0.0851"),
-                        RATE_DATE,
-                        FETCHED_AT))));
+                    new ExchangeRateSourceResponse(
+                        PROVIDER, "NOK/EUR", new BigDecimal("0.0851"), RATE_DATE, FETCHED_AT))));
     assertThat(response).usingRecursiveComparison().isEqualTo(expected);
     assertThat(anthropic.messageRequests()).hasSize(2);
   }
@@ -136,7 +131,7 @@ class ExchangeRateQuestionBusinessTest extends BusinessTest {
 
     // then
     assertThat(output.getOut())
-        .contains("run " + response.runId() + " prompts research-system@v1 research-question@v1");
+        .contains("run " + response.runId() + " prompts research-system@v2 research-question@v1");
   }
 
   private ResearchResponse ask(String question) {

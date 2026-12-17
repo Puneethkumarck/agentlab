@@ -1,5 +1,6 @@
 package com.agentlab.research.infrastructure.client.frankfurter;
 
+import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FETCHED_AT;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_RATE_ON_RATE_DATE;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
@@ -18,6 +19,7 @@ import com.agentlab.research.domain.exchange.ExchangeRate;
 import com.agentlab.research.domain.exchange.ExchangeRateProvider;
 import com.agentlab.research.infrastructure.client.frankfurter.mapper.FrankfurterRateMapperImpl;
 import com.agentlab.research.infrastructure.config.ResilienceConfiguration;
+import com.agentlab.research.test.config.FixedClockConfiguration;
 import com.agentlab.research.test.stubs.frankfurter.FrankfurterStubs;
 
 import java.math.BigDecimal;
@@ -39,6 +41,7 @@ import org.springframework.web.client.RestClient;
       FrankfurterExchangeRateAdapter.class,
       FrankfurterRateMapperImpl.class,
       ResilienceConfiguration.class,
+      FixedClockConfiguration.class,
       FrankfurterExchangeRateAdapterIntegrationTest.Wiring.class
     })
 class FrankfurterExchangeRateAdapterIntegrationTest {
@@ -84,7 +87,8 @@ class FrankfurterExchangeRateAdapterIntegrationTest {
     // then
     assertThat(rate)
         .isEqualTo(
-            new ExchangeRate(NOK_EUR, new BigDecimal("0.0849"), LocalDate.parse("2026-11-02")));
+            new ExchangeRate(
+                NOK_EUR, new BigDecimal("0.0849"), LocalDate.parse("2026-11-02"), FETCHED_AT));
   }
 
   @Test
@@ -169,6 +173,18 @@ class FrankfurterExchangeRateAdapterIntegrationTest {
         .isInstanceOf(FrankfurterResponseException.class)
         .hasMessage(
             "The exchange-rate service sent an unusable response for NOK/EUR: no rate date");
+  }
+
+  @Test
+  void shouldRejectUnreadableBody() {
+    // given
+    stubs.stubLatest("NOK", "EUR", okJson("{not json"));
+
+    // when/then
+    assertThatThrownBy(() -> adapter.rate(NOK_EUR, null))
+        .isInstanceOf(FrankfurterResponseException.class)
+        .hasMessage(
+            "The exchange-rate service sent an unusable response for NOK/EUR: unreadable body");
   }
 
   @TestConfiguration(proxyBeanMethods = false)

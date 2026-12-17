@@ -1,6 +1,5 @@
 package com.agentlab.research.domain.exchange;
 
-import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FIXED_CLOCK;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_RATE_ON_RATE_DATE;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_SOURCE;
@@ -30,7 +29,7 @@ class ExchangeRateLookupTest {
     // given
     given(provider.name()).willReturn(PROVIDER);
     given(provider.rate(NOK_EUR, null)).willReturn(NOK_EUR_RATE_ON_RATE_DATE);
-    var lookup = new ExchangeRateLookup(provider, FIXED_CLOCK);
+    var lookup = new ExchangeRateLookup(provider);
 
     // when
     var quote = lookup.quote("NOK", "EUR", null);
@@ -57,7 +56,7 @@ class ExchangeRateLookupTest {
     var date = LocalDate.parse("2026-11-02");
     given(provider.name()).willReturn(PROVIDER);
     given(provider.rate(NOK_EUR, date)).willReturn(NOK_EUR_RATE_ON_RATE_DATE);
-    var lookup = new ExchangeRateLookup(provider, FIXED_CLOCK);
+    var lookup = new ExchangeRateLookup(provider);
 
     // when
     var quote = lookup.quote("NOK", "EUR", date);
@@ -69,7 +68,7 @@ class ExchangeRateLookupTest {
   @Test
   void shouldNotFetchWhenCurrencyIsUnknown() {
     // given
-    var lookup = new ExchangeRateLookup(provider, FIXED_CLOCK);
+    var lookup = new ExchangeRateLookup(provider);
 
     // when/then
     assertThatThrownBy(() -> lookup.quote("NOK", "XBT", null))

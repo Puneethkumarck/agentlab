@@ -75,6 +75,7 @@ class ModelOptionsFactoryTest {
   private static ResearchProperties properties(String provider) {
     return new ResearchProperties(
         new ResearchProperties.Model(provider, PINNED_IDS, 8192, "medium"),
-        new ResearchProperties.Prompt("v1", "v1"));
+        new ResearchProperties.Prompt("v1", "v1"),
+        new ResearchProperties.Tools(8000));
   }
 }

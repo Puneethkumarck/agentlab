@@ -4,6 +4,7 @@ import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.research.test.stubs.frankfurter.FrankfurterStubs;
+import com.agentlab.research.test.stubs.wikipedia.WikipediaStubs;
 
 import lombok.NoArgsConstructor;
 
@@ -19,5 +20,8 @@ public final class WireMockProperties {
     registry.add(
         "application.clients.frankfurter.url",
         () -> SharedWireMock.baseUrl() + FrankfurterStubs.BASE_PATH);
+    registry.add(
+        "application.clients.wikipedia.url",
+        () -> SharedWireMock.baseUrl() + WikipediaStubs.BASE_PATH);
   }
 }
