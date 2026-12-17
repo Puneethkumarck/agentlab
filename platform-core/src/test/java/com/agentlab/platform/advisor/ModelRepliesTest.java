@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.Step;
 import com.agentlab.platform.run.ToolCallRequest;
+import com.agentlab.platform.test.model.ScriptedChatModel;
 
 import java.util.List;
 
@@ -88,5 +89,32 @@ class ModelRepliesTest {
 
     // then
     assertThat(tokens).isZero();
+  }
+
+  @Test
+  void shouldSeeRefusalFinishReasonAsRefused() {
+    // when
+    var refused = ModelReplies.refused(ScriptedChatModel.refusal());
+
+    // then
+    assertThat(refused).isTrue();
+  }
+
+  @Test
+  void shouldNotSeeOrdinaryReplyAsRefused() {
+    // when
+    var refused = ModelReplies.refused(text("done"));
+
+    // then
+    assertThat(refused).isFalse();
+  }
+
+  @Test
+  void shouldNotSeeMissingReplyAsRefused() {
+    // when
+    var refused = ModelReplies.refused(null);
+
+    // then
+    assertThat(refused).isFalse();
   }
 }

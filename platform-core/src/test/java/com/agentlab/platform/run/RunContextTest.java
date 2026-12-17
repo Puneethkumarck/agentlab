@@ -189,4 +189,70 @@ class RunContextTest {
     // then
     assertThat(goal).isEqualTo(GOAL);
   }
+
+  @Test
+  void shouldStopWithModelRefusedAndCountTheRefusedReply() {
+    // given
+    var run = run(RunBudget.defaults());
+    run.beforeModelCall();
+
+    // when
+    var stop = run.afterRefusal(40);
+
+    // then
+    assertThat(stop).contains(RunOutcome.MODEL_REFUSED);
+    assertThat(run.beforeModelCall()).contains(RunOutcome.MODEL_REFUSED);
+    assertThat(run.usage()).isEqualTo(new RunUsage(1, 40, Duration.ZERO));
+    assertThat(stops)
+        .containsExactly(
+            new Stopped(id, RunOutcome.MODEL_REFUSED, new RunUsage(1, 40, Duration.ZERO)));
+  }
+
+  @Test
+  void shouldPreferRefusalOverBudgetStopOfTheSameReply() {
+    // given
+    var run = run(new RunBudget(1, 100, Duration.ofSeconds(10)));
+    run.beforeModelCall();
+
+    // when
+    var stop = run.afterRefusal(500);
+
+    // then
+    assertThat(stop).contains(RunOutcome.MODEL_REFUSED);
+  }
+
+  @Test
+  void shouldKeepGuardTripWhenRefusedLater() {
+    // given
+    var run = run(RunBudget.defaults());
+    run.tripGuard();
+
+    // when
+    var stop = run.afterRefusal(40);
+
+    // then
+    assertThat(stop).contains(RunOutcome.GUARD_TRIPPED);
+    assertThat(stops).extracting(Stopped::outcome).containsExactly(RunOutcome.GUARD_TRIPPED);
+  }
+
+  @Test
+  void shouldStartOnThePrimaryModel() {
+    // when
+    var run = run(RunBudget.defaults());
+
+    // then
+    assertThat(run.onFallbackModel()).isFalse();
+  }
+
+  @Test
+  void shouldStayOnTheFallbackModelOnceSwitched() {
+    // given
+    var run = run(RunBudget.defaults());
+
+    // when
+    run.switchToFallbackModel();
+
+    // then
+    assertThat(run.onFallbackModel()).isTrue();
+  }
 }

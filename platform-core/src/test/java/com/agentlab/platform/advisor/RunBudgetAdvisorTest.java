@@ -253,4 +253,20 @@ class RunBudgetAdvisorTest {
       return ToolCallingChatOptions.builder().build();
     }
   }
+
+  @Test
+  void shouldStopRunOnRefusedReply() {
+    // given
+    var run = run(new RunBudget(5, 10_000, Duration.ofSeconds(10)));
+    var model = ScriptedChatModel.replying(ScriptedChatModel.refusal(), text("never sent"));
+
+    // when
+    var reply = call(model, run);
+
+    // then
+    assertThat(run.stopOutcome()).contains(RunOutcome.MODEL_REFUSED);
+    assertThat(model.prompts()).hasSize(1);
+    assertThat(run.usage().steps()).isEqualTo(1);
+    assertThat(reply.hasToolCalls()).isFalse();
+  }
 }

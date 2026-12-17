@@ -56,4 +56,29 @@ class ScriptedChatModelTest {
     assertThat(options)
         .isInstanceOf(org.springframework.ai.model.tool.ToolCallingChatOptions.class);
   }
+
+  @Test
+  void shouldThrowScriptedFailureInItsTurn() {
+    // given
+    var failure = new IllegalStateException("model down");
+    var model =
+        ScriptedChatModel.scripted(
+            ScriptedChatModel.Turn.failure(failure), ScriptedChatModel.Turn.of(text("done")));
+
+    // when/then
+    assertThatThrownBy(() -> model.call(new Prompt("first"))).isSameAs(failure);
+    assertThat(model.call(new Prompt("second")).getResult().getOutput().getText())
+        .isEqualTo("done");
+    assertThat(model.prompts()).hasSize(2);
+  }
+
+  @Test
+  void shouldBuildRefusalWithRefusalFinishReason() {
+    // when
+    var refusal = ScriptedChatModel.refusal();
+
+    // then
+    assertThat(refusal.getResult().getMetadata().getFinishReason()).isEqualTo("refusal");
+    assertThat(refusal.getResult().getOutput().getText()).isEmpty();
+  }
 }

@@ -2,14 +2,14 @@
 
 ## 1. Run package: refusal and the fallback switch
 
-- [ ] 1.1 Add `MODEL_REFUSED` to `RunOutcome`, and `RunContext.afterRefusal(tokens)` (counts step and tokens, stops with `MODEL_REFUSED` unless stopped, audited once) and `switchToFallbackModel()` / `onFallbackModel()`, test-first in `RunContextTest` and `RunOutcomeTest`
-- [ ] 1.2 Add `ModelReplies.refused(reply)` (finish reason `refusal`, case ignored; null-safe), test-first in `ModelRepliesTest`
-- [ ] 1.3 Make `RunBudgetAdvisor` call `afterRefusal` for a refused reply and return the stopped reply, test-first in `RunBudgetAdvisorTest`
+- [x] 1.1 Add `MODEL_REFUSED` to `RunOutcome`, and `RunContext.afterRefusal(tokens)` (counts step and tokens, stops with `MODEL_REFUSED` unless stopped, audited once) and `switchToFallbackModel()` / `onFallbackModel()`, test-first in `RunContextTest` and `RunOutcomeTest`
+- [x] 1.2 Add `ModelReplies.refused(reply)` (finish reason `refusal`, case ignored; null-safe), test-first in `ModelRepliesTest`
+- [x] 1.3 Make `RunBudgetAdvisor` call `afterRefusal` for a refused reply and return the stopped reply, test-first in `RunBudgetAdvisorTest`
 
 ## 2. Fallback advisor (platform-core)
 
-- [ ] 2.1 Write `ModelFallbackAdvisorTest` through the production loop builder (`ChatClient.builder(model, ObservationRegistry.NOOP, null, null, ToolCallingAdvisor…)`) with a scripted model that can throw: transient error retried 3 times then fallback; non-transient error rethrown after one call with no fallback; recovery after one retry; open breaker skips the primary (window of 1); a refusal is not a breaker failure; sticky switch for the run's next call; fallback prompt has the fallback model ID, the same tool callbacks and tool context, and no `ReasoningPart` while text and tool calls stay; both failing throws `ModelUnavailableException` with the run ID
-- [ ] 2.2 Implement `ModelFallbackAdvisor` and `ModelUnavailableException` until `ModelFallbackAdvisorTest` passes; extend `ScriptedChatModel` in `platform-test` with a scripted failure if the test needs it, with its own test
+- [x] 2.1 Write `ModelFallbackAdvisorTest` through the production loop builder (`ChatClient.builder(model, ObservationRegistry.NOOP, null, null, ToolCallingAdvisor…)`) with a scripted model that can throw: transient error retried 3 times then fallback; non-transient error rethrown after one call with no fallback; recovery after one retry; open breaker skips the primary (window of 1); a refusal is not a breaker failure; sticky switch for the run's next call; fallback prompt has the fallback model ID, the same tool callbacks and tool context, and no `ReasoningPart` while text and tool calls stay; both failing throws `ModelUnavailableException` with the run ID
+- [x] 2.2 Implement `ModelFallbackAdvisor` and `ModelUnavailableException` until `ModelFallbackAdvisorTest` passes; extend `ScriptedChatModel` in `platform-test` with a scripted failure if the test needs it, with its own test
 
 ## 3. Test stubs (platform-test)
 

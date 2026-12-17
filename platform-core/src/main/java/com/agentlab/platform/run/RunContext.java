@@ -20,6 +20,7 @@ public final class RunContext {
   private long tokens;
   private @Nullable Step previous;
   private @Nullable RunOutcome stopOutcome;
+  private boolean onFallbackModel;
 
   public RunContext(RunId id, RunBudget budget, String goalTool, LongSupplier nanoTime) {
     this(id, budget, goalTool, nanoTime, RunStopListener.NONE);
@@ -75,6 +76,23 @@ public final class RunContext {
     }
     previous = step;
     return stopOutcome();
+  }
+
+  public synchronized Optional<RunOutcome> afterRefusal(long stepTokens) {
+    steps++;
+    tokens += stepTokens;
+    if (stopOutcome == null) {
+      stop(RunOutcome.MODEL_REFUSED);
+    }
+    return stopOutcome();
+  }
+
+  public synchronized void switchToFallbackModel() {
+    onFallbackModel = true;
+  }
+
+  public synchronized boolean onFallbackModel() {
+    return onFallbackModel;
   }
 
   public synchronized void tripGuard() {
