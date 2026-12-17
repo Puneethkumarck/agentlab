@@ -44,8 +44,8 @@ Each model call's new prompt messages (the whole prompt on a run's first call, t
 - **THEN** the second call's record holds only the messages added after the first call, plus its reply
 
 #### Scenario: PII masked in payloads
-- **WHEN** a question holds an e-mail address
-- **THEN** the prompt's log record holds the masked form, not the address
+- **WHEN** a model call's messages hold an e-mail address
+- **THEN** the call's log record holds the masked form, not the address
 
 ### Requirement: One summary log line per run
 Every run, whatever its outcome, SHALL end with one log line holding its run ID, outcome, steps, input and output tokens, cache-read tokens, cost in USD, latency, model ID and prompt versions (AG-L7).

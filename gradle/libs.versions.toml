@@ -37,6 +37,8 @@ micrometer-registry-prometheus = { module = "io.micrometer:micrometer-registry-p
 opentelemetry-api = { module = "io.opentelemetry:opentelemetry-api" }
 micrometer-tracing = { module = "io.micrometer:micrometer-tracing" }
 micrometer-tracing-test = { module = "io.micrometer:micrometer-tracing-test" }
+opentelemetry-exporter-otlp = { module = "io.opentelemetry:opentelemetry-exporter-otlp" }
+micrometer-registry-otlp = { module = "io.micrometer:micrometer-registry-otlp" }
 opentelemetry-sdk-testing = { module = "io.opentelemetry:opentelemetry-sdk-testing" }
 resilience4j-micrometer = { module = "io.github.resilience4j:resilience4j-micrometer" }
 logback-classic = { module = "ch.qos.logback:logback-classic" }

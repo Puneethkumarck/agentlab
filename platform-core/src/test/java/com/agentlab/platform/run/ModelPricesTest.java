@@ -43,7 +43,10 @@ class ModelPricesTest {
     // given
     var sonnet =
         new ModelPrice(
-            new BigDecimal("2"), new BigDecimal("10"), new BigDecimal("0.10"), new BigDecimal("2.50"));
+            new BigDecimal("2"),
+            new BigDecimal("10"),
+            new BigDecimal("0.10"),
+            new BigDecimal("2.50"));
     var prices = new ModelPrices(Map.of("claude-opus-5-5", OPUS, "claude-sonnet-5-5", sonnet));
     var opusCall = new TokenUsage(3_000, 100, 0, 2_300);
     var sonnetCall = new TokenUsage(500, 100, 2_300, 0);

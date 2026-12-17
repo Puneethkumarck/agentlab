@@ -50,7 +50,11 @@ class ToolCallMetricsTest {
     var context =
         ToolCallingObservationContext.builder()
             .toolDefinition(
-                DefaultToolDefinition.builder().name(tool).description("d").inputSchema("{}").build())
+                DefaultToolDefinition.builder()
+                    .name(tool)
+                    .description("d")
+                    .inputSchema("{}")
+                    .build())
             .toolCallArguments("{}")
             .build();
     context.setToolCallResult(result);

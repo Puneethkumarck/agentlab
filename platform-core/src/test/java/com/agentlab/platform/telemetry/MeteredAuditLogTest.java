@@ -41,7 +41,14 @@ class MeteredAuditLogTest {
     return meters
         .counter(
             "agentlab.guard.trips",
-            "agent", "research", "guard", "pii", "stage", "INPUT", "verdict", verdict.name())
+            "agent",
+            "research",
+            "guard",
+            "pii",
+            "stage",
+            "INPUT",
+            "verdict",
+            verdict.name())
         .count();
   }
 }

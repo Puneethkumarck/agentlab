@@ -22,6 +22,6 @@
 
 ## 4. End to end and configuration
 
-- [ ] 4.1 Write `RunObservabilityBusinessTest` with in-memory span and log exporters: one trace per run, GenAI attributes with cache tokens and no content, payload records referenced by ID and size, summary line, metrics, fallback run; verify it passes under `businessTest` and `businessTestHandWrittenLoop`
-- [ ] 4.2 Configure OTLP export from environment variables with explicit enabled flags, off when unset, and sampling probability 1.0; verify an integration test starts with no endpoint and exports nothing
-- [ ] 4.3 Add an Observability section to the research README (span names, metric names, payload records, env vars); verify `make fast` passes
+- [x] 4.1 Write `RunObservabilityBusinessTest` with in-memory span and log exporters: one trace per run, GenAI attributes with cache tokens and no content, payload records referenced by ID and size, summary line, metrics, fallback run; verify it passes under `businessTest` and `businessTestHandWrittenLoop`
+- [x] 4.2 Configure OTLP export from environment variables with explicit enabled flags, off when unset, and sampling probability 1.0; verify an integration test starts with no endpoint and exports nothing
+- [x] 4.3 Add an Observability section to the research README (span names, metric names, payload records, env vars); verify `make fast` passes

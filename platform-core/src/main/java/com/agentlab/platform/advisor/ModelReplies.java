@@ -17,8 +17,8 @@ import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.messages.AssistantMessage;
-import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.metadata.Usage;
+import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
@@ -62,8 +62,7 @@ public final class ModelReplies {
     var cacheRead = orZero(usage.getCacheReadInputTokens());
     var cacheWrite = orZero(usage.getCacheWriteInputTokens());
     var prompt = usage.getPromptTokens() == null ? 0L : usage.getPromptTokens().longValue();
-    var output =
-        usage.getCompletionTokens() == null ? 0L : usage.getCompletionTokens().longValue();
+    var output = usage.getCompletionTokens() == null ? 0L : usage.getCompletionTokens().longValue();
     return new TokenUsage(
         Math.max(prompt - cacheRead - cacheWrite, 0), output, cacheRead, cacheWrite);
   }

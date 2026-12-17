@@ -1,32 +1,59 @@
 package com.agentlab.research;
 
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.withCacheUsage;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agentlab.platform.run.RunOutcome;
+import com.agentlab.platform.telemetry.PayloadRecorder;
+import com.agentlab.platform.telemetry.RunTelemetry;
 import com.agentlab.research.api.model.AskQuestionRequest;
 import com.agentlab.research.api.model.ResearchResponse;
 
-import io.opentelemetry.api.OpenTelemetry;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.sdk.logs.SdkLoggerProvider;
+import io.opentelemetry.sdk.logs.data.LogRecordData;
 import io.opentelemetry.sdk.testing.exporter.InMemoryLogRecordExporter;
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
 import io.opentelemetry.sdk.trace.SdkTracerProvider;
 import io.opentelemetry.sdk.trace.data.SpanData;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.core.env.Environment;
 
 @Import(RunObservabilityBusinessTest.Exporters.class)
-@org.springframework.test.context.TestPropertySource(properties = "management.tracing.sampling.probability=1.0")
 class RunObservabilityBusinessTest extends BusinessTest {
+
+  private static final JsonMapper JSON = JsonMapper.builder().build();
+  private static final String QUESTION = "What is 100 NOK in EUR today?";
+  private static final String RATE_CALL = "{\"from\":\"NOK\",\"to\":\"EUR\",\"amount\":100}";
+  private static final String ANSWER = "{\"answer\":\"100 NOK is 8.51 EUR.\",\"citations\":[0]}";
+  private static final String PRIMARY = "claude-opus-5-5";
+  private static final String FALLBACK = "claude-sonnet-5-5";
+  private static final List<String> CONTENT_ATTRIBUTES =
+      List.of(
+          "gen_ai.prompt",
+          "gen_ai.completion",
+          "gen_ai.input.messages",
+          "gen_ai.output.messages",
+          "spring.ai.tool.call.arguments",
+          "spring.ai.tool.call.result");
 
   @TestConfiguration
   static class Exporters {
@@ -42,38 +69,163 @@ class RunObservabilityBusinessTest extends BusinessTest {
   }
 
   @Autowired private InMemorySpanExporter spans;
-  @Autowired private ObjectProvider<SdkTracerProvider> tracerProvider;
-  @Autowired private ObjectProvider<SdkLoggerProvider> loggerProvider;
-  @Autowired private OpenTelemetry openTelemetry;
-  @Autowired private Environment environment;
+  @Autowired private InMemoryLogRecordExporter records;
+  @Autowired private SdkTracerProvider tracerProvider;
+  @Autowired private SdkLoggerProvider loggerProvider;
+  @Autowired private MeterRegistry meters;
+
+  private final Logger runLogger = (Logger) LoggerFactory.getLogger(RunTelemetry.LOGGER);
+  private final ListAppender<ILoggingEvent> summaries = new ListAppender<>();
 
   RunObservabilityBusinessTest(@LocalServerPort int port) {
     super(port);
   }
 
+  @BeforeEach
+  void capture() {
+    flush();
+    spans.reset();
+    records.reset();
+    summaries.start();
+    runLogger.addAppender(summaries);
+  }
+
+  @AfterEach
+  void release() {
+    runLogger.detachAppender(summaries);
+  }
+
   @Test
-  void probe() {
+  void shouldTraceRunWithUsageCostAndReferencedMaskedPayloads() {
     // given
     frankfurter.stubLatestRate("NOK", "EUR", "2026-12-16", "0.0851");
     anthropic.stubConversation(
-        toolUse("toolu_1", "exchange_rate", "{\"from\":\"NOK\",\"to\":\"EUR\",\"amount\":100}"),
-        toolUse("toolu_2", "final_answer", "{\"answer\":\"100 NOK is 8.51 EUR.\",\"citations\":[0]}"));
-    spans.reset();
+        withCacheUsage(toolUse("toolu_1", "exchange_rate", RATE_CALL), 0, 2_300),
+        withCacheUsage(toolUse("toolu_2", "final_answer", ANSWER), 2_300, 0));
+    var answeredBefore = runs(RunOutcome.ANSWERED.name());
 
     // when
-    client.post().uri("/v1/questions").body(new AskQuestionRequest("What is 100 NOK in EUR today?"))
-        .retrieve().body(ResearchResponse.class);
-    tracerProvider.ifAvailable(p -> p.forceFlush().join(5, TimeUnit.SECONDS));
+    var response = ask();
 
     // then
-    System.out.println("PROBE loggerProvider=" + loggerProvider.getIfAvailable());
-    System.out.println("PROBE openTelemetry=" + openTelemetry.getClass());
-    System.out.println("PROBE sampling=" + environment.getProperty("management.tracing.sampling.probability"));
-    for (SpanData span : spans.getFinishedSpanItems()) {
-      System.out.println("PROBE span name=" + span.getName() + " trace=" + span.getTraceId()
-          + " id=" + span.getSpanId() + " parent=" + span.getParentSpanId()
-          + " attrs=" + span.getAttributes().asMap().keySet());
+    assertThat(response.outcome()).isEqualTo(RunOutcome.ANSWERED);
+    flush();
+    var finished = spans.getFinishedSpanItems();
+    assertThat(finished)
+        .extracting(SpanData::getTraceId)
+        .containsOnly(finished.getFirst().getTraceId());
+    var run = only(finished, "research run");
+    assertThat(run.getAttributes().get(AttributeKey.stringKey("agentlab.run.outcome")))
+        .isEqualTo("ANSWERED");
+    assertThat(
+            run.getAttributes().get(AttributeKey.stringKey("gen_ai.usage.cache_read.input_tokens")))
+        .isEqualTo("2300");
+    var chats = named(finished, "chat " + PRIMARY);
+    assertThat(chats).hasSize(2);
+    assertThat(chats).allSatisfy(chat -> assertThat(isDescendant(chat, run, finished)).isTrue());
+    assertThat(
+            chats
+                .getLast()
+                .getAttributes()
+                .get(AttributeKey.stringKey("gen_ai.usage.cache_read.input_tokens")))
+        .isEqualTo("2300");
+    assertThat(finished)
+        .allSatisfy(span ->
+            assertThat(span.getAttributes().asMap().keySet())
+                .extracting(AttributeKey::getKey)
+                .doesNotContainAnyElementsOf(CONTENT_ATTRIBUTES));
+    var tool = only(finished, "execute_tool exchange_rate");
+    var toolRecord = referenced(tool);
+    assertThat(toolRecord.getSpanContext().getSpanId()).isEqualTo(tool.getSpanId());
+    assertThat(toolRecord.getBodyValue().asString()).contains("0.0851");
+    var firstPrompt = referenced(chats.getFirst()).getBodyValue().asString();
+    assertThat(firstPrompt).contains("100 NOK in EUR");
+    var secondPrompt = referenced(chats.getLast()).getBodyValue().asString();
+    assertThat(secondPrompt).doesNotContain("100 NOK in EUR today");
+    var summary = onlySummary();
+    assertThat(summary.get("outcome").asString()).isEqualTo("ANSWERED");
+    assertThat(summary.get("cacheReadTokens").asLong()).isEqualTo(2_300);
+    assertThat(summary.get("cacheWriteTokens").asLong()).isEqualTo(2_300);
+    assertThat(summary.get("model").asString()).isEqualTo(PRIMARY);
+    assertThat(summary.get("costUsd").decimalValue()).isPositive();
+    assertThat(runs(RunOutcome.ANSWERED.name())).isEqualTo(answeredBefore + 1);
+  }
+
+  @Test
+  void shouldPriceRunThatFellBackAtTheFallbackModel() {
+    // given
+    frankfurter.stubLatestRate("NOK", "EUR", "2026-12-16", "0.0851");
+    anthropic.stubConversationFor(PRIMARY, toolUse("toolu_1", "exchange_rate", RATE_CALL));
+    anthropic.stubFailureFor(PRIMARY, 500);
+    anthropic.stubConversationFor(FALLBACK, toolUse("toolu_2", "final_answer", ANSWER));
+    var fallbacksBefore = meters.counter("agentlab.model.fallbacks", "model", FALLBACK).count();
+
+    // when
+    var response = ask();
+
+    // then
+    assertThat(response.outcome()).isEqualTo(RunOutcome.ANSWERED);
+    assertThat(onlySummary().get("model").asString()).isEqualTo(FALLBACK);
+    assertThat(meters.counter("agentlab.model.fallbacks", "model", FALLBACK).count())
+        .isEqualTo(fallbacksBefore + 1);
+  }
+
+  private ResearchResponse ask() {
+    return client
+        .post()
+        .uri("/v1/questions")
+        .body(new AskQuestionRequest(QUESTION))
+        .retrieve()
+        .body(ResearchResponse.class);
+  }
+
+  private void flush() {
+    tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    loggerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+  }
+
+  private double runs(String outcome) {
+    return meters.counter("agentlab.runs", "agent", "research", "outcome", outcome).count();
+  }
+
+  private JsonNode onlySummary() {
+    assertThat(summaries.list).hasSize(1);
+    return JSON.readTree(summaries.list.getFirst().getFormattedMessage());
+  }
+
+  private LogRecordData referenced(SpanData span) {
+    var id = span.getAttributes().get(AttributeKey.stringKey(PayloadRecorder.REF));
+    assertThat(span.getAttributes().get(AttributeKey.stringKey(PayloadRecorder.BYTES)))
+        .isNotBlank();
+    return records.getFinishedLogRecordItems().stream()
+        .filter(record ->
+            id.equals(record.getAttributes().get(AttributeKey.stringKey(PayloadRecorder.ID))))
+        .findFirst()
+        .orElseThrow();
+  }
+
+  private static SpanData only(List<SpanData> spans, String name) {
+    var matching = named(spans, name);
+    assertThat(matching).hasSize(1);
+    return matching.getFirst();
+  }
+
+  private static List<SpanData> named(List<SpanData> spans, String name) {
+    return spans.stream()
+        .filter(span -> span.getName().equals(name))
+        .sorted(java.util.Comparator.comparingLong(SpanData::getStartEpochNanos))
+        .toList();
+  }
+
+  private static boolean isDescendant(SpanData span, SpanData ancestor, List<SpanData> spans) {
+    var current = span;
+    while (current != null) {
+      if (current.getParentSpanId().equals(ancestor.getSpanId())) {
+        return true;
+      }
+      var parentId = current.getParentSpanId();
+      current = spans.stream().filter(s -> s.getSpanId().equals(parentId)).findFirst().orElse(null);
     }
-    assertThat(spans.getFinishedSpanItems()).isNotEmpty();
+    return false;
   }
 }

@@ -82,8 +82,10 @@ class ModelFallbackAdvisorTest {
     // given
     var primary =
         ScriptedChatModel.scripted(
-            Turn.of(toolCall("c1", "search", "{}")), Turn.failure(new TransientFailure()),
-            Turn.failure(new TransientFailure()), Turn.failure(new TransientFailure()),
+            Turn.of(toolCall("c1", "search", "{}")),
+            Turn.failure(new TransientFailure()),
+            Turn.failure(new TransientFailure()),
+            Turn.failure(new TransientFailure()),
             Turn.failure(new TransientFailure()));
     var fallback = ScriptedChatModel.replying(text("from fallback"));
     var run = run();
@@ -107,8 +109,7 @@ class ModelFallbackAdvisorTest {
     call(primary, fallback, run(), advisor);
 
     // then
-    assertThat(meters.counter("agentlab.model.fallbacks", "model", FALLBACK).count())
-        .isEqualTo(1);
+    assertThat(meters.counter("agentlab.model.fallbacks", "model", FALLBACK).count()).isEqualTo(1);
   }
 
   @Test

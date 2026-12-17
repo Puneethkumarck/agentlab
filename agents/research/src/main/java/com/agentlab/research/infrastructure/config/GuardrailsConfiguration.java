@@ -3,17 +3,17 @@ package com.agentlab.research.infrastructure.config;
 import com.agentlab.platform.advisor.GuardAdvisor;
 import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.audit.Slf4jAuditLog;
-import com.agentlab.platform.telemetry.MeteredAuditLog;
 import com.agentlab.platform.guard.Guardrails;
 import com.agentlab.platform.guard.InjectionMarkerGuard;
 import com.agentlab.platform.guard.PiiGuard;
 import com.agentlab.platform.masking.MaskingMeterFilter;
 import com.agentlab.platform.masking.MaskingObservationFilter;
+import com.agentlab.platform.telemetry.MeteredAuditLog;
 import com.agentlab.research.application.config.ResearchProperties;
 
-import java.util.List;
-
 import io.micrometer.core.instrument.MeterRegistry;
+
+import java.util.List;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

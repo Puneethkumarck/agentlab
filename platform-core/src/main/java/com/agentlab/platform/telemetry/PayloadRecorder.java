@@ -40,7 +40,8 @@ public class PayloadRecorder implements ObservationFilter {
   public static final String SCOPE = "agentlab.payload";
 
   private static final AttributeKey<String> ID_KEY = AttributeKey.stringKey(ID);
-  private static final AttributeKey<String> KIND_KEY = AttributeKey.stringKey("agentlab.payload.kind");
+  private static final AttributeKey<String> KIND_KEY =
+      AttributeKey.stringKey("agentlab.payload.kind");
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final Logger logger;
@@ -63,7 +64,11 @@ public class PayloadRecorder implements ObservationFilter {
     var body = PiiMasker.mask(JSON.writeValueAsString(payload));
     var id = UUID.randomUUID().toString();
     var record =
-        logger.logRecordBuilder().setBody(body).setAttribute(ID_KEY, id).setAttribute(KIND_KEY, kind);
+        logger
+            .logRecordBuilder()
+            .setBody(body)
+            .setAttribute(ID_KEY, id)
+            .setAttribute(KIND_KEY, kind);
     spanContext(context).ifPresent(span -> record.setContext(Context.root().with(Span.wrap(span))));
     record.emit();
     context.addHighCardinalityKeyValue(KeyValue.of(REF, id));
@@ -79,7 +84,9 @@ public class PayloadRecorder implements ObservationFilter {
             .map(run -> run.firstUnrecordedMessage(messages.size()))
             .orElse(0);
     var payload = new LinkedHashMap<String, Object>();
-    payload.put("messages", messages.subList(first, messages.size()).stream().map(PayloadRecorder::message).toList());
+    payload.put(
+        "messages",
+        messages.subList(first, messages.size()).stream().map(PayloadRecorder::message).toList());
     payload.put("reply", reply(chat.getResponse()));
     return payload;
   }

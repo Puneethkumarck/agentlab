@@ -126,8 +126,7 @@ class ModelRepliesTest {
     // given
     var reply =
         new ChatResponse(
-            text("done").getResults(),
-            ChatResponseMetadata.builder().model("qwen3:8b").build());
+            text("done").getResults(), ChatResponseMetadata.builder().model("qwen3:8b").build());
 
     // when
     var model = ModelReplies.model(new Prompt("q"), reply);

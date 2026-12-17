@@ -22,6 +22,8 @@ dependencies {
 
   testImplementation project(':platform-test')
   businessTestImplementation libs.opentelemetry.sdk.testing
+  integrationTestImplementation libs.opentelemetry.exporter.otlp
+  integrationTestImplementation libs.micrometer.registry.otlp
   testImplementation project(':platform-eval')
   testImplementation testFixtures(project(':platform-eval'))
   testFixturesApi project(':platform-test')

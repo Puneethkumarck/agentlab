@@ -91,7 +91,12 @@ class RunTelemetryTest {
         .containsEntry("agentlab.run.cost_usd", cost.toPlainString())
         .containsEntry("gen_ai.request.model", OPUS)
         .containsEntry("agentlab.run.prompts", "research-system@v5,research-question@v2");
-    assertThat(meters.get("agentlab.runs").tags("agent", "research", "outcome", "ANSWERED").counter().count())
+    assertThat(
+            meters
+                .get("agentlab.runs")
+                .tags("agent", "research", "outcome", "ANSWERED")
+                .counter()
+                .count())
         .isEqualTo(1);
     assertThat(meters.get("agentlab.run.steps").summary().totalAmount()).isEqualTo(2);
     assertThat(meters.get("agentlab.run.tokens").tag("kind", "cache_read").summary().totalAmount())
@@ -102,11 +107,17 @@ class RunTelemetryTest {
     assertThat(onlySummary())
         .isEqualTo(
             JSON.readTree(
-                "{\"event\":\"run_summary\",\"agent\":\"research\",\"runId\":\"" + RUN_ID + "\","
+                "{\"event\":\"run_summary\",\"agent\":\"research\",\"runId\":\""
+                    + RUN_ID
+                    + "\","
                     + "\"outcome\":\"ANSWERED\",\"steps\":2,\"inputTokens\":3500,"
                     + "\"outputTokens\":200,\"cacheReadTokens\":2300,\"cacheWriteTokens\":2300,"
-                    + "\"costUsd\":" + cost.toPlainString() + ",\"latencyMillis\":0,"
-                    + "\"model\":\"" + OPUS + "\","
+                    + "\"costUsd\":"
+                    + cost.toPlainString()
+                    + ",\"latencyMillis\":0,"
+                    + "\"model\":\""
+                    + OPUS
+                    + "\","
                     + "\"prompts\":\"research-system@v5,research-question@v2\"}"));
   }
 

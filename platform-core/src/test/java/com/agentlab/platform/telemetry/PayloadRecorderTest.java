@@ -133,10 +133,7 @@ class PayloadRecorderTest {
                 .toolContext(Map.of(RunContext.KEY, run))
                 .build());
     var context =
-        ChatModelObservationContext.builder()
-            .prompt(prompt)
-            .provider("anthropic")
-            .build();
+        ChatModelObservationContext.builder().prompt(prompt).provider("anthropic").build();
     context.setResponse(new ChatResponse(List.of(new Generation(new AssistantMessage(reply)))));
     return context;
   }
@@ -145,7 +142,11 @@ class PayloadRecorderTest {
     var context =
         ToolCallingObservationContext.builder()
             .toolDefinition(
-                DefaultToolDefinition.builder().name(tool).description("d").inputSchema("{}").build())
+                DefaultToolDefinition.builder()
+                    .name(tool)
+                    .description("d")
+                    .inputSchema("{}")
+                    .build())
             .toolCallArguments("{}")
             .build();
     context.setToolCallResult(result);

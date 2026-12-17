@@ -1,7 +1,7 @@
 package com.agentlab.research.test.eval;
 
-import com.agentlab.platform.eval.ToolCall;
 import com.agentlab.platform.advisor.ModelReplies;
+import com.agentlab.platform.eval.ToolCall;
 import com.agentlab.platform.run.ModelPrices;
 import com.agentlab.platform.run.TokenUsage;
 
@@ -16,7 +16,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -24,7 +23,6 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
-import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
@@ -179,9 +177,6 @@ public final class RecordingChatModel implements ChatModel {
         .map(RecordingChatModel::toolCall)
         .forEach(toolCalls::add);
   }
-
-
-
 
   private static ToolCall toolCall(AssistantMessage.ToolCall call) {
     var arguments = new LinkedHashMap<String, String>();

@@ -24,13 +24,17 @@ public class ToolCallMetrics implements ObservationHandler<ToolCallingObservatio
   @Override
   public void onStop(ToolCallingObservationContext context) {
     var result = context.getToolCallResult();
-    var failed = context.getError() != null || (result != null && ERROR_CODE.matcher(result).find());
+    var failed =
+        context.getError() != null || (result != null && ERROR_CODE.matcher(result).find());
     Counter.builder("agentlab.tool.calls")
         .description("Tool calls by tool and result")
         .tags(
-            "agent", agent,
-            "tool", context.getToolDefinition().name(),
-            "result", failed ? "error" : "success")
+            "agent",
+            agent,
+            "tool",
+            context.getToolDefinition().name(),
+            "result",
+            failed ? "error" : "success")
         .register(meters)
         .increment();
   }
