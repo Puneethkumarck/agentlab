@@ -14,6 +14,7 @@ public final class RunContext {
   private final RunBudget budget;
   private final String goalTool;
   private final LongSupplier nanoTime;
+  private final RunStopListener stopListener;
   private final long startNanos;
   private int steps;
   private long tokens;
@@ -21,15 +22,30 @@ public final class RunContext {
   private @Nullable RunOutcome stopOutcome;
 
   public RunContext(RunId id, RunBudget budget, String goalTool, LongSupplier nanoTime) {
+    this(id, budget, goalTool, nanoTime, RunStopListener.NONE);
+  }
+
+  public RunContext(
+      RunId id,
+      RunBudget budget,
+      String goalTool,
+      LongSupplier nanoTime,
+      RunStopListener stopListener) {
     this.id = id;
     this.budget = budget;
     this.goalTool = goalTool;
     this.nanoTime = nanoTime;
+    this.stopListener = stopListener;
     this.startNanos = nanoTime.getAsLong();
   }
 
   public static RunContext start(RunId id, RunBudget budget, String goalTool) {
-    return new RunContext(id, budget, goalTool, System::nanoTime);
+    return start(id, budget, goalTool, RunStopListener.NONE);
+  }
+
+  public static RunContext start(
+      RunId id, RunBudget budget, String goalTool, RunStopListener stopListener) {
+    return new RunContext(id, budget, goalTool, System::nanoTime, stopListener);
   }
 
   public RunId id() {
@@ -40,9 +56,13 @@ public final class RunContext {
     return budget;
   }
 
+  public String goalTool() {
+    return goalTool;
+  }
+
   public synchronized Optional<RunOutcome> beforeModelCall() {
     if (stopOutcome == null) {
-      stopOutcome = StopRules.beforeModelCall(budget, usage()).orElse(null);
+      StopRules.beforeModelCall(budget, usage()).ifPresent(this::stop);
     }
     return stopOutcome();
   }
@@ -51,10 +71,21 @@ public final class RunContext {
     steps++;
     tokens += stepTokens;
     if (stopOutcome == null) {
-      stopOutcome = StopRules.afterReply(budget, usage(), step, previous, goalTool).orElse(null);
+      StopRules.afterReply(budget, usage(), step, previous, goalTool).ifPresent(this::stop);
     }
     previous = step;
     return stopOutcome();
+  }
+
+  public synchronized void tripGuard() {
+    if (stopOutcome == null) {
+      stop(RunOutcome.GUARD_TRIPPED);
+    }
+  }
+
+  private void stop(RunOutcome outcome) {
+    stopOutcome = outcome;
+    stopListener.stopped(id, outcome, usage());
   }
 
   public synchronized RunUsage usage() {

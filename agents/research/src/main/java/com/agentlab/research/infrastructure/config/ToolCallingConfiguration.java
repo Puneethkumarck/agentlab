@@ -1,5 +1,6 @@
 package com.agentlab.research.infrastructure.config;
 
+import com.agentlab.platform.guard.FencingToolCallingManager;
 import com.agentlab.research.domain.report.ReportValidator;
 import com.agentlab.research.infrastructure.engine.RepairingToolCallingManager;
 
@@ -17,8 +18,9 @@ public class ToolCallingConfiguration {
       @Override
       public Object postProcessAfterInitialization(Object bean, String beanName) {
         return bean instanceof ToolCallingManager manager
-                && !(bean instanceof RepairingToolCallingManager)
-            ? new RepairingToolCallingManager(manager, new ReportValidator())
+                && !(bean instanceof FencingToolCallingManager)
+            ? new FencingToolCallingManager(
+                new RepairingToolCallingManager(manager, new ReportValidator()))
             : bean;
       }
     };

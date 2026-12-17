@@ -56,7 +56,7 @@ class FinalAnswerReminderAdvisorTest {
   @Test
   void shouldRemindRunningRunOnce() {
     // given
-    var run = ResearchRunContext.start(RunId.random(), RunBudget.defaults());
+    var run = ResearchRunContext.start(RunId.random(), RunBudget.defaults(), event -> {});
     given(chain.nextCall(any())).willReturn(TEXT_REPLY);
     given(chain.copy(any())).willReturn(chain);
 

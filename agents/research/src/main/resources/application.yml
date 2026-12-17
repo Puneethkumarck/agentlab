@@ -10,7 +10,18 @@ spring:
       audio:
         speech: none
         transcription: none
+    chat:
+      client:
+        observations:
+          log-prompt: false
+          log-completion: false
+      observations:
+        # Prompts and completions carry user and fetched text: never captured (AG-G6, AG-O2).
+        log-prompt: false
+        log-completion: false
     tools:
+      observations:
+        include-content: false
       resolution:
         # An unknown tool name reaches UnknownToolResolver, which answers with AGL-RES-0106.
         fallback:
@@ -27,12 +38,14 @@ research:
     max-tokens: 8192
     effort: medium
   prompt:
-    system-version: v4
+    system-version: v5
     question-version: v2
   tools:
     wikipedia-extract-max-chars: 8000
   # framework (ToolCallingAdvisor) or hand-written (HandWrittenLoopResearchAdapter)
   loop: framework
+  guard:
+    timeout: 1s
   run:
     max-steps: 10
     token-budget: 60000

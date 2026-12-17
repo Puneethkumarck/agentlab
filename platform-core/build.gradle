@@ -8,6 +8,8 @@ dependencies {
   api 'io.micrometer:micrometer-observation'
   implementation libs.jackson.databind
   compileOnly libs.spring.ai.starter.anthropic
+  // Masking converters plug into the agent's logback; the agent brings logback at run time.
+  compileOnly libs.logback.classic
   annotationProcessor libs.spring.boot.configuration.processor
 
   testImplementation project(':platform-test')

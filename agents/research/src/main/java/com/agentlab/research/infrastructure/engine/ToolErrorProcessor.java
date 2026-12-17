@@ -1,5 +1,6 @@
 package com.agentlab.research.infrastructure.engine;
 
+import com.agentlab.platform.masking.PiiMasker;
 import com.agentlab.research.domain.exceptions.ExchangeRateNotFoundException;
 import com.agentlab.research.domain.exceptions.FrankfurterClientException;
 import com.agentlab.research.domain.exceptions.FrankfurterResponseException;
@@ -19,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
+import java.util.Objects;
 
 import org.springframework.ai.tool.execution.ToolExecutionException;
 import org.springframework.ai.tool.execution.ToolExecutionExceptionProcessor;
@@ -78,7 +80,11 @@ public class ToolErrorProcessor implements ToolExecutionExceptionProcessor {
         RULES.stream()
             .filter(rule -> rule.matches(cause))
             .findFirst()
-            .map(rule -> ToolError.of(rule.code(), cause.getMessage(), rule.fix()))
+            .map(rule ->
+                ToolError.of(
+                    rule.code(),
+                    PiiMasker.mask(Objects.requireNonNullElse(cause.getMessage(), "")),
+                    rule.fix()))
             .orElse(null);
     if (error == null) {
       log.warn("Unexpected tool failure tool={} code={}", tool, ToolErrorCodes.FAILED, cause);

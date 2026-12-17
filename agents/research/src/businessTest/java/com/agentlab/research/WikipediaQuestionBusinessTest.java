@@ -2,6 +2,7 @@ package com.agentlab.research;
 
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FETCHED_AT;
+import static com.agentlab.research.test.fixtures.ToolResultFixtures.unfenced;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_EXTRACT;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_REVISION;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_TITLE;
@@ -130,7 +131,7 @@ class WikipediaQuestionBusinessTest extends BusinessTest {
   private <T> T toolResult(int request, Class<T> type) {
     var messages = anthropic.messageRequests().get(request).get("messages");
     var toolResult = messages.get(messages.size() - 1).get("content").get(0);
-    return JSON.readValue(toolResult.get("content").asString(), type);
+    return JSON.readValue(unfenced(toolResult.get("content").asString()), type);
   }
 
   private ResearchResponse ask() {

@@ -2,6 +2,7 @@ package com.agentlab.research;
 
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FETCHED_AT;
+import static com.agentlab.research.test.fixtures.ToolResultFixtures.unfenced;
 import static com.agentlab.research.test.stubs.openmeteo.OpenMeteoStubs.current;
 import static com.agentlab.research.test.stubs.openmeteo.OpenMeteoStubs.place;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -123,7 +124,7 @@ class WeatherQuestionBusinessTest extends BusinessTest {
     assertThat(requests).hasSize(2);
     var messages = requests.get(1).get("messages");
     var toolResult = messages.get(messages.size() - 1).get("content").get(0);
-    return JSON.readValue(toolResult.get("content").asString(), ToolError.class);
+    return JSON.readValue(unfenced(toolResult.get("content").asString()), ToolError.class);
   }
 
   private ResearchResponse ask(String question) {

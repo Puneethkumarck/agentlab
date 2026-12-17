@@ -10,9 +10,13 @@ import com.agentlab.research.api.model.AskQuestionRequest;
 import com.agentlab.research.api.model.ResearchResponse;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.TestPropertySource;
 
+@ExtendWith(OutputCaptureExtension.class)
 @TestPropertySource(properties = {"research.run.max-steps=3", "research.run.token-budget=1000"})
 class RunLimitsBusinessTest extends BusinessTest {
 
@@ -23,7 +27,7 @@ class RunLimitsBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldStopAtStepLimitAfterThreeSteps() {
+  void shouldStopAtStepLimitAfterThreeSteps(CapturedOutput output) {
     // given
     wikipedia.stubSearch("Lisbon", hit("Lisbon", "capital of Portugal"));
     wikipedia.stubSearch("Lisbon Oceanarium", hit("Lisbon Oceanarium", "an aquarium"));
@@ -44,6 +48,11 @@ class RunLimitsBusinessTest extends BusinessTest {
             new ResearchResponse(
                 RunOutcome.STEP_LIMIT, "AGL-RES-0006", response.runId(), null, null));
     assertThat(anthropic.messageRequests()).hasSize(3);
+    assertThat(output.getOut())
+        .containsOnlyOnce(
+            "{\"event\":\"run_stopped\",\"runId\":\""
+                + response.runId()
+                + "\",\"outcome\":\"STEP_LIMIT\",\"steps\":3,");
   }
 
   @Test

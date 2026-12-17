@@ -62,7 +62,7 @@ class RepairingToolCallingManagerTest {
   @Test
   void shouldRepairFinalAnswerWhoseArgumentsCouldNotBeRead() {
     // given
-    var run = ResearchRunContext.start(RunId.random(), RunBudget.defaults());
+    var run = ResearchRunContext.start(RunId.random(), RunBudget.defaults(), event -> {});
     var prompt = prompt(run);
     given(delegate.executeToolCalls(prompt, RESPONSE)).willReturn(result(true, FINAL_RESPONSE));
 
@@ -110,7 +110,8 @@ class RepairingToolCallingManagerTest {
   @Test
   void shouldPassThroughTurnWithoutFinalAnswer() {
     // given
-    var prompt = prompt(ResearchRunContext.start(RunId.random(), RunBudget.defaults()));
+    var prompt =
+        prompt(ResearchRunContext.start(RunId.random(), RunBudget.defaults(), event -> {}));
     var turn = result(false, RATE_RESPONSE);
     given(delegate.executeToolCalls(prompt, RESPONSE)).willReturn(turn);
 
@@ -140,7 +141,7 @@ class RepairingToolCallingManagerTest {
   }
 
   private static ResearchRunContext runWith(FinalAnswer answer) {
-    var run = ResearchRunContext.start(RunId.random(), RunBudget.defaults());
+    var run = ResearchRunContext.start(RunId.random(), RunBudget.defaults(), event -> {});
     run.recordFinalAnswer(answer);
     return run;
   }
