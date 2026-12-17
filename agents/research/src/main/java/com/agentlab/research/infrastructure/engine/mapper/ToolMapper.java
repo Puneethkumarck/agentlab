@@ -31,6 +31,7 @@ public interface ToolMapper {
       target = "citations",
       source = "citations",
       defaultExpression = "java(java.util.List.of())")
+  @Mapping(target = "missingPart", source = "notAnswerable")
   FinalAnswer toDomain(FinalAnswerArguments arguments);
 
   default Citation toCitation(Integer source) {

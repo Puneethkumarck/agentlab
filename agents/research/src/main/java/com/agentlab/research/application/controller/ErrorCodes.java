@@ -11,6 +11,7 @@ public final class ErrorCodes {
   public static final String MODEL_UNAVAILABLE = code(2);
   public static final String INVALID_REQUEST = code(3);
   public static final String INTERNAL_ERROR = code(4);
+  public static final String NOT_FOUND = code(5);
 
   static String code(int number) {
     if (number < 1 || number > 9999) {

@@ -14,6 +14,7 @@ public final class ToolErrorCodes {
   public static final String UNUSABLE_RESPONSE = code(105);
   public static final String UNKNOWN = code(106);
   public static final String FAILED = code(107);
+  public static final String INVALID_FINAL_ANSWER = code(108);
 
   static String code(int number) {
     if (number < 101 || number > 199) {

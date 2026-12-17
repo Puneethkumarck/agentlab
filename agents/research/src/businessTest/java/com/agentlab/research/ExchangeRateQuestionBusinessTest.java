@@ -61,7 +61,8 @@ class ExchangeRateQuestionBusinessTest extends BusinessTest {
                 List.of(new CitationResponse(0)),
                 List.of(
                     new ExchangeRateSourceResponse(
-                        PROVIDER, "NOK/EUR", new BigDecimal("0.0851"), RATE_DATE, FETCHED_AT))));
+                        PROVIDER, "NOK/EUR", new BigDecimal("0.0851"), RATE_DATE, FETCHED_AT))),
+            null);
     assertThat(response).usingRecursiveComparison().isEqualTo(expected);
     assertThat(anthropic.messageRequests()).hasSize(2);
   }
@@ -108,7 +109,7 @@ class ExchangeRateQuestionBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldOfferFinalAnswerWithFlatAnswerAndCitationsSchema() {
+  void shouldOfferFinalAnswerWithFlatAnswerCitationsAndNotAnswerableSchema() {
     // when
     ask(QUESTION);
 
@@ -121,7 +122,7 @@ class ExchangeRateQuestionBusinessTest extends BusinessTest {
             .findFirst()
             .orElseThrow();
     assertThat(finalAnswer.get("input_schema").get("properties").propertyNames())
-        .containsExactlyInAnyOrder("answer", "citations");
+        .containsExactlyInAnyOrder("answer", "citations", "notAnswerable");
   }
 
   @Test
@@ -131,7 +132,7 @@ class ExchangeRateQuestionBusinessTest extends BusinessTest {
 
     // then
     assertThat(output.getOut())
-        .contains("run " + response.runId() + " prompts research-system@v3 research-question@v2");
+        .contains("run " + response.runId() + " prompts research-system@v4 research-question@v2");
   }
 
   private ResearchResponse ask(String question) {
