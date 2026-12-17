@@ -14,9 +14,9 @@ public record WeatherToolResult(
     String timezone,
     @Nullable LocalDateTime time,
     @Nullable LocalDate date,
+    String conditions,
     @Nullable BigDecimal temperatureC,
     @Nullable BigDecimal maxTemperatureC,
     @Nullable BigDecimal minTemperatureC,
-    BigDecimal precipitationMm,
-    @Nullable BigDecimal windSpeedKmh,
-    int weatherCode) {}
+    @Nullable BigDecimal precipitationMm,
+    @Nullable BigDecimal windSpeedKmh) {}

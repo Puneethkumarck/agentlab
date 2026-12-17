@@ -18,13 +18,13 @@ public class WeatherLookup {
 
   static final LocalDate EARLIEST = LocalDate.of(1940, 1, 1);
   static final int FORECAST_PAST_DAYS = 92;
-  static final int FORECAST_AHEAD_DAYS = 16;
+  static final int FORECAST_AHEAD_DAYS = 14;
 
   private final WeatherProvider provider;
   private final Clock clock;
 
   public WeatherRead read(@Nullable String place, @Nullable LocalDate date) {
-    if (place == null || place.isBlank()) {
+    if (place == null || PlaceMatcher.name(place).isEmpty()) {
       throw InvalidToolArgumentException.blank("place");
     }
     var today = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);

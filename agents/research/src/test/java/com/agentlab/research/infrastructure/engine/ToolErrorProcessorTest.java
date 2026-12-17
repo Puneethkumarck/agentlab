@@ -62,7 +62,7 @@ class ToolErrorProcessorTest {
             "AGL-RES-0102",
             "Check the spelling, or add the country after a comma, as in Paris, FR."),
         Arguments.of(OpenMeteoServerException.of("current", cause), "AGL-RES-0103", DOWN),
-        Arguments.of(OpenMeteoClientException.of("archive", 400), "AGL-RES-0104", REJECTED),
+        Arguments.of(OpenMeteoClientException.of("archive", 400, null), "AGL-RES-0104", REJECTED),
         Arguments.of(
             OpenMeteoResponseException.unexpectedResponse("current", "missing current values"),
             "AGL-RES-0105",

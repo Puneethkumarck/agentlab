@@ -9,7 +9,7 @@ import org.jspecify.annotations.Nullable;
 public record WeatherSourceResponse(
     String provider,
     String place,
-    String country,
+    @Nullable String country,
     BigDecimal latitude,
     BigDecimal longitude,
     @Nullable LocalDate date,

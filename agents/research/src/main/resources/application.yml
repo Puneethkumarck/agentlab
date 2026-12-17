@@ -28,7 +28,7 @@ research:
     effort: medium
   prompt:
     system-version: v3
-    question-version: v1
+    question-version: v2
   tools:
     wikipedia-extract-max-chars: 8000
 

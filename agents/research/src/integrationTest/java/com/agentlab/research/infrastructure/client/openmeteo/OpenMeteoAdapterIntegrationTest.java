@@ -1,5 +1,6 @@
 package com.agentlab.research.infrastructure.client.openmeteo;
 
+import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FETCHED_AT;
 import static com.agentlab.research.test.fixtures.WeatherFixtures.DAY;
 import static com.agentlab.research.test.fixtures.WeatherFixtures.LISBON;
 import static com.agentlab.research.test.fixtures.WeatherFixtures.LISBON_DAY;
@@ -19,12 +20,15 @@ import com.agentlab.research.application.config.ClientProperties;
 import com.agentlab.research.domain.exceptions.OpenMeteoClientException;
 import com.agentlab.research.domain.exceptions.OpenMeteoResponseException;
 import com.agentlab.research.domain.exceptions.OpenMeteoServerException;
+import com.agentlab.research.domain.weather.DailyWeather;
+import com.agentlab.research.domain.weather.GeoPlace;
 import com.agentlab.research.domain.weather.WeatherProvider;
 import com.agentlab.research.infrastructure.client.openmeteo.mapper.OpenMeteoMapperImpl;
 import com.agentlab.research.infrastructure.config.ResilienceConfiguration;
 import com.agentlab.research.test.config.FixedClockConfiguration;
 import com.agentlab.research.test.stubs.openmeteo.OpenMeteoStubs;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -50,6 +54,7 @@ import org.springframework.web.client.RestClient;
 class OpenMeteoAdapterIntegrationTest {
 
   private static final String LISBON_LATITUDE = "38.71667";
+  private static final String LISBON_LONGITUDE = "-9.13333";
 
   private final OpenMeteoStubs stubs = new OpenMeteoStubs(SharedWireMock.server());
 
@@ -119,7 +124,9 @@ class OpenMeteoAdapterIntegrationTest {
   void shouldReadCurrentConditions() {
     // given
     stubs.stubCurrent(
-        LISBON_LATITUDE, current("Europe/Lisbon", "2026-12-17T09:30", "14.2", "0.0", "11.5", 3));
+        LISBON_LATITUDE,
+        LISBON_LONGITUDE,
+        current("Europe/Lisbon", "2026-12-17T09:30", "14.2", "0.0", "11.5", 3));
 
     // when
     var now = adapter.current(LISBON);
@@ -133,6 +140,7 @@ class OpenMeteoAdapterIntegrationTest {
     // given
     stubs.stubForecastDay(
         LISBON_LATITUDE,
+        LISBON_LONGITUDE,
         "2026-12-20",
         day("Europe/Lisbon", "2026-12-20", "16.1", "9.4", "2.3", 61));
 
@@ -149,6 +157,7 @@ class OpenMeteoAdapterIntegrationTest {
     var date = LocalDate.parse("1990-06-01");
     stubs.stubArchiveDay(
         LISBON_LATITUDE,
+        LISBON_LONGITUDE,
         "1990-06-01",
         day("Europe/Lisbon", "1990-06-01", "24.0", "15.5", "0.0", 1));
 
@@ -156,8 +165,68 @@ class OpenMeteoAdapterIntegrationTest {
     var reading = adapter.archiveDay(LISBON, date);
 
     // then
-    assertThat(reading.date()).isEqualTo(date);
-    assertThat(reading.maxTemperatureC()).isEqualByComparingTo("24.0");
+    assertThat(reading)
+        .isEqualTo(
+            new DailyWeather(
+                date,
+                "Europe/Lisbon",
+                new BigDecimal("24.0"),
+                new BigDecimal("15.5"),
+                new BigDecimal("0.0"),
+                1,
+                FETCHED_AT));
+  }
+
+  @Test
+  void shouldKeepDayWithoutPrecipitation() {
+    // given
+    var date = LocalDate.parse("1940-01-01");
+    stubs.stubArchiveDay(
+        LISBON_LATITUDE,
+        LISBON_LONGITUDE,
+        "1940-01-01",
+        day("Europe/Lisbon", "1940-01-01", "13.6", "8.9", "null", 3));
+
+    // when
+    var reading = adapter.archiveDay(LISBON, date);
+
+    // then
+    assertThat(reading)
+        .isEqualTo(
+            new DailyWeather(
+                date,
+                "Europe/Lisbon",
+                new BigDecimal("13.6"),
+                new BigDecimal("8.9"),
+                null,
+                3,
+                FETCHED_AT));
+  }
+
+  @Test
+  void shouldKeepCandidateWithoutCountryName() {
+    // given
+    stubs.stubGeocode(
+        "Palikir",
+        okJson(
+            "{\"results\":[{\"name\":\"Palikir\",\"latitude\":6.92477,\"longitude\":158.16109,"
+                + "\"country_code\":\"FM\",\"population\":4645}]}"));
+
+    // when
+    var places = adapter.geocode("Palikir");
+
+    // then
+    assertThat(places)
+        .isEqualTo(
+            List.of(
+                new GeoPlace(
+                    "Palikir",
+                    null,
+                    null,
+                    "FM",
+                    new BigDecimal("6.92477"),
+                    new BigDecimal("158.16109"),
+                    4645L)));
   }
 
   @Test
@@ -165,6 +234,7 @@ class OpenMeteoAdapterIntegrationTest {
     // given
     stubs.stubArchiveDay(
         LISBON_LATITUDE,
+        LISBON_LONGITUDE,
         "1990-06-01",
         day("Europe/Lisbon", "1990-06-01", "null", "null", "null", 1));
 
@@ -180,6 +250,7 @@ class OpenMeteoAdapterIntegrationTest {
     // given
     stubs.stubForecastDay(
         LISBON_LATITUDE,
+        LISBON_LONGITUDE,
         "2026-12-20",
         aResponse()
             .withStatus(400)
@@ -189,7 +260,7 @@ class OpenMeteoAdapterIntegrationTest {
     // when/then
     assertThatThrownBy(() -> adapter.forecastDay(LISBON, DAY))
         .isInstanceOf(OpenMeteoClientException.class)
-        .hasMessage("Open-Meteo rejected the forecast request with status 400");
+        .hasMessage("Open-Meteo rejected the forecast request with status 400: out of range");
   }
 
   @Test
@@ -205,9 +276,44 @@ class OpenMeteoAdapterIntegrationTest {
   }
 
   @Test
+  void shouldRetryRateLimitThenFailAsUnavailable() {
+    // given
+    stubs.stubGeocode("Lisbon", aResponse().withStatus(429));
+
+    // when/then
+    assertThatThrownBy(() -> adapter.geocode("Lisbon"))
+        .isInstanceOf(OpenMeteoServerException.class)
+        .hasMessage("Open-Meteo is unavailable for the geocoding request");
+    assertThat(stubs.geocodeRequestCount("Lisbon")).isEqualTo(3);
+  }
+
+  @Test
+  void shouldTimeOutGeocoding() {
+    // given
+    stubs.stubGeocode("Lisbon", okJson("{}").withFixedDelay(1500));
+
+    // when/then
+    assertThatThrownBy(() -> adapter.geocode("Lisbon"))
+        .isInstanceOf(OpenMeteoServerException.class)
+        .hasMessage("Open-Meteo is unavailable for the geocoding request");
+  }
+
+  @Test
+  void shouldTimeOutArchive() {
+    // given
+    stubs.stubArchiveDay(
+        LISBON_LATITUDE, LISBON_LONGITUDE, "1990-06-01", okJson("{}").withFixedDelay(1500));
+
+    // when/then
+    assertThatThrownBy(() -> adapter.archiveDay(LISBON, LocalDate.parse("1990-06-01")))
+        .isInstanceOf(OpenMeteoServerException.class)
+        .hasMessage("Open-Meteo is unavailable for the archive request");
+  }
+
+  @Test
   void shouldTreatReadTimeoutAsServerFailure() {
     // given
-    stubs.stubCurrent(LISBON_LATITUDE, okJson("{}").withFixedDelay(1500));
+    stubs.stubCurrent(LISBON_LATITUDE, LISBON_LONGITUDE, okJson("{}").withFixedDelay(1500));
 
     // when/then
     assertThatThrownBy(() -> adapter.current(LISBON)).isInstanceOf(OpenMeteoServerException.class);

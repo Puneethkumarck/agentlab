@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Weather tool
-`weather(place, date?)` SHALL geocode the place name through Open-Meteo and SHALL add a weather source naming the resolved place, its region, country, country code and coordinates, the date asked for, and the fetch time. With no date it SHALL return current conditions. For a date from 92 days ago to 16 days ahead it SHALL use the forecast endpoint, and for earlier dates back to 1940-01-01 the archive endpoint.
+`weather(place, date?)` SHALL geocode the place name through Open-Meteo and SHALL add a weather source naming the resolved place, its region, country, country code and coordinates, the date asked for, and the fetch time. With no date it SHALL return current conditions. For a date from 92 days ago to 14 days ahead it SHALL use the forecast endpoint, and for earlier dates back to 1940-01-01 the archive endpoint. The issue named 16 days, but Open-Meteo's forecast ends sooner (see the design).
 
 #### Scenario: Weather question answered
 - **WHEN** a person asks "What is the weather in Lisbon now?" and the model calls `weather` then `final_answer` citing source 0
@@ -12,11 +12,22 @@
 - **THEN** the archive endpoint answers it
 
 #### Scenario: Date out of range
-- **WHEN** the model asks for a date before 1940 or more than 16 days ahead
+- **WHEN** the model asks for a date before 1940 or more than 14 days ahead
 - **THEN** the model receives a result with code `AGL-RES-0101`, and no weather endpoint is called
 
+### Requirement: Readable conditions and today's date
+Each weather reading SHALL carry a plain-language description of its WMO weather code. The question prompt SHALL state today's UTC date.
+
+#### Scenario: Weather code described
+- **WHEN** a day's weather code is 61
+- **THEN** the tool result says "slight rain"
+
+#### Scenario: Relative date
+- **WHEN** a person asks about tomorrow
+- **THEN** the model's question prompt starts with today's UTC date
+
 ### Requirement: Place matching
-The resolved place SHALL be the geocoding candidate with the largest population, after keeping only candidates whose country code, country or region matches the text after the first comma, when there is one.
+Candidates whose name equals the name asked for, ignoring case and accents, SHALL be preferred over fuzzy matches. Each comma-separated qualifier after the name SHALL match the candidate's country code (with UK, USA and Turkey as aliases), country, or the leading words of its region. Among the candidates left, the one with the largest population SHALL be resolved.
 
 #### Scenario: Ambiguous name
 - **WHEN** the place is "Paris"
@@ -25,6 +36,14 @@ The resolved place SHALL be the geocoding candidate with the largest population,
 #### Scenario: Qualified name
 - **WHEN** the place is "Paris, Texas"
 - **THEN** Paris, Texas, US is used
+
+#### Scenario: Own label as input
+- **WHEN** the place is "Paris, Texas, US", the label the tool returns
+- **THEN** Paris, Texas, US is used
+
+#### Scenario: Exact name beats a larger fuzzy match
+- **WHEN** the place is "Bari" and geocoding also returns the larger Barinas
+- **THEN** Bari is used
 
 #### Scenario: No match
 - **WHEN** geocoding returns no candidate for "Atlantis"

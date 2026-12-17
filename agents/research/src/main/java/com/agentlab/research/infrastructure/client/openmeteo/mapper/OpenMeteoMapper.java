@@ -18,7 +18,7 @@ public interface OpenMeteoMapper {
   GeoPlace toPlace(
       String name,
       @Nullable String region,
-      String country,
+      @Nullable String country,
       String countryCode,
       BigDecimal latitude,
       BigDecimal longitude,
@@ -38,7 +38,7 @@ public interface OpenMeteoMapper {
       String timezone,
       BigDecimal maxTemperatureC,
       BigDecimal minTemperatureC,
-      BigDecimal precipitationMm,
+      @Nullable BigDecimal precipitationMm,
       int weatherCode,
       Instant fetchedAt);
 }

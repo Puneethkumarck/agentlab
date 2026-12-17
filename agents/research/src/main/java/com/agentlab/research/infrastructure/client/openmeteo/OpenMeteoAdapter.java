@@ -11,6 +11,7 @@ import com.agentlab.research.domain.weather.WeatherProvider;
 import com.agentlab.research.infrastructure.client.openmeteo.mapper.OpenMeteoMapper;
 
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -46,6 +47,8 @@ public class OpenMeteoAdapter implements WeatherProvider {
       "temperature_2m,precipitation,wind_speed_10m,weather_code";
   private static final String DAILY_FIELDS =
       "temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code";
+
+  private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final RestClient geocoding;
   private final RestClient forecast;
@@ -95,9 +98,8 @@ public class OpenMeteoAdapter implements WeatherProvider {
             uri ->
                 uri.path("/v1/search")
                     .queryParam("name", "{name}")
-                    .queryParam("count", 10)
-                    .queryParam("language", "en")
-                    .queryParam("format", "json"),
+                    .queryParam("count", 100)
+                    .queryParam("language", "en"),
             GeocodingResponse.class);
     if (response == null) {
       throw OpenMeteoResponseException.unexpectedResponse(GEOCODING, "empty body");
@@ -108,7 +110,6 @@ public class OpenMeteoAdapter implements WeatherProvider {
     return response.results().stream()
         .filter(result ->
             result.name() != null
-                && result.country() != null
                 && result.countryCode() != null
                 && result.latitude() != null
                 && result.longitude() != null)
@@ -210,7 +211,6 @@ public class OpenMeteoAdapter implements WeatherProvider {
         || !date.toString().equals(first(daily.time()))
         || first(daily.maxTemperature()) == null
         || first(daily.minTemperature()) == null
-        || first(daily.precipitation()) == null
         || first(daily.weatherCode()) == null) {
       throw OpenMeteoResponseException.unexpectedResponse(request, "no readings for " + date);
     }
@@ -219,9 +219,17 @@ public class OpenMeteoAdapter implements WeatherProvider {
         response.timezone(),
         Objects.requireNonNull(first(daily.maxTemperature())),
         Objects.requireNonNull(first(daily.minTemperature())),
-        Objects.requireNonNull(first(daily.precipitation())),
+        first(daily.precipitation()),
         Objects.requireNonNull(first(daily.weatherCode())),
         clock.instant());
+  }
+
+  private static @Nullable String reason(HttpClientErrorException exception) {
+    try {
+      return JSON.readValue(exception.getResponseBodyAsString(), ErrorResponse.class).reason();
+    } catch (RuntimeException unreadable) {
+      return null;
+    }
   }
 
   private static <T> @Nullable T first(@Nullable List<@Nullable T> values) {
@@ -254,7 +262,8 @@ public class OpenMeteoAdapter implements WeatherProvider {
     } catch (HttpClientErrorException exception) {
       log.info(
           "Open-Meteo rejected request={} status={}", request, exception.getStatusCode().value());
-      throw OpenMeteoClientException.of(request, exception.getStatusCode().value());
+      throw OpenMeteoClientException.of(
+          request, exception.getStatusCode().value(), reason(exception));
     } catch (HttpServerErrorException | ResourceAccessException exception) {
       log.error("Open-Meteo failed request={}", request, exception);
       throw OpenMeteoServerException.of(request, exception);

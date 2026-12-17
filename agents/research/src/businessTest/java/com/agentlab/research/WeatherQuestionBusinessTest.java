@@ -39,7 +39,9 @@ class WeatherQuestionBusinessTest extends BusinessTest {
         place("Lisbon", "Lisbon", "Portugal", "PT", "38.71667", "-9.13333", 517802),
         place("Lisbon", "Maine", "United States", "US", "44.03146", "-70.10450", 9183));
     openMeteo.stubCurrent(
-        "38.71667", current("Europe/Lisbon", "2026-12-17T09:30", "14.2", "0.0", "11.5", 3));
+        "38.71667",
+        "-9.13333",
+        current("Europe/Lisbon", "2026-12-17T09:30", "14.2", "0.0", "11.5", 3));
     anthropic.stubConversation(
         toolUse("toolu_1", "weather", "{\"place\":\"Lisbon\"}"),
         toolUse(
@@ -84,16 +86,41 @@ class WeatherQuestionBusinessTest extends BusinessTest {
 
     // then
     assertThat(response.outcome()).isEqualTo(RunOutcome.INVALID_ANSWER);
-    var requests = anthropic.messageRequests();
-    assertThat(requests).hasSize(2);
-    var messages = requests.get(1).get("messages");
-    var toolResult = messages.get(messages.size() - 1).get("content").get(0);
-    assertThat(JSON.readValue(toolResult.get("content").asString(), ToolError.class))
+    assertThat(lastToolResult())
         .isEqualTo(
             ToolError.of(
                 "AGL-RES-0102",
                 "No place matches Atlantis",
                 "Check the spelling, or add the country after a comma, as in Paris, FR."));
+  }
+
+  @Test
+  void shouldReturnCodedErrorResultAndContinueWhenDateIsOutOfRange() {
+    // given
+    anthropic.stubConversation(
+        toolUse("toolu_1", "weather", "{\"place\":\"Lisbon\",\"date\":\"1939-12-31\"}"),
+        endTurn("That date is too early."));
+
+    // when
+    var response = ask("What was the weather in Lisbon on 31 December 1939?");
+
+    // then
+    assertThat(response.outcome()).isEqualTo(RunOutcome.INVALID_ANSWER);
+    assertThat(lastToolResult())
+        .isEqualTo(
+            ToolError.of(
+                "AGL-RES-0101",
+                "date 1939-12-31 is outside 1940-01-01 to 2026-12-31",
+                "Correct the argument and call the tool again."));
+    assertThat(openMeteo.geocodeRequestCount("Lisbon")).isZero();
+  }
+
+  private ToolError lastToolResult() {
+    var requests = anthropic.messageRequests();
+    assertThat(requests).hasSize(2);
+    var messages = requests.get(1).get("messages");
+    var toolResult = messages.get(messages.size() - 1).get("content").get(0);
+    return JSON.readValue(toolResult.get("content").asString(), ToolError.class);
   }
 
   private ResearchResponse ask(String question) {

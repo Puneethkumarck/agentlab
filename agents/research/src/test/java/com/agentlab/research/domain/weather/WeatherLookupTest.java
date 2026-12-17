@@ -6,6 +6,8 @@ import static com.agentlab.research.test.fixtures.WeatherFixtures.LISBON_DAY;
 import static com.agentlab.research.test.fixtures.WeatherFixtures.LISBON_NOW;
 import static com.agentlab.research.test.fixtures.WeatherFixtures.LISBON_NOW_SOURCE;
 import static com.agentlab.research.test.fixtures.WeatherFixtures.OPEN_METEO;
+import static com.agentlab.research.test.fixtures.WeatherFixtures.PARIS_FRANCE;
+import static com.agentlab.research.test.fixtures.WeatherFixtures.PARIS_TEXAS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
@@ -45,8 +47,8 @@ class WeatherLookupTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"2026-09-16", "2026-12-17", "2027-01-02"})
-  void shouldUseForecastFrom92DaysAgoTo16DaysAhead(String day) {
+  @ValueSource(strings = {"2026-09-16", "2026-12-17", "2026-12-31"})
+  void shouldUseForecastFrom92DaysAgoTo14DaysAhead(String day) {
     // given
     var date = LocalDate.parse(day);
     given(provider.name()).willReturn(OPEN_METEO);
@@ -76,17 +78,47 @@ class WeatherLookupTest {
     var weather = lookup().read("Lisbon", date);
 
     // then
-    assertThat(weather.reading()).isEqualTo(LISBON_DAY);
-    then(provider).should().archiveDay(LISBON, date);
+    assertThat(weather)
+        .isEqualTo(
+            new WeatherRead(
+                new WeatherSource(OPEN_METEO, LISBON, date, LISBON_DAY.fetchedAt()), LISBON_DAY));
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"1939-12-31", "2027-01-03"})
+  @ValueSource(strings = {"1939-12-31", "2027-01-01"})
   void shouldRejectDateOutOfRangeWithoutCallingProvider(String day) {
     // when/then
     assertThatThrownBy(() -> lookup().read("Lisbon", LocalDate.parse(day)))
         .isInstanceOf(InvalidToolArgumentException.class)
-        .hasMessage("date %s is outside 1940-01-01 to 2027-01-02".formatted(day));
+        .hasMessage("date %s is outside 1940-01-01 to 2026-12-31".formatted(day));
+    then(provider).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldResolveQualifiedPlaceAmongGeocodedCandidates() {
+    // given
+    given(provider.name()).willReturn(OPEN_METEO);
+    given(provider.geocode("Paris")).willReturn(List.of(PARIS_FRANCE, PARIS_TEXAS));
+    given(provider.current(PARIS_TEXAS)).willReturn(LISBON_NOW);
+
+    // when
+    var weather = lookup().read("Paris, Texas", null);
+
+    // then
+    assertThat(weather)
+        .isEqualTo(
+            new WeatherRead(
+                new WeatherSource(OPEN_METEO, PARIS_TEXAS, null, LISBON_NOW.fetchedAt()),
+                LISBON_NOW));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {" ", ", FR"})
+  void shouldRejectPlaceWithoutName(String place) {
+    // when/then
+    assertThatThrownBy(() -> lookup().read(place, null))
+        .isInstanceOf(InvalidToolArgumentException.class)
+        .hasMessage("place must not be blank");
     then(provider).shouldHaveNoInteractions();
   }
 

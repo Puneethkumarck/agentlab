@@ -18,6 +18,8 @@ import com.agentlab.research.test.stubs.frankfurter.FrankfurterStubs;
 import com.agentlab.research.test.stubs.openmeteo.OpenMeteoStubs;
 import com.agentlab.research.test.stubs.wikipedia.WikipediaStubs;
 
+import java.time.LocalDate;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -92,6 +94,7 @@ class ToolCacheIntegrationTest extends ResearchIntegrationTest {
     // given
     openMeteoStubs.stubCurrent(
         "38.71667",
+        "-9.13333",
         OpenMeteoStubs.current("Europe/Lisbon", "2026-12-17T09:30", "14.2", "0.0", "11.5", 3));
 
     // when
@@ -101,6 +104,33 @@ class ToolCacheIntegrationTest extends ResearchIntegrationTest {
     // then
     assertThat(second).isEqualTo(first);
     assertThat(openMeteoStubs.currentRequestCount()).isEqualTo(1);
+  }
+
+  @Test
+  void shouldReadSameForecastAndArchiveDaysOnceEach() {
+    // given
+    openMeteoStubs.stubForecastDay(
+        "38.71667",
+        "-9.13333",
+        "2026-12-20",
+        OpenMeteoStubs.day("Europe/Lisbon", "2026-12-20", "16.1", "9.4", "2.3", 61));
+    openMeteoStubs.stubArchiveDay(
+        "38.71667",
+        "-9.13333",
+        "1990-06-01",
+        OpenMeteoStubs.day("Europe/Lisbon", "1990-06-01", "24.0", "15.5", "0.0", 1));
+    var forecastDay = LocalDate.parse("2026-12-20");
+    var archiveDay = LocalDate.parse("1990-06-01");
+
+    // when
+    weather.forecastDay(LISBON, forecastDay);
+    weather.forecastDay(LISBON, forecastDay);
+    weather.archiveDay(LISBON, archiveDay);
+    weather.archiveDay(LISBON, archiveDay);
+
+    // then
+    assertThat(openMeteoStubs.dayRequestCount("2026-12-20")).isEqualTo(1);
+    assertThat(openMeteoStubs.dayRequestCount("1990-06-01")).isEqualTo(1);
   }
 
   @Test

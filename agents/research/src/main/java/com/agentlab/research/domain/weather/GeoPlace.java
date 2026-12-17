@@ -7,14 +7,14 @@ import org.jspecify.annotations.Nullable;
 public record GeoPlace(
     String name,
     @Nullable String region,
-    String country,
+    @Nullable String country,
     String countryCode,
     BigDecimal latitude,
     BigDecimal longitude,
     @Nullable Long population) {
 
   public String label() {
-    return region == null
+    return region == null || region.isBlank()
         ? "%s, %s".formatted(name, countryCode)
         : "%s, %s, %s".formatted(name, region, countryCode);
   }

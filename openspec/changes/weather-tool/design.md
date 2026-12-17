@@ -19,24 +19,26 @@
 ## Decisions
 
 - **Open-Meteo endpoints.** Three base URLs, configured under `application.clients.open-meteo`:
-  - geocoding: `https://geocoding-api.open-meteo.com/v1/search?name=&count=10&language=en`;
+  - geocoding: `https://geocoding-api.open-meteo.com/v1/search?name=&count=100&language=en`, the maximum, so the qualifier filter has enough candidates;
   - forecast: `https://api.open-meteo.com/v1/forecast`;
   - archive: `https://archive-api.open-meteo.com/v1/archive`.
 
   Every reading asks for `timezone=auto`, so times and dates are local to the place. Current conditions take `current=temperature_2m,precipitation,wind_speed_10m,weather_code`. A day takes `daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code` with `start_date=end_date=date`.
 - **Place matching (domain, `PlaceMatcher`).**
-  - The input is split at the first comma into a name and an optional qualifier. Only the name is geocoded.
-  - The qualifier keeps candidates whose country code, country or region (`admin1`) equals it, ignoring case.
+  - The input is split at the first comma into a name and optional comma-separated qualifiers. Only the name is geocoded. A name left empty, as in `", FR"`, is an invalid argument.
+  - Open-Meteo matches names by prefix, so candidates whose name equals the asked name (case and accents ignored) are kept when there are any. Otherwise "Bari" would resolve to the larger Barinas.
+  - Every qualifier must match the candidate's country code (UK, USA and Turkey map to GB, US and TR), its country, or the leading words of its region (`Île-de-France` matches `Île-de-France Region`). This accepts the tool's own label, `Paris, Texas, US`, as input.
+  - Candidates without a country name are kept and labelled by country code.
   - The candidate with the largest population wins, and a tie keeps Open-Meteo's order.
   - No candidate left means the place is not found.
   - This makes "Paris" pick Paris, France (larger than Paris, Texas), while "Paris, Texas" and "Paris, US" pick the Texan one.
 - **Endpoint by date (domain, `WeatherLookup`).** `today` is the UTC date from the injected clock:
   - no date: current conditions;
-  - `today-92 ≤ date ≤ today+16`: the forecast endpoint;
+  - `today-92 ≤ date ≤ today+14`: the forecast endpoint. Open-Meteo's forecast ends at today+15 (UTC), and places behind UTC have no values for that last day;
   - `1940-01-01 ≤ date < today-92`: the archive endpoint;
   - otherwise: `InvalidToolArgumentException.dateOutOfRange`, which gives `AGL-RES-0101`.
 
-  The UTC day can differ from the place's local day near midnight. That is accepted: the range edges are wide.
+  The UTC day can differ from the place's local day near midnight; the forward edge keeps one day of margin for that. A null precipitation sum, as the archive returns for 1940-01-01, is kept as null; a missing temperature or weather code makes the day unusable (0105).
 - **Port.**
   - `WeatherProvider` has `name()`, `geocode(name)`, `current(place)`, `forecastDay(place, date)` and `archiveDay(place, date)`.
   - Readings carry `fetchedAt`, stamped by the adapter.
@@ -51,4 +53,6 @@
   - `geocoding`: 1 day.
   - `weather-current`: 10 minutes.
   - `weather-forecast-day`: 1 hour, and `weather-archive-day`: 1 day. They are separate caches, because a cache key holds only the arguments, which are the same for both methods.
-- **Prompt `research-system` v3** adds `weather`, with when not to use it.
+- **Prompts.** `research-system` v3 adds `weather` and when not to use it. `research-question` v2 states today's UTC date (AG-M9), so the model can turn "tomorrow" into a date.
+- **Conditions.** Domain code turns the WMO weather code into words (`WeatherConditions`), so the model never interprets a raw code (AG-H3).
+- **Client errors.** Open-Meteo's 400 `reason`, cut to 200 characters, goes into the 0104 message, so the model knows what to change.

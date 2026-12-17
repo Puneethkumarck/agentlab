@@ -16,6 +16,10 @@ import com.openai.errors.OpenAIException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
@@ -27,6 +31,7 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
 
   static final String SYSTEM_PROMPT = "research-system";
   static final String QUESTION_PROMPT = "research-question";
+  static final String TODAY_SLOT = "%TODAY%";
   private static final String QUESTION_SLOT = "%QUESTION%";
 
   private final ChatClient chatClient;
@@ -35,6 +40,7 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
   private final ExchangeRateTool exchangeRateTool;
   private final WikipediaTools wikipediaTools;
   private final WeatherTool weatherTool;
+  private final Clock clock;
   private final FinalAnswerTool finalAnswerTool;
   private final ReportValidator validator;
   private final ResearchProperties properties;
@@ -55,7 +61,11 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
       chatClient
           .prompt()
           .system(system.text())
-          .user(user.text().replace(QUESTION_SLOT, fenced(question.text())))
+          .user(
+              user.text()
+                  .replace(QUESTION_SLOT, fenced(question.text()))
+                  .replace(
+                      TODAY_SLOT, LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC).toString()))
           .options(options.forResearch())
           .tools(exchangeRateTool, wikipediaTools, weatherTool, finalAnswerTool.callback())
           .toolContext(run.asToolContext())

@@ -5,6 +5,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
@@ -35,24 +36,41 @@ public final class OpenMeteoStubs {
 
   public void stubGeocode(String name, ResponseDefinitionBuilder response) {
     server.stubFor(
-        get(urlPathEqualTo(SEARCH)).withQueryParam("name", equalTo(name)).willReturn(response));
+        get(urlPathEqualTo(SEARCH))
+            .withQueryParam("name", equalTo(name))
+            .withQueryParam("count", equalTo("100"))
+            .withQueryParam("language", equalTo("en"))
+            .willReturn(response));
   }
 
-  public void stubCurrent(String latitude, ResponseDefinitionBuilder response) {
+  public void stubCurrent(String latitude, String longitude, ResponseDefinitionBuilder response) {
     server.stubFor(
         get(urlPathEqualTo(FORECAST))
             .withQueryParam("latitude", equalTo(latitude))
+            .withQueryParam("longitude", equalTo(longitude))
+            .withQueryParam("timezone", equalTo("auto"))
             .withQueryParam(
                 "current", equalTo("temperature_2m,precipitation,wind_speed_10m,weather_code"))
             .willReturn(response));
   }
 
-  public void stubForecastDay(String latitude, String date, ResponseDefinitionBuilder response) {
-    stubDay(FORECAST, latitude, date, response);
+  public void stubForecastDay(
+      String latitude, String longitude, String date, ResponseDefinitionBuilder response) {
+    stubDay(FORECAST, latitude, longitude, date, response);
   }
 
-  public void stubArchiveDay(String latitude, String date, ResponseDefinitionBuilder response) {
-    stubDay(ARCHIVE, latitude, date, response);
+  public void stubArchiveDay(
+      String latitude, String longitude, String date, ResponseDefinitionBuilder response) {
+    stubDay(ARCHIVE, latitude, longitude, date, response);
+  }
+
+  public int dayRequestCount(String date) {
+    return server
+        .countRequestsMatching(
+            getRequestedFor(urlPathMatching(".*/v1/(forecast|archive)"))
+                .withQueryParam("start_date", equalTo(date))
+                .build())
+        .getCount();
   }
 
   public int geocodeRequestCount(String name) {
@@ -103,10 +121,19 @@ public final class OpenMeteoStubs {
   }
 
   private void stubDay(
-      String path, String latitude, String date, ResponseDefinitionBuilder response) {
+      String path,
+      String latitude,
+      String longitude,
+      String date,
+      ResponseDefinitionBuilder response) {
     server.stubFor(
         get(urlPathEqualTo(path))
             .withQueryParam("latitude", equalTo(latitude))
+            .withQueryParam("longitude", equalTo(longitude))
+            .withQueryParam("timezone", equalTo("auto"))
+            .withQueryParam(
+                "daily",
+                equalTo("temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code"))
             .withQueryParam("start_date", equalTo(date))
             .withQueryParam("end_date", equalTo(date))
             .willReturn(response));
