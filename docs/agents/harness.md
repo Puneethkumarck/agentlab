@@ -35,6 +35,7 @@ No test calls a paid API, and no test reads a real `ANTHROPIC_API_KEY`.
 - **CI on pull requests:** the same `check` workflow runs `make check` on every pull request against `main`, with no secrets. Step 8 waits for it with `gh pr checks <pr> --watch`; a failed check counts as a failed gate.
 - **Standards:** the table under Standards above, with the copies in `docs/agents/standards/`.
 - **Learnings cap:** 40 entries in `docs/agents/learnings.md`, not counting `check pending` ones. Over it, the next run curates down to 30.
+- **Upstream reports:** a defect or limitation a run finds in a third-party library, SDK or API is written up for its maintainers in `docs/upstream/`, in the form `docs/upstream/README.md` gives (`/issue-to-pr` step 5).
 - **Rules from learnings:** the `## Rules from learnings` section below, at most 15 lines, which `/issue-to-pr` step 5 and `/curate-learnings` maintain.
 - **Run log:** one JSON line per issue and day, appended to `$(git rev-parse --path-format=absolute --git-common-dir)/issue-to-pr/runs.jsonl`, which no commit holds.
 - **Changes to the harness itself:** a run merges its own new or sharpened `learnings.md` entries, deletions of stale entries, and new checks, since a new check only makes the gate stricter. Anything that edits `## Rules from learnings`, a standard or an ADR, or removes or loosens a check (deleting a test, raising a threshold, adding a suppression), goes to a pull request labelled `ready-for-human` instead of being merged.
