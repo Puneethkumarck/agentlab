@@ -31,8 +31,8 @@ No test calls a paid API, and no test reads a real `ANTHROPIC_API_KEY`.
 - **Fast gate:** `make fast`: format, static checks, unit and architecture tests.
 - **Full gate:** `make check`: everything above plus integration tests and coverage. Runs once per issue, in step 7. Paid model evals are not part of it.
 - **Evals:** none yet. `platform-eval` will add a key-gated eval task, run on the owner's pull requests and nightly (Agent Engineering Standards, AG-E12).
-- **CI on main:** none yet. Until a CI workflow exists, step 1 skips the red-main check; the issue that adds CI updates this line to `gh run list --workflow check --commit "$(git rev-parse origin/main)" --json databaseId,status,conclusion,attempt`.
-- **CI on pull requests:** none yet.
+- **CI on main:** the `check` workflow (`.github/workflows/check.yml`) runs `make fast` on every push, to any branch. Step 1 reads `main`'s result with `gh run list --workflow check --commit "$(git rev-parse origin/main)" --json databaseId,status,conclusion,attempt`, and a failed run's log with `gh run view <databaseId> --log-failed`.
+- **CI on pull requests:** the same `check` workflow runs `make check` on every pull request against `main`, with no secrets. Step 8 waits for it with `gh pr checks <pr> --watch`; a failed check counts as a failed gate.
 - **Standards:** the table under Standards above, with the copies in `docs/agents/standards/`.
 - **Learnings cap:** 40 entries in `docs/agents/learnings.md`, not counting `check pending` ones. Over it, the next run curates down to 30.
 - **Rules from learnings:** the `## Rules from learnings` section below, at most 15 lines, which `/issue-to-pr` step 5 and `/curate-learnings` maintain.
