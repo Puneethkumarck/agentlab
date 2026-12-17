@@ -2,7 +2,7 @@
 
 ## 0. Probe the libraries
 
-- [ ] 0.1 Write a first `RunObservabilityBusinessTest` case with in-memory span and log-record exporters (flushed and reset per test) and no production change; record in design.md what it shows: default sampling, export defaults with no endpoint, whether a `LoggerProvider` exists, and whether model and tool spans share the request's trace under both loops
+- [x] 0.1 Write a first `RunObservabilityBusinessTest` case with in-memory span and log-record exporters (flushed and reset per test) and no production change; record in design.md what it shows: default sampling, export defaults with no endpoint, whether a `LoggerProvider` exists, and whether model and tool spans share the request's trace under both loops
 
 ## 1. Usage and cost per run
 

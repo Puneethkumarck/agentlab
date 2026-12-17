@@ -27,3 +27,12 @@ See proposal.md for why. Spring AI 2.1 records a `gen_ai.client.operation` obser
 - [The filter-time span lookup depends on Micrometer Tracing's `TracingContext` being in the observation context] → the business test asserts trace and span IDs on the payload record; if the lookup fails the test fails.
 - [Payload records double the data per run] → acceptable for an agent with no production traffic; sampling and retention are Loki's (ADR 0002).
 - [Boot 4.2's exact OTLP property names] → checked against Boot docs while applying; the export-off scenario test guards the default.
+
+## Probe results (task 0.1)
+
+A scripted tool-then-answer run under both loops, with in-memory span and log-record exporters registered as beans:
+
+- **Sampling:** no `management.tracing.sampling.probability` is set, and Boot's default (0.1) exported no span at all from the probe run. With 1.0 every span is exported, so 1.0 is a required default, not a preference.
+- **Export defaults:** with no endpoint configured, an `OtlpMeterRegistry` still publishes every minute to `http://localhost:4318/v1/metrics`. Metrics export needs an explicit `enabled` flag tied to an endpoint.
+- **Logs:** an `SdkLoggerProvider` bean exists with no endpoint set, so payload records can be emitted through the OTel Logs API and caught by an in-memory exporter.
+- **Trace tree:** under both loops every span shares the request's trace ID. The root is `http post /v1/questions`; the framework loop nests `spring_ai chat_client` → `tool_calling` → advisor spans → `chat claude-opus-5-5` and `execute_tool <name>`; the hand-written loop has one `spring_ai chat_client` per step, and its `execute_tool` spans sit directly under the HTTP span. The run span therefore goes between the HTTP span and these, opened in scope by each adapter.

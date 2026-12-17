@@ -20,6 +20,7 @@ dependencies {
   annotationProcessor libs.spring.boot.configuration.processor
 
   testImplementation project(':platform-test')
+  businessTestImplementation libs.opentelemetry.sdk.testing
   testImplementation project(':platform-eval')
   testImplementation testFixtures(project(':platform-eval'))
   testFixturesApi project(':platform-test')
