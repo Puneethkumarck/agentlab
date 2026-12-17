@@ -15,6 +15,7 @@ import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.research.application.config.ApiProperties;
 import com.agentlab.research.application.controller.mapper.ResearchMapperImpl;
 import com.agentlab.research.domain.exceptions.ModelServerException;
+import com.agentlab.research.domain.exceptions.ModelUnavailableException;
 import com.agentlab.research.domain.question.Question;
 import com.agentlab.research.domain.report.Citation;
 import com.agentlab.research.domain.report.ResearchReport;
@@ -276,9 +277,31 @@ class ResearchControllerIntegrationTest {
             content()
                 .json(
                     """
-                    {"code":"AGL-RES-0002","status":"Internal Server Error","message":"Internal Server Error",
-                     "details":{"documentLink":"https://docs.test/errors#agl-res-0002","errors":null}}\
+                    {"code":"AGL-RES-0004","status":"Internal Server Error","message":"Internal Server Error",
+                     "details":{"documentLink":"https://docs.test/errors#agl-res-0004","errors":null}}\
                     """,
+                    STRICT));
+  }
+
+  @Test
+  void shouldAnswerServiceUnavailableWithRunIdWhenModelIsUnavailable() throws Exception {
+    // given
+    given(engine.research(QUESTION))
+        .willThrow(
+            ModelUnavailableException.forRun(RUN_ID, new IllegalStateException("upstream detail")));
+
+    // when/then
+    mvc.perform(
+            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY))
+        .andExpect(status().isServiceUnavailable())
+        .andExpect(
+            content()
+                .json(
+                    """
+                    {"code":"AGL-RES-0002","status":"Service Unavailable","message":"The model is unavailable; retry later",
+                     "details":{"documentLink":"https://docs.test/errors#agl-res-0002","errors":{"runId":["%s"]}}}\
+                    """
+                        .formatted(RUN_ID.value()),
                     STRICT));
   }
 }

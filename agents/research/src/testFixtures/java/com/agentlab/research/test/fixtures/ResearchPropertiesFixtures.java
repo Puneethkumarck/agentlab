@@ -26,7 +26,13 @@ public final class ResearchPropertiesFixtures {
       int maxSteps, long tokenBudget, ResearchProperties.Loop loop) {
     return new ResearchProperties(
         new ResearchProperties.Model(
-            "scripted", Map.of("scripted", "scripted-model"), 1024, "medium"),
+            "scripted",
+            Map.of("scripted", "scripted-model"),
+            Map.of("scripted", "scripted-fallback-model"),
+            1024,
+            "medium",
+            null,
+            null),
         new ResearchProperties.Prompt("v5", "v2"),
         new ResearchProperties.Tools(30),
         new ResearchProperties.Run(maxSteps, tokenBudget, Duration.ofMinutes(2)),

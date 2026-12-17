@@ -18,6 +18,8 @@ public final class WireMockProperties {
     registry.add("spring.ai.anthropic.base-url", SharedWireMock::baseUrl);
     registry.add("spring.ai.anthropic.api-key", () -> "test-key-not-real");
     registry.add("spring.ai.anthropic.max-retries", () -> 0);
+    registry.add("research.model.retry.delay", () -> "1ms");
+    registry.add("research.model.retry.max-delay", () -> "1ms");
     registry.add(
         "application.clients.frankfurter.url",
         () -> SharedWireMock.baseUrl() + FrankfurterStubs.BASE_PATH);

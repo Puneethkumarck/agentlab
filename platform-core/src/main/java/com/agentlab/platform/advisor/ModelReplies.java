@@ -19,6 +19,8 @@ import org.springframework.ai.chat.model.ChatResponse;
 @NoArgsConstructor(access = PRIVATE)
 public final class ModelReplies {
 
+  private static final String REFUSAL = "refusal";
+
   private static final JsonMapper CANONICAL =
       JsonMapper.builder()
           .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
@@ -42,6 +44,13 @@ public final class ModelReplies {
     }
     var total = reply.getMetadata().getUsage().getTotalTokens();
     return total == null ? 0 : total;
+  }
+
+  public static boolean refused(@Nullable ChatResponse reply) {
+    return reply != null
+        && reply.getResults().stream()
+            .anyMatch(
+                generation -> REFUSAL.equalsIgnoreCase(generation.getMetadata().getFinishReason()));
   }
 
   private static String canonical(String arguments) {

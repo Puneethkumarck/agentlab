@@ -23,7 +23,8 @@ class ErrorCodesTest {
             ErrorCodes.BUDGET_EXHAUSTED,
             ErrorCodes.TIMEOUT,
             ErrorCodes.STAGNATED,
-            ErrorCodes.GUARD_TRIPPED);
+            ErrorCodes.GUARD_TRIPPED,
+            ErrorCodes.MODEL_REFUSED);
 
     // then
     assertThat(codes)
@@ -37,7 +38,8 @@ class ErrorCodesTest {
             "AGL-RES-0007",
             "AGL-RES-0008",
             "AGL-RES-0009",
-            "AGL-RES-0010");
+            "AGL-RES-0010",
+            "AGL-RES-0011");
   }
 
   @Test

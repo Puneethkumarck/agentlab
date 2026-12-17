@@ -72,7 +72,9 @@ Look back over the run: what cost a failed check, a review finding, a gate failu
 2. **A rule** under `## Rules from learnings` in `harness.md`, when it applies to every change but cannot be checked. Sharpen or replace an existing line there before adding one; that section is capped too (15 lines, or what `harness.md` names). An architectural decision goes to a `ready-for-human` issue for an ADR instead.
 3. **An entry** in `learnings.md`, in that file's form, saying why it cannot be a check. Sharpen or delete existing entries rather than adding duplicates.
 
-Done when each learning is a check in this branch that passes the fast gate, a `harness.md` line, or an entry (with an issue for any pending check), and it is committed. Over the cap is fine here: the next run curates.
+When a learning is a defect or limitation in a third-party library, SDK or API, also write an **upstream report** as `docs/upstream/README.md` says, and name it in the learning's entry or rule.
+
+Done when each learning is a check in this branch that passes the fast gate, a `harness.md` line, or an entry (with an issue for any pending check), each library defect has its upstream report, and all of it is committed. Over the cap is fine here: the next run curates.
 
 ### 6. Archive
 

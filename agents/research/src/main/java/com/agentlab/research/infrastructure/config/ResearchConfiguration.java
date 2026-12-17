@@ -1,5 +1,6 @@
 package com.agentlab.research.infrastructure.config;
 
+import com.agentlab.platform.advisor.ModelFallbackAdvisor;
 import com.agentlab.platform.prompt.PromptRegistry;
 
 import java.time.Clock;
@@ -22,7 +23,7 @@ public class ResearchConfiguration {
   }
 
   @Bean
-  ChatClient researchChatClient(ChatClient.Builder builder) {
-    return builder.build();
+  ChatClient researchChatClient(ChatClient.Builder builder, ModelFallbackAdvisor fallback) {
+    return builder.defaultAdvisors(fallback).build();
   }
 }

@@ -7,6 +7,7 @@ import com.agentlab.platform.guard.Guardrails;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.research.application.config.ResearchProperties;
 import com.agentlab.research.domain.exceptions.ModelServerException;
+import com.agentlab.research.domain.exceptions.ModelUnavailableException;
 import com.agentlab.research.domain.question.Question;
 import com.agentlab.research.domain.report.ReportValidator;
 import com.agentlab.research.domain.research.ResearchEngine;
@@ -31,6 +32,8 @@ import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallLimitExceededException;
 import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.ai.model.tool.ToolExecutionResult;
+import org.springframework.ai.retry.NonTransientAiException;
+import org.springframework.ai.retry.TransientAiException;
 import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
@@ -81,9 +84,12 @@ public class HandWrittenLoopResearchAdapter implements ResearchEngine {
                 .advisors(AdvisorParams.toolCallingAdvisorAutoRegister(false))
                 .call()
                 .chatResponse();
-        if (run.platform()
-            .afterModelCall(ModelReplies.tokens(reply), ModelReplies.step(reply))
-            .isPresent()) {
+        var stop =
+            ModelReplies.refused(reply)
+                ? run.platform().afterRefusal(ModelReplies.tokens(reply))
+                : run.platform()
+                    .afterModelCall(ModelReplies.tokens(reply), ModelReplies.step(reply));
+        if (stop.isPresent()) {
           break;
         }
         if (reply == null
@@ -107,7 +113,13 @@ public class HandWrittenLoopResearchAdapter implements ResearchEngine {
         }
         messages = result.conversationHistory();
       }
-    } catch (AnthropicException | OpenAIException | RestClientException exception) {
+    } catch (com.agentlab.platform.advisor.ModelUnavailableException exception) {
+      throw ModelUnavailableException.forRun(run.id(), exception);
+    } catch (AnthropicException
+        | OpenAIException
+        | RestClientException
+        | TransientAiException
+        | NonTransientAiException exception) {
       throw ModelServerException.forRun(run.id(), exception);
     }
     run.stopOutcome()

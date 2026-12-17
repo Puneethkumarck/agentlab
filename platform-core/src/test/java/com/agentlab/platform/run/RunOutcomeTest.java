@@ -23,6 +23,7 @@ class RunOutcomeTest {
             "BUDGET_EXHAUSTED",
             "TIMEOUT",
             "STAGNATED",
-            "GUARD_TRIPPED");
+            "GUARD_TRIPPED",
+            "MODEL_REFUSED");
   }
 }

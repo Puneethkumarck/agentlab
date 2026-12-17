@@ -28,6 +28,15 @@ spring:
           enabled: true
     anthropic:
       api-key: ${ANTHROPIC_API_KEY:}
+      # The ModelFallbackAdvisor owns model retries (AG-M8): the SDK would also retry 409.
+      max-retries: 0
+    openai:
+      max-retries: 0
+    # Spring AI's retry (Ollama): max-attempts counts retries, so 0 is one call. 429 is marked
+    # transient so the ModelFallbackAdvisor retries it and falls back.
+    retry:
+      max-attempts: 0
+      on-http-codes: 429
 
 research:
   model:
@@ -35,8 +44,21 @@ research:
     ids:
       anthropic: claude-opus-5-5
       ollama: qwen3:8b
+    fallback-ids:
+      anthropic: claude-sonnet-5-5
+      ollama: qwen3:4b
     max-tokens: 8192
     effort: medium
+    retry:
+      max-retries: 3
+      delay: 500ms
+      multiplier: 2.0
+      max-delay: 5s
+    circuit-breaker:
+      failure-rate-threshold: 50
+      sliding-window-size: 10
+      minimum-number-of-calls: 5
+      wait-duration-in-open-state: 30s
   prompt:
     system-version: v5
     question-version: v2

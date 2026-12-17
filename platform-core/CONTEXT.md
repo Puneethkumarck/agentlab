@@ -15,7 +15,7 @@ The limits one run must stay within: maximum steps, tokens and wall-clock time.
 _Avoid_: limits, quota
 
 **Run outcome**:
-How a run ended: with an answer; not found, when the sources cannot answer the request; with an invalid answer, when the model's final answer still breaks its rules after one repair; stopped by a named limit (the step limit, the token budget or the timeout) or by stagnation; or with a guard trip.
+How a run ended: with an answer; not found, when the sources cannot answer the request; with an invalid answer, when the model's final answer still breaks its rules after one repair; stopped by a named limit (the step limit, the token budget or the timeout) or by stagnation; with a guard trip; or refused by the model, when the model declines the request.
 _Avoid_: result, status
 
 **Child run**:
@@ -29,6 +29,10 @@ _Avoid_: conversation, thread, chat
 **Step**:
 One model call plus the round of tool calls it asks for. Tool calls the model asks for together, in parallel, belong to the same step.
 _Avoid_: turn, iteration, tool step
+
+**Fallback model**:
+The second model a run's calls go to when the primary model stays unavailable after its retries, or while the primary's circuit breaker is open. A run that switches stays on it. A refusal never goes to it.
+_Avoid_: backup model, secondary model
 
 **Stagnation**:
 Two steps in a row that ask for the same set of tool calls, with the same names and arguments.

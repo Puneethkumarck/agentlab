@@ -36,7 +36,10 @@ public class RunBudgetAdvisor implements CallAdvisor {
     }
     var response = chain.nextCall(request);
     var reply = response.chatResponse();
-    var stop = run.afterModelCall(ModelReplies.tokens(reply), ModelReplies.step(reply));
+    var stop =
+        ModelReplies.refused(reply)
+            ? run.afterRefusal(ModelReplies.tokens(reply))
+            : run.afterModelCall(ModelReplies.tokens(reply), ModelReplies.step(reply));
     return stop.isPresent() ? stopped(run, stop.get(), request) : response;
   }
 

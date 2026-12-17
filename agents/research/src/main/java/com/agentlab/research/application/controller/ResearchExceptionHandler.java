@@ -3,7 +3,7 @@ package com.agentlab.research.application.controller;
 import com.agentlab.research.api.model.ApiError;
 import com.agentlab.research.application.config.ApiProperties;
 import com.agentlab.research.domain.exceptions.InternalException;
-import com.agentlab.research.domain.exceptions.ModelServerException;
+import com.agentlab.research.domain.exceptions.ModelUnavailableException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +27,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RequiredArgsConstructor
 public class ResearchExceptionHandler {
 
+  static final String RUN_ID = "runId";
+
   private final ApiProperties properties;
 
   @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -49,10 +51,14 @@ public class ResearchExceptionHandler {
         HttpStatus.BAD_REQUEST, ErrorCodes.INVALID_REQUEST, "Malformed request body", null);
   }
 
-  @ExceptionHandler(ModelServerException.class)
-  ResponseEntity<ApiError> modelUnavailable(ModelServerException exception) {
-    log.error("Model call failed", exception);
-    return serverError(ErrorCodes.MODEL_UNAVAILABLE);
+  @ExceptionHandler(ModelUnavailableException.class)
+  ResponseEntity<ApiError> modelUnavailable(ModelUnavailableException exception) {
+    log.error("Model unavailable past the fallback", exception);
+    return error(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        ErrorCodes.MODEL_UNAVAILABLE,
+        "The model is unavailable; retry later",
+        Map.of(RUN_ID, List.of(exception.runId().value().toString())));
   }
 
   @ExceptionHandler(InternalException.class)

@@ -16,7 +16,13 @@ class ResearchPropertiesTest {
 
   private static final ResearchProperties.Model MODEL =
       new ResearchProperties.Model(
-          "anthropic", Map.of("anthropic", "claude-opus-5-5"), 8192, "medium");
+          "anthropic",
+          Map.of("anthropic", "claude-opus-5-5"),
+          Map.of("anthropic", "claude-sonnet-5-5"),
+          8192,
+          "medium",
+          null,
+          null);
   private static final ResearchProperties.Prompt PROMPT = new ResearchProperties.Prompt("v4", "v2");
   private static final ResearchProperties.Tools TOOLS = new ResearchProperties.Tools(8000);
 
@@ -72,5 +78,60 @@ class ResearchPropertiesTest {
     assertThatThrownBy(() -> new ResearchProperties.Guard(Duration.parse(timeout)))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("research.guard.timeout must be positive: " + Duration.parse(timeout));
+  }
+
+  @Test
+  void shouldGiveFallbackIdOfSelectedProvider() {
+    // when
+    var fallbackId = MODEL.fallbackId();
+
+    // then
+    assertThat(fallbackId).isEqualTo("claude-sonnet-5-5");
+  }
+
+  @Test
+  void shouldFailWhenSelectedProviderHasNoFallbackId() {
+    // given
+    var model =
+        new ResearchProperties.Model(
+            "Ollama", Map.of("ollama", "qwen3:8b"), Map.of(), 8192, "medium", null, null);
+
+    // when/then
+    assertThatThrownBy(model::fallbackId)
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage(
+            "No fallback model ID for provider Ollama; set research.model.fallback-ids.ollama");
+  }
+
+  @Test
+  void shouldRetryThreeTimesWithBackoffWhenRetryIsNotConfigured() {
+    // when
+    var retry = MODEL.retry();
+
+    // then
+    assertThat(retry)
+        .isEqualTo(
+            new ResearchProperties.Retry(3, Duration.ofMillis(500), 2.0, Duration.ofSeconds(5)));
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {-1, 4})
+  void shouldRejectRetriesOutsideZeroToThree(int maxRetries) {
+    // when/then
+    assertThatThrownBy(() ->
+            new ResearchProperties.Retry(
+                maxRetries, Duration.ofMillis(1), 2.0, Duration.ofSeconds(1)))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("research.model.retry.max-retries must be 0 to 3: " + maxRetries);
+  }
+
+  @Test
+  void shouldUseDefaultCircuitBreakerWhenNotConfigured() {
+    // when
+    var breaker = MODEL.circuitBreaker();
+
+    // then
+    assertThat(breaker)
+        .isEqualTo(new ResearchProperties.CircuitBreaker(50, 10, 5, Duration.ofSeconds(30)));
   }
 }
