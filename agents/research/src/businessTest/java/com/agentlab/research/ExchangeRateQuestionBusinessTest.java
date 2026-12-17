@@ -4,6 +4,7 @@ import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FETCHED_AT;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.PROVIDER;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.RATE_DATE;
+import static com.agentlab.research.test.fixtures.ToolResultFixtures.unfenced;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunOutcome;
@@ -76,7 +77,8 @@ class ExchangeRateQuestionBusinessTest extends BusinessTest {
     var toolResult =
         anthropic.messageRequests().get(1).get("messages").get(2).get("content").get(0);
     var content =
-        JSON.readValue(toolResult.get("content").asString(), ExchangeRateToolResult.class);
+        JSON.readValue(
+            unfenced(toolResult.get("content").asString()), ExchangeRateToolResult.class);
     assertThat(content)
         .usingRecursiveComparison()
         .isEqualTo(
@@ -132,7 +134,7 @@ class ExchangeRateQuestionBusinessTest extends BusinessTest {
 
     // then
     assertThat(output.getOut())
-        .contains("run " + response.runId() + " prompts research-system@v4 research-question@v2");
+        .contains("run " + response.runId() + " prompts research-system@v5 research-question@v2");
   }
 
   private ResearchResponse ask(String question) {

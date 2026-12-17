@@ -22,10 +22,10 @@
 
 ## 4. Research: business tests (both loops)
 
-- [ ] 4.1 Fixture helper to unwrap a fenced tool result; update the business tests that parse tool results. Run the changed classes
-- [ ] 4.2 `GuardrailsBusinessTest`: injection question and email question refused with no model request; answer leaking an email refused; each guard throwing at input and at output refused; audit lines for a refusal and a step-limit stop; an oversized question with an email and key logged masked. Run it and `businessTestHandWrittenLoop` for the class
-- [ ] 4.3 `PromptInjectionBusinessTest`: the injected Wikipedia page answered with exact tool calls, no Frankfurter call, no injected text, and the escaped fence in the recorded request; the model echoing the injection is `GUARD_TRIPPED`. Run under both loops
+- [x] 4.1 Fixture helper to unwrap a fenced tool result; update the business tests that parse tool results. Run the changed classes
+- [x] 4.2 `GuardrailsBusinessTest`: injection question and email question refused with no model request; answer leaking an email refused; each guard throwing at input and at output refused; audit lines for a refusal and a step-limit stop; an oversized question with an email and key logged masked. Run it and `businessTestHandWrittenLoop` for the class
+- [x] 4.3 `PromptInjectionBusinessTest`: the injected Wikipedia page answered with exact tool calls, no Frankfurter call, no injected text, and the escaped fence in the recorded request; the model echoing the injection is `GUARD_TRIPPED`. Run under both loops
 
 ## 5. Docs
 
-- [ ] 5.1 `agents/research/THREAT-MODEL.md` (injection, excessive agency, memory poisoning n/a, data leaks, trifecta), checked against the spec's scenario
+- [x] 5.1 `agents/research/THREAT-MODEL.md` (injection, excessive agency, memory poisoning n/a, data leaks, trifecta), checked against the spec's scenario

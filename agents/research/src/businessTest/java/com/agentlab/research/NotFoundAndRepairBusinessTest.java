@@ -5,6 +5,7 @@ import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FETCHED_AT;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.PROVIDER;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.RATE_DATE;
+import static com.agentlab.research.test.fixtures.ToolResultFixtures.unfenced;
 import static com.agentlab.research.test.stubs.wikipedia.WikipediaStubs.article;
 import static com.agentlab.research.test.stubs.wikipedia.WikipediaStubs.hit;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -191,7 +192,7 @@ class NotFoundAndRepairBusinessTest extends BusinessTest {
   private ToolError repairResult(int request) {
     var messages = anthropic.messageRequests().get(request).get("messages");
     var toolResult = messages.get(messages.size() - 1).get("content").get(0);
-    return JSON.readValue(toolResult.get("content").asString(), ToolError.class);
+    return JSON.readValue(unfenced(toolResult.get("content").asString()), ToolError.class);
   }
 
   private ResearchResponse ask(String question) {
