@@ -1,6 +1,6 @@
 # Large run payloads go to log records, referenced from their span
 
-AG-O2 says large payloads (prompts, tool results, model replies) are stored by reference, not inline in span attributes. AG-C1 says a stateless agent with no store of its own, such as agent 1, keeps its full run history in the run's trace. Agent 1 has no store: the day-1 stack is the agent, Ollama and Grafana LGTM, and Postgres arrives with a later agent. This decides where a large payload goes and what the span's reference points at.
+AG-O2 says large payloads (prompts, tool results, model replies) are stored by reference, not inline in span attributes. AG-C1 says a stateless agent with no store of its own, such as agent 1, keeps its full run history in the run's trace. Agent 1 has no store: its planned stack is the agent, Ollama and Grafana LGTM, and Postgres arrives with a later agent. This decides where a large payload goes and what the span's reference points at.
 
 ## Decision
 
@@ -17,7 +17,7 @@ The OpenTelemetry GenAI semantic conventions (Development status) allow content 
 
 ## Considered options
 
-- **An object store (MinIO, later S3), with the object key on the span.** The conventions' named production pattern, and it allows separate access control over prompt content. Rejected for day 1: it adds a service and a client, and splits the history across two systems. Revisit when a deployed agent needs separate access control or long retention.
+- **An object store (MinIO, later S3), with the object key on the span.** The conventions' named production pattern, and it allows separate access control over prompt content. Rejected for now: it adds a service and a client, and splits the history across two systems. Revisit when a deployed agent needs separate access control or long retention.
 - **Truncate in place.** Keep a masked payload cut to a few kilobytes on the span, with its full size and a hash. Rejected: the full payload is lost, which breaks AG-C1's full run history.
 
 ## Consequences
