@@ -8,9 +8,9 @@
 
 ## 2. Platform: detectors, guards, masking
 
-- [ ] 2.1 `masking.PiiDetector` and `PiiMasker`. Tests cover each rule matching and its placeholder, and Luhn, mod-97, date, amount, coordinate, revision-ID and UUID non-matches
-- [ ] 2.2 `guard.Guard`, `InjectionMarkerGuard`, `PiiGuard`, `Guardrails` (timeout, fail closed, audit, trip) and `GuardAdvisor` (input once on the first call via the `INPUT` parameter, output on text plus goal-tool arguments, empty reply on a trip). Tests run in a scripted advisor chain: refuse, pass, throw, hang past the timeout, input trip makes no model call, output trip runs no tool
-- [ ] 2.3 Logging masking (`masking.xml`, masking message and throwable converters), `MaskingObservationFilter` and the masking `MeterFilter`. Tests cover a logged message and an exception message masked through a configured logback context, an observation's key values masked, and a meter tag masked
+- [x] 2.1 `masking.PiiDetector` and `PiiMasker`. Tests cover each rule matching and its placeholder, and Luhn, mod-97, date, amount, coordinate, revision-ID and UUID non-matches
+- [x] 2.2 `guard.Guard`, `InjectionMarkerGuard`, `PiiGuard`, `Guardrails` (timeout, fail closed, audit, trip) and `GuardAdvisor` (input once on the first call via the `INPUT` parameter, output on text plus goal-tool arguments, empty reply on a trip). Tests run in a scripted advisor chain: refuse, pass, throw, hang past the timeout, input trip makes no model call, output trip runs no tool
+- [x] 2.3 Logging masking (`masking.xml`, masking message and throwable converters), `MaskingObservationFilter` and the masking `MeterFilter`. Tests cover a logged message and an exception message masked through a configured logback context, an observation's key values masked, and a meter tag masked
 
 ## 3. Research: wiring
 

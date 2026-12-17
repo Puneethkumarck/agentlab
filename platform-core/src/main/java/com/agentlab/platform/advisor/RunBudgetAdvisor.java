@@ -61,6 +61,11 @@ public class RunBudgetAdvisor implements CallAdvisor {
   private static ChatClientResponse stopped(
       RunContext run, RunOutcome outcome, ChatClientRequest request) {
     log.info("run {} stopped: {} after {}", run.id(), outcome, run.usage());
+    return emptyReply(request);
+  }
+
+  /** A reply with no text and no tool calls, which ends the framework's tool loop. */
+  static ChatClientResponse emptyReply(ChatClientRequest request) {
     var empty = new ChatResponse(List.of(new Generation(new AssistantMessage(""))));
     return ChatClientResponse.builder().chatResponse(empty).context(request.context()).build();
   }
