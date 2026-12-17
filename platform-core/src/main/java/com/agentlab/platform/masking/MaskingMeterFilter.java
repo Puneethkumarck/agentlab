@@ -4,7 +4,6 @@ import io.micrometer.core.instrument.Meter;
 import io.micrometer.core.instrument.Tag;
 import io.micrometer.core.instrument.config.MeterFilter;
 
-/** Masks every meter tag value, so metrics carry no PII (AG-G6). */
 public class MaskingMeterFilter implements MeterFilter {
 
   @Override

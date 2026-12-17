@@ -19,10 +19,6 @@ import java.util.concurrent.TimeoutException;
 
 import org.jspecify.annotations.Nullable;
 
-/**
- * Runs the input and output guards of a run and fails closed (AG-G4): a refusal, an exception or a
- * guard that outlasts its timeout trips the run. Every decision is audited (AG-G9).
- */
 @Slf4j
 public class Guardrails implements AutoCloseable {
 
@@ -39,12 +35,10 @@ public class Guardrails implements AutoCloseable {
     this.audit = audit;
   }
 
-  /** Checks the user's raw input; false when a guard tripped the run. */
   public boolean checkInput(RunContext run, String text) {
     return check(run, GuardStage.INPUT, input, text);
   }
 
-  /** Checks what the model wrote; false when a guard tripped the run. */
   public boolean checkOutput(RunContext run, String text) {
     return check(run, GuardStage.OUTPUT, output, text);
   }

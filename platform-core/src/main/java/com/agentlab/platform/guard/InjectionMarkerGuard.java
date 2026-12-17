@@ -4,10 +4,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
-/**
- * Refuses text carrying well-known prompt-injection phrases or the tags of our own fences (AG-G3).
- * A cheap first layer: containment and fencing are the main controls.
- */
 public class InjectionMarkerGuard implements Guard {
 
   private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;

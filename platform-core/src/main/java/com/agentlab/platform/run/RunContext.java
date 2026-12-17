@@ -77,7 +77,6 @@ public final class RunContext {
     return stopOutcome();
   }
 
-  /** A guard refused or failed: the run stops, unless a stop is already set. */
   public synchronized void tripGuard() {
     if (stopOutcome == null) {
       stop(RunOutcome.GUARD_TRIPPED);

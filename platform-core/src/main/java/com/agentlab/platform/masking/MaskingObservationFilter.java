@@ -4,7 +4,6 @@ import io.micrometer.common.KeyValue;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationFilter;
 
-/** Masks every key value of an observation, so spans and their metrics carry no PII (AG-O2). */
 public class MaskingObservationFilter implements ObservationFilter {
 
   @Override

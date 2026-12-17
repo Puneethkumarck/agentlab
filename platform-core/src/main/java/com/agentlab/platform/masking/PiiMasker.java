@@ -8,7 +8,6 @@ import java.util.regex.Matcher;
 
 import org.jspecify.annotations.Nullable;
 
-/** Replaces every PII or secret match with its typed placeholder, such as {@code [EMAIL]}. */
 @NoArgsConstructor(access = PRIVATE)
 public final class PiiMasker {
 

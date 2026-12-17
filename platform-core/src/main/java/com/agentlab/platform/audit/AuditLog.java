@@ -5,7 +5,6 @@ import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.run.RunStopListener;
 import com.agentlab.platform.run.RunUsage;
 
-/** Where guard decisions and run stops are written, each with its run ID (AG-G9). */
 public interface AuditLog extends RunStopListener {
 
   void record(AuditEvent event);

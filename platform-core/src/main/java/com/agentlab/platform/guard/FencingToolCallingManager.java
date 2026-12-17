@@ -16,11 +16,6 @@ import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.ai.model.tool.ToolExecutionResult;
 import org.springframework.ai.tool.definition.ToolDefinition;
 
-/**
- * Fences every tool result, error results included, as {@code <tool_result name="…">} data before
- * it goes back to the model (AG-P5). Wrap it outermost, so results other decorators substitute are
- * fenced too.
- */
 @RequiredArgsConstructor
 public class FencingToolCallingManager implements ToolCallingManager {
 

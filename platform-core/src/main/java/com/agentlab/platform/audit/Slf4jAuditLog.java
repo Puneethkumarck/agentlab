@@ -5,7 +5,6 @@ import tools.jackson.databind.json.JsonMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Writes each audit event as one JSON line at INFO to the {@value #LOGGER} logger. */
 public class Slf4jAuditLog implements AuditLog {
 
   public static final String LOGGER = "agentlab.audit";

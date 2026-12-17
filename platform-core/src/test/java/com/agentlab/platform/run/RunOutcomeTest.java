@@ -22,6 +22,7 @@ class RunOutcomeTest {
             "STEP_LIMIT",
             "BUDGET_EXHAUSTED",
             "TIMEOUT",
-            "STAGNATED");
+            "STAGNATED",
+            "GUARD_TRIPPED");
   }
 }

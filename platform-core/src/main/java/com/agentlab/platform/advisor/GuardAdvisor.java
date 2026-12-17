@@ -16,16 +16,9 @@ import org.springframework.ai.chat.client.advisor.api.CallAdvisor;
 import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
 import org.springframework.ai.chat.model.ChatResponse;
 
-/**
- * Runs the input guards on a run's raw input before its first model call, and the output guards on
- * every reply before any tool in it runs (AG-G3). A trip returns a reply with no tool calls, so the
- * loop ends; the run context holds {@code GUARD_TRIPPED}. Ordered inside any reminder advisor and
- * outside the budget advisor, so the budget still counts a refused reply.
- */
 @RequiredArgsConstructor
 public class GuardAdvisor implements CallAdvisor {
 
-  /** Advisor parameter carrying the run's raw, untrusted input, such as the user's question. */
   public static final String INPUT = "agentlab-guard-input";
 
   public static final int ORDER = ToolCallingAdvisor.DEFAULT_ORDER + 5;
@@ -53,7 +46,6 @@ public class GuardAdvisor implements CallAdvisor {
         : RunBudgetAdvisor.emptyReply(request);
   }
 
-  /** The reply's text and the arguments of its goal-tool calls: what could reach the user. */
   static String written(ChatResponse reply, RunContext run) {
     List<String> parts = new ArrayList<>();
     for (var generation : reply.getResults()) {

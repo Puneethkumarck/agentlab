@@ -7,7 +7,6 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 
 import org.jspecify.annotations.Nullable;
 
-/** One audit record. It never carries the text a guard checked (AG-G9, AG-G6). */
 public sealed interface AuditEvent {
 
   @JsonProperty("event")

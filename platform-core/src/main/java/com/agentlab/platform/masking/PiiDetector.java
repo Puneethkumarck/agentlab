@@ -7,11 +7,6 @@ import lombok.NoArgsConstructor;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Finds PII and secrets by shape (AG-G6): email, phone, payment card, IBAN, US SSN and API keys or
- * credentials. Names are not detected. Dates, amounts, coordinates, revision IDs and UUIDs match no
- * rule.
- */
 @NoArgsConstructor(access = PRIVATE)
 public final class PiiDetector {
 
@@ -52,7 +47,6 @@ public final class PiiDetector {
                   + "|(?<![\\w(])\\(?\\d{3}\\)?[ .-]\\d{3}[ .-]\\d{4}(?!\\w)",
               PiiDetector::phoneDigits));
 
-  /** The name of the first rule that matches, if any. */
   public static Optional<String> firstRule(String text) {
     return RULES.stream().filter(rule -> matches(rule, text)).map(PiiRule::name).findFirst();
   }
