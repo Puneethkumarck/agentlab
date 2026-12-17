@@ -1,0 +1,51 @@
+# ci-gates Specification
+
+## Purpose
+
+Runs the project's fast and full gates in GitHub Actions on every push and pull request, without secrets, so a red build is seen before it merges and the work loop can read the result on `main`.
+
+## Requirements
+
+### Requirement: Fast gate on every push
+The `check` workflow SHALL run `make fast` on every push, to any branch, and the run SHALL fail when `make fast` fails.
+
+#### Scenario: Push to a feature branch
+- **WHEN** a commit is pushed to any branch
+- **THEN** a run of the `check` workflow starts for that commit and runs `make fast`
+
+#### Scenario: Push to main
+- **WHEN** a commit lands on `main`
+- **THEN** a run of the `check` workflow runs `make fast` on that commit
+
+### Requirement: Full gate on every pull request
+The `check` workflow SHALL run `make check` on every pull request whose base is `main`, and the run SHALL fail when `make check` fails.
+
+#### Scenario: Pull request against main
+- **WHEN** a pull request against `main` is opened or its head is updated
+- **THEN** a run of the `check` workflow runs `make check` on the pull request
+
+#### Scenario: First pull request run is green
+- **WHEN** the pull request that adds the workflow is opened
+- **THEN** its `check` runs finish successfully
+
+### Requirement: No secrets in CI
+The `check` workflow SHALL reference no secret, and `ANTHROPIC_API_KEY` SHALL be absent from the environment of every job.
+
+#### Scenario: Workflow file holds no secret reference
+- **WHEN** the workflow file is read
+- **THEN** it contains no `secrets.` expression
+
+#### Scenario: A job sees an API key
+- **WHEN** a job starts with `ANTHROPIC_API_KEY` set in its environment
+- **THEN** the job fails before running any gate
+
+### Requirement: Work loop reads CI by workflow name
+The workflow SHALL be named `check`, and `docs/agents/harness.md` SHALL describe how `/issue-to-pr` reads its result on `main` and on pull requests.
+
+#### Scenario: Reading main's result
+- **WHEN** `gh run list --workflow check --commit <sha> --json databaseId,status,conclusion,attempt` runs for a pushed commit
+- **THEN** it returns that commit's `check` runs
+
+#### Scenario: Harness lines describe CI
+- **WHEN** an agent reads the "CI on main" and "CI on pull requests" lines of `docs/agents/harness.md`
+- **THEN** they name the `check` workflow, the command for `main`'s result and how pull request checks are awaited
