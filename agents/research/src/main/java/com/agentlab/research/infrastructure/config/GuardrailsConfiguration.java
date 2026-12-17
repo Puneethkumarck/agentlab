@@ -8,7 +8,10 @@ import com.agentlab.platform.guard.InjectionMarkerGuard;
 import com.agentlab.platform.guard.PiiGuard;
 import com.agentlab.platform.masking.MaskingMeterFilter;
 import com.agentlab.platform.masking.MaskingObservationFilter;
+import com.agentlab.platform.telemetry.MeteredAuditLog;
 import com.agentlab.research.application.config.ResearchProperties;
+
+import io.micrometer.core.instrument.MeterRegistry;
 
 import java.util.List;
 
@@ -29,8 +32,8 @@ public class GuardrailsConfiguration {
   }
 
   @Bean
-  AuditLog auditLog() {
-    return new Slf4jAuditLog();
+  AuditLog auditLog(MeterRegistry meters) {
+    return new MeteredAuditLog(new Slf4jAuditLog(), TelemetryConfiguration.AGENT, meters);
   }
 
   @Bean

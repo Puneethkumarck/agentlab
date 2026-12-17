@@ -1,0 +1,220 @@
+package com.agentlab.platform.telemetry;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.agentlab.platform.run.ModelCall;
+import com.agentlab.platform.run.ModelPrice;
+import com.agentlab.platform.run.ModelPrices;
+import com.agentlab.platform.run.RunBudget;
+import com.agentlab.platform.run.RunContext;
+import com.agentlab.platform.run.RunId;
+import com.agentlab.platform.run.TokenUsage;
+
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import io.micrometer.common.KeyValue;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationHandler;
+import io.micrometer.observation.ObservationRegistry;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
+
+class RunTelemetryTest {
+
+  private static final JsonMapper JSON = JsonMapper.builder().build();
+  private static final RunId RUN_ID =
+      new RunId(UUID.fromString("7f1f2c9e-0c55-4c43-9a43-0f3d1c2b7a10"));
+  private static final String OPUS = "claude-opus-5-5";
+  private static final ModelPrice OPUS_PRICE =
+      new ModelPrice(
+          new BigDecimal("4"), new BigDecimal("20"), new BigDecimal("0.20"), new BigDecimal("5"));
+
+  private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+  private final List<Observation.Context> stopped = new CopyOnWriteArrayList<>();
+  private final ObservationRegistry observations = ObservationRegistry.create();
+  private final Logger logger = (Logger) LoggerFactory.getLogger(RunTelemetry.LOGGER);
+  private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
+  private final AtomicLong nanos = new AtomicLong();
+  private final RunTelemetry telemetry =
+      new RunTelemetry("research", observations, meters, new ModelPrices(Map.of(OPUS, OPUS_PRICE)));
+
+  @BeforeEach
+  void attach() {
+    observations.observationConfig().observationHandler(new Capturing());
+    appender.start();
+    logger.addAppender(appender);
+  }
+
+  @AfterEach
+  void detach() {
+    logger.detachAppender(appender);
+  }
+
+  @Test
+  void shouldSpanCountAndSummariseAnsweredRun() {
+    // given
+    var run = runWithTwoCalls();
+    var span = telemetry.start(RUN_ID, OPUS);
+
+    // when
+    span.finish(run, "ANSWERED", "research-system@v5,research-question@v2");
+
+    // then
+    var cost = OPUS_PRICE.cost(new TokenUsage(3_500, 200, 2_300, 2_300));
+    var context = stopped.getFirst();
+    assertThat(context.getName()).isEqualTo(RunTelemetry.RUN_OBSERVATION);
+    assertThat(keyValues(context))
+        .containsEntry("agentlab.agent", "research")
+        .containsEntry("agentlab.run.outcome", "ANSWERED")
+        .containsEntry("agentlab.run.id", RUN_ID.toString())
+        .containsEntry("agentlab.run.steps", "2")
+        .containsEntry("gen_ai.usage.input_tokens", "3500")
+        .containsEntry("gen_ai.usage.output_tokens", "200")
+        .containsEntry("gen_ai.usage.cache_read.input_tokens", "2300")
+        .containsEntry("gen_ai.usage.cache_creation.input_tokens", "2300")
+        .containsEntry("agentlab.run.cost_usd", cost.toPlainString())
+        .containsEntry("gen_ai.request.model", OPUS)
+        .containsEntry("agentlab.run.prompts", "research-system@v5,research-question@v2");
+    assertThat(
+            meters
+                .get("agentlab.runs")
+                .tags("agent", "research", "outcome", "ANSWERED")
+                .counter()
+                .count())
+        .isEqualTo(1);
+    assertThat(meters.get("agentlab.run.steps").summary().totalAmount()).isEqualTo(2);
+    assertThat(meters.get("agentlab.run.tokens").tag("kind", "cache_read").summary().totalAmount())
+        .isEqualTo(2_300);
+    assertThat(meters.get("agentlab.run.cost").summary().totalAmount())
+        .isEqualTo(cost.doubleValue());
+    assertThat(meters.get("agentlab.run.duration").timer().count()).isEqualTo(1);
+    assertThat(meters.get("agentlab.run.duration").timer().takeSnapshot().percentileValues())
+        .extracting(value -> value.percentile())
+        .containsExactly(0.5, 0.99);
+    assertThat(onlySummary())
+        .isEqualTo(
+            JSON.readTree(
+                "{\"event\":\"run_summary\",\"agent\":\"research\",\"runId\":\""
+                    + RUN_ID
+                    + "\","
+                    + "\"outcome\":\"ANSWERED\",\"steps\":2,\"inputTokens\":3500,"
+                    + "\"outputTokens\":200,\"cacheReadTokens\":2300,\"cacheWriteTokens\":2300,"
+                    + "\"costUsd\":"
+                    + cost.toPlainString()
+                    + ",\"latencyMillis\":0,"
+                    + "\"model\":\""
+                    + OPUS
+                    + "\","
+                    + "\"prompts\":\"research-system@v5,research-question@v2\"}"));
+  }
+
+  @Test
+  void shouldSummariseRunWithoutModelCall() {
+    // given
+    var run = new RunContext(RUN_ID, RunBudget.defaults(), "final_answer", nanos::get);
+    var span = telemetry.start(RUN_ID, OPUS);
+
+    // when
+    span.finish(run, "GUARD_TRIPPED", "research-system@v5,research-question@v2");
+
+    // then
+    var summary = onlySummary();
+    assertThat(summary.get("outcome").asString()).isEqualTo("GUARD_TRIPPED");
+    assertThat(summary.get("model").asString()).isEqualTo(OPUS);
+    assertThat(summary.get("costUsd").decimalValue()).isEqualByComparingTo(BigDecimal.ZERO);
+  }
+
+  @Test
+  void shouldEndRunSpanWithErrorWhenRunFails() {
+    // given
+    var run = runWithTwoCalls();
+    var span = telemetry.start(RUN_ID, OPUS);
+    var failure = new IllegalStateException("model down");
+
+    // when
+    span.fail(failure);
+    span.finish(run, RunTelemetry.ERROR, "research-system@v5,research-question@v2");
+
+    // then
+    assertThat(stopped.getFirst().getError()).isSameAs(failure);
+    assertThat(meters.get("agentlab.runs").tag("outcome", "error").counter().count()).isEqualTo(1);
+    assertThat(onlySummary().get("outcome").asString()).isEqualTo("error");
+  }
+
+  @Test
+  void shouldMakeRunSpanCurrentWhileRunIsOpen() {
+    // given
+    var span = telemetry.start(RUN_ID, OPUS);
+
+    // when
+    var current = observations.getCurrentObservation();
+    span.finish(runWithTwoCalls(), "ANSWERED", "p");
+
+    // then
+    assertThat(current).isNotNull();
+    assertThat(current.getContext().getName()).isEqualTo(RunTelemetry.RUN_OBSERVATION);
+    assertThat(observations.getCurrentObservation()).isNull();
+  }
+
+  @Test
+  void shouldFinishOnlyOnce() {
+    // given
+    var span = telemetry.start(RUN_ID, OPUS);
+    var run = runWithTwoCalls();
+    span.finish(run, "ANSWERED", "p");
+
+    // when/then
+    assertThatThrownBy(() -> span.finish(run, "ANSWERED", "p"))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("Run " + RUN_ID + " already finished");
+  }
+
+  private RunContext runWithTwoCalls() {
+    var run = new RunContext(RUN_ID, RunBudget.defaults(), "final_answer", nanos::get);
+    run.beforeModelCall();
+    run.afterModelCall(5_400, com.agentlab.platform.run.Step.of());
+    run.recordCall(new ModelCall(OPUS, new TokenUsage(3_000, 100, 0, 2_300)));
+    run.beforeModelCall();
+    run.afterModelCall(2_900, com.agentlab.platform.run.Step.of());
+    run.recordCall(new ModelCall(OPUS, new TokenUsage(500, 100, 2_300, 0)));
+    return run;
+  }
+
+  private JsonNode onlySummary() {
+    assertThat(appender.list).hasSize(1);
+    return JSON.readTree(appender.list.getFirst().getFormattedMessage());
+  }
+
+  private static Map<String, String> keyValues(Observation.Context context) {
+    return context.getAllKeyValues().stream()
+        .collect(Collectors.toMap(KeyValue::getKey, KeyValue::getValue));
+  }
+
+  private final class Capturing implements ObservationHandler<Observation.Context> {
+    @Override
+    public void onStop(Observation.Context context) {
+      stopped.add(context);
+    }
+
+    @Override
+    public boolean supportsContext(Observation.Context context) {
+      return true;
+    }
+  }
+}

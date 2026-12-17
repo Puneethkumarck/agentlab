@@ -34,6 +34,13 @@ spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-bo
 spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
 spring-boot-configuration-processor = { module = "org.springframework.boot:spring-boot-configuration-processor" }
 micrometer-registry-prometheus = { module = "io.micrometer:micrometer-registry-prometheus" }
+opentelemetry-api = { module = "io.opentelemetry:opentelemetry-api" }
+micrometer-tracing = { module = "io.micrometer:micrometer-tracing" }
+micrometer-tracing-test = { module = "io.micrometer:micrometer-tracing-test" }
+opentelemetry-exporter-otlp = { module = "io.opentelemetry:opentelemetry-exporter-otlp" }
+micrometer-registry-otlp = { module = "io.micrometer:micrometer-registry-otlp" }
+opentelemetry-sdk-testing = { module = "io.opentelemetry:opentelemetry-sdk-testing" }
+resilience4j-micrometer = { module = "io.github.resilience4j:resilience4j-micrometer" }
 logback-classic = { module = "ch.qos.logback:logback-classic" }
 caffeine = { module = "com.github.ben-manes.caffeine:caffeine" }
 jackson-databind = { module = "tools.jackson.core:jackson-databind" }

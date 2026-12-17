@@ -46,5 +46,15 @@ class ResearchPrompts {
             .replace(TODAY_SLOT, LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC).toString()));
   }
 
+  String versions() {
+    return SYSTEM_PROMPT
+        + "@"
+        + properties.prompt().systemVersion()
+        + ","
+        + QUESTION_PROMPT
+        + "@"
+        + properties.prompt().questionVersion();
+  }
+
   record Rendered(String system, String user) {}
 }

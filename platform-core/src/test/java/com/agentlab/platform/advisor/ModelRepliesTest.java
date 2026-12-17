@@ -5,6 +5,7 @@ import static com.agentlab.platform.test.model.ScriptedChatModel.toolCalls;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.Step;
+import com.agentlab.platform.run.TokenUsage;
 import com.agentlab.platform.run.ToolCallRequest;
 import com.agentlab.platform.test.model.ScriptedChatModel;
 
@@ -20,6 +21,8 @@ import org.springframework.ai.chat.metadata.ChatResponseMetadata;
 import org.springframework.ai.chat.metadata.DefaultUsage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.prompt.ChatOptions;
+import org.springframework.ai.chat.prompt.Prompt;
 
 class ModelRepliesTest {
 
@@ -76,6 +79,66 @@ class ModelRepliesTest {
 
     // then
     assertThat(tokens).isEqualTo(1_100);
+  }
+
+  @Test
+  void shouldSplitPromptTokensIntoUncachedInputAndCacheTokens() {
+    // given
+    var reply =
+        new ChatResponse(
+            text("done").getResults(),
+            ChatResponseMetadata.builder()
+                .usage(new DefaultUsage(5_065, 135, 5_200, null, 2_183L, 300L))
+                .build());
+
+    // when
+    var usage = ModelReplies.usage(reply);
+
+    // then
+    assertThat(usage).isEqualTo(new TokenUsage(2_582, 135, 2_183, 300));
+  }
+
+  @Test
+  void shouldGiveNoUsageWithoutUsageOrReply() {
+    // when/then
+    assertThat(ModelReplies.usage(new ChatResponse(List.of()))).isEqualTo(TokenUsage.NONE);
+    assertThat(ModelReplies.usage(null)).isEqualTo(TokenUsage.NONE);
+  }
+
+  @Test
+  void shouldNameModelTheRequestAskedFor() {
+    // given
+    var prompt = new Prompt("q", ChatOptions.builder().model("claude-opus-5-5").build());
+    var reply =
+        new ChatResponse(
+            text("done").getResults(),
+            ChatResponseMetadata.builder().model("claude-opus-5-5-20261101").build());
+
+    // when
+    var model = ModelReplies.model(prompt, reply);
+
+    // then
+    assertThat(model).contains("claude-opus-5-5");
+  }
+
+  @Test
+  void shouldNameReplyModelWhenRequestNamesNone() {
+    // given
+    var reply =
+        new ChatResponse(
+            text("done").getResults(), ChatResponseMetadata.builder().model("qwen3:8b").build());
+
+    // when
+    var model = ModelReplies.model(new Prompt("q"), reply);
+
+    // then
+    assertThat(model).contains("qwen3:8b");
+  }
+
+  @Test
+  void shouldNameNoModelWhenNeitherDoes() {
+    // when/then
+    assertThat(ModelReplies.model(new Prompt("q"), null)).isEmpty();
   }
 
   @Test

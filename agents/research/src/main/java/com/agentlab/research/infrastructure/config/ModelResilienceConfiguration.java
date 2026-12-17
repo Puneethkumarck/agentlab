@@ -6,6 +6,9 @@ import com.agentlab.research.application.config.ResearchProperties;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
+import io.github.resilience4j.micrometer.tagged.TaggedCircuitBreakerMetrics;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.ai.anthropic.http.okhttp.AnthropicHttpClientBuilderCustomizer;
@@ -28,10 +31,12 @@ public class ModelResilienceConfiguration {
   }
 
   @Bean
-  CircuitBreaker modelCircuitBreaker(ResearchProperties properties) {
+  CircuitBreaker modelCircuitBreaker(ResearchProperties properties, MeterRegistry meters) {
     var settings = properties.model().circuitBreaker();
+    var breakers = CircuitBreakerRegistry.ofDefaults();
+    TaggedCircuitBreakerMetrics.ofCircuitBreakerRegistry(breakers).bindTo(meters);
     var breaker =
-        CircuitBreaker.of(
+        breakers.circuitBreaker(
             "model-primary",
             CircuitBreakerConfig.custom()
                 .failureRateThreshold(settings.failureRateThreshold())
@@ -49,7 +54,7 @@ public class ModelResilienceConfiguration {
 
   @Bean
   ModelFallbackAdvisor modelFallbackAdvisor(
-      ResearchProperties properties, CircuitBreaker modelCircuitBreaker) {
+      ResearchProperties properties, CircuitBreaker modelCircuitBreaker, MeterRegistry meters) {
     var model = properties.model();
     var retry = model.retry();
     return new ModelFallbackAdvisor(
@@ -62,6 +67,7 @@ public class ModelResilienceConfiguration {
             .maxDelay(retry.maxDelay())
             .predicate(ModelErrors::isTransient)
             .build(),
-        ModelErrors::isTransient);
+        ModelErrors::isTransient,
+        meters);
   }
 }

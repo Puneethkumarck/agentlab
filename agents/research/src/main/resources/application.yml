@@ -123,3 +123,34 @@ application:
       weather-archive-day:
         ttl: 1d
         maximum-size: 1000
+
+management:
+  metrics:
+    # Every meter, the resilience4j ones included, is per agent (AG-O3).
+    tags:
+      agent: research
+  tracing:
+    # The trace is the run's history (AG-C1): every run is kept.
+    sampling:
+      probability: 1.0
+    export:
+      otlp:
+        enabled: ${AGENTLAB_OTLP_ENABLED:false}
+  logging:
+    export:
+      otlp:
+        enabled: ${AGENTLAB_OTLP_ENABLED:false}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+    logging:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/logs
+  otlp:
+    metrics:
+      export:
+        enabled: ${AGENTLAB_OTLP_ENABLED:false}
+        url: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/metrics

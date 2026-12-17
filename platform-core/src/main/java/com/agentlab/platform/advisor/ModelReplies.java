@@ -3,6 +3,7 @@ package com.agentlab.platform.advisor;
 import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.platform.run.Step;
+import com.agentlab.platform.run.TokenUsage;
 import com.agentlab.platform.run.ToolCallRequest;
 
 import lombok.NoArgsConstructor;
@@ -16,8 +17,11 @@ import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.prompt.ChatOptions;
+import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.util.StringUtils;
 
 @NoArgsConstructor(access = PRIVATE)
@@ -50,6 +54,30 @@ public final class ModelReplies {
     return total == null ? 0 : total;
   }
 
+  public static TokenUsage usage(@Nullable ChatResponse reply) {
+    if (reply == null) {
+      return TokenUsage.NONE;
+    }
+    Usage usage = reply.getMetadata().getUsage();
+    var cacheRead = orZero(usage.getCacheReadInputTokens());
+    var cacheWrite = orZero(usage.getCacheWriteInputTokens());
+    var prompt = usage.getPromptTokens() == null ? 0L : usage.getPromptTokens().longValue();
+    var output = usage.getCompletionTokens() == null ? 0L : usage.getCompletionTokens().longValue();
+    return new TokenUsage(
+        Math.max(prompt - cacheRead - cacheWrite, 0), output, cacheRead, cacheWrite);
+  }
+
+  public static Optional<String> model(@Nullable Prompt prompt, @Nullable ChatResponse reply) {
+    return Optional.ofNullable(prompt)
+        .map(Prompt::getOptions)
+        .map(ChatOptions::getModel)
+        .filter(StringUtils::hasText)
+        .or(() ->
+            Optional.ofNullable(reply)
+                .map(response -> response.getMetadata().getModel())
+                .filter(StringUtils::hasText));
+  }
+
   public static boolean refused(@Nullable ChatResponse reply) {
     return reply != null
         && reply.getResults().stream()
@@ -65,6 +93,10 @@ public final class ModelReplies {
         .findFirst()
         .map(Generation::getOutput)
         .filter(message -> message.hasToolCalls() || StringUtils.hasText(message.getText()));
+  }
+
+  private static long orZero(@Nullable Long tokens) {
+    return tokens == null ? 0 : tokens;
   }
 
   private static String canonical(String arguments) {

@@ -1,0 +1,89 @@
+# Spec Delta
+
+## Purpose
+
+Makes every agent run observable and auditable: one trace per run with its model and tool calls, the run's payloads kept by reference, one summary log line per run, and per-agent run metrics.
+
+## ADDED Requirements
+
+### Requirement: One trace per run
+Each run SHALL produce one trace in which a run span is the parent of every model-call span and tool-call span of that run, under both loops and after a switch to the fallback model.
+
+#### Scenario: Tool call then answer
+- **WHEN** a scripted run calls one tool and then answers
+- **THEN** its trace holds a run span with two model-call spans and one tool-call span as descendants, all sharing one trace ID
+
+#### Scenario: Every exit path
+- **WHEN** a run ends by an answer, a stop rule, an input-guard trip before the first model call, or a model outage that fails the request
+- **THEN** its run span is ended with the outcome (or `error` for a failed request), and the run is counted and summarised once
+
+#### Scenario: Every run sampled
+- **WHEN** the agent runs with default configuration
+- **THEN** every run's trace is recorded (sampling probability 1.0), so the trace stays the run's full history (AG-C1)
+
+#### Scenario: Run span attributes
+- **WHEN** a run ends with any outcome
+- **THEN** its run span carries the run ID, the outcome, the step count, input, output, cache-read and cache-write tokens, the cost in USD, the model ID and the prompt versions
+
+### Requirement: GenAI attributes on model and tool spans
+Every model-call span SHALL carry the model, input, output, cache-read and cache-write tokens and the finish reason, and every tool-call span SHALL carry the tool name; neither SHALL carry prompt, reply or tool content (AG-O1).
+
+#### Scenario: Cached second call
+- **WHEN** the second model call of a run is answered with a reply reporting cache-read tokens
+- **THEN** its span carries the cache-read token count and the finish reason, and no attribute holds message text
+
+### Requirement: Payloads kept as referenced log records
+Each model call's new prompt messages (the whole prompt on a run's first call, then only the messages appended since the run's previous call) and its reply, and each tool call's result as the tool returned it, SHALL be written as an OpenTelemetry log record in the context of its span, with PII masked, and the span SHALL carry the record's ID and size in bytes (ADR 0002, AG-O2).
+
+#### Scenario: Tool result recorded
+- **WHEN** a tool returns a result during a run
+- **THEN** a log record holding that result shares the tool span's trace and span IDs, and the tool span's reference attribute names that record's ID and size
+
+#### Scenario: History recorded once
+- **WHEN** a run makes two model calls
+- **THEN** the second call's record holds only the messages added after the first call, plus its reply
+
+#### Scenario: PII masked in payloads
+- **WHEN** a model call's messages hold an e-mail address
+- **THEN** the call's log record holds the masked form, not the address
+
+### Requirement: One summary log line per run
+Every run, whatever its outcome, SHALL end with one log line holding its run ID, outcome, steps, input and output tokens, cache-read tokens, cost in USD, latency, model ID and prompt versions (AG-L7).
+
+#### Scenario: Answered run
+- **WHEN** a run ends answered
+- **THEN** exactly one summary line for its run ID is logged with every field filled
+
+#### Scenario: Stopped run
+- **WHEN** a run is stopped by a run limit (step cap or token budget)
+- **THEN** its summary line names the stop outcome
+
+### Requirement: Run metrics
+The agent SHALL publish Micrometer metrics for runs by outcome, steps, tokens by kind, cost in USD, run latency with p50 and p99, tool calls by tool and result, guard trips by guard, stage and verdict, model fallbacks, and the primary model's circuit-breaker state (AG-O3).
+
+#### Scenario: Scripted run
+- **WHEN** one scripted run ends answered after one successful tool call
+- **THEN** the run counter for outcome ANSWERED, the tool-call counter for that tool with result success, and the cost and latency distributions each record that run
+
+#### Scenario: Tool error
+- **WHEN** a tool call returns a tool error (any AGL error code, including a rejected `final_answer`)
+- **THEN** the tool-call counter for that tool with result error increases
+
+#### Scenario: Fallback and circuit breaker
+- **WHEN** the primary model fails and a run is answered by the fallback model
+- **THEN** the fallback counter increases, and the circuit-breaker state metric for the primary model reflects the breaker's state
+
+#### Scenario: Masked span attributes and tags
+- **WHEN** a value holding an e-mail address would be recorded as a span attribute or meter tag
+- **THEN** it is recorded in masked form
+
+### Requirement: Telemetry export by configuration
+Traces, metrics and payload log records SHALL be exported over OTLP only when export is switched on by environment (`AGENTLAB_OTLP_ENABLED`), to the OTLP endpoint set by environment (`OTEL_EXPORTER_OTLP_ENDPOINT`, default `http://localhost:4318`, the local stack's collector).
+
+#### Scenario: Export off
+- **WHEN** the agent starts without export switched on
+- **THEN** it creates no OTLP exporter and no OTLP meter registry
+
+#### Scenario: Export on
+- **WHEN** the agent starts with export switched on and an endpoint set
+- **THEN** traces, payload records and metrics are exported to that endpoint's `/v1/traces`, `/v1/logs` and `/v1/metrics`
