@@ -266,6 +266,14 @@ class AgentArchitectureRulesTest {
   }
 
   @Test
+  void shouldFailWhenClassReadsFirstGenerationOfModelReply() {
+    assertViolation(
+        "modelreply",
+        AgentArchitectureRules::modelRepliesReadThroughModelReplies,
+        "ReadsFirstResult");
+  }
+
+  @Test
   void shouldFailWhenTestIsOutsidePackageOfItsClass() {
     assertViolation(
         "testpackage", AgentArchitectureRules::testsResideInPackageOfTheirClass, "ThingTest");

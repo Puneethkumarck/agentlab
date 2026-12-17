@@ -31,6 +31,8 @@ public final class AgentArchitectureRules {
 
   private static final String PLATFORM_PACKAGE = "com.agentlab.platform";
 
+  private static final String CHAT_RESPONSE = "org.springframework.ai.chat.model.ChatResponse";
+
   private static final String[] SPRING_AI_AND_PROVIDER_SDKS = {
     "org.springframework.ai..", "com.anthropic..", "com.openai.."
   };
@@ -61,6 +63,7 @@ public final class AgentArchitectureRules {
         adaptersImplementDomainPorts(base),
         domainExceptionsLiveInExceptionsPackage(base),
         domainExceptionConstructorsArePrivate(base),
+        modelRepliesReadThroughModelReplies(base),
         generalCodingRules(base));
   }
 
@@ -223,6 +226,20 @@ public final class AgentArchitectureRules {
                 .should(BE_ANNOTATED_WITH_AN_INJECTION_ANNOTATION)
                 .as("no classes should use field injection"))
         .and(noClasses().that().resideInAPackage(inModule).should(THROW_GENERIC_EXCEPTIONS))
+        .allowEmptyShould(true);
+  }
+
+  public static ArchRule modelRepliesReadThroughModelReplies(String base) {
+    return noClasses()
+        .that()
+        .resideInAPackage(base + "..")
+        .should()
+        .callMethod(CHAT_RESPONSE, "getResult")
+        .as(
+            "classes in "
+                + base
+                + " read a model reply's message through ModelReplies.output, since a reply can"
+                + " have no generation")
         .allowEmptyShould(true);
   }
 
