@@ -4,6 +4,7 @@ import static com.agentlab.platform.test.wiremock.AnthropicStubs.emptyReply;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.refusal;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.withCacheUsage;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.withThinking;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.withUsage;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -87,6 +88,22 @@ class AnthropicStubsTest {
 
     // when
     var body = json.readTree(withUsage(endTurn("done"), 900, 200));
+
+    // then
+    assertThat(body).isEqualTo(expected);
+  }
+
+  @Test
+  void shouldReportCacheTokensOfScriptedReply() {
+    // given
+    var expected =
+        json.readTree(
+            endTurn("done")
+                .replace("\"cache_creation_input_tokens\":0", "\"cache_creation_input_tokens\":300")
+                .replace("\"cache_read_input_tokens\":0", "\"cache_read_input_tokens\":2000"));
+
+    // when
+    var body = json.readTree(withCacheUsage(endTurn("done"), 2000, 300));
 
     // then
     assertThat(body).isEqualTo(expected);
