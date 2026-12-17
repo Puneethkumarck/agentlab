@@ -2,10 +2,10 @@
 
 ## 1. Day-0 proof and platform types
 
-- [ ] 1.1 `platform-test`: `ScriptedChatModel` test-first (two turns in order, prompts recorded, script exhausted); verify with `./gradlew :platform-test:test`
-- [ ] 1.2 Kept test proving the framework loop ends on a `returnDirect` `final_answer`: two scripted turns, exactly two model calls, typed final answer captured; verify with `./gradlew :platform-test:test`
-- [ ] 1.3 `platform-core`: `RunId`, `RunOutcome`, and `PromptRegistry` with known and unknown prompt tests; verify with `./gradlew :platform-core:test`
-- [ ] 1.4 `platform-test`: `SharedWireMock` and `AnthropicStubs` test-first (successive responses, request bodies read back); verify with `./gradlew :platform-test:test`
+- [x] 1.1 `platform-test`: `ScriptedChatModel` test-first (two turns in order, prompts recorded, script exhausted); verify with `./gradlew :platform-test:test`
+- [x] 1.2 Kept test proving the framework loop ends on a `returnDirect` `final_answer`: two scripted turns, exactly two model calls, typed final answer captured; verify with `./gradlew :platform-test:test`
+- [x] 1.3 `platform-core`: `RunId`, `RunOutcome`, and `PromptRegistry` with known and unknown prompt tests; verify with `./gradlew :platform-core:test`
+- [x] 1.4 `platform-test`: `SharedWireMock` and `AnthropicStubs` test-first (successive responses, request bodies read back); verify with `./gradlew :platform-test:test`
 
 ## 2. Research domain
 
