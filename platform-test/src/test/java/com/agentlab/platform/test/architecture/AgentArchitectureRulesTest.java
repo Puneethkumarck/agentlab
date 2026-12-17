@@ -1,6 +1,7 @@
 package com.agentlab.platform.test.architecture;
 
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.agentRules;
+import static com.agentlab.platform.test.architecture.AgentArchitectureRules.evalHarnessIsAgentAndSpringFree;
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.runPackageIsSpringFree;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -18,6 +19,40 @@ class AgentArchitectureRulesTest {
   private static final String FIXTURES = "com.agentlab.fixtures.architecture";
   private static final String COMPLIANT = FIXTURES + ".compliant";
   private static final String RUN_FIXTURES = "com.agentlab.platform.run.testfixture";
+  private static final String EVAL_FIXTURES = "com.agentlab.platform.eval.testfixture";
+
+  @Test
+  void shouldFailWhenEvalHarnessDependsOnAnAgent() {
+    // given
+    var classes = classesOf(EVAL_FIXTURES + ".agent");
+
+    // when/then
+    assertThatThrownBy(() -> evalHarnessIsAgentAndSpringFree().check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("EvalUsesAgent")
+        .hasMessageContaining("Question");
+  }
+
+  @Test
+  void shouldFailWhenEvalHarnessDependsOnSpring() {
+    // given
+    var classes = classesOf(EVAL_FIXTURES + ".spring");
+
+    // when/then
+    assertThatThrownBy(() -> evalHarnessIsAgentAndSpringFree().check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("EvalUsesSpring");
+  }
+
+  @Test
+  void shouldPassWhenEvalHarnessDependsOnRunPackage() {
+    // given
+    var classes = classesOf(EVAL_FIXTURES + ".compliant");
+
+    // when/then
+    assertThatCode(() -> evalHarnessIsAgentAndSpringFree().check(classes))
+        .doesNotThrowAnyException();
+  }
 
   @Test
   void shouldFailWhenDomainDependsOnSpringAi() {

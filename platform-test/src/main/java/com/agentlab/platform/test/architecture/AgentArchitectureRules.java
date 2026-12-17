@@ -29,6 +29,8 @@ public final class AgentArchitectureRules {
 
   public static final String RUN_PACKAGE = "com.agentlab.platform.run";
 
+  public static final String EVAL_PACKAGE = "com.agentlab.platform.eval";
+
   private static final String PLATFORM_PACKAGE = "com.agentlab.platform";
 
   private static final String CHAT_RESPONSE = "org.springframework.ai.chat.model.ChatResponse";
@@ -151,6 +153,20 @@ public final class AgentArchitectureRules {
         .dependOnClassesThat()
         .resideInAPackage("org.springframework..")
         .because("AG-H1: the domain and the advisors both use the run package")
+        .allowEmptyShould(true);
+  }
+
+  public static ArchRule evalHarnessIsAgentAndSpringFree() {
+    return noClasses()
+        .that()
+        .resideInAPackage(EVAL_PACKAGE + "..")
+        .should()
+        .dependOnClassesThat(
+            resideInAPackage("org.springframework..")
+                .or(
+                    resideInAPackage("com.agentlab..")
+                        .and(resideOutsideOfPackages(EVAL_PACKAGE + "..", RUN_PACKAGE + ".."))))
+        .because("AG-E4: one harness serves every agent through its target, so it names none")
         .allowEmptyShould(true);
   }
 

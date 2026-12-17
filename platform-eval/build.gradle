@@ -1,11 +1,9 @@
-description = 'Eval harness: YAML golden datasets, code checks, LLM judge with calibration, results tables.'
+description = 'Eval harness: YAML golden datasets, code checks, pass-rate gate, results tables.'
 
 dependencies {
-  api libs.spring.ai.client.chat
-  api 'org.junit.jupiter:junit-jupiter-api'
+  api project(':platform-core')
   implementation libs.jackson.databind
   implementation libs.jackson.yaml
-  implementation libs.json.schema.validator
 
   testImplementation project(':platform-test')
 }
