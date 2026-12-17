@@ -69,7 +69,8 @@ class WeatherQuestionBusinessTest extends BusinessTest {
                         new BigDecimal("38.71667"),
                         new BigDecimal("-9.13333"),
                         null,
-                        FETCHED_AT))));
+                        FETCHED_AT))),
+            null);
     assertThat(response).usingRecursiveComparison().isEqualTo(expected);
   }
 

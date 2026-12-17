@@ -1,6 +1,6 @@
 ## Why
 
-Today a question the sources cannot answer ends in a guess or an invalid answer, and one malformed final answer ends the run with no chance to fix it. Issue #6 asks for three things:
+Today a question the sources cannot answer ends in a guess or an invalid answer, and one malformed final answer ends the run with no chance to fix it. Issue #7 asks for three things:
 - a "not found" outcome that names the missing part;
 - one repair attempt for a final answer that breaks its rules;
 - a malformed request rejected before any model call.

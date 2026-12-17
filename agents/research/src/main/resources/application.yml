@@ -27,7 +27,7 @@ research:
     max-tokens: 8192
     effort: medium
   prompt:
-    system-version: v3
+    system-version: v4
     question-version: v2
   tools:
     wikipedia-extract-max-chars: 8000

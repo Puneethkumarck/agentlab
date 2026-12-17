@@ -18,6 +18,14 @@ public sealed interface ResearchRun {
     }
   }
 
+  record NotFound(RunId runId, String missingPart) implements ResearchRun {
+
+    @Override
+    public RunOutcome outcome() {
+      return RunOutcome.NOT_FOUND;
+    }
+  }
+
   record InvalidAnswer(RunId runId) implements ResearchRun {
 
     @Override

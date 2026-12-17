@@ -65,7 +65,7 @@ class ResearchControllerIntegrationTest {
             content()
                 .json(
                     """
-                    {"outcome":"ANSWERED","errorCode":null,"runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b",
+                    {"outcome":"ANSWERED","errorCode":null,"runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","missingPart":null,
                      "report":{"answer":"100 NOK is 8.51 EUR.","citations":[{"source":0}],
                      "sources":[{"kind":"exchange_rate","provider":"frankfurter.dev (European Central Bank)",
                      "currencyPair":"NOK/EUR","rate":0.0851,"rateDate":"2026-12-16",
@@ -94,7 +94,7 @@ class ResearchControllerIntegrationTest {
             content()
                 .json(
                     """
-                    {"outcome":"ANSWERED","errorCode":null,"runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b",
+                    {"outcome":"ANSWERED","errorCode":null,"runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","missingPart":null,
                      "report":{"answer":"It opened on 22 May 1998.","citations":[{"source":0}],
                      "sources":[{"kind":"wikipedia","provider":"en.wikipedia.org","title":"Lisbon Oceanarium",
                      "url":"https://en.wikipedia.org/wiki/Lisbon_Oceanarium","revisionId":1268234567,
@@ -121,7 +121,7 @@ class ResearchControllerIntegrationTest {
             content()
                 .json(
                     """
-                    {"outcome":"ANSWERED","errorCode":null,"runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b",
+                    {"outcome":"ANSWERED","errorCode":null,"runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","missingPart":null,
                      "report":{"answer":"It is 14.2 °C.","citations":[{"source":0}],
                      "sources":[{"kind":"weather","provider":"open-meteo.com","place":"Lisbon, Lisbon, PT",
                      "country":"Portugal","latitude":38.71667,"longitude":-9.13333,"date":null,
@@ -144,9 +144,64 @@ class ResearchControllerIntegrationTest {
                 .json(
                     """
                     {"outcome":"INVALID_ANSWER","errorCode":"AGL-RES-0001",
-                     "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","report":null}\
+                     "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","missingPart":null,"report":null}\
                     """,
                     STRICT));
+  }
+
+  @Test
+  void shouldReturnNotFoundWithMissingPartAndNoReport() throws Exception {
+    // given
+    given(engine.research(QUESTION))
+        .willReturn(new ResearchRun.NotFound(RUN_ID, "the BTC/EUR exchange rate"));
+
+    // when/then
+    mvc.perform(
+            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY))
+        .andExpect(status().isOk())
+        .andExpect(
+            content()
+                .json(
+                    """
+                    {"outcome":"NOT_FOUND","errorCode":"AGL-RES-0005",
+                     "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","report":null,
+                     "missingPart":"the BTC/EUR exchange rate"}\
+                    """,
+                    STRICT));
+  }
+
+  @Test
+  void shouldRejectOversizedQuestionWithoutModelCall() throws Exception {
+    // given
+    var body = "{\"question\":\"" + "a".repeat(2001) + "\"}";
+
+    // when/then
+    mvc.perform(post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isBadRequest())
+        .andExpect(
+            content()
+                .json(
+                    """
+                    {"code":"AGL-RES-0003","status":"Bad Request","message":"Request validation failed",
+                     "details":{"documentLink":"https://docs.test/errors#agl-res-0003",
+                     "errors":{"question":["size must be between 0 and 2000"]}}}\
+                    """,
+                    STRICT));
+    then(engine).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldAcceptQuestionAtSizeLimit() throws Exception {
+    // given
+    var question = new Question("a".repeat(2000));
+    given(engine.research(question)).willReturn(new ResearchRun.InvalidAnswer(RUN_ID));
+
+    // when/then
+    mvc.perform(
+            post("/v1/questions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"question\":\"" + question.text() + "\"}"))
+        .andExpect(status().isOk());
   }
 
   @Test

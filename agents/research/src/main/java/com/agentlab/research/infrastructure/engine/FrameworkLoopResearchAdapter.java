@@ -88,6 +88,9 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
     if (!validator.validate(answer, sources).isValid()) {
       return new ResearchRun.InvalidAnswer(run.id());
     }
+    if (answer.missingPart() != null) {
+      return new ResearchRun.NotFound(run.id(), answer.missingPart());
+    }
     return new ResearchRun.Answered(
         run.id(), new ResearchReport(answer.answer(), answer.citations(), sources));
   }

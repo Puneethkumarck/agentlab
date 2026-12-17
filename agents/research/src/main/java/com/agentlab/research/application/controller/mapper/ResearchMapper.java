@@ -28,6 +28,7 @@ public interface ResearchMapper {
   default ResearchResponse toResponse(ResearchRun run) {
     return switch (run) {
       case ResearchRun.Answered answered -> toAnsweredResponse(answered);
+      case ResearchRun.NotFound notFound -> toNotFoundResponse(notFound);
       case ResearchRun.InvalidAnswer invalid -> toInvalidAnswerResponse(invalid);
     };
   }
@@ -35,12 +36,20 @@ public interface ResearchMapper {
   @Mapping(target = "outcome", expression = "java(run.outcome())")
   @Mapping(target = "errorCode", ignore = true)
   @Mapping(target = "runId", source = "runId.value")
+  @Mapping(target = "missingPart", ignore = true)
   ResearchResponse toAnsweredResponse(ResearchRun.Answered run);
+
+  @Mapping(target = "outcome", expression = "java(run.outcome())")
+  @Mapping(target = "errorCode", expression = "java(ErrorCodes.NOT_FOUND)")
+  @Mapping(target = "runId", source = "runId.value")
+  @Mapping(target = "report", ignore = true)
+  ResearchResponse toNotFoundResponse(ResearchRun.NotFound run);
 
   @Mapping(target = "outcome", expression = "java(run.outcome())")
   @Mapping(target = "errorCode", expression = "java(ErrorCodes.INVALID_ANSWER)")
   @Mapping(target = "runId", source = "runId.value")
   @Mapping(target = "report", ignore = true)
+  @Mapping(target = "missingPart", ignore = true)
   ResearchResponse toInvalidAnswerResponse(ResearchRun.InvalidAnswer run);
 
   ReportResponse toReport(ResearchReport report);

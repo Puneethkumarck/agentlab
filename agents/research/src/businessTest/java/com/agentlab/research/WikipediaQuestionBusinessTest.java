@@ -71,7 +71,8 @@ class WikipediaQuestionBusinessTest extends BusinessTest {
                         OCEANARIUM_TITLE,
                         OCEANARIUM_URL,
                         OCEANARIUM_REVISION,
-                        FETCHED_AT))));
+                        FETCHED_AT))),
+            null);
     assertThat(response).usingRecursiveComparison().isEqualTo(expected);
     assertThat(anthropic.messageRequests()).hasSize(3);
     assertThat(toolResult(1, WikipediaSearchToolResult[].class))

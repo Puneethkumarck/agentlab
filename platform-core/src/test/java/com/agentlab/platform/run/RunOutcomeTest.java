@@ -14,6 +14,6 @@ class RunOutcomeTest {
     var names = Arrays.stream(RunOutcome.values()).map(RunOutcome::name).toList();
 
     // then
-    assertThat(names).containsExactly("ANSWERED", "INVALID_ANSWER");
+    assertThat(names).containsExactly("ANSWERED", "NOT_FOUND", "INVALID_ANSWER");
   }
 }

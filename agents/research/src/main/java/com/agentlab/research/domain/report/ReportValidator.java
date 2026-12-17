@@ -10,6 +10,15 @@ public class ReportValidator {
 
   public ReportValidation validate(FinalAnswer answer, List<Source> sources) {
     var problems = new ArrayList<String>();
+    if (answer.isNotAnswerable()) {
+      if (!answer.answer().isBlank()) {
+        problems.add("A not-answerable final answer carries no answer text");
+      }
+      if (!answer.citations().isEmpty()) {
+        problems.add("A not-answerable final answer carries no citations");
+      }
+      return new ReportValidation(List.copyOf(problems));
+    }
     if (answer.answer().isBlank()) {
       problems.add("The answer is empty");
     }
