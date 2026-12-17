@@ -1,0 +1,62 @@
+# Spec Delta
+
+## Purpose
+
+Bounds every agent run by a run budget of steps, tokens and wall-clock time, and ends a run that hits a limit or stagnates with a typed run outcome instead of an exception.
+
+## ADDED Requirements
+
+### Requirement: Run budget
+The run package SHALL hold a `RunBudget` of maximum steps, a token budget and a wall-clock timeout, defaulting to 10 steps, 60,000 tokens and 120 s, and SHALL reject a non-positive limit.
+
+#### Scenario: Defaults
+- **WHEN** the default budget is taken
+- **THEN** it allows 10 steps, 60,000 tokens and 120 s
+
+#### Scenario: Non-positive limit
+- **WHEN** a budget is built with zero steps, zero tokens or a zero timeout
+- **THEN** construction fails
+
+### Requirement: Step
+A step SHALL be one model call plus the tool calls its reply asks for; tool calls asked for in one reply, in parallel, SHALL belong to the same step. The tokens a step uses SHALL be the total tokens the model call reports, summed over the run, and a reply with no usage SHALL count zero.
+
+#### Scenario: Parallel tool calls
+- **WHEN** one model reply asks for `wiki_search` and `exchange_rate` together
+- **THEN** the run has taken one step
+
+### Requirement: Stop rules in order
+The stop rules SHALL be evaluated in this order: step cap, budget (tokens, then wall clock), goal met, stagnation (AG-L3). Before each model call, the run SHALL stop with `STEP_LIMIT` when it has taken its maximum steps, with `BUDGET_EXHAUSTED` when its tokens used reach the token budget, and with `TIMEOUT` when its elapsed time reaches the timeout. After each model reply, the run SHALL stop with `BUDGET_EXHAUSTED` or `TIMEOUT` on the same conditions; otherwise a reply that calls the goal tool SHALL let the run go on to its end, and otherwise a reply whose set of tool calls equals the previous step's SHALL stop the run with `STAGNATED`.
+
+#### Scenario: Answer on the last step
+- **WHEN** the budget allows 3 steps and the third reply calls the goal tool
+- **THEN** no rule stops the run
+
+#### Scenario: Step beyond the cap
+- **WHEN** the run has taken 3 steps of a 3-step budget and would make another model call
+- **THEN** the run stops with `STEP_LIMIT` and the call is not made
+
+#### Scenario: Budget before goal
+- **WHEN** a reply calls the goal tool and takes the tokens used to the token budget
+- **THEN** the run stops with `BUDGET_EXHAUSTED`
+
+#### Scenario: Goal before stagnation
+- **WHEN** two replies in a row call the goal tool with the same arguments
+- **THEN** stagnation does not stop the run
+
+### Requirement: Stagnation
+Stagnation SHALL be two consecutive steps whose sets of tool calls are equal and not empty, comparing tool names and arguments; arguments that are JSON SHALL compare by content, regardless of key order or whitespace.
+
+#### Scenario: Same calls in another order
+- **WHEN** step 1 asks for `a({"x":1,"y":2})` and `b({})`, and step 2 asks for `b({})` and `a({"y":2, "x":1})`
+- **THEN** the run stops with `STAGNATED` after step 2
+
+#### Scenario: Different arguments
+- **WHEN** two consecutive steps call `wiki_search` with different queries
+- **THEN** the run does not stagnate
+
+### Requirement: Budget advisor
+`platform-core` SHALL provide a run budget advisor, ordered after the tool-calling advisor, that applies the stop rules on every model call of the framework loop for any request that carries a run context, records the stop outcome on the run context, and ends the loop by returning a reply with no tool calls, so that no stop throws an exception. A stopped reply's tool calls SHALL NOT run. A request without a run context SHALL pass through unchanged.
+
+#### Scenario: Loop ends on a stop
+- **WHEN** the advisor stops a run after a reply that asks for a tool call
+- **THEN** the tool is not called, the loop makes no further model call, and the run context holds the stop outcome
