@@ -49,7 +49,7 @@ docker compose up --build -d
 docker compose ps                    # research, ollama and lgtm show (healthy); ollama-models exited 0
 ```
 
-The first start builds the image with Gradle inside Docker (a few minutes) and downloads about 7.7 GB of Ollama models into a named volume, which later starts reuse. To run on the local model with no key, start with `CHAT_MODEL=ollama docker compose up -d`. Ollama in Docker on macOS has no GPU access and runs CPU-only with a 4096-token context, so a question on it can take many minutes; see the follow-up issue linked from #13.
+The first start builds the image with Gradle inside Docker (a few minutes) and downloads about 7.7 GB of Ollama models into a named volume, which later starts reuse. To run on the local model with no key, start with `CHAT_MODEL=ollama docker compose up -d`. Ollama in Docker on macOS has no GPU access and runs CPU-only with a 4096-token context, so a question on it can take many minutes; #41 tracks making it usable.
 
 ### Ask a question
 
@@ -63,7 +63,9 @@ curl -s localhost:8080/v1/questions -H 'Content-Type: application/json' \
 1. Open `http://localhost:3000` (no login), then **Explore** and pick the **Tempo** data source.
 2. Search with service name `research`; the newest trace is the last question. Or take the trace ID from the run's summary line, `docker compose logs research | grep run_summary` (the ID is the first value in the line's trace bracket), and paste it into Tempo's TraceQL box.
 3. The trace shows `http post /v1/questions` → `research run` → the `chat <model>` and `execute_tool <tool>` spans, with tokens and cost on the `research run` span (see Observability below).
-4. Each span's `agentlab.payload.ref` names its payload record: in **Explore** pick **Loki** and query `{service_name="research"} | agentlab_payload_id="<ref>"`, or open the span's logs from Tempo. Metrics are in the **Prometheus** data source (`agentlab_runs_total` and the rest).
+4. Each span's `agentlab.payload.ref` names its payload record in Loki: in **Explore** pick **Loki** and query `{service_name="research"} | agentlab_payload_id="<ref>"`, or every record of the run with `{service_name="research"} | trace_id="<trace ID>"`. Metrics are in the **Prometheus** data source.
+
+LGTM keeps no data across a restart of its container.
 
 ### Stop it
 

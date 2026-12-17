@@ -17,7 +17,7 @@
 
 ## 4. Manual run (not a gate)
 
-- [ ] 4.1 `docker compose up --build` from the repository root; `docker compose ps` shows all three services healthy
-- [ ] 4.2 Ask one question on the default provider (Claude); record question, outcome, duration and trace ID, and save a screenshot of the Grafana trace for the pull request; with `CHAT_MODEL=ollama` check only that research starts healthy
-- [ ] 4.3 Open a follow-up `ready-for-agent` issue for Ollama run time in the stack (CPU-only, 4096-token context; spike did not finish a question in 5 minutes)
-- [ ] 4.4 `docker compose down`
+- [x] 4.1 `docker compose up --build` from the repository root; `docker compose ps` shows all three services healthy
+- [x] 4.2 Ask one question on the default provider (Claude); record question, outcome, duration and trace ID, and save a screenshot of the Grafana trace for the pull request; with `CHAT_MODEL=ollama` check only that research starts healthy
+- [x] 4.3 Open a follow-up `ready-for-agent` issue for Ollama run time in the stack (CPU-only, 4096-token context; spike did not finish a question in 5 minutes)
+- [x] 4.4 `docker compose down`
