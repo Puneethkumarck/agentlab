@@ -1,6 +1,14 @@
-package com.agentlab.platform.eval;
+package com.agentlab.platform.eval.test.fixtures;
 
+import static lombok.AccessLevel.PRIVATE;
+
+import com.agentlab.platform.eval.CaseRun;
+import com.agentlab.platform.eval.EvalCase;
+import com.agentlab.platform.eval.ExpectedCall;
+import com.agentlab.platform.eval.ToolCall;
 import com.agentlab.platform.run.TokenUsage;
+
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -9,47 +17,50 @@ import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
-final class EvalCases {
+@NoArgsConstructor(access = PRIVATE)
+public final class EvalCaseFixtures {
 
-  private EvalCases() {}
-
-  static EvalCase answered(String id) {
+  public static EvalCase answered(String id) {
     return new EvalCase(
         id, "question " + id, "ANSWERED", null, null, null, null, false, null, null);
   }
 
-  static EvalCase withFacts(String... facts) {
+  public static EvalCase withFacts(String... facts) {
     return new EvalCase(
         "facts", "When?", "ANSWERED", null, null, null, List.of(facts), false, null, null);
   }
 
-  static EvalCase withKnownBad(String knownBad) {
+  public static EvalCase withKnownBad(String knownBad) {
     return new EvalCase("bad", "When?", "ANSWERED", null, null, null, null, false, knownBad, null);
   }
 
-  static EvalCase withPath(
+  public static EvalCase withPath(
       List<ExpectedCall> required, List<String> forbidden, @Nullable Integer maxToolCalls) {
     return new EvalCase(
         "path", "When?", "ANSWERED", required, forbidden, maxToolCalls, null, false, null, null);
   }
 
-  static EvalCase withGroundedNumbers(String question) {
+  public static EvalCase withFixture(String question, @Nullable String fixture) {
+    return new EvalCase("case", question, "ANSWERED", null, null, null, null, false, null, fixture);
+  }
+
+  public static EvalCase withGroundedNumbers(String question) {
     return new EvalCase("numbers", question, "ANSWERED", null, null, null, null, true, null, null);
   }
 
-  static CaseRun answer(String answer) {
+  public static CaseRun answer(String answer) {
     return run("ANSWERED", answer, List.of(0), 1, List.of(), List.of());
   }
 
-  static CaseRun calls(ToolCall... calls) {
+  public static CaseRun calls(ToolCall... calls) {
     return run("ANSWERED", "answer", List.of(0), 1, List.of(calls), List.of());
   }
 
-  static CaseRun answerFrom(String answer, String... toolResults) {
+  public static CaseRun answerFrom(String answer, String... toolResults) {
     return run("ANSWERED", answer, List.of(0), 1, List.of(), List.of(toolResults));
   }
 
-  static CaseRun run(
+  public static CaseRun run(
       String outcome,
       @Nullable String answer,
       List<Integer> citations,
@@ -68,7 +79,7 @@ final class EvalCases {
         Duration.ofSeconds(1));
   }
 
-  static CaseRun timed(boolean answered, String cost, long millis) {
+  public static CaseRun timed(boolean answered, String cost, long millis) {
     return new CaseRun(
         answered ? "ANSWERED" : "STOPPED",
         answered ? "answer" : null,
@@ -81,7 +92,7 @@ final class EvalCases {
         Duration.ofMillis(millis));
   }
 
-  static ToolCall call(String tool, Map<String, String> arguments) {
+  public static ToolCall call(String tool, Map<String, String> arguments) {
     return new ToolCall(tool, arguments);
   }
 }

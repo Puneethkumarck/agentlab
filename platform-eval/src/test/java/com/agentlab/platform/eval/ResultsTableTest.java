@@ -1,7 +1,7 @@
 package com.agentlab.platform.eval;
 
-import static com.agentlab.platform.eval.EvalCases.answered;
-import static com.agentlab.platform.eval.EvalCases.timed;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.answered;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.timed;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;

@@ -76,6 +76,22 @@ class EvalDatasetsTest {
   }
 
   @Test
+  void shouldRejectMissingGate() {
+    // when/then
+    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("no-gate.yaml")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Eval dataset research: gate is missing");
+  }
+
+  @Test
+  void shouldRejectMissingThreshold() {
+    // when/then
+    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("no-threshold.yaml")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Eval dataset research: threshold must be above 0 and at most 1, was 0.0");
+  }
+
+  @Test
   void shouldRejectUnknownKey() {
     // when/then
     assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("unknown-key.yaml")))

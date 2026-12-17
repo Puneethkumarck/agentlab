@@ -1,8 +1,8 @@
 package com.agentlab.platform.eval;
 
-import static com.agentlab.platform.eval.EvalCases.answer;
-import static com.agentlab.platform.eval.EvalCases.answered;
-import static com.agentlab.platform.eval.EvalCases.timed;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.answer;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.answered;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.timed;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
@@ -57,29 +57,6 @@ class EvalRunnerTest {
     // then
     assertThat(report.results().getFirst().failures())
         .containsExactly("outcome: expected NOT_FOUND, got ANSWERED", "facts: missing 1998");
-  }
-
-  @Test
-  void shouldRecordTargetErrorAsFailedCase() {
-    // given
-    var dataset = new EvalDataset("research", 0.8, GATE, List.of(answered("a")));
-
-    // when
-    var report =
-        new EvalRunner()
-            .run(
-                dataset,
-                ignored -> {
-                  throw new IllegalStateException("model down");
-                },
-                "m",
-                "framework");
-
-    // then
-    var result = report.results().getFirst();
-    assertThat(result.passed()).isFalse();
-    assertThat(result.run().outcome()).isEqualTo("ERROR");
-    assertThat(result.failures()).contains("error: model down");
   }
 
   @Test

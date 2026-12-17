@@ -1,8 +1,5 @@
 package com.agentlab.platform.eval;
 
-import com.agentlab.platform.run.TokenUsage;
-
-import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,13 +22,7 @@ public final class EvalRunner {
 
   private static CaseResult runCase(EvalCase evalCase, EvalTarget target) {
     var started = System.nanoTime();
-    CaseRun run;
-    try {
-      run = target.run(evalCase);
-    } catch (RuntimeException e) {
-      var failed = errored(Duration.ofNanos(System.nanoTime() - started));
-      return new CaseResult(evalCase, failed, List.of("error: " + e.getMessage()));
-    }
+    var run = target.run(evalCase);
     var timed = run.withLatency(Duration.ofNanos(System.nanoTime() - started));
     var failures =
         GRADERS.stream()
@@ -39,18 +30,5 @@ public final class EvalRunner {
             .flatMap(Optional::stream)
             .toList();
     return new CaseResult(evalCase, timed, failures);
-  }
-
-  private static CaseRun errored(Duration latency) {
-    return new CaseRun(
-        "ERROR",
-        null,
-        List.of(),
-        0,
-        List.of(),
-        List.of(),
-        TokenUsage.NONE,
-        BigDecimal.ZERO,
-        latency);
   }
 }

@@ -52,7 +52,7 @@ public final class ResearchEval {
                   dataset,
                   target,
                   properties.model().pinnedId(),
-                  properties.loop().name().toLowerCase(Locale.ROOT));
+                  properties.loop().name().toLowerCase(Locale.ROOT).replace('_', '-'));
       report.results().stream()
           .filter(result -> !result.passed())
           .forEach(result ->
@@ -69,7 +69,7 @@ public final class ResearchEval {
           report.p95Latency().toMillis(),
           RESULTS);
       if (!verdict.passed()) {
-        throw new EvalGateFailedException(verdict.message());
+        throw EvalGateFailedException.of(verdict.message());
       }
     }
   }
@@ -78,8 +78,12 @@ public final class ResearchEval {
 
     private static final long serialVersionUID = 1L;
 
-    EvalGateFailedException(String message) {
+    private EvalGateFailedException(String message) {
       super(message);
+    }
+
+    static EvalGateFailedException of(String message) {
+      return new EvalGateFailedException(message);
     }
   }
 }

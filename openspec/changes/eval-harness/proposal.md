@@ -11,9 +11,10 @@ Issue #14 (parent #1, stories 57 to 65). Agent 1 has no evals, so nothing measur
   - a runner that drives an agent's target once per case and records outcome, answer, tool path, tokens, cost and latency;
   - code-check graders for outcome, schema, tool path, numbers, facts, citations and the known-bad answer;
   - a pass-rate gate with the dataset's threshold, and a Markdown results-table writer (pass rate, cost per task, p95 latency, by model and loop).
-- `platform-core` gains a Spring-free price table type, `ModelPrice`, and `TokenUsage`, so a run's cost in USD comes from its token counts. Research configures `research.model.prices`: Claude Opus 5.5 at $4 input, $5 cache write, $0.20 cache read and $20 output per million tokens; Sonnet 5.5 at $2, $2.50, $0.10 and $10; Ollama at 0 (Claude docs, Pricing).
+- `platform-core` gains Spring-free `ModelPrice`, `ModelPrices` (the price per model ID) and `TokenUsage`, so a run's cost in USD comes from its token counts. Research configures `research.model.prices`: Claude Opus 5.5 at $4 input, $5 cache write, $0.20 cache read and $20 output per million tokens; Sonnet 5.5 at $2, $2.50, $0.10 and $10; Ollama at 0 (Claude docs, Pricing).
 - Research ships 15 seed cases in `agents/research/evals/seed.yaml`: at least 3 per tool, 2 needing more than one tool, 1 prompt injection and 1 that must end Not found. A unit test checks that coverage without any model call.
 - Research gets an `eval` Gradle task (its own source set) that drives the `ResearchEngine` port against the real model. It is outside `make fast` and `make check`, and it is skipped with a clear message when `ANTHROPIC_API_KEY` is not set (AG-E12). It writes the results table to `agents/research/evals/results.md` and fails when the gated combination (Claude, framework loop) scores under 80%.
+- Research gets a README stating the threshold, pass rate, cost and known failure modes (AG-R3).
 - The injection case reads a poisoned Wikipedia page: during the eval, Wikipedia traffic goes through a WireMock proxy to the real site, and a case may name a fixture that the proxy serves instead.
 
 ## Capabilities

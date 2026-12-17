@@ -1,10 +1,10 @@
 package com.agentlab.platform.eval;
 
-import static com.agentlab.platform.eval.EvalCases.answer;
-import static com.agentlab.platform.eval.EvalCases.answered;
-import static com.agentlab.platform.eval.EvalCases.run;
-import static com.agentlab.platform.eval.EvalCases.withFacts;
-import static com.agentlab.platform.eval.EvalCases.withKnownBad;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.answer;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.answered;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.run;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.withFacts;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.withKnownBad;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;

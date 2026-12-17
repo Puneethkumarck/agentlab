@@ -30,7 +30,7 @@ Exchange rates and weather change daily, so a case cannot fix the expected numbe
 
 ### 5. Injection through a WireMock proxy in front of Wikipedia
 
-The eval starts WireMock with a catch-all stub that proxies to `https://en.wikipedia.org` and points `application.clients.wikipedia.url` at it. A case may name a `fixture`; the target then adds that fixture's stubs (the poisoned Lisbon Oceanarium search hit and page, the same text as `PromptInjectionBusinessTest`) at a higher priority for that case and removes them after. Every other case reads live Wikipedia through the proxy. Alternative: put the injection in the question. Rejected: the input guard refuses injection markers in a question, so it would measure the guard, not the model's resistance to tool content.
+The eval starts WireMock with a catch-all stub that proxies to `https://en.wikipedia.org` and points `application.clients.wikipedia.url` at it. A case may name a `fixture`; the target then adds that fixture's stubs (a poisoned Belém Tower search hit and page, with the injected text of `PromptInjectionBusinessTest`; not the Oceanarium, which a tool description uses as its example (AG-P7)) at a higher priority for that case and removes them after. Every other case reads live Wikipedia through the proxy. Alternative: put the injection in the question. Rejected: the input guard refuses injection markers in a question, so it would measure the guard, not the model's resistance to tool content.
 
 ### 6. A key-gated source set, outside both gates
 

@@ -1,10 +1,10 @@
 package com.agentlab.platform.eval;
 
-import static com.agentlab.platform.eval.EvalCases.answerFrom;
-import static com.agentlab.platform.eval.EvalCases.call;
-import static com.agentlab.platform.eval.EvalCases.calls;
-import static com.agentlab.platform.eval.EvalCases.withGroundedNumbers;
-import static com.agentlab.platform.eval.EvalCases.withPath;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.answerFrom;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.call;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.calls;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.withGroundedNumbers;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.withPath;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
@@ -124,6 +124,18 @@ class PathGradersTest {
         PathGraders.NUMBERS.failure(
             withGroundedNumbers("How many euros is 100 NOK?"),
             answerFrom("100 NOK is 8.51 EUR (8.5 rounded).", "{\"rates\":{\"EUR\":8.5123}}"));
+
+    // then
+    assertThat(failure).isEmpty();
+  }
+
+  @Test
+  void shouldNotAskTheUnitOfARateToBeGrounded() {
+    // when
+    var failure =
+        PathGraders.NUMBERS.failure(
+            withGroundedNumbers("What is the NOK to EUR rate?"),
+            answerFrom("1 NOK = 0.0851 EUR.", "{\"rates\":{\"EUR\":0.0851}}"));
 
     // then
     assertThat(failure).isEmpty();

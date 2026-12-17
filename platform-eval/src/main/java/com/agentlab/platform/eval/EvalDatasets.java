@@ -34,6 +34,15 @@ public final class EvalDatasets {
   }
 
   private static void validate(EvalDataset dataset) {
+    if (dataset.gate() == null) {
+      throw new IllegalArgumentException(
+          "Eval dataset %s: gate is missing".formatted(dataset.agent()));
+    }
+    if (dataset.threshold() <= 0 || dataset.threshold() > 1) {
+      throw new IllegalArgumentException(
+          "Eval dataset %s: threshold must be above 0 and at most 1, was %s"
+              .formatted(dataset.agent(), dataset.threshold()));
+    }
     var ids = new HashSet<String>();
     for (var evalCase : dataset.cases()) {
       if (!ids.add(evalCase.id())) {

@@ -1,4 +1,4 @@
-description = 'Eval harness: YAML golden datasets, code checks, pass-rate gate, results tables.'
+description = 'Eval harness: YAML eval datasets, code-check graders, pass-rate gate, results tables.'
 
 dependencies {
   api project(':platform-core')

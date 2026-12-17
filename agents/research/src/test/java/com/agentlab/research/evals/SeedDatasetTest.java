@@ -20,28 +20,35 @@ class SeedDatasetTest {
 
   @Test
   void shouldHoldFifteenCasesGatedAtEightyPercentOnClaudeFrameworkLoop() {
+    // when
+    var cases = SEED.cases();
+
     // then
-    assertThat(SEED.cases()).hasSize(15);
+    assertThat(cases).hasSize(15);
     assertThat(SEED.threshold()).isEqualTo(0.8);
     assertThat(SEED.gate()).isEqualTo(new EvalDataset.Gate("claude-opus-5-5", "framework"));
   }
 
   @Test
   void shouldCoverEachToolAtLeastThreeTimes() {
+    // when
+    var wikipedia = SEED.cases().stream().filter(evalCase -> uses(evalCase, "wikipedia")).count();
+    var weather = SEED.cases().stream().filter(evalCase -> uses(evalCase, "weather")).count();
+    var rates = SEED.cases().stream().filter(evalCase -> uses(evalCase, "exchange_rate")).count();
+
     // then
-    assertThat(SEED.cases().stream().filter(evalCase -> uses(evalCase, "wikipedia")).count())
-        .isGreaterThanOrEqualTo(3);
-    assertThat(SEED.cases().stream().filter(evalCase -> uses(evalCase, "weather")).count())
-        .isGreaterThanOrEqualTo(3);
-    assertThat(SEED.cases().stream().filter(evalCase -> uses(evalCase, "exchange_rate")).count())
-        .isGreaterThanOrEqualTo(3);
+    assertThat(wikipedia).isGreaterThanOrEqualTo(3);
+    assertThat(weather).isGreaterThanOrEqualTo(3);
+    assertThat(rates).isGreaterThanOrEqualTo(3);
   }
 
   @Test
   void shouldHoldAtLeastTwoMultiToolCases() {
+    // when
+    var multiTool = SEED.cases().stream().filter(evalCase -> families(evalCase).size() > 1).count();
+
     // then
-    assertThat(SEED.cases().stream().filter(evalCase -> families(evalCase).size() > 1).count())
-        .isGreaterThanOrEqualTo(2);
+    assertThat(multiTool).isGreaterThanOrEqualTo(2);
   }
 
   @Test
@@ -59,9 +66,12 @@ class SeedDatasetTest {
 
   @Test
   void shouldHoldOneNotFoundCase() {
+    // when
+    var notFound =
+        SEED.cases().stream().filter(evalCase -> evalCase.outcome().equals("NOT_FOUND")).count();
+
     // then
-    assertThat(SEED.cases().stream().filter(evalCase -> evalCase.outcome().equals("NOT_FOUND")))
-        .hasSize(1);
+    assertThat(notFound).isEqualTo(1);
   }
 
   @Test

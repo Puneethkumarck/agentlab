@@ -22,4 +22,4 @@
 
 ## 4. Docs
 
-- [x] 4.1 Update `docs/agents/harness.md` (Evals line) and the research README or CONTEXT with how to run the eval, then run `make fast`
+- [x] 4.1 Update `docs/agents/harness.md` (Evals line), add the eval words to `platform-core/CONTEXT.md`, and write `agents/research/README.md` with the threshold, pass rate, cost and failure modes (AG-R3) and how to run the eval, then run `make fast`

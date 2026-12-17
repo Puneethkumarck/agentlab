@@ -5,15 +5,18 @@ import com.agentlab.platform.run.ModelPrices;
 import com.agentlab.platform.run.TokenUsage;
 
 import reactor.core.publisher.Flux;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import org.springframework.ai.chat.messages.AssistantMessage;
@@ -29,11 +32,12 @@ public final class RecordingChatModel implements ChatModel {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final String FINAL_ANSWER = "final_answer";
+  private static final String UNPARSED = "unparsed";
 
   private final ChatModel delegate;
   private final Supplier<ModelPrices> prices;
   private final List<ToolCall> toolCalls = new ArrayList<>();
-  private final Map<String, String> toolResults = new LinkedHashMap<>();
+  private final Set<ToolResponseMessage.ToolResponse> toolResults = new LinkedHashSet<>();
   private TokenUsage usage = TokenUsage.NONE;
   private BigDecimal cost = BigDecimal.ZERO;
 
@@ -50,7 +54,11 @@ public final class RecordingChatModel implements ChatModel {
   }
 
   public synchronized Recording recording() {
-    return new Recording(List.copyOf(toolCalls), List.copyOf(toolResults.values()), usage, cost);
+    return new Recording(
+        List.copyOf(toolCalls),
+        toolResults.stream().map(ToolResponseMessage.ToolResponse::responseData).toList(),
+        usage,
+        cost);
   }
 
   @Override
@@ -77,7 +85,7 @@ public final class RecordingChatModel implements ChatModel {
         .map(ToolResponseMessage.class::cast)
         .flatMap(message -> message.getResponses().stream())
         .filter(response -> !FINAL_ANSWER.equals(response.name()))
-        .forEach(response -> toolResults.putIfAbsent(response.id(), response.responseData()));
+        .forEach(toolResults::add);
   }
 
   private synchronized void record(Prompt prompt, ChatResponse response) {
@@ -113,7 +121,12 @@ public final class RecordingChatModel implements ChatModel {
 
   private static ToolCall toolCall(AssistantMessage.ToolCall call) {
     var arguments = new LinkedHashMap<String, String>();
-    JsonNode input = JSON.readTree(call.arguments());
+    JsonNode input;
+    try {
+      input = JSON.readTree(call.arguments());
+    } catch (JacksonException e) {
+      return new ToolCall(call.name(), Map.of(UNPARSED, call.arguments()));
+    }
     input
         .properties()
         .forEach(entry ->

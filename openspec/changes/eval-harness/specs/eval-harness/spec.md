@@ -1,21 +1,21 @@
 ## ADDED Requirements
 
 ### Requirement: YAML eval dataset
-An agent's eval dataset SHALL be one YAML file holding the agent's name, its pass-rate threshold, the model and loop the gate applies to, and its cases. Each case SHALL have an ID, a question and an expected outcome, and MAY name required tool calls, forbidden tools, a cap on tool calls, expected facts, whether the answer's numbers must come from tool results, and a known-bad answer.
+An agent's eval dataset SHALL be one YAML file holding the agent's name, its pass-rate threshold, the model and loop the gate applies to, and its cases. Each case SHALL have an ID, a question and an expected outcome, and MAY name required tool calls, forbidden tools, a cap on tool calls, expected facts, whether the answer's numbers must come from tool results, a known-bad answer, and a fixture the agent's target applies for that case.
 
 #### Scenario: Required call with arguments
 - **WHEN** a case requires `exchange_rate` with arguments `from: NOK`
 - **THEN** a call to `exchange_rate` whose `from` argument is `nok` matches it, since tool arguments match case-insensitively as substrings
 
 ### Requirement: Dataset validation
-Loading a dataset SHALL fail, naming the case, when two cases share an ID, a question is blank, or an expected outcome is missing.
+Loading a dataset SHALL fail, naming the case or the dataset, when two cases share an ID, a question is blank, an expected outcome is missing, a key is unknown, the gate is missing, or the threshold is not above 0 and at most 1.
 
 #### Scenario: Duplicate case ID
 - **WHEN** a dataset holds two cases with ID `rate-1`
 - **THEN** loading it fails with a message naming `rate-1`
 
 ### Requirement: Runner records each case
-The runner SHALL drive the agent's target once per case and record, for each case, the outcome, the answer, whether the answer has a valid schema, whether its citations resolve, the tool calls with their arguments, the tool results, the token usage, the cost in USD and the latency.
+The runner SHALL drive the agent's target once per case and record, for each case, the outcome, the answer, its citations and the number of sources they may resolve to, the tool calls with their arguments, the tool results, the token usage, the cost in USD and the latency.
 
 #### Scenario: One run per case
 - **WHEN** a dataset of 3 cases runs against a fake target
@@ -29,7 +29,7 @@ Each case SHALL be graded by code checks only and pass only when every check tha
 - **THEN** the case fails with a known-bad reason
 
 ### Requirement: Path and number graders
-The path check SHALL pass only when every required tool call was made with matching arguments, no forbidden tool was called, and the number of tool calls is within the cap (AG-E5). When a case asks for grounded numbers, every number in the answer SHALL appear in a tool result or the question, after rounding the tool's number to the answer's decimal places.
+The path check SHALL pass only when every required tool call was made with matching arguments, no forbidden tool was called, and the number of tool calls is within the cap (AG-E5). When a case asks for grounded numbers, every number in the answer other than the unit 1 SHALL appear in a tool result or the question, after rounding the tool's number to the answer's decimal places.
 
 #### Scenario: Right answer, wrong path
 - **WHEN** a case requires `exchange_rate` with `from` NOK and the run answered correctly using only `wiki_search`

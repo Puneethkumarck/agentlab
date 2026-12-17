@@ -45,6 +45,7 @@ public enum PathGraders implements Grader {
               .flatMap(text -> numbers(text).stream())
               .toList();
       return numbers(answer).stream()
+          .filter(number -> number.compareTo(BigDecimal.ONE) != 0)
           .filter(number -> known.stream().noneMatch(source -> grounds(source, number)))
           .findFirst()
           .map(number ->
