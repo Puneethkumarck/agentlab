@@ -2,16 +2,16 @@
 
 ## 1. Run cost (platform-core)
 
-- [ ] 1.1 Add `TokenUsage` and `ModelPrice` with `cost(usage)` to `com.agentlab.platform.run`, test-first in `ModelPriceTest`
-- [ ] 1.2 Add `research.model.prices` to `ResearchProperties` with the startup check for the pinned and fallback models, test-first in `ResearchPropertiesTest`; set the Opus 5.5, Sonnet 5.5 and Ollama prices in `application.yml` and the fixtures
+- [x] 1.1 Add `TokenUsage` and `ModelPrice` with `cost(usage)` to `com.agentlab.platform.run`, test-first in `ModelPriceTest`
+- [x] 1.2 Add `research.model.prices` to `ResearchProperties` with the startup check for the pinned and fallback models, test-first in `ResearchPropertiesTest`; set the Opus 5.5, Sonnet 5.5 and Ollama prices in `application.yml` and the fixtures
 
 ## 2. Harness (platform-eval)
 
-- [ ] 2.1 Add the ArchUnit test for `platform-eval` before production code, as the module rules require
-- [ ] 2.2 Add `EvalDataset`, `EvalCase` and the YAML loader with validation, test-first in `EvalDatasetsTest`
-- [ ] 2.3 Add the graders (outcome, schema, citations, facts, known bad, tool path, numbers), test-first in one test class per grader
-- [ ] 2.4 Add `EvalTarget`, `CaseRun`, `EvalRunner`, `EvalReport` (pass rate, mean cost, p95 latency) and `PassRateGate`, test-first with a fake target
-- [ ] 2.5 Add `ResultsTable` (write and replace a row), test-first in `ResultsTableTest`
+- [x] 2.1 Add the ArchUnit test for `platform-eval` before production code, as the module rules require
+- [x] 2.2 Add `EvalDataset`, `EvalCase` and the YAML loader with validation, test-first in `EvalDatasetsTest`
+- [x] 2.3 Add the graders (outcome, schema, citations, facts, known bad, tool path, numbers), test-first in one test class per grader
+- [x] 2.4 Add `EvalTarget`, `CaseRun`, `EvalRunner`, `EvalReport` (pass rate, mean cost, p95 latency) and `PassRateGate`, test-first with a fake target
+- [x] 2.5 Add `ResultsTable` (write and replace a row), test-first in `ResultsTableTest`
 
 ## 3. Research seed set and eval task
 

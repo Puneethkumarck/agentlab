@@ -27,6 +27,11 @@ public record CaseRun(
     toolResults = List.copyOf(toolResults);
   }
 
+  public CaseRun withLatency(Duration measured) {
+    return new CaseRun(
+        outcome, answer, citations, sources, toolCalls, toolResults, usage, cost, measured);
+  }
+
   public boolean answered() {
     return ANSWERED.equals(outcome);
   }
