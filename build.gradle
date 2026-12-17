@@ -75,7 +75,10 @@ configure(subprojects.findAll { it.path != ':agents' }) {
 
   tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.compilerArgs += ['-parameters', '-Xlint:-options']
+    options.compilerArgs += [
+      '-parameters',
+      '-Xlint:-options'
+    ]
     options.errorprone {
       disableWarningsInGeneratedCode = true
       excludedPaths = '.*/build/generated/.*'
