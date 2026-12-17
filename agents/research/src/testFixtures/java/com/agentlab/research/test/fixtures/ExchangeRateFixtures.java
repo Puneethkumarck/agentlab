@@ -24,6 +24,7 @@ public final class ExchangeRateFixtures {
   public static final BigDecimal NOK_EUR_RATE = new BigDecimal("0.0851");
   public static final ExchangeRate NOK_EUR_RATE_ON_RATE_DATE =
       new ExchangeRate(NOK_EUR, NOK_EUR_RATE, RATE_DATE);
+  public static final String PROVIDER = "frankfurter.dev (European Central Bank)";
   public static final ExchangeRateSource NOK_EUR_SOURCE =
-      new ExchangeRateSource(NOK_EUR, NOK_EUR_RATE, RATE_DATE, FETCHED_AT);
+      new ExchangeRateSource(PROVIDER, NOK_EUR, NOK_EUR_RATE, RATE_DATE, FETCHED_AT);
 }

@@ -18,8 +18,8 @@ The prompt registry SHALL load the prompt `<id>` at `<version>` from the classpa
 - **THEN** the registry fails with a prompt-not-found error naming the ID and version
 
 ### Requirement: Runs record the prompt version
-Each research run SHALL record the system prompt's ID and version with its run ID.
+Each research run SHALL record the ID and version of every prompt it loads (the system prompt and the question prompt) with its run ID.
 
 #### Scenario: Run log
 - **WHEN** a question runs
-- **THEN** the run's log line carries the run ID, `research-system` and `v1`
+- **THEN** the run's log line carries the run ID, `research-system@v1` and `research-question@v1`

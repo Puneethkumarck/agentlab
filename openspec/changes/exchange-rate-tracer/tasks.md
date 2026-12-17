@@ -9,7 +9,7 @@
 
 ## 2. Research domain
 
-- [x] 2.1 Records, `ResearchEngine` port, `ResearchService`, `RunSources`; unit tests; verify with `./gradlew :agents:research:test`
+- [x] 2.1 Records, `ResearchEngine` port, `RunSources`; unit tests; verify with `./gradlew :agents:research:test`
 - [x] 2.2 Exchange-rate tool logic: currency pair, conversion, lookup through the `ExchangeRateProvider` port, unknown currency; unit tests first
 - [x] 2.3 Report validation: at least one citation, every citation resolves; unit tests first
 

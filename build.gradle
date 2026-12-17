@@ -89,6 +89,10 @@ configure(subprojects.findAll { it.path != ':agents' }) {
     testFixturesCompileOnly libs.lombok
     testFixturesAnnotationProcessor libs.lombok
 
+    implementation libs.mapstruct
+    annotationProcessor libs.mapstruct.processor
+    annotationProcessor libs.lombok.mapstruct.binding
+
     api libs.jspecify
 
     errorprone libs.errorprone.core
@@ -103,6 +107,12 @@ configure(subprojects.findAll { it.path != ':agents' }) {
       '-parameters',
       '-Xlint:-options'
     ]
+    if (name == 'compileJava') {
+      options.compilerArgs += [
+        '-Amapstruct.defaultComponentModel=spring',
+        '-Amapstruct.unmappedTargetPolicy=ERROR'
+      ]
+    }
     options.errorprone {
       disableWarningsInGeneratedCode = true
       excludedPaths = '.*/build/generated/.*'

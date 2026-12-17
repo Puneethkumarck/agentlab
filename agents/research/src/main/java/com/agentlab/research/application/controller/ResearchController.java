@@ -2,10 +2,12 @@ package com.agentlab.research.application.controller;
 
 import com.agentlab.research.api.model.AskQuestionRequest;
 import com.agentlab.research.api.model.ResearchResponse;
-import com.agentlab.research.domain.question.Question;
-import com.agentlab.research.domain.research.ResearchService;
+import com.agentlab.research.application.controller.mapper.ResearchMapper;
+import com.agentlab.research.domain.research.ResearchEngine;
 
 import lombok.RequiredArgsConstructor;
+
+import jakarta.validation.Valid;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -17,11 +19,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class ResearchController {
 
-  private final ResearchService service;
-  private final ResearchResponseMapper mapper;
+  private final ResearchEngine engine;
+  private final ResearchMapper mapper;
 
   @PostMapping
-  public ResearchResponse ask(@RequestBody AskQuestionRequest request) {
-    return mapper.toResponse(service.ask(new Question(request.question())));
+  public ResearchResponse ask(@Valid @RequestBody AskQuestionRequest request) {
+    return mapper.toResponse(engine.research(mapper.toDomain(request)));
   }
 }

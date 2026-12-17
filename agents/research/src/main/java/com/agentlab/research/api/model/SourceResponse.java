@@ -5,4 +5,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 public record SourceResponse(
-    String kind, String currencyPair, BigDecimal rate, LocalDate rateDate, Instant fetchedAt) {}
+    String kind,
+    String provider,
+    String currencyPair,
+    BigDecimal rate,
+    LocalDate rateDate,
+    Instant fetchedAt) {}

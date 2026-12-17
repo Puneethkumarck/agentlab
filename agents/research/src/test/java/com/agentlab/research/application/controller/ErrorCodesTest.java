@@ -3,28 +3,25 @@ package com.agentlab.research.application.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.agentlab.platform.run.RunOutcome;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 class ErrorCodesTest {
 
   @Test
-  void shouldGiveInvalidAnswerItsCode() {
+  void shouldNumberEachFailureKindOnce() {
     // when
-    var code = ErrorCodes.forOutcome(RunOutcome.INVALID_ANSWER);
+    var codes =
+        List.of(
+            ErrorCodes.INVALID_ANSWER,
+            ErrorCodes.MODEL_UNAVAILABLE,
+            ErrorCodes.INVALID_REQUEST,
+            ErrorCodes.INTERNAL_ERROR);
 
     // then
-    assertThat(code).isEqualTo("AGL-RES-0003");
-  }
-
-  @Test
-  void shouldGiveAnsweredNoCode() {
-    // when
-    var code = ErrorCodes.forOutcome(RunOutcome.ANSWERED);
-
-    // then
-    assertThat(code).isNull();
+    assertThat(codes)
+        .containsExactly("AGL-RES-0001", "AGL-RES-0002", "AGL-RES-0003", "AGL-RES-0004");
   }
 
   @Test
@@ -33,5 +30,13 @@ class ErrorCodesTest {
     assertThatThrownBy(() -> ErrorCodes.code(10000))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("Error code number out of range: 10000");
+  }
+
+  @Test
+  void shouldRejectCodeBelowOne() {
+    // when/then
+    assertThatThrownBy(() -> ErrorCodes.code(0))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Error code number out of range: 0");
   }
 }

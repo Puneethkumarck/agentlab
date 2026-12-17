@@ -2,6 +2,7 @@ package com.agentlab.research;
 
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FETCHED_AT;
+import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.PROVIDER;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.RATE_DATE;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -11,6 +12,9 @@ import com.agentlab.research.api.model.CitationResponse;
 import com.agentlab.research.api.model.ReportResponse;
 import com.agentlab.research.api.model.ResearchResponse;
 import com.agentlab.research.api.model.SourceResponse;
+import com.agentlab.research.infrastructure.engine.ExchangeRateToolResult;
+
+import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -26,6 +30,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 class ExchangeRateQuestionBusinessTest extends BusinessTest {
 
   private static final String QUESTION = "What is 100 NOK in EUR today?";
+  private static final JsonMapper JSON = JsonMapper.builder().findAndAddModules().build();
 
   ExchangeRateQuestionBusinessTest(@LocalServerPort int port) {
     super(port);
@@ -37,36 +42,32 @@ class ExchangeRateQuestionBusinessTest extends BusinessTest {
     anthropic.stubConversation(
         toolUse("toolu_1", "exchange_rate", "{\"from\":\"NOK\",\"to\":\"EUR\",\"amount\":100}"),
         toolUse(
-            "toolu_2",
-            "final_answer",
-            "{\"report\":{\"answer\":\"100 NOK is 8.51 EUR.\",\"citations\":[0]}}"));
+            "toolu_2", "final_answer", "{\"answer\":\"100 NOK is 8.51 EUR.\",\"citations\":[0]}"));
   }
 
   @Test
   void shouldAnswerWithCitedExchangeRateSource() {
-    // given
+    // when
+    var response = ask(QUESTION);
+
+    // then
     var expected =
         new ResearchResponse(
             RunOutcome.ANSWERED,
             null,
-            null,
+            response.runId(),
             new ReportResponse(
                 "100 NOK is 8.51 EUR.",
                 List.of(new CitationResponse(0)),
                 List.of(
                     new SourceResponse(
                         "exchange_rate",
+                        PROVIDER,
                         "NOK/EUR",
                         new BigDecimal("0.0851"),
                         RATE_DATE,
                         FETCHED_AT))));
-
-    // when
-    var response = ask(QUESTION);
-
-    // then
-    assertThat(response).usingRecursiveComparison().ignoringFields("runId").isEqualTo(expected);
-    assertThat(response.runId()).isNotNull();
+    assertThat(response).usingRecursiveComparison().isEqualTo(expected);
     assertThat(anthropic.messageRequests()).hasSize(2);
   }
 
@@ -78,8 +79,18 @@ class ExchangeRateQuestionBusinessTest extends BusinessTest {
     // then
     var toolResult =
         anthropic.messageRequests().get(1).get("messages").get(2).get("content").get(0);
-    assertThat(toolResult.get("type").asString()).isEqualTo("tool_result");
-    assertThat(toolResult.get("content").toString()).contains("8.51");
+    var content =
+        JSON.readValue(toolResult.get("content").asString(), ExchangeRateToolResult.class);
+    assertThat(content)
+        .usingRecursiveComparison()
+        .isEqualTo(
+            new ExchangeRateToolResult(
+                0,
+                "NOK/EUR",
+                new BigDecimal("0.0851"),
+                RATE_DATE,
+                new BigDecimal("100"),
+                new BigDecimal("8.51")));
   }
 
   @Test
@@ -102,12 +113,30 @@ class ExchangeRateQuestionBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldRecordPromptVersionWithRunId(CapturedOutput output) {
+  void shouldOfferFinalAnswerWithFlatAnswerAndCitationsSchema() {
+    // when
+    ask(QUESTION);
+
+    // then
+    var tools = anthropic.messageRequests().getFirst().get("tools");
+    var finalAnswer =
+        tools
+            .valueStream()
+            .filter(tool -> tool.get("name").asString().equals("final_answer"))
+            .findFirst()
+            .orElseThrow();
+    assertThat(finalAnswer.get("input_schema").get("properties").propertyNames())
+        .containsExactlyInAnyOrder("answer", "citations");
+  }
+
+  @Test
+  void shouldRecordPromptVersionsWithRunId(CapturedOutput output) {
     // when
     var response = ask(QUESTION);
 
     // then
-    assertThat(output.getOut()).contains("run " + response.runId() + " prompt research-system@v1");
+    assertThat(output.getOut())
+        .contains("run " + response.runId() + " prompts research-system@v1 research-question@v1");
   }
 
   private ResearchResponse ask(String question) {

@@ -15,13 +15,21 @@ spring:
 
 research:
   model:
-    provider: ${CHAT_MODEL:anthropic}
-    id: ${CHAT_MODEL_ID:claude-opus-5-5}
+    provider: ${spring.ai.model.chat}
+    ids:
+      anthropic: claude-opus-5-5
+      ollama: qwen3:8b
     max-tokens: 8192
     effort: medium
   prompt:
     system-version: v1
     question-version: v1
-  frankfurter:
-    base-url: https://api.frankfurter.dev/v1
-    timeout: 5s
+
+application:
+  api:
+    error-docs-url: https://github.com/Puneethkumarck/agentlab/blob/main/agents/research/ERRORS.md
+  clients:
+    frankfurter:
+      url: ${FRANKFURTER_URL:https://api.frankfurter.dev/v1}
+      connect-timeout: 2s
+      read-timeout: 5s

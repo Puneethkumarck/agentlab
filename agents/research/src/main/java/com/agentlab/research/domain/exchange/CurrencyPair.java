@@ -1,5 +1,7 @@
 package com.agentlab.research.domain.exchange;
 
+import com.agentlab.research.domain.exceptions.UnknownCurrencyException;
+
 import java.util.Currency;
 import java.util.Locale;
 
@@ -14,7 +16,7 @@ public record CurrencyPair(Currency base, Currency quote) {
     return Currency.getAvailableCurrencies().stream()
         .filter(currency -> currency.getCurrencyCode().equals(normalised))
         .findFirst()
-        .orElseThrow(() -> new UnknownCurrencyException(code));
+        .orElseThrow(() -> UnknownCurrencyException.forCode(code));
   }
 
   @Override

@@ -1,6 +1,7 @@
 package com.agentlab.research.infrastructure.engine;
 
 import com.agentlab.research.domain.exchange.ExchangeRateLookup;
+import com.agentlab.research.infrastructure.engine.mapper.ToolMapper;
 
 import lombok.RequiredArgsConstructor;
 
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Component;
 public class ExchangeRateTool {
 
   private final ExchangeRateLookup lookup;
+  private final ToolMapper mapper;
 
   @Tool(
       name = "exchange_rate",
@@ -41,15 +43,8 @@ public class ExchangeRateTool {
               description = "Amount in the from currency to convert; omit for the rate only")
           @Nullable BigDecimal amount,
       ToolContext context) {
-    var quote = lookup.quote(from, to, date, amount);
-    var source = quote.source();
-    var index = ResearchRun.from(context).sources().add(source);
-    return new ExchangeRateToolResult(
-        index,
-        source.pair().toString(),
-        source.rate(),
-        source.rateDate(),
-        amount,
-        quote.converted());
+    var quote = lookup.quote(from, to, date);
+    var index = RunContext.from(context).sources().add(quote.source());
+    return mapper.toToolResult(index, quote, amount, amount == null ? null : quote.convert(amount));
   }
 }

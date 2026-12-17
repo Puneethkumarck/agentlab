@@ -2,54 +2,62 @@ package com.agentlab.research.application.controller;
 
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_SOURCE;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 import static org.springframework.test.json.JsonCompareMode.STRICT;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.agentlab.platform.run.RunId;
+import com.agentlab.research.application.config.ApiProperties;
+import com.agentlab.research.application.controller.mapper.ResearchMapperImpl;
+import com.agentlab.research.domain.exceptions.ModelServerException;
 import com.agentlab.research.domain.question.Question;
 import com.agentlab.research.domain.report.Citation;
 import com.agentlab.research.domain.report.ResearchReport;
-import com.agentlab.research.domain.research.ResearchResult;
-import com.agentlab.research.domain.research.ResearchService;
+import com.agentlab.research.domain.research.ResearchEngine;
+import com.agentlab.research.domain.research.ResearchRun;
 
 import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(ResearchController.class)
-@Import(ResearchResponseMapper.class)
+@Import(ResearchMapperImpl.class)
+@EnableConfigurationProperties(ApiProperties.class)
+@TestPropertySource(properties = "application.api.error-docs-url=https://docs.test/errors")
 class ResearchControllerIntegrationTest {
 
   private static final RunId RUN_ID =
       new RunId(UUID.fromString("3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b"));
+  private static final Question QUESTION = new Question("What is 100 NOK in EUR today?");
+  private static final String QUESTION_BODY = "{\"question\":\"What is 100 NOK in EUR today?\"}";
 
   @Autowired private MockMvc mvc;
-  @MockitoBean private ResearchService service;
+  @MockitoBean private ResearchEngine engine;
 
   @Test
   void shouldReturnAnsweredReport() throws Exception {
     // given
-    given(service.ask(new Question("What is 100 NOK in EUR today?")))
+    given(engine.research(QUESTION))
         .willReturn(
-            ResearchResult.answered(
+            new ResearchRun.Answered(
                 RUN_ID,
                 new ResearchReport(
                     "100 NOK is 8.51 EUR.", List.of(new Citation(0)), List.of(NOK_EUR_SOURCE))));
 
     // when/then
     mvc.perform(
-            post("/v1/questions")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"question\":\"What is 100 NOK in EUR today?\"}"))
+            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY))
         .andExpect(status().isOk())
         .andExpect(
             content()
@@ -57,8 +65,9 @@ class ResearchControllerIntegrationTest {
                     """
                     {"outcome":"ANSWERED","errorCode":null,"runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b",
                      "report":{"answer":"100 NOK is 8.51 EUR.","citations":[{"source":0}],
-                     "sources":[{"kind":"exchange_rate","currencyPair":"NOK/EUR","rate":0.0851,
-                     "rateDate":"2026-12-16","fetchedAt":"2026-12-17T09:30:00Z"}]}}\
+                     "sources":[{"kind":"exchange_rate","provider":"frankfurter.dev (European Central Bank)",
+                     "currencyPair":"NOK/EUR","rate":0.0851,"rateDate":"2026-12-16",
+                     "fetchedAt":"2026-12-17T09:30:00Z"}]}}\
                     """,
                     STRICT));
   }
@@ -66,21 +75,74 @@ class ResearchControllerIntegrationTest {
   @Test
   void shouldReturnInvalidAnswerWithCodeAndNoReport() throws Exception {
     // given
-    given(service.ask(new Question("What is 100 NOK in EUR today?")))
-        .willReturn(ResearchResult.invalidAnswer(RUN_ID));
+    given(engine.research(QUESTION)).willReturn(new ResearchRun.InvalidAnswer(RUN_ID));
 
     // when/then
     mvc.perform(
-            post("/v1/questions")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"question\":\"What is 100 NOK in EUR today?\"}"))
+            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY))
         .andExpect(status().isOk())
         .andExpect(
             content()
                 .json(
                     """
-                    {"outcome":"INVALID_ANSWER","errorCode":"AGL-RES-0003",
+                    {"outcome":"INVALID_ANSWER","errorCode":"AGL-RES-0001",
                      "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","report":null}\
+                    """,
+                    STRICT));
+  }
+
+  @Test
+  void shouldRejectBlankQuestionWithoutModelCall() throws Exception {
+    // when/then
+    mvc.perform(
+            post("/v1/questions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"question\":\" \"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(
+            content()
+                .json(
+                    """
+                    {"code":"AGL-RES-0003","status":"Bad Request","message":"Request validation failed",
+                     "details":{"documentLink":"https://docs.test/errors#agl-res-0003",
+                     "errors":{"question":["must not be blank"]}}}\
+                    """,
+                    STRICT));
+    then(engine).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldRejectMalformedBody() throws Exception {
+    // when/then
+    mvc.perform(post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content("{"))
+        .andExpect(status().isBadRequest())
+        .andExpect(
+            content()
+                .json(
+                    """
+                    {"code":"AGL-RES-0003","status":"Bad Request","message":"Malformed request body",
+                     "details":{"documentLink":"https://docs.test/errors#agl-res-0003","errors":null}}\
+                    """,
+                    STRICT));
+  }
+
+  @Test
+  void shouldHideModelFailureBehindSanitisedServerError() throws Exception {
+    // given
+    given(engine.research(QUESTION))
+        .willThrow(
+            ModelServerException.forRun(RUN_ID, new IllegalStateException("upstream detail")));
+
+    // when/then
+    mvc.perform(
+            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY))
+        .andExpect(status().isInternalServerError())
+        .andExpect(
+            content()
+                .json(
+                    """
+                    {"code":"AGL-RES-0002","status":"Internal Server Error","message":"Internal Server Error",
+                     "details":{"documentLink":"https://docs.test/errors#agl-res-0002","errors":null}}\
                     """,
                     STRICT));
   }

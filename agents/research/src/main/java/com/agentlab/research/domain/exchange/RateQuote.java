@@ -4,6 +4,9 @@ import com.agentlab.research.domain.report.ExchangeRateSource;
 
 import java.math.BigDecimal;
 
-import org.jspecify.annotations.Nullable;
+public record RateQuote(ExchangeRateSource source, ExchangeRate rate) {
 
-public record RateQuote(ExchangeRateSource source, @Nullable BigDecimal converted) {}
+  public BigDecimal convert(BigDecimal amount) {
+    return rate.convert(amount);
+  }
+}

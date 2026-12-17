@@ -1,0 +1,52 @@
+package com.agentlab.research.application.controller.mapper;
+
+import com.agentlab.research.api.model.AskQuestionRequest;
+import com.agentlab.research.api.model.ReportResponse;
+import com.agentlab.research.api.model.ResearchResponse;
+import com.agentlab.research.api.model.SourceResponse;
+import com.agentlab.research.application.controller.ErrorCodes;
+import com.agentlab.research.domain.question.Question;
+import com.agentlab.research.domain.report.ExchangeRateSource;
+import com.agentlab.research.domain.report.ResearchReport;
+import com.agentlab.research.domain.report.Source;
+import com.agentlab.research.domain.research.ResearchRun;
+
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+
+@Mapper(imports = ErrorCodes.class)
+public interface ResearchMapper {
+
+  @Mapping(target = "text", source = "question")
+  Question toDomain(AskQuestionRequest request);
+
+  default ResearchResponse toResponse(ResearchRun run) {
+    return switch (run) {
+      case ResearchRun.Answered answered -> toAnsweredResponse(answered);
+      case ResearchRun.InvalidAnswer invalid -> toInvalidAnswerResponse(invalid);
+    };
+  }
+
+  @Mapping(target = "outcome", expression = "java(run.outcome())")
+  @Mapping(target = "errorCode", ignore = true)
+  @Mapping(target = "runId", source = "runId.value")
+  ResearchResponse toAnsweredResponse(ResearchRun.Answered run);
+
+  @Mapping(target = "outcome", expression = "java(run.outcome())")
+  @Mapping(target = "errorCode", expression = "java(ErrorCodes.INVALID_ANSWER)")
+  @Mapping(target = "runId", source = "runId.value")
+  @Mapping(target = "report", ignore = true)
+  ResearchResponse toInvalidAnswerResponse(ResearchRun.InvalidAnswer run);
+
+  ReportResponse toReport(ResearchReport report);
+
+  default SourceResponse toSource(Source source) {
+    return switch (source) {
+      case ExchangeRateSource rate -> toExchangeRateSource(rate);
+    };
+  }
+
+  @Mapping(target = "kind", constant = "exchange_rate")
+  @Mapping(target = "currencyPair", expression = "java(source.pair().toString())")
+  SourceResponse toExchangeRateSource(ExchangeRateSource source);
+}

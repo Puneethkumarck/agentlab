@@ -3,6 +3,8 @@ package com.agentlab.research.domain.exchange;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.agentlab.research.domain.exceptions.UnknownCurrencyException;
+
 import java.util.Currency;
 
 import org.junit.jupiter.api.Test;

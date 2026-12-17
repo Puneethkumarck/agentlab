@@ -1,3 +1,5 @@
 package com.agentlab.research.api.model;
 
-public record AskQuestionRequest(String question) {}
+import jakarta.validation.constraints.NotBlank;
+
+public record AskQuestionRequest(@NotBlank String question) {}

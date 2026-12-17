@@ -7,4 +7,5 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 public record ExchangeRateSource(
-    CurrencyPair pair, BigDecimal rate, LocalDate rateDate, Instant fetchedAt) implements Source {}
+    String provider, CurrencyPair pair, BigDecimal rate, LocalDate rateDate, Instant fetchedAt)
+    implements Source {}

@@ -11,7 +11,7 @@ public class PromptRegistry {
     var path = "prompts/%s/%s.md".formatted(id, version);
     try (InputStream resource = PromptRegistry.class.getClassLoader().getResourceAsStream(path)) {
       if (resource == null) {
-        throw new PromptNotFoundException(id, version, path);
+        throw PromptNotFoundException.atVersion(id, version, path);
       }
       return new VersionedPrompt(
           id, version, new String(resource.readAllBytes(), StandardCharsets.UTF_8));

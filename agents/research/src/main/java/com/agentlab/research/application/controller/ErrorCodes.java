@@ -2,25 +2,15 @@ package com.agentlab.research.application.controller;
 
 import static lombok.AccessLevel.PRIVATE;
 
-import com.agentlab.platform.run.RunOutcome;
-
 import lombok.NoArgsConstructor;
-
-import java.util.Map;
-
-import org.jspecify.annotations.Nullable;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class ErrorCodes {
 
-  public static final String INVALID_ANSWER = code(3);
-
-  private static final Map<RunOutcome, String> BY_OUTCOME =
-      Map.of(RunOutcome.INVALID_ANSWER, INVALID_ANSWER);
-
-  public static @Nullable String forOutcome(RunOutcome outcome) {
-    return BY_OUTCOME.get(outcome);
-  }
+  public static final String INVALID_ANSWER = code(1);
+  public static final String MODEL_UNAVAILABLE = code(2);
+  public static final String INVALID_REQUEST = code(3);
+  public static final String INTERNAL_ERROR = code(4);
 
   static String code(int number) {
     if (number < 1 || number > 9999) {

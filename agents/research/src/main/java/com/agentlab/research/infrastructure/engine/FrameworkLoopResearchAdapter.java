@@ -3,18 +3,22 @@ package com.agentlab.research.infrastructure.engine;
 import com.agentlab.platform.prompt.PromptRegistry;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.research.application.config.ResearchProperties;
+import com.agentlab.research.domain.exceptions.ModelServerException;
 import com.agentlab.research.domain.question.Question;
 import com.agentlab.research.domain.report.FinalAnswer;
 import com.agentlab.research.domain.report.ReportValidator;
 import com.agentlab.research.domain.report.ResearchReport;
 import com.agentlab.research.domain.research.ResearchEngine;
-import com.agentlab.research.domain.research.ResearchResult;
+import com.agentlab.research.domain.research.ResearchRun;
 
+import com.anthropic.errors.AnthropicException;
+import com.openai.errors.OpenAIException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClientException;
 
 @Slf4j
 @Component
@@ -34,31 +38,45 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
   private final ResearchProperties properties;
 
   @Override
-  public ResearchResult research(Question question) {
-    var run = new ResearchRun(RunId.random());
+  public ResearchRun research(Question question) {
+    var run = new RunContext(RunId.random());
     var system = prompts.load(SYSTEM_PROMPT, properties.prompt().systemVersion());
     var user = prompts.load(QUESTION_PROMPT, properties.prompt().questionVersion());
-    log.info("run {} prompt {}@{}", run.id(), system.id(), system.version());
-    chatClient
-        .prompt()
-        .system(system.text())
-        .user(user.text().replace(QUESTION_SLOT, question.text()))
-        .options(options.forResearch())
-        .tools(exchangeRateTool, finalAnswerTool)
-        .toolContext(run.asToolContext())
-        .call()
-        .chatResponse();
+    log.info(
+        "run {} prompts {}@{} {}@{}",
+        run.id(),
+        system.id(),
+        system.version(),
+        user.id(),
+        user.version());
+    try {
+      chatClient
+          .prompt()
+          .system(system.text())
+          .user(user.text().replace(QUESTION_SLOT, fenced(question.text())))
+          .options(options.forResearch())
+          .tools(exchangeRateTool, finalAnswerTool.callback())
+          .toolContext(run.asToolContext())
+          .call()
+          .chatResponse();
+    } catch (AnthropicException | OpenAIException | RestClientException exception) {
+      throw ModelServerException.forRun(run.id(), exception);
+    }
     return run.finalAnswer()
-        .map(answer -> toResult(run, answer))
-        .orElseGet(() -> ResearchResult.invalidAnswer(run.id()));
+        .<ResearchRun>map(answer -> toRun(run, answer))
+        .orElseGet(() -> new ResearchRun.InvalidAnswer(run.id()));
   }
 
-  private ResearchResult toResult(ResearchRun run, FinalAnswer answer) {
+  private static String fenced(String text) {
+    return text.replace("<", "&lt;").replace(">", "&gt;");
+  }
+
+  private ResearchRun toRun(RunContext run, FinalAnswer answer) {
     var sources = run.sources().all();
     if (!validator.validate(answer, sources).isValid()) {
-      return ResearchResult.invalidAnswer(run.id());
+      return new ResearchRun.InvalidAnswer(run.id());
     }
-    return ResearchResult.answered(
+    return new ResearchRun.Answered(
         run.id(), new ResearchReport(answer.answer(), answer.citations(), sources));
   }
 }

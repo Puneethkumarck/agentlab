@@ -1,3 +1,3 @@
 package com.agentlab.research.domain.report;
 
-public interface Source {}
+public sealed interface Source permits ExchangeRateSource {}

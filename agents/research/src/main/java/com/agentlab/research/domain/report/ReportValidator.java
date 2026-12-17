@@ -10,6 +10,9 @@ public class ReportValidator {
 
   public ReportValidation validate(FinalAnswer answer, List<Source> sources) {
     var problems = new ArrayList<String>();
+    if (answer.answer().isBlank()) {
+      problems.add("The answer is empty");
+    }
     if (answer.citations().isEmpty()) {
       problems.add("The answer cites no source");
     }

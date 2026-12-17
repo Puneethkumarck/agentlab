@@ -4,5 +4,5 @@ import com.agentlab.research.domain.question.Question;
 
 public interface ResearchEngine {
 
-  ResearchResult research(Question question);
+  ResearchRun research(Question question);
 }

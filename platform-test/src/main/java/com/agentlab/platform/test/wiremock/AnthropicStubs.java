@@ -1,5 +1,6 @@
 package com.agentlab.platform.test.wiremock;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
@@ -34,6 +35,17 @@ public final class AnthropicStubs {
               .willSetStateTo("turn-" + (turn + 1))
               .willReturn(okJson(responseBodies[turn])));
     }
+  }
+
+  public void stubFailure(int status) {
+    server.stubFor(
+        post(urlPathEqualTo(MESSAGES_PATH))
+            .willReturn(
+                aResponse()
+                    .withStatus(status)
+                    .withHeader("Content-Type", "application/json")
+                    .withBody(
+                        "{\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"Internal server error\"}}")));
   }
 
   public List<JsonNode> messageRequests() {

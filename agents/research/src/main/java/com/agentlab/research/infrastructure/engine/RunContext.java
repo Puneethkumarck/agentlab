@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import org.springframework.ai.chat.model.ToolContext;
 
-final class ResearchRun {
+final class RunContext {
 
   private static final String KEY = "research-run";
 
@@ -18,12 +18,12 @@ final class ResearchRun {
   private final RunSources sources = new RunSources();
   private final AtomicReference<FinalAnswer> finalAnswer = new AtomicReference<>();
 
-  ResearchRun(RunId id) {
+  RunContext(RunId id) {
     this.id = id;
   }
 
-  static ResearchRun from(ToolContext context) {
-    return (ResearchRun) context.getContext().get(KEY);
+  static RunContext from(ToolContext context) {
+    return (RunContext) context.getContext().get(KEY);
   }
 
   Map<String, Object> asToolContext() {

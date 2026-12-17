@@ -36,6 +36,18 @@ class ReportValidatorTest {
   }
 
   @Test
+  void shouldRejectBlankAnswer() {
+    // given
+    var answer = new FinalAnswer("  ", List.of(new Citation(0)));
+
+    // when
+    var validation = validator.validate(answer, List.of(NOK_EUR_SOURCE));
+
+    // then
+    assertThat(validation).isEqualTo(new ReportValidation(List.of("The answer is empty")));
+  }
+
+  @Test
   void shouldRejectCitationToUnfetchedSource() {
     // given
     var answer = new FinalAnswer("100 NOK is 8.51 EUR.", List.of(new Citation(0), new Citation(3)));
