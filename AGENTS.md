@@ -2,6 +2,13 @@
 
 Twelve production-grade Spring AI agents in one Gradle monorepo (Java 25, Spring Boot 4.2, Spring AI 2.1). Shared libraries are `platform-core`, `platform-test` and `platform-eval`; each agent is a module under `agents/`.
 
+## Working rules
+
+- Never set `temperature`, `top_p` or `top_k`: Claude 5.x rejects them. The default model is `claude-opus-5-5`; `CHAT_MODEL` switches the provider (Ollama, OpenAI-compatible).
+- No test calls a paid API. The Anthropic API key is used only on the owner's own pull requests, by the key-gated eval task.
+- Test-first, through `/issue-to-pr`. In a new module, the ArchUnit test comes before any production code.
+- Keep `make fast` green after every task.
+
 ## Coding harness
 
 Checks, `make` targets, the work loop and the engineering standards are in `docs/agents/harness.md`. Run `make fast` before ending a turn and `make check` before a merge. Where a standard and an ADR in `docs/adr/` disagree, the ADR wins. `docs/agents/learnings.md` holds what earlier runs found out; read it before starting an issue.
