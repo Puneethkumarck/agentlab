@@ -26,6 +26,7 @@ import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.test.model.ScriptedChatModel;
 import com.agentlab.research.application.config.ResearchProperties;
 import com.agentlab.research.domain.exceptions.ModelServerException;
+import com.agentlab.research.domain.exceptions.ModelUnavailableException;
 import com.agentlab.research.domain.exchange.ExchangeRateLookup;
 import com.agentlab.research.domain.exchange.ExchangeRateProvider;
 import com.agentlab.research.domain.question.Question;
@@ -317,6 +318,39 @@ class HandWrittenLoopResearchAdapterTest {
     assertThatThrownBy(() -> adapter(failing, PROPERTIES, plainManager()).research(QUESTION))
         .isInstanceOf(ModelServerException.class)
         .hasCauseInstanceOf(RestClientException.class);
+  }
+
+  @Test
+  void shouldStopRefusedRunWithoutRepair() {
+    // given
+    var model = ScriptedChatModel.replying(ScriptedChatModel.refusal(), text("never sent"));
+
+    // when
+    var run = adapter(model).research(QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(new ResearchRun.Stopped(run.runId(), RunOutcome.MODEL_REFUSED));
+    assertThat(model.prompts()).hasSize(1);
+    assertThat(events)
+        .filteredOn(AuditEvent.RunStopped.class::isInstance)
+        .extracting(event -> ((AuditEvent.RunStopped) event).outcome())
+        .containsExactly(RunOutcome.MODEL_REFUSED);
+  }
+
+  @Test
+  void shouldReportOutagePastFallbackAsModelUnavailable() {
+    // given
+    ChatModel failing =
+        prompt -> {
+          throw com.agentlab.platform.advisor.ModelUnavailableException.afterFallback(
+              null, new RestClientException("model down"));
+        };
+
+    // when/then
+    assertThatThrownBy(() -> adapter(failing, PROPERTIES, plainManager()).research(QUESTION))
+        .isInstanceOfSatisfying(
+            ModelUnavailableException.class,
+            exception -> assertThat(exception.runId()).isNotNull());
   }
 
   private HandWrittenLoopResearchAdapter adapter(ScriptedChatModel model) {

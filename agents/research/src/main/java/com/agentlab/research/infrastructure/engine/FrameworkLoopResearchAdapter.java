@@ -6,6 +6,7 @@ import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.research.application.config.ResearchProperties;
 import com.agentlab.research.domain.exceptions.ModelServerException;
+import com.agentlab.research.domain.exceptions.ModelUnavailableException;
 import com.agentlab.research.domain.question.Question;
 import com.agentlab.research.domain.report.ReportValidator;
 import com.agentlab.research.domain.research.ResearchEngine;
@@ -54,6 +55,8 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
               spec.advisors(REMINDER, guard, RUN_BUDGET).param(GuardAdvisor.INPUT, question.text()))
           .call()
           .chatResponse();
+    } catch (com.agentlab.platform.advisor.ModelUnavailableException exception) {
+      throw ModelUnavailableException.forRun(run.id(), exception);
     } catch (AnthropicException | OpenAIException | RestClientException exception) {
       throw ModelServerException.forRun(run.id(), exception);
     }

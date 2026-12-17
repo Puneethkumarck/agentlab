@@ -61,7 +61,7 @@ Transient classifier (`ModelErrors` in research `infrastructure.config`): Anthro
 
 ### 8. Test stubs
 
-`AnthropicStubs.stubConversation(model, bodies…)` uses one WireMock scenario per model and matches `$.model`; `stubFailure(model, status)` matches the model and never advances a scenario; `refusal()` and `withThinking(reply, thinking, signature)` build bodies. The existing unkeyed methods stay.
+`AnthropicStubs.stubConversationFor(model, bodies…)` uses one WireMock scenario per model and matches `$.model`; `stubFailureFor(model, status)` matches the model and never advances a scenario; `refusal()` and `withThinking(reply, thinking, signature)` build bodies. The existing unkeyed methods stay.
 
 ## Risks / Trade-offs
 

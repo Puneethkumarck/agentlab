@@ -27,7 +27,8 @@ class ResearchMapperTest {
     "BUDGET_EXHAUSTED, AGL-RES-0007",
     "TIMEOUT, AGL-RES-0008",
     "STAGNATED, AGL-RES-0009",
-    "GUARD_TRIPPED, AGL-RES-0010"
+    "GUARD_TRIPPED, AGL-RES-0010",
+    "MODEL_REFUSED, AGL-RES-0011"
   })
   void shouldMapStoppedRunToItsCodeWithoutReport(RunOutcome outcome, String code) {
     // when

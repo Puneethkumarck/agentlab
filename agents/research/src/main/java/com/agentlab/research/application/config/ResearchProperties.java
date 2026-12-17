@@ -34,7 +34,19 @@ public record ResearchProperties(
     HAND_WRITTEN
   }
 
-  public record Model(String provider, Map<String, String> ids, int maxTokens, String effort) {
+  public record Model(
+      String provider,
+      Map<String, String> ids,
+      Map<String, String> fallbackIds,
+      int maxTokens,
+      String effort,
+      @Nullable Retry retry,
+      @Nullable CircuitBreaker circuitBreaker) {
+
+    public Model {
+      retry = retry == null ? Retry.DEFAULT : retry;
+      circuitBreaker = circuitBreaker == null ? CircuitBreaker.DEFAULT : circuitBreaker;
+    }
 
     public String providerKey() {
       return provider.trim().toLowerCase(Locale.ROOT);
@@ -49,6 +61,39 @@ public record ResearchProperties(
       }
       return id;
     }
+
+    public String fallbackId() {
+      var id = fallbackIds.get(providerKey());
+      if (id == null) {
+        throw new IllegalStateException(
+            "No fallback model ID for provider %s; set research.model.fallback-ids.%s"
+                .formatted(provider, providerKey()));
+      }
+      return id;
+    }
+  }
+
+  /** Retries of one model call on a transient error (AG-M8: at most 3). */
+  public record Retry(int maxRetries, Duration delay, double multiplier, Duration maxDelay) {
+
+    static final Retry DEFAULT = new Retry(3, Duration.ofMillis(500), 2.0, Duration.ofSeconds(5));
+
+    public Retry {
+      if (maxRetries < 0 || maxRetries > 3) {
+        throw new IllegalArgumentException(
+            "research.model.retry.max-retries must be 0 to 3: " + maxRetries);
+      }
+    }
+  }
+
+  /** The circuit breaker in front of the primary model. */
+  public record CircuitBreaker(
+      float failureRateThreshold,
+      int slidingWindowSize,
+      int minimumNumberOfCalls,
+      Duration waitDurationInOpenState) {
+
+    static final CircuitBreaker DEFAULT = new CircuitBreaker(50, 10, 5, Duration.ofSeconds(30));
   }
 
   public record Guard(@Nullable Duration timeout) {

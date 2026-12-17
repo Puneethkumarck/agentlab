@@ -527,6 +527,19 @@ class FrameworkLoopResearchAdapterTest {
     return ResearchPropertiesFixtures.withRun(maxSteps, 60_000);
   }
 
+  @Test
+  void shouldStopRefusedRunWithoutRepairReminder() {
+    // given
+    var model = ScriptedChatModel.replying(ScriptedChatModel.refusal(), text("never sent"));
+
+    // when
+    var run = adapter(model).research(QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(new ResearchRun.Stopped(run.runId(), RunOutcome.MODEL_REFUSED));
+    assertThat(model.prompts()).hasSize(1);
+  }
+
   private FrameworkLoopResearchAdapter adapter(ScriptedChatModel model) {
     return adapter(model, PROPERTIES);
   }

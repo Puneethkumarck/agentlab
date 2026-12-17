@@ -1,6 +1,8 @@
 package com.agentlab.platform.test.wiremock;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
@@ -8,8 +10,11 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.client.MappingBuilder;
+import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.time.Duration;
@@ -48,15 +53,45 @@ public final class AnthropicStubs {
     }
   }
 
+  /** Scripts successive replies to requests for one model, in a scenario of its own. */
+  public void stubConversationFor(String model, String... responseBodies) {
+    var scenario = SCENARIO + "-" + model;
+    for (var turn = 0; turn < responseBodies.length; turn++) {
+      server.stubFor(
+          forModel(model)
+              .inScenario(scenario)
+              .whenScenarioStateIs(turn == 0 ? STARTED : "turn-" + turn)
+              .willSetStateTo("turn-" + (turn + 1))
+              .willReturn(okJson(responseBodies[turn])));
+    }
+  }
+
+  /** Every request for one model fails with the status, whatever the scenario state. */
+  public void stubFailureFor(String model, int status) {
+    server.stubFor(forModel(model).atPriority(1).willReturn(failure(status)));
+  }
+
+  public List<JsonNode> messageRequestsFor(String model) {
+    return messageRequests().stream()
+        .filter(request -> model.equals(request.path("model").asString()))
+        .toList();
+  }
+
+  private static MappingBuilder forModel(String model) {
+    return post(urlPathEqualTo(MESSAGES_PATH))
+        .withRequestBody(matchingJsonPath("$.model", equalTo(model)));
+  }
+
+  private static ResponseDefinitionBuilder failure(int status) {
+    return aResponse()
+        .withStatus(status)
+        .withHeader("Content-Type", "application/json")
+        .withBody(
+            "{\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"Internal server error\"}}");
+  }
+
   public void stubFailure(int status) {
-    server.stubFor(
-        post(urlPathEqualTo(MESSAGES_PATH))
-            .willReturn(
-                aResponse()
-                    .withStatus(status)
-                    .withHeader("Content-Type", "application/json")
-                    .withBody(
-                        "{\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"Internal server error\"}}")));
+    server.stubFor(post(urlPathEqualTo(MESSAGES_PATH)).willReturn(failure(status)));
   }
 
   public List<JsonNode> messageRequests() {
@@ -77,6 +112,30 @@ public final class AnthropicStubs {
         "{\"type\":\"text\",\"text\":%s,\"citations\":null}"
             .formatted(JSON.writeValueAsString(text));
     return message(content, "end_turn");
+  }
+
+  /** A refusal: empty content and {@code stop_reason: refusal}, as the Messages API sends it. */
+  public static String refusal() {
+    var message = (ObjectNode) JSON.readTree(message("", "refusal"));
+    message
+        .putObject("stop_details")
+        .put("type", "refusal")
+        .put("category", "general_harms")
+        .put("explanation", "This request was declined.");
+    ((ObjectNode) message.get("usage")).put("output_tokens", 0);
+    return JSON.writeValueAsString(message);
+  }
+
+  /** The reply with a signed thinking block before its other content. */
+  public static String withThinking(String reply, String thinking, String signature) {
+    var message = (ObjectNode) JSON.readTree(reply);
+    var content = (ArrayNode) message.get("content");
+    content
+        .insertObject(0)
+        .put("type", "thinking")
+        .put("thinking", thinking)
+        .put("signature", signature);
+    return JSON.writeValueAsString(message);
   }
 
   public static String withUsage(String reply, int inputTokens, int outputTokens) {

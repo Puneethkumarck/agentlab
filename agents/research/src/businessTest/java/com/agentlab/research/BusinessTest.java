@@ -8,6 +8,8 @@ import com.agentlab.research.test.stubs.frankfurter.FrankfurterStubs;
 import com.agentlab.research.test.stubs.openmeteo.OpenMeteoStubs;
 import com.agentlab.research.test.stubs.wikipedia.WikipediaStubs;
 
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -40,10 +42,12 @@ abstract class BusinessTest {
   }
 
   @Autowired private CacheManager cacheManager;
+  @Autowired private CircuitBreaker modelCircuitBreaker;
 
   @BeforeEach
   void resetWireMockAndCaches() {
     SharedWireMock.server().resetAll();
+    modelCircuitBreaker.reset();
     cacheManager.getCacheNames().forEach(name -> cacheManager.getCache(name).clear());
   }
 }
