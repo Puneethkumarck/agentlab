@@ -27,8 +27,9 @@ spotless {
 // make fast at the root: formatting of root files (*.gradle, *.md, *.yml) and the CI
 // workflows' promise of secrets. The subprojects' fast tasks cover the Java side.
 def workflowFiles = fileTree('.github/workflows') { include '*.yml', '*.yaml' }
-// The only secret a workflow may name: the eval smoke's key, on the owner's pull requests (#15).
-// EvalWorkflowTest pins that job's owner-only condition and the steps that get the key.
+// The only secret a workflow may name: the nightly eval smoke's key (#15). EvalWorkflowTest pins
+// that job's triggers (schedule and manual, never a pull request), its main-only guard and the
+// steps that get the key.
 def allowedSecrets = ['eval.yml': ['secrets.ANTHROPIC_API_KEY']]
 
 tasks.register('noSecretsInWorkflows') {
