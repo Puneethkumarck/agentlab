@@ -35,4 +35,15 @@ public final class RunFixtures {
   }
 
   public record Stopped(RunId runId, RunOutcome outcome, RunUsage usage) {}
+
+  public static RunContext runWithTwoCalls(RunId id, String model, AtomicLong clock) {
+    var run = new RunContext(id, RunBudget.defaults(), GOAL, clock::get);
+    run.beforeModelCall();
+    run.afterModelCall(5_400, Step.of());
+    run.recordCall(new ModelCall(model, new TokenUsage(3_000, 100, 0, 2_300)));
+    run.beforeModelCall();
+    run.afterModelCall(2_900, Step.of());
+    run.recordCall(new ModelCall(model, new TokenUsage(500, 100, 2_300, 0)));
+    return run;
+  }
 }

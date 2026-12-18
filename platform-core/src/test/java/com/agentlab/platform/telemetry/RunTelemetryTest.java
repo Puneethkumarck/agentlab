@@ -1,25 +1,25 @@
 package com.agentlab.platform.telemetry;
 
+import static com.agentlab.platform.CommonFixtures.onlyJson;
+import static com.agentlab.platform.run.RunFixtures.runWithTwoCalls;
+import static com.agentlab.platform.telemetry.TelemetryFixtures.keyValues;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.agentlab.platform.run.ModelCall;
 import com.agentlab.platform.run.ModelPrice;
 import com.agentlab.platform.run.ModelPrices;
 import com.agentlab.platform.run.RunBudget;
 import com.agentlab.platform.run.RunContext;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.run.TokenUsage;
+import com.agentlab.platform.telemetry.TelemetryFixtures.Capturing;
 
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
-import io.micrometer.common.KeyValue;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.observation.Observation;
-import io.micrometer.observation.ObservationHandler;
 import io.micrometer.observation.ObservationRegistry;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
@@ -28,7 +28,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,7 +55,7 @@ class RunTelemetryTest {
 
   @BeforeEach
   void attach() {
-    observations.observationConfig().observationHandler(new Capturing());
+    observations.observationConfig().observationHandler(new Capturing(stopped));
     appender.start();
     logger.addAppender(appender);
   }
@@ -69,7 +68,7 @@ class RunTelemetryTest {
   @Test
   void shouldSpanCountAndSummariseAnsweredRun() {
     // given
-    var run = runWithTwoCalls();
+    var run = runWithTwoCalls(RUN_ID, OPUS, nanos);
     var span = telemetry.start(RUN_ID, OPUS);
 
     // when
@@ -107,7 +106,7 @@ class RunTelemetryTest {
     assertThat(meters.get("agentlab.run.duration").timer().takeSnapshot().percentileValues())
         .extracting(value -> value.percentile())
         .containsExactly(0.5, 0.99);
-    assertThat(onlySummary())
+    assertThat(onlyJson(appender))
         .isEqualTo(
             JSON.readTree(
                 "{\"event\":\"run_summary\",\"agent\":\"research\",\"runId\":\""
@@ -134,7 +133,7 @@ class RunTelemetryTest {
     span.finish(run, "GUARD_TRIPPED", "research-system@v5,research-question@v2");
 
     // then
-    var summary = onlySummary();
+    var summary = onlyJson(appender);
     assertThat(summary.get("outcome").asString()).isEqualTo("GUARD_TRIPPED");
     assertThat(summary.get("model").asString()).isEqualTo(OPUS);
     assertThat(summary.get("costUsd").decimalValue()).isEqualByComparingTo(BigDecimal.ZERO);
@@ -143,7 +142,7 @@ class RunTelemetryTest {
   @Test
   void shouldEndRunSpanWithErrorWhenRunFails() {
     // given
-    var run = runWithTwoCalls();
+    var run = runWithTwoCalls(RUN_ID, OPUS, nanos);
     var span = telemetry.start(RUN_ID, OPUS);
     var failure = new IllegalStateException("model down");
     span.fail(failure);
@@ -154,7 +153,7 @@ class RunTelemetryTest {
     // then
     assertThat(stopped.getFirst().getError()).isSameAs(failure);
     assertThat(meters.get("agentlab.runs").tag("outcome", "error").counter().count()).isEqualTo(1);
-    assertThat(onlySummary().get("outcome").asString()).isEqualTo("error");
+    assertThat(onlyJson(appender).get("outcome").asString()).isEqualTo("error");
   }
 
   @Test
@@ -164,7 +163,7 @@ class RunTelemetryTest {
     var current = observations.getCurrentObservation();
 
     // when
-    span.finish(runWithTwoCalls(), "ANSWERED", "p");
+    span.finish(runWithTwoCalls(RUN_ID, OPUS, nanos), "ANSWERED", "p");
 
     // then
     assertThat(current).isNotNull();
@@ -176,45 +175,12 @@ class RunTelemetryTest {
   void shouldFinishOnlyOnce() {
     // given
     var span = telemetry.start(RUN_ID, OPUS);
-    var run = runWithTwoCalls();
+    var run = runWithTwoCalls(RUN_ID, OPUS, nanos);
     span.finish(run, "ANSWERED", "p");
 
     // when/then
     assertThatThrownBy(() -> span.finish(run, "ANSWERED", "p"))
         .isInstanceOf(IllegalStateException.class)
         .hasMessage("Run " + RUN_ID + " already finished");
-  }
-
-  private RunContext runWithTwoCalls() {
-    var run = new RunContext(RUN_ID, RunBudget.defaults(), "final_answer", nanos::get);
-    run.beforeModelCall();
-    run.afterModelCall(5_400, com.agentlab.platform.run.Step.of());
-    run.recordCall(new ModelCall(OPUS, new TokenUsage(3_000, 100, 0, 2_300)));
-    run.beforeModelCall();
-    run.afterModelCall(2_900, com.agentlab.platform.run.Step.of());
-    run.recordCall(new ModelCall(OPUS, new TokenUsage(500, 100, 2_300, 0)));
-    return run;
-  }
-
-  private JsonNode onlySummary() {
-    assertThat(appender.list).hasSize(1);
-    return JSON.readTree(appender.list.getFirst().getFormattedMessage());
-  }
-
-  private static Map<String, String> keyValues(Observation.Context context) {
-    return context.getAllKeyValues().stream()
-        .collect(Collectors.toMap(KeyValue::getKey, KeyValue::getValue));
-  }
-
-  private final class Capturing implements ObservationHandler<Observation.Context> {
-    @Override
-    public void onStop(Observation.Context context) {
-      stopped.add(context);
-    }
-
-    @Override
-    public boolean supportsContext(Observation.Context context) {
-      return true;
-    }
   }
 }

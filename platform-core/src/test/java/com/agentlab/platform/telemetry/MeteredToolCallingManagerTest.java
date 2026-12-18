@@ -1,5 +1,6 @@
 package com.agentlab.platform.telemetry;
 
+import static com.agentlab.platform.telemetry.TelemetryFixtures.toolCalls;
 import static com.agentlab.platform.telemetry.ToolCallingFixtures.returning;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -35,9 +36,9 @@ class MeteredToolCallingManagerTest {
 
     // then
     assertThat(result.conversationHistory()).hasSize(2);
-    assertThat(count("exchange_rate", "success")).isEqualTo(1);
-    assertThat(count("final_answer", "error")).isEqualTo(1);
-    assertThat(count("final_answer", "success")).isZero();
+    assertThat(toolCalls(meters, "exchange_rate", "success")).isEqualTo(1);
+    assertThat(toolCalls(meters, "final_answer", "error")).isEqualTo(1);
+    assertThat(toolCalls(meters, "final_answer", "success")).isZero();
   }
 
   @Test
@@ -50,11 +51,5 @@ class MeteredToolCallingManagerTest {
 
     // then
     assertThat(meters.find("agentlab.tool.calls").counters()).isEmpty();
-  }
-
-  private double count(String tool, String result) {
-    return meters
-        .counter("agentlab.tool.calls", "agent", "research", "tool", tool, "result", result)
-        .count();
   }
 }

@@ -1,5 +1,6 @@
 package com.agentlab.platform.telemetry;
 
+import static com.agentlab.platform.telemetry.TelemetryFixtures.toolCalls;
 import static com.agentlab.platform.telemetry.ToolCallingFixtures.REJECTED;
 import static com.agentlab.platform.telemetry.ToolCallingFixtures.lastResponse;
 import static com.agentlab.platform.telemetry.ToolCallingFixtures.recording;
@@ -48,8 +49,8 @@ class ToolCallingChainPostProcessorTest {
     assertThat(lastResponse(result))
         .startsWith("<" + FencingToolCallingManager.TAG)
         .contains("AGL-RES-0108");
-    assertThat(count("final_answer", "error")).isEqualTo(1);
-    assertThat(count("final_answer", "success")).isZero();
+    assertThat(toolCalls(meters, "final_answer", "error")).isEqualTo(1);
+    assertThat(toolCalls(meters, "final_answer", "success")).isZero();
   }
 
   @Test
@@ -76,11 +77,5 @@ class ToolCallingChainPostProcessorTest {
 
     // then
     assertThat(kept).isSameAs(other);
-  }
-
-  private double count(String tool, String result) {
-    return meters
-        .counter("agentlab.tool.calls", "agent", "research", "tool", tool, "result", result)
-        .count();
   }
 }
