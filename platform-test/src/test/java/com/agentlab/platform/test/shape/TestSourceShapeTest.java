@@ -116,6 +116,12 @@ class TestSourceShapeTest {
             "WhenThenWithoutExceptionTest.java:7 shouldAnswer: // when/then is for exception"
                 + " tests; use // when and // then",
             "WhenThenWithoutExceptionTest.java:13 shouldFailRule: // when/then is for exception"
-                + " tests; use // when and // then");
+                + " tests; use // when and // then",
+            "WhenThenWithoutExceptionTest.java:19 shouldPassEveryRule: // when/then is for"
+                + " exception tests; use // when and // then",
+            "WhenThenWithoutExceptionTest.java:25 shouldFailThenAnswer: // when/then holds an"
+                + " action after its exception assertion",
+            "WhenThenWithoutExceptionTest.java:32 shouldPrepareBeforeAsserting: // when/then is"
+                + " for exception tests; use // when and // then");
   }
 }

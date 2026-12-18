@@ -4,6 +4,7 @@ import static com.agentlab.platform.test.model.ScriptedChatModel.text;
 import static com.agentlab.platform.test.model.ScriptedChatModel.toolCall;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.util.List;
 
@@ -64,11 +65,14 @@ class ScriptedChatModelTest {
     var model =
         ScriptedChatModel.scripted(
             ScriptedChatModel.Turn.failure(failure), ScriptedChatModel.Turn.of(text("done")));
+    var thrown = catchThrowable(() -> model.call(new Prompt("first")));
 
-    // when/then
-    assertThatThrownBy(() -> model.call(new Prompt("first"))).isSameAs(failure);
-    assertThat(model.call(new Prompt("second")).getResult().getOutput().getText())
-        .isEqualTo("done");
+    // when
+    var second = model.call(new Prompt("second"));
+
+    // then
+    assertThat(thrown).isSameAs(failure);
+    assertThat(second.getResult().getOutput().getText()).isEqualTo("done");
     assertThat(model.prompts()).hasSize(2);
   }
 
