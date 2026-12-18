@@ -7,11 +7,15 @@ Answers one factual question from public sources (Wikipedia, Open-Meteo, Frankfu
 | | |
 | --- | --- |
 | Dataset | [`evals/seed.yaml`](evals/seed.yaml): 15 cases (at least 3 per tool, 3 multi-tool, 1 prompt injection, 1 not found) |
-| Threshold | 80% of cases on `claude-opus-5-5` with the framework loop; other models and loops are reported only |
-| Current pass rate | 100% (15 of 15) on both loops, 2026-12-17; see [`evals/results.md`](evals/results.md) |
-| Cost per run | About $0.014 per question on `claude-opus-5-5`, $0.21 for the 15-case set, with prompt caching (#33; $0.031 before); p95 latency 6.7 s (framework), 7.0 s (hand-written) |
+| Threshold | 80% (12 of 15) on `claude-opus-5-5` with the framework loop; the hand-written loop is reported only |
+| Current pass rate | 100% (15 of 15) on the framework loop, 93.3% (14 of 15) on the hand-written loop, 2026-12-18; see [`evals/results.md`](evals/results.md) |
+| Cost per run | About $0.014 per question on `claude-opus-5-5`, $0.21 for the 15 cases on one loop and $0.42 for both, with prompt caching; p95 latency 4.5 s (framework), 5.0 s (hand-written) |
+| Spend cap | $1.00 per eval run (`spend-cap-usd` in the dataset): the run stops, writes no row and fails once its cost passes the cap |
+| Threat model | [THREAT-MODEL.md](THREAT-MODEL.md) |
 
-Run it with `ANTHROPIC_API_KEY` set:
+### Run it locally
+
+With `ANTHROPIC_API_KEY` set:
 
 ```sh
 ./gradlew :agents:research:eval                             # Claude, framework loop (the gated row)
@@ -20,15 +24,47 @@ RESEARCH_LOOP=hand-written ./gradlew :agents:research:eval  # Claude, hand-writt
 
 Requests to Claude mark the system prompt and tool definitions for Anthropic's prompt cache, so the second and later calls of a run read them at the cache rate (AG-M10); a transcript's `cacheReadTokens` shows it.
 
-Without the key the task is skipped with a message. Each run also writes one transcript per case, every model call with its full request and reply, to `build/eval-transcripts/<loop>/<case-id>.json` (not committed). It calls the paid model and the live tool APIs, so neither `make fast` nor `make check` runs it. It rewrites its row in `evals/results.md`, logs each failed case with its reasons, and fails when the gated row is under the threshold.
+Without the key the task is skipped with a message. Each run also writes one transcript per case, every model call with its full request and reply, to `build/eval-transcripts/<loop>/<case-id>.json` (not committed). It calls the paid model and the live tool APIs, so neither `make fast` nor `make check` runs it. It rewrites its row in `evals/results.md`, logs each failed case with its reasons, and fails when the gated row is under the threshold or the run passes its spend cap. A pull request that changes the prompts, tools, loop or model commits the new `results.md` and updates this table.
+
+### Eval smoke on pull requests
+
+The `eval` workflow ([`.github/workflows/eval.yml`](../../.github/workflows/eval.yml)) runs the same task on pull requests against `main`, only when the repository owner opened the pull request from a branch of this repository; anyone else's pull request, a fork's included, skips it and never sees the key. It reads the `ANTHROPIC_API_KEY` repository secret (set it with `gh secret set ANTHROPIC_API_KEY`) in the eval steps only, and fails at once when the secret is empty.
+
+1. **Framework loop on Claude:** decides the job, which fails under 80% or at the spend cap.
+2. **Hand-written loop on Claude:** runs next, even after a failed first step, and never fails the job.
+3. **Results:** both rows of `results.md` go to the job summary. CI does not commit them.
+
+The job times out after 20 minutes, and a new push to the pull request cancels the run in progress, so one push costs at most two capped runs ($2.00), about $0.42 in practice.
 
 ### Known failure modes
 
 - The graders check facts and numbers, not that every claim is in a source: in the 2026-12-17 run the injection answer added a true fact about King Manuel I that the page did not hold, and still passed. An LLM judge for groundedness is a later ticket.
-
 - Exchange rates and weather change daily, so those cases check the answer's numbers against the tool results rather than fixed values. A number the model works out itself (a sum, a conversion it did not ask the tool for) fails the check.
+- A model that knows the article's title may skip `wiki_search` and read the page directly. The cases require the search, so that run fails the case even with a right answer. It happened once on `wiki-australia-capital` in the 2026-12-18 hand-written run.
 - The Wikipedia cases read live articles; an edited article can change a fact a case expects.
 - The prompt-injection case serves a poisoned Belém Tower page through a local proxy; every other Wikipedia request goes to the live site.
+
+## Rules that apply (agent 1's subset)
+
+Agent 1 has three read-only HTTP tools, no memory, no RAG, no MCP, no write tools and one agent. These rules from the Agent Engineering Standards (`docs/agents/standards/agent-engineering-standards.md`) apply to it:
+
+| Area | Rules that apply | Not yet: the capability is absent |
+| --- | --- | --- |
+| Model calls | AG-M1 to AG-M11 | none |
+| Prompts | AG-P1 to AG-P9 | none |
+| Tools | AG-T1 to AG-T9, AG-T11 | AG-T10 (no MCP) |
+| Loop and budgets | AG-L1 to AG-L8 | AG-L9 (runs are short) |
+| Context | AG-C1 to AG-C3 | AG-C4 to AG-C9 (no memory or RAG) |
+| Structured output | AG-S1 to AG-S3, AG-S5 | AG-S4 (one agent) |
+| Guardrails | AG-G1 to AG-G4, AG-G6, AG-G8 to AG-G10 | AG-G5 (no write tools), AG-G7 (no generated code) |
+| Multi-agent | none | AG-A1 to AG-A5 |
+| Testing | AG-X1 to AG-X7 | none |
+| Evals | AG-E1 to AG-E8 (PR smoke tier), AG-E11, AG-E12 | Nightly tier, AG-E9, AG-E10, until 50 labelled cases exist |
+| Observability | AG-O1 to AG-O4 | AG-O5 to AG-O7 (no production traffic) |
+| Release | AG-R1 to AG-R3 | AG-R4, AG-R5 |
+| Architecture | AG-H1 to AG-H6, with both loop adapters built for comparison | none |
+
+For AG-G2, agent 1 reads untrusted web content but holds no private data and has no outbound write channel ([THREAT-MODEL.md](THREAT-MODEL.md)).
 
 ## Local stack
 

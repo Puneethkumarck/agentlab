@@ -18,8 +18,9 @@ Agent 1's eval runs only when the owner starts it by hand, so a pull request can
 
 ### Modified Capabilities
 - `eval-harness`: datasets carry a spend cap; the runner stops at it.
+- `ci-gates`: the harness's "CI on pull requests" line says the merge does not wait for pull request checks (owner's decision, 2026-12-18).
 - `research-evals`: the seed set's cap; the owner-only pull request smoke job; the README's eval section.
 
 ## Impact
 
-`platform-eval` (`EvalDataset`, `EvalDatasets`, `EvalRunner`), `agents/research/evals/seed.yaml` and `results.md`, `agents/research/README.md`, new `.github/workflows/eval.yml` and its unit test, `agents/research/build.gradle` (test input), `docs/agents/harness.md` (Evals line). The repository secret `ANTHROPIC_API_KEY` was set by the owner's decision on 2026-12-18. The `check` workflow is unchanged and still reads no secret. The root `noSecretsInWorkflows` check, which rejected any `secrets.` in any workflow, now allows exactly `secrets.ANTHROPIC_API_KEY` in `eval.yml`. That loosens a check, so `harness.md` sends it to the owner before merge.
+`platform-eval` (`EvalDataset`, `EvalDatasets`, `EvalRunner`), `agents/research/evals/seed.yaml` and `results.md`, `agents/research/README.md`, new `.github/workflows/eval.yml` and its unit test, `agents/research/build.gradle` (test input), `docs/agents/harness.md` (the Evals, Eval smoke and CI on pull requests lines). The repository secret `ANTHROPIC_API_KEY` was set by the owner's decision on 2026-12-18. The `check` workflow is unchanged and still reads no secret. The root `noSecretsInWorkflows` check, which rejected any `secrets.` in any workflow, now allows exactly `secrets.ANTHROPIC_API_KEY` in `eval.yml`. That loosens a check, so `harness.md` sends it to the owner before merge.

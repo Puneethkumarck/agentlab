@@ -15,7 +15,7 @@
 
 ## 3. Results, README and harness
 
-- [ ] 3.1 Run the paid eval locally on both loops (key file) and commit `results.md`
-- [ ] 3.2 README evals section: runbook (local task and CI job, the secret, the cap), threshold, current pass rate and cost per run from 3.1, known failure modes, agent 1's rule subset, threat model link
-- [ ] 3.3 `harness.md` Evals line: the task, the cap and the smoke job; later merges rely on the local gate
-- [ ] 3.4 Run `make fast`
+- [x] 3.1 Run the paid eval locally on both loops (key file) and commit `results.md`
+- [x] 3.2 README evals section: runbook (local task and CI job, the secret, the cap), threshold, current pass rate and cost per run from 3.1, known failure modes, agent 1's rule subset, threat model link
+- [x] 3.3 `harness.md`: the Evals line (task, cap) and an Eval smoke line (owner-only job, a signal, not a gate); the CI on pull requests line says the merge does not wait for checks
+- [x] 3.4 Run `make fast`
