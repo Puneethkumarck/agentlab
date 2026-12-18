@@ -45,7 +45,7 @@ One event reported by one or more in-scope feed items, merged into a single entr
 _Avoid_: cluster, topic, headline
 
 **Digest**:
-The news desk's answer for one news day: up to 10 stories, each with a category, a topic, a summary written from its items' titles and teasers only, and citations to those items.
+The news desk's answer for one news day: up to 10 stories, each with a category, its topics, a summary written from its items' titles and teasers only, and citations to those items.
 _Avoid_: report (a research term), newsletter, summary (one story has a summary)
 
 **Category**:
@@ -53,7 +53,7 @@ What kind of news a story is: regulation, market, technology or business.
 _Avoid_: section, type
 
 **Topic**:
-Which part of the relevance rule a story falls under: stablecoin, payments or agentic payments.
+One of the four areas of the relevance rule a story touches: stablecoin, onchain payments, payments or agentic payments. A story carries every topic it touches, at least one; topics are not graded.
 _Avoid_: tag, label (a label is the owner's)
 
 **Citation**:
