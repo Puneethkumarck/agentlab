@@ -95,7 +95,3 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### ArchUnit's freeze store: a temp store must clear the build's system property, and a new module needs its store created once
 
 #52, 2026-12-18. The root build passes each module's store as `-Darchunit.freeze.store.default.path`, and an `archunit.*` system property overrides `ArchConfiguration.setProperty`, so a test that freezes into a `@TempDir` checked against the real store instead and emptied it; clear the property and `reset()` the configuration first, as `FrozenTestShapeTest` does. A new module's `ModuleTestShapeTest` fails until its store exists: create it once with `JAVA_TOOL_OPTIONS=-Darchunit.freeze.store.default.allowStoreCreation=true ./gradlew :<module>:test --tests '*ModuleTestShapeTest'` and commit `src/test/archunit-store`. JUnit's `@MethodSource` with no value reads as `{""}` in bytecode, not an empty array. Not a check: which configuration a test sees is decided at run time by the JVM's properties.
-
-### Fix a shape-rule violation the way the standard means, not the way the checker reads
-
-#52, 2026-12-18. The first draft of #52 passed its own marker check by collapsing `// when` and `// then` into `// when/then` and by folding three calls into one `Stream.forEach`; both reviewers flagged it. Split the test, or move the earlier calls into `// given`, so `// when` holds the one call under test. check pending: #63

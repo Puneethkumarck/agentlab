@@ -29,6 +29,32 @@ class CompliantTest {
   }
 
   @Test
+  void shouldAcceptQuestion() {
+    // when/then
+    assertThatCode(() -> engine.answer("question")).doesNotThrowAnyException();
+  }
+
+  @Test
+  void shouldRejectEmptyQuestionWithoutCallingModel() {
+    // when/then
+    assertThatIllegalArgumentException().isThrownBy(() -> engine.answer(""));
+    then(model).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldCatchFailure() {
+    // when/then
+    var thrown = catchThrowable(() -> engine.answer(" "));
+    assertThat(thrown).hasMessage("blank");
+  }
+
+  @Test
+  void shouldRejectInBddStyle() {
+    // when/then
+    Assertions.thenThrownBy(() -> engine.answer(" ")).isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
   void shouldCloseResource() throws Exception {
     // given
     var path = Path.of("x");

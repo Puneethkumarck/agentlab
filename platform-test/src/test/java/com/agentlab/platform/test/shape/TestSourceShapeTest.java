@@ -101,4 +101,27 @@ class TestSourceShapeTest {
             "ThrownAfterThenTest.java:14 shouldRejectTwice: assertThatThrownBy belongs under"
                 + " // when/then");
   }
+
+  @Test
+  void shouldReportWhenThenWithoutExceptionAssertion() {
+    // given
+    var source = sourceFixtureText("WhenThenWithoutException.java.txt");
+
+    // when
+    var violations = TestSourceShape.violations("WhenThenWithoutExceptionTest.java", source);
+
+    // then
+    assertThat(violations)
+        .containsExactly(
+            "WhenThenWithoutExceptionTest.java:7 shouldAnswer: // when/then is for exception"
+                + " tests; use // when and // then",
+            "WhenThenWithoutExceptionTest.java:13 shouldFailRule: // when/then is for exception"
+                + " tests; use // when and // then",
+            "WhenThenWithoutExceptionTest.java:19 shouldPassEveryRule: // when/then is for"
+                + " exception tests; use // when and // then",
+            "WhenThenWithoutExceptionTest.java:25 shouldFailThenAnswer: // when/then holds an"
+                + " action after its exception assertion",
+            "WhenThenWithoutExceptionTest.java:32 shouldPrepareBeforeAsserting: // when/then is"
+                + " for exception tests; use // when and // then");
+  }
 }

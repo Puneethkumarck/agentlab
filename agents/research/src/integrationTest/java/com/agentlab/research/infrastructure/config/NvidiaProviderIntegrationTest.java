@@ -117,10 +117,11 @@ class NvidiaProviderIntegrationTest extends ResearchIntegrationTest {
 
   @Test
   void shouldBeReadyOnNvidia() throws Exception {
-    // when/then
-    mvc.perform(get("/actuator/health/readiness"))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("UP"));
+    // when
+    var response = mvc.perform(get("/actuator/health/readiness"));
+
+    // then
+    response.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
   }
 
   @ParameterizedTest

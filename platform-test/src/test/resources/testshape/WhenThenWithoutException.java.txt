@@ -1,0 +1,38 @@
+package fixture;
+
+class WhenThenWithoutExceptionTest {
+
+  @Test
+  void shouldAnswer() {
+    // when/then
+    assertThat(engine.answer("question")).isEqualTo("answer");
+  }
+
+  @Test
+  void shouldFailRule() {
+    // when/then
+    assertViolation("fixture", Rules::rule, "Thing");
+  }
+
+  @Test
+  void shouldPassEveryRule() {
+    // when/then
+    rules().forEach(rule -> assertThatCode(() -> rule.check(classes)).doesNotThrowAnyException());
+  }
+
+  @Test
+  void shouldFailThenAnswer() {
+    // when/then
+    assertThatThrownBy(() -> model.call("first")).isSameAs(failure);
+    model.call("second");
+  }
+
+  @Test
+  void shouldPrepareBeforeAsserting() {
+    // when/then
+    engine.prepare("question");
+
+    // then
+    assertThatCode(() -> engine.answer("question")).doesNotThrowAnyException();
+  }
+}

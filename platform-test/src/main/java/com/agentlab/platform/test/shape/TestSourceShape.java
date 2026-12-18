@@ -4,11 +4,15 @@ import static lombok.AccessLevel.PRIVATE;
 
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.CompilationUnitTree;
+import com.sun.source.tree.ExpressionStatementTree;
+import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.MethodInvocationTree;
 import com.sun.source.tree.MethodTree;
+import com.sun.source.tree.StatementTree;
 import com.sun.source.tree.Tree;
+import com.sun.source.tree.VariableTree;
 import com.sun.source.util.JavacTask;
 import com.sun.source.util.SourcePositions;
 import com.sun.source.util.TreeScanner;
@@ -25,6 +29,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import javax.tools.JavaFileObject;
 import javax.tools.SimpleJavaFileObject;
@@ -35,6 +40,13 @@ public final class TestSourceShape {
 
   private static final Set<String> TEST_ANNOTATIONS =
       Set.of("Test", "ParameterizedTest", "RepeatedTest", "TestFactory", "TestTemplate");
+
+  private static final Pattern EXCEPTION_ASSERTION =
+      Pattern.compile(
+          "(assertThat|then)(ThrownBy|Code|NoException|ExceptionOfType|[A-Z][A-Za-z]*Exception)"
+              + "|catch(Throwable|ThrowableOfType|[A-Z][A-Za-z]*Exception)");
+
+  private static final Pattern ASSERTION_OR_VERIFICATION = Pattern.compile("(assert|then|catch).*");
 
   private static final String RULE_FIXTURES = "com/agentlab/fixtures/";
 
@@ -132,7 +144,23 @@ public final class TestSourceShape {
       if (!marked) {
         report(first, name, "needs // when and // then, or // when/then");
       }
-      for (var thrown : callsOf(body, "assertThatThrownBy")) {
+      var markers = new ArrayList<Integer>();
+      markers.addAll(whens);
+      markers.addAll(thens);
+      markers.addAll(whenThens);
+      for (var whenThen : whenThens) {
+        var section = statementsAfter(body, whenThen, markers, last);
+        if (section.isEmpty()
+            || !EXCEPTION_ASSERTION.matcher(rootCall(section.getFirst())).matches()) {
+          report(whenThen, name, "// when/then is for exception tests; use // when and // then");
+        } else if (section.stream()
+            .skip(1)
+            .anyMatch(
+                statement -> !ASSERTION_OR_VERIFICATION.matcher(rootCall(statement)).matches())) {
+          report(whenThen, name, "// when/then holds an action after its exception assertion");
+        }
+      }
+      for (var thrown : callsOf(body, Set.of("assertThatThrownBy"))) {
         var nearestWhenThen =
             whenThens.stream().filter(line -> line < thrown).max(Integer::compare);
         var nearestOther =
@@ -144,24 +172,56 @@ public final class TestSourceShape {
           report(thrown, name, "assertThatThrownBy belongs under // when/then");
         }
       }
-      var markers = new ArrayList<Integer>();
-      markers.addAll(whens);
-      markers.addAll(thens);
-      markers.addAll(whenThens);
       for (var when : whens) {
-        var block = innermostBlockAround(body, when);
-        var next =
-            markers.stream().filter(line -> line > when).min(Integer::compare).orElse(last + 1);
-        var bound = Math.min(next, endLine(block));
-        var statements =
-            block.getStatements().stream()
-                .map(this::startLine)
-                .filter(line -> line > when && line < bound)
-                .count();
+        var statements = statementsAfter(body, when, markers, last).size();
         if (statements != 1) {
           report(when, name, "// when holds " + statements + " statements, not one");
         }
       }
+    }
+
+    private List<StatementTree> statementsAfter(
+        BlockTree body, int marker, List<Integer> markers, int last) {
+      var block = innermostBlockAround(body, marker);
+      var next =
+          markers.stream().filter(line -> line > marker).min(Integer::compare).orElse(last + 1);
+      var bound = Math.min(next, endLine(block));
+      var statements = new ArrayList<StatementTree>();
+      for (var statement : block.getStatements()) {
+        var line = startLine(statement);
+        if (line > marker && line < bound) {
+          statements.add(statement);
+        }
+      }
+      return statements;
+    }
+
+    private static String rootCall(StatementTree statement) {
+      ExpressionTree expression =
+          switch (statement) {
+            case ExpressionStatementTree expressionStatement -> expressionStatement.getExpression();
+            case VariableTree variable -> variable.getInitializer();
+            default -> null;
+          };
+      while (expression instanceof MethodInvocationTree call) {
+        switch (call.getMethodSelect()) {
+          case IdentifierTree identifier -> {
+            return identifier.getName().toString();
+          }
+          case MemberSelectTree member
+              when member.getExpression() instanceof MethodInvocationTree inner ->
+              expression = inner;
+          case MemberSelectTree member
+              when member.getExpression() instanceof IdentifierTree qualifier
+                  && Character.isUpperCase(qualifier.getName().charAt(0)) -> {
+            return member.getIdentifier().toString();
+          }
+          default -> {
+            return "";
+          }
+        }
+      }
+      return "";
     }
 
     private List<Integer> markerLines(int first, int last, Set<String> markers) {
@@ -174,7 +234,7 @@ public final class TestSourceShape {
       return found;
     }
 
-    private List<Integer> callsOf(Tree body, String methodName) {
+    private List<Integer> callsOf(Tree body, Set<String> methodNames) {
       var found = new ArrayList<Integer>();
       new TreeScanner<Void, Void>() {
         @Override
@@ -186,7 +246,7 @@ public final class TestSourceShape {
                 case MemberSelectTree member -> member.getIdentifier().toString();
                 default -> "";
               };
-          if (called.equals(methodName)) {
+          if (methodNames.contains(called)) {
             found.add(startLine(call));
           }
           return super.visitMethodInvocation(call, unused);

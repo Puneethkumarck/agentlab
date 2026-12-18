@@ -59,9 +59,13 @@ class ResearchControllerIntegrationTest {
                 new ResearchReport(
                     "100 NOK is 8.51 EUR.", List.of(new Citation(0)), List.of(NOK_EUR_SOURCE))));
 
-    // when/then
-    mvc.perform(
-            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY))
+    // when
+    var response =
+        mvc.perform(
+            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY));
+
+    // then
+    response
         .andExpect(status().isOk())
         .andExpect(
             content()
@@ -88,9 +92,13 @@ class ResearchControllerIntegrationTest {
                     List.of(new Citation(0)),
                     List.of(OCEANARIUM_SOURCE))));
 
-    // when/then
-    mvc.perform(
-            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY))
+    // when
+    var response =
+        mvc.perform(
+            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY));
+
+    // then
+    response
         .andExpect(status().isOk())
         .andExpect(
             content()
@@ -115,9 +123,13 @@ class ResearchControllerIntegrationTest {
                 new ResearchReport(
                     "It is 14.2 °C.", List.of(new Citation(0)), List.of(LISBON_NOW_SOURCE))));
 
-    // when/then
-    mvc.perform(
-            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY))
+    // when
+    var response =
+        mvc.perform(
+            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY));
+
+    // then
+    response
         .andExpect(status().isOk())
         .andExpect(
             content()
@@ -137,9 +149,13 @@ class ResearchControllerIntegrationTest {
     // given
     given(engine.research(QUESTION)).willReturn(new ResearchRun.InvalidAnswer(RUN_ID));
 
-    // when/then
-    mvc.perform(
-            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY))
+    // when
+    var response =
+        mvc.perform(
+            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY));
+
+    // then
+    response
         .andExpect(status().isOk())
         .andExpect(
             content()
@@ -157,9 +173,13 @@ class ResearchControllerIntegrationTest {
     given(engine.research(QUESTION))
         .willReturn(new ResearchRun.NotFound(RUN_ID, "the BTC/EUR exchange rate"));
 
-    // when/then
-    mvc.perform(
-            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY))
+    // when
+    var response =
+        mvc.perform(
+            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY));
+
+    // then
+    response
         .andExpect(status().isOk())
         .andExpect(
             content()
@@ -178,9 +198,13 @@ class ResearchControllerIntegrationTest {
     given(engine.research(QUESTION))
         .willReturn(new ResearchRun.Stopped(RUN_ID, RunOutcome.STAGNATED));
 
-    // when/then
-    mvc.perform(
-            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY))
+    // when
+    var response =
+        mvc.perform(
+            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY));
+
+    // then
+    response
         .andExpect(status().isOk())
         .andExpect(
             content()
@@ -198,8 +222,12 @@ class ResearchControllerIntegrationTest {
     // given
     var body = "{\"question\":\"" + "a".repeat(2001) + "\"}";
 
-    // when/then
-    mvc.perform(post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(body))
+    // when
+    var response =
+        mvc.perform(post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(body));
+
+    // then
+    response
         .andExpect(status().isBadRequest())
         .andExpect(
             content()
@@ -219,21 +247,28 @@ class ResearchControllerIntegrationTest {
     var question = new Question("a".repeat(2000));
     given(engine.research(question)).willReturn(new ResearchRun.InvalidAnswer(RUN_ID));
 
-    // when/then
-    mvc.perform(
+    // when
+    var response =
+        mvc.perform(
             post("/v1/questions")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"question\":\"" + question.text() + "\"}"))
-        .andExpect(status().isOk());
+                .content("{\"question\":\"" + question.text() + "\"}"));
+
+    // then
+    response.andExpect(status().isOk());
   }
 
   @Test
   void shouldRejectBlankQuestionWithoutModelCall() throws Exception {
-    // when/then
-    mvc.perform(
+    // when
+    var response =
+        mvc.perform(
             post("/v1/questions")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"question\":\" \"}"))
+                .content("{\"question\":\" \"}"));
+
+    // then
+    response
         .andExpect(status().isBadRequest())
         .andExpect(
             content()
@@ -249,8 +284,12 @@ class ResearchControllerIntegrationTest {
 
   @Test
   void shouldRejectMalformedBody() throws Exception {
-    // when/then
-    mvc.perform(post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content("{"))
+    // when
+    var response =
+        mvc.perform(post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content("{"));
+
+    // then
+    response
         .andExpect(status().isBadRequest())
         .andExpect(
             content()
@@ -269,9 +308,13 @@ class ResearchControllerIntegrationTest {
         .willThrow(
             ModelServerException.forRun(RUN_ID, new IllegalStateException("upstream detail")));
 
-    // when/then
-    mvc.perform(
-            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY))
+    // when
+    var response =
+        mvc.perform(
+            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY));
+
+    // then
+    response
         .andExpect(status().isInternalServerError())
         .andExpect(
             content()
@@ -290,9 +333,13 @@ class ResearchControllerIntegrationTest {
         .willThrow(
             ModelUnavailableException.forRun(RUN_ID, new IllegalStateException("upstream detail")));
 
-    // when/then
-    mvc.perform(
-            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY))
+    // when
+    var response =
+        mvc.perform(
+            post("/v1/questions").contentType(MediaType.APPLICATION_JSON).content(QUESTION_BODY));
+
+    // then
+    response
         .andExpect(status().isServiceUnavailable())
         .andExpect(
             content()
