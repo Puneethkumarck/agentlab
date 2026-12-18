@@ -5,8 +5,8 @@
 
 ## 2. Integration and business tests
 
-- [ ] 2.1 Chat-endpoint stub and count fixtures; move `NvidiaProviderIntegrationTest` and `OllamaResilienceIntegrationTest`; verify: both run by name and pass
-- [ ] 2.2 `BusinessTest` gains `ask`, `exchange`, `lastToolResult`, `toolResult`; fixtures and `TestUtils` take the rest; move every business test; verify: `businessTest` and `businessTestHandWrittenLoop` pass for the changed classes
+- [x] 2.1 Chat-endpoint stub and count fixtures; move `NvidiaProviderIntegrationTest` and `OllamaResilienceIntegrationTest`; verify: both run by name and pass
+- [x] 2.2 `BusinessTest` gains `ask`, `exchange`, `lastToolResult`, `toolResult`; fixtures and `TestUtils` take the rest; move every business test; verify: `businessTest` and `businessTestHandWrittenLoop` pass for the changed classes
 
 ## 3. Gate
 

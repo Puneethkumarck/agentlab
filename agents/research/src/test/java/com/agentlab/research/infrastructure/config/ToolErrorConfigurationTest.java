@@ -22,7 +22,6 @@ import com.agentlab.research.domain.exceptions.WikipediaResponseException;
 import com.agentlab.research.domain.exceptions.WikipediaServerException;
 import com.agentlab.research.infrastructure.engine.ResearchToolErrors;
 
-
 import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Stream;

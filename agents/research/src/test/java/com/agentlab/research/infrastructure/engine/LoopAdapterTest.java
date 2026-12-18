@@ -41,9 +41,6 @@ import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.model.tool.ToolCallingManager;
 
-/**
- * What the framework-loop and hand-written-loop adapter tests share: one adapter each, same tools.
- */
 @ExtendWith(MockitoExtension.class)
 abstract class LoopAdapterTest {
 

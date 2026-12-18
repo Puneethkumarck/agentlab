@@ -5,15 +5,13 @@ import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FETCHED_AT;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.PROVIDER;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.RATE_DATE;
-import static com.agentlab.research.test.fixtures.ToolResultFixtures.unfenced;
+import static com.agentlab.research.test.fixtures.ResearchResponseFixtures.badRequest;
 import static com.agentlab.research.test.stubs.wikipedia.WikipediaStubs.article;
 import static com.agentlab.research.test.stubs.wikipedia.WikipediaStubs.hit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.tool.ToolError;
-import com.agentlab.research.api.model.ApiError;
-import com.agentlab.research.api.model.AskQuestionRequest;
 import com.agentlab.research.api.model.CitationResponse;
 import com.agentlab.research.api.model.ExchangeRateSourceResponse;
 import com.agentlab.research.api.model.ReportResponse;
@@ -27,7 +25,6 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.http.HttpStatus;
 
 class NotFoundAndRepairBusinessTest extends BusinessTest {
 
@@ -35,8 +32,6 @@ class NotFoundAndRepairBusinessTest extends BusinessTest {
   private static final String RATE_CALL = "{\"from\":\"NOK\",\"to\":\"EUR\",\"amount\":100}";
   private static final String UNFETCHED_CITATION =
       "{\"answer\":\"100 NOK is 8.51 EUR.\",\"citations\":[3]}";
-  private static final String DOCS =
-      "https://github.com/Puneethkumarck/agentlab/blob/main/agents/research/ERRORS.md#agl-res-0003";
   private static final String NO_CITATION = "{\"answer\":\"100 NOK is 8.51 EUR.\"}";
   private static final String REPAIR_FIX =
       "Call final_answer again with the problems fixed: cite only source numbers that tool results"
@@ -107,7 +102,7 @@ class NotFoundAndRepairBusinessTest extends BusinessTest {
                             PROVIDER, "NOK/EUR", new BigDecimal("0.0851"), RATE_DATE, FETCHED_AT))),
                 null));
     assertThat(anthropic.messageRequests()).hasSize(3);
-    assertThat(repairResult(2))
+    assertThat(toolResult(2, ToolError.class))
         .isEqualTo(
             ToolError.of(
                 "AGL-RES-0108", "Citation 3 points to no source fetched in this run", REPAIR_FIX));
@@ -130,7 +125,7 @@ class NotFoundAndRepairBusinessTest extends BusinessTest {
             new ResearchResponse(
                 RunOutcome.INVALID_ANSWER, "AGL-RES-0001", response.runId(), null, null));
     assertThat(anthropic.messageRequests()).hasSize(2);
-    assertThat(repairResult(1))
+    assertThat(toolResult(1, ToolError.class))
         .isEqualTo(ToolError.of("AGL-RES-0108", "The answer cites no source", REPAIR_FIX));
   }
 
@@ -168,7 +163,7 @@ class NotFoundAndRepairBusinessTest extends BusinessTest {
   @Test
   void shouldRejectEmptyQuestionBeforeAnyModelCall() {
     // when
-    var reply = askExpectingError("");
+    var reply = exchange("");
 
     // then
     assertThat(reply)
@@ -180,7 +175,7 @@ class NotFoundAndRepairBusinessTest extends BusinessTest {
   @Test
   void shouldRejectOversizedQuestionBeforeAnyModelCall() {
     // when
-    var reply = askExpectingError("a".repeat(2001));
+    var reply = exchange("a".repeat(2001));
 
     // then
     assertThat(reply)
@@ -188,40 +183,4 @@ class NotFoundAndRepairBusinessTest extends BusinessTest {
         .isEqualTo(badRequest(Map.of("question", List.of("size must be between 0 and 2000"))));
     assertThat(anthropic.messageRequests()).isEmpty();
   }
-
-  private ToolError repairResult(int request) {
-    var messages = anthropic.messageRequests().get(request).get("messages");
-    var toolResult = messages.get(messages.size() - 1).get("content").get(0);
-    return JSON.readValue(unfenced(toolResult.get("content").asString()), ToolError.class);
-  }
-
-  private ResearchResponse ask(String question) {
-    return client
-        .post()
-        .uri("/v1/questions")
-        .body(new AskQuestionRequest(question))
-        .retrieve()
-        .body(ResearchResponse.class);
-  }
-
-  private Reply askExpectingError(String question) {
-    return client
-        .post()
-        .uri("/v1/questions")
-        .body(new AskQuestionRequest(question))
-        .exchange((request, reply) ->
-            new Reply(reply.getStatusCode().value(), reply.bodyTo(ApiError.class)));
-  }
-
-  private static Reply badRequest(Map<String, List<String>> errors) {
-    return new Reply(
-        HttpStatus.BAD_REQUEST.value(),
-        new ApiError(
-            "AGL-RES-0003",
-            "Bad Request",
-            "Request validation failed",
-            new ApiError.Detail(DOCS, errors)));
-  }
-
-  private record Reply(int status, ApiError body) {}
 }
