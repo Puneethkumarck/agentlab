@@ -1,10 +1,11 @@
 # NVIDIA's free OpenAI-compatible API, opt-in: run with this profile, CHAT_MODEL=openai and
-# NVIDIA's key in OPENAI_API_KEY (compose.yaml maps NVIDIA_API_KEY to it). The URL, model IDs and
-# prices live together here so an OpenAI key is never sent to NVIDIA by default.
+# NVIDIA_API_KEY. The URL, key, model IDs and prices live together here, so an OpenAI key is never
+# sent to NVIDIA.
 spring:
   ai:
     openai:
       base-url: https://integrate.api.nvidia.com/v1
+      api-key: ${NVIDIA_API_KEY:}
 
 research:
   model:

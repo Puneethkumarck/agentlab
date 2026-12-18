@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # Build context: the repository root (the service compiles platform-core). See compose.yaml.
 
 FROM eclipse-temurin:25-jdk-noble AS build

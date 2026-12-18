@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -21,7 +22,9 @@ class LocalStackComposeTest {
   private static final JsonNode SERVICES =
       YAML.readTree(Path.of("../../compose.yaml").toFile()).get("services");
   private static final Pattern DOCKERFILE_IMAGE =
-      Pattern.compile("(?i)^\\s*(?:FROM\\s+(\\S+)|COPY\\s+--from=(\\S+:\\S+)\\s)");
+      Pattern.compile("(?i)^\\s*(?:FROM\\s+(\\S+)|COPY\\s+--from=(\\S+)\\s|#\\s*syntax=(\\S+))");
+  private static final Pattern BUILD_STAGE =
+      Pattern.compile("(?i)^\\s*FROM\\s+\\S+\\s+AS\\s+(\\S+)");
 
   @Test
   void shouldRunExactlyResearchAndLgtm() {
@@ -61,11 +64,23 @@ class LocalStackComposeTest {
             .map(Map.Entry::getValue)
             .filter(service -> service.has("image") && !service.has("build"))
             .map(service -> service.get("image").asString());
+    var dockerfile = Files.readAllLines(Path.of("Dockerfile"));
+    var stages =
+        dockerfile.stream()
+            .map(BUILD_STAGE::matcher)
+            .filter(Matcher::find)
+            .map(match -> match.group(1))
+            .toList();
     var dockerfileImages =
-        Files.readAllLines(Path.of("Dockerfile")).stream()
+        dockerfile.stream()
             .map(DOCKERFILE_IMAGE::matcher)
             .filter(Matcher::find)
-            .map(match -> match.group(1) != null ? match.group(1) : match.group(2));
+            .map(match ->
+                Stream.of(match.group(1), match.group(2), match.group(3))
+                    .filter(Objects::nonNull)
+                    .findFirst()
+                    .orElseThrow())
+            .filter(image -> !stages.contains(image));
 
     // when
     var images = Stream.concat(composeImages, dockerfileImages).toList();
@@ -87,7 +102,7 @@ class LocalStackComposeTest {
         Map.of(
             "CHAT_MODEL", "${CHAT_MODEL:-anthropic}",
             "ANTHROPIC_API_KEY", "${ANTHROPIC_API_KEY:-}",
-            "OPENAI_API_KEY", "${NVIDIA_API_KEY:-}",
+            "NVIDIA_API_KEY", "${NVIDIA_API_KEY:-}",
             "SPRING_PROFILES_ACTIVE", "nvidia",
             "AGENTLAB_OTLP_ENABLED", "true",
             "OTEL_EXPORTER_OTLP_ENDPOINT", "http://lgtm:4318");

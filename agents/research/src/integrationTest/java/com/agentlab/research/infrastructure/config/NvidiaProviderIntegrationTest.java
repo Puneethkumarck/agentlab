@@ -8,6 +8,9 @@ import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.agentlab.platform.advisor.ModelUnavailableException;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
@@ -26,14 +29,16 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
 
 @ActiveProfiles("nvidia")
-@TestPropertySource(
-    properties = {"CHAT_MODEL=openai", "spring.ai.openai.api-key=test-key-not-real"})
+@AutoConfigureMockMvc
+@TestPropertySource(properties = {"CHAT_MODEL=openai", "NVIDIA_API_KEY=nvidia-test-key"})
 class NvidiaProviderIntegrationTest extends ResearchIntegrationTest {
 
   private static final String CHAT_PATH = "/v1/chat/completions";
@@ -45,6 +50,7 @@ class NvidiaProviderIntegrationTest extends ResearchIntegrationTest {
   @Autowired private ChatClient researchChatClient;
   @Autowired private ModelOptionsFactory options;
   @Autowired private CircuitBreaker modelCircuitBreaker;
+  @Autowired private MockMvc mvc;
 
   @DynamicPropertySource
   static void nvidia(DynamicPropertyRegistry registry) {
@@ -68,6 +74,31 @@ class NvidiaProviderIntegrationTest extends ResearchIntegrationTest {
     // then
     assertThat(chatModel).isInstanceOf(OpenAiChatModel.class);
     assertThat(researchOptions).usingRecursiveComparison().isEqualTo(expected);
+  }
+
+  @Test
+  void shouldSendNvidiaKeyToNvidia() {
+    // given
+    failChat(503);
+
+    // when
+    assertThatThrownBy(this::ask).isInstanceOf(ModelUnavailableException.class);
+
+    // then
+    assertThat(
+            SharedWireMock.server()
+                .findAll(
+                    postRequestedFor(urlPathEqualTo(CHAT_PATH))
+                        .withHeader("Authorization", equalTo("Bearer nvidia-test-key"))))
+        .hasSize(2 * ATTEMPTS);
+  }
+
+  @Test
+  void shouldBeReadyOnNvidia() throws Exception {
+    // when/then
+    mvc.perform(get("/actuator/health/readiness"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("UP"));
   }
 
   @ParameterizedTest

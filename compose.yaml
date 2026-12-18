@@ -14,8 +14,8 @@ services:
     environment:
       CHAT_MODEL: ${CHAT_MODEL:-anthropic}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      # Only NVIDIA's key reaches the OpenAI-compatible client, which the nvidia profile points at NVIDIA.
-      OPENAI_API_KEY: ${NVIDIA_API_KEY:-}
+      # The nvidia profile gives this key, and only this one, to the OpenAI-compatible client.
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
       SPRING_PROFILES_ACTIVE: nvidia
       AGENTLAB_OTLP_ENABLED: "true"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
