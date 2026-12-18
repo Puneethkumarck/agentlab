@@ -1,8 +1,6 @@
-package com.agentlab.research.infrastructure.config;
+package com.agentlab.platform.telemetry;
 
 import static org.assertj.core.api.Assertions.assertThat;
-
-import com.agentlab.research.ResearchIntegrationTest;
 
 import io.micrometer.registry.otlp.OtlpMeterRegistry;
 import io.opentelemetry.exporter.otlp.http.logs.OtlpHttpLogRecordExporter;
@@ -18,7 +16,7 @@ import org.springframework.test.context.TestPropertySource;
       "AGENTLAB_OTLP_ENABLED=true",
       "OTEL_EXPORTER_OTLP_ENDPOINT=http://collector.invalid:4318"
     })
-class TelemetryExportEnabledIntegrationTest extends ResearchIntegrationTest {
+class TelemetryExportEnabledIntegrationTest extends TelemetryIntegrationTest {
 
   @Autowired private ApplicationContext context;
 

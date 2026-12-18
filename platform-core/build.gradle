@@ -1,4 +1,7 @@
-description = 'Shared agent runtime: model access, budget, guardrails, prompts, observability, resilience.'
+description = 'Shared agent runtime: model access, budget, guardrails, prompts, observability, resilience. ' +
+    'An agent that depends on it gets the observability wiring and defaults (AgentTelemetryAutoConfiguration, ' +
+    'TelemetryDefaultsEnvironmentPostProcessor) and sets only spring.application.name, ' +
+    'given the actuator and OpenTelemetry starters every agent carries.'
 
 dependencies {
   api libs.spring.ai.client.chat
@@ -20,4 +23,9 @@ dependencies {
   testImplementation libs.micrometer.tracing.test
   testImplementation libs.opentelemetry.sdk.testing
   integrationTestImplementation project(':platform-test')
+  // A minimal agent application for the telemetry auto-configuration tests.
+  integrationTestImplementation libs.spring.boot.starter.actuator
+  integrationTestImplementation libs.spring.boot.starter.opentelemetry
+  integrationTestImplementation libs.opentelemetry.exporter.otlp
+  integrationTestImplementation libs.micrometer.registry.otlp
 }

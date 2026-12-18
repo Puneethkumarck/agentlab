@@ -1,0 +1,12 @@
+# An agent's own configuration that overrides one platform default.
+spring:
+  application:
+    name: override-agent
+  ai:
+    model:
+      chat: none
+      embedding: none
+management:
+  tracing:
+    sampling:
+      probability: 0.5

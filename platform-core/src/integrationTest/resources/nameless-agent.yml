@@ -1,0 +1,6 @@
+# An agent that forgot its application name.
+spring:
+  ai:
+    model:
+      chat: none
+      embedding: none
