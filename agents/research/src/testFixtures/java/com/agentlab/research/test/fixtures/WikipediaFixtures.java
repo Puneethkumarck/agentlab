@@ -1,5 +1,6 @@
 package com.agentlab.research.test.fixtures;
 
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FETCHED_AT;
 import static lombok.AccessLevel.PRIVATE;
 
@@ -23,4 +24,8 @@ public final class WikipediaFixtures {
   public static final WikipediaSource OCEANARIUM_SOURCE =
       new WikipediaSource(
           WIKIPEDIA, OCEANARIUM_TITLE, OCEANARIUM_URL, OCEANARIUM_REVISION, FETCHED_AT);
+
+  public static String wikiSearch(String id, String query) {
+    return toolUse(id, "wiki_search", "{\"query\":\"%s\"}".formatted(query));
+  }
 }

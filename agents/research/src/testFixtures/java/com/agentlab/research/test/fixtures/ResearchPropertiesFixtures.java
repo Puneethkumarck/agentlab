@@ -11,6 +11,9 @@ import lombok.NoArgsConstructor;
 import java.time.Duration;
 import java.util.Map;
 
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
+
 @NoArgsConstructor(access = PRIVATE)
 public final class ResearchPropertiesFixtures {
 
@@ -42,5 +45,14 @@ public final class ResearchPropertiesFixtures {
         new ResearchProperties.Tools(30),
         new ResearchProperties.Run(maxSteps, tokenBudget, Duration.ofMinutes(2)),
         loop);
+  }
+
+  public static AgentModelProperties modelOn(String provider, Map<String, String> pinnedIds) {
+    return new AgentModelProperties(
+        provider, pinnedIds, pinnedIds, 8192, "medium", null, null, null);
+  }
+
+  public static Binder loopBinder(String loop) {
+    return new Binder(new MapConfigurationPropertySource(Map.of("research.loop", loop)));
   }
 }

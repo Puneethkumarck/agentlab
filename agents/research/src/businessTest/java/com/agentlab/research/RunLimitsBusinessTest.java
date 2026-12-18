@@ -1,12 +1,11 @@
 package com.agentlab.research;
 
-import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.withUsage;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.wikiSearch;
 import static com.agentlab.research.test.stubs.wikipedia.WikipediaStubs.hit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunOutcome;
-import com.agentlab.research.api.model.AskQuestionRequest;
 import com.agentlab.research.api.model.ResearchResponse;
 
 import org.junit.jupiter.api.Test;
@@ -33,13 +32,13 @@ class RunLimitsBusinessTest extends BusinessTest {
     wikipedia.stubSearch("Lisbon Oceanarium", hit("Lisbon Oceanarium", "an aquarium"));
     wikipedia.stubSearch("Lisboa Oceanario", hit("Lisbon Oceanarium", "an aquarium"));
     anthropic.stubConversation(
-        search("toolu_1", "Lisbon"),
-        search("toolu_2", "Lisbon Oceanarium"),
-        search("toolu_3", "Lisboa Oceanario"),
-        search("toolu_4", "never sent"));
+        wikiSearch("toolu_1", "Lisbon"),
+        wikiSearch("toolu_2", "Lisbon Oceanarium"),
+        wikiSearch("toolu_3", "Lisboa Oceanario"),
+        wikiSearch("toolu_4", "never sent"));
 
     // when
-    var response = ask();
+    var response = ask(QUESTION);
 
     // then
     assertThat(response)
@@ -58,10 +57,10 @@ class RunLimitsBusinessTest extends BusinessTest {
   @Test
   void shouldStopWhenReplyExhaustsTokenBudgetWithoutRunningItsTool() {
     // given
-    anthropic.stubConversation(withUsage(search("toolu_1", "Lisbon Oceanarium"), 900, 200));
+    anthropic.stubConversation(withUsage(wikiSearch("toolu_1", "Lisbon Oceanarium"), 900, 200));
 
     // when
-    var response = ask();
+    var response = ask(QUESTION);
 
     // then
     assertThat(response)
@@ -78,10 +77,10 @@ class RunLimitsBusinessTest extends BusinessTest {
     // given
     wikipedia.stubSearch("Lisbon Oceanarium", hit("Lisbon Oceanarium", "an aquarium"));
     anthropic.stubConversation(
-        search("toolu_1", "Lisbon Oceanarium"), search("toolu_2", "Lisbon Oceanarium"));
+        wikiSearch("toolu_1", "Lisbon Oceanarium"), wikiSearch("toolu_2", "Lisbon Oceanarium"));
 
     // when
-    var response = ask();
+    var response = ask(QUESTION);
 
     // then
     assertThat(response)
@@ -91,18 +90,5 @@ class RunLimitsBusinessTest extends BusinessTest {
                 RunOutcome.STAGNATED, "AGL-RES-0009", response.runId(), null, null));
     assertThat(anthropic.messageRequests()).hasSize(2);
     assertThat(wikipedia.searchRequestCount("Lisbon Oceanarium")).isOne();
-  }
-
-  private static String search(String id, String query) {
-    return toolUse(id, "wiki_search", "{\"query\":\"%s\"}".formatted(query));
-  }
-
-  private ResearchResponse ask() {
-    return client
-        .post()
-        .uri("/v1/questions")
-        .body(new AskQuestionRequest(QUESTION))
-        .retrieve()
-        .body(ResearchResponse.class);
   }
 }

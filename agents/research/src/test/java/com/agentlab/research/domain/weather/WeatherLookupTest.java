@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,6 +32,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class WeatherLookupTest {
 
   @Mock private WeatherProvider provider;
+  private WeatherLookup lookup;
+
+  @BeforeEach
+  void createLookup() {
+    lookup = new WeatherLookup(provider, FIXED_CLOCK);
+  }
 
   @Test
   void shouldGiveCurrentConditionsWithoutDate() {
@@ -40,7 +47,7 @@ class WeatherLookupTest {
     given(provider.current(LISBON)).willReturn(LISBON_NOW);
 
     // when
-    var weather = lookup().read("Lisbon", null);
+    var weather = lookup.read("Lisbon", null);
 
     // then
     assertThat(weather).isEqualTo(new WeatherRead(LISBON_NOW_SOURCE, LISBON_NOW));
@@ -56,7 +63,7 @@ class WeatherLookupTest {
     given(provider.forecastDay(LISBON, date)).willReturn(LISBON_DAY);
 
     // when
-    var weather = lookup().read("Lisbon", date);
+    var weather = lookup.read("Lisbon", date);
 
     // then
     assertThat(weather)
@@ -75,7 +82,7 @@ class WeatherLookupTest {
     given(provider.archiveDay(LISBON, date)).willReturn(LISBON_DAY);
 
     // when
-    var weather = lookup().read("Lisbon", date);
+    var weather = lookup.read("Lisbon", date);
 
     // then
     assertThat(weather)
@@ -88,7 +95,7 @@ class WeatherLookupTest {
   @ValueSource(strings = {"1939-12-31", "2027-01-01"})
   void shouldRejectDateOutOfRangeWithoutCallingProvider(String day) {
     // when/then
-    assertThatThrownBy(() -> lookup().read("Lisbon", LocalDate.parse(day)))
+    assertThatThrownBy(() -> lookup.read("Lisbon", LocalDate.parse(day)))
         .isInstanceOf(InvalidToolArgumentException.class)
         .hasMessage("date %s is outside 1940-01-01 to 2026-12-31".formatted(day));
     then(provider).shouldHaveNoInteractions();
@@ -102,7 +109,7 @@ class WeatherLookupTest {
     given(provider.current(PARIS_TEXAS)).willReturn(LISBON_NOW);
 
     // when
-    var weather = lookup().read("Paris, Texas", null);
+    var weather = lookup.read("Paris, Texas", null);
 
     // then
     assertThat(weather)
@@ -116,7 +123,7 @@ class WeatherLookupTest {
   @ValueSource(strings = {" ", ", FR"})
   void shouldRejectPlaceWithoutName(String place) {
     // when/then
-    assertThatThrownBy(() -> lookup().read(place, null))
+    assertThatThrownBy(() -> lookup.read(place, null))
         .isInstanceOf(InvalidToolArgumentException.class)
         .hasMessage("place must not be blank");
     then(provider).shouldHaveNoInteractions();
@@ -125,7 +132,7 @@ class WeatherLookupTest {
   @Test
   void shouldRejectMissingPlace() {
     // when/then
-    assertThatThrownBy(() -> lookup().read(null, null))
+    assertThatThrownBy(() -> lookup.read(null, null))
         .isInstanceOf(InvalidToolArgumentException.class)
         .hasMessage("place must not be blank");
     then(provider).shouldHaveNoInteractions();
@@ -149,13 +156,9 @@ class WeatherLookupTest {
     given(provider.current(LISBON)).willReturn(cached);
 
     // when
-    var weather = lookup().read("Lisbon, PT", null);
+    var weather = lookup.read("Lisbon, PT", null);
 
     // then
     assertThat(weather.source()).isEqualTo(new WeatherSource(OPEN_METEO, LISBON, null, earlier));
-  }
-
-  private WeatherLookup lookup() {
-    return new WeatherLookup(provider, FIXED_CLOCK);
   }
 }

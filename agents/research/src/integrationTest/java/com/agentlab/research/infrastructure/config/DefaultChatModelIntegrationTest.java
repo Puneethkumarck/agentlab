@@ -3,7 +3,6 @@ package com.agentlab.research.infrastructure.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.research.ResearchIntegrationTest;
-import com.agentlab.research.infrastructure.engine.ModelOptionsFactory;
 
 import com.anthropic.models.messages.OutputConfig;
 import com.anthropic.models.messages.ToolChoice;
@@ -20,7 +19,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 class DefaultChatModelIntegrationTest extends ResearchIntegrationTest {
 
   @Autowired private ChatModel chatModel;
-  @Autowired private ModelOptionsFactory options;
 
   @Test
   void shouldUseAnthropicWithPinnedOpusWithoutChatModelSetting() {

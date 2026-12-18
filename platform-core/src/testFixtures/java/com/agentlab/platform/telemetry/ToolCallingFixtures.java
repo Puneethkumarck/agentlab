@@ -35,16 +35,20 @@ public final class ToolCallingFixtures {
 
   public static ToolCallingManager returning(
       List<Message> before, boolean returnDirect, ToolResponse... responses) {
+    var result = result(before, returnDirect, responses);
+    return mapping(null, ignored -> result);
+  }
+
+  public static ToolExecutionResult result(
+      List<Message> before, boolean returnDirect, ToolResponse... responses) {
     List<Message> history = new ArrayList<>(before);
     if (responses.length > 0) {
       history.add(ToolResponseMessage.builder().responses(List.of(responses)).build());
     }
-    var result =
-        ToolExecutionResult.builder()
-            .conversationHistory(List.copyOf(history))
-            .returnDirect(returnDirect)
-            .build();
-    return mapping(null, ignored -> result);
+    return ToolExecutionResult.builder()
+        .conversationHistory(List.copyOf(history))
+        .returnDirect(returnDirect)
+        .build();
   }
 
   public static ToolCallingManagerDecorator recording(
