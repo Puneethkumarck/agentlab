@@ -6,6 +6,7 @@ import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.pause;
 import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.reportPassing;
 import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.timed;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.Test;
 class EvalRunnerTest {
 
   private static final EvalDataset.Gate GATE = new EvalDataset.Gate("claude-opus-5-5", "framework");
+  private static final BigDecimal CAP = new BigDecimal("1.00");
 
   @Test
   void shouldRunTargetOncePerCaseInDatasetOrder() {
@@ -24,7 +26,7 @@ class EvalRunnerTest {
     var asked = new ArrayList<String>();
     var dataset =
         new EvalDataset(
-            "research", 0.8, GATE, List.of(answered("a"), answered("b"), answered("c")));
+            "research", 0.8, CAP, GATE, List.of(answered("a"), answered("b"), answered("c")));
 
     // when
     var report =
@@ -46,12 +48,60 @@ class EvalRunnerTest {
   }
 
   @Test
+  void shouldStopWhenCostCrossesCap() {
+    // given
+    var asked = new ArrayList<String>();
+    var dataset =
+        new EvalDataset(
+            "research",
+            0.8,
+            new BigDecimal("0.10"),
+            GATE,
+            List.of(answered("a"), answered("b"), answered("c")));
+
+    // when/then
+    assertThatThrownBy(() ->
+            new EvalRunner()
+                .run(
+                    dataset,
+                    evalCase -> {
+                      asked.add(evalCase.id());
+                      return timed(true, "0.06", 1);
+                    },
+                    "m",
+                    "framework"))
+        .isInstanceOf(CostCapExceededException.class)
+        .hasMessage(
+            "Eval run for research stopped at its cost cap of 0.10 USD: 0.12 USD spent after 2"
+                + " of 3 cases");
+    assertThat(asked).containsExactly("a", "b");
+  }
+
+  @Test
+  void shouldRunEveryCaseUnderCostCap() {
+    // given
+    var dataset =
+        new EvalDataset(
+            "research",
+            0.8,
+            new BigDecimal("0.10"),
+            GATE,
+            List.of(answered("a"), answered("b"), answered("c")));
+
+    // when
+    var report = new EvalRunner().run(dataset, ignored -> timed(true, "0.03", 1), "m", "framework");
+
+    // then
+    assertThat(report.results()).hasSize(3);
+  }
+
+  @Test
   void shouldRecordEveryFailedCheckOfACase() {
     // given
     var evalCase =
         new EvalCase(
             "facts", "When?", "NOT_FOUND", null, null, null, List.of("1998"), false, null, null);
-    var dataset = new EvalDataset("research", 0.8, GATE, List.of(evalCase));
+    var dataset = new EvalDataset("research", 0.8, CAP, GATE, List.of(evalCase));
 
     // when
     var report = new EvalRunner().run(dataset, ignored -> answer("Paris"), "m", "framework");
@@ -64,7 +114,7 @@ class EvalRunnerTest {
   @Test
   void shouldMeasureLatencyOfEachCase() {
     // given
-    var dataset = new EvalDataset("research", 0.8, GATE, List.of(answered("a")));
+    var dataset = new EvalDataset("research", 0.8, CAP, GATE, List.of(answered("a")));
 
     // when
     var report =
@@ -118,7 +168,7 @@ class EvalRunnerTest {
   @Test
   void shouldFailGateBelowThresholdOnGatedCombination() {
     // given
-    var dataset = new EvalDataset("research", 0.8, GATE, List.of());
+    var dataset = new EvalDataset("research", 0.8, CAP, GATE, List.of());
     var report = reportPassing(11, 15, "claude-opus-5-5", "FRAMEWORK");
 
     // when
@@ -136,7 +186,7 @@ class EvalRunnerTest {
   @Test
   void shouldPassGateAtThreshold() {
     // given
-    var dataset = new EvalDataset("research", 0.8, GATE, List.of());
+    var dataset = new EvalDataset("research", 0.8, CAP, GATE, List.of());
     var report = reportPassing(12, 15, "claude-opus-5-5", "framework");
 
     // when
@@ -154,7 +204,7 @@ class EvalRunnerTest {
   @Test
   void shouldOnlyReportOtherCombination() {
     // given
-    var dataset = new EvalDataset("research", 0.8, GATE, List.of());
+    var dataset = new EvalDataset("research", 0.8, CAP, GATE, List.of());
     var report = reportPassing(5, 15, "qwen3:8b", "framework");
 
     // when

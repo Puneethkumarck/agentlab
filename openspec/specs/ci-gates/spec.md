@@ -48,7 +48,7 @@ The workflow SHALL be named `check`, and `docs/agents/harness.md` SHALL describe
 
 #### Scenario: Harness lines describe CI
 - **WHEN** an agent reads the "CI on main" and "CI on pull requests" lines of `docs/agents/harness.md`
-- **THEN** they name the `check` workflow, the command for `main`'s result and how pull request checks are awaited
+- **THEN** they name the `check` workflow and the command for `main`'s result, and say that the merge does not wait for pull request checks because the local full gate decides it (owner's decision, 2026-12-18)
 
 ### Requirement: Tests run with provider keys unset
 Every Gradle `Test` task SHALL remove `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and `NVIDIA_API_KEY` from the test JVM's environment, whatever the shell that starts the build holds, so no test reads a real key and the Spring context starts as it does in production with no key set.
@@ -64,3 +64,22 @@ Every Gradle `Test` task SHALL remove `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and 
 #### Scenario: The decision model switch restored
 - **WHEN** `spring.ai.model.decision: none` is in `application.yml`
 - **THEN** `HealthIntegrationTest` passes
+
+### Requirement: Workflows hold no hardcoded key
+The `noHardcodedKeysInWorkflows` task in `make fast` SHALL pass when a workflow reads a named secret as `${{ secrets.NAME }}`. It SHALL fail, naming the file, when a workflow holds a provider key (`sk-ant-`, `sk-` or `nvapi-` followed by the key), sets a name ending in `KEY`, `TOKEN`, `SECRET` or `PASSWORD` to a literal value, or hands a job every secret with `toJSON(secrets)` or `secrets: inherit`.
+
+#### Scenario: Named secret
+- **WHEN** a workflow step sets `ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}`
+- **THEN** `make fast` passes
+
+#### Scenario: Key written into a workflow
+- **WHEN** a workflow sets `ANTHROPIC_API_KEY: sk-ant-...` or puts that key in a `run` command
+- **THEN** `make fast` fails naming the file
+
+#### Scenario: Literal credential
+- **WHEN** a workflow sets `GH_TOKEN` or another `*_KEY`, `*_TOKEN`, `*_SECRET` or `*_PASSWORD` to a literal value
+- **THEN** `make fast` fails naming the file and the name
+
+#### Scenario: Every secret at once
+- **WHEN** a workflow uses `toJSON(secrets)` or `secrets: inherit`
+- **THEN** `make fast` fails naming the file

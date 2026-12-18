@@ -99,7 +99,7 @@ Done when the gate was started on the branch's last commit, the pull request is 
 ### 8. Merge
 
 1. **The gate**: the gate file reads `<sha> 0`, where `<sha>` is the pull request's head commit, and nothing is uncommitted. When the file is missing or names another commit, run the gate again; builds it already passed come from the cache. When it holds another exit code, fix the cause, run the failing test class alone, commit, push, run `/pr-artifact` again when the fix changes behaviour, and run the gate again. A failure in a build the branch does not change gets one more gate run before it is treated as real. After two failed gates on your own code, **hand off**.
-2. **Pull request checks**: when `harness.md` says CI runs on pull requests, wait for them in the background (`gh pr checks <pr> --watch`) and treat a failure as a failed gate.
+2. **Pull request checks**: only when `harness.md` says step 8 waits for pull request checks, wait for them in the background (`gh pr checks <pr> --watch`) and treat a failure as a failed gate. Otherwise the local gate decides the merge.
 3. `git fetch origin`. When `git merge-base --is-ancestor origin/main HEAD` fails, `main` has moved: merge `origin/main` into the branch, push, and run the gate again, so the tree that merges is the tree that passed.
 4. `gh pr merge <pr> --squash --match-head-commit <sha> --delete-branch`, so the issue lands on `main` as one commit.
 5. Set the project Status of the issue and the pull request to `Done`, in case the project's own workflows have not.

@@ -1,4 +1,5 @@
 agent: research
 threshold: 0.8
+cost-cap-usd: 1.00
 cases:
   - { id: a, question: When?, outcome: ANSWERED }

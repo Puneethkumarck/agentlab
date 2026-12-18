@@ -1,0 +1,6 @@
+agent: research
+threshold: 0.8
+cost-cap-usd: 0
+gate: { model: m, loop: framework }
+cases:
+  - { id: a, question: When?, outcome: ANSWERED }

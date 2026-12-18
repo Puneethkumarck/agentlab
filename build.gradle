@@ -24,28 +24,42 @@ spotless {
   }
 }
 
-// make fast at the root: formatting of root files (*.gradle, *.md, *.yml) and the CI
-// workflows' promise of no secrets. The subprojects' fast tasks cover the Java side.
+// make fast at the root: formatting of root files (*.gradle, *.md, *.yml) and the check that no CI
+// workflow holds a hardcoded key. The subprojects' fast tasks cover the Java side.
 def workflowFiles = fileTree('.github/workflows') { include '*.yml', '*.yaml' }
+// A workflow may read a named secret (${{ secrets.NAME }}); a key written into the file fails, as
+// does handing a job every secret at once (owner's decision, 2026-12-18, #15).
+def keyFormats = /\b(?:sk-ant-[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9]{20,}|nvapi-[A-Za-z0-9_-]{8,})/
+def literalCredential =
+    /(?m)^\s*-?\s*["']?([A-Za-z0-9_-]*(?:KEY|TOKEN|SECRET|PASSWORD))["']?\s*:\s*(?!\$\{\{)(?!["']{2})(?!\s*$)(?!\s*#)(\S.*)$/
+def allSecrets = /toJSON\(\s*secrets\s*\)|secrets\s*:\s*inherit/
 
-tasks.register('noSecretsInWorkflows') {
+tasks.register('noHardcodedKeysInWorkflows') {
   group = 'verification'
-  description = 'Fails when a CI workflow references a secret: no job may reach a paid API.'
+  description = 'Fails when a CI workflow holds a hardcoded key or hands a job every secret.'
   inputs.files(workflowFiles)
   doLast {
-    def offenders = workflowFiles.files.findAll {
-      it.text.contains('secrets.')
-    }*.name.sort()
+    def offenders = workflowFiles.files.collectMany { file ->
+      def text = file.text
+      def found = []
+      (text =~ keyFormats).each { found << "${file.name}: a provider key" }
+      (text =~ literalCredential).each {
+        found << "${file.name}: ${it[1]} is set to a literal"
+      }
+      (text =~ allSecrets).each { found << "${file.name}: ${it}" }
+      found
+    }.unique().sort()
     if (offenders) {
-      throw new GradleException("CI workflows must not reference secrets: ${offenders}")
+      throw new GradleException(
+      "CI workflows must read keys from \${{ secrets.NAME }}, never hold one: ${offenders}")
     }
   }
 }
 
 tasks.register('fast') {
   group = 'verification'
-  description = 'Format check of root files and the no-secrets check of CI workflows.'
-  dependsOn 'spotlessCheck', 'noSecretsInWorkflows'
+  description = 'Format check of root files and the no-hardcoded-keys check of CI workflows.'
+  dependsOn 'spotlessCheck', 'noHardcodedKeysInWorkflows'
 }
 
 // Every Java module: the conventions from Project Structure, adapted in ADR-0001.

@@ -1,0 +1,61 @@
+# Agent 1's eval smoke (AG-E12): the seed set against Claude, every night on main and on a manual
+# run, never on a pull request (owner's decision, 2026-12-18). The framework loop is gated at the
+# dataset's threshold; the hand-written loop is reported only. Scheduled runs use main's latest
+# commit; the job's condition skips a manual run of this file on another branch, and a fork. It
+# cannot guard a branch that edits this file: only write access protects that. Actions are pinned
+# to commits because the job holds a paid key. See agents/research/README.md.
+name: eval
+
+on:
+  # 03:17 UTC: off the top of the hour, when GitHub delays or drops scheduled runs.
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: eval smoke
+    if: github.repository == 'Puneethkumarck/agentlab' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # One eval at a time, on the job so a run its condition skips never takes the slot: a second
+    # run waits instead of cancelling one that has already spent money (a third replaces the waiting one).
+    concurrency:
+      group: eval
+      cancel-in-progress: false
+    steps:
+      - name: API key is set
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: test -n "$(printf '%s' "${ANTHROPIC_API_KEY}" | tr -d '[:space:]')" || { echo "::error::The ANTHROPIC_API_KEY repository secret is empty"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+      - name: Framework loop on Claude (gated)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: ./gradlew :agents:research:eval
+      - name: Hand-written loop on Claude (reported)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          RESEARCH_LOOP: hand-written
+        run: ./gradlew :agents:research:eval
+      # Only the rows this job wrote: a loop that stopped (cost cap, crash) writes none, and the
+      # committed rows must not pass for this run's results.
+      - name: Results
+        if: ${{ !cancelled() }}
+        run: |
+          rows=$(git diff -U0 --no-color -- agents/research/evals/results.md | grep '^+| ' | sed 's/^+//' || true)
+          if [ -z "$rows" ]; then
+            echo "No eval run finished in this job: see the eval steps' logs." >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf '%s\n' '| Model | Loop | Cases | Pass rate | Cost per task (USD) | p95 latency | Run |' '|---|---|---|---|---|---|---|' "$rows" >> "$GITHUB_STEP_SUMMARY"
+          fi

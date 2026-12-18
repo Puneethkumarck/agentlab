@@ -29,6 +29,7 @@ dependencies {
   testImplementation testFixtures(project(':platform-eval'))
   testFixturesApi project(':platform-test')
   testFixturesImplementation project(':platform-core')
+  testFixturesImplementation libs.jackson.yaml
   testFixturesApi testFixtures(project(':platform-core'))
   testFixturesApi project(':platform-eval')
   testFixturesApi libs.spring.boot.starter.webmvc.test
@@ -54,10 +55,14 @@ tasks.named('bootJar') {
   archiveFileName = 'research.jar'
 }
 
-// LocalStackComposeTest reads the stack's files and ErrorCodesDocumentedTest reads ERRORS.md:
-// a change to them reruns the tests.
+// LocalStackComposeTest, EvalWorkflowTest and ErrorCodesDocumentedTest read files outside their
+// source set (the stack's files, the eval workflow, ERRORS.md): a change to them reruns the tests.
 tasks.named('test') {
-  inputs.files(rootProject.file('compose.yaml'), file('Dockerfile'), file('ERRORS.md'))
+  inputs.files(
+      rootProject.file('compose.yaml'),
+      file('Dockerfile'),
+      rootProject.file('.github/workflows/eval.yml'),
+      file('ERRORS.md'))
 }
 
 // The paid eval (AG-E10, AG-E12): the seed set against the real model and live tool APIs.

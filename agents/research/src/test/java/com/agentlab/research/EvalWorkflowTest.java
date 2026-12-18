@@ -1,0 +1,158 @@
+package com.agentlab.research;
+
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.EVAL;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.EVAL_TASK;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.JOB;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.KEY;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.WORKFLOW;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.env;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.index;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.step;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.steps;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.List;
+import java.util.regex.Pattern;
+
+import org.junit.jupiter.api.Test;
+
+class EvalWorkflowTest {
+
+  @Test
+  void shouldRunNightlyAndOnAManualRunButNeverOnAPullRequest() {
+    // when
+    var triggers = EVAL.get("on");
+
+    // then
+    assertThat(triggers.propertyNames()).containsExactly("schedule", "workflow_dispatch");
+    assertThat(triggers.get("workflow_dispatch").isEmpty()).isTrue();
+    assertThat(
+            triggers.get("schedule").values().stream().map(entry -> entry.get("cron").asString()))
+        .containsExactly("17 3 * * *");
+  }
+
+  @Test
+  void shouldRunOnlyOnMainOfThisRepository() {
+    // when
+    var condition = JOB.get("if").asString();
+
+    // then
+    assertThat(condition)
+        .isEqualTo(
+            "github.repository == 'Puneethkumarck/agentlab' && github.ref == 'refs/heads/main'");
+  }
+
+  @Test
+  void shouldGiveTheKeyOnlyToTheKeyCheckAndTheEvalSteps() {
+    // when
+    var stepsWithKey =
+        steps().stream().filter(step -> KEY.equals(env(step, "ANTHROPIC_API_KEY"))).toList();
+
+    // then
+    assertThat(stepsWithKey)
+        .extracting(step -> step.get("name").asString())
+        .containsExactly(
+            "API key is set",
+            "Framework loop on Claude (gated)",
+            "Hand-written loop on Claude (reported)");
+    assertThat(JOB.has("env")).isFalse();
+    assertThat(EVAL.has("env")).isFalse();
+  }
+
+  @Test
+  void shouldNameTheSecretOnlyInThoseThreeStepsOfTheOnlyJob() throws IOException {
+    // when
+    var text = Files.readString(WORKFLOW);
+
+    // then
+    assertThat(EVAL.get("jobs").propertyNames()).containsExactly("smoke");
+    assertThat(Pattern.compile("secrets").matcher(text).results().count()).isEqualTo(3);
+    assertThat(Pattern.compile(Pattern.quote(KEY)).matcher(text).results().count()).isEqualTo(3);
+  }
+
+  @Test
+  void shouldPinEveryActionToACommit() {
+    // when
+    var uses =
+        steps().stream().filter(step -> step.has("uses")).map(step -> step.get("uses").asString());
+
+    // then
+    assertThat(uses).isNotEmpty().allMatch(use -> use.matches("[\\w.-]+(/[\\w.-]+)+@[0-9a-f]{40}"));
+  }
+
+  @Test
+  void shouldFailFirstWhenTheKeyIsEmpty() {
+    // when
+    var first = steps().getFirst();
+
+    // then
+    assertThat(first.get("name").asString()).isEqualTo("API key is set");
+    assertThat(first.get("run").asString())
+        .startsWith("test -n \"$(printf '%s' \"${ANTHROPIC_API_KEY}\" | tr -d '[:space:]')\"");
+  }
+
+  @Test
+  void shouldLetOnlyTheFrameworkLoopDecideTheJob() {
+    // when
+    var loops =
+        List.of(
+            step("Framework loop on Claude (gated)"),
+            step("Hand-written loop on Claude (reported)"));
+
+    // then
+    assertThat(loops.getFirst().get("run").asString()).isEqualTo(EVAL_TASK);
+    assertThat(loops.getFirst().has("if")).isFalse();
+    assertThat(loops.getFirst().has("continue-on-error")).isFalse();
+    assertThat(loops.getLast().get("run").asString()).isEqualTo(EVAL_TASK);
+    assertThat(env(loops.getLast(), "RESEARCH_LOOP")).isEqualTo("hand-written");
+    assertThat(loops.getLast().get("if").asString()).isEqualTo("${{ !cancelled() }}");
+    assertThat(loops.getLast().get("continue-on-error").asBoolean()).isTrue();
+    assertThat(index(loops.getFirst())).isLessThan(index(loops.getLast()));
+  }
+
+  @Test
+  void shouldWriteOnlyThisJobsResultRowsToTheJobSummary() {
+    // when
+    var summary = steps().getLast();
+
+    // then
+    assertThat(summary.get("if").asString()).isEqualTo("${{ !cancelled() }}");
+    assertThat(summary.get("run").asString())
+        .contains("git diff -U0 --no-color -- agents/research/evals/results.md")
+        .contains("grep '^+| '")
+        .contains(">> \"$GITHUB_STEP_SUMMARY\"");
+  }
+
+  @Test
+  void shouldTimeOutAndQueueRatherThanCancelARunningEval() {
+    // when
+    var concurrency = JOB.get("concurrency");
+
+    // then
+    assertThat(JOB.get("timeout-minutes").asInt()).isEqualTo(20);
+    assertThat(concurrency.get("group").asString()).isEqualTo("eval");
+    assertThat(concurrency.get("cancel-in-progress").asBoolean()).isFalse();
+    assertThat(EVAL.has("concurrency")).isFalse();
+  }
+
+  @Test
+  void shouldRunMainsOwnCodeOnAHostedRunnerWithReadOnlyAccess() {
+    // when
+    var checkout =
+        steps().stream()
+            .filter(step ->
+                step.has("uses") && step.get("uses").asString().startsWith("actions/checkout@"))
+            .findFirst()
+            .orElseThrow();
+
+    // then
+    assertThat(checkout.has("with")).isFalse();
+    assertThat(EVAL.get("permissions").propertyNames()).containsExactly("contents");
+    assertThat(EVAL.get("permissions").get("contents").asString()).isEqualTo("read");
+    assertThat(JOB.has("permissions")).isFalse();
+    assertThat(JOB.get("runs-on").asString()).isEqualTo("ubuntu-latest");
+    assertThat(JOB.has("continue-on-error")).isFalse();
+  }
+}

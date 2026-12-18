@@ -30,6 +30,15 @@ class SeedDatasetTest {
     assertThat(SEED.gate()).isEqualTo(new EvalDataset.Gate("claude-opus-5-5", "framework"));
   }
 
+  @Test
+  void shouldCapEachEvalRunAtOneDollar() {
+    // when
+    var cap = SEED.costCapUsd();
+
+    // then
+    assertThat(cap).isEqualByComparingTo("1.00");
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"wikipedia", "weather", "exchange_rate"})
   void shouldCoverEachToolAtLeastThreeTimes(String family) {

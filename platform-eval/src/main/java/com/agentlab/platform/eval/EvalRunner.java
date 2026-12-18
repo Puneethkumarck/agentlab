@@ -1,5 +1,6 @@
 package com.agentlab.platform.eval;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,8 +15,14 @@ public final class EvalRunner {
 
   public EvalReport run(EvalDataset dataset, EvalTarget target, String model, String loop) {
     var results = new ArrayList<CaseResult>();
+    var spent = BigDecimal.ZERO;
     for (var evalCase : dataset.cases()) {
-      results.add(runCase(evalCase, target));
+      var result = runCase(evalCase, target);
+      results.add(result);
+      spent = spent.add(result.run().cost());
+      if (spent.compareTo(dataset.costCapUsd()) > 0) {
+        throw CostCapExceededException.of(dataset, spent, results.size());
+      }
     }
     return new EvalReport(dataset.agent(), model, loop, results);
   }

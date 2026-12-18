@@ -3,6 +3,8 @@
 # example from a tool description (AG-P7).
 agent: research
 threshold: 0.8
+# One eval run (one loop over these cases) stops above this; a normal run costs about $0.21.
+cost-cap-usd: 1.00
 gate:
   model: claude-opus-5-5
   loop: framework

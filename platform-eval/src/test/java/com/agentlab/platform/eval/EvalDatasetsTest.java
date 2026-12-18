@@ -3,6 +3,7 @@ package com.agentlab.platform.eval;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,7 @@ class EvalDatasetsTest {
             new EvalDataset(
                 "research",
                 0.8,
+                new BigDecimal("1.00"),
                 new EvalDataset.Gate("claude-opus-5-5", "framework"),
                 List.of(
                     new EvalCase(
@@ -89,6 +91,22 @@ class EvalDatasetsTest {
     assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("no-threshold.yaml")))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("Eval dataset research: threshold must be above 0 and at most 1, was 0.0");
+  }
+
+  @Test
+  void shouldRejectMissingCostCap() {
+    // when/then
+    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("no-cost-cap.yaml")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Eval dataset research: cost-cap-usd is missing");
+  }
+
+  @Test
+  void shouldRejectZeroCostCap() {
+    // when/then
+    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("zero-cost-cap.yaml")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Eval dataset research: cost-cap-usd must be above 0, was 0");
   }
 
   @Test
