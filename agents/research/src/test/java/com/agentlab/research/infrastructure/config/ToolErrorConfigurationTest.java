@@ -1,8 +1,10 @@
-package com.agentlab.research.infrastructure.engine;
+package com.agentlab.research.infrastructure.config;
 
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agentlab.platform.tool.ToolError;
+import com.agentlab.platform.tool.ToolErrorProcessor;
 import com.agentlab.research.domain.exceptions.ExchangeRateNotFoundException;
 import com.agentlab.research.domain.exceptions.FrankfurterClientException;
 import com.agentlab.research.domain.exceptions.FrankfurterResponseException;
@@ -17,10 +19,12 @@ import com.agentlab.research.domain.exceptions.WikipediaClientException;
 import com.agentlab.research.domain.exceptions.WikipediaPageNotFoundException;
 import com.agentlab.research.domain.exceptions.WikipediaResponseException;
 import com.agentlab.research.domain.exceptions.WikipediaServerException;
+import com.agentlab.research.infrastructure.engine.ResearchToolErrors;
 
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -30,7 +34,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.ai.tool.definition.ToolDefinition;
 import org.springframework.ai.tool.execution.ToolExecutionException;
 
-class ToolErrorProcessorTest {
+class ToolErrorConfigurationTest {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final ToolDefinition WIKI_PAGE =
@@ -42,7 +46,8 @@ class ToolErrorProcessorTest {
   private static final String UNUSABLE =
       "The source answered with something unusable. Do not retry the same call.";
 
-  private final ToolErrorProcessor processor = new ToolErrorProcessor();
+  private final ToolErrorProcessor processor =
+      new ToolErrorProcessor(ResearchToolErrors.CODES, List.of(ToolErrorConfiguration.RULES));
 
   static Stream<Arguments> failures() {
     var cause = new IllegalStateException("x");

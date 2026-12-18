@@ -1,4 +1,4 @@
-package com.agentlab.research.infrastructure.engine;
+package com.agentlab.platform.tool;
 
 public record ToolError(Body error) {
 

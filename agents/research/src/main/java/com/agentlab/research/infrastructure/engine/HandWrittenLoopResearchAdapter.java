@@ -35,7 +35,6 @@ import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.ai.model.tool.ToolExecutionResult;
 import org.springframework.ai.retry.NonTransientAiException;
 import org.springframework.ai.retry.TransientAiException;
-import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 
@@ -51,10 +50,7 @@ public class HandWrittenLoopResearchAdapter implements ResearchEngine {
   private final ChatClient chatClient;
   private final ResearchPrompts prompts;
   private final ModelOptionsFactory options;
-  private final ExchangeRateTool exchangeRateTool;
-  private final WikipediaTools wikipediaTools;
-  private final WeatherTool weatherTool;
-  private final FinalAnswerTool finalAnswerTool;
+  private final ResearchTools tools;
   private final ToolCallingManager toolCallingManager;
   private final ReportValidator validator;
   private final ResearchProperties properties;
@@ -81,11 +77,12 @@ public class HandWrittenLoopResearchAdapter implements ResearchEngine {
 
   private ResearchRun research(ResearchRunContext run, Question question) {
     var rendered = prompts.render(run.id(), question);
-    var tools =
-        new ArrayList<>(List.of(ToolCallbacks.from(exchangeRateTool, wikipediaTools, weatherTool)));
-    tools.add(finalAnswerTool.callback());
     var chatOptions =
-        options.forResearch().toolCallbacks(tools).toolContext(run.asToolContext()).build();
+        options
+            .forResearch()
+            .toolCallbacks(List.of(tools.getToolCallbacks()))
+            .toolContext(run.asToolContext())
+            .build();
     List<Message> messages =
         new ArrayList<>(
             List.of(new SystemMessage(rendered.system()), new UserMessage(rendered.user())));

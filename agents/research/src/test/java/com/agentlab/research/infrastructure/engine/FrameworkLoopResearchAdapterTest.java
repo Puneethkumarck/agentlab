@@ -35,6 +35,7 @@ import com.agentlab.platform.run.ModelPrices;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.telemetry.RunTelemetry;
 import com.agentlab.platform.test.model.ScriptedChatModel;
+import com.agentlab.platform.tool.ToolError;
 import com.agentlab.research.application.config.ResearchProperties;
 import com.agentlab.research.domain.exchange.ExchangeRateLookup;
 import com.agentlab.research.domain.exchange.ExchangeRateProvider;
@@ -601,10 +602,11 @@ class FrameworkLoopResearchAdapterTest {
             .build(),
         new ResearchPrompts(new PromptRegistry(), FIXED_CLOCK, PROPERTIES),
         new ModelOptionsFactory(ResearchPropertiesFixtures.MODEL),
-        new ExchangeRateTool(new ExchangeRateLookup(provider), mapper),
-        new WikipediaTools(new WikipediaLookup(wikipedia), mapper, PROPERTIES),
-        new WeatherTool(new WeatherLookup(weather, FIXED_CLOCK), mapper),
-        new FinalAnswerTool(mapper),
+        new ResearchTools(
+            new ExchangeRateTool(new ExchangeRateLookup(provider), mapper),
+            new WikipediaTools(new WikipediaLookup(wikipedia), mapper, PROPERTIES),
+            new WeatherTool(new WeatherLookup(weather, FIXED_CLOCK), mapper),
+            new FinalAnswerTool(mapper)),
         new ReportValidator(),
         properties,
         new GuardAdvisor(guardrails),

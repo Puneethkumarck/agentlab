@@ -1,2 +1,3 @@
 com.agentlab.platform.model.AgentModelAutoConfiguration
 com.agentlab.platform.telemetry.AgentTelemetryAutoConfiguration
+com.agentlab.platform.tool.ToolErrorAutoConfiguration

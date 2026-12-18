@@ -1,29 +1,37 @@
-package com.agentlab.research.infrastructure.engine;
+package com.agentlab.platform.tool;
 
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import org.springframework.ai.tool.ToolCallback;
+import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.ai.tool.definition.ToolDefinition;
 import org.springframework.ai.tool.resolution.ToolCallbackResolver;
-import org.springframework.stereotype.Component;
 
 @Slf4j
-@Component
 public class UnknownToolResolver implements ToolCallbackResolver {
 
-  static final List<String> OFFERED_TOOLS =
-      List.of(
-          ExchangeRateTool.NAME,
-          WikipediaTools.SEARCH,
-          WikipediaTools.PAGE,
-          WeatherTool.NAME,
-          FinalAnswerTool.NAME);
   static final String BLANK_NAME = "(blank)";
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
+
+  private final ToolErrorCodes codes;
+  private final Supplier<List<ToolCallbackProvider>> providers;
+  private final Supplier<List<ToolCallback>> callbacks;
+
+  public UnknownToolResolver(
+      ToolErrorCodes codes,
+      Supplier<List<ToolCallbackProvider>> providers,
+      Supplier<List<ToolCallback>> callbacks) {
+    this.codes = codes;
+    this.providers = providers;
+    this.callbacks = callbacks;
+  }
 
   @Override
   public ToolCallback resolve(String toolName) {
@@ -37,9 +45,9 @@ public class UnknownToolResolver implements ToolCallbackResolver {
     var result =
         JSON.writeValueAsString(
             ToolError.of(
-                ToolErrorCodes.UNKNOWN,
+                codes.unknownTool(),
                 "There is no tool named " + toolName,
-                "Use only these tools: " + String.join(", ", OFFERED_TOOLS) + "."));
+                "Use only these tools: " + String.join(", ", registeredTools()) + "."));
     return new ToolCallback() {
       @Override
       public ToolDefinition getToolDefinition() {
@@ -51,5 +59,15 @@ public class UnknownToolResolver implements ToolCallbackResolver {
         return result;
       }
     };
+  }
+
+  private List<String> registeredTools() {
+    return Stream.concat(
+            providers.get().stream()
+                .flatMap(provider -> Arrays.stream(provider.getToolCallbacks())),
+            callbacks.get().stream())
+        .map(callback -> callback.getToolDefinition().name())
+        .distinct()
+        .toList();
   }
 }

@@ -1,5 +1,6 @@
 package com.agentlab.research.infrastructure.engine;
 
+import com.agentlab.platform.tool.ToolError;
 import com.agentlab.research.domain.report.ReportValidator;
 
 import lombok.RequiredArgsConstructor;
@@ -34,7 +35,8 @@ public class RepairingToolCallingManager implements ToolCallingManager {
   private final ReportValidator validator;
 
   static String error(String message, String fix) {
-    return JSON.writeValueAsString(ToolError.of(ToolErrorCodes.INVALID_FINAL_ANSWER, message, fix));
+    return JSON.writeValueAsString(
+        ToolError.of(ResearchToolErrors.INVALID_FINAL_ANSWER, message, fix));
   }
 
   @Override
