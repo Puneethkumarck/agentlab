@@ -10,3 +10,12 @@ management:
   tracing:
     sampling:
       probability: 0.5
+
+agentlab:
+  model:
+    provider: test
+    ids: { test: test-model }
+    fallback-ids: { test: test-fallback-model }
+    prices:
+      test-model: { input: 0, output: 0, cache-read: 0, cache-write: 0 }
+      test-fallback-model: { input: 0, output: 0, cache-read: 0, cache-write: 0 }

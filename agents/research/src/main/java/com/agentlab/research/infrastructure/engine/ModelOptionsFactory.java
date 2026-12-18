@@ -1,6 +1,6 @@
 package com.agentlab.research.infrastructure.engine;
 
-import com.agentlab.research.application.config.ResearchProperties;
+import com.agentlab.platform.model.AgentModelProperties;
 
 import com.anthropic.models.messages.OutputConfig;
 import com.anthropic.models.messages.ToolChoice;
@@ -20,12 +20,16 @@ public class ModelOptionsFactory {
   private static final AnthropicCacheOptions STABLE_PREFIX =
       AnthropicCacheOptions.builder().strategy(AnthropicCacheStrategy.SYSTEM_AND_TOOLS).build();
 
-  private final ResearchProperties.Model model;
+  private final AgentModelProperties model;
   private final String modelId;
 
-  public ModelOptionsFactory(ResearchProperties properties) {
-    this.model = properties.model();
+  public ModelOptionsFactory(AgentModelProperties model) {
+    this.model = model;
     this.modelId = model.pinnedId();
+  }
+
+  public String modelId() {
+    return modelId;
   }
 
   public ToolCallingChatOptions.Builder<?> forResearch() {

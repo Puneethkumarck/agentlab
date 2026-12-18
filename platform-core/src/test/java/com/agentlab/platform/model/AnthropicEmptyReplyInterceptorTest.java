@@ -1,4 +1,4 @@
-package com.agentlab.research.infrastructure.config;
+package com.agentlab.platform.model;
 
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.emptyReply;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;

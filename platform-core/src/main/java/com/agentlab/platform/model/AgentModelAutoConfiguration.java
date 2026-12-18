@@ -1,8 +1,7 @@
-package com.agentlab.research.infrastructure.config;
+package com.agentlab.platform.model;
 
 import com.agentlab.platform.advisor.ModelFallbackAdvisor;
 import com.agentlab.platform.run.ModelPrices;
-import com.agentlab.research.application.config.ResearchProperties;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
@@ -12,32 +11,44 @@ import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.ai.anthropic.http.okhttp.AnthropicHttpClientBuilderCustomizer;
+import org.springframework.beans.factory.SmartInitializingSingleton;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.retry.RetryPolicy;
 
 @Slf4j
-@Configuration(proxyBeanMethods = false)
-public class ModelResilienceConfiguration {
+@AutoConfiguration(
+    afterName =
+        "org.springframework.boot.micrometer.metrics.autoconfigure.CompositeMeterRegistryAutoConfiguration")
+@EnableConfigurationProperties(AgentModelProperties.class)
+public class AgentModelAutoConfiguration {
+
+  static final String PRIMARY_CIRCUIT = "model-primary";
 
   @Bean
-  AnthropicHttpClientBuilderCustomizer anthropicEmptyReplyCustomizer() {
-    return builder -> builder.interceptor(new AnthropicEmptyReplyInterceptor());
+  SmartInitializingSingleton agentModelSettingsCheck(AgentModelProperties model) {
+    return model::selectedPrices;
   }
 
   @Bean
-  ModelPrices modelPrices(ResearchProperties properties) {
-    return new ModelPrices(properties.model().selectedPrices());
+  @ConditionalOnMissingBean
+  ModelPrices modelPrices(AgentModelProperties model) {
+    return new ModelPrices(model.selectedPrices());
   }
 
   @Bean
-  CircuitBreaker modelCircuitBreaker(ResearchProperties properties, MeterRegistry meters) {
-    var settings = properties.model().circuitBreaker();
+  @ConditionalOnMissingBean(name = "modelCircuitBreaker")
+  CircuitBreaker modelCircuitBreaker(AgentModelProperties model, MeterRegistry meters) {
+    var settings = model.circuitBreaker();
     var breakers = CircuitBreakerRegistry.ofDefaults();
     TaggedCircuitBreakerMetrics.ofCircuitBreakerRegistry(breakers).bindTo(meters);
     var breaker =
         breakers.circuitBreaker(
-            "model-primary",
+            PRIMARY_CIRCUIT,
             CircuitBreakerConfig.custom()
                 .failureRateThreshold(settings.failureRateThreshold())
                 .slidingWindowSize(settings.slidingWindowSize())
@@ -53,9 +64,9 @@ public class ModelResilienceConfiguration {
   }
 
   @Bean
+  @ConditionalOnMissingBean
   ModelFallbackAdvisor modelFallbackAdvisor(
-      ResearchProperties properties, CircuitBreaker modelCircuitBreaker, MeterRegistry meters) {
-    var model = properties.model();
+      AgentModelProperties model, CircuitBreaker modelCircuitBreaker, MeterRegistry meters) {
     var retry = model.retry();
     return new ModelFallbackAdvisor(
         model.fallbackId(),
@@ -69,5 +80,16 @@ public class ModelResilienceConfiguration {
             .build(),
         ModelErrors::isTransient,
         meters);
+  }
+
+  @Configuration(proxyBeanMethods = false)
+  @ConditionalOnClass(AnthropicHttpClientBuilderCustomizer.class)
+  static class AnthropicReplies {
+
+    @Bean
+    @ConditionalOnMissingBean(name = "anthropicEmptyReplyCustomizer")
+    AnthropicHttpClientBuilderCustomizer anthropicEmptyReplyCustomizer() {
+      return builder -> builder.interceptor(new AnthropicEmptyReplyInterceptor());
+    }
   }
 }

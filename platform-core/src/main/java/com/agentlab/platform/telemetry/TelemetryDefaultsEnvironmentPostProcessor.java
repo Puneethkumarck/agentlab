@@ -1,15 +1,10 @@
 package com.agentlab.platform.telemetry;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-
 import org.springframework.boot.EnvironmentPostProcessor;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.context.config.ConfigDataEnvironmentPostProcessor;
-import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
-import org.springframework.core.io.ClassPathResource;
 
 public class TelemetryDefaultsEnvironmentPostProcessor
     implements EnvironmentPostProcessor, Ordered {
@@ -20,13 +15,7 @@ public class TelemetryDefaultsEnvironmentPostProcessor
   @Override
   public void postProcessEnvironment(
       ConfigurableEnvironment environment, SpringApplication application) {
-    try {
-      new YamlPropertySourceLoader()
-          .load(SOURCE, new ClassPathResource(LOCATION, getClass().getClassLoader()))
-          .forEach(source -> environment.getPropertySources().addLast(source));
-    } catch (IOException e) {
-      throw new UncheckedIOException("Cannot read " + LOCATION, e);
-    }
+    PlatformDefaults.addLast(environment, SOURCE, LOCATION);
   }
 
   @Override
