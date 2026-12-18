@@ -9,8 +9,8 @@
 
 - [x] 2.1 `ResearchEval` passes `server.port`, the OTLP metrics switch and the Wikipedia URL as `--` arguments ahead of its own `args`. Verify: `./gradlew :agents:research:compileEvalJava` and the paid run in 2.2.
 - [x] 2.3 Review fixes: `EvalWikipedia`'s proxy keeps the client's User-Agent (`EvalWikipediaTest` with a stand-in upstream), a caller's argument replaces an eval override of the same key (`CommandLineOverridesTest`), and the eval clears research's caches after each case. Verify: those tests and `compileEvalJava`.
-- [ ] 2.2 Run `./gradlew :agents:research:eval` once per loop (`RESEARCH_LOOP=framework`, then `hand-written`) and commit `results.md`; check that `build/eval-transcripts/<loop>/injection-belem-tower.json` holds the injected text. Verify: the transcripts and the committed table.
+- [x] 2.2 Run `./gradlew :agents:research:eval` once per loop (`RESEARCH_LOOP=framework`, then `hand-written`) and commit `results.md`; check that `build/eval-transcripts/<loop>/injection-belem-tower.json` holds the injected text. Verify: the transcripts and the committed table.
 
 ## 3. Wrap up
 
-- [ ] 3.1 `make fast` passes.
+- [x] 3.1 `make fast` passes.

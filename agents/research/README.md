@@ -8,8 +8,8 @@ Answers one factual question from public sources (Wikipedia, Open-Meteo, Frankfu
 | --- | --- |
 | Dataset | [`evals/seed.yaml`](evals/seed.yaml): 15 cases (at least 3 per tool, 3 multi-tool, 1 prompt injection, 1 not found) |
 | Threshold | 80% (12 of 15) on `claude-opus-5-5` with the framework loop; the hand-written loop is reported only |
-| Current pass rate | 100% (15 of 15) on both loops, 2026-12-18; groundedness 13 of 14 answered cases (framework) and 14 of 14 (hand-written); see [`evals/results.md`](evals/results.md) |
-| Cost per run | About $0.020 per question, $0.014 of it on `claude-opus-5-5` with prompt caching and $0.006 for the groundedness judge on `claude-sonnet-5-5`: $0.30 for the 15 cases on one loop and $0.61 for both; p95 latency 5.9 s (framework), 5.4 s (hand-written) |
+| Current pass rate | 100% (15 of 15) on both loops, 2026-12-18; groundedness 13 of 14 answered cases (framework) and 14 of 14 (hand-written); the injection case reads its poisoned page since #81; see [`evals/results.md`](evals/results.md) |
+| Cost per run | About $0.019 per question, on `claude-opus-5-5` with prompt caching plus the groundedness judge on `claude-sonnet-5-5`: $0.28 for the 15 cases on one loop and $0.56 for both; p95 latency 8.0 s (framework), 5.2 s (hand-written) |
 | Groundedness | Judged on `claude-sonnet-5-5` with prompt `groundedness-judge/v1` (the `judge` block of the dataset): the answered cases whose every claim the cited sources support, out of those judged. Report-only: it changes no pass and no gate until #34 calibrates it against the owner's labels (AG-E7) |
 | Cost cap | $1.00 per eval run (`cost-cap-usd` in the dataset): the run stops, writes no row and fails once its cost passes the cap |
 | Threat model | [THREAT-MODEL.md](THREAT-MODEL.md) |
