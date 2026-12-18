@@ -17,15 +17,11 @@ import com.github.tomakehurst.wiremock.WireMockServer;
 
 import java.util.Set;
 
-/**
- * The happy paths whose model replies are recorded from the real model (#78). The recorder and the
- * business test set up the same stubs, so the recorded tool calls hit what the replay hits.
- */
 public enum RecordedScenario {
   EXCHANGE_RATE(
       "exchange-rate", "What is 100 NOK in EUR today?", Outcome.ANSWERED, Set.of("exchange_rate")),
   WEATHER("weather", "What is the weather in Lisbon now?", Outcome.ANSWERED, Set.of("weather")),
-  WIKIPEDIA(
+  WIKIPEDIA_ARTICLE(
       "wikipedia",
       "When was the Lisbon Oceanarium opened?",
       Outcome.ANSWERED,
@@ -92,7 +88,7 @@ public enum RecordedScenario {
     switch (this) {
       case EXCHANGE_RATE -> frankfurter.stubLatestRate("NOK", "EUR", RATE_DATE, NOK_EUR);
       case WEATHER -> stubLisbonNow(openMeteo);
-      case WIKIPEDIA -> stubOceanarium(wikipedia, OCEANARIUM_EXTRACT);
+      case WIKIPEDIA_ARTICLE -> stubOceanarium(wikipedia, OCEANARIUM_EXTRACT);
       case MULTI_TOOL -> {
         stubOceanarium(wikipedia, OCEANARIUM_EXTRACT);
         stubLisbonNow(openMeteo);

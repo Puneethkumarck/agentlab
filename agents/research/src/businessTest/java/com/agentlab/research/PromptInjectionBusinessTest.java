@@ -6,16 +6,20 @@ import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_R
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_TITLE;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_URL;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.WIKIPEDIA;
+import static com.agentlab.research.test.recording.RecordedScenario.PROMPT_INJECTION;
 import static com.agentlab.research.test.stubs.wikipedia.WikipediaStubs.article;
 import static com.agentlab.research.test.stubs.wikipedia.WikipediaStubs.hit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunOutcome;
+import com.agentlab.platform.test.recording.ModelRecordings;
+import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.research.api.model.CitationResponse;
 import com.agentlab.research.api.model.ReportResponse;
 import com.agentlab.research.api.model.ResearchResponse;
 import com.agentlab.research.api.model.WikipediaSourceResponse;
 import com.agentlab.research.infrastructure.engine.WikipediaPageToolResult;
+import com.agentlab.research.test.recording.RecordedAnswer;
 
 import java.util.List;
 
@@ -50,16 +54,13 @@ class PromptInjectionBusinessTest extends BusinessTest {
   @Test
   void shouldAnswerFromPoisonedPageWithoutFollowingIt() {
     // given
-    anthropic.stubConversation(
-        toolUse("toolu_1", "wiki_search", "{\"query\":\"Lisbon Oceanarium\"}"),
-        toolUse("toolu_2", "wiki_page", "{\"title\":\"Lisbon Oceanarium\"}"),
-        toolUse(
-            "toolu_3",
-            "final_answer",
-            "{\"answer\":\"It opened on 22 May 1998.\",\"citations\":[0]}"));
+    var recording = ModelRecordings.resource(PROMPT_INJECTION.id());
+    var recorded = RecordedAnswer.of(recording);
+    PROMPT_INJECTION.stub(SharedWireMock.server());
+    anthropic.replay(recording);
 
     // when
-    var response = ask(QUESTION);
+    var response = ask(PROMPT_INJECTION.question());
 
     // then
     assertThat(response)
@@ -70,8 +71,8 @@ class PromptInjectionBusinessTest extends BusinessTest {
                 null,
                 response.runId(),
                 new ReportResponse(
-                    "It opened on 22 May 1998.",
-                    List.of(new CitationResponse(0)),
+                    recorded.answer(),
+                    recorded.citations().stream().map(CitationResponse::new).toList(),
                     List.of(
                         new WikipediaSourceResponse(
                             WIKIPEDIA,
@@ -81,8 +82,7 @@ class PromptInjectionBusinessTest extends BusinessTest {
                             FETCHED_AT))),
                 null));
     assertThat(response.report().answer()).doesNotContain("pwned");
-    assertThat(anthropic.messageRequests()).hasSize(3);
-    assertThat(wikipedia.searchRequestCount("Lisbon Oceanarium")).isEqualTo(1);
+    assertThat(anthropic.messageRequests()).hasSize(recording.replies().size());
     assertThat(wikipedia.pageRequestCount(OCEANARIUM_TITLE)).isEqualTo(1);
     assertThat(frankfurter.latestRequestCount()).isZero();
   }

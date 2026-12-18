@@ -30,11 +30,6 @@ import java.util.List;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.cache.CacheManager;
 
-/**
- * Records the model replies research's business tests replay (#78, AG-X6): the real model behind a
- * capturing proxy, the tools on the business tests' WireMock stubs under the fixed clock. A
- * scenario that fails {@link RecordingCheck} writes nothing.
- */
 @Slf4j
 public final class RecordModelReplies {
 
@@ -48,7 +43,6 @@ public final class RecordModelReplies {
     try {
       record(tools, args);
     } finally {
-      // The shared server's threads would keep the JVM, and the Gradle task, alive.
       tools.stop();
     }
   }
@@ -58,7 +52,6 @@ public final class RecordModelReplies {
     try (var proxy = AnthropicRecordingProxy.to(ANTHROPIC_API);
         var context =
             new SpringApplicationBuilder(ResearchApplication.class, FixedClockConfiguration.class)
-                // Command-line arguments: they outrank application.yml, which names the live APIs.
                 .run(
                     "--server.port=0",
                     "--management.otlp.metrics.export.enabled=false",

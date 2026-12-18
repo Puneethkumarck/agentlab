@@ -24,17 +24,17 @@ Alternative considered: recording at the Spring AI `ChatModel` level (`Recording
 
 ### Scenarios are shared fixtures
 
-`RecordedScenario` (research `testFixtures`) holds each scenario's ID, question, expected outcome, expected tool path and a method that sets up its stubs on given `FrankfurterStubs`, `WikipediaStubs` and `OpenMeteoStubs`. The recorder and the business test call the same method, so the recorded tool calls hit the stubs the replay hits. The tool path is an ordered list of tool names, or for the multi-tool scenario a set of them.
+`RecordedScenario` (research `testFixtures`) holds each scenario's ID, question, expected outcome, expected tool path and a method that sets up its stubs on given `FrankfurterStubs`, `WikipediaStubs` and `OpenMeteoStubs`. The recorder and the business test call the same method, so the recorded tool calls hit the stubs the replay hits. The expected tools are a set: the real model may search twice, or call three tools in one turn, as the multi-tool recording does.
 
 The Wikipedia search stub of a recorded scenario matches any `srsearch` value: the real model picks its own query, and replay sends back whatever it picked. Page titles, places and currency pairs stay exact; a miss there fails the strict check and is fixed by rewording the question.
 
 ### Strict success check
 
-After each scenario's run the recorder checks, from the captured bodies and WireMock's journal: outcome; tool path (from the `tool_use` blocks of all replies but the last); `findAllUnmatchedRequests()` empty; one model across replies; the last reply's only tool call is `final_answer`, and no earlier reply calls it. Any miss fails the scenario with the reason and writes nothing; the next scenario still runs (stubs and journal reset in between); the task exits non-zero at the end when any failed.
+After each scenario's run the recorder checks, from the captured bodies and WireMock's journal: outcome; the tools called (from the `tool_use` blocks of all replies but the last); at least one request served by the stubs when tools were called; `findAllUnmatchedRequests()` empty; one model across replies; the last reply's only tool call is `final_answer`, and no earlier reply calls it. Any miss fails the scenario with the reason and writes nothing; the next scenario still runs (stubs, journal and the app's caches reset in between); the shared WireMock server is stopped at the end, or its threads keep the task alive; the task exits non-zero at the end when any failed.
 
 ### The recorder program
 
-`com.agentlab.research.evals.RecordModelReplies` lives in the `eval` source set, so it needs no new source set and the fast gate already compiles it. It boots `ResearchApplication` plus `FixedClockConfiguration` with the tool URLs on the shared WireMock server, the Anthropic base URL on the proxy, `max-retries` 0 and the framework loop, and asks each question through `ResearchEngine` as `ResearchEvalTarget` does.
+`com.agentlab.research.evals.RecordModelReplies` lives in the `eval` source set, so it needs no new source set and the fast gate already compiles it. It boots `ResearchApplication` plus `FixedClockConfiguration`, passing its settings as command-line arguments because `SpringApplicationBuilder.properties` sets defaults that `application.yml`'s live API URLs override (the first recording run hit the live APIs this way), with the tool URLs on the shared WireMock server, the Anthropic base URL on the proxy, `max-retries` 0 and the framework loop, and asks each question through `ResearchEngine` as `ResearchEvalTarget` does.
 
 ### The Gradle script
 

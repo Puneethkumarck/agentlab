@@ -20,11 +20,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.zip.GZIPInputStream;
 
-/**
- * A WireMock proxy between an agent and the Messages API that keeps the response bodies the API
- * sent, so a recording holds real bytes (AG-X6). Headers are never kept: the API key, organization
- * and request IDs travel in them.
- */
 public final class AnthropicRecordingProxy implements AutoCloseable {
 
   public static final String RECORDED_ID = "msg_recorded_";

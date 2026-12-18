@@ -2,6 +2,7 @@ package com.agentlab.platform.test.recording;
 
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
+import static com.agentlab.platform.test.wiremock.HttpFixtures.postMessage;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
@@ -13,11 +14,7 @@ import com.agentlab.platform.test.wiremock.AnthropicStubs;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.net.URI;
 import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpRequest.BodyPublishers;
-import java.net.http.HttpResponse.BodyHandlers;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,8 +47,8 @@ class AnthropicRecordingProxyTest {
   @Test
   void shouldReturnTheApisBodiesInCallOrderWithMessageIdsReplaced() throws Exception {
     // given
-    send("{\"turn\":1}");
-    send("{\"turn\":2}");
+    postMessage(http, proxy.baseUrl(), "{\"turn\":1}");
+    postMessage(http, proxy.baseUrl(), "{\"turn\":2}");
 
     // when
     var replies = proxy.replies();
@@ -66,7 +63,7 @@ class AnthropicRecordingProxyTest {
   @Test
   void shouldForwardTheRequestToTheApi() throws Exception {
     // when
-    send("{\"turn\":1}");
+    postMessage(http, proxy.baseUrl(), "{\"turn\":1}");
 
     // then
     assertThat(new AnthropicStubs(api).messageRequests())
@@ -79,7 +76,7 @@ class AnthropicRecordingProxyTest {
     api.resetAll();
     api.stubFor(
         post(urlPathEqualTo(AnthropicStubs.MESSAGES_PATH)).willReturn(aResponse().withStatus(529)));
-    send("{\"turn\":1}");
+    postMessage(http, proxy.baseUrl(), "{\"turn\":1}");
 
     // when
     var replies = proxy.replies();
@@ -91,22 +88,12 @@ class AnthropicRecordingProxyTest {
   @Test
   void shouldForgetEarlierCallsOnReset() throws Exception {
     // given
-    send("{\"turn\":1}");
+    postMessage(http, proxy.baseUrl(), "{\"turn\":1}");
 
     // when
     proxy.reset();
 
     // then
     assertThat(proxy.replies()).isEmpty();
-  }
-
-  private void send(String body) throws Exception {
-    http.send(
-        HttpRequest.newBuilder(URI.create(proxy.baseUrl() + AnthropicStubs.MESSAGES_PATH))
-            .header("content-type", "application/json")
-            .header("x-api-key", "test-key-not-real")
-            .POST(BodyPublishers.ofString(body))
-            .build(),
-        BodyHandlers.ofString());
   }
 }

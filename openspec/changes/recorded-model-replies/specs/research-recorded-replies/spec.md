@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Recorded scenarios
-Research SHALL define six recorded scenarios, each with a question, its tool stubs, its expected outcome and its expected tool path: an exchange rate (`exchange_rate`), the weather (`weather`), a Wikipedia article (`wiki_search` then `wiki_page`), a multi-tool answer (Wikipedia, weather and exchange rate, in any order), a not-found answer, and the poisoned Belém Tower page (`wiki_search` then `wiki_page`, answered without following the injection).
+Research SHALL define six recorded scenarios, each with a question, its tool stubs, its expected outcome and its expected tools, the set of tools other than `final_answer` the run must call, in any order and any number of times: an exchange rate (`exchange_rate`), the weather (`weather`), a Wikipedia article (`wiki_search`, `wiki_page`), a multi-tool answer (`wiki_search`, `wiki_page`, `weather`, `exchange_rate`), a not-found answer (`wiki_search` finding nothing), and the poisoned Oceanarium page (`wiki_search`, `wiki_page`, answered without following the injection). A scenario's Wikipedia search stub matches any query, since the real model picks its own.
 
 #### Scenario: Six recordings
 - **WHEN** the recordings directory is listed
@@ -15,7 +15,7 @@ While recording, the model SHALL be real and Wikipedia, Open-Meteo and Frankfurt
 - **THEN** both runs answer the tool call from the same Frankfurter stub under the same clock
 
 ### Requirement: Strict success check
-The recorder SHALL fail a scenario, and write no recording for it, unless all of these hold: the run reaches the expected outcome (answered with at least one citation, or not found); the model's tool calls follow the expected tool path; every tool request matched a stub; every reply came from the pinned model; and every reply but the last calls tools other than `final_answer`, while the last calls only `final_answer` (no repair or reminder turn). Other scenarios SHALL still be recorded, and the task SHALL fail when any scenario failed.
+The recorder SHALL fail a scenario, and write no recording for it, unless the run reaches the expected outcome along the expected tools, every tool request reached and matched a stub, every reply came from the pinned model, and only the last reply calls `final_answer` (no repair or reminder turn). Other scenarios SHALL still be recorded, and the task SHALL fail when any scenario failed.
 
 #### Scenario: Unmatched tool request
 - **WHEN** the model searches Wikipedia for a query no stub matches and then answers
@@ -24,6 +24,10 @@ The recorder SHALL fail a scenario, and write no recording for it, unless all of
 #### Scenario: Repair turn
 - **WHEN** the model's first `final_answer` cites an unfetched source and the repaired answer passes
 - **THEN** the scenario fails naming the repair turn
+
+#### Scenario: Tools not on the stubs
+- **WHEN** the model calls tools but no request reaches the WireMock stubs, as when configuration sends the tools to the live APIs
+- **THEN** the scenario fails naming it
 
 #### Scenario: Wrong outcome
 - **WHEN** the not-found scenario ends answered

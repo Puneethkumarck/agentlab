@@ -9,7 +9,6 @@ import java.util.stream.StreamSupport;
 
 import org.jspecify.annotations.Nullable;
 
-/** The final answer a recording's last reply gave: what a replaying business test expects back. */
 public record RecordedAnswer(
     @Nullable String answer, List<Integer> citations, @Nullable String notAnswerable) {
 

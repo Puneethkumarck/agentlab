@@ -6,10 +6,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.TreeSet;
 
-/**
- * Raw {@code /v1/messages} response bodies a real model sent for one scenario, stamped with the
- * model they came from and the day they were recorded (AG-X6).
- */
 public record ModelRecording(
     String scenario, String question, String model, LocalDate recordedAt, List<JsonNode> replies) {
 

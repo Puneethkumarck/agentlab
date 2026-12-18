@@ -56,7 +56,7 @@ tasks.named('bootJar') {
   archiveFileName = 'research.jar'
 }
 
-// LocalStackComposeTest, EvalWorkflowTest and ErrorCodesDocumentedTest read files outside their
+// LocalStackComposeTest, EvalWorkflowTest, ErrorCodesDocumentedTest and RecordingsTest read files outside their
 // source set (the stack's files, the eval workflow, ERRORS.md): a change to them reruns the tests.
 tasks.named('test') {
   inputs.files(
@@ -64,6 +64,8 @@ tasks.named('test') {
       file('Dockerfile'),
       rootProject.file('.github/workflows/eval.yml'),
       file('ERRORS.md'))
+  // RecordingsTest scans the committed model recordings (#78).
+  inputs.dir('src/businessTest/resources/recordings')
 }
 
 // The paid eval (AG-E10, AG-E12): the seed set against the real model and live tool APIs.

@@ -40,7 +40,6 @@ public final class AnthropicStubs {
     stubConversation(Duration.ZERO, responseBodies);
   }
 
-  /** Serves a recording's bodies one per call, in order, whatever the request holds (AG-X6). */
   public void replay(ModelRecording recording) {
     stubConversation(recording.bodies().toArray(String[]::new));
   }

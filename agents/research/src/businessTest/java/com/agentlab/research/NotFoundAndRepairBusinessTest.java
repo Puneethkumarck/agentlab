@@ -7,16 +7,20 @@ import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.PROVIDER;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.RATE_DATE;
 import static com.agentlab.research.test.fixtures.ModelRequestFixtures.reminder;
 import static com.agentlab.research.test.fixtures.ResearchResponseFixtures.badRequest;
+import static com.agentlab.research.test.recording.RecordedScenario.NOT_FOUND;
 import static com.agentlab.research.test.stubs.wikipedia.WikipediaStubs.article;
 import static com.agentlab.research.test.stubs.wikipedia.WikipediaStubs.hit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunOutcome;
+import com.agentlab.platform.test.recording.ModelRecordings;
+import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.platform.tool.ToolError;
 import com.agentlab.research.api.model.CitationResponse;
 import com.agentlab.research.api.model.ExchangeRateSourceResponse;
 import com.agentlab.research.api.model.ReportResponse;
 import com.agentlab.research.api.model.ResearchResponse;
+import com.agentlab.research.test.recording.RecordedAnswer;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -69,6 +73,30 @@ class NotFoundAndRepairBusinessTest extends BusinessTest {
                 response.runId(),
                 null,
                 "the BTC/EUR exchange rate"));
+  }
+
+  @Test
+  void shouldBeNotFoundWhenNoArticleHoldsTheAnswer() {
+    // given
+    var recording = ModelRecordings.resource(NOT_FOUND.id());
+    var recorded = RecordedAnswer.of(recording);
+    NOT_FOUND.stub(SharedWireMock.server());
+    anthropic.replay(recording);
+
+    // when
+    var response = ask(NOT_FOUND.question());
+
+    // then
+    assertThat(response)
+        .usingRecursiveComparison()
+        .isEqualTo(
+            new ResearchResponse(
+                RunOutcome.NOT_FOUND,
+                "AGL-RES-0005",
+                response.runId(),
+                null,
+                recorded.notAnswerable()));
+    assertThat(anthropic.messageRequests()).hasSize(recording.replies().size());
   }
 
   @Test

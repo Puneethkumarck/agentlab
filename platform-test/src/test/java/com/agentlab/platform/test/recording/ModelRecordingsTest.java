@@ -1,11 +1,11 @@
 package com.agentlab.platform.test.recording;
 
+import static com.agentlab.platform.test.recording.RecordingFixtures.reply;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -107,9 +107,5 @@ class ModelRecordingsTest {
                 "claude-opus-5-5",
                 RECORDED_AT,
                 List.of(reply(endTurn("Done.")))));
-  }
-
-  private static JsonNode reply(String body) {
-    return JSON.readTree(body);
   }
 }

@@ -42,7 +42,6 @@ public final class WikipediaStubs {
                         + "]}}")));
   }
 
-  /** Any search query gets these hits: a real model picks its own query (recorded scenarios). */
   public void stubAnySearch(String... hitsJson) {
     server.stubFor(
         get(urlPathEqualTo(API))

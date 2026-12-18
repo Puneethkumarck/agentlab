@@ -1,18 +1,22 @@
 package com.agentlab.research;
 
-import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FETCHED_AT;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.PROVIDER;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.RATE_DATE;
 import static com.agentlab.research.test.fixtures.ToolResultFixtures.unfenced;
+import static com.agentlab.research.test.recording.RecordedScenario.EXCHANGE_RATE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunOutcome;
+import com.agentlab.platform.test.recording.ModelRecording;
+import com.agentlab.platform.test.recording.ModelRecordings;
+import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.research.api.model.CitationResponse;
 import com.agentlab.research.api.model.ExchangeRateSourceResponse;
 import com.agentlab.research.api.model.ReportResponse;
 import com.agentlab.research.api.model.ResearchResponse;
 import com.agentlab.research.infrastructure.engine.ExchangeRateToolResult;
+import com.agentlab.research.test.recording.RecordedAnswer;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -29,7 +33,9 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 @ExtendWith(OutputCaptureExtension.class)
 class ExchangeRateQuestionBusinessTest extends BusinessTest {
 
-  private static final String QUESTION = "What is 100 NOK in EUR today?";
+  private static final ModelRecording RECORDING = ModelRecordings.resource(EXCHANGE_RATE.id());
+  private static final RecordedAnswer ANSWER = RecordedAnswer.of(RECORDING);
+  private static final String QUESTION = EXCHANGE_RATE.question();
   private static final JsonMapper JSON = JsonMapper.builder().findAndAddModules().build();
 
   ExchangeRateQuestionBusinessTest(@LocalServerPort int port) {
@@ -37,12 +43,9 @@ class ExchangeRateQuestionBusinessTest extends BusinessTest {
   }
 
   @BeforeEach
-  void scriptConversation() {
-    frankfurter.stubLatestRate("NOK", "EUR", "2026-12-16", "0.0851");
-    anthropic.stubConversation(
-        toolUse("toolu_1", "exchange_rate", "{\"from\":\"NOK\",\"to\":\"EUR\",\"amount\":100}"),
-        toolUse(
-            "toolu_2", "final_answer", "{\"answer\":\"100 NOK is 8.51 EUR.\",\"citations\":[0]}"));
+  void replayRecordedConversation() {
+    EXCHANGE_RATE.stub(SharedWireMock.server());
+    anthropic.replay(RECORDING);
   }
 
   @Test
@@ -57,14 +60,14 @@ class ExchangeRateQuestionBusinessTest extends BusinessTest {
             null,
             response.runId(),
             new ReportResponse(
-                "100 NOK is 8.51 EUR.",
-                List.of(new CitationResponse(0)),
+                ANSWER.answer(),
+                ANSWER.citations().stream().map(CitationResponse::new).toList(),
                 List.of(
                     new ExchangeRateSourceResponse(
                         PROVIDER, "NOK/EUR", new BigDecimal("0.0851"), RATE_DATE, FETCHED_AT))),
             null);
     assertThat(response).usingRecursiveComparison().isEqualTo(expected);
-    assertThat(anthropic.messageRequests()).hasSize(2);
+    assertThat(anthropic.messageRequests()).hasSize(RECORDING.replies().size());
   }
 
   @Test
@@ -97,7 +100,7 @@ class ExchangeRateQuestionBusinessTest extends BusinessTest {
 
     // then
     assertThat(anthropic.messageRequests())
-        .hasSize(2)
+        .hasSize(RECORDING.replies().size())
         .allSatisfy(request -> {
           assertThat(request.get("model").asString()).isEqualTo("claude-opus-5-5");
           assertThat(request.get("max_tokens").asInt()).isEqualTo(8192);

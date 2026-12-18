@@ -2,16 +2,18 @@ package com.agentlab.research;
 
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FETCHED_AT;
-import static com.agentlab.research.test.stubs.openmeteo.OpenMeteoStubs.current;
-import static com.agentlab.research.test.stubs.openmeteo.OpenMeteoStubs.place;
+import static com.agentlab.research.test.recording.RecordedScenario.WEATHER;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunOutcome;
+import com.agentlab.platform.test.recording.ModelRecordings;
+import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.platform.tool.ToolError;
 import com.agentlab.research.api.model.CitationResponse;
 import com.agentlab.research.api.model.ReportResponse;
 import com.agentlab.research.api.model.ResearchResponse;
 import com.agentlab.research.api.model.WeatherSourceResponse;
+import com.agentlab.research.test.recording.RecordedAnswer;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -28,23 +30,13 @@ class WeatherQuestionBusinessTest extends BusinessTest {
   @Test
   void shouldAnswerWeatherQuestionCitingResolvedPlace() {
     // given
-    openMeteo.stubGeocode(
-        "Lisbon",
-        place("Lisbon", "Lisbon", "Portugal", "PT", "38.71667", "-9.13333", 517802),
-        place("Lisbon", "Maine", "United States", "US", "44.03146", "-70.10450", 9183));
-    openMeteo.stubCurrent(
-        "38.71667",
-        "-9.13333",
-        current("Europe/Lisbon", "2026-12-17T09:30", "14.2", "0.0", "11.5", 3));
-    anthropic.stubConversation(
-        toolUse("toolu_1", "weather", "{\"place\":\"Lisbon\"}"),
-        toolUse(
-            "toolu_2",
-            "final_answer",
-            "{\"answer\":\"It is 14.2 °C and overcast in Lisbon.\",\"citations\":[0]}"));
+    var recording = ModelRecordings.resource(WEATHER.id());
+    var recorded = RecordedAnswer.of(recording);
+    WEATHER.stub(SharedWireMock.server());
+    anthropic.replay(recording);
 
     // when
-    var response = ask("What is the weather in Lisbon now?");
+    var response = ask(WEATHER.question());
 
     // then
     var expected =
@@ -53,8 +45,8 @@ class WeatherQuestionBusinessTest extends BusinessTest {
             null,
             response.runId(),
             new ReportResponse(
-                "It is 14.2 °C and overcast in Lisbon.",
-                List.of(new CitationResponse(0)),
+                recorded.answer(),
+                recorded.citations().stream().map(CitationResponse::new).toList(),
                 List.of(
                     new WeatherSourceResponse(
                         "open-meteo.com",
@@ -66,6 +58,7 @@ class WeatherQuestionBusinessTest extends BusinessTest {
                         FETCHED_AT))),
             null);
     assertThat(response).usingRecursiveComparison().isEqualTo(expected);
+    assertThat(anthropic.messageRequests()).hasSize(recording.replies().size());
   }
 
   @Test

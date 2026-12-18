@@ -2,12 +2,12 @@ package com.agentlab.research.test.recording;
 
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
+import static com.agentlab.research.test.fixtures.RecordingTestFixtures.reply;
 import static com.agentlab.research.test.recording.RecordedScenario.EXCHANGE_RATE;
 import static com.agentlab.research.test.recording.RecordedScenario.NOT_FOUND;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.util.List;
@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Test;
 
 class RecordingCheckTest {
 
-  private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final String PINNED = "claude-opus-5-5";
   private static final JsonNode RATE_CALL =
       reply(
@@ -150,9 +149,5 @@ class RecordingCheckTest {
     // then
     assertThat(problems)
         .containsExactly("the last reply calls [exchange_rate], not only final_answer");
-  }
-
-  private static JsonNode reply(String body) {
-    return JSON.readTree(body);
   }
 }

@@ -10,10 +10,6 @@ import java.util.List;
 import java.util.TreeSet;
 import java.util.stream.StreamSupport;
 
-/**
- * The recorder's strict success check (#78): a recording holds only a clean happy path, never an
- * error, fallback, repair or reminder turn.
- */
 @NoArgsConstructor(access = PRIVATE)
 public final class RecordingCheck {
 
