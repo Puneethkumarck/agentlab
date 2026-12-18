@@ -20,3 +20,8 @@
 ## 4. Added while applying
 
 - [x] 4.1 `ToolErrorsDocumentedTest`: the tool codes research sends and those `ERRORS.md` lists are the same set (fails when one is deleted from `ERRORS.md`); `ERRORS.md` declared as an input of research's test task
+
+## 5. Review fixes
+
+- [x] 5.1 Test first: startup fails when fallback resolution is off or no tool bean is registered
+- [x] 5.2 Back-off tested for each bean on its own; glossary entry under Running an agent; `THREAT-MODEL.md` names the moved masking tests

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Tool error result
-`platform-core` SHALL provide the tool error result the model reads, `{"error":{"code","message","fix"}}`, and codes of the form `AGL-<PREFIX>-NNNN` built from an agent's prefix of capital letters. The generic codes SHALL be 101 invalid argument, 102 not found, 103 source unavailable, 104 source rejected, 105 unusable response, 106 unknown tool and 107 failed; an agent's own codes SHALL be numbers in 101–199.
+`platform-core` SHALL provide the tool error result the model reads, `{"error":{"code","message","fix"}}`, and codes of the form `AGL-<PREFIX>-NNNN` built from an agent's prefix of capital letters. The generic codes SHALL be 101 invalid argument, 102 not found, 103 source unavailable, 104 source rejected, 105 unusable response, 106 unknown tool and 107 failed; an agent's own codes SHALL be numbers in 101–199, above the generic ones by convention (research's 108).
 
 #### Scenario: Codes from a prefix
 - **WHEN** an agent builds its codes from the prefix `RES`
@@ -16,7 +16,7 @@
 - **THEN** it fails naming the prefix
 
 ### Requirement: Tool exceptions map through the agent's rules
-When an agent defines its codes, `platform-core` SHALL turn a tool's exception into a tool error result through the agent's ordered rules, each naming exception types, a code and a fix: the first rule whose type matches gives the code and fix, with the exception's message masked for PII. An exception no rule matches SHALL give code 107 with the message "The <tool> tool failed" and a fix to check the arguments, and SHALL be logged as a warning.
+When an agent defines its codes, `platform-core` SHALL turn a tool's exception into a tool error result through the agent's ordered rules (from one or more rule beans, in bean order), each naming exception types, a code and a fix: the first rule whose type matches gives the code and fix, with the exception's message masked for PII. An exception no rule matches SHALL give code 107 with the message "The <tool> tool failed" and a fix to check the arguments, and SHALL be logged as a warning.
 
 #### Scenario: Matched exception
 - **WHEN** a tool throws an exception a rule names
@@ -32,6 +32,17 @@ When an agent defines its codes, a tool name the request does not hold SHALL get
 #### Scenario: Unknown name
 - **WHEN** the model calls `teleport` in an agent that registers `a` and `b`
 - **THEN** it receives code 106, "There is no tool named teleport" and "Use only these tools: a, b."
+
+### Requirement: Unknown-tool resolver fails startup when it cannot work
+Startup SHALL fail, naming what to set, when the platform's resolver is active and `spring.ai.tools.resolution.fallback.enabled` is not true, or when the agent registers no tool beans for it to name.
+
+#### Scenario: Fallback off
+- **WHEN** an agent defines its codes and leaves tool resolution fallback off
+- **THEN** startup fails naming `spring.ai.tools.resolution.fallback.enabled`
+
+#### Scenario: No tool beans
+- **WHEN** an agent defines its codes and registers no `ToolCallbackProvider` or `ToolCallback` bean
+- **THEN** startup fails saying to register the agent's tools as such a bean
 
 ### Requirement: Tool error wiring backs off
 The platform's processor and resolver SHALL be created only when the agent defines a `ToolErrorCodes` bean, and SHALL back off when the agent defines its own `ToolExecutionExceptionProcessor` or `ToolCallbackResolver`.

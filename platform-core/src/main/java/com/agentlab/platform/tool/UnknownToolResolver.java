@@ -61,6 +61,14 @@ public class UnknownToolResolver implements ToolCallbackResolver {
     };
   }
 
+  void requireTools() {
+    if (registeredTools().isEmpty()) {
+      throw new IllegalStateException(
+          "No tools to name in the unknown-tool reply; register the agent's tools as a"
+              + " ToolCallbackProvider or ToolCallback bean");
+    }
+  }
+
   private List<String> registeredTools() {
     return Stream.concat(
             providers.get().stream()

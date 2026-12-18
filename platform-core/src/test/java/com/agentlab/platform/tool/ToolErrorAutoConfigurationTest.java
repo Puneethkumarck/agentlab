@@ -25,7 +25,8 @@ class ToolErrorAutoConfigurationTest {
 
   private final ApplicationContextRunner runner =
       new ApplicationContextRunner()
-          .withConfiguration(AutoConfigurations.of(ToolErrorAutoConfiguration.class));
+          .withConfiguration(AutoConfigurations.of(ToolErrorAutoConfiguration.class))
+          .withPropertyValues("spring.ai.tools.resolution.fallback.enabled=true");
 
   @Test
   void shouldWireTheProcessorAndResolverForAnAgentWithCodes() {
@@ -47,6 +48,37 @@ class ToolErrorAutoConfigurationTest {
   }
 
   @Test
+  void shouldFailStartupWhenToolResolutionFallbackIsOff() {
+    // when
+    runner
+        .withUserConfiguration(Codes.class, Tools.class)
+        .withPropertyValues("spring.ai.tools.resolution.fallback.enabled=false")
+        .run(context -> {
+          // then
+          assertThat(context).hasFailed();
+          assertThat(context.getStartupFailure())
+              .hasRootCauseMessage(
+                  "The unknown-tool resolver is never asked while tool resolution fallback is off;"
+                      + " set spring.ai.tools.resolution.fallback.enabled=true");
+        });
+  }
+
+  @Test
+  void shouldFailStartupWhenTheAgentRegistersNoTools() {
+    // when
+    runner
+        .withUserConfiguration(Codes.class)
+        .run(context -> {
+          // then
+          assertThat(context).hasFailed();
+          assertThat(context.getStartupFailure())
+              .hasMessage(
+                  "No tools to name in the unknown-tool reply; register the agent's tools as a"
+                      + " ToolCallbackProvider or ToolCallback bean");
+        });
+  }
+
+  @Test
   void shouldWireNothingWithoutCodes() {
     // when
     runner.run(context -> {
@@ -57,14 +89,28 @@ class ToolErrorAutoConfigurationTest {
   }
 
   @Test
-  void shouldBackOffWhenTheAgentDefinesItsOwnBeans() {
+  void shouldBackOffOnlyTheProcessorWhenTheAgentDefinesItsOwnProcessor() {
     // when
     runner
-        .withUserConfiguration(Codes.class, OwnBeans.class)
+        .withUserConfiguration(Codes.class, Tools.class, OwnProcessor.class)
         .run(context -> {
           // then
           assertThat(context.getBean(ToolExecutionExceptionProcessor.class))
               .isInstanceOf(DefaultToolExecutionExceptionProcessor.class);
+          assertThat(context.getBean(ToolCallbackResolver.class))
+              .isInstanceOf(UnknownToolResolver.class);
+        });
+  }
+
+  @Test
+  void shouldBackOffOnlyTheResolverWhenTheAgentDefinesItsOwnResolver() {
+    // when
+    runner
+        .withUserConfiguration(Codes.class, OwnResolver.class)
+        .run(context -> {
+          // then
+          assertThat(context.getBean(ToolExecutionExceptionProcessor.class))
+              .isInstanceOf(ToolErrorProcessor.class);
           assertThat(context.getBean(ToolCallbackResolver.class))
               .isInstanceOf(StaticToolCallbackResolver.class);
         });
@@ -94,12 +140,16 @@ class ToolErrorAutoConfigurationTest {
   }
 
   @Configuration(proxyBeanMethods = false)
-  static class OwnBeans {
+  static class OwnProcessor {
 
     @Bean
     ToolExecutionExceptionProcessor ownProcessor() {
       return DefaultToolExecutionExceptionProcessor.builder().build();
     }
+  }
+
+  @Configuration(proxyBeanMethods = false)
+  static class OwnResolver {
 
     @Bean
     ToolCallbackResolver ownResolver() {

@@ -16,7 +16,11 @@
 - **Back-off:** the processor backs off on any `ToolExecutionExceptionProcessor` bean, the resolver on any `ToolCallbackResolver` bean; both are ordered before Spring AI's `ToolCallingAutoConfiguration`, whose own beans are `@ConditionalOnMissingBean`.
 - **`ToolError` keeps its JSON shape** (`{"error":{"code","message","fix"}}`). Moving the record changes no field name.
 
+- **The resolver fails startup when it could never work (code review).** Spring AI asks a `ToolCallbackResolver` only when `spring.ai.tools.resolution.fallback.enabled` is true, so the resolver's bean method requires it; the property stays in the agent's config rather than a platform default, because with Spring AI's own resolver it would make any resolvable bean tool callable. A startup check also fails when no tool bean is registered, which would give the model an empty list.
+
 ## Risks / Trade-offs
+
+- The reply lists every registered tool, not the ones a request offered. An agent that offers different tools per route (AG-T2) would list tools a request did not hold; research offers the same five on every run.
 
 - `ToolCallbacks.from(wikipediaTools)` orders its two methods by reflection. The previous request already relied on this order, and the business tests fail if it changes.
 - An agent that forgets its `ToolErrorCodes` bean gets Spring AI's default processor silently. A later agent's ArchUnit or startup test would show it; one bean is a small thing to forget.

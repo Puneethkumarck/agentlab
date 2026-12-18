@@ -38,6 +38,10 @@ _Avoid_: backup model, secondary model
 Two steps in a row that ask for the same set of tool calls, with the same names and arguments.
 _Avoid_: loop detection, repetition
 
+**Tool error**:
+What a failed tool call returns to the model instead of throwing: `{"error":{"code","message","fix"}}`, with a code `AGL-<prefix>-0101` to `0199` and the change that would make the call work. The run goes on. Codes 101 to 107 mean the same in every agent; an agent adds its own above them (research's 108).
+_Avoid_: tool exception, tool failure (for the result)
+
 ### Keeping a run safe
 
 **Untrusted text**:
@@ -69,10 +73,6 @@ _Avoid_: test case, golden, sample
 **Eval dataset**:
 An agent's eval cases in one YAML file, with its pass-rate threshold and the model and loop the gate applies to.
 _Avoid_: suite, benchmark
-
-**Tool error**:
-What a failed tool call returns to the model instead of throwing: `{"error":{"code","message","fix"}}`, with a code `AGL-<prefix>-0101` to `0199` and the change that would make the call work. The run goes on. Codes 101 to 107 mean the same in every agent; an agent's own start at 108.
-_Avoid_: tool exception, tool failure (for the result)
 
 **Tool path**:
 The tool calls a run made, in order, with their arguments. A right answer reached by the wrong tool path fails its eval case.
