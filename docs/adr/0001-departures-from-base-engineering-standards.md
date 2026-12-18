@@ -41,3 +41,7 @@ The base Testing Standards keep methods that need Spring beans in the test class
 - A helper that drives the running application (calls its API, resets its state, sets up stubs) is a `protected` method on the abstract base class (`BusinessTest`, `ResearchIntegrationTest`, `TelemetryIntegrationTest`).
 - A helper that works on one bean takes the bean as an argument and lives in a fixture class in `testFixtures`, so the fixture stays free of Spring.
 - Fakes and records used by tests are top-level classes in `testFixtures`, never nested in a test class.
+
+## Platform-wide settings come from `platform-core`
+
+The base standards keep every setting in the service's own `application.yml`. Here, settings that every agent needs the same way ship in `platform-core`, one `{area}-defaults.yml` per area next to the `EnvironmentPostProcessor` that adds it, today `telemetry-defaults.yml` and `model-defaults.yml`. They sit below the agent's config files, profiles, environment variables and command line, so an agent overrides any default where it sets the value; its `application.yml` holds only what is its own, such as model IDs, prices, budgets and client URLs. One jar still runs in every environment, because the defaults ship inside it. A default that enforces a rule (content capture off for AG-G6, every trace sampled for AG-C1, provider retries off for AG-M8) is overridden only with that rule's reason in a comment. Research's `ObservabilityIntegrationTest` asserts the effective capture and sampling values.
