@@ -8,8 +8,8 @@
 
 ## 2. platform-test and platform-eval
 
-- [ ] 2.1 `ArchitectureFixtures`, `HttpFixtures`, `FinalAnswerFixtures`; move `AgentArchitectureRulesTest`, `AnthropicStubsTest`, `ReturnDirectFinalAnswerTest`; verify: those classes pass
-- [ ] 2.2 `EvalCaseFixtures` additions; move `EvalRunnerTest`, `ResultsTableTest`; verify: both pass
+- [x] 2.1 `ArchitectureFixtures`, `HttpFixtures`, `FinalAnswerFixtures`; move `AgentArchitectureRulesTest`, `AnthropicStubsTest`, `ReturnDirectFinalAnswerTest`; verify: those classes pass
+- [x] 2.2 `EvalCaseFixtures` additions; move `EvalRunnerTest`, `ResultsTableTest`; verify: both pass
 
 ## 3. Gate
 

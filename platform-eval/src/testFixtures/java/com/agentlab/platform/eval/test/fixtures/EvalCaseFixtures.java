@@ -2,8 +2,10 @@ package com.agentlab.platform.eval.test.fixtures;
 
 import static lombok.AccessLevel.PRIVATE;
 
+import com.agentlab.platform.eval.CaseResult;
 import com.agentlab.platform.eval.CaseRun;
 import com.agentlab.platform.eval.EvalCase;
+import com.agentlab.platform.eval.EvalReport;
 import com.agentlab.platform.eval.ExpectedCall;
 import com.agentlab.platform.eval.ToolCall;
 import com.agentlab.platform.run.TokenUsage;
@@ -12,8 +14,11 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.jspecify.annotations.Nullable;
 
@@ -94,5 +99,33 @@ public final class EvalCaseFixtures {
 
   public static ToolCall call(String tool, Map<String, String> arguments) {
     return new ToolCall(tool, arguments);
+  }
+
+  public static EvalReport reportPassing(int passed, int total, String model, String loop) {
+    var results = new ArrayList<CaseResult>();
+    for (var i = 0; i < total; i++) {
+      results.add(
+          new CaseResult(
+              answered("c" + i), answer("Paris"), i < passed ? List.of() : List.of("x")));
+    }
+    return new EvalReport("research", model, loop, results);
+  }
+
+  public static EvalReport timedReport(String loop, String cost, long millis) {
+    return new EvalReport(
+        "research",
+        "claude-opus-5-5",
+        loop,
+        List.of(
+            new CaseResult(answered("a"), timed(true, cost, millis), List.of()),
+            new CaseResult(answered("b"), timed(false, cost, millis), List.of("outcome"))));
+  }
+
+  public static void pause(Duration duration) {
+    try {
+      new CountDownLatch(1).await(duration.toNanos(), TimeUnit.NANOSECONDS);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
   }
 }

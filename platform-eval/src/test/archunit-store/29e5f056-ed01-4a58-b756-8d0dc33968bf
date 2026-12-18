@@ -1,3 +1,0 @@
-Method <com.agentlab.platform.eval.EvalRunnerTest.reportPassing(int, int, java.lang.String, java.lang.String)> is not a test: move it to a fixture or a base class (EvalRunnerTest.java:173)
-Method <com.agentlab.platform.eval.EvalRunnerTest.sleep(java.time.Duration)> is not a test: move it to a fixture or a base class (EvalRunnerTest.java:184)
-Method <com.agentlab.platform.eval.ResultsTableTest.report(java.lang.String, java.lang.String, long)> is not a test: move it to a fixture or a base class (ResultsTableTest.java:90)

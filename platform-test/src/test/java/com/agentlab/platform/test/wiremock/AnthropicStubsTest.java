@@ -7,16 +7,12 @@ import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.withCacheUsage;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.withThinking;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.withUsage;
+import static com.agentlab.platform.test.wiremock.HttpFixtures.postMessage;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import tools.jackson.databind.json.JsonMapper;
 
-import java.net.URI;
 import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpRequest.BodyPublishers;
-import java.net.http.HttpResponse;
-import java.net.http.HttpResponse.BodyHandlers;
 import java.time.Duration;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -39,10 +35,10 @@ class AnthropicStubsTest {
     var first = toolUse("toolu_1", "exchange_rate", "{\"from\":\"NOK\",\"to\":\"EUR\"}");
     var second = endTurn("done");
     stubs.stubConversation(first, second);
-    var firstReply = post("{\"turn\":1}");
+    var firstReply = postMessage(http, "{\"turn\":1}").body();
 
     // when
-    var secondReply = post("{\"turn\":2}");
+    var secondReply = postMessage(http, "{\"turn\":2}").body();
 
     // then
     assertThat(json.readTree(firstReply)).isEqualTo(json.readTree(first));
@@ -53,8 +49,8 @@ class AnthropicStubsTest {
   void shouldReadBackRequestBodiesInOrder() throws Exception {
     // given
     stubs.stubConversation(endTurn("one"), endTurn("two"));
-    post("{\"turn\":1}");
-    post("{\"turn\":2}");
+    postMessage(http, "{\"turn\":1}").body();
+    postMessage(http, "{\"turn\":2}").body();
 
     // when
     var requests = stubs.messageRequests();
@@ -116,7 +112,7 @@ class AnthropicStubsTest {
     var start = System.nanoTime();
 
     // when
-    var reply = post("{\"turn\":1}");
+    var reply = postMessage(http, "{\"turn\":1}").body();
 
     // then
     assertThat(Duration.ofNanos(System.nanoTime() - start))
@@ -129,12 +125,12 @@ class AnthropicStubsTest {
     // given
     stubs.stubFailureFor("primary", 500);
     stubs.stubConversationFor("fallback", endTurn("one"), endTurn("two"));
-    var primaryFirst = send("{\"model\":\"primary\"}");
-    var fallbackFirst = send("{\"model\":\"fallback\"}");
-    var primarySecond = send("{\"model\":\"primary\"}");
+    var primaryFirst = postMessage(http, "{\"model\":\"primary\"}");
+    var fallbackFirst = postMessage(http, "{\"model\":\"fallback\"}");
+    var primarySecond = postMessage(http, "{\"model\":\"primary\"}");
 
     // when
-    var fallbackSecond = send("{\"model\":\"fallback\"}");
+    var fallbackSecond = postMessage(http, "{\"model\":\"fallback\"}");
 
     // then
     assertThat(primaryFirst.statusCode()).isEqualTo(500);
@@ -150,10 +146,10 @@ class AnthropicStubsTest {
     // given
     stubs.stubConversationFor("primary", endTurn("one"));
     stubs.stubFailureFor("primary", 500);
-    var first = send("{\"model\":\"primary\"}");
+    var first = postMessage(http, "{\"model\":\"primary\"}");
 
     // when
-    var second = send("{\"model\":\"primary\"}");
+    var second = postMessage(http, "{\"model\":\"primary\"}");
 
     // then
     assertThat(json.readTree(first.body())).isEqualTo(json.readTree(endTurn("one")));
@@ -194,18 +190,5 @@ class AnthropicStubsTest {
             json.readTree(
                 "{\"type\":\"thinking\",\"thinking\":\"let me think\",\"signature\":\"sig-1\"}"));
     assertThat(body.get("content").get(1).get("type").asString()).isEqualTo("tool_use");
-  }
-
-  private String post(String body) throws Exception {
-    return send(body).body();
-  }
-
-  private HttpResponse<String> send(String body) throws Exception {
-    var request =
-        HttpRequest.newBuilder(URI.create(SharedWireMock.baseUrl() + AnthropicStubs.MESSAGES_PATH))
-            .header("content-type", "application/json")
-            .POST(BodyPublishers.ofString(body))
-            .build();
-    return http.send(request, BodyHandlers.ofString());
   }
 }
