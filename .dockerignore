@@ -1,0 +1,14 @@
+# Only what the research image's Gradle build reads (agents/research/Dockerfile).
+**/build/
+**/.gradle/
+.git/
+.github/
+.claude/
+.agents/
+.idea/
+docs/
+openspec/
+infra/
+bin/
+**/.env
+**/*.local.yml

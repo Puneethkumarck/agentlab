@@ -30,6 +30,49 @@ Without the key the task is skipped with a message. Each run also writes one tra
 - The Wikipedia cases read live articles; an edited article can change a fact a case expects.
 - The prompt-injection case serves a poisoned Belém Tower page through a local proxy; every other Wikipedia request goes to the live site.
 
+## Local stack
+
+One `docker compose up` from the repository root builds this service's image and starts it with Grafana LGTM (`compose.yaml`). Both have a health check, and the research service starts only once LGTM is healthy.
+
+| Service | Image | Reach it at |
+| --- | --- | --- |
+| `research` | built from `agents/research/Dockerfile` | `http://localhost:8080` |
+| `lgtm` | `grafana/otel-lgtm:0.43.0` (Grafana, Tempo, Loki, Prometheus, OpenTelemetry Collector) | Grafana at `http://localhost:3000` |
+
+### Start it
+
+```sh
+export ANTHROPIC_API_KEY=...        # Claude is the stack's provider (about $0.015 per question)
+docker compose up --build -d --wait
+docker compose ps                    # research and lgtm show (healthy)
+```
+
+The first start builds the image with Gradle inside Docker, which takes a few minutes; later builds reuse the Gradle cache.
+
+**Free option: NVIDIA.** NVIDIA's hosted API (build.nvidia.com, a free key, about 40 requests a minute) speaks the OpenAI API. `NVIDIA_API_KEY=nvapi-... CHAT_MODEL=openai docker compose up -d --wait` runs on `qwen/qwen4-35b-a3b`, with `nvidia/nemotron-3.5-lightning-30b-a3b` as the fallback (`application-nvidia.yml`). Compose passes only `NVIDIA_API_KEY` to the OpenAI-compatible client, never an `OPENAI_API_KEY` from your shell. Ollama is not part of the stack: in Docker on macOS it runs CPU-only and did not finish a question in 5 minutes (#13). `CHAT_MODEL=ollama` still works when the service runs outside the stack against your own Ollama.
+
+### Ask a question
+
+```sh
+curl -s localhost:8080/v1/questions -H 'Content-Type: application/json' \
+  -d '{"question":"What is the exchange rate from euros to Japanese yen today?"}'
+```
+
+### Find the run in Grafana
+
+1. Open `http://localhost:3000` (no login), then **Explore** and pick the **Tempo** data source.
+2. Search with service name `research`; the newest trace is the last question. Or take the trace ID from the run's summary line, `docker compose logs research | grep run_summary` (the ID is the first value in the line's trace bracket), and paste it into Tempo's TraceQL box.
+3. The trace shows `http post /v1/questions` → `research run` → the `chat <model>` and `execute_tool <tool>` spans, with tokens and cost on the `research run` span (see Observability below).
+4. Each span's `agentlab.payload.ref` names its payload record in Loki: in **Explore** pick **Loki** and query `{service_name="research"} | agentlab_payload_id="<ref>"`, or every record of the run with `{service_name="research"} | trace_id="<trace ID>"`. Metrics are in the **Prometheus** data source.
+
+LGTM keeps no data across a restart of its container.
+
+### Stop it
+
+```sh
+docker compose down
+```
+
 ## Observability
 
 Every run is one trace, sampled at 1.0, because the trace is the run's history (AG-C1).

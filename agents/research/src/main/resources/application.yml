@@ -5,6 +5,8 @@ spring:
     model:
       chat: ${CHAT_MODEL:anthropic}
       embedding: none
+      # Spring AI 2.1's OpenAI decision model is on unless named here, and fails startup without a key.
+      decision: none
       image: none
       moderation: none
       audio:

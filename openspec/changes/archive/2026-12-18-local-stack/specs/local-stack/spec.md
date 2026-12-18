@@ -1,0 +1,59 @@
+## ADDED Requirements
+
+### Requirement: One command starts the stack
+One `docker compose up` from the repository root SHALL build the research service's image and start the research service and Grafana LGTM. The research service SHALL start only once Grafana LGTM reports healthy.
+
+#### Scenario: Stack from a clean checkout
+- **WHEN** the owner runs `docker compose up` in a fresh clone with no image built
+- **THEN** the research image is built and both services report healthy
+
+#### Scenario: Only the two services
+- **WHEN** the compose file is read
+- **THEN** it defines exactly the research and Grafana LGTM services, and research depends only on Grafana LGTM being healthy
+
+### Requirement: Every service has a health check
+Each service of the stack SHALL declare a health check. The research service's check SHALL ask its actuator readiness endpoint; Grafana LGTM's SHALL run the health script its image ships.
+
+#### Scenario: Health checks declared
+- **WHEN** the compose file is read
+- **THEN** research's check requests `/actuator/health/readiness` and LGTM's runs `/otel-lgtm/docker/healthcheck.sh`
+
+#### Scenario: Stack status
+- **WHEN** the stack has started
+- **THEN** `docker compose ps` shows research and Grafana LGTM as `healthy`
+
+### Requirement: Claude by default, NVIDIA as an option
+The stack SHALL run the research service on Anthropic with the owner's `ANTHROPIC_API_KEY` from the environment unless the owner sets `CHAT_MODEL`. `CHAT_MODEL=openai` SHALL switch it to NVIDIA's OpenAI-compatible API with the owner's `NVIDIA_API_KEY`. Keys SHALL come only from the environment, and no other OpenAI-compatible key from the owner's shell SHALL reach the service.
+
+#### Scenario: Default provider in the stack
+- **WHEN** the stack starts with `ANTHROPIC_API_KEY` set and without `CHAT_MODEL`
+- **THEN** the research service answers with `claude-opus-5-5`
+
+#### Scenario: NVIDIA in the stack
+- **WHEN** the stack starts with `CHAT_MODEL=openai` and `NVIDIA_API_KEY` set
+- **THEN** the research service answers through NVIDIA's API with its pinned NVIDIA model
+
+#### Scenario: Shell OpenAI key not forwarded
+- **WHEN** the compose file is read
+- **THEN** the research service's environment is exactly the provider choice, the Anthropic key, `NVIDIA_API_KEY` as the OpenAI-compatible key, the `nvidia` profile and the OTLP settings
+
+### Requirement: Pinned images
+Every image the stack uses, including the images the research Dockerfile builds from, SHALL be pinned to a version tag, never `latest` or no tag.
+
+#### Scenario: No floating tags
+- **WHEN** the compose file and the research Dockerfile are read
+- **THEN** every pulled image and every Dockerfile `FROM` or `COPY --from` image has an explicit version tag other than `latest`
+
+### Requirement: A local run shows up in Grafana
+The stack SHALL export the research service's traces, payload log records and metrics over OTLP to Grafana LGTM, so a question asked locally can be found in Grafana as one trace with its model and tool spans, and its payload records in the logs.
+
+#### Scenario: Question traced locally
+- **WHEN** the owner asks a question through the stack's research service
+- **THEN** Grafana's Tempo data source shows a trace for service `research` with the `research run` span and its `chat` and `execute_tool` children, and Loki holds the run's payload log records
+
+### Requirement: Runbook
+The research assistant's README SHALL hold a runbook: how to start and stop the stack, how to ask a question, how to find the run's trace in Grafana, and how to switch the stack to NVIDIA.
+
+#### Scenario: Runbook present
+- **WHEN** the owner reads `agents/research/README.md`
+- **THEN** it gives the commands to start the stack, ask a question, find the trace in Grafana, switch to NVIDIA and stop the stack

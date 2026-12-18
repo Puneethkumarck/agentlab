@@ -21,6 +21,7 @@ dependencies {
   annotationProcessor libs.spring.boot.configuration.processor
 
   testImplementation project(':platform-test')
+  testImplementation libs.jackson.yaml
   businessTestImplementation libs.opentelemetry.sdk.testing
   integrationTestImplementation libs.opentelemetry.exporter.otlp
   integrationTestImplementation libs.micrometer.registry.otlp
@@ -45,6 +46,16 @@ def handWrittenLoopBusinessTest = tasks.register('businessTestHandWrittenLoop', 
 
 tasks.named('check') {
   dependsOn handWrittenLoopBusinessTest
+}
+
+// The image's Dockerfile copies this jar by name.
+tasks.named('bootJar') {
+  archiveFileName = 'research.jar'
+}
+
+// LocalStackComposeTest reads the stack's files: a change to them reruns it.
+tasks.named('test') {
+  inputs.files(rootProject.file('compose.yaml'), file('Dockerfile'))
 }
 
 // The paid eval (AG-E10, AG-E12): the seed set against the real model and live tool APIs.

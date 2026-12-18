@@ -1,0 +1,46 @@
+# The local stack (agents/research/README.md, "Local stack"): the research assistant and Grafana
+# LGTM. Claude by default with ANTHROPIC_API_KEY from your shell; CHAT_MODEL=openai switches to
+# NVIDIA's free API with NVIDIA_API_KEY. LocalStackComposeTest keeps this file in step.
+name: agentlab
+
+services:
+  research:
+    build:
+      context: .
+      dockerfile: agents/research/Dockerfile
+    image: agentlab/research:local
+    ports:
+      - 127.0.0.1:8080:8080
+    environment:
+      CHAT_MODEL: ${CHAT_MODEL:-anthropic}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # The nvidia profile gives this key, and only this one, to the OpenAI-compatible client.
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+      SPRING_PROFILES_ACTIVE: nvidia
+      AGENTLAB_OTLP_ENABLED: "true"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
+    depends_on:
+      lgtm:
+        condition: service_healthy
+    healthcheck:
+      # The image has no curl: bash's /dev/tcp asks the readiness probe.
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health/readiness HTTP/1.0\r\n\r\n' >&3 && grep -q '"status":"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  lgtm:
+    image: grafana/otel-lgtm:0.43.0
+    ports:
+      - 127.0.0.1:3000:3000
+    healthcheck:
+      test: [CMD, /otel-lgtm/docker/healthcheck.sh]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
