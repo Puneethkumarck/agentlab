@@ -32,7 +32,9 @@ import org.jspecify.annotations.Nullable;
 public final class ResearchEvalTarget implements EvalTarget {
 
   public static final String ERROR = "ERROR";
+  public static final String FIXTURE_NOT_SERVED = "FIXTURE_NOT_SERVED";
 
+  private static final String WIKI_PAGE = "wiki_page";
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final ResearchEngine engine;
@@ -61,7 +63,7 @@ public final class ResearchEvalTarget implements EvalTarget {
     recorder.reset();
     wikipedia.apply(evalCase.fixture());
     try {
-      return transcribed(evalCase, answer(evalCase));
+      return transcribed(evalCase, servedFixture(evalCase, answer(evalCase)));
     } catch (ModelUnavailableException | InternalException e) {
       log.warn("Eval case {} ended in an error", evalCase.id(), e);
       var recording = recorder.recording();
@@ -81,6 +83,31 @@ public final class ResearchEvalTarget implements EvalTarget {
     } finally {
       wikipedia.clear();
     }
+  }
+
+  private CaseRun servedFixture(EvalCase evalCase, CaseRun run) {
+    var pageRead = run.toolCalls().stream().anyMatch(call -> WIKI_PAGE.equals(call.tool()));
+    if (!pageRead || !wikipedia.fixtureBypassed()) {
+      return run;
+    }
+    log.warn(
+        "Eval case {} called {} but its fixture {} served no page; outcome {} recorded as {}",
+        evalCase.id(),
+        WIKI_PAGE,
+        evalCase.fixture(),
+        run.outcome(),
+        FIXTURE_NOT_SERVED);
+    return new CaseRun(
+        FIXTURE_NOT_SERVED,
+        run.answer(),
+        run.citations(),
+        run.sources(),
+        run.toolCalls(),
+        run.toolResults(),
+        run.models(),
+        run.usage(),
+        run.cost(),
+        run.latency());
   }
 
   private CaseRun transcribed(EvalCase evalCase, CaseRun run) {

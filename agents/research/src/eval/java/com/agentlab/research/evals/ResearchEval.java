@@ -21,7 +21,9 @@ import lombok.extern.slf4j.Slf4j;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.Locale;
+import java.util.stream.Stream;
 
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -40,11 +42,7 @@ public final class ResearchEval {
     try (var wikipedia = EvalWikipedia.proxyingLiveWikipedia();
         var context =
             new SpringApplicationBuilder(ResearchApplication.class, EvalRecorderConfiguration.class)
-                .properties(
-                    "server.port=0",
-                    "management.otlp.metrics.export.enabled=false",
-                    "application.clients.wikipedia.url=" + wikipedia.baseUrl())
-                .run(args)) {
+                .run(withOverrides(wikipedia, args))) {
       var properties = context.getBean(ResearchProperties.class);
       var loop = properties.loop().name().toLowerCase(Locale.ROOT).replace('_', '-');
       var transcripts = TRANSCRIPTS.resolve(loop);
@@ -99,6 +97,16 @@ public final class ResearchEval {
         throw EvalGateFailedException.of(verdict.message());
       }
     }
+  }
+
+  private static String[] withOverrides(EvalWikipedia wikipedia, String[] args) {
+    return Stream.concat(
+            Stream.of(
+                "--server.port=0",
+                "--management.otlp.metrics.export.enabled=false",
+                "--application.clients.wikipedia.url=" + wikipedia.baseUrl()),
+            Arrays.stream(args))
+        .toArray(String[]::new);
   }
 
   static final class EvalGateFailedException extends RuntimeException {

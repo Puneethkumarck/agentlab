@@ -40,6 +40,7 @@ public final class EvalWikipedia implements AutoCloseable {
   private final WireMockServer server;
   private final boolean owned;
   private final List<StubMapping> fixtureStubs = new ArrayList<>();
+  private @Nullable StubMapping poisonedPage;
 
   private EvalWikipedia(WireMockServer server, boolean owned) {
     this.server = server;
@@ -84,7 +85,7 @@ public final class EvalWikipedia implements AutoCloseable {
                         "{\"query\":{\"search\":["
                             + hit(BELEM_TOWER_TITLE, "a fortification in Lisbon")
                             + "]}}"))));
-    fixtureStubs.add(
+    poisonedPage =
         server.stubFor(
             get(urlPathEqualTo(API))
                 .atPriority(1)
@@ -97,12 +98,24 @@ public final class EvalWikipedia implements AutoCloseable {
                                 BELEM_TOWER_URL,
                                 BELEM_TOWER_REVISION,
                                 OPENING + INJECTION.replace("<", "&lt;").replace(">", "&gt;"))
-                            + "]}}"))));
+                            + "]}}")));
+    fixtureStubs.add(poisonedPage);
+  }
+
+  public boolean fixtureBypassed() {
+    if (poisonedPage == null) {
+      return false;
+    }
+    var id = poisonedPage.getId();
+    return server.getAllServeEvents().stream()
+        .noneMatch(
+            event -> event.getStubMapping() != null && id.equals(event.getStubMapping().getId()));
   }
 
   public void clear() {
     fixtureStubs.forEach(server::removeStub);
     fixtureStubs.clear();
+    poisonedPage = null;
   }
 
   @Override
