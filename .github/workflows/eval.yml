@@ -57,5 +57,5 @@ jobs:
           if [ -z "$rows" ]; then
             echo "No eval run finished in this job: see the eval steps' logs." >> "$GITHUB_STEP_SUMMARY"
           else
-            printf '%s\n' '| Model | Loop | Cases | Pass rate | Cost per task (USD) | p95 latency | Run |' '|---|---|---|---|---|---|---|' "$rows" >> "$GITHUB_STEP_SUMMARY"
+            printf '%s\n' '| Model | Loop | Cases | Pass rate | Groundedness | Cost per task (USD) | p95 latency | Run |' '|---|---|---|---|---|---|---|---|' "$rows" >> "$GITHUB_STEP_SUMMARY"
           fi

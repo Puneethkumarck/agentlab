@@ -1,4 +1,5 @@
-description = 'Eval harness: YAML eval datasets, code-check graders, pass-rate gate, results tables.'
+description = 'Eval harness: YAML eval datasets, code-check graders, pass-rate gate, results tables, ' +
+    'and the groundedness judge (com.agentlab.platform.judge), which an agent builds over its ChatModel.'
 
 dependencies {
   api project(':platform-core')

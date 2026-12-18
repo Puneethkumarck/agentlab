@@ -31,6 +31,16 @@ class SeedDatasetTest {
   }
 
   @Test
+  void shouldJudgeGroundednessOnSonnetWithPromptV1() {
+    // when
+    var judge = SEED.judge();
+
+    // then
+    assertThat(judge).isEqualTo(new EvalDataset.JudgeSettings("claude-sonnet-5-5", "v1"));
+    assertThat(judge.model()).isNotEqualTo(SEED.gate().model());
+  }
+
+  @Test
   void shouldCapEachEvalRunAtOneDollar() {
     // when
     var cap = SEED.costCapUsd();

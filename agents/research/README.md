@@ -10,6 +10,7 @@ Answers one factual question from public sources (Wikipedia, Open-Meteo, Frankfu
 | Threshold | 80% (12 of 15) on `claude-opus-5-5` with the framework loop; the hand-written loop is reported only |
 | Current pass rate | 100% (15 of 15) on the framework loop, 93.3% (14 of 15) on the hand-written loop, 2026-12-18; see [`evals/results.md`](evals/results.md) |
 | Cost per run | About $0.014 per question on `claude-opus-5-5`, $0.21 for the 15 cases on one loop and $0.42 for both, with prompt caching; p95 latency 4.5 s (framework), 5.0 s (hand-written) |
+| Groundedness | Judged on `claude-sonnet-5-5` with prompt `groundedness-judge/v1` (the `judge` block of the dataset): the answered cases whose every claim the cited sources support, out of those judged. Report-only: it changes no pass and no gate until #34 calibrates it against the owner's labels (AG-E7) |
 | Cost cap | $1.00 per eval run (`cost-cap-usd` in the dataset): the run stops, writes no row and fails once its cost passes the cap |
 | Threat model | [THREAT-MODEL.md](THREAT-MODEL.md) |
 
@@ -24,7 +25,7 @@ RESEARCH_LOOP=hand-written ./gradlew :agents:research:eval  # Claude, hand-writt
 
 Requests to Claude mark the system prompt and tool definitions for Anthropic's prompt cache, so the second and later calls of a run read them at the cache rate (AG-M10); a transcript's `cacheReadTokens` shows it.
 
-Without the key the task is skipped with a message. Each run also writes one transcript per case, every model call with its full request and reply, to `build/eval-transcripts/<loop>/<case-id>.json` (not committed). It calls the paid model and the live tool APIs, so neither `make fast` nor `make check` runs it. It rewrites its row in `evals/results.md`, logs each failed case with its reasons, and fails when the gated row is under the threshold or the run passes its cost cap. A pull request that changes the prompts, tools, loop or model commits the new `results.md` and updates this table.
+Without the key the task is skipped with a message. Each run also writes one transcript per case, every model call with its full request and reply, to `build/eval-transcripts/<loop>/<case-id>.json` (not committed), and for each answered case the judge's input (the answer and its cited sources with their tool results), verdict, reason and prompt version to `<case-id>.judge.json` beside it, the material for #34's labels. It calls the paid model and the live tool APIs, so neither `make fast` nor `make check` runs it. It rewrites its row in `evals/results.md`, logs each failed case with its reasons, and fails when the gated row is under the threshold or the run passes its cost cap. A pull request that changes the prompts, tools, loop or model commits the new `results.md` and updates this table.
 
 ### Nightly eval smoke
 

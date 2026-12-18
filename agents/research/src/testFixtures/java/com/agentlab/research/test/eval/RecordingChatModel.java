@@ -48,6 +48,10 @@ public final class RecordingChatModel implements ChatModel {
     this.prices = prices;
   }
 
+  public ChatModel delegate() {
+    return delegate;
+  }
+
   public synchronized void reset() {
     toolCalls.clear();
     toolResults.clear();

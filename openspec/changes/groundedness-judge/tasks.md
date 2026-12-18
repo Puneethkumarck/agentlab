@@ -20,16 +20,16 @@
 
 ## 4. Research eval wiring (agents/research)
 
-- [ ] 4.1 Test first, then make `ResearchEvalTarget` pair each report source with its unfenced tool result by source index (search results and tool errors unpaired), and expose `RecordingChatModel`'s delegate; verify with `EvalTargetBusinessTest` for a Wikipedia, weather and exchange-rate source under both loops
-- [ ] 4.2 Test first, then add `JudgeFactory` in research's eval fixtures: Anthropic options with the dataset's judge model, `max_tokens` and effort, no sampling parameters and no tools, over the recorder's delegate; verify with a request-shape unit test
-- [ ] 4.3 Add `judge: {model: claude-sonnet-5-5, prompt: v1}` to `seed.yaml`; verify with the seed dataset unit test (judge model, not the gated model, prompt `v1`)
-- [ ] 4.4 Wire the judge into `ResearchEval`: built only for the Anthropic provider (logged skip otherwise), `<case>.judge.json` beside each judged case's transcript, fails and errors logged with their reasons; verify by compiling the `eval` source set in `make fast`
-- [ ] 4.5 Update `eval.yml`'s summary header and migrate `results.md`'s header (existing rows read `not judged` until rerun); verify with an `EvalWorkflowTest` case that the summary header equals `ResultsTable.HEADER`
+- [x] 4.1 Test first, then make `ResearchEvalTarget` pair each report source with its unfenced tool result by source index (search results and tool errors unpaired), and expose `RecordingChatModel`'s delegate; verify with `EvalTargetBusinessTest` for a Wikipedia, weather and exchange-rate source under both loops
+- [x] 4.2 Test first, then add `JudgeFactory` in research's eval fixtures: Anthropic options with the dataset's judge model, `max_tokens` and effort, no sampling parameters and no tools, over the recorder's delegate; verify with a request-shape unit test
+- [x] 4.3 Add `judge: {model: claude-sonnet-5-5, prompt: v1}` to `seed.yaml`; verify with the seed dataset unit test (judge model, not the gated model, prompt `v1`)
+- [x] 4.4 Wire the judge into `ResearchEval`: built only for the Anthropic provider (logged skip otherwise), `<case>.judge.json` beside each judged case's transcript, fails and errors logged with their reasons; verify by compiling the `eval` source set in `make fast`
+- [x] 4.5 Update `eval.yml`'s summary header and migrate `results.md`'s header (existing rows read `not judged` until rerun); verify with an `EvalWorkflowTest` case that the summary header equals `ResultsTable.HEADER`
 
 ## 5. Docs
 
-- [ ] 5.1 Update `platform-core/CONTEXT.md` (eval case grading, new terms: groundedness judge, judge verdict, source evidence), the Evals line of `docs/agents/harness.md`, and research's README eval section (the column, the judge files for #34); verify by reading them against the specs
-- [ ] 5.2 Run `make fast` and see it pass
+- [x] 5.1 Update `platform-core/CONTEXT.md` (eval case grading, new terms: groundedness judge, judge verdict, source evidence), the Evals line of `docs/agents/harness.md`, and research's README eval section (the column, the judge files for #34); verify by reading them against the specs
+- [x] 5.2 Run `make fast` and see it pass
 
 ## Workflow follow-up
 

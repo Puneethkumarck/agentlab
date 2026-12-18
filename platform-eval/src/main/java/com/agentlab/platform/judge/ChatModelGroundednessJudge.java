@@ -36,7 +36,9 @@ public final class ChatModelGroundednessJudge implements Judge {
 
   public ChatModelGroundednessJudge(
       ChatModel model, ChatOptions options, ModelPrices prices, VersionedPrompt prompt) {
-    if (options instanceof ToolCallingChatOptions tools && !tools.getToolCallbacks().isEmpty()) {
+    if (options instanceof ToolCallingChatOptions tools
+        && tools.getToolCallbacks() != null
+        && !tools.getToolCallbacks().isEmpty()) {
       throw new IllegalArgumentException(
           "The groundedness judge is offered no tools, but its options name some");
     }
