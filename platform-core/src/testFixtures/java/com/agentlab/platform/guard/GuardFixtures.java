@@ -6,10 +6,10 @@ import com.agentlab.platform.audit.AuditEvent;
 import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.audit.GuardStage;
 import com.agentlab.platform.audit.GuardVerdict;
-import com.agentlab.platform.run.RunContext;
 
 import lombok.NoArgsConstructor;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -22,22 +22,25 @@ import org.jspecify.annotations.Nullable;
 public final class GuardFixtures {
 
   public static AuditEvent.GuardDecision decision(
-      RunContext run, GuardStage stage, String guard, GuardVerdict verdict, @Nullable String rule) {
-    return new AuditEvent.GuardDecision(run.id().toString(), stage, guard, verdict, rule);
+      String runId, GuardStage stage, String guard, GuardVerdict verdict, @Nullable String rule) {
+    return new AuditEvent.GuardDecision(runId, stage, guard, verdict, rule);
   }
 
-  public static Guard forbiddenGuard() {
-    return new Guard() {
-      @Override
-      public String name() {
-        return "forbidden";
-      }
+  public static Guardrails guardrails(List<Guard> guards, Duration timeout, AuditLog audit) {
+    return new Guardrails(guards, guards, timeout, audit);
+  }
 
-      @Override
-      public Optional<String> check(String text) {
-        return text.contains("forbidden") ? Optional.of("forbidden word") : Optional.empty();
-      }
-    };
+  public static final class ForbiddenGuard implements Guard {
+
+    @Override
+    public String name() {
+      return "forbidden";
+    }
+
+    @Override
+    public Optional<String> check(String text) {
+      return text.contains("forbidden") ? Optional.of("forbidden word") : Optional.empty();
+    }
   }
 
   public static final class FailingGuard implements Guard {

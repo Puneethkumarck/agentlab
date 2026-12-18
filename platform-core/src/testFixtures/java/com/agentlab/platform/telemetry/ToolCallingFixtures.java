@@ -41,7 +41,7 @@ public final class ToolCallingFixtures {
     }
     var result =
         ToolExecutionResult.builder()
-            .conversationHistory(history)
+            .conversationHistory(List.copyOf(history))
             .returnDirect(returnDirect)
             .build();
     return mapping(null, ignored -> result);

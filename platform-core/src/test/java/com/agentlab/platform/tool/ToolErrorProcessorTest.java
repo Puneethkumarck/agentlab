@@ -5,8 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.tool.ToolFixtures.MissingException;
 
-import tools.jackson.databind.json.JsonMapper;
-
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -15,7 +13,6 @@ import org.springframework.ai.tool.execution.ToolExecutionException;
 
 class ToolErrorProcessorTest {
 
-  private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final ToolDefinition LOOKUP =
       ToolDefinition.builder().name("lookup").description("d").inputSchema("{}").build();
   private static final ToolErrorCodes CODES = new ToolErrorCodes("TST");

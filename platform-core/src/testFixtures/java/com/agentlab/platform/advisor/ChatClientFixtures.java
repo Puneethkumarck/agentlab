@@ -1,6 +1,5 @@
 package com.agentlab.platform.advisor;
 
-import static com.agentlab.platform.run.RunFixtures.GOAL;
 import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.platform.run.RunContext;
@@ -17,6 +16,8 @@ import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
 import org.springframework.ai.chat.client.advisor.api.Advisor;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.prompt.ChatOptions;
+import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.function.FunctionToolCallback;
@@ -36,12 +37,11 @@ public final class ChatClientFixtures {
   }
 
   public static ToolCallback tool(String name) {
-    return FunctionToolCallback.<Map<String, Object>, String>builder(name, (input, context) -> "ok")
-        .inputType(Map.class)
-        .build();
+    return tool(name, false, input -> {});
   }
 
-  public static ToolCallback tool(String name, Consumer<Map<String, Object>> onCall) {
+  public static ToolCallback tool(
+      String name, boolean returnDirect, Consumer<Map<String, Object>> onCall) {
     return FunctionToolCallback.<Map<String, Object>, String>builder(
             name,
             (input, context) -> {
@@ -49,7 +49,7 @@ public final class ChatClientFixtures {
               return "ok";
             })
         .inputType(Map.class)
-        .toolMetadata(ToolMetadata.builder().returnDirect(GOAL.equals(name)).build())
+        .toolMetadata(ToolMetadata.builder().returnDirect(returnDirect).build())
         .build();
   }
 
@@ -59,9 +59,20 @@ public final class ChatClientFixtures {
       List<ToolCallback> tools,
       Map<String, Object> params,
       Advisor... advisors) {
+    return ask(model, ToolCallingChatOptions.builder(), run, tools, params, advisors);
+  }
+
+  public static ChatResponse ask(
+      ChatModel model,
+      ChatOptions.Builder<?> options,
+      RunContext run,
+      List<ToolCallback> tools,
+      Map<String, Object> params,
+      Advisor... advisors) {
     return client(model)
         .prompt()
         .user("question")
+        .options(options)
         .tools((Object[]) tools.toArray(ToolCallback[]::new))
         .toolContext(Map.of(RunContext.KEY, run))
         .advisors(spec -> spec.advisors(advisors).params(params))

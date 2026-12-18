@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.agentlab.platform.advisor.GuardAdvisor;
 import com.agentlab.platform.audit.GuardStage;
 import com.agentlab.platform.audit.GuardVerdict;
+import com.agentlab.platform.guard.GuardFixtures.ForbiddenGuard;
 import com.agentlab.platform.guard.GuardFixtures.RecordingAuditLog;
 
 import java.time.Duration;
@@ -41,8 +42,9 @@ class AgentGuardrailsAutoConfigurationTest {
       // then
       assertThat(context.getBean(RecordingAuditLog.class).decisions())
           .containsExactly(
-              decision(run, GuardStage.INPUT, "injection", GuardVerdict.PASSED, null),
-              decision(run, GuardStage.INPUT, "pii", GuardVerdict.PASSED, null));
+              decision(
+                  run.id().toString(), GuardStage.INPUT, "injection", GuardVerdict.PASSED, null),
+              decision(run.id().toString(), GuardStage.INPUT, "pii", GuardVerdict.PASSED, null));
       assertThat(context.getBean(AgentGuardProperties.class).timeout())
           .isEqualTo(Duration.ofSeconds(1));
       assertThat(context).hasSingleBean(GuardAdvisor.class);
@@ -61,8 +63,9 @@ class AgentGuardrailsAutoConfigurationTest {
       // then
       assertThat(context.getBean(RecordingAuditLog.class).decisions())
           .containsExactly(
-              decision(run, GuardStage.OUTPUT, "pii", GuardVerdict.PASSED, null),
-              decision(run, GuardStage.OUTPUT, "injection", GuardVerdict.PASSED, null));
+              decision(run.id().toString(), GuardStage.OUTPUT, "pii", GuardVerdict.PASSED, null),
+              decision(
+                  run.id().toString(), GuardStage.OUTPUT, "injection", GuardVerdict.PASSED, null));
     });
   }
 
@@ -81,10 +84,19 @@ class AgentGuardrailsAutoConfigurationTest {
           assertThat(passed).isFalse();
           assertThat(context.getBean(RecordingAuditLog.class).decisions())
               .containsExactly(
-                  decision(run, GuardStage.INPUT, "injection", GuardVerdict.PASSED, null),
-                  decision(run, GuardStage.INPUT, "pii", GuardVerdict.PASSED, null),
                   decision(
-                      run, GuardStage.INPUT, "forbidden", GuardVerdict.REFUSED, "forbidden word"));
+                      run.id().toString(),
+                      GuardStage.INPUT,
+                      "injection",
+                      GuardVerdict.PASSED,
+                      null),
+                  decision(run.id().toString(), GuardStage.INPUT, "pii", GuardVerdict.PASSED, null),
+                  decision(
+                      run.id().toString(),
+                      GuardStage.INPUT,
+                      "forbidden",
+                      GuardVerdict.REFUSED,
+                      "forbidden word"));
         });
   }
 
@@ -103,10 +115,20 @@ class AgentGuardrailsAutoConfigurationTest {
           assertThat(passed).isFalse();
           assertThat(context.getBean(RecordingAuditLog.class).decisions())
               .containsExactly(
-                  decision(run, GuardStage.OUTPUT, "pii", GuardVerdict.PASSED, null),
-                  decision(run, GuardStage.OUTPUT, "injection", GuardVerdict.PASSED, null),
                   decision(
-                      run, GuardStage.OUTPUT, "forbidden", GuardVerdict.REFUSED, "forbidden word"));
+                      run.id().toString(), GuardStage.OUTPUT, "pii", GuardVerdict.PASSED, null),
+                  decision(
+                      run.id().toString(),
+                      GuardStage.OUTPUT,
+                      "injection",
+                      GuardVerdict.PASSED,
+                      null),
+                  decision(
+                      run.id().toString(),
+                      GuardStage.OUTPUT,
+                      "forbidden",
+                      GuardVerdict.REFUSED,
+                      "forbidden word"));
         });
   }
 
@@ -154,7 +176,7 @@ class AgentGuardrailsAutoConfigurationTest {
 
     @Bean
     Guard forbiddenGuard() {
-      return GuardFixtures.forbiddenGuard();
+      return new ForbiddenGuard();
     }
   }
 

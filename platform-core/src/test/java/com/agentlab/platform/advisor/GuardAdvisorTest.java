@@ -4,6 +4,7 @@ import static com.agentlab.platform.advisor.ChatClientFixtures.ask;
 import static com.agentlab.platform.advisor.ChatClientFixtures.client;
 import static com.agentlab.platform.advisor.ChatClientFixtures.tool;
 import static com.agentlab.platform.run.RunFixtures.GOAL;
+import static com.agentlab.platform.run.RunFixtures.run;
 import static com.agentlab.platform.test.model.ScriptedChatModel.text;
 import static com.agentlab.platform.test.model.ScriptedChatModel.toolCall;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -14,9 +15,7 @@ import com.agentlab.platform.audit.GuardStage;
 import com.agentlab.platform.guard.Guardrails;
 import com.agentlab.platform.guard.InjectionMarkerGuard;
 import com.agentlab.platform.guard.PiiGuard;
-import com.agentlab.platform.run.RunBudget;
 import com.agentlab.platform.run.RunContext;
-import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.test.model.ScriptedChatModel;
 
@@ -39,8 +38,7 @@ class GuardAdvisorTest {
   private final List<String> toolsRun = new CopyOnWriteArrayList<>();
   private final List<AuditEvent> events = new CopyOnWriteArrayList<>();
   private final AuditLog audit = events::add;
-  private final RunContext run =
-      RunContext.start(RunId.random(), RunBudget.defaults(), GOAL, audit);
+  private final RunContext run = run(audit);
   private final Guardrails guardrails =
       new Guardrails(
           List.of(new InjectionMarkerGuard(), new PiiGuard()),
@@ -49,7 +47,8 @@ class GuardAdvisorTest {
           audit);
   private final List<ToolCallback> tools =
       List.of(
-          tool("search", input -> toolsRun.add("search")), tool(GOAL, input -> toolsRun.add(GOAL)));
+          tool("search", false, input -> toolsRun.add("search")),
+          tool(GOAL, true, input -> toolsRun.add(GOAL)));
   private final Advisor[] advisors = {new GuardAdvisor(guardrails), new RunBudgetAdvisor()};
 
   @AfterEach

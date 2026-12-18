@@ -1,19 +1,17 @@
 package com.agentlab.platform.telemetry;
 
-import static com.agentlab.platform.run.RunFixtures.GOAL;
+import static com.agentlab.platform.TestUtils.onlyRecord;
+import static com.agentlab.platform.run.RunFixtures.run;
 import static com.agentlab.platform.telemetry.TelemetryFixtures.bytesOf;
 import static com.agentlab.platform.telemetry.TelemetryFixtures.chat;
 import static com.agentlab.platform.telemetry.TelemetryFixtures.idOf;
 import static com.agentlab.platform.telemetry.TelemetryFixtures.keyValues;
-import static com.agentlab.platform.telemetry.TelemetryFixtures.onlyRecord;
 import static com.agentlab.platform.telemetry.TelemetryFixtures.toolCallContext;
 import static com.agentlab.platform.telemetry.TelemetryFixtures.traced;
 import static com.agentlab.platform.telemetry.TelemetryFixtures.unanswered;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.agentlab.platform.run.RunBudget;
 import com.agentlab.platform.run.RunContext;
-import com.agentlab.platform.run.RunId;
 
 import io.micrometer.observation.Observation;
 import io.micrometer.tracing.handler.TracingObservationHandler;
@@ -43,7 +41,7 @@ class PayloadRecorderTest {
                       .addLogRecordProcessor(SimpleLogRecordProcessor.create(exporter))
                       .build())
               .build());
-  private final RunContext run = RunContext.start(RunId.random(), RunBudget.defaults(), GOAL);
+  private final RunContext run = run();
 
   @Test
   void shouldRecordToolResultInToolSpanContextAndReferenceIt() {

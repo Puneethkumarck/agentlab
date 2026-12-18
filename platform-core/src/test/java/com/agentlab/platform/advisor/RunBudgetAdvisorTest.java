@@ -3,7 +3,7 @@ package com.agentlab.platform.advisor;
 import static com.agentlab.platform.advisor.ChatClientFixtures.ask;
 import static com.agentlab.platform.advisor.ChatClientFixtures.client;
 import static com.agentlab.platform.advisor.ChatClientFixtures.tool;
-import static com.agentlab.platform.advisor.ModelFallbackFixtures.withUsage;
+import static com.agentlab.platform.advisor.RunBudgetFixtures.withUsage;
 import static com.agentlab.platform.run.RunFixtures.GOAL;
 import static com.agentlab.platform.run.RunFixtures.run;
 import static com.agentlab.platform.test.model.ScriptedChatModel.text;
@@ -11,7 +11,7 @@ import static com.agentlab.platform.test.model.ScriptedChatModel.toolCall;
 import static com.agentlab.platform.test.model.ScriptedChatModel.toolCalls;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.agentlab.platform.advisor.ModelFallbackFixtures.SlowModel;
+import com.agentlab.platform.advisor.RunBudgetFixtures.SlowModel;
 import com.agentlab.platform.run.RunBudget;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.test.model.ScriptedChatModel;
@@ -40,6 +40,7 @@ class RunBudgetAdvisorTest {
           .map(name ->
               tool(
                   name,
+                  GOAL.equals(name),
                   input -> toolInputs.add(input.isEmpty() ? "{}" : JSON.writeValueAsString(input))))
           .toList();
 

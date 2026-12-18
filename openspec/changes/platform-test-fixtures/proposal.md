@@ -7,14 +7,14 @@
 - **The stores hold 86 entries, not the issue's 56 methods and 9 types.**
   - `platform-core`: 78 entries. `platform-test`: 5. `platform-eval`: 3.
   - Of the 86, 64 are methods and 22 are nested types.
-  - The issue's count left out 13 nested `@Configuration` classes. The `assertViolation` it names is already gone (#63).
+  - The issue's count left out 11 nested `@Configuration` classes. The `assertViolation` it names is already gone (#63).
 - **Helpers move to `{Name}Fixtures` classes in the module's `testFixtures`.**
   - Each fixture class is `public final`, has a private constructor, and holds only `public static` members.
   - Tests use static imports.
   - Fixtures go in the production package of the code they serve, as `RunFixtures` and `ToolCallingFixtures` already do.
 - **Copies are merged.** Four kinds of helper are repeated across test classes:
   - the chat client builder (3 copies);
-  - tool callbacks (5 variants, merged to two);
+  - tool callbacks (5 variants), merged to one `Map`-input builder with explicit `returnDirect`, plus the `String` echo tool the tool-error tests need;
   - run contexts (4);
   - meter, observation and guard-decision readers and builders (2 each).
 - **Fakes become named fixture types in `testFixtures`:**
@@ -28,6 +28,7 @@
   - These are the bean sets one `ApplicationContextRunner` test class registers with `withUserConfiguration`.
   - #52's rule allows `@TestConfiguration` classes in a test class, and it is Spring's annotation for test-only configuration. These classes stay beside the test that reads them.
   - The Testing Standards' wording on bean helpers is #64's, a human decision; this change does not touch it.
+- **Shared assertion helpers go to a `TestUtils` in `platform-core`'s `testFixtures`.** These are `onlyJson(appender)` and `onlyRecord(exporter)`, which assert there is one line and read it.
 - **No production code, rule or standard changes.**
 
 ## Capabilities
@@ -40,4 +41,5 @@
 ## Impact
 
 - Test code only: `platform-core`, `platform-test` and `platform-eval` (`test`, `integrationTest`, `testFixtures`). Their freeze stores shrink to their rule keys.
+- `platform-core/build.gradle` gains `testFixturesApi` dependencies for the types its fixtures expose (`platform-test`, the Anthropic starter, logback, OpenTelemetry SDK testing, Micrometer tracing test, spring-web).
 - `agents/research` keeps its own frozen entries; #54 moves them.

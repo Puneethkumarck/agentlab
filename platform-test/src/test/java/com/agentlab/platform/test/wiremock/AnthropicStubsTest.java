@@ -49,8 +49,8 @@ class AnthropicStubsTest {
   void shouldReadBackRequestBodiesInOrder() throws Exception {
     // given
     stubs.stubConversation(endTurn("one"), endTurn("two"));
-    postMessage(http, "{\"turn\":1}").body();
-    postMessage(http, "{\"turn\":2}").body();
+    postMessage(http, "{\"turn\":1}");
+    postMessage(http, "{\"turn\":2}");
 
     // when
     var requests = stubs.messageRequests();

@@ -1,8 +1,9 @@
 package com.agentlab.platform.telemetry;
 
+import static com.agentlab.platform.test.model.ScriptedChatModel.text;
 import static lombok.AccessLevel.PRIVATE;
-import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agentlab.platform.audit.GuardStage;
 import com.agentlab.platform.audit.GuardVerdict;
 import com.agentlab.platform.run.RunContext;
 
@@ -14,7 +15,6 @@ import io.micrometer.tracing.handler.TracingObservationHandler;
 import io.micrometer.tracing.test.simple.SimpleSpan;
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.sdk.logs.data.LogRecordData;
-import io.opentelemetry.sdk.testing.exporter.InMemoryLogRecordExporter;
 import lombok.NoArgsConstructor;
 
 import java.nio.charset.StandardCharsets;
@@ -22,10 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
-import org.springframework.ai.chat.model.ChatResponse;
-import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.observation.ChatModelObservationContext;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
@@ -54,7 +51,7 @@ public final class TelemetryFixtures {
   public static ChatModelObservationContext chat(
       RunContext run, List<Message> messages, String reply) {
     var context = unanswered(run, messages);
-    context.setResponse(new ChatResponse(List.of(new Generation(new AssistantMessage(reply)))));
+    context.setResponse(text(reply));
     return context;
   }
 
@@ -84,11 +81,6 @@ public final class TelemetryFixtures {
     return context;
   }
 
-  public static LogRecordData onlyRecord(InMemoryLogRecordExporter exporter) {
-    assertThat(exporter.getFinishedLogRecordItems()).hasSize(1);
-    return exporter.getFinishedLogRecordItems().getFirst();
-  }
-
   public static String idOf(LogRecordData record) {
     return record.getAttributes().get(AttributeKey.stringKey(PayloadRecorder.ID));
   }
@@ -98,22 +90,23 @@ public final class TelemetryFixtures {
         record.getBodyValue().asString().getBytes(StandardCharsets.UTF_8).length);
   }
 
-  public static double toolCalls(MeterRegistry meters, String tool, String result) {
+  public static double toolCalls(MeterRegistry meters, String agent, String tool, String result) {
     return meters
-        .counter("agentlab.tool.calls", "agent", "research", "tool", tool, "result", result)
+        .counter("agentlab.tool.calls", "agent", agent, "tool", tool, "result", result)
         .count();
   }
 
-  public static double guardTrips(MeterRegistry meters, GuardVerdict verdict) {
+  public static double guardTrips(
+      MeterRegistry meters, String agent, String guard, GuardStage stage, GuardVerdict verdict) {
     return meters
         .counter(
             "agentlab.guard.trips",
             "agent",
-            "research",
+            agent,
             "guard",
-            "pii",
+            guard,
             "stage",
-            "INPUT",
+            stage.name(),
             "verdict",
             verdict.name())
         .count();

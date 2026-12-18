@@ -1,6 +1,7 @@
 package com.agentlab.platform.telemetry;
 
-import static com.agentlab.platform.CommonFixtures.onlyJson;
+import static com.agentlab.platform.TestUtils.onlyJson;
+import static com.agentlab.platform.run.RunFixtures.run;
 import static com.agentlab.platform.run.RunFixtures.runWithTwoCalls;
 import static com.agentlab.platform.telemetry.TelemetryFixtures.keyValues;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -8,8 +9,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentlab.platform.run.ModelPrice;
 import com.agentlab.platform.run.ModelPrices;
-import com.agentlab.platform.run.RunBudget;
-import com.agentlab.platform.run.RunContext;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.run.TokenUsage;
 import com.agentlab.platform.telemetry.TelemetryFixtures.Capturing;
@@ -126,7 +125,7 @@ class RunTelemetryTest {
   @Test
   void shouldSummariseRunWithoutModelCall() {
     // given
-    var run = new RunContext(RUN_ID, RunBudget.defaults(), "final_answer", nanos::get);
+    var run = run(RUN_ID, nanos);
     var span = telemetry.start(RUN_ID, OPUS);
 
     // when

@@ -1,6 +1,7 @@
 package com.agentlab.platform.audit;
 
-import static com.agentlab.platform.CommonFixtures.onlyJson;
+import static com.agentlab.platform.TestUtils.onlyJson;
+import static com.agentlab.platform.guard.GuardFixtures.decision;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunId;
@@ -45,8 +46,7 @@ class Slf4jAuditLogTest {
   void shouldWriteGuardDecisionAsOneJsonLine() {
     // when
     audit.record(
-        new AuditEvent.GuardDecision(
-            RUN_ID.toString(), GuardStage.INPUT, "pii", GuardVerdict.REFUSED, "email"));
+        decision(RUN_ID.toString(), GuardStage.INPUT, "pii", GuardVerdict.REFUSED, "email"));
 
     // then
     assertThat(onlyJson(appender))

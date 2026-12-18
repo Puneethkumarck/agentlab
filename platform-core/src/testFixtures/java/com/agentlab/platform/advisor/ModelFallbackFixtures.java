@@ -1,6 +1,6 @@
 package com.agentlab.platform.advisor;
 
-import static com.agentlab.platform.advisor.ChatClientFixtures.client;
+import static com.agentlab.platform.advisor.ChatClientFixtures.ask;
 import static com.agentlab.platform.advisor.ChatClientFixtures.tool;
 import static com.agentlab.platform.run.RunFixtures.GOAL;
 import static lombok.AccessLevel.PRIVATE;
@@ -15,7 +15,6 @@ import lombok.NoArgsConstructor;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
@@ -23,8 +22,6 @@ import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.AssistantMessage.ToolCall;
 import org.springframework.ai.chat.messages.part.OpaquePayload;
 import org.springframework.ai.chat.messages.part.ReasoningPart;
-import org.springframework.ai.chat.metadata.ChatResponseMetadata;
-import org.springframework.ai.chat.metadata.DefaultUsage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
@@ -56,15 +53,14 @@ public final class ModelFallbackFixtures {
 
   public static ChatResponse askPrimary(
       ChatModel primary, ChatModel fallback, RunContext run, ModelFallbackAdvisor advisor) {
-    return client(new RoutingModel(primary, fallback))
-        .prompt()
-        .user("question")
-        .options(ToolCallingChatOptions.builder().model(PRIMARY))
-        .tools(tool("search"), tool(GOAL))
-        .toolContext(Map.of(RunContext.KEY, run))
-        .advisors(new RunBudgetAdvisor(), advisor)
-        .call()
-        .chatResponse();
+    return ask(
+        new RoutingModel(primary, fallback),
+        ToolCallingChatOptions.builder().model(PRIMARY),
+        run,
+        List.of(tool("search"), tool(GOAL)),
+        Map.of(),
+        new RunBudgetAdvisor(),
+        advisor);
   }
 
   public static Turn[] transientFailures(int count) {
@@ -96,12 +92,6 @@ public final class ModelFallbackFixtures {
         .toList();
   }
 
-  public static ChatResponse withUsage(ChatResponse response, int input, int output) {
-    return new ChatResponse(
-        response.getResults(),
-        ChatResponseMetadata.builder().usage(new DefaultUsage(input, output)).build());
-  }
-
   public static final class TransientFailure extends RuntimeException {
 
     public TransientFailure() {
@@ -115,28 +105,6 @@ public final class ModelFallbackFixtures {
     public ChatResponse call(Prompt prompt) {
       var model = prompt.getOptions() == null ? null : prompt.getOptions().getModel();
       return FALLBACK.equals(model) ? fallback.call(prompt) : primary.call(prompt);
-    }
-
-    @Override
-    public ChatOptions getOptions() {
-      return ToolCallingChatOptions.builder().build();
-    }
-  }
-
-  public static final class SlowModel implements ChatModel {
-
-    private final AtomicLong nanos;
-    private final ChatResponse reply;
-
-    public SlowModel(AtomicLong nanos, ChatResponse reply) {
-      this.nanos = nanos;
-      this.reply = reply;
-    }
-
-    @Override
-    public ChatResponse call(Prompt prompt) {
-      nanos.addAndGet(Duration.ofMillis(1_500).toNanos());
-      return reply;
     }
 
     @Override

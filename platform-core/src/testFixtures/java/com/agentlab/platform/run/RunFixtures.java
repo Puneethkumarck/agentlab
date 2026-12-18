@@ -2,6 +2,8 @@ package com.agentlab.platform.run;
 
 import static lombok.AccessLevel.PRIVATE;
 
+import com.agentlab.platform.audit.AuditLog;
+
 import lombok.NoArgsConstructor;
 
 import java.util.List;
@@ -37,7 +39,7 @@ public final class RunFixtures {
   public record Stopped(RunId runId, RunOutcome outcome, RunUsage usage) {}
 
   public static RunContext runWithTwoCalls(RunId id, String model, AtomicLong clock) {
-    var run = new RunContext(id, RunBudget.defaults(), GOAL, clock::get);
+    var run = run(id, clock);
     run.beforeModelCall();
     run.afterModelCall(5_400, Step.of());
     run.recordCall(new ModelCall(model, new TokenUsage(3_000, 100, 0, 2_300)));
@@ -45,5 +47,13 @@ public final class RunFixtures {
     run.afterModelCall(2_900, Step.of());
     run.recordCall(new ModelCall(model, new TokenUsage(500, 100, 2_300, 0)));
     return run;
+  }
+
+  public static RunContext run(AuditLog audit) {
+    return RunContext.start(RunId.random(), RunBudget.defaults(), GOAL, audit);
+  }
+
+  public static RunContext run(RunId id, AtomicLong clock) {
+    return new RunContext(id, RunBudget.defaults(), GOAL, clock::get);
   }
 }

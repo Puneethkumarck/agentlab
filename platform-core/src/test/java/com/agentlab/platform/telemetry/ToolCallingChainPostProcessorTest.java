@@ -49,8 +49,8 @@ class ToolCallingChainPostProcessorTest {
     assertThat(lastResponse(result))
         .startsWith("<" + FencingToolCallingManager.TAG)
         .contains("AGL-RES-0108");
-    assertThat(toolCalls(meters, "final_answer", "error")).isEqualTo(1);
-    assertThat(toolCalls(meters, "final_answer", "success")).isZero();
+    assertThat(toolCalls(meters, "research", "final_answer", "error")).isEqualTo(1);
+    assertThat(toolCalls(meters, "research", "final_answer", "success")).isZero();
   }
 
   @Test

@@ -36,9 +36,9 @@ class MeteredToolCallingManagerTest {
 
     // then
     assertThat(result.conversationHistory()).hasSize(2);
-    assertThat(toolCalls(meters, "exchange_rate", "success")).isEqualTo(1);
-    assertThat(toolCalls(meters, "final_answer", "error")).isEqualTo(1);
-    assertThat(toolCalls(meters, "final_answer", "success")).isZero();
+    assertThat(toolCalls(meters, "research", "exchange_rate", "success")).isEqualTo(1);
+    assertThat(toolCalls(meters, "research", "final_answer", "error")).isEqualTo(1);
+    assertThat(toolCalls(meters, "research", "final_answer", "success")).isZero();
   }
 
   @Test
