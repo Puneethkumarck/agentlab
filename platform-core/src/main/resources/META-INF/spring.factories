@@ -1,2 +1,3 @@
 org.springframework.boot.EnvironmentPostProcessor=\
-com.agentlab.platform.telemetry.TelemetryDefaultsEnvironmentPostProcessor
+com.agentlab.platform.telemetry.TelemetryDefaultsEnvironmentPostProcessor,\
+com.agentlab.platform.model.ModelDefaultsEnvironmentPostProcessor

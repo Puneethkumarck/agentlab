@@ -1,1 +1,2 @@
+com.agentlab.platform.model.AgentModelAutoConfiguration
 com.agentlab.platform.telemetry.AgentTelemetryAutoConfiguration

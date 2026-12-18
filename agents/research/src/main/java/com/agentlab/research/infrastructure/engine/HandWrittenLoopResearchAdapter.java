@@ -65,7 +65,7 @@ public class HandWrittenLoopResearchAdapter implements ResearchEngine {
   @Override
   public ResearchRun research(Question question) {
     var run = ResearchRunContext.start(RunId.random(), properties.run().budget(), audit);
-    var span = telemetry.start(run.id(), properties.model().pinnedId());
+    var span = telemetry.start(run.id(), options.modelId());
     var outcome = RunTelemetry.ERROR;
     try {
       var result = research(run, question);

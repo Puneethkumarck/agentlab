@@ -1,4 +1,4 @@
-package com.agentlab.research.infrastructure.config;
+package com.agentlab.platform.model;
 
 import okhttp3.Interceptor;
 import okhttp3.Response;

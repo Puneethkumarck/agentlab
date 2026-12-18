@@ -4,6 +4,7 @@ import com.agentlab.platform.eval.EvalDatasets;
 import com.agentlab.platform.eval.EvalRunner;
 import com.agentlab.platform.eval.PassRateGate;
 import com.agentlab.platform.eval.ResultsTable;
+import com.agentlab.platform.model.AgentModelProperties;
 import com.agentlab.research.ResearchApplication;
 import com.agentlab.research.application.config.ResearchProperties;
 import com.agentlab.research.domain.research.ResearchEngine;
@@ -50,7 +51,9 @@ public final class ResearchEval {
               (RecordingChatModel) context.getBean(ChatModel.class),
               wikipedia,
               transcripts);
-      var report = new EvalRunner().run(dataset, target, properties.model().pinnedId(), loop);
+      var report =
+          new EvalRunner()
+              .run(dataset, target, context.getBean(AgentModelProperties.class).pinnedId(), loop);
       report.results().stream()
           .filter(result -> !result.passed())
           .forEach(result ->

@@ -53,6 +53,7 @@ jspecify = { module = "org.jspecify:jspecify" }
 
 # Spring AI (versions from the Spring AI BOM)
 spring-ai-client-chat = { module = "org.springframework.ai:spring-ai-client-chat" }
+spring-ai-retry = { module = "org.springframework.ai:spring-ai-retry" }
 spring-ai-model = { module = "org.springframework.ai:spring-ai-model" }
 spring-ai-starter-anthropic = { module = "org.springframework.ai:spring-ai-starter-model-anthropic" }
 spring-ai-starter-ollama = { module = "org.springframework.ai:spring-ai-starter-model-ollama" }

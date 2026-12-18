@@ -2,6 +2,7 @@ package com.agentlab.research.test.fixtures;
 
 import static lombok.AccessLevel.PRIVATE;
 
+import com.agentlab.platform.model.AgentModelProperties;
 import com.agentlab.platform.run.ModelPrice;
 import com.agentlab.research.application.config.ResearchProperties;
 
@@ -12,6 +13,17 @@ import java.util.Map;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class ResearchPropertiesFixtures {
+
+  public static final AgentModelProperties MODEL =
+      new AgentModelProperties(
+          "scripted",
+          Map.of("scripted", "scripted-model"),
+          Map.of("scripted", "scripted-fallback-model"),
+          1024,
+          "medium",
+          null,
+          null,
+          Map.of("scripted-model", ModelPrice.FREE, "scripted-fallback-model", ModelPrice.FREE));
 
   public static final ResearchProperties SCRIPTED = withRun(10, 60_000);
 
@@ -26,15 +38,6 @@ public final class ResearchPropertiesFixtures {
   private static ResearchProperties properties(
       int maxSteps, long tokenBudget, ResearchProperties.Loop loop) {
     return new ResearchProperties(
-        new ResearchProperties.Model(
-            "scripted",
-            Map.of("scripted", "scripted-model"),
-            Map.of("scripted", "scripted-fallback-model"),
-            1024,
-            "medium",
-            null,
-            null,
-            Map.of("scripted-model", ModelPrice.FREE, "scripted-fallback-model", ModelPrice.FREE)),
         new ResearchProperties.Prompt("v5", "v2"),
         new ResearchProperties.Tools(30),
         new ResearchProperties.Run(maxSteps, tokenBudget, Duration.ofMinutes(2)),
