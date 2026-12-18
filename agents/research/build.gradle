@@ -53,9 +53,14 @@ tasks.named('bootJar') {
   archiveFileName = 'research.jar'
 }
 
-// LocalStackComposeTest and EvalWorkflowTest read files outside the module: a change reruns them.
+// LocalStackComposeTest, EvalWorkflowTest and ToolErrorsDocumentedTest read files outside their
+// source set (the stack's files, the eval workflow, ERRORS.md): a change to them reruns the tests.
 tasks.named('test') {
-  inputs.files(rootProject.file('compose.yaml'), file('Dockerfile'), rootProject.file('.github/workflows/eval.yml'))
+  inputs.files(
+      rootProject.file('compose.yaml'),
+      file('Dockerfile'),
+      rootProject.file('.github/workflows/eval.yml'),
+      file('ERRORS.md'))
 }
 
 // The paid eval (AG-E10, AG-E12): the seed set against the real model and live tool APIs.

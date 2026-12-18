@@ -4,7 +4,8 @@ spring:
   ai:
     tools:
       resolution:
-        # An unknown tool name reaches UnknownToolResolver, which answers with AGL-RES-0106.
+        # An unknown tool name reaches platform-core's UnknownToolResolver, which answers with
+        # AGL-RES-0106 and the tools ResearchTools registers.
         fallback:
           enabled: true
 
