@@ -65,13 +65,21 @@ Every Gradle `Test` task SHALL remove `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and 
 - **WHEN** `spring.ai.model.decision: none` is in `application.yml`
 - **THEN** `HealthIntegrationTest` passes
 
-### Requirement: Workflows name no secret but the eval smoke key
-The `noSecretsInWorkflows` task in `make fast` SHALL fail when any workflow file mentions `secrets` in any form, except `secrets.ANTHROPIC_API_KEY` in `eval.yml`.
+### Requirement: Workflows hold no hardcoded key
+The `noHardcodedKeysInWorkflows` task in `make fast` SHALL pass when a workflow reads a named secret as `${{ secrets.NAME }}`. It SHALL fail, naming the file, when a workflow holds a provider key (`sk-ant-`, `sk-` or `nvapi-` followed by the key), sets a name ending in `KEY`, `TOKEN`, `SECRET` or `PASSWORD` to a literal value, or hands a job every secret with `toJSON(secrets)` or `secrets: inherit`.
 
-#### Scenario: Secret in the check workflow
-- **WHEN** `check.yml` mentions `secrets.ANTHROPIC_API_KEY`
-- **THEN** `make fast` fails naming `check.yml`
+#### Scenario: Named secret
+- **WHEN** a workflow step sets `ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}`
+- **THEN** `make fast` passes
 
-#### Scenario: Another form in the eval workflow
-- **WHEN** `eval.yml` passes `secrets: inherit`, `toJSON(secrets)` or another secret
-- **THEN** `make fast` fails naming `eval.yml`
+#### Scenario: Key written into a workflow
+- **WHEN** a workflow sets `ANTHROPIC_API_KEY: sk-ant-...` or puts that key in a `run` command
+- **THEN** `make fast` fails naming the file
+
+#### Scenario: Literal credential
+- **WHEN** a workflow sets `GH_TOKEN` or another `*_KEY`, `*_TOKEN`, `*_SECRET` or `*_PASSWORD` to a literal value
+- **THEN** `make fast` fails naming the file and the name
+
+#### Scenario: Every secret at once
+- **WHEN** a workflow uses `toJSON(secrets)` or `secrets: inherit`
+- **THEN** `make fast` fails naming the file
