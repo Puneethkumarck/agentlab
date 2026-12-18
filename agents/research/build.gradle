@@ -29,6 +29,7 @@ dependencies {
   testImplementation testFixtures(project(':platform-eval'))
   testFixturesApi project(':platform-test')
   testFixturesImplementation project(':platform-core')
+  testFixturesApi testFixtures(project(':platform-core'))
   testFixturesApi project(':platform-eval')
   testFixturesApi libs.spring.boot.starter.webmvc.test
 }

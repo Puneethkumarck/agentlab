@@ -1,15 +1,14 @@
 package com.agentlab.research.evals;
 
+import static com.agentlab.research.test.fixtures.SeedDatasetFixtures.toolFamilies;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.agentlab.platform.eval.EvalCase;
 import com.agentlab.platform.eval.EvalDataset;
 import com.agentlab.platform.eval.EvalDatasets;
 import com.agentlab.platform.eval.ExpectedCall;
 
 import java.nio.file.Path;
 import java.util.Set;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -35,7 +34,8 @@ class SeedDatasetTest {
   @ValueSource(strings = {"wikipedia", "weather", "exchange_rate"})
   void shouldCoverEachToolAtLeastThreeTimes(String family) {
     // when
-    var cases = SEED.cases().stream().filter(evalCase -> uses(evalCase, family)).count();
+    var cases =
+        SEED.cases().stream().filter(evalCase -> toolFamilies(evalCase).contains(family)).count();
 
     // then
     assertThat(cases).isGreaterThanOrEqualTo(3);
@@ -44,7 +44,8 @@ class SeedDatasetTest {
   @Test
   void shouldHoldAtLeastTwoMultiToolCases() {
     // when
-    var multiTool = SEED.cases().stream().filter(evalCase -> families(evalCase).size() > 1).count();
+    var multiTool =
+        SEED.cases().stream().filter(evalCase -> toolFamilies(evalCase).size() > 1).count();
 
     // then
     assertThat(multiTool).isGreaterThanOrEqualTo(2);
@@ -89,16 +90,5 @@ class SeedDatasetTest {
 
     // then
     assertThat(named).allMatch(tools::contains);
-  }
-
-  private static boolean uses(EvalCase evalCase, String family) {
-    return families(evalCase).contains(family);
-  }
-
-  private static Set<String> families(EvalCase evalCase) {
-    return evalCase.requiredCalls().stream()
-        .map(ExpectedCall::tool)
-        .map(tool -> tool.startsWith("wiki_") ? "wikipedia" : tool)
-        .collect(Collectors.toSet());
   }
 }

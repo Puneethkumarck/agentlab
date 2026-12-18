@@ -1,5 +1,6 @@
 package com.agentlab.research.infrastructure.config;
 
+import static com.agentlab.platform.tool.ToolFixtures.toolError;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -21,7 +22,6 @@ import com.agentlab.research.domain.exceptions.WikipediaResponseException;
 import com.agentlab.research.domain.exceptions.WikipediaServerException;
 import com.agentlab.research.infrastructure.engine.ResearchToolErrors;
 
-import tools.jackson.databind.json.JsonMapper;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -36,7 +36,6 @@ import org.springframework.ai.tool.execution.ToolExecutionException;
 
 class ToolErrorConfigurationTest {
 
-  private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final ToolDefinition WIKI_PAGE =
       ToolDefinition.builder().name("wiki_page").description("d").inputSchema("{}").build();
   private static final String CORRECT = "Correct the argument and call the tool again.";
@@ -98,7 +97,7 @@ class ToolErrorConfigurationTest {
   void shouldReturnCodedErrorWithExceptionMessage(
       RuntimeException failure, String code, String fix) {
     // when
-    var result = read(processor.process(new ToolExecutionException(WIKI_PAGE, failure)));
+    var result = toolError(processor.process(new ToolExecutionException(WIKI_PAGE, failure)));
 
     // then
     assertThat(result).isEqualTo(ToolError.of(code, failure.getMessage(), fix));
@@ -110,7 +109,7 @@ class ToolErrorConfigurationTest {
     var failure = PlaceNotFoundException.forPlace("jane@example.com, +351 21 123 4567");
 
     // when
-    var result = read(processor.process(new ToolExecutionException(WIKI_PAGE, failure)));
+    var result = toolError(processor.process(new ToolExecutionException(WIKI_PAGE, failure)));
 
     // then
     assertThat(result)
@@ -127,7 +126,7 @@ class ToolErrorConfigurationTest {
     var failure = new IllegalStateException("internal detail");
 
     // when
-    var result = read(processor.process(new ToolExecutionException(WIKI_PAGE, failure)));
+    var result = toolError(processor.process(new ToolExecutionException(WIKI_PAGE, failure)));
 
     // then
     assertThat(result)
@@ -136,9 +135,5 @@ class ToolErrorConfigurationTest {
                 "AGL-RES-0107",
                 "The wiki_page tool failed",
                 "Check the arguments against the tool's schema; do not retry the same call."));
-  }
-
-  private static ToolError read(String json) {
-    return JSON.readValue(json, ToolError.class);
   }
 }

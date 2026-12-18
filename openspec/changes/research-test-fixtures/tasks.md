@@ -1,7 +1,7 @@
 ## 1. Unit tests
 
-- [ ] 1.1 `LoopAdapterTest` base; move `FrameworkLoopResearchAdapterTest` and `HandWrittenLoopResearchAdapterTest` onto it; verify: both pass
-- [ ] 1.2 Move `RepairingToolCallingManagerTest`, `FinalAnswerReminderAdvisorTest`, `ModelOptionsFactoryTest`, `ResearchEngineConfigurationTest`, `ToolErrorConfigurationTest`, `WeatherLookupTest`, `SeedDatasetTest` helpers to fixtures; verify: those classes pass
+- [x] 1.1 `LoopAdapterTest` base; move `FrameworkLoopResearchAdapterTest` and `HandWrittenLoopResearchAdapterTest` onto it; verify: both pass
+- [x] 1.2 Move `RepairingToolCallingManagerTest`, `FinalAnswerReminderAdvisorTest`, `ModelOptionsFactoryTest`, `ResearchEngineConfigurationTest`, `ToolErrorConfigurationTest`, `WeatherLookupTest`, `SeedDatasetTest` helpers to fixtures; verify: those classes pass
 
 ## 2. Integration and business tests
 
