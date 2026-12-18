@@ -48,6 +48,7 @@ public final class RecordModelReplies {
   }
 
   private static void record(WireMockServer tools, String[] args) {
+    var scenarios = selected(args);
     var failures = new ArrayList<String>();
     try (var proxy = AnthropicRecordingProxy.to(ANTHROPIC_API);
         var context =
@@ -76,36 +77,19 @@ public final class RecordModelReplies {
       var engine = context.getBean(ResearchEngine.class);
       var caches = context.getBean(CacheManager.class);
       var pinned = context.getBean(AgentModelProperties.class).pinnedId();
-      for (var scenario : selected(args)) {
+      for (var scenario : scenarios) {
         tools.resetAll();
         proxy.reset();
         caches.getCacheNames().forEach(name -> caches.getCache(name).clear());
         scenario.stub(tools);
-        var run = run(engine, scenario);
-        var recorded =
-            new RecordedRun(
-                run.outcome().name(),
-                run instanceof ResearchRun.Answered answered
-                    ? answered.report().citations().size()
-                    : 0,
-                proxy.replies(),
-                tools.getAllServeEvents().size(),
-                tools.findAllUnmatchedRequests().stream()
-                    .map(request -> request.getMethod() + " " + request.getUrl())
-                    .toList());
-        var problems = RecordingCheck.problems(scenario, pinned, recorded);
-        if (problems.isEmpty()) {
-          var file =
-              ModelRecordings.write(
-                  RECORDINGS,
-                  ModelRecording.of(
-                      scenario.id(),
-                      scenario.question(),
-                      LocalDate.now(ZoneOffset.UTC),
-                      recorded.replies()));
-          log.info("Recorded {} in {} replies: {}", scenario.id(), recorded.replies().size(), file);
-        } else {
-          log.warn("Not recorded {}: {}", scenario.id(), String.join(" | ", problems));
+        try {
+          var problems = recordOne(engine, proxy, tools, pinned, scenario);
+          if (!problems.isEmpty()) {
+            log.warn("Not recorded {}: {}", scenario.id(), String.join(" | ", problems));
+            failures.add(scenario.id());
+          }
+        } catch (RuntimeException e) {
+          log.warn("Not recorded {}: {}", scenario.id(), e.toString(), e);
           failures.add(scenario.id());
         }
       }
@@ -116,6 +100,37 @@ public final class RecordModelReplies {
     }
   }
 
+  private static List<String> recordOne(
+      ResearchEngine engine,
+      AnthropicRecordingProxy proxy,
+      WireMockServer tools,
+      String pinned,
+      RecordedScenario scenario) {
+    var run = run(engine, scenario);
+    var recorded =
+        new RecordedRun(
+            run.outcome().name(),
+            run instanceof ResearchRun.Answered answered ? answered.report().citations().size() : 0,
+            proxy.replies(),
+            tools.getAllServeEvents().stream().map(event -> event.getRequest().getUrl()).toList(),
+            tools.findAllUnmatchedRequests().stream()
+                .map(request -> request.getMethod() + " " + request.getUrl())
+                .toList());
+    var problems = RecordingCheck.problems(scenario, pinned, recorded);
+    if (problems.isEmpty()) {
+      var file =
+          ModelRecordings.write(
+              RECORDINGS,
+              ModelRecording.of(
+                  scenario.id(),
+                  scenario.question(),
+                  LocalDate.now(ZoneOffset.UTC),
+                  recorded.replies()));
+      log.info("Recorded {} in {} replies: {}", scenario.id(), recorded.replies().size(), file);
+    }
+    return problems;
+  }
+
   private static ResearchRun run(ResearchEngine engine, RecordedScenario scenario) {
     return engine.research(new Question(scenario.question()));
   }
@@ -123,6 +138,12 @@ public final class RecordModelReplies {
   private static List<RecordedScenario> selected(String[] args) {
     if (args.length == 0) {
       return List.of(RecordedScenario.values());
+    }
+    var known = Arrays.stream(RecordedScenario.values()).map(RecordedScenario::id).toList();
+    var unknown = Arrays.stream(args).filter(id -> !known.contains(id)).toList();
+    if (!unknown.isEmpty()) {
+      throw new IllegalArgumentException(
+          "Unknown scenarios %s; the scenarios are %s".formatted(unknown, known));
     }
     var ids = Arrays.asList(args);
     return Arrays.stream(RecordedScenario.values()).filter(s -> ids.contains(s.id())).toList();

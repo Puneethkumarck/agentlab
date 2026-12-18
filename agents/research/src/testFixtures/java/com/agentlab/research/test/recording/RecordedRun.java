@@ -8,11 +8,12 @@ public record RecordedRun(
     String outcome,
     int citations,
     List<JsonNode> replies,
-    int stubbedToolRequests,
+    List<String> stubbedToolRequests,
     List<String> unmatchedToolRequests) {
 
   public RecordedRun {
     replies = List.copyOf(replies);
+    stubbedToolRequests = List.copyOf(stubbedToolRequests);
     unmatchedToolRequests = List.copyOf(unmatchedToolRequests);
   }
 }

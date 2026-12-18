@@ -7,12 +7,16 @@ A model recording SHALL be one JSON file per scenario holding the scenario's ID,
 - **WHEN** a scenario is recorded on 2026-12-18 and both replies name `claude-opus-5-5`
 - **THEN** its file names `claude-opus-5-5` and `2026-12-18` and holds both bodies in order
 
+#### Scenario: Reply without a model
+- **WHEN** a reply has no `model` field
+- **THEN** no recording is written and the reason says a reply names no model
+
 #### Scenario: Replies from two models
 - **WHEN** a scenario's replies name two different models
 - **THEN** no recording is written for it and the reason names both models
 
 ### Requirement: Capture at the wire
-The recorder SHALL capture response bodies at the HTTP level, through a proxy between the agent and the Messages API, so the recording holds the bytes the API sent and a parsing change in Spring AI or the SDK is tested against them. Only `200` responses to `/v1/messages` SHALL be captured.
+The recorder SHALL capture response bodies at the HTTP level, through a proxy between the agent and the Messages API, so the recording holds the bytes the API sent and a parsing change in Spring AI or the SDK is tested against them. Only `200` responses to `/v1/messages`, with or without a query string, SHALL be captured; a gzip-compressed body SHALL be read uncompressed.
 
 #### Scenario: Proxy to a stand-in API
 - **WHEN** the proxy forwards two calls to a stand-in API that answers with two bodies
@@ -30,7 +34,7 @@ A recording SHALL hold no API key, auth header, organization or account ID, or r
 - **THEN** a unit test fails naming the file
 
 ### Requirement: Replay in sequence
-`AnthropicStubs` SHALL replay a recording's bodies in sequence, one per model call, without matching on the request body, so a prompt or tool-description edit does not break replay.
+`AnthropicStubs.replay` SHALL serve a recording's bodies in sequence, one per model call, without matching on the request body, so a prompt or tool-description edit does not break replay.
 
 #### Scenario: Prompt edited after recording
 - **WHEN** a recording made before a system-prompt edit is replayed

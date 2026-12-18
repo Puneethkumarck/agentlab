@@ -49,7 +49,7 @@ public final class AnthropicRecordingProxy implements AutoCloseable {
   public List<JsonNode> replies() {
     var events =
         server.getAllServeEvents().stream()
-            .filter(event -> MESSAGES_PATH.equals(event.getRequest().getUrl()))
+            .filter(event -> MESSAGES_PATH.equals(event.getRequest().getUrl().split("\\?", 2)[0]))
             .filter(event -> event.getResponse().getStatus() == OK)
             .sorted(Comparator.comparing(event -> event.getRequest().getLoggedDate()))
             .toList();

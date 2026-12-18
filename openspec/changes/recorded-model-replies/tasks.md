@@ -3,8 +3,8 @@
 ## 1. Recording support (platform-test)
 
 - [x] 1.1 Test first, then add `ModelRecording` and `ModelRecordings` (write pretty JSON, load from a path or the classpath, model from the replies, two models rejected); verify with `ModelRecordingsTest`
-- [x] 1.2 Test first against a stand-in WireMock API, then add `AnthropicRecordingProxy`: proxies `/v1/messages`, returns `200` bodies in call order as JSON, replaces each message ID with `msg_recorded_<n>`, never keeps headers, reports unmatched requests; verify with `AnthropicRecordingProxyTest`
-- [x] 1.3 Test first, then add `AnthropicStubs.stubConversation(ModelRecording)`; verify with an `AnthropicStubsTest` case
+- [x] 1.2 Test first against a stand-in WireMock API, then add `AnthropicRecordingProxy`: proxies `/v1/messages`, returns `200` bodies in call order as JSON, replaces each message ID with `msg_recorded_<n>`, never keeps headers (unmatched tool requests come from the tools' WireMock journal); verify with `AnthropicRecordingProxyTest`
+- [x] 1.3 Test first, then add `AnthropicStubs.replay(ModelRecording)`; verify with an `AnthropicStubsTest` case
 - [x] 1.4 Add `platform-test/model-recordings.gradle` registering a key-gated `recordModelReplies` `JavaExec` through `modelRecordings(mainClass, classpath)`
 
 ## 2. Research scenarios and recorder

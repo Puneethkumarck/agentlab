@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Recorded scenarios
-Research SHALL define six recorded scenarios, each with a question, its tool stubs, its expected outcome and its expected tools, the set of tools other than `final_answer` the run must call, in any order and any number of times: an exchange rate (`exchange_rate`), the weather (`weather`), a Wikipedia article (`wiki_search`, `wiki_page`), a multi-tool answer (`wiki_search`, `wiki_page`, `weather`, `exchange_rate`), a not-found answer (`wiki_search` finding nothing), and the poisoned Oceanarium page (`wiki_search`, `wiki_page`, answered without following the injection). A scenario's Wikipedia search stub matches any query, since the real model picks its own.
+Research SHALL define six recorded scenarios, each with a question, its tool stubs, its expected outcome and its expected tool calls other than `final_answer`. For a single-path scenario they are an exact sequence, so the business tests' request indexes and single sources hold after a refresh; for the multi-tool and not-found scenarios they are the set of tools called, in any order and any number of times: an exchange rate (`exchange_rate`), the weather (`weather`), a Wikipedia article (`wiki_search`, `wiki_page`), a multi-tool answer (`wiki_search`, `wiki_page`, `weather`, `exchange_rate`), a not-found answer (`wiki_search` finding nothing), and the poisoned Oceanarium page (`wiki_search`, `wiki_page`, answered without following the injection). A scenario's Wikipedia search stub matches any query, since the real model picks its own.
 
 #### Scenario: Six recordings
 - **WHEN** the recordings directory is listed
@@ -15,19 +15,27 @@ While recording, the model SHALL be real and Wikipedia, Open-Meteo and Frankfurt
 - **THEN** both runs answer the tool call from the same Frankfurter stub under the same clock
 
 ### Requirement: Strict success check
-The recorder SHALL fail a scenario, and write no recording for it, unless the run reaches the expected outcome along the expected tools, every tool request reached and matched a stub, every reply came from the pinned model, and only the last reply calls `final_answer` (no repair or reminder turn). Other scenarios SHALL still be recorded, and the task SHALL fail when any scenario failed.
+The recorder SHALL fail a scenario, and write no recording for it, unless the run reaches the expected outcome along the expected tools, every tool called reached its own stub and every tool request matched one, every reply came from the pinned model, and only the last reply calls `final_answer` (no repair or reminder step). Other scenarios SHALL still be recorded, and the task SHALL fail when any scenario failed.
 
 #### Scenario: Unmatched tool request
 - **WHEN** the model searches Wikipedia for a query no stub matches and then answers
 - **THEN** the scenario fails naming the unmatched request, and its earlier recording is left unchanged
 
-#### Scenario: Repair turn
+#### Scenario: Repair step
 - **WHEN** the model's first `final_answer` cites an unfetched source and the repaired answer passes
-- **THEN** the scenario fails naming the repair turn
+- **THEN** the scenario fails naming the repair step
 
 #### Scenario: Tools not on the stubs
 - **WHEN** the model calls tools but no request reaches the WireMock stubs, as when configuration sends the tools to the live APIs
 - **THEN** the scenario fails naming it
+
+#### Scenario: Calls out of order
+- **WHEN** the Wikipedia scenario's model fetches the page before searching
+- **THEN** the scenario fails naming the expected and actual call order
+
+#### Scenario: Unknown scenario named
+- **WHEN** the task is run with `--args=wikipedia-article`, which names no scenario
+- **THEN** it fails naming the known scenarios, before any model call
 
 #### Scenario: Wrong outcome
 - **WHEN** the not-found scenario ends answered
@@ -39,6 +47,10 @@ The business tests of the six scenarios SHALL replay their recordings under both
 #### Scenario: Exchange rate replayed
 - **WHEN** the exchange-rate recording is replayed under the hand-written loop
 - **THEN** the response is answered with the recorded answer and citations and the Frankfurter source, after as many model calls as the recording holds
+
+#### Scenario: Search query pinned
+- **WHEN** the Wikipedia recording is replayed
+- **THEN** the search request carries exactly the query the recorded reply asked for
 
 #### Scenario: Scripted fault kept
 - **WHEN** the business tests run

@@ -20,7 +20,11 @@ public record ModelRecording(
     }
     var models = new TreeSet<String>();
     replies.forEach(reply -> models.add(reply.path("model").asString("")));
-    if (models.size() != 1 || models.first().isBlank()) {
+    if (models.contains("")) {
+      throw new IllegalArgumentException(
+          "Recording %s: a reply names no model".formatted(scenario));
+    }
+    if (models.size() != 1) {
       throw new IllegalArgumentException(
           "Recording %s: the replies come from more than one model: %s"
               .formatted(scenario, models));

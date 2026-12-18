@@ -59,6 +59,19 @@ class ModelRecordingsTest {
   }
 
   @Test
+  void shouldRefuseAReplyThatNamesNoModel() {
+    // given
+    var unnamed = (ObjectNode) reply(endTurn("Done."));
+    unnamed.remove("model");
+
+    // when/then
+    assertThatThrownBy(
+            () -> ModelRecording.of("weather", "Weather?", RECORDED_AT, List.of(unnamed)))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Recording weather: a reply names no model");
+  }
+
+  @Test
   void shouldRefuseNoReplies() {
     // when/then
     assertThatThrownBy(() -> ModelRecording.of("weather", "Weather?", RECORDED_AT, List.of()))

@@ -61,6 +61,19 @@ class AnthropicRecordingProxyTest {
   }
 
   @Test
+  void shouldKeepRepliesWhoseRequestCarriesAQueryString() throws Exception {
+    // given
+    postMessage(http, proxy.baseUrl(), "{\"turn\":1}");
+    postMessage(http, proxy.baseUrl(), "?beta=true", "{\"turn\":2}");
+
+    // when
+    var replies = proxy.replies();
+
+    // then
+    assertThat(replies).hasSize(2);
+  }
+
+  @Test
   void shouldForwardTheRequestToTheApi() throws Exception {
     // when
     postMessage(http, proxy.baseUrl(), "{\"turn\":1}");

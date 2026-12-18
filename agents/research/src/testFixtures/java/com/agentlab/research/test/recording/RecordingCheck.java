@@ -2,11 +2,16 @@ package com.agentlab.research.test.recording;
 
 import static lombok.AccessLevel.PRIVATE;
 
+import com.agentlab.research.test.stubs.frankfurter.FrankfurterStubs;
+import com.agentlab.research.test.stubs.openmeteo.OpenMeteoStubs;
+import com.agentlab.research.test.stubs.wikipedia.WikipediaStubs;
+
 import lombok.NoArgsConstructor;
 import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeSet;
 import java.util.stream.StreamSupport;
 
@@ -14,6 +19,13 @@ import java.util.stream.StreamSupport;
 public final class RecordingCheck {
 
   public static final String FINAL_ANSWER = "final_answer";
+
+  private static final Map<String, String> STUB_PATHS =
+      Map.of(
+          "exchange_rate", FrankfurterStubs.BASE_PATH,
+          "weather", OpenMeteoStubs.GEOCODING_PATH,
+          "wiki_search", WikipediaStubs.BASE_PATH,
+          "wiki_page", WikipediaStubs.BASE_PATH);
 
   public static List<String> problems(
       RecordedScenario scenario, String pinnedModel, RecordedRun run) {
@@ -24,18 +36,30 @@ public final class RecordingCheck {
       problems.add("outcome: answered without citations");
     }
     var replies = run.replies();
-    var called = new TreeSet<String>();
-    replies.stream()
-        .limit(Math.max(0, replies.size() - 1))
-        .forEach(reply -> called.addAll(tools(reply)));
-    called.remove(FINAL_ANSWER);
-    if (!called.equals(new TreeSet<>(scenario.tools()))) {
+    var calls =
+        replies.stream()
+            .limit(Math.max(0, replies.size() - 1))
+            .flatMap(reply -> tools(reply).stream())
+            .filter(tool -> !FINAL_ANSWER.equals(tool))
+            .toList();
+    if (scenario.callsInOrder() && !calls.equals(scenario.calls())) {
+      problems.add("tool calls: expected %s in order, made %s".formatted(scenario.calls(), calls));
+    } else if (!scenario.callsInOrder()
+        && !new TreeSet<>(calls).equals(new TreeSet<>(scenario.calls()))) {
       problems.add(
-          "tools: expected %s, called %s".formatted(new TreeSet<>(scenario.tools()), called));
+          "tools: expected %s, called %s"
+              .formatted(new TreeSet<>(scenario.calls()), new TreeSet<>(calls)));
     }
-    if (!called.isEmpty() && run.stubbedToolRequests() == 0) {
-      problems.add("no tool request reached the stubs: the tools are not on WireMock");
-    }
+    new TreeSet<>(calls)
+        .stream()
+            .filter(tool -> STUB_PATHS.containsKey(tool))
+            .filter(tool ->
+                run.stubbedToolRequests().stream()
+                    .noneMatch(url -> url.startsWith(STUB_PATHS.get(tool))))
+            .forEach(tool ->
+                problems.add(
+                    "%s never reached its stub under %s: the tool is not on WireMock"
+                        .formatted(tool, STUB_PATHS.get(tool))));
     run.unmatchedToolRequests()
         .forEach(request -> problems.add("unmatched tool request: " + request));
     for (var i = 0; i < replies.size(); i++) {
@@ -48,10 +72,10 @@ public final class RecordingCheck {
     for (var i = 0; i < replies.size() - 1; i++) {
       var tools = tools(replies.get(i));
       if (tools.isEmpty()) {
-        problems.add("reply %d calls no tool (a reminder turn)".formatted(i + 1));
+        problems.add("reply %d calls no tool (a reminder step)".formatted(i + 1));
       } else if (tools.contains(FINAL_ANSWER)) {
         problems.add(
-            "reply %d calls final_answer before the last reply (a repair turn)".formatted(i + 1));
+            "reply %d calls final_answer before the last reply (a repair step)".formatted(i + 1));
       }
     }
     if (!replies.isEmpty()) {

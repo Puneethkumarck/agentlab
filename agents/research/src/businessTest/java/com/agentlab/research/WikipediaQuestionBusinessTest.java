@@ -20,6 +20,7 @@ import com.agentlab.research.api.model.ResearchResponse;
 import com.agentlab.research.api.model.WikipediaSourceResponse;
 import com.agentlab.research.infrastructure.engine.WikipediaSearchToolResult;
 import com.agentlab.research.test.recording.RecordedAnswer;
+import com.agentlab.research.test.recording.RecordedCalls;
 
 import java.util.List;
 
@@ -64,6 +65,9 @@ class WikipediaQuestionBusinessTest extends BusinessTest {
             null);
     assertThat(response).usingRecursiveComparison().isEqualTo(expected);
     assertThat(anthropic.messageRequests()).hasSize(recording.replies().size());
+    assertThat(RecordedCalls.searchQueries(recording))
+        .singleElement()
+        .satisfies(query -> assertThat(wikipedia.searchRequestCount(query)).isEqualTo(1));
     assertThat(toolResult(1, WikipediaSearchToolResult[].class))
         .containsExactly(new WikipediaSearchToolResult(OCEANARIUM_TITLE, "an aquarium in Lisbon"));
   }

@@ -1,5 +1,5 @@
 {
-  "scenario": "two-turns",
+  "scenario": "two-steps",
   "question": "Weather in Lisbon?",
   "model": "claude-opus-5-5",
   "recordedAt": "2026-12-18",

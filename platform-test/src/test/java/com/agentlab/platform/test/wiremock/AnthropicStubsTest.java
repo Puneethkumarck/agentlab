@@ -51,7 +51,7 @@ class AnthropicStubsTest {
   @Test
   void shouldReplayARecordingsBodiesInOrderWhateverTheRequestHolds() throws Exception {
     // given
-    var recording = ModelRecordings.resource("two-turns");
+    var recording = ModelRecordings.resource("two-steps");
     stubs.replay(recording);
     var firstReply = postMessage(http, "{\"system\":\"a prompt edited since\"}").body();
 

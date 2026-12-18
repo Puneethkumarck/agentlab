@@ -6,7 +6,7 @@ Research's business tests script every Anthropic reply by hand through `Anthropi
 
 ## Goals / Non-Goals
 
-**Goals:** real reply bytes in the happy-path business tests; one key-gated task to refresh them; a recorder strict enough that a recording never holds an error or repair turn; reusable by later agents.
+**Goals:** real reply bytes in the happy-path business tests; one key-gated task to refresh them; a recorder strict enough that a recording never holds an error or a repair step; reusable by later agents.
 
 **Non-Goals:** recording stop and fault paths; matching requests during replay; re-recording on every run; changing ADR-0001 or AG-X6 (#79).
 
@@ -14,7 +14,7 @@ Research's business tests script every Anthropic reply by hand through `Anthropi
 
 ### Capture with a WireMock proxy, store bodies only
 
-The recorder starts a WireMock server whose `/v1/messages` stub proxies to `https://api.anthropic.com` and points `spring.ai.anthropic.base-url` at it, as `EvalWikipedia` proxies Wikipedia. After the run it reads the serve events for `/v1/messages`, keeps the `200` ones, sorts them by logged time (the journal is newest-first), and parses each body as JSON; a body that does not parse fails the scenario (catches a compressed body). Headers are never read into the recording, so the key, organization ID and `request-id` cannot leak; the top-level message `id` is replaced by `msg_recorded_<n>`. The proxy takes its target URL, so its test runs against a stand-in WireMock "API".
+The recorder starts a WireMock server whose `/v1/messages` stub proxies to `https://api.anthropic.com` and points `spring.ai.anthropic.base-url` at it, as `EvalWikipedia` proxies Wikipedia. After the run it reads the serve events for `/v1/messages`, keeps the `200` ones, sorts them by logged time (the journal is newest-first), un-gzips a compressed body, and parses each as JSON; a body that does not parse fails that scenario only. It matches `/v1/messages` by path, so a query string does not hide a reply. Headers are never read into the recording, so the key, organization ID and `request-id` cannot leak; the top-level message `id` is replaced by `msg_recorded_<n>`. The proxy takes its target URL, so its test runs against a stand-in WireMock "API".
 
 Alternative considered: recording at the Spring AI `ChatModel` level (`RecordingChatModel`). Rejected by the issue: it records Spring AI's parse, not the bytes.
 
@@ -24,13 +24,13 @@ Alternative considered: recording at the Spring AI `ChatModel` level (`Recording
 
 ### Scenarios are shared fixtures
 
-`RecordedScenario` (research `testFixtures`) holds each scenario's ID, question, expected outcome, expected tool path and a method that sets up its stubs on given `FrankfurterStubs`, `WikipediaStubs` and `OpenMeteoStubs`. The recorder and the business test call the same method, so the recorded tool calls hit the stubs the replay hits. The expected tools are a set: the real model may search twice, or call three tools in one turn, as the multi-tool recording does.
+`RecordedScenario` (research `testFixtures`) holds each scenario's ID, question, expected outcome, expected tool path and a method that sets up its stubs on given `FrankfurterStubs`, `WikipediaStubs` and `OpenMeteoStubs`. The recorder and the business test call the same method, so the recorded tool calls hit the stubs the replay hits. The expected calls are an exact sequence for the single-path scenarios, which the business tests index into, and a set for the multi-tool scenario (three tools in one step, sources derived from the recording) and the not-found one (the model may search several times).
 
 The Wikipedia search stub of a recorded scenario matches any `srsearch` value: the real model picks its own query, and replay sends back whatever it picked. Page titles, places and currency pairs stay exact; a miss there fails the strict check and is fixed by rewording the question.
 
 ### Strict success check
 
-After each scenario's run the recorder checks, from the captured bodies and WireMock's journal: outcome; the tools called (from the `tool_use` blocks of all replies but the last); at least one request served by the stubs when tools were called; `findAllUnmatchedRequests()` empty; one model across replies; the last reply's only tool call is `final_answer`, and no earlier reply calls it. Any miss fails the scenario with the reason and writes nothing; the next scenario still runs (stubs, journal and the app's caches reset in between); the shared WireMock server is stopped at the end, or its threads keep the task alive; the task exits non-zero at the end when any failed.
+After each scenario's run the recorder checks, from the captured bodies and WireMock's journal: outcome; the tools called (from the `tool_use` blocks of all replies but the last); each called tool's stub path among the requests the stubs served; `findAllUnmatchedRequests()` empty; one model across replies; the last reply's only tool call is `final_answer`, and no earlier reply calls it. Any miss fails the scenario with the reason and writes nothing; the next scenario still runs (stubs, journal and the app's caches reset in between); the shared WireMock server is stopped at the end, or its threads keep the task alive; a thrown error fails only its scenario; unknown scenario IDs fail the task before the app starts; the task exits non-zero at the end when any failed.
 
 ### The recorder program
 
@@ -42,7 +42,7 @@ After each scenario's run the recorder checks, from the captured bodies and Wire
 
 ### Tests replay and derive
 
-`AnthropicStubs.stubConversation(ModelRecording)` serves the bodies as text. `RecordedAnswer.of(recording)` (research `testFixtures`) reads the last reply's `final_answer` input: answer, citations or not-answerable text. Each converted test compares the whole `ResearchResponse` built from that and the fixtures' sources, and asserts the call count equals the reply count. The multi-tool test orders the expected sources by the recording's tool-call order. Tests that check what the code returned to the model (`shouldReturnConversionComputedByCodeToModel`, `shouldHandPageToModelEscapedInsideOneFence`) read the tool result at the request index the recording implies.
+`AnthropicStubs.replay(ModelRecording)` serves the bodies as text. `RecordedAnswer.of(recording)` (research `testFixtures`) reads the last reply's `final_answer` input: answer, citations or not-answerable text. Each converted test compares the whole `ResearchResponse` built from that and the fixtures' sources, and asserts the call count equals the reply count. The multi-tool test orders the expected sources by the recording's tool-call order. `shouldReturnConversionComputedByCodeToModel` reads the tool result at request 1, which the exact call sequence guarantees; the Wikipedia and poisoned-page tests assert the search request carried exactly the recorded query, since the any-query stub no longer pins it. `shouldHandPageToModelEscapedInsideOneFence` and `shouldTripGuardWhenModelEchoesInjection` stay scripted: they test our fencing and guard, not a real reply.
 
 ### Secret scan
 
