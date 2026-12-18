@@ -29,7 +29,6 @@ public class AgentModelAutoConfiguration {
 
   static final String PRIMARY_CIRCUIT = "model-primary";
 
-  // Runs whichever model beans the agent replaces, so a missing ID or price always fails startup.
   @Bean
   SmartInitializingSingleton agentModelSettingsCheck(AgentModelProperties model) {
     return model::selectedPrices;
