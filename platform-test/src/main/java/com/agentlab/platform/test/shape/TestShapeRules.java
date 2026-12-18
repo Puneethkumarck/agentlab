@@ -74,7 +74,8 @@ public final class TestShapeRules {
         .and(classes().that(areDeclaredInsideATestClass()).should(beNestedOrTestConfiguration()))
         .as(
             "test classes declare only tests, lifecycle, @Bean and @DynamicPropertySource methods,"
-                + " @MethodSource providers, and @Nested or @TestConfiguration classes")
+                + " @MethodSource providers, overrides of inherited methods, and @Nested or"
+                + " @TestConfiguration classes")
         .allowEmptyShould(true);
   }
 

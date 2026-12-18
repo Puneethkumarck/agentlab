@@ -1,3 +1,3 @@
 #
 #Fri Dec 18 10:25:14 CET 2026
-test\ classes\ declare\ only\ tests,\ lifecycle,\ @Bean\ and\ @DynamicPropertySource\ methods,\ @MethodSource\ providers,\ and\ @Nested\ or\ @TestConfiguration\ classes=e29ee664-e184-410e-a9d5-d55ef871c1f4
+test\ classes\ declare\ only\ tests,\ lifecycle,\ @Bean\ and\ @DynamicPropertySource\ methods,\ @MethodSource\ providers,\ overrides\ of\ inherited\ methods,\ and\ @Nested\ or\ @TestConfiguration\ classes=e29ee664-e184-410e-a9d5-d55ef871c1f4
