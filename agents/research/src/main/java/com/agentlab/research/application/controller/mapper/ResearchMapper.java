@@ -43,12 +43,8 @@ public interface ResearchMapper {
 
   default String errorCodeOf(RunOutcome outcome) {
     return switch (outcome) {
-      case STEP_LIMIT -> ErrorCodes.STEP_LIMIT;
-      case BUDGET_EXHAUSTED -> ErrorCodes.BUDGET_EXHAUSTED;
-      case TIMEOUT -> ErrorCodes.TIMEOUT;
-      case STAGNATED -> ErrorCodes.STAGNATED;
-      case GUARD_TRIPPED -> ErrorCodes.GUARD_TRIPPED;
-      case MODEL_REFUSED -> ErrorCodes.MODEL_REFUSED;
+      case STEP_LIMIT, BUDGET_EXHAUSTED, TIMEOUT, STAGNATED, GUARD_TRIPPED, MODEL_REFUSED ->
+          ErrorCodes.CODES.of(outcome).orElseThrow();
       case ANSWERED, NOT_FOUND, INVALID_ANSWER ->
           throw new IllegalArgumentException("Not a stop outcome: " + outcome);
     };

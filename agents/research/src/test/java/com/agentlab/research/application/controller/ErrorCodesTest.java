@@ -1,7 +1,8 @@
 package com.agentlab.research.application.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.agentlab.platform.run.RunOutcome;
 
 import java.util.List;
 
@@ -19,12 +20,12 @@ class ErrorCodesTest {
             ErrorCodes.INVALID_REQUEST,
             ErrorCodes.INTERNAL_ERROR,
             ErrorCodes.NOT_FOUND,
-            ErrorCodes.STEP_LIMIT,
-            ErrorCodes.BUDGET_EXHAUSTED,
-            ErrorCodes.TIMEOUT,
-            ErrorCodes.STAGNATED,
-            ErrorCodes.GUARD_TRIPPED,
-            ErrorCodes.MODEL_REFUSED);
+            stop(RunOutcome.STEP_LIMIT),
+            stop(RunOutcome.BUDGET_EXHAUSTED),
+            stop(RunOutcome.TIMEOUT),
+            stop(RunOutcome.STAGNATED),
+            stop(RunOutcome.GUARD_TRIPPED),
+            stop(RunOutcome.MODEL_REFUSED));
 
     // then
     assertThat(codes)
@@ -42,19 +43,7 @@ class ErrorCodesTest {
             "AGL-RES-0011");
   }
 
-  @Test
-  void shouldRejectCodeAboveFourDigits() {
-    // when/then
-    assertThatThrownBy(() -> ErrorCodes.code(10000))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage("Error code number out of range: 10000");
-  }
-
-  @Test
-  void shouldRejectCodeBelowOne() {
-    // when/then
-    assertThatThrownBy(() -> ErrorCodes.code(0))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage("Error code number out of range: 0");
+  private static String stop(RunOutcome outcome) {
+    return ErrorCodes.CODES.of(outcome).orElseThrow();
   }
 }

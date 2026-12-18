@@ -19,12 +19,12 @@ The catalog SHALL give the code of every `RunOutcome` except `ANSWERED`, which h
 - **THEN** `ANSWERED` has no code, `INVALID_ANSWER` has code 1, and the other outcomes have codes 5 to 11, each a different code
 
 ### Requirement: Agent codes after the shared range
-An agent's own API codes SHALL be numbers 100 to 9999; 1 to 99 SHALL stay reserved for shared conditions.
+An agent's own API codes SHALL be numbers 200 to 9999: 1 to 99 SHALL stay reserved for shared conditions, and 101 to 199 are the tool error codes of the same `AGL-<PREFIX>` space.
 
 #### Scenario: Reserved number
-- **WHEN** an agent asks for its own code 99 or 10000
+- **WHEN** an agent asks for its own code 99, 150 or 10000
 - **THEN** it fails naming the number
 
 #### Scenario: Own code
-- **WHEN** an agent with prefix `RES` asks for its own code 100
-- **THEN** it gets `AGL-RES-0100`
+- **WHEN** an agent with prefix `RES` asks for its own code 200
+- **THEN** it gets `AGL-RES-0200`

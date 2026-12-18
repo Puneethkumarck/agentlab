@@ -4,7 +4,7 @@ Research numbers its API error codes itself (`ErrorCodes`, `AGL-RES-0001`–`001
 
 ## What Changes
 
-- `platform-core`'s Spring-free `run` package gains `ApiErrorCodes`, built from an agent prefix. It gives invalid answer (1), model unavailable (2), invalid request (3) and internal error (4), a code for every `RunOutcome` (`ANSWERED` has none), and `code(n)` for an agent's own codes, which start at 100; 1–99 are reserved for shared conditions.
+- `platform-core`'s Spring-free `run` package gains `ApiErrorCodes`, built from an agent prefix. It gives invalid answer (1), model unavailable (2), invalid request (3) and internal error (4), a code for every `RunOutcome` (`ANSWERED` has none), and `code(n)` for an agent's own codes, which start at 200; 1–99 are reserved for shared conditions and 101–199 are the tool error codes.
 - Research's `ErrorCodes` takes its constants from the catalog with prefix `RES`, and `ResearchMapper` takes a stopped run's code from it. Research's tool error codes use the same prefix constant, `ErrorPrefix.RESEARCH`, in `application.config`, which both the application and infrastructure layers may read.
 - Research's API returns the same codes as today.
 
