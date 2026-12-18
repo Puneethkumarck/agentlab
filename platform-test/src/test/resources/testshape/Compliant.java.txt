@@ -1,0 +1,62 @@
+package fixture;
+
+class CompliantTest {
+
+  @Test
+  void shouldAnswer() {
+    // given
+    var question = "question";
+    given(model.call(question)).willReturn("answer");
+
+    // when
+    var answer =
+        engine.answer(
+            question,
+            reply -> {
+              log(reply);
+              return reply;
+            });
+
+    // then
+    assertThat(answer).isEqualTo("answer");
+    then(model).should().call(question);
+  }
+
+  @Test
+  void shouldRejectBlankQuestion() {
+    // when/then
+    assertThatThrownBy(() -> engine.answer(" ")).isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void shouldCloseResource() throws Exception {
+    // given
+    var path = Path.of("x");
+
+    try (var reader = Files.newBufferedReader(path)) {
+      // when
+      var line = reader.readLine();
+
+      // then
+      assertThat(line).isNull();
+    }
+  }
+
+  @Nested
+  class WhenEmpty {
+
+    @Test
+    void shouldFindNothing() {
+      // when
+      var found = engine.find("key");
+
+      // then
+      assertThat(found).isEmpty();
+    }
+  }
+
+  void notATest() {
+    var a = 1;
+    var b = 2;
+  }
+}

@@ -56,6 +56,7 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldFailWhenDomainDependsOnSpringAi() {
+    // when/then
     assertViolation(
         "springaiindomain",
         AgentArchitectureRules::noSpringAiOrProviderSdkInDomainOrApplication,
@@ -64,6 +65,7 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldFailWhenDomainDependsOnOpenAiSdk() {
+    // when/then
     assertViolation(
         "openaiindomain",
         AgentArchitectureRules::noSpringAiOrProviderSdkInDomainOrApplication,
@@ -72,6 +74,7 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldFailWhenApplicationConfigDependsOnProviderSdk() {
+    // when/then
     assertViolation(
         "sdkinapplication",
         AgentArchitectureRules::noSpringAiOrProviderSdkInDomainOrApplication,
@@ -80,11 +83,13 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldPassWhenOnlyInfrastructureDependsOnSpringAi() {
+    // when/then
     assertCompliant(AgentArchitectureRules::noSpringAiOrProviderSdkInDomainOrApplication);
   }
 
   @Test
   void shouldFailWhenDomainDependsOnPlatformOutsideRunPackage() {
+    // when/then
     assertViolation(
         "advisorindomain",
         AgentArchitectureRules::domainUsesOnlyTheRunPackageOfThePlatform,
@@ -93,6 +98,7 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldPassWhenDomainDependsOnRunPackage() {
+    // when/then
     assertCompliant(AgentArchitectureRules::domainUsesOnlyTheRunPackageOfThePlatform);
   }
 
@@ -131,6 +137,7 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldFailNamingBothClassesWhenDomainDependsOnInfrastructure() {
+    // when/then
     assertViolation(
         "domainoninfrastructure",
         AgentArchitectureRules::layersRespectDependencyDirection,
@@ -140,6 +147,7 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldFailWhenControllerDependsOnInfrastructure() {
+    // when/then
     assertViolation(
         "applicationoninfrastructure",
         AgentArchitectureRules::layersRespectDependencyDirection,
@@ -149,6 +157,7 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldFailWhenAnyApplicationClassDependsOnInfrastructure() {
+    // when/then
     assertViolation(
         "applicationserviceoninfrastructure",
         AgentArchitectureRules::layersRespectDependencyDirection,
@@ -158,6 +167,7 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldFailWhenApplicationConfigDependsOnInfrastructure() {
+    // when/then
     assertViolation(
         "configoninfrastructure",
         AgentArchitectureRules::layersRespectDependencyDirection,
@@ -167,11 +177,13 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldPassWhenLayersDependOnlyInward() {
+    // when/then
     assertCompliant(AgentArchitectureRules::layersRespectDependencyDirection);
   }
 
   @Test
   void shouldFailWhenDomainDependsOnJson() {
+    // when/then
     assertViolation(
         "jsonindomain",
         AgentArchitectureRules::domainIsFrameworkFree,
@@ -181,6 +193,7 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldFailWhenDomainDependsOnSpringWeb() {
+    // when/then
     assertViolation(
         "springwebindomain",
         AgentArchitectureRules::domainIsFrameworkFree,
@@ -190,11 +203,13 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldPassWhenDomainIsFrameworkFree() {
+    // when/then
     assertCompliant(AgentArchitectureRules::domainIsFrameworkFree);
   }
 
   @Test
   void shouldFailWhenDomainUsesSpringBeyondWiring() {
+    // when/then
     assertViolation(
         "springcontextindomain",
         AgentArchitectureRules::domainUsesSpringOnlyForWiringAndTransactions,
@@ -204,6 +219,7 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldFailWhenDomainExceptionLivesOutsideExceptionsPackage() {
+    // when/then
     assertViolation(
         "exceptionoutside",
         AgentArchitectureRules::domainExceptionsLiveInExceptionsPackage,
@@ -212,6 +228,7 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldFailWhenDomainExceptionHasPublicConstructor() {
+    // when/then
     assertViolation(
         "exceptionoutside",
         AgentArchitectureRules::domainExceptionConstructorsArePrivate,
@@ -220,6 +237,7 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldFailWhenDomainUsesTransactionTypesBeyondAnnotations() {
+    // when/then
     assertViolation(
         "transactionmanagerindomain",
         AgentArchitectureRules::domainUsesSpringOnlyForWiringAndTransactions,
@@ -229,22 +247,26 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldPassWhenDomainUsesStereotypesTransactionalAndValidation() {
+    // when/then
     assertCompliant(AgentArchitectureRules::domainUsesSpringOnlyForWiringAndTransactions);
   }
 
   @Test
   void shouldFailWhenEntityIsOutsidePersistenceAdapters() {
+    // when/then
     assertViolation(
         "entityoutsidedb", AgentArchitectureRules::entitiesStayInPersistenceAdapters, "CachedPage");
   }
 
   @Test
   void shouldPassWhenEntityIsInPersistenceAdapters() {
+    // when/then
     assertCompliant(AgentArchitectureRules::entitiesStayInPersistenceAdapters);
   }
 
   @Test
   void shouldFailWhenControllerIsOutsideApplication() {
+    // when/then
     assertViolation(
         "controlleroutside",
         AgentArchitectureRules::controllersStayInApplication,
@@ -253,11 +275,13 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldPassWhenControllerIsInApplication() {
+    // when/then
     assertCompliant(AgentArchitectureRules::controllersStayInApplication);
   }
 
   @Test
   void shouldFailWhenAdapterImplementsNoDomainPort() {
+    // when/then
     assertViolation(
         "adapterwithoutport",
         AgentArchitectureRules::adaptersImplementDomainPorts,
@@ -266,26 +290,31 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldPassWhenAdapterImplementsDomainPort() {
+    // when/then
     assertCompliant(AgentArchitectureRules::adaptersImplementDomainPorts);
   }
 
   @Test
   void shouldFailWhenClassUsesStandardStreams() {
+    // when/then
     assertViolation("standardstreams", AgentArchitectureRules::generalCodingRules, "Printer");
   }
 
   @Test
   void shouldFailWhenClassUsesJavaUtilLogging() {
+    // when/then
     assertViolation("javautillogging", AgentArchitectureRules::generalCodingRules, "Logs");
   }
 
   @Test
   void shouldFailWhenClassUsesFieldInjection() {
+    // when/then
     assertViolation("fieldinjection", AgentArchitectureRules::generalCodingRules, "InjectedField");
   }
 
   @Test
   void shouldFailWhenClassThrowsGenericException() {
+    // when/then
     assertViolation(
         "genericexception", AgentArchitectureRules::generalCodingRules, "ThrowsGeneric");
   }
@@ -302,6 +331,7 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldFailWhenClassReadsFirstGenerationOfModelReply() {
+    // when/then
     assertViolation(
         "modelreply",
         AgentArchitectureRules::modelRepliesReadThroughModelReplies,
@@ -310,6 +340,7 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldFailWhenTestIsOutsidePackageOfItsClass() {
+    // when/then
     assertViolation(
         "testpackage", AgentArchitectureRules::testsResideInPackageOfTheirClass, "ThingTest");
   }

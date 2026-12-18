@@ -1,0 +1,14 @@
+package fixture;
+
+class ThrownUnderThenTest {
+
+  @ParameterizedTest
+  @ValueSource(strings = {"", " "})
+  void shouldRejectBlankQuestion(String question) {
+    // when
+    var call = engine.prepare(question);
+
+    // then
+    assertThatThrownBy(call::run).isInstanceOf(IllegalArgumentException.class);
+  }
+}

@@ -146,9 +146,9 @@ class RunTelemetryTest {
     var run = runWithTwoCalls();
     var span = telemetry.start(RUN_ID, OPUS);
     var failure = new IllegalStateException("model down");
+    span.fail(failure);
 
     // when
-    span.fail(failure);
     span.finish(run, RunTelemetry.ERROR, "research-system@v5,research-question@v2");
 
     // then
@@ -164,11 +164,11 @@ class RunTelemetryTest {
 
     // when
     var current = observations.getCurrentObservation();
-    span.finish(runWithTwoCalls(), "ANSWERED", "p");
 
     // then
     assertThat(current).isNotNull();
     assertThat(current.getContext().getName()).isEqualTo(RunTelemetry.RUN_OBSERVATION);
+    span.finish(runWithTwoCalls(), "ANSWERED", "p");
     assertThat(observations.getCurrentObservation()).isNull();
   }
 

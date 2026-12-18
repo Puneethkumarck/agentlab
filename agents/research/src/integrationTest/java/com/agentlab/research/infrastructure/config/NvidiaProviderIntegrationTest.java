@@ -83,10 +83,8 @@ class NvidiaProviderIntegrationTest extends ResearchIntegrationTest {
     // given
     failChat(503);
 
-    // when
+    // when/then
     assertThatThrownBy(this::ask).isInstanceOf(ModelUnavailableException.class);
-
-    // then
     assertThat(
             SharedWireMock.server()
                 .findAll(
@@ -100,10 +98,8 @@ class NvidiaProviderIntegrationTest extends ResearchIntegrationTest {
     // given
     failChat(503);
 
-    // when
+    // when/then
     assertThatThrownBy(this::ask).isInstanceOf(ModelUnavailableException.class);
-
-    // then
     assertThat(
             SharedWireMock.server()
                 .findAll(

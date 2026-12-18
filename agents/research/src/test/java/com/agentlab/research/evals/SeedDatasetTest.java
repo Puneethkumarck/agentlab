@@ -32,14 +32,18 @@ class SeedDatasetTest {
   @Test
   void shouldCoverEachToolAtLeastThreeTimes() {
     // when
-    var wikipedia = SEED.cases().stream().filter(evalCase -> uses(evalCase, "wikipedia")).count();
-    var weather = SEED.cases().stream().filter(evalCase -> uses(evalCase, "weather")).count();
-    var rates = SEED.cases().stream().filter(evalCase -> uses(evalCase, "exchange_rate")).count();
+    var casesPerTool =
+        Stream.of("wikipedia", "weather", "exchange_rate")
+            .collect(
+                Collectors.toMap(
+                    family -> family,
+                    family ->
+                        SEED.cases().stream().filter(evalCase -> uses(evalCase, family)).count()));
 
     // then
-    assertThat(wikipedia).isGreaterThanOrEqualTo(3);
-    assertThat(weather).isGreaterThanOrEqualTo(3);
-    assertThat(rates).isGreaterThanOrEqualTo(3);
+    assertThat(casesPerTool.get("wikipedia")).isGreaterThanOrEqualTo(3);
+    assertThat(casesPerTool.get("weather")).isGreaterThanOrEqualTo(3);
+    assertThat(casesPerTool.get("exchange_rate")).isGreaterThanOrEqualTo(3);
   }
 
   @Test
@@ -79,14 +83,17 @@ class SeedDatasetTest {
     // given
     var tools = Set.of("wiki_search", "wiki_page", "weather", "exchange_rate");
 
+    // when
+    var named =
+        SEED.cases().stream()
+            .flatMap(evalCase ->
+                Stream.concat(
+                    evalCase.requiredCalls().stream().map(ExpectedCall::tool),
+                    evalCase.forbiddenTools().stream()))
+            .toList();
+
     // then
-    assertThat(
-            SEED.cases().stream()
-                .flatMap(evalCase ->
-                    Stream.concat(
-                        evalCase.requiredCalls().stream().map(ExpectedCall::tool),
-                        evalCase.forbiddenTools().stream())))
-        .allMatch(tools::contains);
+    assertThat(named).allMatch(tools::contains);
   }
 
   private static boolean uses(EvalCase evalCase, String family) {

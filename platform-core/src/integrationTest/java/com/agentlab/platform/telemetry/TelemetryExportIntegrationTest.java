@@ -18,15 +18,10 @@ class TelemetryExportIntegrationTest extends TelemetryIntegrationTest {
 
   @Test
   void shouldKeepEveryRunAndExportNothingWithoutOtlpSettings() {
-    // when
-    var spanExporters = context.getBeanNamesForType(OtlpHttpSpanExporter.class);
-    var logExporters = context.getBeanNamesForType(OtlpHttpLogRecordExporter.class);
-    var otlpMeters = context.getBeanNamesForType(OtlpMeterRegistry.class);
-
-    // then
-    assertThat(spanExporters).isEmpty();
-    assertThat(logExporters).isEmpty();
-    assertThat(otlpMeters).isEmpty();
+    // when/then
+    assertThat(context.getBeanNamesForType(OtlpHttpSpanExporter.class)).isEmpty();
+    assertThat(context.getBeanNamesForType(OtlpHttpLogRecordExporter.class)).isEmpty();
+    assertThat(context.getBeanNamesForType(OtlpMeterRegistry.class)).isEmpty();
     assertThat(environment.getProperty("management.tracing.sampling.probability", Double.class))
         .isEqualTo(1.0);
   }
