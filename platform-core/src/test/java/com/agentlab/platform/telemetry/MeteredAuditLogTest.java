@@ -1,5 +1,7 @@
 package com.agentlab.platform.telemetry;
 
+import static com.agentlab.platform.guard.GuardFixtures.decision;
+import static com.agentlab.platform.telemetry.TelemetryFixtures.guardTrips;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.audit.AuditEvent;
@@ -22,35 +24,18 @@ class MeteredAuditLogTest {
   @Test
   void shouldCountRefusedAndFailedGuardDecisionsAsTripsAndPassOnEveryEvent() {
     // given
-    audit.record(decision(GuardVerdict.PASSED));
-    audit.record(decision(GuardVerdict.REFUSED));
+    audit.record(decision("run-1", GuardStage.INPUT, "pii", GuardVerdict.PASSED, "email"));
+    audit.record(decision("run-1", GuardStage.INPUT, "pii", GuardVerdict.REFUSED, "email"));
 
     // when
-    audit.record(decision(GuardVerdict.FAILED));
+    audit.record(decision("run-1", GuardStage.INPUT, "pii", GuardVerdict.FAILED, "email"));
 
     // then
     assertThat(written).hasSize(3);
-    assertThat(trips(GuardVerdict.REFUSED)).isEqualTo(1);
-    assertThat(trips(GuardVerdict.FAILED)).isEqualTo(1);
+    assertThat(guardTrips(meters, "research", "pii", GuardStage.INPUT, GuardVerdict.REFUSED))
+        .isEqualTo(1);
+    assertThat(guardTrips(meters, "research", "pii", GuardStage.INPUT, GuardVerdict.FAILED))
+        .isEqualTo(1);
     assertThat(meters.find("agentlab.guard.trips").tag("verdict", "PASSED").counter()).isNull();
-  }
-
-  private static AuditEvent decision(GuardVerdict verdict) {
-    return new AuditEvent.GuardDecision("run-1", GuardStage.INPUT, "pii", verdict, "email");
-  }
-
-  private double trips(GuardVerdict verdict) {
-    return meters
-        .counter(
-            "agentlab.guard.trips",
-            "agent",
-            "research",
-            "guard",
-            "pii",
-            "stage",
-            "INPUT",
-            "verdict",
-            verdict.name())
-        .count();
   }
 }

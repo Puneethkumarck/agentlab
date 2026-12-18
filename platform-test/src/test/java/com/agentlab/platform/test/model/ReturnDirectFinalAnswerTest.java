@@ -1,9 +1,13 @@
 package com.agentlab.platform.test.model;
 
+import static com.agentlab.platform.test.model.FinalAnswerFixtures.ANSWER_HOLDER;
 import static com.agentlab.platform.test.model.ScriptedChatModel.text;
 import static com.agentlab.platform.test.model.ScriptedChatModel.toolCall;
 import static com.agentlab.platform.test.model.ScriptedChatModel.toolCalls;
 import static org.assertj.core.api.Assertions.assertThat;
+
+import com.agentlab.platform.test.model.FinalAnswerFixtures.Answer;
+import com.agentlab.platform.test.model.FinalAnswerFixtures.Tools;
 
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -11,13 +15,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage.ToolCall;
-import org.springframework.ai.chat.model.ToolContext;
-import org.springframework.ai.tool.annotation.Tool;
 
 class ReturnDirectFinalAnswerTest {
-
-  private static final String ANSWER_HOLDER = "answer";
-
   @Test
   void shouldEndFrameworkLoopWhenFinalAnswerToolIsCalled() {
     // given
@@ -67,23 +66,5 @@ class ReturnDirectFinalAnswerTest {
     // then
     assertThat(model.prompts()).hasSize(2);
     assertThat(holder.get()).isEqualTo(new Answer("0.085", 0));
-  }
-
-  record Answer(String text, int source) {}
-
-  static class Tools {
-
-    @Tool(name = "lookup", description = "Looks a value up.")
-    String lookup(String key) {
-      return key + "=0.085";
-    }
-
-    @Tool(name = "final_answer", description = "Gives the final answer.", returnDirect = true)
-    // the test always stores an AtomicReference<Answer> under this key
-    @SuppressWarnings("unchecked")
-    String finalAnswer(Answer answer, ToolContext context) {
-      ((AtomicReference<Answer>) context.getContext().get(ANSWER_HOLDER)).set(answer);
-      return "recorded";
-    }
   }
 }

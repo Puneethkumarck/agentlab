@@ -1,28 +1,25 @@
 package com.agentlab.platform.guard;
 
+import static com.agentlab.platform.guard.GuardFixtures.decision;
+import static com.agentlab.platform.run.RunFixtures.run;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.advisor.GuardAdvisor;
-import com.agentlab.platform.audit.AuditEvent;
-import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.audit.GuardStage;
 import com.agentlab.platform.audit.GuardVerdict;
-import com.agentlab.platform.run.RunBudget;
-import com.agentlab.platform.run.RunContext;
-import com.agentlab.platform.run.RunId;
+import com.agentlab.platform.guard.GuardFixtures.ForbiddenGuard;
+import com.agentlab.platform.guard.GuardFixtures.RecordingAuditLog;
 
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 
 class AgentGuardrailsAutoConfigurationTest {
 
@@ -45,7 +42,9 @@ class AgentGuardrailsAutoConfigurationTest {
       // then
       assertThat(context.getBean(RecordingAuditLog.class).decisions())
           .containsExactly(
-              passed(run, GuardStage.INPUT, "injection"), passed(run, GuardStage.INPUT, "pii"));
+              decision(
+                  run.id().toString(), GuardStage.INPUT, "injection", GuardVerdict.PASSED, null),
+              decision(run.id().toString(), GuardStage.INPUT, "pii", GuardVerdict.PASSED, null));
       assertThat(context.getBean(AgentGuardProperties.class).timeout())
           .isEqualTo(Duration.ofSeconds(1));
       assertThat(context).hasSingleBean(GuardAdvisor.class);
@@ -64,7 +63,9 @@ class AgentGuardrailsAutoConfigurationTest {
       // then
       assertThat(context.getBean(RecordingAuditLog.class).decisions())
           .containsExactly(
-              passed(run, GuardStage.OUTPUT, "pii"), passed(run, GuardStage.OUTPUT, "injection"));
+              decision(run.id().toString(), GuardStage.OUTPUT, "pii", GuardVerdict.PASSED, null),
+              decision(
+                  run.id().toString(), GuardStage.OUTPUT, "injection", GuardVerdict.PASSED, null));
     });
   }
 
@@ -83,9 +84,19 @@ class AgentGuardrailsAutoConfigurationTest {
           assertThat(passed).isFalse();
           assertThat(context.getBean(RecordingAuditLog.class).decisions())
               .containsExactly(
-                  passed(run, GuardStage.INPUT, "injection"),
-                  passed(run, GuardStage.INPUT, "pii"),
-                  refused(run, GuardStage.INPUT));
+                  decision(
+                      run.id().toString(),
+                      GuardStage.INPUT,
+                      "injection",
+                      GuardVerdict.PASSED,
+                      null),
+                  decision(run.id().toString(), GuardStage.INPUT, "pii", GuardVerdict.PASSED, null),
+                  decision(
+                      run.id().toString(),
+                      GuardStage.INPUT,
+                      "forbidden",
+                      GuardVerdict.REFUSED,
+                      "forbidden word"));
         });
   }
 
@@ -104,9 +115,20 @@ class AgentGuardrailsAutoConfigurationTest {
           assertThat(passed).isFalse();
           assertThat(context.getBean(RecordingAuditLog.class).decisions())
               .containsExactly(
-                  passed(run, GuardStage.OUTPUT, "pii"),
-                  passed(run, GuardStage.OUTPUT, "injection"),
-                  refused(run, GuardStage.OUTPUT));
+                  decision(
+                      run.id().toString(), GuardStage.OUTPUT, "pii", GuardVerdict.PASSED, null),
+                  decision(
+                      run.id().toString(),
+                      GuardStage.OUTPUT,
+                      "injection",
+                      GuardVerdict.PASSED,
+                      null),
+                  decision(
+                      run.id().toString(),
+                      GuardStage.OUTPUT,
+                      "forbidden",
+                      GuardVerdict.REFUSED,
+                      "forbidden word"));
         });
   }
 
@@ -140,35 +162,7 @@ class AgentGuardrailsAutoConfigurationTest {
         });
   }
 
-  private static RunContext run() {
-    return RunContext.start(RunId.random(), RunBudget.defaults(), "final_answer");
-  }
-
-  private static AuditEvent.GuardDecision passed(RunContext run, GuardStage stage, String guard) {
-    return new AuditEvent.GuardDecision(
-        run.id().toString(), stage, guard, GuardVerdict.PASSED, null);
-  }
-
-  private static AuditEvent.GuardDecision refused(RunContext run, GuardStage stage) {
-    return new AuditEvent.GuardDecision(
-        run.id().toString(), stage, "forbidden", GuardVerdict.REFUSED, "forbidden word");
-  }
-
-  static class RecordingAuditLog implements AuditLog {
-
-    private final List<AuditEvent> events = new ArrayList<>();
-
-    @Override
-    public synchronized void record(AuditEvent event) {
-      events.add(event);
-    }
-
-    synchronized List<AuditEvent> decisions() {
-      return events.stream().filter(AuditEvent.GuardDecision.class::isInstance).toList();
-    }
-  }
-
-  @Configuration(proxyBeanMethods = false)
+  @TestConfiguration(proxyBeanMethods = false)
   static class Audit {
 
     @Bean
@@ -177,26 +171,16 @@ class AgentGuardrailsAutoConfigurationTest {
     }
   }
 
-  @Configuration(proxyBeanMethods = false)
+  @TestConfiguration(proxyBeanMethods = false)
   static class AgentGuard {
 
     @Bean
     Guard forbiddenGuard() {
-      return new Guard() {
-        @Override
-        public String name() {
-          return "forbidden";
-        }
-
-        @Override
-        public Optional<String> check(String text) {
-          return text.contains("forbidden") ? Optional.of("forbidden word") : Optional.empty();
-        }
-      };
+      return new ForbiddenGuard();
     }
   }
 
-  @Configuration(proxyBeanMethods = false)
+  @TestConfiguration(proxyBeanMethods = false)
   static class OwnGuardrails {
 
     @Bean

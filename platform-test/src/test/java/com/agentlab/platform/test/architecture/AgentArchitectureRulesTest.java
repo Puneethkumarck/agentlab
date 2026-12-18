@@ -3,11 +3,11 @@ package com.agentlab.platform.test.architecture;
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.agentRules;
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.evalHarnessIsAgentAndSpringFree;
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.runPackageIsSpringFree;
+import static com.agentlab.platform.test.architecture.ArchitectureFixtures.classesOf;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
-import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchRule;
 
@@ -314,9 +314,5 @@ class AgentArchitectureRulesTest {
 
   static Stream<Arguments> agentRulesOnModuleWithNoClasses() {
     return agentRules(NOTHING_HERE).stream().map(rule -> argumentSet(rule.getDescription(), rule));
-  }
-
-  private static JavaClasses classesOf(String base) {
-    return new ClassFileImporter().importPackages(base);
   }
 }

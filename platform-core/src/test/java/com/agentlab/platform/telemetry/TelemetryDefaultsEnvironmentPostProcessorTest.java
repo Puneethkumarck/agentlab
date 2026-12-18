@@ -1,8 +1,8 @@
 package com.agentlab.platform.telemetry;
 
+import static com.agentlab.platform.CommonFixtures.agentEnvironment;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -10,8 +10,6 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.context.config.ConfigDataEnvironmentPostProcessor;
-import org.springframework.core.env.MapPropertySource;
-import org.springframework.core.env.StandardEnvironment;
 
 class TelemetryDefaultsEnvironmentPostProcessorTest {
 
@@ -29,7 +27,13 @@ class TelemetryDefaultsEnvironmentPostProcessorTest {
   @Test
   void shouldAddThePlatformDefaultsBelowTheAgentsOwnSettings() {
     // given
-    var environment = agentEnvironment(Map.of("management.tracing.sampling.probability", "0.5"));
+    var environment =
+        agentEnvironment(
+            Map.of(
+                "spring.application.name",
+                "test-agent",
+                "management.tracing.sampling.probability",
+                "0.5"));
 
     // when
     processor.postProcessEnvironment(environment, new SpringApplication());
@@ -46,7 +50,7 @@ class TelemetryDefaultsEnvironmentPostProcessorTest {
   @Test
   void shouldNeverCapturePromptsCompletionsOrToolContent() {
     // given
-    var environment = agentEnvironment(Map.of());
+    var environment = agentEnvironment(Map.of("spring.application.name", "test-agent"));
 
     // when
     processor.postProcessEnvironment(environment, new SpringApplication());
@@ -65,13 +69,5 @@ class TelemetryDefaultsEnvironmentPostProcessorTest {
 
     // then
     assertThat(order).isGreaterThan(ConfigDataEnvironmentPostProcessor.ORDER);
-  }
-
-  private static StandardEnvironment agentEnvironment(Map<String, Object> settings) {
-    var environment = new StandardEnvironment();
-    var properties = new HashMap<String, Object>(settings);
-    properties.put("spring.application.name", "test-agent");
-    environment.getPropertySources().addLast(new MapPropertySource("agent", properties));
-    return environment;
   }
 }

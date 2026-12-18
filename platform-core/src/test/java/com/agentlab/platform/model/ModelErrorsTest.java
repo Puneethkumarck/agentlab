@@ -1,18 +1,16 @@
 package com.agentlab.platform.model;
 
+import static com.agentlab.platform.model.ModelFixtures.anthropicBadRequest;
+import static com.agentlab.platform.model.ModelFixtures.anthropicRateLimit;
+import static com.agentlab.platform.model.ModelFixtures.anthropicServerError;
+import static com.agentlab.platform.model.ModelFixtures.anthropicUnexpected;
+import static com.agentlab.platform.model.ModelFixtures.restClientError;
+import static com.agentlab.platform.model.ModelFixtures.restServerError;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.anthropic.core.JsonValue;
-import com.anthropic.core.http.Headers;
 import com.anthropic.errors.AnthropicIoException;
-import com.anthropic.errors.BadRequestException;
-import com.anthropic.errors.InternalServerException;
-import com.anthropic.errors.RateLimitException;
-import com.anthropic.errors.UnexpectedStatusCodeException;
 import com.openai.errors.OpenAIIoException;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Map;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -22,10 +20,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.ai.retry.NonTransientAiException;
 import org.springframework.ai.retry.TransientAiException;
 import org.springframework.boot.test.context.FilteredClassLoader;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 
 class ModelErrorsTest {
@@ -88,45 +83,5 @@ class ModelErrorsTest {
 
     // then
     assertThat(transientError).isFalse();
-  }
-
-  private static InternalServerException anthropicServerError(int status) {
-    return InternalServerException.builder()
-        .statusCode(status)
-        .headers(Headers.builder().build())
-        .body(JsonValue.from(Map.of()))
-        .build();
-  }
-
-  private static RateLimitException anthropicRateLimit() {
-    return RateLimitException.builder()
-        .headers(Headers.builder().build())
-        .body(JsonValue.from(Map.of()))
-        .build();
-  }
-
-  private static UnexpectedStatusCodeException anthropicUnexpected(int status) {
-    return UnexpectedStatusCodeException.builder()
-        .statusCode(status)
-        .headers(Headers.builder().build())
-        .body(JsonValue.from(Map.of()))
-        .build();
-  }
-
-  private static BadRequestException anthropicBadRequest() {
-    return BadRequestException.builder()
-        .headers(Headers.builder().build())
-        .body(JsonValue.from(Map.of()))
-        .build();
-  }
-
-  private static HttpServerErrorException restServerError(HttpStatus status) {
-    return HttpServerErrorException.create(
-        status, status.getReasonPhrase(), HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8);
-  }
-
-  private static HttpClientErrorException restClientError(HttpStatus status) {
-    return HttpClientErrorException.create(
-        status, status.getReasonPhrase(), HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8);
   }
 }

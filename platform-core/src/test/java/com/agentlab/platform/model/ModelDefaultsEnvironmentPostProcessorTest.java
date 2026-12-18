@@ -1,5 +1,6 @@
 package com.agentlab.platform.model;
 
+import static com.agentlab.platform.CommonFixtures.agentEnvironment;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
@@ -10,8 +11,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.context.config.ConfigDataEnvironmentPostProcessor;
 import org.springframework.boot.context.properties.bind.Binder;
-import org.springframework.core.env.MapPropertySource;
-import org.springframework.core.env.StandardEnvironment;
 
 class ModelDefaultsEnvironmentPostProcessorTest {
 
@@ -98,14 +97,5 @@ class ModelDefaultsEnvironmentPostProcessorTest {
 
     // then
     assertThat(order).isGreaterThan(ConfigDataEnvironmentPostProcessor.ORDER);
-  }
-
-  private static StandardEnvironment agentEnvironment(Map<String, Object> settings) {
-    var environment = new StandardEnvironment();
-    environment.getPropertySources().addLast(new MapPropertySource("agent", Map.copyOf(settings)));
-    environment
-        .getPropertySources()
-        .remove(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME);
-    return environment;
   }
 }

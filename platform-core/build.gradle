@@ -33,6 +33,12 @@ dependencies {
   testImplementation libs.spring.ai.starter.openai
   testImplementation libs.micrometer.tracing.test
   testImplementation libs.opentelemetry.sdk.testing
+  testFixturesApi project(':platform-test')
+  testFixturesApi libs.spring.ai.starter.anthropic
+  testFixturesApi libs.logback.classic
+  testFixturesApi libs.micrometer.tracing.test
+  testFixturesApi libs.opentelemetry.sdk.testing
+  testFixturesApi 'org.springframework:spring-web'
   integrationTestImplementation project(':platform-test')
   // A minimal agent application for the telemetry auto-configuration tests.
   integrationTestImplementation libs.spring.boot.starter.actuator
