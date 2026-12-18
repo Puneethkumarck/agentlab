@@ -1,0 +1,15 @@
+## Context
+
+#49 gave `platform-core` `ToolErrorCodes(prefix)` for tool errors (101–199). The API codes are the other half of the `AGL-<PREFIX>-NNNN` space. `RunOutcome` already lives in `platform.run`, which ArchUnit keeps Spring-free.
+
+## Decisions
+
+- **`ApiErrorCodes` is a record in `platform.run`, built from the prefix,** with the same check as `ToolErrorCodes` (capital letters). It is plain Java, so research's application layer and mapper use it without Spring.
+- **`of(RunOutcome)` returns `Optional<String>` through an exhaustive switch:** `ANSWERED` gives none, every other outcome its code. A new `RunOutcome` value fails compilation of the switch, and the unit test iterates `RunOutcome.values()` so the rule is also stated as a test.
+- **`code(n)` accepts 100–9999,** so an agent's own codes cannot take a shared number. The four request and model codes and the seven outcome codes are fixed at 1–11, research's numbers today.
+- **One prefix constant per agent.** Research's `ErrorPrefix.RESEARCH = "RES"` sits in `application.config`, the one package both its application layer (API codes) and infrastructure layer (tool codes) may depend on.
+- **The mapper keeps its guard.** `errorCodeOf` still rejects `ANSWERED`, `NOT_FOUND` and `INVALID_ANSWER` as "Not a stop outcome", because those have their own response mappings; the stop outcomes take their code from the catalog.
+
+## Risks / Trade-offs
+
+- `ApiErrorCodes` and `ToolErrorCodes` each check the prefix. Two six-line checks are cheaper than a shared type both packages would depend on, and the messages name which codes failed.
