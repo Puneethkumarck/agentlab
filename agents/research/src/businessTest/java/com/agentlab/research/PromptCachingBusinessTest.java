@@ -48,6 +48,11 @@ class PromptCachingBusinessTest extends BusinessTest {
     requests.forEach(TestUtils::assertCacheBreakpoints);
     assertSameCachedPrefix(requests.get(0), requests.get(1));
     assertMessagesExtend(requests.get(0), requests.get(1));
+    assertThat(requests)
+        .allSatisfy(request ->
+            assertThat(request.get("tools").valueStream().map(tool -> tool.get("name").asString()))
+                .containsExactly(
+                    "exchange_rate", "final_answer", "weather", "wiki_page", "wiki_search"));
   }
 
   @Test

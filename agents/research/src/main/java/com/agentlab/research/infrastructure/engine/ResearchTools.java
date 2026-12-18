@@ -1,11 +1,9 @@
 package com.agentlab.research.infrastructure.engine;
 
+import com.agentlab.platform.tool.AgentTools;
+
 import lombok.RequiredArgsConstructor;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.stereotype.Component;
@@ -21,9 +19,7 @@ public class ResearchTools implements ToolCallbackProvider {
 
   @Override
   public ToolCallback[] getToolCallbacks() {
-    var tools =
-        new ArrayList<>(List.of(ToolCallbacks.from(exchangeRateTool, wikipediaTools, weatherTool)));
-    tools.add(finalAnswerTool.callback());
-    return tools.toArray(ToolCallback[]::new);
+    return AgentTools.from(
+        exchangeRateTool, wikipediaTools, weatherTool, finalAnswerTool.callback());
   }
 }
