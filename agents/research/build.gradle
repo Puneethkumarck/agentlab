@@ -102,3 +102,8 @@ tasks.register('eval', JavaExec) {
     present as boolean
   }
 }
+
+// Recorded model replies (#78, AG-X6): `recordModelReplies` records the happy paths the business
+// tests replay, from the real model; run it as harness.md says. The fast gate compiles it with eval.
+apply from: rootProject.file('platform-test/model-recordings.gradle')
+modelRecordings('com.agentlab.research.evals.RecordModelReplies', sourceSets.eval.runtimeClasspath)
