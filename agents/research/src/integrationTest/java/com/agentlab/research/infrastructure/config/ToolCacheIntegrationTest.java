@@ -48,9 +48,9 @@ class ToolCacheIntegrationTest extends ResearchIntegrationTest {
     wikipediaStubs.stubPage(
         OCEANARIUM_TITLE,
         article(OCEANARIUM_TITLE, OCEANARIUM_URL, OCEANARIUM_REVISION, OCEANARIUM_EXTRACT));
+    var first = wikipedia.page(OCEANARIUM_TITLE);
 
     // when
-    var first = wikipedia.page(OCEANARIUM_TITLE);
     var second = wikipedia.page(OCEANARIUM_TITLE);
 
     // then
@@ -63,9 +63,9 @@ class ToolCacheIntegrationTest extends ResearchIntegrationTest {
     // given
     wikipediaStubs.stubSearch(
         "Lisbon Oceanarium", WikipediaStubs.hit(OCEANARIUM_TITLE, "an aquarium"));
+    var first = wikipedia.search("Lisbon Oceanarium");
 
     // when
-    var first = wikipedia.search("Lisbon Oceanarium");
     var second = wikipedia.search("Lisbon Oceanarium");
 
     // then
@@ -79,9 +79,9 @@ class ToolCacheIntegrationTest extends ResearchIntegrationTest {
     openMeteoStubs.stubGeocode(
         "Lisbon",
         OpenMeteoStubs.place("Lisbon", "Lisbon", "Portugal", "PT", "38.71667", "-9.13333", 517802));
+    var first = weather.geocode("Lisbon");
 
     // when
-    var first = weather.geocode("Lisbon");
     var second = weather.geocode("Lisbon");
 
     // then
@@ -96,9 +96,9 @@ class ToolCacheIntegrationTest extends ResearchIntegrationTest {
         "38.71667",
         "-9.13333",
         OpenMeteoStubs.current("Europe/Lisbon", "2026-12-17T09:30", "14.2", "0.0", "11.5", 3));
+    var first = weather.current(LISBON);
 
     // when
-    var first = weather.current(LISBON);
     var second = weather.current(LISBON);
 
     // then
@@ -121,11 +121,11 @@ class ToolCacheIntegrationTest extends ResearchIntegrationTest {
         OpenMeteoStubs.day("Europe/Lisbon", "1990-06-01", "24.0", "15.5", "0.0", 1));
     var forecastDay = LocalDate.parse("2026-12-20");
     var archiveDay = LocalDate.parse("1990-06-01");
-
-    // when
     weather.forecastDay(LISBON, forecastDay);
     weather.forecastDay(LISBON, forecastDay);
     weather.archiveDay(LISBON, archiveDay);
+
+    // when
     weather.archiveDay(LISBON, archiveDay);
 
     // then
@@ -137,9 +137,9 @@ class ToolCacheIntegrationTest extends ResearchIntegrationTest {
   void shouldFetchSameRateOnceWithinTtl() {
     // given
     frankfurterStubs.stubLatestRate("NOK", "EUR", "2026-12-16", "0.0851");
+    var first = exchangeRates.rate(NOK_EUR, null);
 
     // when
-    var first = exchangeRates.rate(NOK_EUR, null);
     var second = exchangeRates.rate(NOK_EUR, null);
 
     // then
@@ -149,8 +149,11 @@ class ToolCacheIntegrationTest extends ResearchIntegrationTest {
 
   @Test
   void shouldConfigureEachToolCache() {
+    // when
+    var cacheNames = cacheManager.getCacheNames();
+
     // then
-    assertThat(cacheManager.getCacheNames())
+    assertThat(cacheNames)
         .containsExactlyInAnyOrder(
             "wikipedia-search",
             "wikipedia-page",

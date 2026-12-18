@@ -21,9 +21,11 @@ class MeteredAuditLogTest {
 
   @Test
   void shouldCountRefusedAndFailedGuardDecisionsAsTripsAndPassOnEveryEvent() {
-    // when
+    // given
     audit.record(decision(GuardVerdict.PASSED));
     audit.record(decision(GuardVerdict.REFUSED));
+
+    // when
     audit.record(decision(GuardVerdict.FAILED));
 
     // then

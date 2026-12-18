@@ -16,16 +16,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentlab.platform.test.wiremock.SharedWireMock;
-import com.agentlab.research.application.config.ClientProperties;
 import com.agentlab.research.domain.exceptions.OpenMeteoClientException;
 import com.agentlab.research.domain.exceptions.OpenMeteoResponseException;
 import com.agentlab.research.domain.exceptions.OpenMeteoServerException;
 import com.agentlab.research.domain.weather.DailyWeather;
 import com.agentlab.research.domain.weather.GeoPlace;
 import com.agentlab.research.domain.weather.WeatherProvider;
-import com.agentlab.research.infrastructure.client.openmeteo.mapper.OpenMeteoMapperImpl;
-import com.agentlab.research.infrastructure.config.ResilienceConfiguration;
-import com.agentlab.research.test.config.FixedClockConfiguration;
 import com.agentlab.research.test.stubs.openmeteo.OpenMeteoStubs;
 
 import java.math.BigDecimal;
@@ -35,23 +31,10 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.web.client.RestClient;
 
-@SpringBootTest(
-    classes = {
-      OpenMeteoAdapter.class,
-      OpenMeteoMapperImpl.class,
-      ResilienceConfiguration.class,
-      FixedClockConfiguration.class,
-      OpenMeteoAdapterIntegrationTest.Wiring.class
-    })
-class OpenMeteoAdapterIntegrationTest {
+class OpenMeteoAdapterIntegrationTest extends OpenMeteoClientIntegrationTest {
 
   private static final String LISBON_LATITUDE = "38.71667";
   private static final String LISBON_LONGITUDE = "-9.13333";
@@ -317,15 +300,5 @@ class OpenMeteoAdapterIntegrationTest {
 
     // when/then
     assertThatThrownBy(() -> adapter.current(LISBON)).isInstanceOf(OpenMeteoServerException.class);
-  }
-
-  @TestConfiguration(proxyBeanMethods = false)
-  @EnableConfigurationProperties(ClientProperties.class)
-  static class Wiring {
-
-    @Bean
-    RestClient.Builder restClientBuilder() {
-      return RestClient.builder();
-    }
   }
 }

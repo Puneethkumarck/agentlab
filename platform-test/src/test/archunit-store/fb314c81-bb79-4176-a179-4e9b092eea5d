@@ -1,0 +1,7 @@
+Method <com.agentlab.platform.test.architecture.AgentArchitectureRulesTest.assertCompliant(java.util.function.Function)> is not a test: move it to a fixture or a base class (AgentArchitectureRulesTest.java:384)
+Method <com.agentlab.platform.test.architecture.AgentArchitectureRulesTest.assertViolation(java.lang.String, java.util.function.Function, [Ljava.lang.String;)> is not a test: move it to a fixture or a base class (AgentArchitectureRulesTest.java:372)
+Method <com.agentlab.platform.test.architecture.AgentArchitectureRulesTest.classesOf(java.lang.String)> is not a test: move it to a fixture or a base class (AgentArchitectureRulesTest.java:391)
+Method <com.agentlab.platform.test.wiremock.AnthropicStubsTest.post(java.lang.String)> is not a test: move it to a fixture or a base class (AnthropicStubsTest.java:200)
+Method <com.agentlab.platform.test.wiremock.AnthropicStubsTest.send(java.lang.String)> is not a test: move it to a fixture or a base class (AnthropicStubsTest.java:205)
+Type <com.agentlab.platform.test.model.ReturnDirectFinalAnswerTest$Answer> is declared in a test class: move it to a fixture (ReturnDirectFinalAnswerTest.java:0)
+Type <com.agentlab.platform.test.model.ReturnDirectFinalAnswerTest$Tools> is declared in a test class: move it to a fixture (ReturnDirectFinalAnswerTest.java:0)

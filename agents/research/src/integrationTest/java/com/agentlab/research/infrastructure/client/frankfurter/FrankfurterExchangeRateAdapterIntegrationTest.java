@@ -9,7 +9,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentlab.platform.test.wiremock.SharedWireMock;
-import com.agentlab.research.application.config.ClientProperties;
 import com.agentlab.research.domain.exceptions.ExchangeRateNotFoundException;
 import com.agentlab.research.domain.exceptions.FrankfurterClientException;
 import com.agentlab.research.domain.exceptions.FrankfurterResponseException;
@@ -17,9 +16,6 @@ import com.agentlab.research.domain.exceptions.FrankfurterServerException;
 import com.agentlab.research.domain.exchange.CurrencyPair;
 import com.agentlab.research.domain.exchange.ExchangeRate;
 import com.agentlab.research.domain.exchange.ExchangeRateProvider;
-import com.agentlab.research.infrastructure.client.frankfurter.mapper.FrankfurterRateMapperImpl;
-import com.agentlab.research.infrastructure.config.ResilienceConfiguration;
-import com.agentlab.research.test.config.FixedClockConfiguration;
 import com.agentlab.research.test.stubs.frankfurter.FrankfurterStubs;
 
 import java.math.BigDecimal;
@@ -28,23 +24,10 @@ import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.web.client.RestClient;
 
-@SpringBootTest(
-    classes = {
-      FrankfurterExchangeRateAdapter.class,
-      FrankfurterRateMapperImpl.class,
-      ResilienceConfiguration.class,
-      FixedClockConfiguration.class,
-      FrankfurterExchangeRateAdapterIntegrationTest.Wiring.class
-    })
-class FrankfurterExchangeRateAdapterIntegrationTest {
+class FrankfurterExchangeRateAdapterIntegrationTest extends FrankfurterClientIntegrationTest {
 
   private final FrankfurterStubs stubs = new FrankfurterStubs(SharedWireMock.server());
 
@@ -185,15 +168,5 @@ class FrankfurterExchangeRateAdapterIntegrationTest {
         .isInstanceOf(FrankfurterResponseException.class)
         .hasMessage(
             "The exchange-rate service sent an unusable response for NOK/EUR: unreadable body");
-  }
-
-  @TestConfiguration(proxyBeanMethods = false)
-  @EnableConfigurationProperties(ClientProperties.class)
-  static class Wiring {
-
-    @Bean
-    RestClient.Builder restClientBuilder() {
-      return RestClient.builder();
-    }
   }
 }

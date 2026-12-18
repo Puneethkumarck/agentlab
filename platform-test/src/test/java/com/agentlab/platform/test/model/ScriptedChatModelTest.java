@@ -20,9 +20,9 @@ class ScriptedChatModelTest {
         ScriptedChatModel.replying(toolCall("call-1", "lookup", "{\"key\":\"a\"}"), text("done"));
     var first = new Prompt("first");
     var second = new Prompt("second");
+    var firstReply = model.call(first);
 
     // when
-    var firstReply = model.call(first);
     var secondReply = model.call(second);
 
     // then

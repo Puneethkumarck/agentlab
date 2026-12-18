@@ -15,6 +15,8 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -130,7 +132,7 @@ class GuardrailsTest {
     @Override
     public Optional<String> check(String text) {
       try {
-        Thread.sleep(Duration.ofSeconds(5));
+        new CountDownLatch(1).await(5, TimeUnit.SECONDS);
       } catch (InterruptedException exception) {
         Thread.currentThread().interrupt();
       }

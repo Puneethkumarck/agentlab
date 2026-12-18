@@ -265,9 +265,9 @@ class RunContextTest {
   void shouldStayOnTheFallbackModelOnceSwitched() {
     // given
     var run = run(RunBudget.defaults());
+    run.switchToFallbackModel(3);
 
     // when
-    run.switchToFallbackModel(3);
     run.switchToFallbackModel(7);
 
     // then

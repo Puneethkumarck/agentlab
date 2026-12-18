@@ -13,6 +13,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class SeedDatasetTest {
 
@@ -29,17 +31,14 @@ class SeedDatasetTest {
     assertThat(SEED.gate()).isEqualTo(new EvalDataset.Gate("claude-opus-5-5", "framework"));
   }
 
-  @Test
-  void shouldCoverEachToolAtLeastThreeTimes() {
+  @ParameterizedTest
+  @ValueSource(strings = {"wikipedia", "weather", "exchange_rate"})
+  void shouldCoverEachToolAtLeastThreeTimes(String family) {
     // when
-    var wikipedia = SEED.cases().stream().filter(evalCase -> uses(evalCase, "wikipedia")).count();
-    var weather = SEED.cases().stream().filter(evalCase -> uses(evalCase, "weather")).count();
-    var rates = SEED.cases().stream().filter(evalCase -> uses(evalCase, "exchange_rate")).count();
+    var cases = SEED.cases().stream().filter(evalCase -> uses(evalCase, family)).count();
 
     // then
-    assertThat(wikipedia).isGreaterThanOrEqualTo(3);
-    assertThat(weather).isGreaterThanOrEqualTo(3);
-    assertThat(rates).isGreaterThanOrEqualTo(3);
+    assertThat(cases).isGreaterThanOrEqualTo(3);
   }
 
   @Test
@@ -79,14 +78,17 @@ class SeedDatasetTest {
     // given
     var tools = Set.of("wiki_search", "wiki_page", "weather", "exchange_rate");
 
+    // when
+    var named =
+        SEED.cases().stream()
+            .flatMap(evalCase ->
+                Stream.concat(
+                    evalCase.requiredCalls().stream().map(ExpectedCall::tool),
+                    evalCase.forbiddenTools().stream()))
+            .toList();
+
     // then
-    assertThat(
-            SEED.cases().stream()
-                .flatMap(evalCase ->
-                    Stream.concat(
-                        evalCase.requiredCalls().stream().map(ExpectedCall::tool),
-                        evalCase.forbiddenTools().stream())))
-        .allMatch(tools::contains);
+    assertThat(named).allMatch(tools::contains);
   }
 
   private static boolean uses(EvalCase evalCase, String family) {

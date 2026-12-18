@@ -1,7 +1,7 @@
 package com.agentlab.research.infrastructure.engine;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 
@@ -41,15 +41,15 @@ class FinalAnswerReminderAdvisorTest {
   @Test
   void shouldNotRemindStoppedRun() {
     // given
-    var run = stoppedRun();
-    given(chain.nextCall(any())).willReturn(TEXT_REPLY);
+    var request = request(stoppedRun());
+    given(chain.nextCall(request)).willReturn(TEXT_REPLY);
 
     // when
-    var response = new FinalAnswerReminderAdvisor().adviseCall(request(run), chain);
+    var response = new FinalAnswerReminderAdvisor().adviseCall(request, chain);
 
     // then
     assertThat(response).isEqualTo(TEXT_REPLY);
-    then(chain).should().nextCall(any());
+    then(chain).should().nextCall(request);
     then(chain).shouldHaveNoMoreInteractions();
   }
 
@@ -57,14 +57,21 @@ class FinalAnswerReminderAdvisorTest {
   void shouldRemindRunningRunOnce() {
     // given
     var run = ResearchRunContext.start(RunId.random(), RunBudget.defaults(), event -> {});
-    given(chain.nextCall(any())).willReturn(TEXT_REPLY);
-    given(chain.copy(any())).willReturn(chain);
+    var request = request(run);
+    var advisor = new FinalAnswerReminderAdvisor();
+    given(chain.nextCall(request)).willReturn(TEXT_REPLY);
+    given(chain.copy(advisor)).willReturn(chain);
+    given(chain.nextCall(argThat(next -> next.prompt().getInstructions().size() == 3)))
+        .willReturn(TEXT_REPLY);
 
     // when
-    new FinalAnswerReminderAdvisor().adviseCall(request(run), chain);
+    advisor.adviseCall(request, chain);
 
     // then
-    then(chain).should(org.mockito.Mockito.times(2)).nextCall(any());
+    then(chain).should().nextCall(request);
+    then(chain).should().nextCall(argThat(next -> next.prompt().getInstructions().size() == 3));
+    then(chain).should().copy(advisor);
+    then(chain).shouldHaveNoMoreInteractions();
   }
 
   private static ResearchRunContext stoppedRun() {

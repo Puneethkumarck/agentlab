@@ -11,9 +11,9 @@ class RunSourcesTest {
   void shouldIndexSourcesInFetchOrder() {
     // given
     var sources = new RunSources();
+    var first = sources.add(NOK_EUR_SOURCE);
 
     // when
-    var first = sources.add(NOK_EUR_SOURCE);
     var second = sources.add(NOK_EUR_SOURCE);
 
     // then

@@ -21,15 +21,29 @@ class TelemetryExportEnabledIntegrationTest extends TelemetryIntegrationTest {
   @Autowired private ApplicationContext context;
 
   @Test
-  void shouldExportTracesPayloadRecordsAndMetricsWhenEnabled() {
+  void shouldExportTracesWhenEnabled() {
     // when
     var spanExporter = context.getBean(OtlpHttpSpanExporter.class);
-    var logExporter = context.getBean(OtlpHttpLogRecordExporter.class);
-    var otlpMeters = context.getBeanNamesForType(OtlpMeterRegistry.class);
 
     // then
     assertThat(spanExporter.toString()).contains("http://collector.invalid:4318/v1/traces");
+  }
+
+  @Test
+  void shouldExportPayloadRecordsWhenEnabled() {
+    // when
+    var logExporter = context.getBean(OtlpHttpLogRecordExporter.class);
+
+    // then
     assertThat(logExporter.toString()).contains("http://collector.invalid:4318/v1/logs");
+  }
+
+  @Test
+  void shouldExportMetricsWhenEnabled() {
+    // when
+    var otlpMeters = context.getBeanNamesForType(OtlpMeterRegistry.class);
+
+    // then
     assertThat(otlpMeters).hasSize(1);
   }
 }

@@ -1,0 +1,10 @@
+package fixture;
+
+class NoMarkersTest {
+
+  @Test
+  void shouldAnswer() {
+    var answer = engine.answer("question");
+    assertThat(answer).isNotNull();
+  }
+}

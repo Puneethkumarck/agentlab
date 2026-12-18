@@ -39,9 +39,9 @@ class AnthropicStubsTest {
     var first = toolUse("toolu_1", "exchange_rate", "{\"from\":\"NOK\",\"to\":\"EUR\"}");
     var second = endTurn("done");
     stubs.stubConversation(first, second);
+    var firstReply = post("{\"turn\":1}");
 
     // when
-    var firstReply = post("{\"turn\":1}");
     var secondReply = post("{\"turn\":2}");
 
     // then
@@ -129,11 +129,11 @@ class AnthropicStubsTest {
     // given
     stubs.stubFailureFor("primary", 500);
     stubs.stubConversationFor("fallback", endTurn("one"), endTurn("two"));
-
-    // when
     var primaryFirst = send("{\"model\":\"primary\"}");
     var fallbackFirst = send("{\"model\":\"fallback\"}");
     var primarySecond = send("{\"model\":\"primary\"}");
+
+    // when
     var fallbackSecond = send("{\"model\":\"fallback\"}");
 
     // then
@@ -150,9 +150,9 @@ class AnthropicStubsTest {
     // given
     stubs.stubConversationFor("primary", endTurn("one"));
     stubs.stubFailureFor("primary", 500);
+    var first = send("{\"model\":\"primary\"}");
 
     // when
-    var first = send("{\"model\":\"primary\"}");
     var second = send("{\"model\":\"primary\"}");
 
     // then

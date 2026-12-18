@@ -1,0 +1,17 @@
+package fixture;
+
+class TwoStatementsUnderWhenTest {
+
+  @Test
+  void shouldAnswerTwice() {
+    // given
+    var question = "question";
+
+    // when
+    var first = engine.answer(question);
+    var second = engine.answer(question);
+
+    // then
+    assertThat(first).isEqualTo(second);
+  }
+}
