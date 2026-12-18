@@ -33,10 +33,7 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
   private final ChatClient chatClient;
   private final ResearchPrompts prompts;
   private final ModelOptionsFactory options;
-  private final ExchangeRateTool exchangeRateTool;
-  private final WikipediaTools wikipediaTools;
-  private final WeatherTool weatherTool;
-  private final FinalAnswerTool finalAnswerTool;
+  private final ResearchTools tools;
   private final ReportValidator validator;
   private final ResearchProperties properties;
   private final GuardAdvisor guard;
@@ -68,7 +65,7 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
           .system(rendered.system())
           .user(rendered.user())
           .options(options.forResearch())
-          .tools(exchangeRateTool, wikipediaTools, weatherTool, finalAnswerTool.callback())
+          .toolCallbacks(tools)
           .toolContext(run.asToolContext())
           .advisors(spec ->
               spec.advisors(REMINDER, guard, RUN_BUDGET).param(GuardAdvisor.INPUT, question.text()))

@@ -2,7 +2,10 @@ description = 'Shared agent runtime: model access, budget, guardrails, prompts, 
     'An agent that depends on it gets the observability and model access wiring and defaults ' +
     '(AgentTelemetryAutoConfiguration, AgentModelAutoConfiguration and their defaults files) and sets only ' +
     'spring.application.name and agentlab.model ids, fallback-ids and prices, ' +
-    'given the actuator and OpenTelemetry starters and a Spring AI model starter.'
+    'given the actuator and OpenTelemetry starters and a Spring AI model starter. ' +
+    'An agent with tools also defines a ToolErrorCodes bean, and ToolErrorRules for its exceptions, ' +
+    'and sets spring.ai.tools.resolution.fallback.enabled, to get the tool error processor and ' +
+    'unknown-tool resolver (ToolErrorAutoConfiguration); startup fails without the property or tool beans.'
 
 dependencies {
   api libs.spring.ai.client.chat

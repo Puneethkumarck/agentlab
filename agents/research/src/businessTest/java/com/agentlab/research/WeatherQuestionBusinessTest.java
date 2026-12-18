@@ -8,12 +8,12 @@ import static com.agentlab.research.test.stubs.openmeteo.OpenMeteoStubs.place;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunOutcome;
+import com.agentlab.platform.tool.ToolError;
 import com.agentlab.research.api.model.AskQuestionRequest;
 import com.agentlab.research.api.model.CitationResponse;
 import com.agentlab.research.api.model.ReportResponse;
 import com.agentlab.research.api.model.ResearchResponse;
 import com.agentlab.research.api.model.WeatherSourceResponse;
-import com.agentlab.research.infrastructure.engine.ToolError;
 
 import tools.jackson.databind.json.JsonMapper;
 
