@@ -31,7 +31,7 @@ A Wikipedia request SHALL be attempted at most 3 times in total. Only a 429, a 5
 - **THEN** it receives exactly 1 request
 
 ### Requirement: Rate-limit backoff honours Retry-After
-After a 429 that carries a `Retry-After` header, given as delta-seconds or an HTTP-date, the next attempt SHALL wait at least that long. When the requested wait exceeds the configured maximum, the call SHALL fail at once as the source being unavailable, without another attempt. After a 429 without a usable `Retry-After`, the next attempt SHALL wait at least the configured rate-limit delay, doubling per retry. That delay SHALL be longer than the longest 5xx backoff.
+After a 429 that carries a `Retry-After` header, given as delta-seconds or an HTTP-date, the next attempt SHALL wait at least that long. When the requested wait exceeds the configured maximum, including a value too large to represent, the call SHALL fail at once as the source being unavailable, without another attempt.
 
 #### Scenario: Retry-After in seconds
 - **WHEN** Wikipedia answers 429 with `Retry-After: 1` and then the page
@@ -45,9 +45,28 @@ After a 429 that carries a `Retry-After` header, given as delta-seconds or an HT
 - **WHEN** Wikipedia answers 429 with a `Retry-After` longer than the configured maximum wait
 - **THEN** it receives exactly 1 request and the call fails as the source being unavailable
 
+#### Scenario: Retry-After too large to represent
+- **WHEN** Wikipedia answers 429 with `Retry-After: 99999999999999999999`
+- **THEN** it receives exactly 1 request and the call fails as the source being unavailable
+
+### Requirement: Rate-limit backoff without Retry-After
+After a 429 without a usable `Retry-After`, the next attempt SHALL wait the configured rate-limit delay, doubling per retry up to the configured maximum wait. A configured delay no longer than the longest 5xx backoff SHALL be rejected at startup, so a 429 always backs off longer than a 5xx.
+
 #### Scenario: No Retry-After
 - **WHEN** Wikipedia answers 429 without `Retry-After` and then the page
-- **THEN** the second request comes at least the configured rate-limit delay after the first, which is longer than the longest backoff after a 5xx
+- **THEN** the second request comes at least the configured rate-limit delay after the first
+
+#### Scenario: Delay doubles per retry
+- **WHEN** Wikipedia answers 429 without `Retry-After` twice and then the page
+- **THEN** the third request comes at least twice the rate-limit delay after the second
+
+#### Scenario: Doubled delay capped
+- **WHEN** the rate-limit delay is 3 seconds, the maximum wait 5 seconds, and a second retry follows a 429 without `Retry-After`
+- **THEN** it waits 5 seconds, not 6
+
+#### Scenario: Delay too short
+- **WHEN** the configured rate-limit delay is 500 ms or less
+- **THEN** the agent refuses to start
 
 #### Scenario: Unusable Retry-After
 - **WHEN** Wikipedia answers 429 with `Retry-After: soon`

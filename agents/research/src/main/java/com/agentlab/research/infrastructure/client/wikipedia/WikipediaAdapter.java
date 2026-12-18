@@ -42,6 +42,7 @@ public class WikipediaAdapter implements WikipediaProvider {
   private static final String API = "/w/api.php";
   private static final String SEARCH = "search";
   private static final String PAGE = "page";
+  private static final int MAX_RETRY_AFTER_DIGITS = 18;
 
   private final RestClient restClient;
   private final WikipediaMapper mapper;
@@ -198,12 +199,14 @@ public class WikipediaAdapter implements WikipediaProvider {
     var text = value.strip();
     try {
       if (text.chars().allMatch(Character::isDigit)) {
-        return Duration.ofSeconds(Long.parseLong(text));
+        return text.length() > MAX_RETRY_AFTER_DIGITS
+            ? Duration.ofSeconds(Long.MAX_VALUE)
+            : Duration.ofSeconds(Long.parseLong(text));
       }
       var until = ZonedDateTime.parse(text, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant();
       var wait = Duration.between(clock.instant(), until);
       return wait.isNegative() ? null : wait;
-    } catch (NumberFormatException | DateTimeParseException unusable) {
+    } catch (DateTimeParseException unusable) {
       log.info("Wikipedia sent an unusable Retry-After value={}", text);
       return null;
     }

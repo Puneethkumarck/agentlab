@@ -1,5 +1,9 @@
 package com.agentlab.research.test.stubs.wikipedia;
 
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_EXTRACT;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_REVISION;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_TITLE;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_URL;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
@@ -10,19 +14,17 @@ import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.MappingBuilder;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.stubbing.Scenario;
-import com.github.tomakehurst.wiremock.stubbing.ServeEvent;
 
-import java.time.Duration;
-import java.time.Instant;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
-import java.util.stream.IntStream;
 
 public final class WikipediaStubs {
 
   public static final String BASE_PATH = "/wikipedia";
   private static final String API = BASE_PATH + "/w/api.php";
+
+  public static final ResponseDefinitionBuilder OCEANARIUM_PAGE =
+      pages(article(OCEANARIUM_TITLE, OCEANARIUM_URL, OCEANARIUM_REVISION, OCEANARIUM_EXTRACT));
 
   private final WireMockServer server;
 
@@ -58,21 +60,6 @@ public final class WikipediaStubs {
       }
       server.stubFor(mapping.willReturn(responses[i]));
     }
-  }
-
-  public List<Instant> requestTimes() {
-    return server.getAllServeEvents().stream()
-        .map(ServeEvent::getRequest)
-        .map(request -> request.getLoggedDate().toInstant())
-        .sorted(Comparator.naturalOrder())
-        .toList();
-  }
-
-  public List<Duration> gapsBetweenRequests() {
-    var times = requestTimes();
-    return IntStream.range(1, times.size())
-        .mapToObj(i -> Duration.between(times.get(i - 1), times.get(i)))
-        .toList();
   }
 
   public List<String> userAgents() {

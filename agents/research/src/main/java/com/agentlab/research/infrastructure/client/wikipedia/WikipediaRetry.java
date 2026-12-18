@@ -21,11 +21,19 @@ final class WikipediaRetry {
   private static final long SERVER_ERROR_DELAY_MS = 200;
   private static final long SERVER_ERROR_MAX_DELAY_MS = 2000;
   private static final long MAX_JITTER_MS = 100;
+  private static final Duration LONGEST_SERVER_ERROR_BACKOFF =
+      Duration.ofMillis((SERVER_ERROR_DELAY_MS << (MAX_RETRIES - 1)) + MAX_JITTER_MS);
 
   private final Duration rateLimitDelay;
   private final Duration rateLimitMaxWait;
 
   WikipediaRetry(Duration rateLimitDelay, Duration rateLimitMaxWait) {
+    if (rateLimitDelay.compareTo(LONGEST_SERVER_ERROR_BACKOFF) <= 0) {
+      throw new IllegalArgumentException(
+          ("application.clients.wikipedia.rate-limit-delay must be longer than %d ms, the longest"
+                  + " back-off after a 5xx")
+              .formatted(LONGEST_SERVER_ERROR_BACKOFF.toMillis()));
+    }
     this.rateLimitDelay = rateLimitDelay;
     this.rateLimitMaxWait = rateLimitMaxWait;
   }
@@ -47,9 +55,9 @@ final class WikipediaRetry {
       var tooLong = serverFailure.retryAfter().filter(wait -> wait.compareTo(rateLimitMaxWait) > 0);
       if (tooLong.isPresent()) {
         log.warn(
-            "Wikipedia asked to wait {} ms, over the {} ms maximum: not retrying",
-            tooLong.get().toMillis(),
-            rateLimitMaxWait.toMillis());
+            "Wikipedia asked to wait {} s, over the {} maximum: not retrying",
+            tooLong.get().toSeconds(),
+            rateLimitMaxWait);
         return false;
       }
       return true;
@@ -76,10 +84,12 @@ final class WikipediaRetry {
     }
   }
 
-  private long waitMillis(WikipediaServerException failure, int retry) {
+  long waitMillis(WikipediaServerException failure, int retry) {
     if (!failure.rateLimited()) {
       return Math.min(SERVER_ERROR_DELAY_MS << retry, SERVER_ERROR_MAX_DELAY_MS);
     }
-    return failure.retryAfter().orElse(rateLimitDelay.multipliedBy(1L << retry)).toMillis();
+    var fallback = rateLimitDelay.multipliedBy(1L << retry);
+    var capped = fallback.compareTo(rateLimitMaxWait) > 0 ? rateLimitMaxWait : fallback;
+    return failure.retryAfter().orElse(capped).toMillis();
   }
 }

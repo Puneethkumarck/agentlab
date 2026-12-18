@@ -24,13 +24,13 @@ Wikimedia's User-Agent policy asks for `<client name>/<version> (<contact inform
 
 Each `search` and `page` call builds a `RetryTemplate` around a new `RetryPolicy` instance. In `shouldRetry` the policy records the failure and accepts only a `WikipediaServerException` that may be retried. Its `BackOffExecution` reads that recorded failure:
 - a 429 with `Retry-After` waits that long, plus 0 to 100 ms of jitter (jitter only adds);
-- a 429 without a usable `Retry-After` waits `rate-limit-delay × 2^retry`;
+- a 429 without a usable `Retry-After` waits `rate-limit-delay × 2^retry`, capped at `rate-limit-max-wait`;
 - anything else waits 200 ms × 2^retry, capped at 2 s, plus 0 to 100 ms, as today;
 - after 2 retries the execution returns `STOP`.
 
 The policy is created per call because it holds state: one shared policy would let concurrent calls read each other's failures. The work is wrapped in `RetryTemplate.invoke`, so callers and the existing tests still see `WikipediaServerException` and the other typed exceptions unchanged. `@Cacheable` stays on the methods, outside the retry.
 
-This departs from the standard's `@Retryable` line for one reason: the annotation cannot vary its delay by response. `ModelFallbackAdvisor` in `platform-core` sets the precedent for a programmatic `RetryTemplate`. The bound and the retried errors still follow AG-M8.
+This departs from the standard's `@Retryable` line for one reason: the annotation cannot vary its delay by response. ADR-0001 records the departure (owner's decision, 2026-12-18). `ModelFallbackAdvisor` in `platform-core` sets the precedent for a programmatic `RetryTemplate`. The bound and the retried errors still follow AG-M8.
 
 **Alternatives considered:**
 - Keep `@Retryable` and sleep in `fetch` before throwing on a 429. This also sleeps after the last attempt, and the adapter cannot tell which attempt it is on.
@@ -42,7 +42,7 @@ This departs from the standard's `@Retryable` line for one reason: the annotatio
 
 Waiting less than the server asked would break Wikimedia's guideline to follow delay instructions. Waiting longer than the maximum (5 s by default) would spend the run's 120 s budget on one tool call. So a 429 whose `Retry-After` exceeds `rate-limit-max-wait` is not retried. The model receives `AGL-RES-0103` (source unavailable) at once and can answer from the sources it already has.
 
-Worst case per call: 3 read timeouts of 5 s, plus 2 waits of at most 5 s, is 25 s.
+Worst case per call: 3 read timeouts of 5 s, plus 2 waits of at most 5 s, is 25 s. A `Retry-After` with more digits than a `long` holds counts as over the maximum.
 
 ### The rate-limit details travel on `WikipediaServerException`
 
@@ -59,17 +59,17 @@ The `Wikipedia rate-limited request=…` warning stays as it is, one per 429 res
 
 ### Settings
 
-`ClientProperties.Wikipedia` gains `rateLimitDelay` (default 1 s) and `rateLimitMaxWait` (default 5 s), both set in `application.yml` beside the other client settings, so a partial override still merges (learnings, #48). The default `user-agent` becomes `AgentLabResearchBot/0.1 (https://github.com/Puneethkumarck/agentlab)`, still overridable with `WIKIPEDIA_USER_AGENT`.
+`ClientProperties.Wikipedia` gains `rateLimitDelay` (default 1 s) and `rateLimitMaxWait` (default 5 s). `WikipediaRetry` rejects a delay no longer than the longest 5xx back-off (500 ms) at startup. Both settings are both set in `application.yml` beside the other client settings, so a partial override still merges (learnings, #48). The default `user-agent` becomes `AgentLabResearchBot/0.1 (https://github.com/Puneethkumarck/agentlab)`, still overridable with `WIKIPEDIA_USER_AGENT`.
 
 ### Tests
 
-The Wikipedia adapter integration test no longer overrides `user-agent`, so a request-shape test checks the `application.yml` default. Backoff tests use the WireMock serve events' logged dates to measure the gap between requests, with test settings that keep the waits short:
+The Wikipedia adapter integration test no longer overrides `user-agent`, so a request-shape test checks the `application.yml` default. Backoff tests start the call asynchronously and use Awaitility: `await().during(wait - 100 ms)` asserts that Wikipedia receives only the first request for the whole wait, polling every 10 ms. The tests then check that the call returns the page after the second request. Test settings keep the waits short:
 - a 1 s `Retry-After`;
-- a 500 ms rate-limit delay;
+- a 600 ms rate-limit delay;
 - a 2 s maximum wait against a 3 s `Retry-After`.
 
 ## Risks / Trade-offs
 
 - [Wikipedia rate limits without `Retry-After`, or with waits longer than 5 s] → The fallback backoff (1 s, then 2 s) is still five times the 5xx backoff, and the post-merge eval run records the new warning count on #75. If it does not drop, the next step is client-side throttling (a non-goal here).
-- [Timing assertions flake on a slow runner] → The tests assert lower bounds only ("at least"), which a slow machine cannot break.
+- [Timing assertions flake on a slow runner] → The tests assert lower bounds only: no second request within the wait, less a 100 ms margin for polling. A slow machine only delays the second request further.
 - [Departure from the `@Retryable` standard is flagged in review] → This design records the reason. Other adapters keep the annotation.
