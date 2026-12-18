@@ -9,6 +9,8 @@ import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
 
+import com.agentlab.platform.test.recording.ModelRecording;
+
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.MappingBuilder;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
@@ -36,6 +38,10 @@ public final class AnthropicStubs {
 
   public void stubConversation(String... responseBodies) {
     stubConversation(Duration.ZERO, responseBodies);
+  }
+
+  public void replay(ModelRecording recording) {
+    stubConversation(recording.bodies().toArray(String[]::new));
   }
 
   public void stubSlowConversation(Duration delay, String... responseBodies) {

@@ -1,0 +1,141 @@
+{
+  "scenario" : "multi-tool",
+  "question" : "When did the Lisbon Oceanarium open, what is the weather in Lisbon now, and what is 100 NOK in EUR today?",
+  "model" : "claude-opus-5-5",
+  "recordedAt" : "2026-12-18",
+  "replies" : [ {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_1",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "tool_use",
+      "id" : "toolu_01H3nAiSTf5R11vsby6kEvxY",
+      "name" : "wiki_search",
+      "input" : {
+        "query" : "Lisbon Oceanarium"
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    }, {
+      "type" : "tool_use",
+      "id" : "toolu_01Lv3fJLNRTd2YkUSkxugJsZ",
+      "name" : "weather",
+      "input" : {
+        "place" : "Lisbon, Portugal"
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    }, {
+      "type" : "tool_use",
+      "id" : "toolu_01AHkso4v3rs9ZX88jpcPtTd",
+      "name" : "exchange_rate",
+      "input" : {
+        "from" : "NOK",
+        "to" : "EUR",
+        "amount" : 100
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 208,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 2183,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 205,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_2",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "tool_use",
+      "id" : "toolu_01PVWLkyfnsgDzFqvwSS4f1P",
+      "name" : "wiki_page",
+      "input" : {
+        "title" : "Lisbon Oceanarium"
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 794,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 2183,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 59,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_3",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "tool_use",
+      "id" : "toolu_01KERjE6hbLdrcdxA7jhrvmk",
+      "name" : "final_answer",
+      "input" : {
+        "answer" : "The Lisbon Oceanarium opened on 22 May 1998. It was built for Expo '98. Right now in Lisbon (09:30 local time) it is overcast and 14.2 °C, with no rain and wind at 11.5 km/h. 100 NOK is 8.51 EUR, at the latest European Central Bank rate of 0.0851 from 2026-12-16.",
+        "citations" : [ 2, 0, 1 ]
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 992,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 2183,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 203,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  } ]
+}

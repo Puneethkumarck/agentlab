@@ -10,10 +10,13 @@ import static com.agentlab.platform.test.wiremock.AnthropicStubs.withUsage;
 import static com.agentlab.platform.test.wiremock.HttpFixtures.postMessage;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agentlab.platform.test.recording.ModelRecordings;
+
 import tools.jackson.databind.json.JsonMapper;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,6 +46,21 @@ class AnthropicStubsTest {
     // then
     assertThat(json.readTree(firstReply)).isEqualTo(json.readTree(first));
     assertThat(json.readTree(secondReply)).isEqualTo(json.readTree(second));
+  }
+
+  @Test
+  void shouldReplayARecordingsBodiesInOrderWhateverTheRequestHolds() throws Exception {
+    // given
+    var recording = ModelRecordings.resource("two-steps");
+    stubs.replay(recording);
+    var firstReply = postMessage(http, "{\"system\":\"a prompt edited since\"}").body();
+
+    // when
+    var secondReply = postMessage(http, "{\"anything\":true}").body();
+
+    // then
+    assertThat(List.of(json.readTree(firstReply), json.readTree(secondReply)))
+        .isEqualTo(recording.replies());
   }
 
   @Test

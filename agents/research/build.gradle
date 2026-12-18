@@ -21,6 +21,7 @@ dependencies {
   annotationProcessor libs.spring.boot.configuration.processor
 
   testImplementation project(':platform-test')
+  testImplementation testFixtures(project(':platform-test'))
   testImplementation libs.jackson.yaml
   businessTestImplementation libs.opentelemetry.sdk.testing
   integrationTestImplementation libs.opentelemetry.exporter.otlp
@@ -56,7 +57,7 @@ tasks.named('bootJar') {
   archiveFileName = 'research.jar'
 }
 
-// LocalStackComposeTest, EvalWorkflowTest and ErrorCodesDocumentedTest read files outside their
+// LocalStackComposeTest, EvalWorkflowTest, ErrorCodesDocumentedTest and RecordingsTest read files outside their
 // source set (the stack's files, the eval workflow, ERRORS.md): a change to them reruns the tests.
 tasks.named('test') {
   inputs.files(
@@ -64,6 +65,8 @@ tasks.named('test') {
       file('Dockerfile'),
       rootProject.file('.github/workflows/eval.yml'),
       file('ERRORS.md'))
+  // RecordingsTest scans the committed model recordings (#78).
+  inputs.dir('src/businessTest/resources/recordings')
 }
 
 // The paid eval (AG-E10, AG-E12): the seed set against the real model and live tool APIs.
@@ -102,3 +105,8 @@ tasks.register('eval', JavaExec) {
     present as boolean
   }
 }
+
+// Recorded model replies (#78, AG-X6): `recordModelReplies` records the happy paths the business
+// tests replay, from the real model; run it as harness.md says. The fast gate compiles it with eval.
+apply from: rootProject.file('platform-test/model-recordings.gradle')
+modelRecordings('com.agentlab.research.evals.RecordModelReplies', sourceSets.eval.runtimeClasspath)

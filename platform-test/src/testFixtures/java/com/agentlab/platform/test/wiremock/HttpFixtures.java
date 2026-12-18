@@ -17,8 +17,20 @@ public final class HttpFixtures {
 
   public static HttpResponse<String> postMessage(HttpClient http, String body)
       throws IOException, InterruptedException {
+    return postMessage(http, SharedWireMock.baseUrl(), body);
+  }
+
+  public static HttpResponse<String> postMessage(HttpClient http, String baseUrl, String body)
+      throws IOException, InterruptedException {
+    return postMessage(http, baseUrl, "", body);
+  }
+
+  public static HttpResponse<String> postMessage(
+      HttpClient http, String baseUrl, String query, String body)
+      throws IOException, InterruptedException {
     var request =
-        HttpRequest.newBuilder(URI.create(SharedWireMock.baseUrl() + AnthropicStubs.MESSAGES_PATH))
+        HttpRequest.newBuilder(URI.create(baseUrl + AnthropicStubs.MESSAGES_PATH + query))
+            .header("x-api-key", "test-key-not-real")
             .header("content-type", "application/json")
             .POST(BodyPublishers.ofString(body))
             .build();

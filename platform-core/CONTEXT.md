@@ -94,6 +94,10 @@ _Avoid_: trajectory, trace
 One source of an answer as an eval case records it: its index, what the agent looked up, and the text of the tool result the source was made from.
 _Avoid_: context, document, citation (a citation points at a source)
 
+**Model recording**:
+The raw reply bodies a real model sent for one test scenario, stamped with the model ID and the date they were recorded, which business tests replay in place of hand-built replies. Only happy paths are recorded; stop and fault paths stay scripted.
+_Avoid_: cassette, fixture, mock reply
+
 **Groundedness judge**:
 The one LLM judge an eval run may have. It checks one criterion, that every claim in an answer is supported by the sources the answer cites, seeing only the answer and the cited sources' evidence, on a pinned model other than the agent's.
 _Avoid_: grader (a grader is a code check), evaluator, critic

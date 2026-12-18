@@ -1,0 +1,22 @@
+// Model recordings (AG-X6): an agent module applies this script and calls
+//   modelRecordings('<recorder main class>', <runtime classpath>)
+// to register `recordModelReplies`, which records the replies its business tests replay against
+// the real Messages API. A JavaExec, not a Test, so neither `make fast` nor `make check` (which
+// depend on every Test task) runs it; nothing depends on it, and it is skipped without a key.
+ext.modelRecordings = { String recorderMainClass, FileCollection recorderClasspath ->
+  tasks.register('recordModelReplies', JavaExec) {
+    group = 'verification'
+    description = 'Records the model replies the business tests replay, from the real API; needs ANTHROPIC_API_KEY (AG-X6).'
+    classpath = recorderClasspath
+    mainClass = recorderMainClass
+    workingDir = projectDir
+    def apiKey = providers.environmentVariable('ANTHROPIC_API_KEY')
+    onlyIf('ANTHROPIC_API_KEY is set') {
+      def present = apiKey.getOrElse('').trim()
+      if (!present) {
+        logger.lifecycle('Recording skipped: set ANTHROPIC_API_KEY to record model replies (AG-X6).')
+      }
+      present as boolean
+    }
+  }
+}
