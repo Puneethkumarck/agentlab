@@ -67,7 +67,7 @@ The two defaults post-processors share one loader, `PlatformDefaults.addLast(env
 | `spring.ai.tools.resolution.fallback.enabled` | Research (tool setting) |
 | `research.model.provider: ${spring.ai.model.chat}` | Model defaults, as `agentlab.model.provider` |
 | `research.model.ids`, `fallback-ids`, `prices` | Research, as `agentlab.model.*` |
-| `research.model.max-tokens`, `effort`, `retry`, `circuit-breaker` | Model defaults; research keeps no override, because its values equal the defaults |
+| `research.model.max-tokens`, `effort`, `retry`, `circuit-breaker` | Model defaults; research keeps no override, because its values equal the defaults. They are also `AgentModelProperties`' own defaults, and a unit test keeps the two equal. They must be in the file because a partial override, such as `retry.delay` alone, binds the record's other fields to zero (found when the research tests first ran) |
 | `application-nvidia.yml` | Research, renamed to `agentlab.model.*` |
 
 ### Tests

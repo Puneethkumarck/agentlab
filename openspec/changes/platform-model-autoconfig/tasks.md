@@ -13,10 +13,11 @@
 - [x] 2.2 `ModelOptionsFactory`, both loop adapters, `ResearchEval` and the test fixtures read `AgentModelProperties`; `WireMockProperties` and assertions move to `agentlab.model.*`
 - [x] 2.3 `application.yml` keeps only IDs, fallback IDs, prices and the tool resolution switch; `application-nvidia.yml` renamed
 - [x] 2.4 Run research's resilience and provider integration tests (`OllamaResilienceIntegrationTest`, `OllamaStartupIntegrationTest`, `NvidiaProviderIntegrationTest`, `NvidiaProfileOnClaudeIntegrationTest`, `DefaultChatModelIntegrationTest`, `HealthIntegrationTest`) and `ModelResilienceBusinessTest`
-- [x] 2.5 Run `make fast`
+- [x] 2.5 `retry` and `circuit-breaker` defaults in `model-defaults.yml` too, so a partial override keeps the other fields; unit tests for that and for the file matching the record's defaults
+- [x] 2.6 Run `make fast`
 
 ## 3. Docs and the local stack
 
-- [ ] 3.1 README cost line, the two learnings entries, both upstream reports' workaround sections, `platform-core/CONTEXT.md` and the module description
+- [x] 3.1 README cost line, the two learnings entries, both upstream reports' workaround sections, `platform-core/CONTEXT.md` and the module description
 - [ ] 3.2 Build the image and start the compose stack under `CHAT_MODEL=anthropic` (real key) and under the `nvidia` profile (placeholder key): research reports healthy in both
 - [ ] 3.3 Run `make fast`
