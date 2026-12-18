@@ -271,6 +271,11 @@ class AgentArchitectureRulesTest {
                 AgentArchitectureRules::modelRepliesReadThroughModelReplies,
             List.of("ReadsFirstResult")),
         argumentSet(
+            "shouldFailWhenAgentBuildsToolsStraightFromSpringAi",
+            "toolsfromspringai",
+            (Function<String, ArchRule>) AgentArchitectureRules::toolsBuiltThroughAgentTools,
+            List.of("BuildsToolsDirectly")),
+        argumentSet(
             "shouldFailWhenTestIsOutsidePackageOfItsClass",
             "testpackage",
             (Function<String, ArchRule>) AgentArchitectureRules::testsResideInPackageOfTheirClass,

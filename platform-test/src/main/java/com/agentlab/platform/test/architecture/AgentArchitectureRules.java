@@ -34,6 +34,9 @@ public final class AgentArchitectureRules {
   private static final String PLATFORM_PACKAGE = "com.agentlab.platform";
 
   private static final String CHAT_RESPONSE = "org.springframework.ai.chat.model.ChatResponse";
+  private static final String TOOL_CALLBACKS = "org.springframework.ai.support.ToolCallbacks";
+  private static final String METHOD_TOOL_CALLBACK_PROVIDER =
+      "org.springframework.ai.tool.method.MethodToolCallbackProvider";
 
   private static final String[] SPRING_AI_AND_PROVIDER_SDKS = {
     "org.springframework.ai..", "com.anthropic..", "com.openai.."
@@ -66,6 +69,7 @@ public final class AgentArchitectureRules {
         domainExceptionsLiveInExceptionsPackage(base),
         domainExceptionConstructorsArePrivate(base),
         modelRepliesReadThroughModelReplies(base),
+        toolsBuiltThroughAgentTools(base),
         generalCodingRules(base));
   }
 
@@ -256,6 +260,22 @@ public final class AgentArchitectureRules {
                 + base
                 + " read a model reply's message through ModelReplies.output, since a reply can"
                 + " have no generation")
+        .allowEmptyShould(true);
+  }
+
+  public static ArchRule toolsBuiltThroughAgentTools(String base) {
+    return noClasses()
+        .that()
+        .resideInAPackage(base + "..")
+        .should()
+        .callMethod(TOOL_CALLBACKS, "from", Object[].class.getName())
+        .orShould()
+        .callMethod(METHOD_TOOL_CALLBACK_PROVIDER, "builder")
+        .as(
+            "classes in "
+                + base
+                + " build their tools with AgentTools.from, since Spring AI gives @Tool methods"
+                + " in reflection order")
         .allowEmptyShould(true);
   }
 
