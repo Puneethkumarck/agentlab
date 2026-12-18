@@ -19,5 +19,5 @@
 ## 3. Docs and the local stack
 
 - [x] 3.1 README cost line, the two learnings entries, both upstream reports' workaround sections, `platform-core/CONTEXT.md` and the module description
-- [ ] 3.2 Build the image and start the compose stack under `CHAT_MODEL=anthropic` (real key) and under the `nvidia` profile (placeholder key): research reports healthy in both
-- [ ] 3.3 Run `make fast`
+- [x] 3.2 Build the image and start the compose stack under `CHAT_MODEL=anthropic` (real key) and under the `nvidia` profile (placeholder key): research reports healthy in both
+- [x] 3.3 Run `make fast`
