@@ -14,6 +14,10 @@ import com.agentlab.research.infrastructure.client.wikipedia.mapper.WikipediaMap
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
+import java.time.Duration;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -22,7 +26,6 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
@@ -39,11 +42,13 @@ public class WikipediaAdapter implements WikipediaProvider {
   private static final String API = "/w/api.php";
   private static final String SEARCH = "search";
   private static final String PAGE = "page";
+  private static final int MAX_RETRY_AFTER_DIGITS = 18;
 
   private final RestClient restClient;
   private final WikipediaMapper mapper;
   private final int searchLimit;
   private final Clock clock;
+  private final WikipediaRetry retry;
 
   public WikipediaAdapter(
       RestClient.Builder builder,
@@ -64,6 +69,7 @@ public class WikipediaAdapter implements WikipediaProvider {
     this.mapper = mapper;
     this.searchLimit = wikipedia.searchLimit();
     this.clock = clock;
+    this.retry = new WikipediaRetry(wikipedia.rateLimitDelay(), wikipedia.rateLimitMaxWait());
   }
 
   @Override
@@ -73,14 +79,11 @@ public class WikipediaAdapter implements WikipediaProvider {
 
   @Override
   @Cacheable("wikipedia-search")
-  @Retryable(
-      includes = WikipediaServerException.class,
-      maxRetries = 2,
-      delay = 200,
-      multiplier = 2,
-      maxDelay = 2000,
-      jitter = 100)
   public List<WikipediaHit> search(String query) {
+    return retry.call(() -> searchOnce(query));
+  }
+
+  private List<WikipediaHit> searchOnce(String query) {
     var response =
         fetch(
             SEARCH,
@@ -101,14 +104,11 @@ public class WikipediaAdapter implements WikipediaProvider {
 
   @Override
   @Cacheable("wikipedia-page")
-  @Retryable(
-      includes = WikipediaServerException.class,
-      maxRetries = 2,
-      delay = 200,
-      multiplier = 2,
-      maxDelay = 2000,
-      jitter = 100)
   public WikipediaArticle page(String title) {
+    return retry.call(() -> pageOnce(title));
+  }
+
+  private WikipediaArticle pageOnce(String title) {
     var response =
         fetch(
             PAGE,
@@ -172,7 +172,8 @@ public class WikipediaAdapter implements WikipediaProvider {
           .body(type);
     } catch (HttpClientErrorException.TooManyRequests exception) {
       log.warn("Wikipedia rate-limited request={}", request);
-      throw WikipediaServerException.of(request, exception);
+      throw WikipediaServerException.rateLimited(
+          request, retryAfter(exception.getResponseHeaders()), exception);
     } catch (HttpClientErrorException exception) {
       if (title != null && exception.getStatusCode().value() == 404) {
         log.info("Wikipedia has no page title={}", title);
@@ -187,6 +188,27 @@ public class WikipediaAdapter implements WikipediaProvider {
     } catch (RestClientException exception) {
       log.error("Wikipedia sent an unreadable body request={}", request, exception);
       throw WikipediaResponseException.unexpectedResponse(request, "unreadable body");
+    }
+  }
+
+  private @Nullable Duration retryAfter(@Nullable HttpHeaders headers) {
+    var value = headers == null ? null : headers.getFirst(HttpHeaders.RETRY_AFTER);
+    if (value == null || value.isBlank()) {
+      return null;
+    }
+    var text = value.strip();
+    try {
+      if (text.chars().allMatch(Character::isDigit)) {
+        return text.length() > MAX_RETRY_AFTER_DIGITS
+            ? Duration.ofSeconds(Long.MAX_VALUE)
+            : Duration.ofSeconds(Long.parseLong(text));
+      }
+      var until = ZonedDateTime.parse(text, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant();
+      var wait = Duration.between(clock.instant(), until);
+      return wait.isNegative() ? null : wait;
+    } catch (DateTimeParseException unusable) {
+      log.info("Wikipedia sent an unusable Retry-After value={}", text);
+      return null;
     }
   }
 }

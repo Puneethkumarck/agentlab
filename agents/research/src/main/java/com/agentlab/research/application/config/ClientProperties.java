@@ -21,5 +21,7 @@ public record ClientProperties(Client frankfurter, Wikipedia wikipedia, OpenMete
       Duration connectTimeout,
       Duration readTimeout,
       String userAgent,
-      int searchLimit) {}
+      int searchLimit,
+      Duration rateLimitDelay,
+      Duration rateLimitMaxWait) {}
 }

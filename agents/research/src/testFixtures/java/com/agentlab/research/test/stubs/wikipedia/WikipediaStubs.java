@@ -1,5 +1,9 @@
 package com.agentlab.research.test.stubs.wikipedia;
 
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_EXTRACT;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_REVISION;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_TITLE;
+import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_URL;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
@@ -9,13 +13,18 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.MappingBuilder;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
+import com.github.tomakehurst.wiremock.stubbing.Scenario;
 
 import java.util.Arrays;
+import java.util.List;
 
 public final class WikipediaStubs {
 
   public static final String BASE_PATH = "/wikipedia";
   private static final String API = BASE_PATH + "/w/api.php";
+
+  public static final ResponseDefinitionBuilder OCEANARIUM_PAGE =
+      pages(article(OCEANARIUM_TITLE, OCEANARIUM_URL, OCEANARIUM_REVISION, OCEANARIUM_EXTRACT));
 
   private final WireMockServer server;
 
@@ -34,11 +43,29 @@ public final class WikipediaStubs {
   }
 
   public void stubPage(String title, String pageJson) {
-    stubPage(title, okJson("{\"query\":{\"pages\":[" + pageJson + "]}}"));
+    stubPage(title, pages(pageJson));
   }
 
   public void stubPage(String title, ResponseDefinitionBuilder response) {
     server.stubFor(page(title).willReturn(response));
+  }
+
+  public void stubPageInSequence(String title, ResponseDefinitionBuilder... responses) {
+    var scenario = "page " + title;
+    for (var i = 0; i < responses.length; i++) {
+      var state = i == 0 ? Scenario.STARTED : "attempt " + (i + 1);
+      var mapping = page(title).inScenario(scenario).whenScenarioStateIs(state);
+      if (i < responses.length - 1) {
+        mapping = mapping.willSetStateTo("attempt " + (i + 2));
+      }
+      server.stubFor(mapping.willReturn(responses[i]));
+    }
+  }
+
+  public List<String> userAgents() {
+    return server.getAllServeEvents().stream()
+        .map(event -> event.getRequest().getHeader("User-Agent"))
+        .toList();
   }
 
   public int searchRequestCount(String query) {
@@ -59,6 +86,10 @@ public final class WikipediaStubs {
                 .withQueryParam("titles", equalTo(title))
                 .build())
         .getCount();
+  }
+
+  public static ResponseDefinitionBuilder pages(String... pageJson) {
+    return okJson("{\"query\":{\"pages\":[" + String.join(",", pageJson) + "]}}");
   }
 
   public static String hit(String title, String snippet) {

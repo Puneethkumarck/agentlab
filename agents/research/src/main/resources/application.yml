@@ -57,8 +57,13 @@ application:
       url: ${WIKIPEDIA_URL:https://en.wikipedia.org}
       connect-timeout: 2s
       read-timeout: 5s
-      user-agent: ${WIKIPEDIA_USER_AGENT:AgentLab-research/0.1}
+      # Wikimedia User-Agent policy: <client>/<version> (<contact>); "bot" marks an automated client.
+      user-agent: "${WIKIPEDIA_USER_AGENT:AgentLabResearchBot/0.1 (https://github.com/Puneethkumarck/agentlab)}"
       search-limit: 5
+      # A 429 waits for its Retry-After, failing at once when that exceeds the maximum wait;
+      # without the header it waits rate-limit-delay, doubling per retry (longer than a 5xx).
+      rate-limit-delay: 1s
+      rate-limit-max-wait: 5s
   cache:
     specs:
       wikipedia-search:
