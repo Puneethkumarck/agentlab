@@ -43,13 +43,15 @@ tasks.register('noHardcodedKeysInWorkflows') {
       def text = file.text
       def found = []
       (text =~ keyFormats).each { found << "${file.name}: a provider key" }
-      (text =~ literalCredential).each { found << "${file.name}: ${it[1]} is set to a literal" }
+      (text =~ literalCredential).each {
+        found << "${file.name}: ${it[1]} is set to a literal"
+      }
       (text =~ allSecrets).each { found << "${file.name}: ${it}" }
       found
     }.unique().sort()
     if (offenders) {
       throw new GradleException(
-          "CI workflows must read keys from \${{ secrets.NAME }}, never hold one: ${offenders}")
+      "CI workflows must read keys from \${{ secrets.NAME }}, never hold one: ${offenders}")
     }
   }
 }
