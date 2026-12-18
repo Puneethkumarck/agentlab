@@ -36,7 +36,7 @@ After every model reply and before any tool in it runs, the output guard SHALL c
 - **THEN** the run ends `GUARD_TRIPPED` with no report and no further model call
 
 ### Requirement: Guards fail closed
-A guard that throws or does not decide within its timeout (`research.guard.timeout`, default 1 s) SHALL count as a refusal: the run ends `GUARD_TRIPPED` (AG-G4).
+A guard that throws or does not decide within its timeout (`agentlab.guard.timeout`, default 1 s) SHALL count as a refusal: the run ends `GUARD_TRIPPED` (AG-G4).
 
 #### Scenario: Guard throws
 - **WHEN** any input or output guard throws
