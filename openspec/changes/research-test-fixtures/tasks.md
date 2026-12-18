@@ -10,4 +10,4 @@
 
 ## 3. Gate
 
-- [ ] 3.1 `make fast` passes twice with a clean tree; every module's freeze store holds only its rule key
+- [x] 3.1 `make fast` passes twice with a clean tree; every module's freeze store holds only its rule key
