@@ -33,11 +33,15 @@ When an agent defines its codes, `platform-core` SHALL turn a tool's exception i
 - **THEN** the model receives code 107, "The <tool> tool failed", and no detail of the exception
 
 ### Requirement: Unknown tool names the registered tools
-When an agent defines its codes, a tool name the request does not hold SHALL get a result with code 106, "There is no tool named <name>", and a fix listing, in order and without duplicates, the names of the tools the agent registers as `ToolCallbackProvider` and `ToolCallback` beans. A blank name SHALL get the same result, under the definition name `(blank)`.
+When an agent defines its codes, a tool name the request does not hold SHALL get a result with code 106, "There is no tool named <name>", and a fix listing, sorted by name (Java `String` order, so lower snake_case names sort alphabetically) and without duplicates, the names of the tools the agent registers as `ToolCallbackProvider` and `ToolCallback` beans. A blank name SHALL get the same result, under the definition name `(blank)`.
 
 #### Scenario: Unknown name
-- **WHEN** the model calls `teleport` in an agent that registers `a` and `b`
+- **WHEN** the model calls `teleport` in an agent that registers `b` and then `a`
 - **THEN** it receives code 106, "There is no tool named teleport" and "Use only these tools: a, b."
+
+#### Scenario: Same text every run
+- **WHEN** one provider gives its tools in a different order from one run to the next
+- **THEN** the fix text is the same in every run
 
 ### Requirement: Unknown-tool resolver fails startup when it cannot work
 Startup SHALL fail, naming what to set, when the platform's resolver is active and `spring.ai.tools.resolution.fallback.enabled` is not true, or when the agent registers no tool beans for it to name.

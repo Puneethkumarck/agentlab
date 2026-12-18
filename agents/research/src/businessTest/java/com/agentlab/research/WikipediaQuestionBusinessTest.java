@@ -120,7 +120,7 @@ class WikipediaQuestionBusinessTest extends BusinessTest {
             ToolError.of(
                 "AGL-RES-0106",
                 "There is no tool named teleport",
-                "Use only these tools: exchange_rate, wiki_search, wiki_page, weather, final_answer."));
+                "Use only these tools: exchange_rate, final_answer, weather, wiki_page, wiki_search."));
   }
 
   private ToolError lastToolResult() {

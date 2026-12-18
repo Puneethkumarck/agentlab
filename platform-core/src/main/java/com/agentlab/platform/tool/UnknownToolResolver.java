@@ -76,6 +76,7 @@ public class UnknownToolResolver implements ToolCallbackResolver {
             callbacks.get().stream())
         .map(callback -> callback.getToolDefinition().name())
         .distinct()
+        .sorted()
         .toList();
   }
 }
