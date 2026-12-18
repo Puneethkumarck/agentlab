@@ -52,6 +52,7 @@ public final class EvalDatasets {
           "Eval dataset %s: cost-cap-usd must be above 0, was %s"
               .formatted(dataset.agent(), dataset.costCapUsd().toPlainString()));
     }
+    validateJudge(dataset);
     var ids = new HashSet<String>();
     for (var evalCase : dataset.cases()) {
       if (!ids.add(evalCase.id())) {
@@ -63,6 +64,26 @@ public final class EvalDatasets {
       if (evalCase.outcome() == null || evalCase.outcome().isBlank()) {
         throw invalid(evalCase, "outcome is missing");
       }
+    }
+  }
+
+  private static void validateJudge(EvalDataset dataset) {
+    var judge = dataset.judge();
+    if (judge == null) {
+      return;
+    }
+    if (judge.model() == null || judge.model().isBlank()) {
+      throw new IllegalArgumentException(
+          "Eval dataset %s: judge model is missing".formatted(dataset.agent()));
+    }
+    if (judge.prompt() == null || judge.prompt().isBlank()) {
+      throw new IllegalArgumentException(
+          "Eval dataset %s: judge prompt is missing".formatted(dataset.agent()));
+    }
+    if (judge.model().equals(dataset.gate().model())) {
+      throw new IllegalArgumentException(
+          "Eval dataset %s: the judge must run on a different model than the gated %s (AG-E6)"
+              .formatted(dataset.agent(), dataset.gate().model()));
     }
   }
 

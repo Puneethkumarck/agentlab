@@ -12,7 +12,7 @@ public record CaseRun(
     String outcome,
     @Nullable String answer,
     List<Integer> citations,
-    int sources,
+    List<SourceEvidence> sources,
     List<ToolCall> toolCalls,
     List<String> toolResults,
     TokenUsage usage,
@@ -23,6 +23,7 @@ public record CaseRun(
 
   public CaseRun {
     citations = List.copyOf(citations);
+    sources = List.copyOf(sources);
     toolCalls = List.copyOf(toolCalls);
     toolResults = List.copyOf(toolResults);
   }

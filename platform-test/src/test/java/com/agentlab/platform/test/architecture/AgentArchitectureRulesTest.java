@@ -2,6 +2,7 @@ package com.agentlab.platform.test.architecture;
 
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.agentRules;
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.evalHarnessIsAgentAndSpringFree;
+import static com.agentlab.platform.test.architecture.AgentArchitectureRules.evalJudgeIsAgentFree;
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.runPackageIsSpringFree;
 import static com.agentlab.platform.test.architecture.ArchitectureFixtures.classesOf;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -59,6 +60,27 @@ class AgentArchitectureRulesTest {
     // when/then
     assertThatCode(() -> evalHarnessIsAgentAndSpringFree().check(classes))
         .doesNotThrowAnyException();
+  }
+
+  @Test
+  void shouldFailWhenJudgeDependsOnAgentCode() {
+    // given
+    var classes = classesOf("com.agentlab.platform.judge.testfixture.agent");
+
+    // when/then
+    assertThatThrownBy(() -> evalJudgeIsAgentFree().check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("JudgeUsesAgent")
+        .hasMessageContaining("Question");
+  }
+
+  @Test
+  void shouldPassWhenJudgeDependsOnPlatformPackages() {
+    // given
+    var classes = classesOf("com.agentlab.platform.judge.testfixture.compliant");
+
+    // when/then
+    assertThatCode(() -> evalJudgeIsAgentFree().check(classes)).doesNotThrowAnyException();
   }
 
   @Test

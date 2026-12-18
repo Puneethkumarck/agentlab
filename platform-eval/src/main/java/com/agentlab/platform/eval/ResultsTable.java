@@ -12,9 +12,10 @@ import java.util.Locale;
 
 public final class ResultsTable {
 
-  static final String HEADER =
-      "| Model | Loop | Cases | Pass rate | Cost per task (USD) | p95 latency | Run |";
-  static final String SEPARATOR = "|---|---|---|---|---|---|---|";
+  public static final String HEADER =
+      "| Model | Loop | Cases | Pass rate | Groundedness | Cost per task (USD) | p95 latency | Run |";
+  static final String SEPARATOR = "|---|---|---|---|---|---|---|---|";
+  static final String NOT_JUDGED = "not judged";
 
   private ResultsTable() {}
 
@@ -53,11 +54,15 @@ public final class ResultsTable {
   private static String row(EvalReport report, LocalDate day) {
     return String.format(
         Locale.ROOT,
-        "| %s | %s | %d | %.1f%% | %s | %.1f s | %s |",
+        "| %s | %s | %d | %.1f%% | %s | %s | %.1f s | %s |",
         report.model(),
         report.loop(),
         report.results().size(),
         report.passRate() * 100,
+        report
+            .groundedness()
+            .map(groundedness -> groundedness.passed() + "/" + groundedness.judged())
+            .orElse(NOT_JUDGED),
         report.meanCost().setScale(4, RoundingMode.HALF_UP).toPlainString(),
         report.p95Latency().toMillis() / 1000.0,
         day);

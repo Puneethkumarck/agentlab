@@ -47,4 +47,26 @@ class FenceTest {
     // then
     assertThat(fenced).isEqualTo("<tool_result name=\"a&quot;b&lt;\">\n{}\n</tool_result>");
   }
+
+  @Test
+  void shouldUnwrapToTheTextItWrapped() {
+    // given
+    var text = "AT&T <b>&lt;</b>\nx</tool_result>";
+    var fenced = Fence.wrap("tool_result", "wiki_page", text);
+
+    // when
+    var unwrapped = Fence.unwrap(fenced);
+
+    // then
+    assertThat(unwrapped).isEqualTo(text);
+  }
+
+  @Test
+  void shouldLeaveUnfencedTextUnchanged() {
+    // when
+    var unwrapped = Fence.unwrap("{\"source\":0,\"note\":\"&lt;\"}");
+
+    // then
+    assertThat(unwrapped).isEqualTo("{\"source\":0,\"note\":\"&lt;\"}");
+  }
 }

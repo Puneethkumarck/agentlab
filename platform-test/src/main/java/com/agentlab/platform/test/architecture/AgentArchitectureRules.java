@@ -30,6 +30,7 @@ public final class AgentArchitectureRules {
   public static final String RUN_PACKAGE = "com.agentlab.platform.run";
 
   public static final String EVAL_PACKAGE = "com.agentlab.platform.eval";
+  public static final String JUDGE_PACKAGE = "com.agentlab.platform.judge";
 
   private static final String PLATFORM_PACKAGE = "com.agentlab.platform";
 
@@ -175,6 +176,25 @@ public final class AgentArchitectureRules {
                     resideInAPackage("com.agentlab..")
                         .and(resideOutsideOfPackages(EVAL_PACKAGE + "..", RUN_PACKAGE + ".."))))
         .because("AG-E4: one harness serves every agent through its target, so it names none")
+        .allowEmptyShould(true);
+  }
+
+  public static ArchRule evalJudgeIsAgentFree() {
+    return noClasses()
+        .that()
+        .resideInAPackage(JUDGE_PACKAGE + "..")
+        .should()
+        .dependOnClassesThat(
+            resideInAPackage("com.agentlab..")
+                .and(
+                    resideOutsideOfPackages(
+                        JUDGE_PACKAGE + "..",
+                        EVAL_PACKAGE + "..",
+                        RUN_PACKAGE + "..",
+                        "com.agentlab.platform.prompt..",
+                        "com.agentlab.platform.guard..",
+                        "com.agentlab.platform.advisor..")))
+        .because("AG-E4: the judge serves every agent's eval, so it names none")
         .allowEmptyShould(true);
   }
 
