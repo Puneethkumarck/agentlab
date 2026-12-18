@@ -9,6 +9,7 @@ import com.agentlab.platform.model.AgentModelProperties;
 import com.agentlab.research.ResearchApplication;
 import com.agentlab.research.application.config.ResearchProperties;
 import com.agentlab.research.domain.research.ResearchEngine;
+import com.agentlab.research.test.eval.CommandLineOverrides;
 import com.agentlab.research.test.eval.EvalRecorderConfiguration;
 import com.agentlab.research.test.eval.EvalWikipedia;
 import com.agentlab.research.test.eval.JudgeFactory;
@@ -21,10 +22,12 @@ import lombok.extern.slf4j.Slf4j;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Locale;
 
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.cache.CacheManager;
 
 @Slf4j
 public final class ResearchEval {
@@ -40,15 +43,12 @@ public final class ResearchEval {
     try (var wikipedia = EvalWikipedia.proxyingLiveWikipedia();
         var context =
             new SpringApplicationBuilder(ResearchApplication.class, EvalRecorderConfiguration.class)
-                .properties(
-                    "server.port=0",
-                    "management.otlp.metrics.export.enabled=false",
-                    "application.clients.wikipedia.url=" + wikipedia.baseUrl())
-                .run(args)) {
+                .run(withOverrides(wikipedia, args))) {
       var properties = context.getBean(ResearchProperties.class);
       var loop = properties.loop().name().toLowerCase(Locale.ROOT).replace('_', '-');
       var transcripts = TRANSCRIPTS.resolve(loop);
       var recorder = (RecordingChatModel) context.getBean(ChatModel.class);
+      var caches = context.getBean(CacheManager.class);
       var target =
           new ResearchEvalTarget(
               context.getBean(ResearchEngine.class), recorder, wikipedia, transcripts);
@@ -69,7 +69,10 @@ public final class ResearchEval {
                   target,
                   model.pinnedId(),
                   loop,
-                  result -> JudgementFiles.write(transcripts, judgeModel, result));
+                  result -> {
+                    JudgementFiles.write(transcripts, judgeModel, result);
+                    caches.getCacheNames().forEach(name -> caches.getCache(name).clear());
+                  });
       report.results().stream()
           .filter(result -> !result.passed())
           .forEach(result ->
@@ -99,6 +102,15 @@ public final class ResearchEval {
         throw EvalGateFailedException.of(verdict.message());
       }
     }
+  }
+
+  private static String[] withOverrides(EvalWikipedia wikipedia, String[] args) {
+    return CommandLineOverrides.merged(
+        List.of(
+            "--server.port=0",
+            "--management.otlp.metrics.export.enabled=false",
+            "--application.clients.wikipedia.url=" + wikipedia.baseUrl()),
+        args);
   }
 
   static final class EvalGateFailedException extends RuntimeException {

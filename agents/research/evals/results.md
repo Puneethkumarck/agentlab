@@ -4,5 +4,5 @@ Written by `./gradlew :agents:research:eval` (needs `ANTHROPIC_API_KEY`): one ro
 
 | Model | Loop | Cases | Pass rate | Groundedness | Cost per task (USD) | p95 latency | Run |
 |---|---|---|---|---|---|---|---|
-| claude-opus-5-5 | framework | 15 | 100.0% | 13/14 | 0.0206 | 5.9 s | 2026-12-18 |
-| claude-opus-5-5 | hand-written | 15 | 100.0% | 14/14 | 0.0199 | 5.4 s | 2026-12-18 |
+| claude-opus-5-5 | framework | 15 | 100.0% | 13/14 | 0.0189 | 8.0 s | 2026-12-18 |
+| claude-opus-5-5 | hand-written | 15 | 100.0% | 14/14 | 0.0185 | 5.2 s | 2026-12-18 |
