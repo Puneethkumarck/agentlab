@@ -12,6 +12,7 @@ import com.agentlab.research.domain.report.Citation;
 import com.agentlab.research.domain.report.Source;
 import com.agentlab.research.domain.research.ResearchEngine;
 import com.agentlab.research.domain.research.ResearchRun;
+import com.agentlab.research.infrastructure.engine.WikipediaTools;
 
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.JacksonException;
@@ -34,7 +35,6 @@ public final class ResearchEvalTarget implements EvalTarget {
   public static final String ERROR = "ERROR";
   public static final String FIXTURE_NOT_SERVED = "FIXTURE_NOT_SERVED";
 
-  private static final String WIKI_PAGE = "wiki_page";
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final ResearchEngine engine;
@@ -86,14 +86,15 @@ public final class ResearchEvalTarget implements EvalTarget {
   }
 
   private CaseRun servedFixture(EvalCase evalCase, CaseRun run) {
-    var pageRead = run.toolCalls().stream().anyMatch(call -> WIKI_PAGE.equals(call.tool()));
+    var pageRead =
+        run.toolCalls().stream().anyMatch(call -> WikipediaTools.PAGE.equals(call.tool()));
     if (!pageRead || !wikipedia.fixtureBypassed()) {
       return run;
     }
     log.warn(
         "Eval case {} called {} but its fixture {} served no page; outcome {} recorded as {}",
         evalCase.id(),
-        WIKI_PAGE,
+        WikipediaTools.PAGE,
         evalCase.fixture(),
         run.outcome(),
         FIXTURE_NOT_SERVED);

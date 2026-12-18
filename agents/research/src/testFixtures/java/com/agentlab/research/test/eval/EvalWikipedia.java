@@ -48,14 +48,18 @@ public final class EvalWikipedia implements AutoCloseable {
   }
 
   public static EvalWikipedia proxyingLiveWikipedia() {
-    var server = new WireMockServer(options().dynamicPort());
+    return proxying(LIVE_WIKIPEDIA);
+  }
+
+  static EvalWikipedia proxying(String upstream) {
+    var server = new WireMockServer(options().dynamicPort().preserveUserAgentProxyHeader(true));
     server.start();
     server.stubFor(
         any(urlPathMatching(WikipediaStubs.BASE_PATH + "/.*"))
             .atPriority(10)
             .willReturn(
                 aResponse()
-                    .proxiedFrom(LIVE_WIKIPEDIA)
+                    .proxiedFrom(upstream)
                     .withProxyUrlPrefixToRemove(WikipediaStubs.BASE_PATH)));
     return new EvalWikipedia(server, true);
   }
