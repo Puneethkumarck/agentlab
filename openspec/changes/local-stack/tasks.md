@@ -25,4 +25,4 @@
 
 - [x] 5.1 `docker compose up --build -d --wait`; `docker compose ps` shows research and lgtm healthy
 - [x] 5.2 Ask one question on Claude; record question, outcome, duration, cost and trace ID, and confirm the trace in Tempo and its payload records in Loki
-- [x] 5.3 `docker compose down`, and remove the `agentlab_ollama-models` volume left from the Ollama spike
+- [ ] 5.3 `docker compose down`, and remove the `agentlab_ollama-models` volume left from the Ollama spike
