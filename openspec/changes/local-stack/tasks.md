@@ -32,3 +32,4 @@
 - [x] 6.1 NVIDIA key through `NVIDIA_API_KEY` in the profile, checked by the `Authorization` header NVIDIA receives; readiness `UP` under the `nvidia` profile
 - [x] 6.2 Image check covers untagged `COPY --from` images and a `# syntax=` directive; the floating syntax directive is removed
 - [x] 6.3 MODIFIED "Fallback model per provider" names the NVIDIA fallback
+- [x] 6.4 Research health check compared as a whole array; NVIDIA request body checked on the wire (`max_tokens`, no sampling parameters); `NVIDIA_API_KEY` blanked in every test task; OpenAI-bean check covers `org.springframework.ai.model.openai` and `com.openai`; the `nvidia` profile on Claude creates no OpenAI bean; NVIDIA URL overridable by `NVIDIA_BASE_URL`

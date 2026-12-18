@@ -177,6 +177,7 @@ configure(subprojects.findAll { it.path != ':agents' }) {
     // No test may reach a paid API: tests never see the real keys.
     environment 'ANTHROPIC_API_KEY', ''
     environment 'OPENAI_API_KEY', ''
+    environment 'NVIDIA_API_KEY', ''
     jvmArgs '-XX:+EnableDynamicAgentLoading', '-Xshare:off'
     testLogging {
       events 'failed'

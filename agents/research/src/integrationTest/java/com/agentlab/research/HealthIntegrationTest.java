@@ -1,14 +1,11 @@
-package com.agentlab.research.application.health;
+package com.agentlab.research;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.agentlab.research.ResearchIntegrationTest;
-
-import java.util.Arrays;
-import java.util.Objects;
+import com.agentlab.research.test.context.OpenAiBeans;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,12 +24,7 @@ class HealthIntegrationTest extends ResearchIntegrationTest {
   @Test
   void shouldCreateNoOpenAiBeanWhenProviderIsAnthropic() {
     // when
-    var openAiBeans =
-        Arrays.stream(context.getBeanDefinitionNames())
-            .map(context::getType)
-            .filter(Objects::nonNull)
-            .filter(type -> type.getPackageName().startsWith("org.springframework.ai.openai"))
-            .toList();
+    var openAiBeans = OpenAiBeans.in(context);
 
     // then
     assertThat(openAiBeans).isEmpty();

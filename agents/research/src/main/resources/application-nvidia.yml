@@ -4,7 +4,7 @@
 spring:
   ai:
     openai:
-      base-url: https://integrate.api.nvidia.com/v1
+      base-url: ${NVIDIA_BASE_URL:https://integrate.api.nvidia.com/v1}
       api-key: ${NVIDIA_API_KEY:}
 
 research:

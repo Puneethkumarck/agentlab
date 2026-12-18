@@ -42,8 +42,14 @@ class LocalStackComposeTest {
         YAML.convertValue(SERVICES.get("research").get("healthcheck").get("test"), String[].class);
 
     // then
-    assertThat(test[0]).isEqualTo("CMD");
-    assertThat(String.join(" ", test)).contains("GET /actuator/health/readiness");
+    assertThat(test)
+        .containsExactly(
+            "CMD",
+            "bash",
+            "-c",
+            "exec 3<>/dev/tcp/127.0.0.1/8080"
+                + " && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3"
+                + " && grep -q '\"status\":\"UP\"' <&3");
   }
 
   @Test
@@ -135,6 +141,6 @@ class LocalStackComposeTest {
             .asString();
 
     // then
-    assertThat(baseUrl).isEqualTo("https://integrate.api.nvidia.com/v1");
+    assertThat(baseUrl).isEqualTo("${NVIDIA_BASE_URL:https://integrate.api.nvidia.com/v1}");
   }
 }

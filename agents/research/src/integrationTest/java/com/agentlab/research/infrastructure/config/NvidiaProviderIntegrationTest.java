@@ -19,6 +19,7 @@ import com.agentlab.research.infrastructure.engine.ModelOptionsFactory;
 
 import com.openai.errors.OpenAIServiceException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import tools.jackson.databind.json.JsonMapper;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,7 @@ class NvidiaProviderIntegrationTest extends ResearchIntegrationTest {
   private static final String PRIMARY = "qwen/qwen4-35b-a3b";
   private static final String FALLBACK = "nvidia/nemotron-3.5-lightning-30b-a3b";
   private static final int ATTEMPTS = 4;
+  private static final JsonMapper JSON = new JsonMapper();
 
   @Autowired private ChatModel chatModel;
   @Autowired private ChatClient researchChatClient;
@@ -91,6 +93,30 @@ class NvidiaProviderIntegrationTest extends ResearchIntegrationTest {
                     postRequestedFor(urlPathEqualTo(CHAT_PATH))
                         .withHeader("Authorization", equalTo("Bearer nvidia-test-key"))))
         .hasSize(2 * ATTEMPTS);
+  }
+
+  @Test
+  void shouldSendPinnedModelAndMaxTokensWithoutSamplingParameters() {
+    // given
+    failChat(503);
+
+    // when
+    assertThatThrownBy(this::ask).isInstanceOf(ModelUnavailableException.class);
+
+    // then
+    assertThat(
+            SharedWireMock.server()
+                .findAll(
+                    postRequestedFor(urlPathEqualTo(CHAT_PATH))
+                        .withRequestBody(matchingJsonPath("$.model", equalTo(PRIMARY)))))
+        .hasSize(ATTEMPTS)
+        .allSatisfy(request -> {
+          var body = JSON.readTree(request.getBodyAsString());
+          assertThat(body.get("max_tokens").asInt()).isEqualTo(8192);
+          assertThat(body.has("temperature")).isFalse();
+          assertThat(body.has("top_p")).isFalse();
+          assertThat(body.has("top_k")).isFalse();
+        });
   }
 
   @Test

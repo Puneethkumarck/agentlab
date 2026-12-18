@@ -6,9 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.agentlab.research.ResearchIntegrationTest;
-
-import java.util.Arrays;
-import java.util.Objects;
+import com.agentlab.research.test.context.OpenAiBeans;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,12 +26,7 @@ class OllamaStartupIntegrationTest extends ResearchIntegrationTest {
   @Test
   void shouldCreateNoOpenAiBeanWhenProviderIsOllama() {
     // when
-    var openAiBeans =
-        Arrays.stream(context.getBeanDefinitionNames())
-            .map(context::getType)
-            .filter(Objects::nonNull)
-            .filter(type -> type.getPackageName().startsWith("org.springframework.ai.openai"))
-            .toList();
+    var openAiBeans = OpenAiBeans.in(context);
 
     // then
     assertThat(openAiBeans).isEmpty();
