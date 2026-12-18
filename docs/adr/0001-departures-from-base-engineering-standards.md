@@ -33,3 +33,11 @@ The hexagonal rules, and the rule that domain code never imports Spring AI or a 
 ## Evals outside both gates, gated on pass rate
 
 A model's behaviour is not deterministic, so it is measured, not asserted. Evals are their own key-gated Gradle task, outside `make fast` and `make check` (AG-E12), and they gate on a pass rate against each agent's threshold instead of all-green.
+
+## Helpers that need beans leave the test class too
+
+The base Testing Standards keep methods that need Spring beans in the test class and move only pure factories to `testFixtures`. Here a test class declares only tests, lifecycle methods, `@Bean` and `@DynamicPropertySource` methods, `@MethodSource` providers, overrides of inherited methods, and `@Nested` or `@TestConfiguration` classes, so a reader sees nothing but tests (`TestShapeRules`, #52). Every other helper leaves it:
+
+- A helper that drives the running application (calls its API, resets its state, sets up stubs) is a `protected` method on the abstract base class (`BusinessTest`, `ResearchIntegrationTest`, `TelemetryIntegrationTest`).
+- A helper that works on one bean takes the bean as an argument and lives in a fixture class in `testFixtures`, so the fixture stays free of Spring.
+- Fakes and records used by tests are top-level classes in `testFixtures`, never nested in a test class.
