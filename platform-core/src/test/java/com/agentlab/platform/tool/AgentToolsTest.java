@@ -9,6 +9,7 @@ import com.agentlab.platform.tool.ToolFixtures.PageAndAnswerTools;
 import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.tool.ToolCallbackProvider;
 
 class AgentToolsTest {
 
@@ -31,5 +32,18 @@ class AgentToolsTest {
     assertThatThrownBy(() -> AgentTools.from(echoTool("page"), new PageAndAnswerTools()))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("page");
+  }
+
+  @Test
+  void shouldExpandToolCallbackProviderAndSortItsCallbacksWithTheRest() {
+    // given
+    var provider = ToolCallbackProvider.from(echoTool("search"), echoTool("answer"));
+
+    // when
+    var tools = AgentTools.from(provider, echoTool("page"));
+
+    // then
+    assertThat(Arrays.stream(tools).map(tool -> tool.getToolDefinition().name()))
+        .containsExactly("answer", "page", "search");
   }
 }

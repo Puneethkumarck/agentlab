@@ -274,7 +274,12 @@ class AgentArchitectureRulesTest {
             "shouldFailWhenAgentBuildsToolsStraightFromSpringAi",
             "toolsfromspringai",
             (Function<String, ArchRule>) AgentArchitectureRules::toolsBuiltThroughAgentTools,
-            List.of("BuildsToolsDirectly")),
+            List.of(
+                "BuildsToolsDirectly",
+                "BuildsProviderDirectly",
+                "ReferencesToolCallbacks",
+                "PassesToolObjectToChatClient",
+                "SetsDefaultToolObject")),
         argumentSet(
             "shouldFailWhenTestIsOutsidePackageOfItsClass",
             "testpackage",

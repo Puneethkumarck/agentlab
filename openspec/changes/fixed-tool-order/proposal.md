@@ -9,7 +9,12 @@
   - It returns the callbacks sorted by tool name.
   - It fails on a duplicate name, naming it.
 - **`ResearchTools` builds its tools with `AgentTools.from`.** The model now gets them as `exchange_rate, final_answer, weather, wiki_page, wiki_search` in every run.
-- **New shared architecture rule `toolsBuiltThroughAgentTools`.** It is part of `agentRules`. No agent class may call `ToolCallbacks.from` or `MethodToolCallbackProvider.builder()`. This turns the #68 learning into a check, and its learnings entry is deleted.
+- **New shared architecture rule `toolsBuiltThroughAgentTools`.** It is part of `agentRules`.
+  - No agent class may depend on `ToolCallbacks` or `MethodToolCallbackProvider`, whether by a call or a method reference.
+  - No agent class may hand objects to `ChatClient`'s `tools(...)` or `defaultTools(...)`.
+  - This turns the #68 learning into a check, and its learnings entry is deleted.
+- **`AgentArchitectureTest` runs every rule in `agentRules`, one dynamic test per rule.** Before this, each agent module ran a hand-written list of rules. That list had missed `modelRepliesReadThroughModelReplies`, so the rule never ran on research, and it would have missed the new rule too.
+- **Research's framework adapter passes its tools with `toolCallbacks`** instead of `tools((Object[]) ...)`.
 - **A research business test reads the request's `tools` and expects the sorted names.**
 
 ## Capabilities
@@ -23,6 +28,6 @@
 ## Impact
 
 - `platform-core`: new `com.agentlab.platform.tool.AgentTools` and its unit test.
-- `platform-test`: one rule in `AgentArchitectureRules`, with a violation fixture and a test case.
+- `platform-test`: one rule in `AgentArchitectureRules`, with violation fixtures and a test case; `AgentArchitectureTest` runs all of `agentRules`.
 - `agents/research`: `ResearchTools`, and an assertion in `PromptCachingBusinessTest`.
 - `docs/agents/learnings.md`: the `@Tool` order entry is removed.

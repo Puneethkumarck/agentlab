@@ -65,7 +65,7 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
           .system(rendered.system())
           .user(rendered.user())
           .options(options.forResearch())
-          .tools((Object[]) tools.getToolCallbacks())
+          .toolCallbacks(tools.getToolCallbacks())
           .toolContext(run.asToolContext())
           .advisors(spec ->
               spec.advisors(REMINDER, guard, RUN_BUDGET).param(GuardAdvisor.INPUT, question.text()))

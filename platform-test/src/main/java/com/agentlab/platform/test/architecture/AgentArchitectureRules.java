@@ -37,6 +37,10 @@ public final class AgentArchitectureRules {
   private static final String TOOL_CALLBACKS = "org.springframework.ai.support.ToolCallbacks";
   private static final String METHOD_TOOL_CALLBACK_PROVIDER =
       "org.springframework.ai.tool.method.MethodToolCallbackProvider";
+  private static final String CHAT_CLIENT_REQUEST =
+      "org.springframework.ai.chat.client.ChatClient$ChatClientRequestSpec";
+  private static final String CHAT_CLIENT_BUILDER =
+      "org.springframework.ai.chat.client.ChatClient$Builder";
 
   private static final String[] SPRING_AI_AND_PROVIDER_SDKS = {
     "org.springframework.ai..", "com.anthropic..", "com.openai.."
@@ -268,14 +272,20 @@ public final class AgentArchitectureRules {
         .that()
         .resideInAPackage(base + "..")
         .should()
-        .callMethod(TOOL_CALLBACKS, "from", Object[].class.getName())
+        .dependOnClassesThat()
+        .haveFullyQualifiedName(TOOL_CALLBACKS)
         .orShould()
-        .callMethod(METHOD_TOOL_CALLBACK_PROVIDER, "builder")
+        .dependOnClassesThat()
+        .haveFullyQualifiedName(METHOD_TOOL_CALLBACK_PROVIDER)
+        .orShould()
+        .callMethod(CHAT_CLIENT_REQUEST, "tools", Object[].class.getName())
+        .orShould()
+        .callMethod(CHAT_CLIENT_BUILDER, "defaultTools", Object[].class.getName())
         .as(
             "classes in "
                 + base
-                + " build their tools with AgentTools.from, since Spring AI gives @Tool methods"
-                + " in reflection order")
+                + " build their tools with AgentTools.from and pass them as toolCallbacks, since"
+                + " Spring AI gives @Tool methods in reflection order")
         .allowEmptyShould(true);
   }
 
