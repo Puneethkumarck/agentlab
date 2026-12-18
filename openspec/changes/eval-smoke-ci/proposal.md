@@ -22,4 +22,4 @@ Agent 1's eval runs only when the owner starts it by hand, so a pull request can
 
 ## Impact
 
-`platform-eval` (`EvalDataset`, `EvalDatasets`, `EvalRunner`), `agents/research/evals/seed.yaml` and `results.md`, `agents/research/README.md`, new `.github/workflows/eval.yml` and its unit test, `agents/research/build.gradle` (test input), `docs/agents/harness.md` (Evals line). The repository secret `ANTHROPIC_API_KEY` was set by the owner's decision on 2026-12-18. The `check` workflow is unchanged and still reads no secret.
+`platform-eval` (`EvalDataset`, `EvalDatasets`, `EvalRunner`), `agents/research/evals/seed.yaml` and `results.md`, `agents/research/README.md`, new `.github/workflows/eval.yml` and its unit test, `agents/research/build.gradle` (test input), `docs/agents/harness.md` (Evals line). The repository secret `ANTHROPIC_API_KEY` was set by the owner's decision on 2026-12-18. The `check` workflow is unchanged and still reads no secret. The root `noSecretsInWorkflows` check, which rejected any `secrets.` in any workflow, now allows exactly `secrets.ANTHROPIC_API_KEY` in `eval.yml`. That loosens a check, so `harness.md` sends it to the owner before merge.

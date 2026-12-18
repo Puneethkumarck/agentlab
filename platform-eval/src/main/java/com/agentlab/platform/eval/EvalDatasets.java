@@ -43,6 +43,15 @@ public final class EvalDatasets {
           "Eval dataset %s: threshold must be above 0 and at most 1, was %s"
               .formatted(dataset.agent(), dataset.threshold()));
     }
+    if (dataset.spendCapUsd() == null) {
+      throw new IllegalArgumentException(
+          "Eval dataset %s: spend-cap-usd is missing".formatted(dataset.agent()));
+    }
+    if (dataset.spendCapUsd().signum() <= 0) {
+      throw new IllegalArgumentException(
+          "Eval dataset %s: spend-cap-usd must be above 0, was %s"
+              .formatted(dataset.agent(), dataset.spendCapUsd().toPlainString()));
+    }
     var ids = new HashSet<String>();
     for (var evalCase : dataset.cases()) {
       if (!ids.add(evalCase.id())) {

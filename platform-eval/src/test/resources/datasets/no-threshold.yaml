@@ -1,4 +1,5 @@
 agent: research
+spend-cap-usd: 1.00
 gate: { model: m, loop: framework }
 cases:
   - { id: a, question: When?, outcome: ANSWERED }

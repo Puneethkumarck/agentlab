@@ -30,6 +30,15 @@ class SeedDatasetTest {
   }
 
   @Test
+  void shouldCapEachEvalRunAtOneDollar() {
+    // when
+    var cap = SEED.spendCapUsd();
+
+    // then
+    assertThat(cap).isEqualByComparingTo("1.00");
+  }
+
+  @Test
   void shouldCoverEachToolAtLeastThreeTimes() {
     // when
     var wikipedia = SEED.cases().stream().filter(evalCase -> uses(evalCase, "wikipedia")).count();

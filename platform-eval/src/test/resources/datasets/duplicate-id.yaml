@@ -1,5 +1,6 @@
 agent: research
 threshold: 0.8
+spend-cap-usd: 1.00
 gate: { model: m, loop: framework }
 cases:
   - { id: rate-1, question: one, outcome: ANSWERED }

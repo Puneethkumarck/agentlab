@@ -25,17 +25,23 @@ spotless {
 }
 
 // make fast at the root: formatting of root files (*.gradle, *.md, *.yml) and the CI
-// workflows' promise of no secrets. The subprojects' fast tasks cover the Java side.
+// workflows' promise of secrets. The subprojects' fast tasks cover the Java side.
 def workflowFiles = fileTree('.github/workflows') { include '*.yml', '*.yaml' }
+// The only secret a workflow may name: the eval smoke's key, on the owner's pull requests (#15).
+// EvalWorkflowTest pins that job's owner-only condition and the steps that get the key.
+def allowedSecrets = ['eval.yml': ['secrets.ANTHROPIC_API_KEY']]
 
 tasks.register('noSecretsInWorkflows') {
   group = 'verification'
-  description = 'Fails when a CI workflow references a secret: no job may reach a paid API.'
+  description = 'Fails when a CI workflow names a secret other than the eval smoke key in eval.yml.'
   inputs.files(workflowFiles)
   doLast {
-    def offenders = workflowFiles.files.findAll {
-      it.text.contains('secrets.')
-    }*.name.sort()
+    def offenders = workflowFiles.files.collectMany { file ->
+      def named = (file.text =~ /secrets\.[A-Za-z0-9_]+/).collect { it } as Set
+      (named - (allowedSecrets[file.name] ?: [])).collect {
+        "${file.name}: ${it}"
+      }
+    }.sort()
     if (offenders) {
       throw new GradleException("CI workflows must not reference secrets: ${offenders}")
     }

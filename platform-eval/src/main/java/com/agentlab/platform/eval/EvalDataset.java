@@ -1,8 +1,10 @@
 package com.agentlab.platform.eval;
 
+import java.math.BigDecimal;
 import java.util.List;
 
-public record EvalDataset(String agent, double threshold, Gate gate, List<EvalCase> cases) {
+public record EvalDataset(
+    String agent, double threshold, BigDecimal spendCapUsd, Gate gate, List<EvalCase> cases) {
 
   public EvalDataset {
     cases = List.copyOf(cases);
