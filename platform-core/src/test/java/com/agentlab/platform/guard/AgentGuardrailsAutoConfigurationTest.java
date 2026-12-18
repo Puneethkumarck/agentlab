@@ -17,6 +17,8 @@ import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
@@ -32,20 +34,18 @@ class AgentGuardrailsAutoConfigurationTest {
           .withUserConfiguration(Audit.class);
 
   @Test
-  void shouldCheckInputThenOutputInTheDefaultOrder() {
-    // when
+  void shouldCheckInputWithInjectionThenPii() {
     runner.run(context -> {
+      // given
       var run = run();
+
+      // when
       context.getBean(Guardrails.class).checkInput(run, CLEAN);
-      context.getBean(Guardrails.class).checkOutput(run, CLEAN);
 
       // then
       assertThat(context.getBean(RecordingAuditLog.class).decisions())
           .containsExactly(
-              passed(run, GuardStage.INPUT, "injection"),
-              passed(run, GuardStage.INPUT, "pii"),
-              passed(run, GuardStage.OUTPUT, "pii"),
-              passed(run, GuardStage.OUTPUT, "injection"));
+              passed(run, GuardStage.INPUT, "injection"), passed(run, GuardStage.INPUT, "pii"));
       assertThat(context.getBean(AgentGuardProperties.class).timeout())
           .isEqualTo(Duration.ofSeconds(1));
       assertThat(context).hasSingleBean(GuardAdvisor.class);
@@ -53,30 +53,60 @@ class AgentGuardrailsAutoConfigurationTest {
   }
 
   @Test
-  void shouldRunAnAgentGuardAfterTheDefaultsAtBothStages() {
-    // when
+  void shouldCheckOutputWithPiiThenInjection() {
+    runner.run(context -> {
+      // given
+      var run = run();
+
+      // when
+      context.getBean(Guardrails.class).checkOutput(run, CLEAN);
+
+      // then
+      assertThat(context.getBean(RecordingAuditLog.class).decisions())
+          .containsExactly(
+              passed(run, GuardStage.OUTPUT, "pii"), passed(run, GuardStage.OUTPUT, "injection"));
+    });
+  }
+
+  @Test
+  void shouldRunAnAgentGuardAfterTheDefaultsAtInput() {
     runner
         .withUserConfiguration(AgentGuard.class)
         .run(context -> {
-          var inputRun = run();
-          var outputRun = run();
-          var input = context.getBean(Guardrails.class).checkInput(inputRun, "forbidden word");
-          var output = context.getBean(Guardrails.class).checkOutput(outputRun, "forbidden word");
+          // given
+          var run = run();
+
+          // when
+          var passed = context.getBean(Guardrails.class).checkInput(run, "forbidden word");
 
           // then
-          var audit = context.getBean(RecordingAuditLog.class);
-          assertThat(input).isFalse();
-          assertThat(output).isFalse();
-          assertThat(audit.decisions(inputRun))
+          assertThat(passed).isFalse();
+          assertThat(context.getBean(RecordingAuditLog.class).decisions())
               .containsExactly(
-                  passed(inputRun, GuardStage.INPUT, "injection"),
-                  passed(inputRun, GuardStage.INPUT, "pii"),
-                  refused(inputRun, GuardStage.INPUT));
-          assertThat(audit.decisions(outputRun))
+                  passed(run, GuardStage.INPUT, "injection"),
+                  passed(run, GuardStage.INPUT, "pii"),
+                  refused(run, GuardStage.INPUT));
+        });
+  }
+
+  @Test
+  void shouldRunAnAgentGuardAfterTheDefaultsAtOutput() {
+    runner
+        .withUserConfiguration(AgentGuard.class)
+        .run(context -> {
+          // given
+          var run = run();
+
+          // when
+          var passed = context.getBean(Guardrails.class).checkOutput(run, "forbidden word");
+
+          // then
+          assertThat(passed).isFalse();
+          assertThat(context.getBean(RecordingAuditLog.class).decisions())
               .containsExactly(
-                  passed(outputRun, GuardStage.OUTPUT, "pii"),
-                  passed(outputRun, GuardStage.OUTPUT, "injection"),
-                  refused(outputRun, GuardStage.OUTPUT));
+                  passed(run, GuardStage.OUTPUT, "pii"),
+                  passed(run, GuardStage.OUTPUT, "injection"),
+                  refused(run, GuardStage.OUTPUT));
         });
   }
 
@@ -89,21 +119,24 @@ class AgentGuardrailsAutoConfigurationTest {
           // then
           assertThat(context).hasSingleBean(Guardrails.class);
           assertThat(context.getBean(Guardrails.class)).isSameAs(context.getBean("ownGuardrails"));
-          assertThat(context).hasSingleBean(GuardAdvisor.class);
+          assertThat(context.getBean(GuardAdvisor.class))
+              .extracting("guardrails")
+              .isSameAs(context.getBean("ownGuardrails"));
         });
   }
 
-  @Test
-  void shouldFailStartupWhenTheTimeoutIsNotPositive() {
+  @ParameterizedTest
+  @CsvSource({"0s, PT0S", "-1s, PT-1S"})
+  void shouldFailStartupWhenTheTimeoutIsNotPositive(String timeout, String shown) {
     // when
     runner
-        .withPropertyValues("agentlab.guard.timeout=0s")
+        .withPropertyValues("agentlab.guard.timeout=" + timeout)
         .run(context -> {
           // then
           assertThat(context).hasFailed();
           assertThat(context.getStartupFailure())
               .rootCause()
-              .hasMessage("agentlab.guard.timeout must be positive: PT0S");
+              .hasMessage("agentlab.guard.timeout must be positive: " + shown);
         });
   }
 
@@ -132,12 +165,6 @@ class AgentGuardrailsAutoConfigurationTest {
 
     synchronized List<AuditEvent> decisions() {
       return events.stream().filter(AuditEvent.GuardDecision.class::isInstance).toList();
-    }
-
-    synchronized List<AuditEvent> decisions(RunContext run) {
-      return decisions().stream()
-          .filter(event -> ((AuditEvent.GuardDecision) event).runId().equals(run.id().toString()))
-          .toList();
     }
   }
 

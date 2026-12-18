@@ -10,8 +10,12 @@
 
 ## 3. Docs
 
-- [x] 3.1 `ERRORS.md`, README and `THREAT-MODEL.md` name `agentlab.guard.timeout`; platform-core module description
+- [x] 3.1 `ERRORS.md` and `THREAT-MODEL.md` name `agentlab.guard.timeout` (no README named the old property); platform-core module description
 
 ## 4. Found while applying
 
 - [x] 4.1 `FrameworkLoopResearchAdapter` used `toolCallbacks(...)`, deprecated for removal in Spring AI 2.1 (left by #49); back to `tools(Object...)`, which takes callbacks and is not deprecated
+
+## 5. Review fixes
+
+- [x] 5.1 Negative timeout tested; the advisor is shown to hold the agent's `Guardrails`; one call under `// when` per test
