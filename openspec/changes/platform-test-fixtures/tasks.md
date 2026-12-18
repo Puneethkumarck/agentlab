@@ -13,4 +13,4 @@
 
 ## 3. Gate
 
-- [ ] 3.1 `make fast` passes twice and leaves a clean tree; the three freeze stores hold only their rule key
+- [x] 3.1 `make fast` passes twice and leaves a clean tree; the three freeze stores hold only their rule key

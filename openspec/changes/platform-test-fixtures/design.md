@@ -26,47 +26,61 @@ Fixture classes sit in the production package of the code they serve, in the mod
 **`platform-core`, `advisor.ModelFallbackFixtures`:**
 - **From `ModelFallbackAdvisorTest`:** `fallbackAdvisor(breaker, meters)`, `askPrimary(primary, fallback, run, advisor)`, `transientFailures(n)`, `thinkingToolCall(id)`, `assistantMessages(prompt)`, `RoutingModel` and `TransientFailure`.
 - **From `RunBudgetAdvisorTest`:** `SlowModel` and `withUsage`.
+- **A test field holds the advisor on the test's circuit breaker.**
 
 **`platform-core`, `run.RunFixtures`:**
 - **`run()`:** merges `ModelFallbackAdvisorTest` and `AgentGuardrailsAutoConfigurationTest`.
 - **`run(budget, clock)`:** from `RunBudgetAdvisorTest`.
-- **`run(budget, clock, listener)`:** from `RunContextTest`, with `Stopped`.
-- **`runWithTwoCalls(clock)`:** from `RunTelemetryTest`.
+- **`run(id, budget, clock, stops)`:** from `RunContextTest`, with `Stopped`.
+- **`runWithTwoCalls(id, model, clock)`:** from `RunTelemetryTest`.
 
 **`platform-core`, `guard.GuardFixtures`:**
 - **`FailingGuard` and `HangingGuard`:** from `GuardrailsTest`.
 - **`forbiddenGuard()` and `RecordingAuditLog`:** from `AgentGuardrailsAutoConfigurationTest`.
-- **`decision(run, stage, guard, verdict, rule)`:** merges `GuardrailsTest.decision`, `AgentGuardrailsAutoConfigurationTest.passed`/`refused` and `MeteredAuditLogTest.decision`.
-- **`guardrails(guards, audit)`.**
-- **`fencedDelegate`:** `FencingToolCallingManagerTest.delegate`. It is added to `telemetry.ToolCallingFixtures` beside `returning`, which builds the same manager.
+- **`decision(run, stage, guard, verdict, rule)`:** merges four builders:
+  - `GuardrailsTest.decision`;
+  - `AgentGuardrailsAutoConfigurationTest.passed` and `refused`;
+  - `MeteredAuditLogTest.decision`.
+- **`GuardrailsTest.guardrails(guards)` is inlined** as the constructor call it wrapped.
+
+**`platform-core`, `telemetry.ToolCallingFixtures`:**
+- **`returning(before, returnDirect, responses…)`:** `FencingToolCallingManagerTest.delegate` built the same manager as the existing `returning(responses…)`, which now calls it.
 
 **`platform-core`, `telemetry.TelemetryFixtures`:**
 - **`keyValues(context)`:** merges `RunTelemetryTest` and `PayloadRecorderTest`.
 - **`toolCalls(meters, tool, result)`:** merges `MeteredToolCallingManagerTest.count` and `ToolCallingChainPostProcessorTest.count`.
 - **`guardTrips(meters, verdict)`.**
-- **`traced`, `chat`, `unanswered`, `toolCall` and `idOf`/`bytesOf`.**
-- **`Capturing`:** an observation handler that collects stopped contexts.
-- **`onlySummary(appender)`.**
-- **`start(application, config, args…)`:** merges the two `…StartupIntegrationTest.start` copies.
+- **From `PayloadRecorderTest`:**
+  - `traced`;
+  - `chat(run, …)` and `unanswered(run, …)`;
+  - `toolCallContext`;
+  - `onlyRecord(exporter)`, `idOf` and `bytesOf`.
+- **`Capturing(stopped)`:** an observation handler that collects stopped contexts.
 
-**`platform-core`, environment and other fixtures:**
-- **`EnvironmentFixtures.agentEnvironment(settings)`:** merges the model and telemetry post-processor tests. The telemetry test adds its `spring.application.name` to the settings it passes.
-- **`model.ModelErrorFixtures`:** the six exception builders of `ModelErrorsTest`.
-- **`model.AnthropicFixtures.chain(code, body, type)`:** from `AnthropicEmptyReplyInterceptorTest`.
+**`platform-core`, `CommonFixtures`:**
+- **`agentEnvironment(settings)`:** merges the model and telemetry post-processor tests.
+  - Both now drop the system environment.
+  - The telemetry test passes its `spring.application.name` in the settings.
+- **`start(application, config, args…)`:** merges the two `…StartupIntegrationTest.start` copies.
+- **`onlyJson(appender)`:** merges `Slf4jAuditLogTest.onlyEvent` and `RunTelemetryTest.onlySummary`. Both now assert there is exactly one line.
+
+**`platform-core`, model, tool and masking fixtures:**
+- **`model.ModelFixtures`:** the six exception builders of `ModelErrorsTest`, and `AnthropicEmptyReplyInterceptorTest.chain`.
 - **`tool.ToolFixtures`:**
-  - `echoTool(name)`, from `UnknownToolResolverTest` and `ToolErrorAutoConfigurationTest`;
-  - `toolError(json)`, from `ToolErrorProcessorTest.read`;
+  - `echoTool(name)`: merges `UnknownToolResolverTest.tool` and `ToolErrorAutoConfigurationTest.tool`;
+  - `toolError(json)`: `ToolErrorProcessorTest.read`;
   - `MissingException`.
-- **`masking.LogEventFixtures`:** `layout(context, pattern)` and `event(context, …)`.
-- **`audit.AuditFixtures.onlyEvent(appender)`.**
+- **`masking.LogFixtures`:** `layout(context, pattern)` and `event(context, …)`.
 
 **`platform-test`:**
 - **`architecture.ArchitectureFixtures.classesOf(base)`.**
-- **`wiremock.HttpFixtures.post(url, body)` and `send(url, body)`.**
-- **`model.FinalAnswerFixtures`:** `Answer` and `Tools`.
+- **`wiremock.HttpFixtures.postMessage(http, body)`:** merges `post` and `send` of `AnthropicStubsTest`.
+- **`model.FinalAnswerFixtures`:** `ANSWER_HOLDER`, `Answer` and `Tools`.
 
-**`platform-eval`:**
-- **`EvalCaseFixtures.reportPassing(…)`, `timedReport(loop, cost, millis)` and `pause(duration)`.**
+**`platform-eval`, added to `EvalCaseFixtures`:**
+- **`reportPassing(…)`.**
+- **`timedReport(loop, cost, millis)`:** `ResultsTableTest.report`.
+- **`pause(duration)`:** `EvalRunnerTest.sleep`.
 
 ### Nested `@Configuration` classes become `@TestConfiguration`
 **Choice:** relabel the 13 nested `@Configuration(proxyBeanMethods = false)` classes in the three `…AutoConfigurationTest` classes as `@TestConfiguration(proxyBeanMethods = false)`. They stay nested.
