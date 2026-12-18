@@ -3,15 +3,13 @@ package com.agentlab.research;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.withCacheUsage;
+import static com.agentlab.research.test.TestUtils.assertCacheBreakpoints;
+import static com.agentlab.research.test.TestUtils.assertMessagesExtend;
+import static com.agentlab.research.test.TestUtils.assertSameCachedPrefix;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunOutcome;
-import com.agentlab.research.api.model.AskQuestionRequest;
-import com.agentlab.research.api.model.ResearchResponse;
-
-import tools.jackson.databind.JsonNode;
-
-import java.util.List;
+import com.agentlab.research.test.TestUtils;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -41,15 +39,20 @@ class PromptCachingBusinessTest extends BusinessTest {
         withCacheUsage(toolUse("toolu_2", "final_answer", FINAL_ANSWER), CACHED_PREFIX_TOKENS, 0));
 
     // when
-    var response = ask();
+    var response = ask(QUESTION);
 
     // then
     assertThat(response.outcome()).isEqualTo(RunOutcome.ANSWERED);
     var requests = anthropic.messageRequests();
     assertThat(requests).hasSize(2);
-    requests.forEach(PromptCachingBusinessTest::assertCacheBreakpoints);
+    requests.forEach(TestUtils::assertCacheBreakpoints);
     assertSameCachedPrefix(requests.get(0), requests.get(1));
     assertMessagesExtend(requests.get(0), requests.get(1));
+    assertThat(requests)
+        .allSatisfy(request ->
+            assertThat(request.get("tools").valueStream().map(tool -> tool.get("name").asString()))
+                .containsExactly(
+                    "exchange_rate", "final_answer", "weather", "wiki_page", "wiki_search"));
   }
 
   @Test
@@ -63,13 +66,13 @@ class PromptCachingBusinessTest extends BusinessTest {
             0));
 
     // when
-    var response = ask();
+    var response = ask(QUESTION);
 
     // then
     assertThat(response.outcome()).isEqualTo(RunOutcome.NOT_FOUND);
     var requests = anthropic.messageRequests();
     assertThat(requests).hasSize(2);
-    requests.forEach(PromptCachingBusinessTest::assertCacheBreakpoints);
+    requests.forEach(TestUtils::assertCacheBreakpoints);
     assertSameCachedPrefix(requests.get(0), requests.get(1));
     assertMessagesExtend(requests.get(0), requests.get(1));
   }
@@ -83,45 +86,12 @@ class PromptCachingBusinessTest extends BusinessTest {
         FALLBACK, toolUse("toolu_1", "final_answer", "{\"notAnswerable\":\"the NOK/EUR rate\"}"));
 
     // when
-    var response = ask();
+    var response = ask(QUESTION);
 
     // then
     assertThat(response.outcome()).isEqualTo(RunOutcome.NOT_FOUND);
     var fallback = anthropic.messageRequestsFor(FALLBACK);
     assertThat(fallback).hasSize(1);
     assertCacheBreakpoints(fallback.getFirst());
-  }
-
-  private static void assertCacheBreakpoints(JsonNode request) {
-    var system = request.get("system");
-    assertThat(system.isArray()).as("system sent as blocks").isTrue();
-    assertThat(ephemeral(system.get(system.size() - 1))).as("system block cached").isTrue();
-    var tools = request.get("tools");
-    assertThat(ephemeral(tools.get(tools.size() - 1))).as("last tool cached").isTrue();
-  }
-
-  private static boolean ephemeral(JsonNode block) {
-    return "ephemeral".equals(block.path("cache_control").path("type").asString(""));
-  }
-
-  private static void assertSameCachedPrefix(JsonNode first, JsonNode second) {
-    assertThat(second.get("system").toString()).isEqualTo(first.get("system").toString());
-    assertThat(second.get("tools").toString()).isEqualTo(first.get("tools").toString());
-  }
-
-  private static void assertMessagesExtend(JsonNode first, JsonNode second) {
-    List<JsonNode> earlier = first.get("messages").valueStream().toList();
-    List<JsonNode> later = second.get("messages").valueStream().toList();
-    assertThat(later).hasSizeGreaterThan(earlier.size());
-    assertThat(later.subList(0, earlier.size())).isEqualTo(earlier);
-  }
-
-  private ResearchResponse ask() {
-    return client
-        .post()
-        .uri("/v1/questions")
-        .body(new AskQuestionRequest(QUESTION))
-        .retrieve()
-        .body(ResearchResponse.class);
   }
 }

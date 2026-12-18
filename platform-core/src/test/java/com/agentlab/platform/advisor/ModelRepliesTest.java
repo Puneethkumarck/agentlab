@@ -99,10 +99,21 @@ class ModelRepliesTest {
   }
 
   @Test
-  void shouldGiveNoUsageWithoutUsageOrReply() {
-    // when/then
-    assertThat(ModelReplies.usage(new ChatResponse(List.of()))).isEqualTo(TokenUsage.NONE);
-    assertThat(ModelReplies.usage(null)).isEqualTo(TokenUsage.NONE);
+  void shouldGiveNoUsageWhenReplyHasNoUsage() {
+    // when
+    var usage = ModelReplies.usage(new ChatResponse(List.of()));
+
+    // then
+    assertThat(usage).isEqualTo(TokenUsage.NONE);
+  }
+
+  @Test
+  void shouldGiveNoUsageWithoutReply() {
+    // when
+    var usage = ModelReplies.usage(null);
+
+    // then
+    assertThat(usage).isEqualTo(TokenUsage.NONE);
   }
 
   @Test
@@ -137,8 +148,11 @@ class ModelRepliesTest {
 
   @Test
   void shouldNameNoModelWhenNeitherDoes() {
-    // when/then
-    assertThat(ModelReplies.model(new Prompt("q"), null)).isEmpty();
+    // when
+    var model = ModelReplies.model(new Prompt("q"), null);
+
+    // then
+    assertThat(model).isEmpty();
   }
 
   @Test

@@ -1,48 +1,46 @@
 package com.agentlab.research;
 
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.EVAL;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.EVAL_TASK;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.JOB;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.KEY;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.WORKFLOW;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.env;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.index;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.step;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.steps;
 import static org.assertj.core.api.Assertions.assertThat;
-
-import tools.jackson.databind.JsonNode;
-import tools.jackson.dataformat.yaml.YAMLMapper;
 
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.regex.Pattern;
-import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
 class EvalWorkflowTest {
 
-  private static final Path WORKFLOW = Path.of("../../.github/workflows/eval.yml");
-  private static final JsonNode EVAL = new YAMLMapper().readTree(WORKFLOW.toFile());
-  private static final JsonNode JOB = EVAL.get("jobs").get("smoke");
-  private static final String KEY = "${{ secrets.ANTHROPIC_API_KEY }}";
-  private static final String EVAL_TASK = "./gradlew :agents:research:eval";
-
   @Test
-  void shouldRunOnPullRequestsToMainAndNeverOnPullRequestTarget() {
+  void shouldRunNightlyAndOnAManualRunButNeverOnAPullRequest() {
     // when
     var triggers = EVAL.get("on");
 
     // then
-    assertThat(triggers.propertyNames()).containsExactly("pull_request");
-    assertThat(triggers.get("pull_request").get("branches").get(0).asString()).isEqualTo("main");
+    assertThat(triggers.propertyNames()).containsExactly("schedule", "workflow_dispatch");
+    assertThat(
+            triggers.get("schedule").values().stream().map(entry -> entry.get("cron").asString()))
+        .containsExactly("17 3 * * *");
   }
 
   @Test
-  void shouldRunOnlyOnOwnersPullRequestsFromThisRepository() {
+  void shouldRunOnlyOnMainOfThisRepository() {
     // when
     var condition = JOB.get("if").asString();
 
     // then
     assertThat(condition)
         .isEqualTo(
-            "github.event.pull_request.user.login == github.repository_owner"
-                + " && github.triggering_actor == github.repository_owner"
-                + " && github.event.pull_request.head.repo.full_name == github.repository");
+            "github.repository == 'Puneethkumarck/agentlab' && github.ref == 'refs/heads/main'");
   }
 
   @Test
@@ -97,10 +95,14 @@ class EvalWorkflowTest {
   @Test
   void shouldLetOnlyTheFrameworkLoopDecideTheJob() {
     // when
-    var framework = step("Framework loop on Claude (gated)");
-    var handWritten = step("Hand-written loop on Claude (reported)");
+    var loops =
+        List.of(
+            step("Framework loop on Claude (gated)"),
+            step("Hand-written loop on Claude (reported)"));
 
     // then
+    var framework = loops.getFirst();
+    var handWritten = loops.getLast();
     assertThat(framework.get("run").asString()).isEqualTo(EVAL_TASK);
     assertThat(framework.has("if")).isFalse();
     assertThat(framework.has("continue-on-error")).isFalse();
@@ -125,39 +127,13 @@ class EvalWorkflowTest {
   }
 
   @Test
-  void shouldTimeOutAndCancelSupersededRuns() {
+  void shouldTimeOutAndQueueRatherThanCancelARunningEval() {
     // when
-    var timeout = JOB.get("timeout-minutes").asInt();
     var concurrency = EVAL.get("concurrency");
 
     // then
-    assertThat(timeout).isEqualTo(20);
-    assertThat(concurrency.get("group").asString())
-        .isEqualTo("eval-${{ github.event.pull_request.number }}");
-    assertThat(concurrency.get("cancel-in-progress").asBoolean()).isTrue();
-  }
-
-  private static List<JsonNode> steps() {
-    return JOB.get("steps").values().stream().toList();
-  }
-
-  private static JsonNode step(String name) {
-    return steps().stream()
-        .filter(step -> step.has("name") && name.equals(step.get("name").asString()))
-        .findFirst()
-        .orElseThrow();
-  }
-
-  private static int index(JsonNode step) {
-    var steps = steps();
-    return IntStream.range(0, steps.size())
-        .filter(i -> steps.get(i) == step)
-        .findFirst()
-        .orElseThrow();
-  }
-
-  private static String env(JsonNode step, String name) {
-    var env = step.get("env");
-    return env == null || !env.has(name) ? null : env.get(name).asString();
+    assertThat(JOB.get("timeout-minutes").asInt()).isEqualTo(20);
+    assertThat(concurrency.get("group").asString()).isEqualTo("eval");
+    assertThat(concurrency.get("cancel-in-progress").asBoolean()).isFalse();
   }
 }

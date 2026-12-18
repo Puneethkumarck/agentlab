@@ -2,7 +2,6 @@ package com.agentlab.research;
 
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FETCHED_AT;
-import static com.agentlab.research.test.fixtures.ToolResultFixtures.unfenced;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_EXTRACT;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_REVISION;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_TITLE;
@@ -15,14 +14,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.tool.ToolError;
-import com.agentlab.research.api.model.AskQuestionRequest;
 import com.agentlab.research.api.model.CitationResponse;
 import com.agentlab.research.api.model.ReportResponse;
 import com.agentlab.research.api.model.ResearchResponse;
 import com.agentlab.research.api.model.WikipediaSourceResponse;
 import com.agentlab.research.infrastructure.engine.WikipediaSearchToolResult;
-
-import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 
@@ -32,7 +28,6 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 class WikipediaQuestionBusinessTest extends BusinessTest {
 
   private static final String QUESTION = "When was the Lisbon Oceanarium opened?";
-  private static final JsonMapper JSON = JsonMapper.builder().build();
 
   WikipediaQuestionBusinessTest(@LocalServerPort int port) {
     super(port);
@@ -54,7 +49,7 @@ class WikipediaQuestionBusinessTest extends BusinessTest {
             "{\"answer\":\"It opened on 22 May 1998.\",\"citations\":[0]}"));
 
     // when
-    var response = ask();
+    var response = ask(QUESTION);
 
     // then
     var expected =
@@ -91,11 +86,12 @@ class WikipediaQuestionBusinessTest extends BusinessTest {
             "{\"notAnswerable\":\"when the Lisbon Oceanarium opened\"}"));
 
     // when
-    var response = ask();
+    var response = ask(QUESTION);
 
     // then
     assertThat(response.outcome()).isEqualTo(RunOutcome.NOT_FOUND);
-    assertThat(lastToolResult())
+    assertThat(anthropic.messageRequests()).hasSize(2);
+    assertThat(toolResult(1, ToolError.class))
         .isEqualTo(
             ToolError.of(
                 "AGL-RES-0103",
@@ -111,35 +107,16 @@ class WikipediaQuestionBusinessTest extends BusinessTest {
         toolUse("toolu_2", "final_answer", "{\"notAnswerable\":\"the question\"}"));
 
     // when
-    var response = ask();
+    var response = ask(QUESTION);
 
     // then
     assertThat(response.outcome()).isEqualTo(RunOutcome.NOT_FOUND);
-    assertThat(lastToolResult())
+    assertThat(anthropic.messageRequests()).hasSize(2);
+    assertThat(toolResult(1, ToolError.class))
         .isEqualTo(
             ToolError.of(
                 "AGL-RES-0106",
                 "There is no tool named teleport",
-                "Use only these tools: exchange_rate, wiki_search, wiki_page, weather, final_answer."));
-  }
-
-  private ToolError lastToolResult() {
-    assertThat(anthropic.messageRequests()).hasSize(2);
-    return toolResult(1, ToolError.class);
-  }
-
-  private <T> T toolResult(int request, Class<T> type) {
-    var messages = anthropic.messageRequests().get(request).get("messages");
-    var toolResult = messages.get(messages.size() - 1).get("content").get(0);
-    return JSON.readValue(unfenced(toolResult.get("content").asString()), type);
-  }
-
-  private ResearchResponse ask() {
-    return client
-        .post()
-        .uri("/v1/questions")
-        .body(new AskQuestionRequest(QUESTION))
-        .retrieve()
-        .body(ResearchResponse.class);
+                "Use only these tools: exchange_rate, final_answer, weather, wiki_page, wiki_search."));
   }
 }

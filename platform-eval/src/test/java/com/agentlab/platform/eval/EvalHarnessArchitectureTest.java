@@ -2,6 +2,7 @@ package com.agentlab.platform.eval;
 
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.EVAL_PACKAGE;
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.evalHarnessIsAgentAndSpringFree;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import com.agentlab.platform.test.architecture.AgentArchitectureTest;
 
@@ -20,6 +21,7 @@ class EvalHarnessArchitectureTest {
             .importPackages(EVAL_PACKAGE);
 
     // when/then
-    evalHarnessIsAgentAndSpringFree().check(classes);
+    assertThatCode(() -> evalHarnessIsAgentAndSpringFree().check(classes))
+        .doesNotThrowAnyException();
   }
 }

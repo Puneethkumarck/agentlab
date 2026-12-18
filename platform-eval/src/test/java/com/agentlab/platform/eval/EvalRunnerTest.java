@@ -2,6 +2,8 @@ package com.agentlab.platform.eval;
 
 import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.answer;
 import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.answered;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.pause;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.reportPassing;
 import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.timed;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -120,7 +122,7 @@ class EvalRunnerTest {
             .run(
                 dataset,
                 ignored -> {
-                  sleep(Duration.ofMillis(20));
+                  pause(Duration.ofMillis(20));
                   return answer("Paris");
                 },
                 "m",
@@ -215,23 +217,5 @@ class EvalRunnerTest {
                 true,
                 "Pass rate 33.3% reported only: the gate applies to claude-opus-5-5 with the"
                     + " framework loop"));
-  }
-
-  private static EvalReport reportPassing(int passed, int total, String model, String loop) {
-    var results = new ArrayList<CaseResult>();
-    for (var i = 0; i < total; i++) {
-      results.add(
-          new CaseResult(
-              answered("c" + i), answer("Paris"), i < passed ? List.of() : List.of("x")));
-    }
-    return new EvalReport("research", model, loop, results);
-  }
-
-  private static void sleep(Duration duration) {
-    try {
-      Thread.sleep(duration);
-    } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-    }
   }
 }

@@ -3,18 +3,15 @@ package com.agentlab.research;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.refusal;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.withThinking;
+import static com.agentlab.research.test.fixtures.ModelRequestFixtures.contentTypes;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.research.api.model.ApiError;
-import com.agentlab.research.api.model.AskQuestionRequest;
 import com.agentlab.research.api.model.ResearchResponse;
-
-import tools.jackson.databind.JsonNode;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.StreamSupport;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -50,7 +47,7 @@ class ModelResilienceBusinessTest extends BusinessTest {
             "toolu_2", "final_answer", "{\"answer\":\"100 NOK is 8.51 EUR.\",\"citations\":[0]}"));
 
     // when
-    var response = ask();
+    var response = exchange(QUESTION);
 
     // then
     assertThat(response.status()).isEqualTo(HttpStatus.OK.value());
@@ -78,7 +75,7 @@ class ModelResilienceBusinessTest extends BusinessTest {
     anthropic.stubConversationFor(PRIMARY, refusal());
 
     // when
-    var response = ask();
+    var response = exchange(QUESTION);
 
     // then
     assertThat(response.status()).isEqualTo(HttpStatus.OK.value());
@@ -97,7 +94,7 @@ class ModelResilienceBusinessTest extends BusinessTest {
     anthropic.stubFailureFor(FALLBACK, 503);
 
     // when
-    var response = ask();
+    var response = exchange(QUESTION);
 
     // then
     assertThat(response.status()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE.value());
@@ -122,7 +119,7 @@ class ModelResilienceBusinessTest extends BusinessTest {
     anthropic.stubFailure(400);
 
     // when
-    var response = ask();
+    var response = exchange(QUESTION);
 
     // then
     assertThat(response.status()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR.value());
@@ -136,26 +133,4 @@ class ModelResilienceBusinessTest extends BusinessTest {
                 new ApiError.Detail(DOCS + "agl-res-0004", null)));
     assertThat(anthropic.messageRequests()).hasSize(1);
   }
-
-  private Reply ask() {
-    return client
-        .post()
-        .uri("/v1/questions")
-        .body(new AskQuestionRequest(QUESTION))
-        .exchange((request, reply) -> {
-          var status = reply.getStatusCode().value();
-          return status == HttpStatus.OK.value()
-              ? new Reply(status, reply.bodyTo(ResearchResponse.class), null)
-              : new Reply(status, null, reply.bodyTo(ApiError.class));
-        });
-  }
-
-  private static List<String> contentTypes(JsonNode request) {
-    return StreamSupport.stream(request.get("messages").spliterator(), false)
-        .flatMap(message -> message.get("content").valueStream())
-        .map(block -> block.path("type").asString())
-        .toList();
-  }
-
-  private record Reply(int status, ResearchResponse research, ApiError error) {}
 }

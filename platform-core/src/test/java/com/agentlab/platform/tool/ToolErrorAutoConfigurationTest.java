@@ -1,5 +1,6 @@
 package com.agentlab.platform.tool;
 
+import static com.agentlab.platform.tool.ToolFixtures.echoTool;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -11,13 +12,12 @@ import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.ai.tool.execution.DefaultToolExecutionExceptionProcessor;
 import org.springframework.ai.tool.execution.ToolExecutionExceptionProcessor;
-import org.springframework.ai.tool.function.FunctionToolCallback;
 import org.springframework.ai.tool.resolution.StaticToolCallbackResolver;
 import org.springframework.ai.tool.resolution.ToolCallbackResolver;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 
 class ToolErrorAutoConfigurationTest {
 
@@ -43,7 +43,7 @@ class ToolErrorAutoConfigurationTest {
                   ToolError.of(
                       "AGL-TST-0106",
                       "There is no tool named teleport",
-                      "Use only these tools: search, answer."));
+                      "Use only these tools: answer, search."));
         });
   }
 
@@ -116,7 +116,7 @@ class ToolErrorAutoConfigurationTest {
         });
   }
 
-  @Configuration(proxyBeanMethods = false)
+  @TestConfiguration(proxyBeanMethods = false)
   static class Codes {
 
     @Bean
@@ -125,21 +125,21 @@ class ToolErrorAutoConfigurationTest {
     }
   }
 
-  @Configuration(proxyBeanMethods = false)
+  @TestConfiguration(proxyBeanMethods = false)
   static class Tools {
 
     @Bean
     ToolCallbackProvider tools() {
-      return ToolCallbackProvider.from(tool("search"));
+      return ToolCallbackProvider.from(echoTool("search"));
     }
 
     @Bean
     ToolCallback answer() {
-      return tool("answer");
+      return echoTool("answer");
     }
   }
 
-  @Configuration(proxyBeanMethods = false)
+  @TestConfiguration(proxyBeanMethods = false)
   static class OwnProcessor {
 
     @Bean
@@ -148,19 +148,12 @@ class ToolErrorAutoConfigurationTest {
     }
   }
 
-  @Configuration(proxyBeanMethods = false)
+  @TestConfiguration(proxyBeanMethods = false)
   static class OwnResolver {
 
     @Bean
     ToolCallbackResolver ownResolver() {
       return new StaticToolCallbackResolver(List.of());
     }
-  }
-
-  private static ToolCallback tool(String name) {
-    return FunctionToolCallback.<String, String>builder(name, input -> input)
-        .description(name)
-        .inputType(String.class)
-        .build();
   }
 }

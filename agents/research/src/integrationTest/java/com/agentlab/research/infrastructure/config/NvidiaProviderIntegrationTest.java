@@ -1,9 +1,7 @@
 package com.agentlab.research.infrastructure.config;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
-import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -15,7 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.agentlab.platform.advisor.ModelUnavailableException;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.research.ResearchIntegrationTest;
-import com.agentlab.research.infrastructure.engine.ModelOptionsFactory;
+import com.agentlab.research.test.stubs.chat.ChatEndpointStubs;
 
 import com.openai.errors.OpenAIServiceException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
@@ -25,7 +23,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.ai.openai.OpenAiChatModel;
@@ -43,14 +40,15 @@ import org.springframework.test.web.servlet.MockMvc;
 class NvidiaProviderIntegrationTest extends ResearchIntegrationTest {
 
   private static final String CHAT_PATH = "/v1/chat/completions";
+  private final ChatEndpointStubs chat =
+      new ChatEndpointStubs(
+          SharedWireMock.server(), CHAT_PATH, "{\"error\":{\"message\":\"unavailable\"}}");
   private static final String PRIMARY = "qwen/qwen4-35b-a3b";
   private static final String FALLBACK = "nvidia/nemotron-3.5-lightning-30b-a3b";
   private static final int ATTEMPTS = 4;
   private static final JsonMapper JSON = new JsonMapper();
 
   @Autowired private ChatModel chatModel;
-  @Autowired private ChatClient researchChatClient;
-  @Autowired private ModelOptionsFactory options;
   @Autowired private CircuitBreaker modelCircuitBreaker;
   @Autowired private MockMvc mvc;
 
@@ -81,12 +79,10 @@ class NvidiaProviderIntegrationTest extends ResearchIntegrationTest {
   @Test
   void shouldSendNvidiaKeyToNvidia() {
     // given
-    failChat(503);
+    chat.stubFailure(503);
 
-    // when
+    // when/then
     assertThatThrownBy(this::ask).isInstanceOf(ModelUnavailableException.class);
-
-    // then
     assertThat(
             SharedWireMock.server()
                 .findAll(
@@ -98,12 +94,10 @@ class NvidiaProviderIntegrationTest extends ResearchIntegrationTest {
   @Test
   void shouldSendPinnedModelAndMaxTokensWithoutSamplingParameters() {
     // given
-    failChat(503);
+    chat.stubFailure(503);
 
-    // when
+    // when/then
     assertThatThrownBy(this::ask).isInstanceOf(ModelUnavailableException.class);
-
-    // then
     assertThat(
             SharedWireMock.server()
                 .findAll(
@@ -121,56 +115,34 @@ class NvidiaProviderIntegrationTest extends ResearchIntegrationTest {
 
   @Test
   void shouldBeReadyOnNvidia() throws Exception {
-    // when/then
-    mvc.perform(get("/actuator/health/readiness"))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("UP"));
+    // when
+    var response = mvc.perform(get("/actuator/health/readiness"));
+
+    // then
+    response.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
   }
 
   @ParameterizedTest
   @ValueSource(ints = {429, 500, 503})
   void shouldRetryEachModelThreeTimesThenFailAsUnavailable(int status) {
     // given
-    failChat(status);
+    chat.stubFailure(status);
 
     // when/then
     assertThatThrownBy(this::ask).isInstanceOf(ModelUnavailableException.class);
-    assertThat(requestsFor(PRIMARY)).isEqualTo(ATTEMPTS);
-    assertThat(requestsFor(FALLBACK)).isEqualTo(ATTEMPTS);
+    assertThat(chat.requestsFor(PRIMARY)).isEqualTo(ATTEMPTS);
+    assertThat(chat.requestsFor(FALLBACK)).isEqualTo(ATTEMPTS);
   }
 
   @ParameterizedTest
   @ValueSource(ints = {400, 404})
   void shouldNeitherRetryNorFallBackOnClientError(int status) {
     // given
-    failChat(status);
+    chat.stubFailure(status);
 
     // when/then
     assertThatThrownBy(this::ask).isInstanceOf(OpenAIServiceException.class);
-    assertThat(requestsFor(PRIMARY)).isEqualTo(1);
-    assertThat(requestsFor(FALLBACK)).isZero();
-  }
-
-  private void ask() {
-    researchChatClient.prompt().user("question").options(options.forResearch()).call().content();
-  }
-
-  private static void failChat(int status) {
-    SharedWireMock.server()
-        .stubFor(
-            post(urlPathEqualTo(CHAT_PATH))
-                .willReturn(
-                    aResponse()
-                        .withStatus(status)
-                        .withHeader("Content-Type", "application/json")
-                        .withBody("{\"error\":{\"message\":\"unavailable\"}}")));
-  }
-
-  private static int requestsFor(String model) {
-    return SharedWireMock.server()
-        .findAll(
-            postRequestedFor(urlPathEqualTo(CHAT_PATH))
-                .withRequestBody(matchingJsonPath("$.model", equalTo(model))))
-        .size();
+    assertThat(chat.requestsFor(PRIMARY)).isEqualTo(1);
+    assertThat(chat.requestsFor(FALLBACK)).isZero();
   }
 }

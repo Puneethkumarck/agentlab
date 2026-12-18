@@ -11,11 +11,19 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class ApiErrorCodesTest {
+
+  private final Locale defaultLocale = Locale.getDefault();
+
+  @AfterEach
+  void restoreDefaultLocale() {
+    Locale.setDefault(defaultLocale);
+  }
 
   private final ApiErrorCodes codes = new ApiErrorCodes("RES");
 
@@ -88,16 +96,10 @@ class ApiErrorCodesTest {
   @Test
   void shouldFormatCodesWithLatinDigitsWhateverTheDefaultLocale() {
     // given
-    var previous = Locale.getDefault();
     Locale.setDefault(Locale.forLanguageTag("ar-SA-u-nu-arab"));
 
     // when
-    String code;
-    try {
-      code = new ApiErrorCodes("RES").modelUnavailable();
-    } finally {
-      Locale.setDefault(previous);
-    }
+    var code = new ApiErrorCodes("RES").modelUnavailable();
 
     // then
     assertThat(code).isEqualTo("AGL-RES-0002");

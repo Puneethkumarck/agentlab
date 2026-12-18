@@ -1,5 +1,6 @@
 package com.agentlab.research.infrastructure.config;
 
+import static com.agentlab.research.test.fixtures.ResearchPropertiesFixtures.loopBinder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -8,15 +9,11 @@ import com.agentlab.research.infrastructure.engine.FrameworkLoopResearchAdapter;
 import com.agentlab.research.infrastructure.engine.HandWrittenLoopResearchAdapter;
 import com.agentlab.research.test.fixtures.ResearchPropertiesFixtures;
 
-import java.util.Map;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.context.properties.bind.BindException;
-import org.springframework.boot.context.properties.bind.Binder;
-import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 
 @ExtendWith(MockitoExtension.class)
 class ResearchEngineConfigurationTest {
@@ -53,7 +50,7 @@ class ResearchEngineConfigurationTest {
   @Test
   void shouldBindHandWrittenFromItsConfigValue() {
     // given
-    var binder = binder("hand-written");
+    var binder = loopBinder("hand-written");
 
     // when
     var loop = binder.bind("research.loop", ResearchProperties.Loop.class).get();
@@ -65,14 +62,10 @@ class ResearchEngineConfigurationTest {
   @Test
   void shouldFailToBindUnknownLoop() {
     // given
-    var binder = binder("react");
+    var binder = loopBinder("react");
 
     // when/then
     assertThatThrownBy(() -> binder.bind("research.loop", ResearchProperties.Loop.class))
         .isInstanceOf(BindException.class);
-  }
-
-  private static Binder binder(String loop) {
-    return new Binder(new MapConfigurationPropertySource(Map.of("research.loop", loop)));
   }
 }

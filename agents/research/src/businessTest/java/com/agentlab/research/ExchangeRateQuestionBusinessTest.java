@@ -8,7 +8,6 @@ import static com.agentlab.research.test.fixtures.ToolResultFixtures.unfenced;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunOutcome;
-import com.agentlab.research.api.model.AskQuestionRequest;
 import com.agentlab.research.api.model.CitationResponse;
 import com.agentlab.research.api.model.ExchangeRateSourceResponse;
 import com.agentlab.research.api.model.ReportResponse;
@@ -135,14 +134,5 @@ class ExchangeRateQuestionBusinessTest extends BusinessTest {
     // then
     assertThat(output.getOut())
         .contains("run " + response.runId() + " prompts research-system@v5 research-question@v2");
-  }
-
-  private ResearchResponse ask(String question) {
-    return client
-        .post()
-        .uri("/v1/questions")
-        .body(new AskQuestionRequest(question))
-        .retrieve()
-        .body(ResearchResponse.class);
   }
 }

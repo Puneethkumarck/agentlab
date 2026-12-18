@@ -91,3 +91,11 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### Format machine-read codes and IDs with `Locale.ROOT`
 
 #50, 2026-12-18. `"AGL-%s-%04d".formatted(...)` uses the JVM's default locale, so under `ar-SA-u-nu-arab` it gave `AGL-RES-٠٠٠٢`; both `ApiErrorCodes` and `ToolErrorCodes` had it, carried over from research. Any string a client, a test or a regex parses (codes, IDs, metric tags) goes through `String.format(Locale.ROOT, ...)`; the two catalogs have a test that sets an Arabic-digit default locale. Not a check yet because a rule that tells parsed strings from log text needs more than a pattern.
+
+### Spring AI 2.1 deprecates every `ChatClient` `toolCallbacks(...)` overload for removal
+
+#51, 2026-12-18. `ChatClientRequestSpec.toolCallbacks(ToolCallback...)`, `(List)` and `(ToolCallbackProvider...)` are all `@Deprecated(forRemoval = true)`; `tools(Object...)` is not and takes `ToolCallback` instances as they are. #49 used `toolCallbacks(provider)` and only a compile warning showed it (`make fast` does not fail on warnings). Pass callbacks to `tools((Object[]) provider.getToolCallbacks())`. Not a check yet: failing the build on removal warnings is a build-wide decision.
+
+### ArchUnit's freeze store: a temp store must clear the build's system property, and a new module needs its store created once
+
+#52, 2026-12-18. The root build passes each module's store as `-Darchunit.freeze.store.default.path`, and an `archunit.*` system property overrides `ArchConfiguration.setProperty`, so a test that freezes into a `@TempDir` checked against the real store instead and emptied it; clear the property and `reset()` the configuration first, as `FrozenTestShapeTest` does. A new module's `ModuleTestShapeTest` fails until its store exists: create it once with `JAVA_TOOL_OPTIONS=-Darchunit.freeze.store.default.allowStoreCreation=true ./gradlew :<module>:test --tests '*ModuleTestShapeTest'` and commit `src/test/archunit-store`. JUnit's `@MethodSource` with no value reads as `{""}` in bytecode, not an empty array. Not a check: which configuration a test sees is decided at run time by the JVM's properties.

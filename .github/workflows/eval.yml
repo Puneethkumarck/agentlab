@@ -1,25 +1,28 @@
-# Agent 1's eval smoke (AG-E12) on the owner's own pull requests: the seed set against Claude.
-# The framework loop is gated at the dataset's threshold; the hand-written loop is reported only.
-# pull_request, never pull_request_target: a fork's pull request gets no secret, and the job's
-# condition also keeps anyone but the owner, as author and as the one who pushed, from using the
+# Agent 1's eval smoke (AG-E12): the seed set against Claude, every night on main and on a manual
+# run, never on a pull request (owner's decision, 2026-12-18). The framework loop is gated at the
+# dataset's threshold; the hand-written loop is reported only. Scheduled runs use main's latest
+# commit; the job's condition also stops a manual run from another branch or a fork from using the
 # key. Actions are pinned to commits because the job holds a paid key. See agents/research/README.md.
 name: eval
 
 on:
-  pull_request:
-    branches: [main]
+  # 03:17 UTC: off the top of the hour, when GitHub delays or drops scheduled runs.
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# One eval at a time; a second waits instead of cancelling a run that has already spent money.
 concurrency:
-  group: eval-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: eval
+  cancel-in-progress: false
 
 jobs:
   smoke:
     name: eval smoke
-    if: github.event.pull_request.user.login == github.repository_owner && github.triggering_actor == github.repository_owner && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.repository == 'Puneethkumarck/agentlab' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

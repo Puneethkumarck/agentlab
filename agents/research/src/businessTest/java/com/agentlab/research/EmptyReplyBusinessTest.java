@@ -3,15 +3,12 @@ package com.agentlab.research;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.emptyReply;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.withUsage;
+import static com.agentlab.research.test.fixtures.ModelRequestFixtures.reminder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.tool.ToolError;
-import com.agentlab.research.api.model.AskQuestionRequest;
 import com.agentlab.research.api.model.ResearchResponse;
-
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -20,7 +17,6 @@ class EmptyReplyBusinessTest extends BusinessTest {
 
   private static final String QUESTION = "What is the BTC/EUR rate?";
   private static final String MISSING_PART = "the BTC/EUR exchange rate";
-  private static final JsonMapper JSON = JsonMapper.builder().build();
 
   EmptyReplyBusinessTest(@LocalServerPort int port) {
     super(port);
@@ -86,20 +82,5 @@ class EmptyReplyBusinessTest extends BusinessTest {
             new ResearchResponse(
                 RunOutcome.BUDGET_EXHAUSTED, "AGL-RES-0007", response.runId(), null, null));
     assertThat(anthropic.messageRequests()).hasSize(1);
-  }
-
-  private ResearchResponse ask(String question) {
-    return client
-        .post()
-        .uri("/v1/questions")
-        .body(new AskQuestionRequest(question))
-        .retrieve()
-        .body(ResearchResponse.class);
-  }
-
-  private static ToolError reminder(JsonNode messages) {
-    var content = messages.get(messages.size() - 1).get("content");
-    var text = content.isString() ? content.asString() : content.get(0).get("text").asString();
-    return JSON.readValue(text, ToolError.class);
   }
 }

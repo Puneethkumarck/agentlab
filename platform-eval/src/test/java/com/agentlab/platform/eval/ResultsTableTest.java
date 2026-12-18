@@ -1,14 +1,12 @@
 package com.agentlab.platform.eval;
 
-import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.answered;
-import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.timed;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.timedReport;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
-import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -25,7 +23,7 @@ class ResultsTableTest {
     var file = dir.resolve("results.md");
 
     // when
-    ResultsTable.write(file, report("framework", "0.04", 18_200), DAY);
+    ResultsTable.write(file, timedReport("framework", "0.04", 18_200), DAY);
 
     // then
     assertThat(Files.readString(file))
@@ -53,7 +51,7 @@ class ResultsTableTest {
         """);
 
     // when
-    ResultsTable.write(file, report("framework", "0.04", 18_200), DAY);
+    ResultsTable.write(file, timedReport("framework", "0.04", 18_200), DAY);
 
     // then
     assertThat(Files.readString(file))
@@ -72,10 +70,10 @@ class ResultsTableTest {
   void shouldAppendRowOfNewCombination() throws IOException {
     // given
     var file = dir.resolve("results.md");
-    ResultsTable.write(file, report("framework", "0.04", 18_200), DAY);
+    ResultsTable.write(file, timedReport("framework", "0.04", 18_200), DAY);
 
     // when
-    ResultsTable.write(file, report("hand_written", "0.05", 900), DAY);
+    ResultsTable.write(file, timedReport("hand_written", "0.05", 900), DAY);
 
     // then
     assertThat(Files.readAllLines(file))
@@ -84,15 +82,5 @@ class ResultsTableTest {
             "|---|---|---|---|---|---|---|",
             "| claude-opus-5-5 | framework | 2 | 50.0% | 0.0400 | 18.2 s | 2026-12-17 |",
             "| claude-opus-5-5 | hand_written | 2 | 50.0% | 0.0500 | 0.9 s | 2026-12-17 |");
-  }
-
-  private static EvalReport report(String loop, String cost, long millis) {
-    return new EvalReport(
-        "research",
-        "claude-opus-5-5",
-        loop,
-        List.of(
-            new CaseResult(answered("a"), timed(true, cost, millis), List.of()),
-            new CaseResult(answered("b"), timed(false, cost, millis), List.of("outcome"))));
   }
 }

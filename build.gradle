@@ -281,15 +281,86 @@ configure(subprojects.findAll { it.path != ':agents' }) {
     }
   }
 
+  // Test-shape rules (platform-test's TestShapeTest, one subclass per module) read every test
+  // source set's classes and sources, and rule 1's frozen violations in src/test/archunit-store.
+  def shapedTestSets = [
+    'test',
+    'integrationTest',
+    'businessTest'
+  ]
+  def testShapeArguments = objects.newInstance(TestShapeArguments)
+  testShapeArguments.testClasses.from(shapedTestSets.collect {
+    sourceSets[it].output.classesDirs
+  })
+  testShapeArguments.fixtureClasses.from(sourceSets.testFixtures.output.classesDirs)
+  testShapeArguments.testSources.from(shapedTestSets.collect {
+    sourceSets[it].java.srcDirs
+  })
+  testShapeArguments.store.from(fileTree('src/test/archunit-store'))
+  testShapeArguments.storePath = file('src/test/archunit-store').absolutePath
+  tasks.named('test') {
+    dependsOn 'compileIntegrationTestJava', 'compileBusinessTestJava', 'compileTestFixturesJava'
+    jvmArgumentProviders.add(testShapeArguments)
+    // Rule fixtures break the rules on purpose: rule tests import them, JUnit never runs them.
+    exclude 'com/agentlab/fixtures/**'
+  }
+
+  def testJavaSources = fileTree('src/test/java') { include '**/*.java' }
+  def modulePath = project.path
+  tasks.register('testShapeTestPresent') {
+    group = 'verification'
+    description = 'Fails when the module has no subclass of TestShapeTest, so the test-shape rules would not run.'
+    inputs.files(testJavaSources)
+    doLast {
+      if (!testJavaSources.files.any {
+            it.text =~ /extends\s+TestShapeTest\b/
+          }) {
+        throw new GradleException("${modulePath} has no subclass of TestShapeTest in src/test/java: " +
+        'add `class ModuleTestShapeTest extends TestShapeTest {}` so the test-shape rules run')
+      }
+    }
+  }
+
   // make fast: format, static checks (Error Prone + NullAway run in compileJava), unit and architecture tests.
   tasks.register('fast') {
     group = 'verification'
     description = 'Format check, static checks, unit and architecture tests.'
-    dependsOn 'spotlessCheck', 'noComments', 'compileTestFixturesJava', 'test'
+    dependsOn 'spotlessCheck', 'noComments', 'testShapeTestPresent', 'compileTestFixturesJava', 'test'
   }
 
   // make check: everything above plus integration tests and coverage.
   tasks.named('check') {
     dependsOn testing.suites.integrationTest, testing.suites.businessTest, coverageVerification, coverageReport
+  }
+}
+
+// What the test-shape rules read, as task inputs: a new helper in any test source set reruns `test`.
+abstract class TestShapeArguments implements CommandLineArgumentProvider {
+
+  @Classpath
+  abstract ConfigurableFileCollection getTestClasses()
+
+  @Classpath
+  abstract ConfigurableFileCollection getFixtureClasses()
+
+  @InputFiles
+  @PathSensitive(PathSensitivity.RELATIVE)
+  abstract ConfigurableFileCollection getTestSources()
+
+  @InputFiles
+  @PathSensitive(PathSensitivity.RELATIVE)
+  abstract ConfigurableFileCollection getStore()
+
+  @Internal
+  abstract Property<String> getStorePath()
+
+  @Override
+  Iterable<String> asArguments() {
+    [
+      "-Dagentlab.testShape.testClasses=${testClasses.asPath}",
+      "-Dagentlab.testShape.fixtureClasses=${fixtureClasses.asPath}",
+      "-Dagentlab.testShape.testSources=${testSources.asPath}",
+      "-Darchunit.freeze.store.default.path=${storePath.get()}"
+    ]
   }
 }

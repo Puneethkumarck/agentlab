@@ -3,21 +3,28 @@ package com.agentlab.platform.test.architecture;
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.agentRules;
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.evalHarnessIsAgentAndSpringFree;
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.runPackageIsSpringFree;
+import static com.agentlab.platform.test.architecture.ArchitectureFixtures.classesOf;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
-import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchRule;
 
+import java.util.List;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class AgentArchitectureRulesTest {
 
   private static final String FIXTURES = "com.agentlab.fixtures.architecture";
   private static final String COMPLIANT = FIXTURES + ".compliant";
+  private static final String NOTHING_HERE = FIXTURES + ".nothinghere";
   private static final String RUN_FIXTURES = "com.agentlab.platform.run.testfixture";
   private static final String EVAL_FIXTURES = "com.agentlab.platform.eval.testfixture";
 
@@ -55,48 +62,6 @@ class AgentArchitectureRulesTest {
   }
 
   @Test
-  void shouldFailWhenDomainDependsOnSpringAi() {
-    assertViolation(
-        "springaiindomain",
-        AgentArchitectureRules::noSpringAiOrProviderSdkInDomainOrApplication,
-        "ChatClientInDomain");
-  }
-
-  @Test
-  void shouldFailWhenDomainDependsOnOpenAiSdk() {
-    assertViolation(
-        "openaiindomain",
-        AgentArchitectureRules::noSpringAiOrProviderSdkInDomainOrApplication,
-        "OpenAiInDomain");
-  }
-
-  @Test
-  void shouldFailWhenApplicationConfigDependsOnProviderSdk() {
-    assertViolation(
-        "sdkinapplication",
-        AgentArchitectureRules::noSpringAiOrProviderSdkInDomainOrApplication,
-        "AnthropicConfig");
-  }
-
-  @Test
-  void shouldPassWhenOnlyInfrastructureDependsOnSpringAi() {
-    assertCompliant(AgentArchitectureRules::noSpringAiOrProviderSdkInDomainOrApplication);
-  }
-
-  @Test
-  void shouldFailWhenDomainDependsOnPlatformOutsideRunPackage() {
-    assertViolation(
-        "advisorindomain",
-        AgentArchitectureRules::domainUsesOnlyTheRunPackageOfThePlatform,
-        "FixtureAdvisor");
-  }
-
-  @Test
-  void shouldPassWhenDomainDependsOnRunPackage() {
-    assertCompliant(AgentArchitectureRules::domainUsesOnlyTheRunPackageOfThePlatform);
-  }
-
-  @Test
   void shouldFailWhenRunPackageDependsOnSpringAi() {
     // given
     var classes = classesOf(RUN_FIXTURES + ".springai");
@@ -130,167 +95,6 @@ class AgentArchitectureRulesTest {
   }
 
   @Test
-  void shouldFailNamingBothClassesWhenDomainDependsOnInfrastructure() {
-    assertViolation(
-        "domainoninfrastructure",
-        AgentArchitectureRules::layersRespectDependencyDirection,
-        "domain.Question",
-        "infrastructure.WikiClient");
-  }
-
-  @Test
-  void shouldFailWhenControllerDependsOnInfrastructure() {
-    assertViolation(
-        "applicationoninfrastructure",
-        AgentArchitectureRules::layersRespectDependencyDirection,
-        "QuestionController",
-        "WikiClient");
-  }
-
-  @Test
-  void shouldFailWhenAnyApplicationClassDependsOnInfrastructure() {
-    assertViolation(
-        "applicationserviceoninfrastructure",
-        AgentArchitectureRules::layersRespectDependencyDirection,
-        "ResearchFacade",
-        "WikiClient");
-  }
-
-  @Test
-  void shouldFailWhenApplicationConfigDependsOnInfrastructure() {
-    assertViolation(
-        "configoninfrastructure",
-        AgentArchitectureRules::layersRespectDependencyDirection,
-        "EngineConfig",
-        "WikiClient");
-  }
-
-  @Test
-  void shouldPassWhenLayersDependOnlyInward() {
-    assertCompliant(AgentArchitectureRules::layersRespectDependencyDirection);
-  }
-
-  @Test
-  void shouldFailWhenDomainDependsOnJson() {
-    assertViolation(
-        "jsonindomain",
-        AgentArchitectureRules::domainIsFrameworkFree,
-        "ReportParser",
-        "ObjectMapper");
-  }
-
-  @Test
-  void shouldFailWhenDomainDependsOnSpringWeb() {
-    assertViolation(
-        "springwebindomain",
-        AgentArchitectureRules::domainIsFrameworkFree,
-        "FetchesPages",
-        "RestClient");
-  }
-
-  @Test
-  void shouldPassWhenDomainIsFrameworkFree() {
-    assertCompliant(AgentArchitectureRules::domainIsFrameworkFree);
-  }
-
-  @Test
-  void shouldFailWhenDomainUsesSpringBeyondWiring() {
-    assertViolation(
-        "springcontextindomain",
-        AgentArchitectureRules::domainUsesSpringOnlyForWiringAndTransactions,
-        "LooksUpBeans",
-        "ApplicationContext");
-  }
-
-  @Test
-  void shouldFailWhenDomainExceptionLivesOutsideExceptionsPackage() {
-    assertViolation(
-        "exceptionoutside",
-        AgentArchitectureRules::domainExceptionsLiveInExceptionsPackage,
-        "QuestionRejectedException");
-  }
-
-  @Test
-  void shouldFailWhenDomainExceptionHasPublicConstructor() {
-    assertViolation(
-        "exceptionoutside",
-        AgentArchitectureRules::domainExceptionConstructorsArePrivate,
-        "QuestionRejectedException");
-  }
-
-  @Test
-  void shouldFailWhenDomainUsesTransactionTypesBeyondAnnotations() {
-    assertViolation(
-        "transactionmanagerindomain",
-        AgentArchitectureRules::domainUsesSpringOnlyForWiringAndTransactions,
-        "ManagesTransactions",
-        "PlatformTransactionManager");
-  }
-
-  @Test
-  void shouldPassWhenDomainUsesStereotypesTransactionalAndValidation() {
-    assertCompliant(AgentArchitectureRules::domainUsesSpringOnlyForWiringAndTransactions);
-  }
-
-  @Test
-  void shouldFailWhenEntityIsOutsidePersistenceAdapters() {
-    assertViolation(
-        "entityoutsidedb", AgentArchitectureRules::entitiesStayInPersistenceAdapters, "CachedPage");
-  }
-
-  @Test
-  void shouldPassWhenEntityIsInPersistenceAdapters() {
-    assertCompliant(AgentArchitectureRules::entitiesStayInPersistenceAdapters);
-  }
-
-  @Test
-  void shouldFailWhenControllerIsOutsideApplication() {
-    assertViolation(
-        "controlleroutside",
-        AgentArchitectureRules::controllersStayInApplication,
-        "QuestionController");
-  }
-
-  @Test
-  void shouldPassWhenControllerIsInApplication() {
-    assertCompliant(AgentArchitectureRules::controllersStayInApplication);
-  }
-
-  @Test
-  void shouldFailWhenAdapterImplementsNoDomainPort() {
-    assertViolation(
-        "adapterwithoutport",
-        AgentArchitectureRules::adaptersImplementDomainPorts,
-        "WeatherAdapter");
-  }
-
-  @Test
-  void shouldPassWhenAdapterImplementsDomainPort() {
-    assertCompliant(AgentArchitectureRules::adaptersImplementDomainPorts);
-  }
-
-  @Test
-  void shouldFailWhenClassUsesStandardStreams() {
-    assertViolation("standardstreams", AgentArchitectureRules::generalCodingRules, "Printer");
-  }
-
-  @Test
-  void shouldFailWhenClassUsesJavaUtilLogging() {
-    assertViolation("javautillogging", AgentArchitectureRules::generalCodingRules, "Logs");
-  }
-
-  @Test
-  void shouldFailWhenClassUsesFieldInjection() {
-    assertViolation("fieldinjection", AgentArchitectureRules::generalCodingRules, "InjectedField");
-  }
-
-  @Test
-  void shouldFailWhenClassThrowsGenericException() {
-    assertViolation(
-        "genericexception", AgentArchitectureRules::generalCodingRules, "ThrowsGeneric");
-  }
-
-  @Test
   void shouldCheckGeneralCodingRulesOnlyInsideBasePackage() {
     // given
     var classes = new ClassFileImporter().importPackages(FIXTURES);
@@ -300,43 +104,10 @@ class AgentArchitectureRulesTest {
         .doesNotThrowAnyException();
   }
 
-  @Test
-  void shouldFailWhenClassReadsFirstGenerationOfModelReply() {
-    assertViolation(
-        "modelreply",
-        AgentArchitectureRules::modelRepliesReadThroughModelReplies,
-        "ReadsFirstResult");
-  }
-
-  @Test
-  void shouldFailWhenTestIsOutsidePackageOfItsClass() {
-    assertViolation(
-        "testpackage", AgentArchitectureRules::testsResideInPackageOfTheirClass, "ThingTest");
-  }
-
-  @Test
-  void shouldPassAllAgentRulesOnCompliantModule() {
-    // given
-    var classes = classesOf(COMPLIANT);
-
-    // when/then
-    agentRules(COMPLIANT)
-        .forEach(rule -> assertThatCode(() -> rule.check(classes)).doesNotThrowAnyException());
-  }
-
-  @Test
-  void shouldPassAllAgentRulesOnModuleWithNoClasses() {
-    // given
-    var base = FIXTURES + ".nothinghere";
-    var none = classesOf(base);
-
-    // when/then
-    agentRules(base)
-        .forEach(rule -> assertThatCode(() -> rule.check(none)).doesNotThrowAnyException());
-  }
-
-  private static void assertViolation(
-      String fixture, Function<String, ArchRule> rule, String... named) {
+  @ParameterizedTest
+  @MethodSource("violations")
+  void shouldFailWhenFixtureBreaksRule(
+      String fixture, Function<String, ArchRule> rule, List<String> named) {
     // given
     var base = FIXTURES + "." + fixture;
     var classes = classesOf(base);
@@ -345,10 +116,12 @@ class AgentArchitectureRulesTest {
     assertThatThrownBy(() -> rule.apply(base).check(classes))
         .isInstanceOf(AssertionError.class)
         .hasMessageContaining("was violated")
-        .hasMessageContainingAll(named);
+        .hasMessageContainingAll(named.toArray(String[]::new));
   }
 
-  private static void assertCompliant(Function<String, ArchRule> rule) {
+  @ParameterizedTest
+  @MethodSource("rulesPassingOnCompliantModule")
+  void shouldPassRuleOnCompliantModule(Function<String, ArchRule> rule) {
     // given
     var classes = classesOf(COMPLIANT);
 
@@ -356,7 +129,200 @@ class AgentArchitectureRulesTest {
     assertThatCode(() -> rule.apply(COMPLIANT).check(classes)).doesNotThrowAnyException();
   }
 
-  private static JavaClasses classesOf(String base) {
-    return new ClassFileImporter().importPackages(base);
+  @ParameterizedTest
+  @MethodSource("agentRulesOnCompliantModule")
+  void shouldPassEveryAgentRuleOnCompliantModule(ArchRule rule) {
+    // given
+    var classes = classesOf(COMPLIANT);
+
+    // when/then
+    assertThatCode(() -> rule.check(classes)).doesNotThrowAnyException();
+  }
+
+  @ParameterizedTest
+  @MethodSource("agentRulesOnModuleWithNoClasses")
+  void shouldPassEveryAgentRuleOnModuleWithNoClasses(ArchRule rule) {
+    // given
+    var none = classesOf(NOTHING_HERE);
+
+    // when/then
+    assertThatCode(() -> rule.check(none)).doesNotThrowAnyException();
+  }
+
+  static Stream<Arguments> violations() {
+    return Stream.of(
+        argumentSet(
+            "shouldFailWhenDomainDependsOnJson",
+            "jsonindomain",
+            (Function<String, ArchRule>) AgentArchitectureRules::domainIsFrameworkFree,
+            List.of("ReportParser", "ObjectMapper")),
+        argumentSet(
+            "shouldFailWhenDomainDependsOnSpringWeb",
+            "springwebindomain",
+            (Function<String, ArchRule>) AgentArchitectureRules::domainIsFrameworkFree,
+            List.of("FetchesPages", "RestClient")),
+        argumentSet(
+            "shouldFailWhenClassUsesStandardStreams",
+            "standardstreams",
+            (Function<String, ArchRule>) AgentArchitectureRules::generalCodingRules,
+            List.of("Printer")),
+        argumentSet(
+            "shouldFailWhenClassUsesJavaUtilLogging",
+            "javautillogging",
+            (Function<String, ArchRule>) AgentArchitectureRules::generalCodingRules,
+            List.of("Logs")),
+        argumentSet(
+            "shouldFailWhenClassUsesFieldInjection",
+            "fieldinjection",
+            (Function<String, ArchRule>) AgentArchitectureRules::generalCodingRules,
+            List.of("InjectedField")),
+        argumentSet(
+            "shouldFailWhenClassThrowsGenericException",
+            "genericexception",
+            (Function<String, ArchRule>) AgentArchitectureRules::generalCodingRules,
+            List.of("ThrowsGeneric")),
+        argumentSet(
+            "shouldFailWhenDomainDependsOnSpringAi",
+            "springaiindomain",
+            (Function<String, ArchRule>)
+                AgentArchitectureRules::noSpringAiOrProviderSdkInDomainOrApplication,
+            List.of("ChatClientInDomain")),
+        argumentSet(
+            "shouldFailWhenDomainDependsOnOpenAiSdk",
+            "openaiindomain",
+            (Function<String, ArchRule>)
+                AgentArchitectureRules::noSpringAiOrProviderSdkInDomainOrApplication,
+            List.of("OpenAiInDomain")),
+        argumentSet(
+            "shouldFailWhenApplicationConfigDependsOnProviderSdk",
+            "sdkinapplication",
+            (Function<String, ArchRule>)
+                AgentArchitectureRules::noSpringAiOrProviderSdkInDomainOrApplication,
+            List.of("AnthropicConfig")),
+        argumentSet(
+            "shouldFailWhenDomainDependsOnPlatformOutsideRunPackage",
+            "advisorindomain",
+            (Function<String, ArchRule>)
+                AgentArchitectureRules::domainUsesOnlyTheRunPackageOfThePlatform,
+            List.of("FixtureAdvisor")),
+        argumentSet(
+            "shouldFailNamingBothClassesWhenDomainDependsOnInfrastructure",
+            "domainoninfrastructure",
+            (Function<String, ArchRule>) AgentArchitectureRules::layersRespectDependencyDirection,
+            List.of("domain.Question", "infrastructure.WikiClient")),
+        argumentSet(
+            "shouldFailWhenControllerDependsOnInfrastructure",
+            "applicationoninfrastructure",
+            (Function<String, ArchRule>) AgentArchitectureRules::layersRespectDependencyDirection,
+            List.of("QuestionController", "WikiClient")),
+        argumentSet(
+            "shouldFailWhenAnyApplicationClassDependsOnInfrastructure",
+            "applicationserviceoninfrastructure",
+            (Function<String, ArchRule>) AgentArchitectureRules::layersRespectDependencyDirection,
+            List.of("ResearchFacade", "WikiClient")),
+        argumentSet(
+            "shouldFailWhenApplicationConfigDependsOnInfrastructure",
+            "configoninfrastructure",
+            (Function<String, ArchRule>) AgentArchitectureRules::layersRespectDependencyDirection,
+            List.of("EngineConfig", "WikiClient")),
+        argumentSet(
+            "shouldFailWhenDomainUsesSpringBeyondWiring",
+            "springcontextindomain",
+            (Function<String, ArchRule>)
+                AgentArchitectureRules::domainUsesSpringOnlyForWiringAndTransactions,
+            List.of("LooksUpBeans", "ApplicationContext")),
+        argumentSet(
+            "shouldFailWhenDomainExceptionLivesOutsideExceptionsPackage",
+            "exceptionoutside",
+            (Function<String, ArchRule>)
+                AgentArchitectureRules::domainExceptionsLiveInExceptionsPackage,
+            List.of("QuestionRejectedException")),
+        argumentSet(
+            "shouldFailWhenDomainExceptionHasPublicConstructor",
+            "exceptionoutside",
+            (Function<String, ArchRule>)
+                AgentArchitectureRules::domainExceptionConstructorsArePrivate,
+            List.of("QuestionRejectedException")),
+        argumentSet(
+            "shouldFailWhenDomainUsesTransactionTypesBeyondAnnotations",
+            "transactionmanagerindomain",
+            (Function<String, ArchRule>)
+                AgentArchitectureRules::domainUsesSpringOnlyForWiringAndTransactions,
+            List.of("ManagesTransactions", "PlatformTransactionManager")),
+        argumentSet(
+            "shouldFailWhenEntityIsOutsidePersistenceAdapters",
+            "entityoutsidedb",
+            (Function<String, ArchRule>) AgentArchitectureRules::entitiesStayInPersistenceAdapters,
+            List.of("CachedPage")),
+        argumentSet(
+            "shouldFailWhenControllerIsOutsideApplication",
+            "controlleroutside",
+            (Function<String, ArchRule>) AgentArchitectureRules::controllersStayInApplication,
+            List.of("QuestionController")),
+        argumentSet(
+            "shouldFailWhenAdapterImplementsNoDomainPort",
+            "adapterwithoutport",
+            (Function<String, ArchRule>) AgentArchitectureRules::adaptersImplementDomainPorts,
+            List.of("WeatherAdapter")),
+        argumentSet(
+            "shouldFailWhenClassReadsFirstGenerationOfModelReply",
+            "modelreply",
+            (Function<String, ArchRule>)
+                AgentArchitectureRules::modelRepliesReadThroughModelReplies,
+            List.of("ReadsFirstResult")),
+        argumentSet(
+            "shouldFailWhenAgentBuildsToolsStraightFromSpringAi",
+            "toolsfromspringai",
+            (Function<String, ArchRule>) AgentArchitectureRules::toolsBuiltThroughAgentTools,
+            List.of(
+                "BuildsToolsDirectly",
+                "BuildsProviderDirectly",
+                "ReferencesToolCallbacks",
+                "PassesToolObjectToChatClient",
+                "SetsDefaultToolObject")),
+        argumentSet(
+            "shouldFailWhenTestIsOutsidePackageOfItsClass",
+            "testpackage",
+            (Function<String, ArchRule>) AgentArchitectureRules::testsResideInPackageOfTheirClass,
+            List.of("ThingTest")));
+  }
+
+  static Stream<Arguments> rulesPassingOnCompliantModule() {
+    return Stream.of(
+        argumentSet(
+            "shouldPassWhenDomainIsFrameworkFree",
+            (Function<String, ArchRule>) AgentArchitectureRules::domainIsFrameworkFree),
+        argumentSet(
+            "shouldPassWhenOnlyInfrastructureDependsOnSpringAi",
+            (Function<String, ArchRule>)
+                AgentArchitectureRules::noSpringAiOrProviderSdkInDomainOrApplication),
+        argumentSet(
+            "shouldPassWhenDomainDependsOnRunPackage",
+            (Function<String, ArchRule>)
+                AgentArchitectureRules::domainUsesOnlyTheRunPackageOfThePlatform),
+        argumentSet(
+            "shouldPassWhenLayersDependOnlyInward",
+            (Function<String, ArchRule>) AgentArchitectureRules::layersRespectDependencyDirection),
+        argumentSet(
+            "shouldPassWhenDomainUsesStereotypesTransactionalAndValidation",
+            (Function<String, ArchRule>)
+                AgentArchitectureRules::domainUsesSpringOnlyForWiringAndTransactions),
+        argumentSet(
+            "shouldPassWhenEntityIsInPersistenceAdapters",
+            (Function<String, ArchRule>) AgentArchitectureRules::entitiesStayInPersistenceAdapters),
+        argumentSet(
+            "shouldPassWhenControllerIsInApplication",
+            (Function<String, ArchRule>) AgentArchitectureRules::controllersStayInApplication),
+        argumentSet(
+            "shouldPassWhenAdapterImplementsDomainPort",
+            (Function<String, ArchRule>) AgentArchitectureRules::adaptersImplementDomainPorts));
+  }
+
+  static Stream<Arguments> agentRulesOnCompliantModule() {
+    return agentRules(COMPLIANT).stream().map(rule -> argumentSet(rule.getDescription(), rule));
+  }
+
+  static Stream<Arguments> agentRulesOnModuleWithNoClasses() {
+    return agentRules(NOTHING_HERE).stream().map(rule -> argumentSet(rule.getDescription(), rule));
   }
 }

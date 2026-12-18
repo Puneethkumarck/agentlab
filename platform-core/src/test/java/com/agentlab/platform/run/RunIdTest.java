@@ -10,8 +10,10 @@ class RunIdTest {
 
   @Test
   void shouldGiveEachRunItsOwnId() {
-    // when
+    // given
     var first = RunId.random();
+
+    // when
     var second = RunId.random();
 
     // then

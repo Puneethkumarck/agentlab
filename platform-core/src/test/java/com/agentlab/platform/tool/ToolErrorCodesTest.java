@@ -6,11 +6,19 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.List;
 import java.util.Locale;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class ToolErrorCodesTest {
+
+  private final Locale defaultLocale = Locale.getDefault();
+
+  @AfterEach
+  void restoreDefaultLocale() {
+    Locale.setDefault(defaultLocale);
+  }
 
   private final ToolErrorCodes codes = new ToolErrorCodes("RES");
 
@@ -69,16 +77,10 @@ class ToolErrorCodesTest {
   @Test
   void shouldFormatCodesWithLatinDigitsWhateverTheDefaultLocale() {
     // given
-    var previous = Locale.getDefault();
     Locale.setDefault(Locale.forLanguageTag("ar-SA-u-nu-arab"));
 
     // when
-    String code;
-    try {
-      code = new ToolErrorCodes("RES").notFound();
-    } finally {
-      Locale.setDefault(previous);
-    }
+    var code = new ToolErrorCodes("RES").notFound();
 
     // then
     assertThat(code).isEqualTo("AGL-RES-0102");

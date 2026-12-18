@@ -15,7 +15,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentlab.platform.test.wiremock.SharedWireMock;
-import com.agentlab.research.application.config.ClientProperties;
 import com.agentlab.research.domain.exceptions.InvalidToolArgumentException;
 import com.agentlab.research.domain.exceptions.WikipediaClientException;
 import com.agentlab.research.domain.exceptions.WikipediaPageNotFoundException;
@@ -24,9 +23,6 @@ import com.agentlab.research.domain.exceptions.WikipediaServerException;
 import com.agentlab.research.domain.wikipedia.WikipediaArticle;
 import com.agentlab.research.domain.wikipedia.WikipediaHit;
 import com.agentlab.research.domain.wikipedia.WikipediaProvider;
-import com.agentlab.research.infrastructure.client.wikipedia.mapper.WikipediaMapperImpl;
-import com.agentlab.research.infrastructure.config.ResilienceConfiguration;
-import com.agentlab.research.test.config.FixedClockConfiguration;
 import com.agentlab.research.test.stubs.wikipedia.WikipediaStubs;
 
 import java.util.List;
@@ -34,23 +30,10 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.web.client.RestClient;
 
-@SpringBootTest(
-    classes = {
-      WikipediaAdapter.class,
-      WikipediaMapperImpl.class,
-      ResilienceConfiguration.class,
-      FixedClockConfiguration.class,
-      WikipediaAdapterIntegrationTest.Wiring.class
-    })
-class WikipediaAdapterIntegrationTest {
+class WikipediaAdapterIntegrationTest extends WikipediaClientIntegrationTest {
 
   private final WikipediaStubs stubs = new WikipediaStubs(SharedWireMock.server());
 
@@ -240,15 +223,5 @@ class WikipediaAdapterIntegrationTest {
         .isInstanceOf(WikipediaServerException.class)
         .hasMessage("Wikipedia is unavailable for the page request");
     assertThat(stubs.pageRequestCount(OCEANARIUM_TITLE)).isEqualTo(3);
-  }
-
-  @TestConfiguration(proxyBeanMethods = false)
-  @EnableConfigurationProperties(ClientProperties.class)
-  static class Wiring {
-
-    @Bean
-    RestClient.Builder restClientBuilder() {
-      return RestClient.builder();
-    }
   }
 }

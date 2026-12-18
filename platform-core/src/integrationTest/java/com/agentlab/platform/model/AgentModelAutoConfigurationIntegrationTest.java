@@ -14,11 +14,9 @@ import org.springframework.ai.anthropic.AnthropicChatModel;
 import org.springframework.ai.anthropic.http.okhttp.AnthropicHttpClientBuilderCustomizer;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 
-@SpringBootTest(classes = ModelTestApplication.class, properties = "spring.config.name=model-agent")
-class AgentModelAutoConfigurationIntegrationTest {
+class AgentModelAutoConfigurationIntegrationTest extends ModelIntegrationTest {
 
   @Autowired private ApplicationContext context;
 

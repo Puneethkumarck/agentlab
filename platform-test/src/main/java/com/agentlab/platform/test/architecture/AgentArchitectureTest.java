@@ -1,25 +1,19 @@
 package com.agentlab.platform.test.architecture;
 
-import static com.agentlab.platform.test.architecture.AgentArchitectureRules.adaptersImplementDomainPorts;
-import static com.agentlab.platform.test.architecture.AgentArchitectureRules.controllersStayInApplication;
-import static com.agentlab.platform.test.architecture.AgentArchitectureRules.domainExceptionConstructorsArePrivate;
-import static com.agentlab.platform.test.architecture.AgentArchitectureRules.domainExceptionsLiveInExceptionsPackage;
-import static com.agentlab.platform.test.architecture.AgentArchitectureRules.domainIsFrameworkFree;
-import static com.agentlab.platform.test.architecture.AgentArchitectureRules.domainUsesOnlyTheRunPackageOfThePlatform;
-import static com.agentlab.platform.test.architecture.AgentArchitectureRules.domainUsesSpringOnlyForWiringAndTransactions;
-import static com.agentlab.platform.test.architecture.AgentArchitectureRules.entitiesStayInPersistenceAdapters;
-import static com.agentlab.platform.test.architecture.AgentArchitectureRules.generalCodingRules;
-import static com.agentlab.platform.test.architecture.AgentArchitectureRules.layersRespectDependencyDirection;
-import static com.agentlab.platform.test.architecture.AgentArchitectureRules.noSpringAiOrProviderSdkInDomainOrApplication;
+import static com.agentlab.platform.test.architecture.AgentArchitectureRules.agentRules;
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.testsResideInPackageOfTheirClass;
+import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
+import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
 
 public abstract class AgentArchitectureTest {
 
@@ -40,59 +34,11 @@ public abstract class AgentArchitectureTest {
         .importPackages(basePackage());
   }
 
-  @Test
-  void shouldKeepLayerDependenciesInward() {
-    layersRespectDependencyDirection(basePackage()).check(classes());
-  }
-
-  @Test
-  void shouldKeepDomainFrameworkFree() {
-    domainIsFrameworkFree(basePackage()).check(classes());
-  }
-
-  @Test
-  void shouldUseSpringInDomainOnlyForWiringAndTransactions() {
-    domainUsesSpringOnlyForWiringAndTransactions(basePackage()).check(classes());
-  }
-
-  @Test
-  void shouldKeepSpringAiAndProviderSdksOutOfDomainAndApplication() {
-    noSpringAiOrProviderSdkInDomainOrApplication(basePackage()).check(classes());
-  }
-
-  @Test
-  void shouldUseOnlyRunPackageOfPlatformInDomain() {
-    domainUsesOnlyTheRunPackageOfThePlatform(basePackage()).check(classes());
-  }
-
-  @Test
-  void shouldKeepEntitiesInPersistenceAdapters() {
-    entitiesStayInPersistenceAdapters(basePackage()).check(classes());
-  }
-
-  @Test
-  void shouldKeepControllersInApplication() {
-    controllersStayInApplication(basePackage()).check(classes());
-  }
-
-  @Test
-  void shouldImplementDomainPortInEveryAdapter() {
-    adaptersImplementDomainPorts(basePackage()).check(classes());
-  }
-
-  @Test
-  void shouldKeepDomainExceptionsInExceptionsPackage() {
-    domainExceptionsLiveInExceptionsPackage(basePackage()).check(classes());
-  }
-
-  @Test
-  void shouldBuildDomainExceptionsThroughStaticFactories() {
-    domainExceptionConstructorsArePrivate(basePackage()).check(classes());
-  }
-
-  @Test
-  void shouldFollowGeneralCodingRules() {
-    generalCodingRules(basePackage()).check(classes());
+  @TestFactory
+  Stream<DynamicTest> shouldFollowEveryAgentRule() {
+    var classes = classes();
+    return agentRules(basePackage()).stream()
+        .map(rule -> dynamicTest(rule.getDescription(), () -> rule.check(classes)));
   }
 
   protected JavaClasses classesWithTests() {

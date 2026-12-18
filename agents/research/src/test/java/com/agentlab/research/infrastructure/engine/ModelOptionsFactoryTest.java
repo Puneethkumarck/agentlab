@@ -1,9 +1,8 @@
 package com.agentlab.research.infrastructure.engine;
 
+import static com.agentlab.research.test.fixtures.ResearchPropertiesFixtures.modelOn;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
-import com.agentlab.platform.model.AgentModelProperties;
 
 import com.anthropic.models.messages.OutputConfig;
 import com.anthropic.models.messages.ToolChoice;
@@ -25,7 +24,7 @@ class ModelOptionsFactoryTest {
   @Test
   void shouldSetPinnedModelMaxTokensEffortAutoToolChoiceAndPrefixCachingForAnthropic() {
     // given
-    var factory = new ModelOptionsFactory(properties("anthropic"));
+    var factory = new ModelOptionsFactory(modelOn("anthropic", PINNED_IDS));
     var expected =
         AnthropicChatOptions.builder()
             .model("claude-opus-5-5")
@@ -48,7 +47,7 @@ class ModelOptionsFactoryTest {
   @Test
   void shouldTreatProviderNameCaseInsensitively() {
     // given
-    var factory = new ModelOptionsFactory(properties("Anthropic"));
+    var factory = new ModelOptionsFactory(modelOn("Anthropic", PINNED_IDS));
 
     // when
     var options = factory.forResearch().build();
@@ -60,7 +59,7 @@ class ModelOptionsFactoryTest {
   @Test
   void shouldSetProvidersOwnPinnedModelForOtherProviders() {
     // given
-    var factory = new ModelOptionsFactory(properties("ollama"));
+    var factory = new ModelOptionsFactory(modelOn("ollama", PINNED_IDS));
     var expected = ToolCallingChatOptions.builder().model("qwen3:8b").maxTokens(8192).build();
 
     // when
@@ -73,13 +72,8 @@ class ModelOptionsFactoryTest {
   @Test
   void shouldFailAtStartupWhenProviderHasNoPinnedModel() {
     // when/then
-    assertThatThrownBy(() -> new ModelOptionsFactory(properties("openai")))
+    assertThatThrownBy(() -> new ModelOptionsFactory(modelOn("openai", PINNED_IDS)))
         .isInstanceOf(IllegalStateException.class)
         .hasMessage("No pinned model ID for provider openai; set agentlab.model.ids.openai");
-  }
-
-  private static AgentModelProperties properties(String provider) {
-    return new AgentModelProperties(
-        provider, PINNED_IDS, PINNED_IDS, 8192, "medium", null, null, null);
   }
 }

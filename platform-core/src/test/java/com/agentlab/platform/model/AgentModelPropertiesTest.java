@@ -115,13 +115,20 @@ class AgentModelPropertiesTest {
   }
 
   @Test
-  void shouldAskForEightThousandTokensAtMediumEffortWhenNotConfigured() {
+  void shouldAskForEightThousandTokensWhenNotConfigured() {
     // when
     var maxTokens = MODEL.maxTokens();
-    var effort = MODEL.effort();
 
     // then
     assertThat(maxTokens).isEqualTo(8192);
+  }
+
+  @Test
+  void shouldAskForMediumEffortWhenNotConfigured() {
+    // when
+    var effort = MODEL.effort();
+
+    // then
     assertThat(effort).isEqualTo("medium");
   }
 

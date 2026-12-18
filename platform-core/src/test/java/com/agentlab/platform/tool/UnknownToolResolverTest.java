@@ -1,5 +1,6 @@
 package com.agentlab.platform.tool;
 
+import static com.agentlab.platform.tool.ToolFixtures.echoTool;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -7,9 +8,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
-import org.springframework.ai.tool.function.FunctionToolCallback;
 
 class UnknownToolResolverTest {
 
@@ -18,8 +17,8 @@ class UnknownToolResolverTest {
   private final UnknownToolResolver resolver =
       new UnknownToolResolver(
           new ToolErrorCodes("TST"),
-          () -> List.of(ToolCallbackProvider.from(tool("search"), tool("page"))),
-          () -> List.of(tool("answer"), tool("page")));
+          () -> List.of(ToolCallbackProvider.from(echoTool("search"), echoTool("page"))),
+          () -> List.of(echoTool("answer"), echoTool("page")));
 
   @Test
   void shouldAnswerUnknownToolWithCodedErrorNamingRegisteredTools() {
@@ -35,7 +34,7 @@ class UnknownToolResolverTest {
             ToolError.of(
                 "AGL-TST-0106",
                 "There is no tool named teleport",
-                "Use only these tools: search, page, answer."));
+                "Use only these tools: answer, page, search."));
     assertThat(callback.getToolDefinition().name()).isEqualTo("teleport");
   }
 
@@ -53,14 +52,23 @@ class UnknownToolResolverTest {
             ToolError.of(
                 "AGL-TST-0106",
                 "There is no tool named ",
-                "Use only these tools: search, page, answer."));
+                "Use only these tools: answer, page, search."));
     assertThat(callback.getToolDefinition().name()).isEqualTo("(blank)");
   }
 
-  private static ToolCallback tool(String name) {
-    return FunctionToolCallback.<String, String>builder(name, input -> input)
-        .description(name)
-        .inputType(String.class)
-        .build();
+  @Test
+  void shouldNameToolsInTheSameOrderWhateverOrderTheProviderGivesThem() {
+    // given
+    var reversed =
+        new UnknownToolResolver(
+            new ToolErrorCodes("TST"),
+            () -> List.of(ToolCallbackProvider.from(echoTool("page"), echoTool("search"))),
+            () -> List.of(echoTool("page"), echoTool("answer")));
+
+    // when
+    var reply = reversed.resolve("teleport").call("{}");
+
+    // then
+    assertThat(reply).isEqualTo(resolver.resolve("teleport").call("{}"));
   }
 }

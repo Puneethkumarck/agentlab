@@ -2,6 +2,7 @@ package com.agentlab.platform.run;
 
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.RUN_PACKAGE;
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.runPackageIsSpringFree;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import com.agentlab.platform.test.architecture.AgentArchitectureTest;
 
@@ -20,6 +21,6 @@ class RunPackageArchitectureTest {
             .importPackages(RUN_PACKAGE);
 
     // when/then
-    runPackageIsSpringFree().check(classes);
+    assertThatCode(() -> runPackageIsSpringFree().check(classes)).doesNotThrowAnyException();
   }
 }

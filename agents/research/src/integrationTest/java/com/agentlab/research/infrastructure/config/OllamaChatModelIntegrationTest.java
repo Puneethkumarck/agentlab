@@ -3,7 +3,6 @@ package com.agentlab.research.infrastructure.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.research.ResearchIntegrationTest;
-import com.agentlab.research.infrastructure.engine.ModelOptionsFactory;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.model.ChatModel;
@@ -16,7 +15,6 @@ import org.springframework.test.context.TestPropertySource;
 class OllamaChatModelIntegrationTest extends ResearchIntegrationTest {
 
   @Autowired private ChatModel chatModel;
-  @Autowired private ModelOptionsFactory options;
 
   @Test
   void shouldUseOllamaWithItsOwnPinnedModelWhenChatModelIsOllama() {
