@@ -1,12 +1,11 @@
 package com.agentlab.platform.masking;
 
+import static com.agentlab.platform.masking.LogFixtures.event;
+import static com.agentlab.platform.masking.LogFixtures.layout;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.LoggerContext;
-import ch.qos.logback.classic.PatternLayout;
 import ch.qos.logback.classic.joran.JoranConfigurator;
-import ch.qos.logback.classic.spi.LoggingEvent;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,13 +26,14 @@ class MaskingConvertersTest {
     // given
     var event =
         event(
+            context,
             "Rejected request from {} with key {}",
             null,
             "jane@example.com",
             "sk-ant-api03-AbCdEfGh123456");
 
     // when
-    var line = layout("%m").doLayout(event);
+    var line = layout(context, "%m").doLayout(event);
 
     // then
     assertThat(line).isEqualTo("Rejected request from [EMAIL] with key [SECRET]");
@@ -46,10 +46,10 @@ class MaskingConvertersTest {
         new IllegalStateException(
             "lookup failed for jane@example.com",
             new IllegalArgumentException("card 4111 1111 1111 1111"));
-    var event = event("Internal failure", failure);
+    var event = event(context, "Internal failure", failure);
 
     // when
-    var line = layout("%m%n%wEx").doLayout(event);
+    var line = layout(context, "%m%n%wEx").doLayout(event);
 
     // then
     assertThat(line)
@@ -57,19 +57,5 @@ class MaskingConvertersTest {
         .contains("card [CARD]")
         .doesNotContain("jane@example.com")
         .doesNotContain("4111 1111");
-  }
-
-  private PatternLayout layout(String pattern) {
-    var layout = new PatternLayout();
-    layout.setContext(context);
-    layout.setPattern(pattern);
-    layout.start();
-    return layout;
-  }
-
-  private LoggingEvent event(String message, Throwable failure, Object... arguments) {
-    var logger = context.getLogger("test");
-    return new LoggingEvent(
-        logger.getClass().getName(), logger, Level.INFO, message, failure, arguments);
   }
 }

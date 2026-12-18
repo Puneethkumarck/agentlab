@@ -40,6 +40,7 @@ dependencies {
   testFixturesImplementation libs.micrometer.tracing.test
   testFixturesImplementation libs.opentelemetry.sdk.testing
   testFixturesImplementation libs.jackson.databind
+  testFixturesImplementation 'org.springframework:spring-web'
   integrationTestImplementation project(':platform-test')
   // A minimal agent application for the telemetry auto-configuration tests.
   integrationTestImplementation libs.spring.boot.starter.actuator

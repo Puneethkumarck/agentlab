@@ -1,19 +1,13 @@
 package com.agentlab.platform.model;
 
+import static com.agentlab.platform.model.ModelFixtures.chain;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.emptyReply;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.refusal;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.withUsage;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.mock;
 
-import okhttp3.Interceptor;
 import okhttp3.MediaType;
-import okhttp3.Protocol;
-import okhttp3.Request;
-import okhttp3.Response;
-import okhttp3.ResponseBody;
 import tools.jackson.databind.json.JsonMapper;
 
 import org.junit.jupiter.api.Test;
@@ -91,21 +85,5 @@ class AnthropicEmptyReplyInterceptorTest {
 
     // then
     assertThat(response.body().string()).isEqualTo(stream);
-  }
-
-  private static Interceptor.Chain chain(int code, String body, MediaType type) throws Exception {
-    var request = new Request.Builder().url("http://localhost/v1/messages").build();
-    var response =
-        new Response.Builder()
-            .request(request)
-            .protocol(Protocol.HTTP_1_1)
-            .code(code)
-            .message("status")
-            .body(ResponseBody.create(body, type))
-            .build();
-    var chain = mock(Interceptor.Chain.class);
-    given(chain.request()).willReturn(request);
-    given(chain.proceed(request)).willReturn(response);
-    return chain;
   }
 }

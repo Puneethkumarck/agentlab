@@ -1,6 +1,9 @@
 package com.agentlab.platform.tool;
 
+import static com.agentlab.platform.tool.ToolFixtures.toolError;
 import static org.assertj.core.api.Assertions.assertThat;
+
+import com.agentlab.platform.tool.ToolFixtures.MissingException;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -40,7 +43,7 @@ class ToolErrorProcessorTest {
     var failure = new IllegalArgumentException("blank title");
 
     // when
-    var result = read(processor.process(new ToolExecutionException(LOOKUP, failure)));
+    var result = toolError(processor.process(new ToolExecutionException(LOOKUP, failure)));
 
     // then
     assertThat(result)
@@ -53,7 +56,7 @@ class ToolErrorProcessorTest {
     var failure = new MissingException("no page Atlantis");
 
     // when
-    var result = read(processor.process(new ToolExecutionException(LOOKUP, failure)));
+    var result = toolError(processor.process(new ToolExecutionException(LOOKUP, failure)));
 
     // then
     assertThat(result).isEqualTo(ToolError.of("AGL-TST-0102", "no page Atlantis", "Search first."));
@@ -65,7 +68,7 @@ class ToolErrorProcessorTest {
     var failure = new MissingException("No place matches jane@example.com, +351 21 123 4567");
 
     // when
-    var result = read(processor.process(new ToolExecutionException(LOOKUP, failure)));
+    var result = toolError(processor.process(new ToolExecutionException(LOOKUP, failure)));
 
     // then
     assertThat(result)
@@ -79,7 +82,7 @@ class ToolErrorProcessorTest {
     var failure = new IllegalStateException("internal detail");
 
     // when
-    var result = read(processor.process(new ToolExecutionException(LOOKUP, failure)));
+    var result = toolError(processor.process(new ToolExecutionException(LOOKUP, failure)));
 
     // then
     assertThat(result)
@@ -96,20 +99,9 @@ class ToolErrorProcessorTest {
     var failure = new IllegalArgumentException();
 
     // when
-    var result = read(processor.process(new ToolExecutionException(LOOKUP, failure)));
+    var result = toolError(processor.process(new ToolExecutionException(LOOKUP, failure)));
 
     // then
     assertThat(result).isEqualTo(ToolError.of("AGL-TST-0101", "", "Correct the argument."));
-  }
-
-  private static ToolError read(String json) {
-    return JSON.readValue(json, ToolError.class);
-  }
-
-  static class MissingException extends RuntimeException {
-
-    MissingException(String message) {
-      super(message);
-    }
   }
 }

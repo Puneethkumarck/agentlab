@@ -13,9 +13,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.ai.anthropic.http.okhttp.AnthropicHttpClientBuilderCustomizer;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.FilteredClassLoader;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.core.retry.RetryPolicy;
 
 class AgentModelAutoConfigurationTest {
@@ -131,7 +131,7 @@ class AgentModelAutoConfigurationTest {
         });
   }
 
-  @Configuration(proxyBeanMethods = false)
+  @TestConfiguration(proxyBeanMethods = false)
   static class OwnPrices {
 
     @Bean
@@ -140,7 +140,7 @@ class AgentModelAutoConfigurationTest {
     }
   }
 
-  @Configuration(proxyBeanMethods = false)
+  @TestConfiguration(proxyBeanMethods = false)
   static class OtherBreaker {
 
     @Bean
@@ -149,7 +149,7 @@ class AgentModelAutoConfigurationTest {
     }
   }
 
-  @Configuration(proxyBeanMethods = false)
+  @TestConfiguration(proxyBeanMethods = false)
   static class Meters {
 
     @Bean
@@ -158,7 +158,7 @@ class AgentModelAutoConfigurationTest {
     }
   }
 
-  @Configuration(proxyBeanMethods = false)
+  @TestConfiguration(proxyBeanMethods = false)
   static class OwnBeans {
 
     static final ModelPrices PRICES = new ModelPrices(java.util.Map.of());
