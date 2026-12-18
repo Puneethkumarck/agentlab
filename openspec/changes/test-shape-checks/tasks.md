@@ -19,10 +19,10 @@
 - [x] 3.2 Rule 3: replace the `any()` matchers in `FinalAnswerReminderAdvisorTest` with real values or `argThat`; verify: the class passes
 - [x] 3.3 Rule 4: replace `Thread.sleep` in `GuardrailsTest.HangingGuard` and `EvalRunnerTest` with a latch; verify: both classes pass
 - [x] 3.4 Rule 5 violations found by 2.2, if any; verify: the classes pass
-- [ ] 3.5 Rule 6: markers in `AgentArchitectureRulesTest` and the other tests, one statement under `// when`, `// when/then` in `NvidiaProviderIntegrationTest`; verify: changed unit test classes pass, changed integration and business test classes run by name
+- [x] 3.5 Rule 6: markers in `AgentArchitectureRulesTest` and the other tests, one statement under `// when`, `// when/then` in `NvidiaProviderIntegrationTest`; verify: changed unit test classes pass, changed integration and business test classes run by name
 
 ## 4. Freeze and gate
 
-- [ ] 4.1 Create each module's store under `src/test/archunit-store` with rule 1's current violations (store creation forwarded once, then removed); verify: `make fast` passes twice in a row with a clean `git status`
-- [ ] 4.2 Add a helper to one `integrationTest` and one `businessTest` class on a warm build; verify: `make fast` fails naming each, then revert
-- [ ] 4.3 `make fast` passes
+- [x] 4.1 Create each module's store under `src/test/archunit-store` with rule 1's current violations (store creation forwarded once, then removed); verify: `make fast` passes twice in a row with a clean `git status`
+- [x] 4.2 Add a helper to one `integrationTest` and one `businessTest` class on a warm build; verify: `make fast` fails naming each, then revert
+- [x] 4.3 `make fast` passes
