@@ -27,7 +27,7 @@ A series of runs by one user that share conversation memory. A stateless agent h
 _Avoid_: conversation, thread, chat
 
 **Step**:
-One model call plus the round of tool calls it asks for. Tool calls the model asks for together, in parallel, belong to the same step.
+One model call plus the round of tool calls it asks for. Tool calls the model asks for together, in parallel, belong to the same step. In a workflow each model call is a step, those made in parallel included.
 _Avoid_: turn, iteration, tool step
 
 **Fallback model**:
@@ -37,6 +37,22 @@ _Avoid_: backup model, secondary model
 **Stagnation**:
 Two steps in a row that ask for the same set of tool calls, with the same names and arguments.
 _Avoid_: loop detection, repetition
+
+**Stage**:
+One named piece of work in a workflow whose output code checks before the next stage starts. A stage may make one model call or many.
+_Avoid_: step (one model call), node, phase
+
+**Workflow**:
+A run whose next stage code decides, not the model. A workflow meets its goal when it reaches the state that carries the answer, where a tool loop meets its goal when the model calls its final-answer tool.
+_Avoid_: pipeline, chain (one workflow shape), flow
+
+**Checkpoint**:
+The saved state of an unfinished run after one of its stages, or one model call of a stage, finished, so the run can go on from there instead of paying for those calls again.
+_Avoid_: snapshot, savepoint
+
+**Resume**:
+A new run that starts from an earlier run's last checkpoint. It gets a fresh time budget and carries over the earlier run's steps and tokens. A request marked fresh never resumes.
+_Avoid_: retry (a retry repeats one call), restart
 
 **API error code**:
 The `AGL-<prefix>-NNNN` code an agent's API returns with a failed run or request. Codes 1 to 99 mean the same in every agent (`ApiErrorCodes`: invalid answer, model unavailable, invalid request, internal error, and each run outcome but an answer); tool errors take 101 to 199 and never reach an API client; an agent's own API codes start at 200.

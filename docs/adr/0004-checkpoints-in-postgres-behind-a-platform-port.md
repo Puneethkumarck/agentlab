@@ -1,0 +1,16 @@
+# Checkpoints in Postgres, behind a `platform-core` port
+
+AG-L9 asks that runs longer than the request timeout keep a checkpoint at each step, so they resume instead of paying again. Agent 2's parallel variant makes one model call per feed item, about 450 for a full news day, so a run may outlast the API timeout; the first traces will measure it. We store checkpoints in Postgres, through a port in `platform-core` that every agent uses, keyed by agent, a request key the agent supplies (for agent 2, the news day and variant), and the model and prompt versions, so a resume never mixes versions. A checkpoint is written after each stage and after each finished call in a fan-out.
+
+A client resumes by sending the same request again: if an unfinished checkpoint matches, the run resumes and its reply names the earlier run. A request marked fresh never resumes; the eval and the recording task always send it, so a stale checkpoint never shortens an eval run's cost or latency. Postgres holds checkpoints only: a run's history stays its trace (ADR-0002).
+
+## Considered options
+
+- **JSON files on local disk.** Simpler, but lost with the container and of no use to later agents. Rejected.
+- **An explicit `POST /runs/{id}/resume`.** Clearer, but a client that timed out would have to learn a second call. Rejected for re-sending the same request.
+
+## Consequences
+
+- A client retry can arrive while the first run is still going, so only one run at a time may hold a request key; the second gets a typed error, not a parallel run.
+- Agent 2 brings the repo's first datasource; the plan's pgvector store for agents 3 and 4 (ADR-0001, "Postgres with pgvector") joins the same Postgres.
+- Tests run Postgres through Testcontainers, which `platform-test` already declares.

@@ -1,0 +1,5 @@
+# Workflow runs meet their goal at a final state, not a final-answer tool
+
+AG-L3 orders a run's stop checks as step cap, budget, goal met, then stagnation, and defines goal met as the model calling the final-answer tool. That fits agent 1's tool loop. Agent 2's variants are workflows: code picks every next stage and no stage calls tools, so there is no final-answer tool to call. For a workflow, goal met is the state machine reaching the state that carries the answer, with a digest that passed its code checks. The order of the checks stays AG-L3's: a step cap or budget hit mid-workflow still ends the run with that outcome and no answer. Stagnation cannot fire in a workflow, since it needs tool calls (`StopRules`), so a workflow's loops (the editor's rewrites) are bounded by their own counts instead.
+
+AG-H5 already allows the hand-written control flow ("a multi-step workflow"), so this ADR only fixes what AG-L3's "goal met" means there. Each stage validates its output against its schema and gets one repair (AG-S3); a stage still invalid after it ends the run INVALID_ANSWER naming the stage.

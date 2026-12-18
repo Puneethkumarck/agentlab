@@ -5,6 +5,10 @@
 - [Platform](./platform-core/CONTEXT.md): the words every agent shares (run, step, budget), used by `platform-core`, `platform-test` and `platform-eval`
 - [Research assistant](./agents/research/CONTEXT.md): agent 1, answers one factual question from public sources and cites them
 
+- [Stablecoin news desk](./agents/newsdesk/CONTEXT.md): agent 2, turns one captured day of news feeds into a digest of stablecoin and payments stories, built as six variants
+
 ## Relationships
 
 - **Research assistant → Platform**: each question is one run; a research report is what a run that ends with an answer returns
+- **Stablecoin news desk → Platform**: each digest request is one run, and every variant is a workflow; long runs keep checkpoints and can resume
+- **Stablecoin news desk ↔ Research assistant**: none; both cite only what their own run read, but a news desk citation points to a feed item, a research citation to a source

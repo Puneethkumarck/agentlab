@@ -1,0 +1,105 @@
+# Stablecoin news desk
+
+Agent 2 turns one day of captured news feeds into a short digest of the stories about stablecoins, payments, agentic payments and onchain payments. It is built six ways, as variants, so their cost, latency and quality can be compared on the same days.
+
+## Language
+
+### News in
+
+**Feed**:
+One public RSS or Atom URL the news desk captures, such as a publisher's main feed, one page of it, or one of its topic feeds.
+_Avoid_: source (a research term), channel, endpoint
+
+**Feed item**:
+One entry in a feed: a title, a link, a short teaser and a publish time. The news desk never reads the article behind the link.
+_Avoid_: article, post, news item
+
+**Capture**:
+One fetch of every feed, saved byte for byte with the time it was taken. Captures run on a schedule, outside any run, and are the only part of the news desk that fetches feeds.
+_Avoid_: crawl, scrape, snapshot
+
+**Corpus**:
+Every capture taken so far, kept in a private store apart from the code, because it holds publishers' text.
+_Avoid_: dataset, archive, cache
+
+**News day**:
+The feed items published in one UTC day, deduplicated by link, as built from the corpus; an item with no publish time counts on the day it was first captured. A news day is complete once every feed's captures cover the whole day.
+_Avoid_: daily batch, day file
+
+**Development day**:
+A news day the owner labels and the prompts draw their examples from. It is never an eval day.
+_Avoid_: training day, sample day
+
+### Digest out
+
+**Relevance rule**:
+The written rule, kept with the versioned prompt, that decides whether a feed item is in scope. It covers four areas: stablecoins, the movement of money, agentic payments (AI agents that pay or buy) and onchain payments (value that moves or settles on a chain).
+_Avoid_: filter, keyword list
+
+**In scope**:
+A feed item the relevance rule keeps. The model judges it; no keyword list does.
+_Avoid_: relevant (alone), matching
+
+**Story**:
+One event reported by one or more in-scope feed items, merged into a single entry.
+_Avoid_: cluster, topic, headline
+
+**Digest**:
+The news desk's answer for one news day: up to 10 stories, each with a category, a topic, a summary written from its items' titles and teasers only, and citations to those items.
+_Avoid_: report (a research term), newsletter, summary (one story has a summary)
+
+**Category**:
+What kind of news a story is: regulation, market, technology or business.
+_Avoid_: section, type
+
+**Topic**:
+Which part of the relevance rule a story falls under: stablecoin, payments or agentic payments.
+_Avoid_: tag, label (a label is the owner's)
+
+**Citation**:
+A pointer from a story to one feed item of the same news day.
+_Avoid_: source, link
+
+### Building it six ways
+
+**Variant**:
+One way of building the digest from the same news day, chosen per request. The variants are the baseline, chain, route, parallel, orchestrator-workers and evaluator-optimizer. None calls tools: code decides every next stage.
+_Avoid_: version, implementation, pattern (a variant uses one)
+
+**Baseline**:
+The variant that builds the digest in one model call, so every other variant is measured against "one call".
+_Avoid_: control, single-shot
+
+**Editor**:
+The stage of the evaluator-optimizer variant that scores a draft digest against a rubric and says what to change. It is a stage, not a judge: its score never decides the run outcome.
+_Avoid_: evaluator, critic, judge (the platform's judge grades evals)
+
+**Editor pass**:
+A draft scoring at or above the editor's pass mark. When no draft passes within two rewrites, the run still answers, with the best-scoring valid draft.
+_Avoid_: approval, acceptance
+
+**Transition condition**:
+The code check that decides which stage comes next or whether a variant has reached its final state.
+_Avoid_: guard (a platform term), rule, predicate
+
+### Grading it
+
+**Label**:
+The owner's mark on one feed item of a news day: in scope or not, and the category of an in-scope item. Labels cover every item of the day, not only the items a variant picked.
+_Avoid_: annotation, ground truth, judge verdict
+
+**Eval day**:
+A complete news day the eval dataset pins as one eval case. The same eval days run through every variant.
+_Avoid_: test day, case date
+
+**Fixture day**:
+A small hand-written news day kept with the code, such as an empty day, a day with an injection attempt or a day of near-duplicates. Tests and recordings use fixture days, never captured ones.
+_Avoid_: sample corpus, mock day
+
+**Selection precision**:
+The share of the feed items a digest cites that the owner labelled in scope. It is gated.
+_Avoid_: accuracy
+
+**Selection recall**:
+The share of a day's labelled in-scope items a digest cites. It is reported, not gated, since a digest holds at most 10 stories.
+_Avoid_: coverage
