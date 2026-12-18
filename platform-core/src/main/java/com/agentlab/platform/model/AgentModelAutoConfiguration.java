@@ -11,6 +11,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.ai.anthropic.http.okhttp.AnthropicHttpClientBuilderCustomizer;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -27,6 +28,12 @@ import org.springframework.core.retry.RetryPolicy;
 public class AgentModelAutoConfiguration {
 
   static final String PRIMARY_CIRCUIT = "model-primary";
+
+  // Runs whichever model beans the agent replaces, so a missing ID or price always fails startup.
+  @Bean
+  SmartInitializingSingleton agentModelSettingsCheck(AgentModelProperties model) {
+    return model::selectedPrices;
+  }
 
   @Bean
   @ConditionalOnMissingBean

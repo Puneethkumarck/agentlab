@@ -32,7 +32,7 @@ Every agent calls a model the same way: one pinned model per provider with a fal
 
 ## Impact
 
-- `platform-core`: new `model` package, defaults file and auto-configuration entry; `AgentTelemetryAutoConfiguration` is ordered after the model auto-configuration; the build gains `resilience4j-micrometer`, and the OpenAI starter as compile-only and test.
+- `platform-core`: new `model` package, defaults file and auto-configuration entry; `AgentTelemetryAutoConfiguration` is ordered after the model auto-configuration; the build gains `resilience4j-micrometer` and `spring-ai-retry` (for `TransientAiException`), and the OpenAI starter as compile-only and test. Test tasks also drop `CHAT_MODEL` from their environment, so a developer's shell cannot switch a test's provider.
 - `agents/research`: config classes, properties, YAML and tests.
 - Research's resilience tests (`OllamaResilienceIntegrationTest`, `ModelResilienceBusinessTest`) change only in property names.
 - Runtime behaviour does not change.

@@ -67,9 +67,9 @@ class ModelDefaultsEnvironmentPostProcessorTest {
     // given
     var environment = agentEnvironment(Map.of());
     var expected = new AgentModelProperties("anthropic", null, null, null, null, null, null, null);
+    processor.postProcessEnvironment(environment, new SpringApplication());
 
     // when
-    processor.postProcessEnvironment(environment, new SpringApplication());
     var bound = Binder.get(environment).bind("agentlab.model", AgentModelProperties.class).get();
 
     // then
@@ -80,9 +80,9 @@ class ModelDefaultsEnvironmentPostProcessorTest {
   void shouldKeepTheOtherRetrySettingsWhenTheAgentOverridesOne() {
     // given
     var environment = agentEnvironment(Map.of("agentlab.model.retry.delay", "1ms"));
+    processor.postProcessEnvironment(environment, new SpringApplication());
 
     // when
-    processor.postProcessEnvironment(environment, new SpringApplication());
     var bound = Binder.get(environment).bind("agentlab.model", AgentModelProperties.class).get();
 
     // then

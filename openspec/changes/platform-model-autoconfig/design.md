@@ -43,7 +43,7 @@
 | `ModelFallbackAdvisor` | `@ConditionalOnMissingBean` |
 | `AnthropicHttpClientBuilderCustomizer` | Nested configuration, `@ConditionalOnClass(AnthropicHttpClientBuilderCustomizer)`, `@ConditionalOnMissingBean(name = "anthropicEmptyReplyCustomizer")` |
 
-The breaker backs off by name, so a second `CircuitBreaker` an agent keeps for something else does not remove the model's.
+The breaker backs off by name, so a second `CircuitBreaker` an agent keeps for something else does not remove the model's (tested). A `SmartInitializingSingleton`, `agentModelSettingsCheck`, calls `selectedPrices()` on every start, so a missing ID or price fails startup even when the agent replaces `ModelPrices` (code review). The loop adapters read the pinned ID through `ModelOptionsFactory.modelId()`, so their constructors are unchanged.
 
 ### Ordering
 

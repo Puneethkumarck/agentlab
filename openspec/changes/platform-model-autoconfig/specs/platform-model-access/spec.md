@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Model wiring from the platform
-An application that depends on `platform-core` and sets only `agentlab.model.ids`, `agentlab.model.fallback-ids` and `agentlab.model.prices` (and `spring.application.name`) SHALL get `ModelPrices`, the `model-primary` circuit breaker with its metrics, and a `ModelFallbackAdvisor` from the platform. Each SHALL back off when the application defines its own bean of that type. With the Anthropic starter present, the platform SHALL also install the empty-reply interceptor on the Anthropic HTTP client.
+An application that depends on `platform-core` and sets only `agentlab.model.ids`, `agentlab.model.fallback-ids` and `agentlab.model.prices` (and `spring.application.name`) SHALL get `ModelPrices`, the `model-primary` circuit breaker with its metrics, and a `ModelFallbackAdvisor` from the platform. `ModelPrices` and `ModelFallbackAdvisor` SHALL back off when the application defines its own bean of that type, and the circuit breaker when it defines a bean named `modelCircuitBreaker`; another circuit breaker of the application SHALL NOT remove the model's. With the Anthropic starter present, the platform SHALL also install the empty-reply interceptor on the Anthropic HTTP client.
 
 #### Scenario: Minimal agent
 - **WHEN** an application sets only its model IDs, fallback IDs and prices
@@ -23,7 +23,7 @@ The platform SHALL add `model-defaults.yml` as a property source below the appli
 - **THEN** its value wins over the default
 
 ### Requirement: Fail fast on missing model settings
-Startup SHALL fail when the selected provider has no pinned model ID, no fallback model ID, or no price for either, with a message naming the model or provider and the `agentlab.model` property to set. Retries SHALL be limited to 0 to 3.
+Startup SHALL fail, whichever model beans the application replaces, when the selected provider has no pinned model ID, no fallback model ID, or no price for either, with a message naming the model or provider and the `agentlab.model` property to set. Retries SHALL be limited to 0 to 3.
 
 #### Scenario: Missing price
 - **WHEN** the selected provider's fallback model has no entry in `agentlab.model.prices`

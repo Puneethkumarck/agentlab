@@ -21,3 +21,9 @@
 - [x] 3.1 README cost line, the two learnings entries, both upstream reports' workaround sections, `platform-core/CONTEXT.md` and the module description
 - [x] 3.2 Build the image and start the compose stack under `CHAT_MODEL=anthropic` (real key) and under the `nvidia` profile (placeholder key): research reports healthy in both
 - [x] 3.3 Run `make fast`
+
+## 4. Review fixes
+
+- [x] 4.1 Test first: a missing pinned ID fails startup when the agent brings its own `ModelPrices`; `agentModelSettingsCheck` added
+- [x] 4.2 Test: another `CircuitBreaker` of the agent leaves the model's in place; the spec states the by-name back-off
+- [x] 4.3 Test tasks drop `CHAT_MODEL`; `// when` markers in the new platform tests

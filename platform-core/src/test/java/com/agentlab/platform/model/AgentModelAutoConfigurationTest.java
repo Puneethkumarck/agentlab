@@ -39,6 +39,7 @@ class AgentModelAutoConfigurationTest {
 
   @Test
   void shouldWireModelAccessForAnAgentThatSetsOnlyIdsAndPrices() {
+    // when
     runner.run(context -> {
       // then
       assertThat(context).hasSingleBean(ModelPrices.class);
@@ -60,6 +61,7 @@ class AgentModelAutoConfigurationTest {
 
   @Test
   void shouldBackOffWhenTheAgentDefinesItsOwnBeans() {
+    // when
     runner
         .withUserConfiguration(OwnBeans.class)
         .run(context -> {
@@ -73,6 +75,7 @@ class AgentModelAutoConfigurationTest {
 
   @Test
   void shouldStartWithoutTheOpenAiOrAnthropicSdk() {
+    // when
     runner
         .withClassLoader(
             new FilteredClassLoader(
@@ -87,6 +90,7 @@ class AgentModelAutoConfigurationTest {
 
   @Test
   void shouldFailStartupWhenAModelHasNoPrice() {
+    // when
     runner
         .withPropertyValues("agentlab.model.fallback-ids.anthropic=unpriced")
         .run(context -> {
@@ -96,6 +100,53 @@ class AgentModelAutoConfigurationTest {
               .rootCause()
               .hasMessage("No price for model unpriced; set agentlab.model.prices");
         });
+  }
+
+  @Test
+  void shouldFailStartupWithoutAPinnedIdEvenWhenTheAgentBringsItsOwnPrices() {
+    // when
+    runner
+        .withUserConfiguration(OwnPrices.class)
+        .withPropertyValues(
+            "agentlab.model.provider=ollama", "agentlab.model.fallback-ids.ollama=small")
+        .run(context -> {
+          // then
+          assertThat(context).hasFailed();
+          assertThat(context.getStartupFailure())
+              .hasMessage("No pinned model ID for provider ollama; set agentlab.model.ids.ollama");
+        });
+  }
+
+  @Test
+  void shouldKeepTheModelCircuitBesideAnotherCircuitBreakerOfTheAgent() {
+    // when
+    runner
+        .withUserConfiguration(OtherBreaker.class)
+        .run(context -> {
+          // then
+          assertThat(context.getBean("modelCircuitBreaker", CircuitBreaker.class).getName())
+              .isEqualTo("model-primary");
+          assertThat(context.getBean("toolCircuitBreaker", CircuitBreaker.class).getName())
+              .isEqualTo("tool");
+        });
+  }
+
+  @Configuration(proxyBeanMethods = false)
+  static class OwnPrices {
+
+    @Bean
+    ModelPrices modelPrices() {
+      return new ModelPrices(java.util.Map.of());
+    }
+  }
+
+  @Configuration(proxyBeanMethods = false)
+  static class OtherBreaker {
+
+    @Bean
+    CircuitBreaker toolCircuitBreaker() {
+      return CircuitBreaker.ofDefaults("tool");
+    }
   }
 
   @Configuration(proxyBeanMethods = false)
