@@ -55,4 +55,20 @@ class UnknownToolResolverTest {
                 "Use only these tools: answer, page, search."));
     assertThat(callback.getToolDefinition().name()).isEqualTo("(blank)");
   }
+
+  @Test
+  void shouldNameToolsInTheSameOrderWhateverOrderTheProviderGivesThem() {
+    // given
+    var reversed =
+        new UnknownToolResolver(
+            new ToolErrorCodes("TST"),
+            () -> List.of(ToolCallbackProvider.from(echoTool("page"), echoTool("search"))),
+            () -> List.of(echoTool("page"), echoTool("answer")));
+
+    // when
+    var reply = reversed.resolve("teleport").call("{}");
+
+    // then
+    assertThat(reply).isEqualTo(resolver.resolve("teleport").call("{}"));
+  }
 }

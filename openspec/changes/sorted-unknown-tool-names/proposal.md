@@ -4,7 +4,7 @@ The unknown-tool reply lists the agent's tools in the order Spring AI's `MethodT
 
 ## What Changes
 
-- The fix in the unknown-tool reply lists the registered tool names sorted alphabetically, without duplicates. The order no longer depends on reflection, and the model reads the same text in every run.
+- The fix in the unknown-tool reply lists the registered tool names sorted by name (Java `String` order), without duplicates. The order no longer depends on reflection, and the model reads the same text in every run.
 - The unit tests in `platform-core` and research's business test expect the sorted list.
 
 ## Capabilities
@@ -12,7 +12,7 @@ The unknown-tool reply lists the agent's tools in the order Spring AI's `MethodT
 ### New Capabilities
 
 ### Modified Capabilities
-- `platform-tool-errors`: the unknown-tool fix names the tools in alphabetical order.
+- `platform-tool-errors`: the unknown-tool fix names the tools sorted by name.
 
 ## Impact
 
