@@ -47,4 +47,4 @@ Make the decision auto-configuration opt-in (`matchIfMissing = false`), as a new
 
 ## Not covered
 
-The tests run with `OPENAI_API_KEY=""`, so another auto-configuration that fails only on an unset key would still pass them; the bean-absence assertions catch it only if it creates a bean in those packages. Other OpenAI auto-configurations (image, audio, moderation, embedding) were not checked for the same default beyond the ones this application already sets to `none`.
+Since #42 the tests run with the provider keys removed from their environment, not blanked, so removing `spring.ai.model.decision: none` fails `HealthIntegrationTest` at startup. Other OpenAI auto-configurations (image, audio, moderation, embedding) were not checked for the same default beyond the ones this application already sets to `none`.
