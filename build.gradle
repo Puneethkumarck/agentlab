@@ -174,10 +174,19 @@ configure(subprojects.findAll { it.path != ':agents' }) {
 
   tasks.withType(Test).configureEach {
     systemProperty 'pgvectorImage', 'pgvector/pgvector:pg18'
-    // No test may reach a paid API: tests never see the real keys.
-    environment 'ANTHROPIC_API_KEY', ''
-    environment 'OPENAI_API_KEY', ''
-    environment 'NVIDIA_API_KEY', ''
+    // No test may reach a paid API: tests never see the real keys. The keys are removed, not
+    // blanked, so a test starts the context as production does with a key unset (#42).
+    def providerKeys = [
+      'ANTHROPIC_API_KEY',
+      'OPENAI_API_KEY',
+      'NVIDIA_API_KEY'
+    ]
+    environment.keySet().removeAll(providerKeys)
+    // The names of the keys that reach the test JVM, never their values: a change to them reruns
+    // the ProviderKeysUnset guard tests instead of leaving the task up to date.
+    inputs.property('providerKeysInEnvironment', providers.provider {
+      providerKeys.findAll { environment.containsKey(it) }
+    })
     jvmArgs '-XX:+EnableDynamicAgentLoading', '-Xshare:off'
     testLogging {
       events 'failed'
