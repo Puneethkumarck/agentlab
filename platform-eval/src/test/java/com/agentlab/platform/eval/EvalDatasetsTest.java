@@ -94,19 +94,19 @@ class EvalDatasetsTest {
   }
 
   @Test
-  void shouldRejectMissingSpendCap() {
+  void shouldRejectMissingCostCap() {
     // when/then
-    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("no-spend-cap.yaml")))
+    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("no-cost-cap.yaml")))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage("Eval dataset research: spend-cap-usd is missing");
+        .hasMessage("Eval dataset research: cost-cap-usd is missing");
   }
 
   @Test
-  void shouldRejectZeroSpendCap() {
+  void shouldRejectZeroCostCap() {
     // when/then
-    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("zero-spend-cap.yaml")))
+    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("zero-cost-cap.yaml")))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage("Eval dataset research: spend-cap-usd must be above 0, was 0");
+        .hasMessage("Eval dataset research: cost-cap-usd must be above 0, was 0");
   }
 
   @Test

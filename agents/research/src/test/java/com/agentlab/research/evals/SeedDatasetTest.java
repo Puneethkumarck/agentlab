@@ -32,7 +32,7 @@ class SeedDatasetTest {
   @Test
   void shouldCapEachEvalRunAtOneDollar() {
     // when
-    var cap = SEED.spendCapUsd();
+    var cap = SEED.costCapUsd();
 
     // then
     assertThat(cap).isEqualByComparingTo("1.00");

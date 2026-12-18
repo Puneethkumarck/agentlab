@@ -5,8 +5,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
@@ -38,6 +41,7 @@ class EvalWorkflowTest {
     assertThat(condition)
         .isEqualTo(
             "github.event.pull_request.user.login == github.repository_owner"
+                + " && github.triggering_actor == github.repository_owner"
                 + " && github.event.pull_request.head.repo.full_name == github.repository");
   }
 
@@ -59,13 +63,35 @@ class EvalWorkflowTest {
   }
 
   @Test
+  void shouldNameTheSecretOnlyInThoseThreeStepsOfTheOnlyJob() throws IOException {
+    // when
+    var text = Files.readString(WORKFLOW);
+
+    // then
+    assertThat(EVAL.get("jobs").propertyNames()).containsExactly("smoke");
+    assertThat(Pattern.compile("secrets").matcher(text).results().count()).isEqualTo(3);
+    assertThat(Pattern.compile(Pattern.quote(KEY)).matcher(text).results().count()).isEqualTo(3);
+  }
+
+  @Test
+  void shouldPinEveryActionToACommit() {
+    // when
+    var uses =
+        steps().stream().filter(step -> step.has("uses")).map(step -> step.get("uses").asString());
+
+    // then
+    assertThat(uses).isNotEmpty().allMatch(use -> use.matches("[\\w.-]+(/[\\w.-]+)+@[0-9a-f]{40}"));
+  }
+
+  @Test
   void shouldFailFirstWhenTheKeyIsEmpty() {
     // when
     var first = steps().getFirst();
 
     // then
     assertThat(first.get("name").asString()).isEqualTo("API key is set");
-    assertThat(first.get("run").asString()).startsWith("test -n \"${ANTHROPIC_API_KEY}\"");
+    assertThat(first.get("run").asString())
+        .startsWith("test -n \"$(printf '%s' \"${ANTHROPIC_API_KEY}\" | tr -d '[:space:]')\"");
   }
 
   @Test
@@ -86,14 +112,16 @@ class EvalWorkflowTest {
   }
 
   @Test
-  void shouldWriteResultsToTheJobSummary() {
+  void shouldWriteOnlyThisJobsResultRowsToTheJobSummary() {
     // when
     var summary = steps().getLast();
 
     // then
     assertThat(summary.get("if").asString()).isEqualTo("${{ !cancelled() }}");
     assertThat(summary.get("run").asString())
-        .isEqualTo("cat agents/research/evals/results.md >> \"$GITHUB_STEP_SUMMARY\"");
+        .contains("git diff -U0 --no-color -- agents/research/evals/results.md")
+        .contains("grep '^+| '")
+        .contains(">> \"$GITHUB_STEP_SUMMARY\"");
   }
 
   @Test

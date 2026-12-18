@@ -20,8 +20,8 @@ public final class EvalRunner {
       var result = runCase(evalCase, target);
       results.add(result);
       spent = spent.add(result.run().cost());
-      if (spent.compareTo(dataset.spendCapUsd()) > 0) {
-        throw SpendCapExceededException.of(dataset, spent, results.size());
+      if (spent.compareTo(dataset.costCapUsd()) > 0) {
+        throw CostCapExceededException.of(dataset, spent, results.size());
       }
     }
     return new EvalReport(dataset.agent(), model, loop, results);

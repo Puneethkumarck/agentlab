@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 public record EvalDataset(
-    String agent, double threshold, BigDecimal spendCapUsd, Gate gate, List<EvalCase> cases) {
+    String agent, double threshold, BigDecimal costCapUsd, Gate gate, List<EvalCase> cases) {
 
   public EvalDataset {
     cases = List.copyOf(cases);

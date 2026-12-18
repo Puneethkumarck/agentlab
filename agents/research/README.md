@@ -10,7 +10,7 @@ Answers one factual question from public sources (Wikipedia, Open-Meteo, Frankfu
 | Threshold | 80% (12 of 15) on `claude-opus-5-5` with the framework loop; the hand-written loop is reported only |
 | Current pass rate | 100% (15 of 15) on the framework loop, 93.3% (14 of 15) on the hand-written loop, 2026-12-18; see [`evals/results.md`](evals/results.md) |
 | Cost per run | About $0.014 per question on `claude-opus-5-5`, $0.21 for the 15 cases on one loop and $0.42 for both, with prompt caching; p95 latency 4.5 s (framework), 5.0 s (hand-written) |
-| Spend cap | $1.00 per eval run (`spend-cap-usd` in the dataset): the run stops, writes no row and fails once its cost passes the cap |
+| Cost cap | $1.00 per eval run (`cost-cap-usd` in the dataset): the run stops, writes no row and fails once its cost passes the cap |
 | Threat model | [THREAT-MODEL.md](THREAT-MODEL.md) |
 
 ### Run it locally
@@ -24,17 +24,17 @@ RESEARCH_LOOP=hand-written ./gradlew :agents:research:eval  # Claude, hand-writt
 
 Requests to Claude mark the system prompt and tool definitions for Anthropic's prompt cache, so the second and later calls of a run read them at the cache rate (AG-M10); a transcript's `cacheReadTokens` shows it.
 
-Without the key the task is skipped with a message. Each run also writes one transcript per case, every model call with its full request and reply, to `build/eval-transcripts/<loop>/<case-id>.json` (not committed). It calls the paid model and the live tool APIs, so neither `make fast` nor `make check` runs it. It rewrites its row in `evals/results.md`, logs each failed case with its reasons, and fails when the gated row is under the threshold or the run passes its spend cap. A pull request that changes the prompts, tools, loop or model commits the new `results.md` and updates this table.
+Without the key the task is skipped with a message. Each run also writes one transcript per case, every model call with its full request and reply, to `build/eval-transcripts/<loop>/<case-id>.json` (not committed). It calls the paid model and the live tool APIs, so neither `make fast` nor `make check` runs it. It rewrites its row in `evals/results.md`, logs each failed case with its reasons, and fails when the gated row is under the threshold or the run passes its cost cap. A pull request that changes the prompts, tools, loop or model commits the new `results.md` and updates this table.
 
 ### Eval smoke on pull requests
 
-The `eval` workflow ([`.github/workflows/eval.yml`](../../.github/workflows/eval.yml)) runs the same task on pull requests against `main`, only when the repository owner opened the pull request from a branch of this repository; anyone else's pull request, a fork's included, skips it and never sees the key. It reads the `ANTHROPIC_API_KEY` repository secret (set it with `gh secret set ANTHROPIC_API_KEY`) in the eval steps only, and fails at once when the secret is empty.
+The `eval` workflow ([`.github/workflows/eval.yml`](../../.github/workflows/eval.yml)) runs the same task on pull requests against `main`, only when the repository owner opened the pull request from a branch of this repository and pushed the commit that triggered the run. Anyone else's pull request or push, a fork's included, skips it and never sees the key. Its actions are pinned to commits. It reads the `ANTHROPIC_API_KEY` repository secret (set it with `gh secret set ANTHROPIC_API_KEY`) in the eval steps only, and fails at once when the secret is empty.
 
-1. **Framework loop on Claude:** decides the job, which fails under 80% or at the spend cap.
+1. **Framework loop on Claude:** decides the job, which fails under 80% or at the cost cap.
 2. **Hand-written loop on Claude:** runs next, even after a failed first step, and never fails the job.
 3. **Results:** both rows of `results.md` go to the job summary. CI does not commit them.
 
-The job times out after 20 minutes, and a new push to the pull request cancels the run in progress, so one push costs at most two capped runs ($2.00), about $0.42 in practice.
+The job times out after 20 minutes, and a new push to the pull request cancels the run in progress, so one push costs at most two capped runs: $2.00 plus the one case each run may overshoot by, about $0.42 in practice.
 
 ### Known failure modes
 

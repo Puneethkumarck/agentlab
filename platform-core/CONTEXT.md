@@ -67,8 +67,16 @@ One question an agent is graded on, with the run outcome it must reach and what 
 _Avoid_: test case, golden, sample
 
 **Eval dataset**:
-An agent's eval cases in one YAML file, with its pass-rate threshold and the model and loop the gate applies to.
+An agent's eval cases in one YAML file, with its pass-rate threshold, its cost cap and the model and loop the gate applies to.
 _Avoid_: suite, benchmark
+
+**Eval run**:
+One pass of an eval dataset through one model and loop: one run of the agent per eval case, graded together into one row of the results table.
+_Avoid_: eval job, sweep
+
+**Cost cap**:
+The most run cost an eval run's cases may add up to. Once the total is above it, the eval run stops with no results row.
+_Avoid_: spend limit, budget (a budget bounds one run)
 
 **Tool path**:
 The tool calls a run made, in order, with their arguments. A right answer reached by the wrong tool path fails its eval case.

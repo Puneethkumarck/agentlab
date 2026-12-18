@@ -1,3 +1,16 @@
+## ADDED Requirements
+
+### Requirement: Workflows name no secret but the eval smoke key
+The `noSecretsInWorkflows` task in `make fast` SHALL fail when any workflow file mentions `secrets` in any form, except `secrets.ANTHROPIC_API_KEY` in `eval.yml`.
+
+#### Scenario: Secret in the check workflow
+- **WHEN** `check.yml` mentions `secrets.ANTHROPIC_API_KEY`
+- **THEN** `make fast` fails naming `check.yml`
+
+#### Scenario: Another form in the eval workflow
+- **WHEN** `eval.yml` passes `secrets: inherit`, `toJSON(secrets)` or another secret
+- **THEN** `make fast` fails naming `eval.yml`
+
 ## MODIFIED Requirements
 
 ### Requirement: Work loop reads CI by workflow name

@@ -36,12 +36,17 @@ tasks.register('noSecretsInWorkflows') {
   description = 'Fails when a CI workflow names a secret other than the eval smoke key in eval.yml.'
   inputs.files(workflowFiles)
   doLast {
+    // Every mention of `secrets` counts, so secrets[...], toJSON(secrets) and `secrets: inherit` fail too.
     def offenders = workflowFiles.files.collectMany { file ->
-      def named = (file.text =~ /secrets\.[A-Za-z0-9_]+/).collect { it } as Set
-      (named - (allowedSecrets[file.name] ?: [])).collect {
+      def named = (file.text =~ /\bsecrets\b(?:\.[A-Za-z0-9_]+)?/).collect {
+        it
+      }
+      named.findAll {
+        !(it in (allowedSecrets[file.name] ?: []))
+      }.collect {
         "${file.name}: ${it}"
       }
-    }.sort()
+    }.unique().sort()
     if (offenders) {
       throw new GradleException("CI workflows must not reference secrets: ${offenders}")
     }

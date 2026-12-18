@@ -46,7 +46,7 @@ class EvalRunnerTest {
   }
 
   @Test
-  void shouldStopWhenSpendCrossesCap() {
+  void shouldStopWhenCostCrossesCap() {
     // given
     var asked = new ArrayList<String>();
     var dataset =
@@ -68,15 +68,15 @@ class EvalRunnerTest {
                     },
                     "m",
                     "framework"))
-        .isInstanceOf(SpendCapExceededException.class)
+        .isInstanceOf(CostCapExceededException.class)
         .hasMessage(
-            "Eval run for research stopped at its spend cap of 0.10 USD: 0.12 USD spent after 2"
+            "Eval run for research stopped at its cost cap of 0.10 USD: 0.12 USD spent after 2"
                 + " of 3 cases");
     assertThat(asked).containsExactly("a", "b");
   }
 
   @Test
-  void shouldRunEveryCaseUnderSpendCap() {
+  void shouldRunEveryCaseUnderCostCap() {
     // given
     var dataset =
         new EvalDataset(
