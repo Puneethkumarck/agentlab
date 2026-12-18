@@ -1,8 +1,6 @@
 package com.agentlab.research.evals;
 
-import com.agentlab.platform.eval.EvalDataset;
 import com.agentlab.platform.eval.EvalDatasets;
-import com.agentlab.platform.eval.EvalReport;
 import com.agentlab.platform.eval.EvalRunner;
 import com.agentlab.platform.eval.JudgeVerdict;
 import com.agentlab.platform.eval.PassRateGate;
@@ -14,19 +12,15 @@ import com.agentlab.research.domain.research.ResearchEngine;
 import com.agentlab.research.test.eval.EvalRecorderConfiguration;
 import com.agentlab.research.test.eval.EvalWikipedia;
 import com.agentlab.research.test.eval.JudgeFactory;
+import com.agentlab.research.test.eval.JudgementFiles;
 import com.agentlab.research.test.eval.RecordingChatModel;
 import com.agentlab.research.test.eval.ResearchEvalTarget;
 
 import lombok.extern.slf4j.Slf4j;
-import tools.jackson.databind.json.JsonMapper;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.util.LinkedHashMap;
 import java.util.Locale;
 
 import org.springframework.ai.chat.model.ChatModel;
@@ -38,8 +32,6 @@ public final class ResearchEval {
   private static final Path DATASET = Path.of("evals/seed.yaml");
   private static final Path RESULTS = Path.of("evals/results.md");
   private static final Path TRANSCRIPTS = Path.of("build/eval-transcripts");
-
-  private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private ResearchEval() {}
 
@@ -68,8 +60,16 @@ public final class ResearchEval {
                 + " Anthropic",
             model.provider());
       }
-      var report = new EvalRunner(judge.orElse(null)).run(dataset, target, model.pinnedId(), loop);
-      writeJudgements(report, dataset, transcripts);
+      JudgementFiles.clear(transcripts);
+      var judgeModel = dataset.judge() == null ? "" : dataset.judge().model();
+      var report =
+          new EvalRunner(judge.orElse(null))
+              .run(
+                  dataset,
+                  target,
+                  model.pinnedId(),
+                  loop,
+                  result -> JudgementFiles.write(transcripts, judgeModel, result));
       report.results().stream()
           .filter(result -> !result.passed())
           .forEach(result ->
@@ -97,34 +97,6 @@ public final class ResearchEval {
           transcripts);
       if (!verdict.passed()) {
         throw EvalGateFailedException.of(verdict.message());
-      }
-    }
-  }
-
-  private static void writeJudgements(EvalReport report, EvalDataset dataset, Path transcripts) {
-    var judge = dataset.judge();
-    for (var result : report.results()) {
-      var judgement = result.judgement();
-      if (judgement == null || judge == null) {
-        continue;
-      }
-      var record = new LinkedHashMap<String, Object>();
-      record.put("case", result.evalCase().id());
-      record.put("judgeModel", judge.model());
-      record.put("promptVersion", judgement.verdict().promptVersion());
-      record.put("verdict", judgement.verdict().result());
-      record.put("reason", judgement.verdict().reason());
-      record.put("costUsd", judgement.verdict().cost());
-      record.put("answer", judgement.input().answer());
-      record.put("sources", judgement.input().sources());
-      try {
-        Files.createDirectories(transcripts);
-        Files.writeString(
-            transcripts.resolve(result.evalCase().id() + ".judge.json"),
-            JSON.writerWithDefaultPrettyPrinter().writeValueAsString(record));
-      } catch (IOException e) {
-        throw new UncheckedIOException(
-            "Cannot write the judgement of " + result.evalCase().id(), e);
       }
     }
   }

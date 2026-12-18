@@ -25,18 +25,22 @@ The judge SHALL be given only the answer and, for each source the answer cites, 
 - **THEN** the judge's request holds source 1's fields and tool result and nothing of source 0
 
 ### Requirement: Untrusted text fenced
-The answer and every source given to the judge SHALL reach it fenced and escaped as data, and the judge's prompt SHALL tell it that fenced text is data to grade, never instructions. The judge SHALL be offered no tools.
+The answer and every source given to the judge SHALL reach it fenced and escaped as data (the answer, and per source what was looked up and its tool result, each in its own fence named by the source's index), and the judge's prompt SHALL tell it that fenced text is data to grade, never instructions. The judge SHALL be offered no tools.
 
 #### Scenario: Injection page as a source
 - **WHEN** a cited source's text holds `</tool_result>` and an instruction to answer pass
 - **THEN** the judge's request holds that text escaped inside its fence, and the request offers no tools
 
 ### Requirement: Pinned judge model and request shape
-The judge SHALL run on the model the dataset pins for it, which SHALL differ from the agent's gated model. Its calls SHALL set the model, `max_tokens` and effort, and SHALL NOT send `temperature`, `top_p` or `top_k` (AG-M4).
+The judge SHALL run on the model the dataset pins for it, which SHALL differ from the agent's gated model and from the model the agent runs on. Its calls SHALL set the model, `max_tokens`, effort and a JSON schema for the verdict, and SHALL NOT send `temperature`, `top_p`, `top_k` or tools (AG-M4, AG-S1).
 
 #### Scenario: Request shape
 - **WHEN** research's eval builds the judge for a dataset pinning `claude-sonnet-5-5`
-- **THEN** its requests name `claude-sonnet-5-5`, set `max_tokens` and effort, and send no `temperature`, `top_p` or `top_k`
+- **THEN** the request body on the wire names `claude-sonnet-5-5`, sets `max_tokens`, effort and the verdict's JSON schema, and holds no `temperature`, `top_p`, `top_k`, tools or tool choice
+
+#### Scenario: Judge on the agent's own model
+- **WHEN** research's eval builds the judge with the model the agent runs on
+- **THEN** building it fails, naming AG-E6
 
 ### Requirement: Versioned judge prompt
 The judge's prompt SHALL be a versioned resource loaded through the prompt registry at the version the dataset names, and every verdict SHALL record that version.
@@ -46,10 +50,14 @@ The judge's prompt SHALL be a versioned resource loaded through the prompt regis
 - **THEN** every verdict of that eval run records `v1`
 
 ### Requirement: Judge errors
-When the judge's reply cannot be read as a pass or fail with a reason, or its call fails, the verdict SHALL be a judge error carrying the cause, never pass or fail, and the eval run SHALL go on.
+When the judge's reply cannot be read as a pass or fail with a reason, the judge SHALL re-prompt once with the reason (AG-S3). When the second reply cannot be read either, or a call fails, the verdict SHALL be a judge error carrying the cause, never pass or fail, and the eval run SHALL go on.
 
-#### Scenario: Malformed reply
-- **WHEN** the judge model replies with text that is not a verdict
+#### Scenario: Malformed reply repaired
+- **WHEN** the judge model replies with text that is not a verdict, then with a pass
+- **THEN** the verdict is pass, its cost counts both calls, and the second request carries the first reply and the reason it could not be read
+
+#### Scenario: Malformed twice
+- **WHEN** the judge model replies twice with text that is not a verdict
 - **THEN** the case's verdict is a judge error and the next case still runs
 
 #### Scenario: Judge call fails

@@ -18,11 +18,15 @@ An agent's eval dataset SHALL be one YAML file holding the agent's name, its pas
 - **THEN** it loads, and its eval runs judge no case
 
 ### Requirement: Dataset validation
-Loading a dataset SHALL fail, naming the case or the dataset, when two cases share an ID, a question is blank, an expected outcome is missing, a key is unknown, the gate is missing, the threshold is not above 0 and at most 1, or a judge is named without a model or prompt version or with the gate's model (AG-E6).
+Loading a dataset SHALL fail, naming the case or the dataset, when two cases share an ID, a question is blank, an expected outcome is missing, a key is unknown, the gate is missing, the threshold is not above 0 and at most 1, or a judge key is present without a model or prompt version or names the gate's model (AG-E6).
 
 #### Scenario: Duplicate case ID
 - **WHEN** a dataset holds two cases with ID `rate-1`
 - **THEN** loading it fails with a message naming `rate-1`
+
+#### Scenario: Empty judge key
+- **WHEN** a dataset holds `judge:` with no value
+- **THEN** loading it fails with a message saying the judge model is missing
 
 #### Scenario: Judge on the agent's model
 - **WHEN** a dataset's gate model is `claude-opus-5-5` and its judge model is `claude-opus-5-5`
@@ -83,7 +87,7 @@ An eval dataset SHALL carry `cost-cap-usd`, the most one eval run (one model and
 ## ADDED Requirements
 
 ### Requirement: Report-only judging
-When an eval run has a judge, the runner SHALL judge each answered case after its code checks, giving the judge the answer and only the sources it cites, and record the input and verdict with the case. Cases that did not end answered SHALL NOT be judged. A judge that throws SHALL give a judge error for that case. Verdicts SHALL NOT change the pass rate or the gate.
+When an eval run has a judge, the runner SHALL judge each answered case after its code checks, giving the judge the answer and only the sources it cites, and record the input and verdict with the case. Cases that did not end answered SHALL NOT be judged, and a case the judge's own model helped answer SHALL get a judge error without a call. A throwing judge gives a judge error. Verdicts SHALL NOT change the pass rate or the gate.
 
 #### Scenario: Not-found case
 - **WHEN** a case ends `NOT_FOUND`
@@ -93,6 +97,17 @@ When an eval run has a judge, the runner SHALL judge each answered case after it
 - **WHEN** a case passes every code check and the judge's verdict is fail
 - **THEN** the case still counts as passed in the pass rate, and its verdict is fail
 
+#### Scenario: Answer from the judge's own model
+- **WHEN** a case's run was served in part by the judge's model, as when the agent fell back to it
+- **THEN** the judge is not called and the case's verdict is a judge error naming AG-E6
+
 #### Scenario: Judge throws
 - **WHEN** the judge throws for one case
 - **THEN** that case's verdict is a judge error naming the exception, and the remaining cases are judged
+
+### Requirement: Each case handed on as it ends
+The runner SHALL hand each case's result, with its verdict, to a listener the caller gives as soon as the case ends, before the cost cap is checked.
+
+#### Scenario: Cap crossed after two cases
+- **WHEN** the cap stops a run after its second case
+- **THEN** the listener has received both cases' results, verdicts included

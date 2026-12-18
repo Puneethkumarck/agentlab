@@ -170,4 +170,12 @@ class EvalDatasetsTest {
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("Eval dataset research: judge model is missing");
   }
+
+  @Test
+  void shouldRejectAnEmptyJudgeKey() {
+    // when/then
+    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("judge-empty.yaml")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Eval dataset research: judge model is missing");
+  }
 }

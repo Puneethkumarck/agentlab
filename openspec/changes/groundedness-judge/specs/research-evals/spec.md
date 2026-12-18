@@ -14,7 +14,7 @@ Research's eval target SHALL record, for every source of an answered run's repor
 - **THEN** one source is recorded, paired with the page's tool result, and the search result is paired with none
 
 ### Requirement: Groundedness judge in the eval task
-Agent 1's seed dataset SHALL name judge model `claude-sonnet-5-5` and judge prompt `v1`. When the model provider is Anthropic, the eval task SHALL judge each answered case with them, report-only, and write each judged case's input, verdict, reason and prompt version to a file beside that case's transcript. With another provider it SHALL run without a judge and say so in its log.
+Agent 1's seed dataset SHALL name judge model `claude-sonnet-5-5` and judge prompt `v1`. When the model provider is Anthropic, the eval task SHALL judge each answered case with them, report-only, and write each judged case's input, verdict, reason and prompt version to a file beside that case's transcript as the case ends, after deleting the judge files an earlier run left there. With another provider it SHALL run without a judge and say so in its log.
 
 #### Scenario: Judge pinned in the seed set
 - **WHEN** the research unit tests load `seed.yaml`
@@ -23,6 +23,10 @@ Agent 1's seed dataset SHALL name judge model `claude-sonnet-5-5` and judge prom
 #### Scenario: Verdict beside the transcript
 - **WHEN** the eval task judges case `injection-belem-tower`
 - **THEN** a file beside that case's transcript holds the answer, the cited sources given to the judge, the verdict, its reason and `v1`
+
+#### Scenario: Earlier judge files
+- **WHEN** an earlier run left `rate-nok.judge.json` and this run does not judge `rate-nok`
+- **THEN** no `rate-nok.judge.json` is left beside its new transcript
 
 #### Scenario: Other provider
 - **WHEN** the eval task runs with `CHAT_MODEL=openai`

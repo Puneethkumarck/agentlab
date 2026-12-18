@@ -7,6 +7,8 @@ import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.notFound
 import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.pause;
 import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.reportPassing;
 import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.timed;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.writtenBy;
+import static com.agentlab.platform.eval.test.fixtures.JudgeFixtures.JUDGE_MODEL;
 import static com.agentlab.platform.eval.test.fixtures.JudgeFixtures.evidence;
 import static com.agentlab.platform.eval.test.fixtures.JudgeFixtures.judging;
 import static com.agentlab.platform.eval.test.fixtures.JudgeFixtures.throwingOnce;
@@ -360,5 +362,52 @@ class EvalRunnerTest {
     // then
     assertThat(report.results().getFirst().judgement()).isNull();
     assertThat(report.groundedness()).isEmpty();
+  }
+
+  @Test
+  void shouldNotLetTheJudgeGradeAnAnswerItsOwnModelWrote() {
+    // given
+    var judge = judging(Result.PASS, "0.01");
+    var dataset = new EvalDataset("research", 0.8, CAP, GATE, List.of(answered("a")));
+
+    // when
+    var report =
+        new EvalRunner(judge).run(dataset, ignored -> writtenBy(JUDGE_MODEL), "m", "framework");
+
+    // then
+    assertThat(judge.inputs()).isEmpty();
+    assertThat(report.results().getFirst().judgement().verdict())
+        .isEqualTo(
+            new JudgeVerdict(
+                Result.ERROR,
+                "not judged: the judge's own model judge-model wrote part of the answer (AG-E6)",
+                "v1",
+                BigDecimal.ZERO));
+  }
+
+  @Test
+  void shouldHandEachCaseResultOnAsItEndsEvenWhenTheCapStopsTheRun() {
+    // given
+    var ended = new ArrayList<String>();
+    var dataset =
+        new EvalDataset(
+            "research",
+            0.8,
+            new BigDecimal("0.10"),
+            GATE,
+            List.of(answered("a"), answered("b"), answered("c")));
+
+    // when/then
+    assertThatThrownBy(() ->
+            new EvalRunner(judging(Result.PASS, "0"))
+                .run(
+                    dataset,
+                    ignored -> timed(true, "0.06", 1),
+                    "m",
+                    "framework",
+                    result ->
+                        ended.add(result.evalCase().id() + ":" + (result.judgement() != null))))
+        .isInstanceOf(CostCapExceededException.class);
+    assertThat(ended).containsExactly("a:true", "b:true");
   }
 }

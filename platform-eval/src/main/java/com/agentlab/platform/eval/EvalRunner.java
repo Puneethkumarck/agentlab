@@ -4,7 +4,9 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
@@ -26,11 +28,21 @@ public final class EvalRunner {
           .toList();
 
   public EvalReport run(EvalDataset dataset, EvalTarget target, String model, String loop) {
+    return run(dataset, target, model, loop, ignored -> {});
+  }
+
+  public EvalReport run(
+      EvalDataset dataset,
+      EvalTarget target,
+      String model,
+      String loop,
+      Consumer<CaseResult> onCaseEnd) {
     var results = new ArrayList<CaseResult>();
     var spent = BigDecimal.ZERO;
     for (var evalCase : dataset.cases()) {
       var result = runCase(evalCase, target);
       results.add(result);
+      onCaseEnd.accept(result);
       spent = spent.add(result.cost());
       if (spent.compareTo(dataset.costCapUsd()) > 0) {
         throw CostCapExceededException.of(dataset, spent, results.size());
@@ -56,17 +68,28 @@ public final class EvalRunner {
       return null;
     }
     var input = new JudgeInput(run.answer() == null ? "" : run.answer(), cited(run));
+    if (run.models().contains(judge.model())) {
+      return new CaseResult.Judgement(
+          input,
+          error(
+              "not judged: the judge's own model %s wrote part of the answer (AG-E6)"
+                  .formatted(judge.model())));
+    }
     try {
       return new CaseResult.Judgement(input, judge.judge(input));
     } catch (RuntimeException e) {
       return new CaseResult.Judgement(
           input,
-          new JudgeVerdict(
-              JudgeVerdict.Result.ERROR,
-              "judge failed: %s: %s".formatted(e.getClass().getSimpleName(), e.getMessage()),
-              judge.promptVersion(),
-              BigDecimal.ZERO));
+          error("judge failed: %s: %s".formatted(e.getClass().getSimpleName(), e.getMessage())));
     }
+  }
+
+  private JudgeVerdict error(String reason) {
+    return new JudgeVerdict(
+        JudgeVerdict.Result.ERROR,
+        reason,
+        Objects.requireNonNull(judge).promptVersion(),
+        BigDecimal.ZERO);
   }
 
   private static List<SourceEvidence> cited(CaseRun run) {

@@ -15,6 +15,7 @@ public record CaseRun(
     List<SourceEvidence> sources,
     List<ToolCall> toolCalls,
     List<String> toolResults,
+    List<String> models,
     TokenUsage usage,
     BigDecimal cost,
     Duration latency) {
@@ -26,11 +27,12 @@ public record CaseRun(
     sources = List.copyOf(sources);
     toolCalls = List.copyOf(toolCalls);
     toolResults = List.copyOf(toolResults);
+    models = List.copyOf(models);
   }
 
   public CaseRun withLatency(Duration measured) {
     return new CaseRun(
-        outcome, answer, citations, sources, toolCalls, toolResults, usage, cost, measured);
+        outcome, answer, citations, sources, toolCalls, toolResults, models, usage, cost, measured);
   }
 
   public boolean answered() {

@@ -29,6 +29,8 @@ import org.jspecify.annotations.Nullable;
 @NoArgsConstructor(access = PRIVATE)
 public final class EvalCaseFixtures {
 
+  private static final String AGENT_FALLBACK = "agent-fallback-model";
+
   public static EvalCase answered(String id) {
     return new EvalCase(
         id, "question " + id, "ANSWERED", null, null, null, null, false, null, null);
@@ -83,6 +85,7 @@ public final class EvalCaseFixtures {
         evidence(sources),
         toolCalls,
         toolResults,
+        List.of(JudgeFixtures.AGENT_MODEL),
         TokenUsage.NONE,
         BigDecimal.ZERO,
         Duration.ofSeconds(1));
@@ -96,6 +99,7 @@ public final class EvalCaseFixtures {
         evidence(1),
         List.of(),
         List.of(),
+        List.of(JudgeFixtures.AGENT_MODEL),
         new TokenUsage(100, 10, 0, 0),
         new BigDecimal(cost),
         Duration.ofMillis(millis));
@@ -103,6 +107,20 @@ public final class EvalCaseFixtures {
 
   public static CaseRun citing(List<Integer> citations, int sources) {
     return run("ANSWERED", "answer", citations, sources, List.of(), List.of());
+  }
+
+  public static CaseRun writtenBy(String model) {
+    return new CaseRun(
+        "ANSWERED",
+        "answer",
+        List.of(0),
+        evidence(1),
+        List.of(),
+        List.of(),
+        List.of(AGENT_FALLBACK, model),
+        TokenUsage.NONE,
+        BigDecimal.ZERO,
+        Duration.ofSeconds(1));
   }
 
   public static CaseRun notFound() {

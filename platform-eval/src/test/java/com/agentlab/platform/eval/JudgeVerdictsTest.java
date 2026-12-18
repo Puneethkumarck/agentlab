@@ -4,12 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.eval.JudgeVerdict.Result;
 
+import tools.jackson.databind.json.JsonMapper;
+
 import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 
 class JudgeVerdictsTest {
 
+  private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final BigDecimal COST = new BigDecimal("0.0025");
 
   @Test
@@ -85,5 +88,23 @@ class JudgeVerdictsTest {
 
     // then
     assertThat(verdict.reason()).isEqualTo("unreadable judge reply: " + "x".repeat(200) + "…");
+  }
+
+  @Test
+  void shouldOfferASchemaOfOneVerdictAndOneReasonAndNothingElse() {
+    // when
+    var schema = JSON.readTree(JudgeVerdicts.SCHEMA);
+
+    // then
+    assertThat(schema)
+        .isEqualTo(
+            JSON.readTree(
+                """
+                {"type":"object",
+                 "properties":{"verdict":{"type":"string","enum":["pass","fail"]},
+                               "reason":{"type":"string"}},
+                 "required":["verdict","reason"],
+                 "additionalProperties":false}
+                """));
   }
 }

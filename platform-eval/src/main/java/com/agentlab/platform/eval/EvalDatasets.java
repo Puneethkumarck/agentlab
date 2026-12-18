@@ -24,7 +24,13 @@ public final class EvalDatasets {
   public static EvalDataset load(Path path) {
     EvalDataset dataset;
     try {
-      dataset = YAML.readValue(Files.readString(path), EvalDataset.class);
+      var text = Files.readString(path);
+      var tree = YAML.readTree(text);
+      if (tree.has("judge") && tree.get("judge").isNull()) {
+        throw new IllegalArgumentException(
+            "Eval dataset %s: judge model is missing".formatted(tree.path("agent").asString("")));
+      }
+      dataset = YAML.readValue(text, EvalDataset.class);
     } catch (IOException | JacksonException e) {
       throw new IllegalArgumentException(
           "Cannot read eval dataset %s: %s".formatted(path, e.getMessage()), e);

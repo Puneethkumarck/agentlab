@@ -14,6 +14,13 @@ import java.util.regex.Pattern;
 
 public final class JudgeVerdicts {
 
+  public static final String SCHEMA =
+      """
+      {"type":"object",\
+      "properties":{"verdict":{"type":"string","enum":["pass","fail"]},"reason":{"type":"string"}},\
+      "required":["verdict","reason"],"additionalProperties":false}\
+      """;
+
   private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final Pattern CODE_FENCE =
       Pattern.compile("\\A```[a-z]*\\s*\\n(.*?)\\n?```\\z", Pattern.DOTALL);

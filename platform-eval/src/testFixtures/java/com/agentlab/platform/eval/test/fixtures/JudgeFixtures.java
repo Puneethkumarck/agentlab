@@ -20,6 +20,8 @@ import org.jspecify.annotations.Nullable;
 public final class JudgeFixtures {
 
   public static final String PROMPT_VERSION = "v1";
+  public static final String JUDGE_MODEL = "judge-model";
+  public static final String AGENT_MODEL = "agent-model";
 
   public static SourceEvidence evidence(int index) {
     return new SourceEvidence(index, "{\"source\":" + index + "}", "result " + index);
@@ -50,6 +52,11 @@ public final class JudgeFixtures {
 
     public List<JudgeInput> inputs() {
       return List.copyOf(inputs);
+    }
+
+    @Override
+    public String model() {
+      return JUDGE_MODEL;
     }
 
     @Override

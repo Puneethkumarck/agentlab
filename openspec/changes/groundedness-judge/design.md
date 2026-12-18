@@ -55,6 +55,14 @@ The header becomes `| Model | Loop | Cases | Pass rate | Groundedness | Cost per
 
 `ResearchEval` writes `build/eval-transcripts/<loop>/<case>.judge.json` for each judged case, holding the input, the verdict, the reason, the prompt version and the judge model, and logs each fail and error with its reason.
 
+### Review round: typed reply, one repair, no self-judging
+
+- **Typed reply (AG-S1).** `JudgeVerdicts.SCHEMA` is the verdict's JSON schema; research's options send it as Anthropic native structured output (`outputSchema`), and `JudgeVerdicts.parse` still validates the reply.
+- **One repair (AG-S3).** An unreadable reply gets one re-prompt holding the reply and the reason, from the versioned `groundedness-judge-repair` prompt; both calls are priced.
+- **No prose in Java (AG-P1).** A source reaches the judge as two fences, `<looked_up>` and `<tool_result>`, named by its index; the versioned prompt explains them.
+- **No self-judging (AG-E6).** `Judge` names its model, `CaseRun` carries the models that served the run, and the runner gives a judge error without calling the judge when they meet, which covers an answer the agent's fallback (`claude-sonnet-5-5`) wrote. `JudgeFactory` refuses the agent's pinned model outright.
+- **Judge files.** `EvalRunner.run` takes a listener called as each case ends; `ResearchEval` writes `<case>.judge.json` from it, after `JudgementFiles.clear` removes an earlier run's files, so a cost-capped run keeps its verdicts and no stale file sits beside a new transcript.
+
 ## Risks / Trade-offs
 
 - [The judge reads injected text] → Both the answer and the sources are fenced and escaped, the prompt names fenced text as data, and the judge has no tools; its verdict cannot gate.

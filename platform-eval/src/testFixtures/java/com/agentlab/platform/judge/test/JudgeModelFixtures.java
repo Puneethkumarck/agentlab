@@ -29,6 +29,8 @@ public final class JudgeModelFixtures {
   public static final String JUDGE_MODEL = "claude-sonnet-5-5";
   public static final VersionedPrompt PROMPT =
       new VersionedPrompt("groundedness-judge", "v1", "Grade groundedness.");
+  public static final VersionedPrompt REPAIR =
+      new VersionedPrompt("groundedness-judge-repair", "v1", "Not a verdict: {error}");
   public static final ModelPrices PRICES =
       new ModelPrices(
           Map.of(

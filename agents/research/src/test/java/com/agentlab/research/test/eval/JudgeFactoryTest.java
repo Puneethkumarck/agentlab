@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentlab.platform.eval.EvalDataset.JudgeSettings;
+import com.agentlab.platform.eval.JudgeVerdicts;
 import com.agentlab.platform.model.AgentModelProperties;
 import com.agentlab.platform.run.ModelPrice;
 import com.agentlab.platform.test.model.ScriptedChatModel;
@@ -41,6 +42,7 @@ class JudgeFactoryTest {
             .model("claude-sonnet-5-5")
             .maxTokens(8192)
             .effort(OutputConfig.Effort.MEDIUM)
+            .outputSchema(JudgeVerdicts.SCHEMA)
             .build();
 
     // when
@@ -82,6 +84,20 @@ class JudgeFactoryTest {
 
     // then
     assertThat(judge).isEmpty();
+  }
+
+  @Test
+  void shouldRefuseTheAgentsOwnModelAsJudge() {
+    // given
+    var opus = new JudgeSettings("claude-opus-5-5", "v1");
+
+    // when/then
+    assertThatThrownBy(
+            () -> JudgeFactory.groundedness(opus, ANTHROPIC, ScriptedChatModel.replying(List.of())))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage(
+            "The groundedness judge must run on another model than the agent's claude-opus-5-5"
+                + " (AG-E6)");
   }
 
   @Test

@@ -74,6 +74,7 @@ public final class ResearchEvalTarget implements EvalTarget {
               List.of(),
               recording.toolCalls(),
               recording.toolResults(),
+              recording.models(),
               recording.usage(),
               recording.cost(),
               Duration.ZERO));
@@ -116,6 +117,7 @@ public final class ResearchEvalTarget implements EvalTarget {
         report == null ? List.of() : evidence(report.sources(), recording.toolResults()),
         recording.toolCalls(),
         recording.toolResults(),
+        recording.models(),
         recording.usage(),
         recording.cost(),
         Duration.ZERO);
