@@ -25,4 +25,10 @@
 
 - [x] 5.1 `docker compose up --build -d --wait`; `docker compose ps` shows research and lgtm healthy
 - [x] 5.2 Ask one question on Claude; record question, outcome, duration, cost and trace ID, and confirm the trace in Tempo and its payload records in Loki
-- [ ] 5.3 `docker compose down`, and remove the `agentlab_ollama-models` volume left from the Ollama spike
+- [x] 5.3 `docker compose down`, and remove the `agentlab_ollama-models` volume left from the Ollama spike
+
+## 6. Re-review fixes
+
+- [x] 6.1 NVIDIA key through `NVIDIA_API_KEY` in the profile, checked by the `Authorization` header NVIDIA receives; readiness `UP` under the `nvidia` profile
+- [x] 6.2 Image check covers untagged `COPY --from` images and a `# syntax=` directive; the floating syntax directive is removed
+- [x] 6.3 MODIFIED "Fallback model per provider" names the NVIDIA fallback

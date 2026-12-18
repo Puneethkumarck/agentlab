@@ -28,9 +28,9 @@ Found in spikes (2026-12-18):
 
 - **Claude by default.** The owner chose this (2026-12-18). Compose passes `CHAT_MODEL=${CHAT_MODEL:-anthropic}` and `ANTHROPIC_API_KEY` from the owner's shell, and no key is written to any file.
 - **NVIDIA as an `nvidia` profile, not as `application.yml` defaults.**
-  - `application-nvidia.yml` holds NVIDIA's base URL, the pinned primary and fallback IDs under the `openai` provider key, and their zero prices. They sit in one file, so the URL and its models cannot drift apart.
+  - `application-nvidia.yml` holds NVIDIA's base URL, the key property, the pinned primary and fallback IDs under the `openai` provider key, and their zero prices. They sit in one file, so the URL and its models cannot drift apart.
   - Outside that profile, `CHAT_MODEL=openai` still means OpenAI's own API, and still fails at startup until someone pins IDs for it.
-  - Compose activates the profile and sets `OPENAI_API_KEY=${NVIDIA_API_KEY:-}`, so a real OpenAI key in the owner's shell is never sent to NVIDIA.
+  - The profile sets `spring.ai.openai.api-key` from `NVIDIA_API_KEY`, and compose passes only `NVIDIA_API_KEY` and activates the profile, so a real OpenAI key in the owner's shell is never sent to NVIDIA. A test checks the `Authorization` header NVIDIA receives.
   - Map keys with `/` take Spring's bracket form (`"[qwen/qwen4-35b-a3b]"`).
 - **Pinned NVIDIA models.**
   - Primary: `qwen/qwen4-35b-a3b`, the fastest model, and correct on both loops including the not-found case.
@@ -52,7 +52,7 @@ Found in spikes (2026-12-18):
     - built from the Dockerfile and tagged `agentlab/research:local`;
     - published on `127.0.0.1:8080`;
     - starts once `lgtm` is healthy;
-    - environment: `CHAT_MODEL`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` from `NVIDIA_API_KEY`, `SPRING_PROFILES_ACTIVE=nvidia`, `AGENTLAB_OTLP_ENABLED=true` and `OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318`;
+    - environment: `CHAT_MODEL`, `ANTHROPIC_API_KEY`, `NVIDIA_API_KEY`, `SPRING_PROFILES_ACTIVE=nvidia`, `AGENTLAB_OTLP_ENABLED=true` and `OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318`;
     - health check: a `bash` `/dev/tcp` GET of `/actuator/health/readiness` that requires `"status":"UP"`.
 - **`LocalStackComposeTest`** (unit test, fast gate) parses `compose.yaml`, the Dockerfile and `application-nvidia.yml` with Jackson YAML. It asserts:
   - exactly the two services;
