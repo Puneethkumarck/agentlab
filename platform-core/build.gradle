@@ -33,6 +33,13 @@ dependencies {
   testImplementation libs.spring.ai.starter.openai
   testImplementation libs.micrometer.tracing.test
   testImplementation libs.opentelemetry.sdk.testing
+  testFixturesImplementation project(':platform-test')
+  testFixturesImplementation libs.spring.boot.starter.test
+  testFixturesImplementation libs.spring.ai.starter.anthropic
+  testFixturesImplementation libs.logback.classic
+  testFixturesImplementation libs.micrometer.tracing.test
+  testFixturesImplementation libs.opentelemetry.sdk.testing
+  testFixturesImplementation libs.jackson.databind
   integrationTestImplementation project(':platform-test')
   // A minimal agent application for the telemetry auto-configuration tests.
   integrationTestImplementation libs.spring.boot.starter.actuator

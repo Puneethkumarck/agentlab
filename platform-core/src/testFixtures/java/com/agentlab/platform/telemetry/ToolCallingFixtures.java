@@ -28,13 +28,22 @@ public final class ToolCallingFixtures {
       "{\"code\":\"AGL-RES-0108\",\"message\":\"cite a fetched source\"}";
 
   public static ToolCallingManager returning(ToolResponse... responses) {
-    List<Message> history =
-        responses.length == 0
-            ? List.of(new AssistantMessage("done"))
-            : List.of(
-                new AssistantMessage("calling"),
-                ToolResponseMessage.builder().responses(List.of(responses)).build());
-    var result = ToolExecutionResult.builder().conversationHistory(history).build();
+    return responses.length == 0
+        ? returning(List.of(new AssistantMessage("done")), false)
+        : returning(List.of(new AssistantMessage("calling")), false, responses);
+  }
+
+  public static ToolCallingManager returning(
+      List<Message> before, boolean returnDirect, ToolResponse... responses) {
+    List<Message> history = new ArrayList<>(before);
+    if (responses.length > 0) {
+      history.add(ToolResponseMessage.builder().responses(List.of(responses)).build());
+    }
+    var result =
+        ToolExecutionResult.builder()
+            .conversationHistory(history)
+            .returnDirect(returnDirect)
+            .build();
     return mapping(null, ignored -> result);
   }
 

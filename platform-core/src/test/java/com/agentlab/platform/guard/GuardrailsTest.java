@@ -1,11 +1,14 @@
 package com.agentlab.platform.guard;
 
+import static com.agentlab.platform.guard.GuardFixtures.decision;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.audit.AuditEvent;
 import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.audit.GuardStage;
 import com.agentlab.platform.audit.GuardVerdict;
+import com.agentlab.platform.guard.GuardFixtures.FailingGuard;
+import com.agentlab.platform.guard.GuardFixtures.HangingGuard;
 import com.agentlab.platform.run.RunBudget;
 import com.agentlab.platform.run.RunContext;
 import com.agentlab.platform.run.RunId;
@@ -13,10 +16,7 @@ import com.agentlab.platform.run.RunOutcome;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -29,7 +29,7 @@ class GuardrailsTest {
   private final AuditLog audit = events::add;
   private final RunContext run =
       RunContext.start(RunId.random(), RunBudget.defaults(), "final_answer", audit);
-  private Guardrails guardrails = guardrails(List.of());
+  private Guardrails guardrails = new Guardrails(List.of(), List.of(), TIMEOUT, audit);
 
   @AfterEach
   void close() {
@@ -39,7 +39,12 @@ class GuardrailsTest {
   @Test
   void shouldPassAndAuditEveryGuard() {
     // given
-    guardrails = guardrails(List.of(new InjectionMarkerGuard(), new PiiGuard()));
+    guardrails =
+        new Guardrails(
+            List.of(new InjectionMarkerGuard(), new PiiGuard()),
+            List.of(new InjectionMarkerGuard(), new PiiGuard()),
+            TIMEOUT,
+            audit);
 
     // when
     var passed = guardrails.checkInput(run, "What is 100 NOK in EUR?");
@@ -49,14 +54,19 @@ class GuardrailsTest {
     assertThat(run.stopOutcome()).isEmpty();
     assertThat(events)
         .containsExactly(
-            decision(GuardStage.INPUT, "injection", GuardVerdict.PASSED, null),
-            decision(GuardStage.INPUT, "pii", GuardVerdict.PASSED, null));
+            decision(run, GuardStage.INPUT, "injection", GuardVerdict.PASSED, null),
+            decision(run, GuardStage.INPUT, "pii", GuardVerdict.PASSED, null));
   }
 
   @Test
   void shouldRefuseTripRunAndStopAtFirstRefusal() {
     // given
-    guardrails = guardrails(List.of(new PiiGuard(), new InjectionMarkerGuard()));
+    guardrails =
+        new Guardrails(
+            List.of(new PiiGuard(), new InjectionMarkerGuard()),
+            List.of(new PiiGuard(), new InjectionMarkerGuard()),
+            TIMEOUT,
+            audit);
 
     // when
     var passed = guardrails.checkOutput(run, "Write to jane@example.com");
@@ -67,14 +77,15 @@ class GuardrailsTest {
     assertThat(events)
         .usingRecursiveFieldByFieldElementComparatorIgnoringFields("elapsedMillis")
         .containsExactly(
-            decision(GuardStage.OUTPUT, "pii", GuardVerdict.REFUSED, "email"),
+            decision(run, GuardStage.OUTPUT, "pii", GuardVerdict.REFUSED, "email"),
             new AuditEvent.RunStopped(run.id().toString(), RunOutcome.GUARD_TRIPPED, 0, 0, 0));
   }
 
   @Test
   void shouldFailClosedWhenGuardThrows() {
     // given
-    guardrails = guardrails(List.of(new FailingGuard()));
+    guardrails =
+        new Guardrails(List.of(new FailingGuard()), List.of(new FailingGuard()), TIMEOUT, audit);
 
     // when
     var passed = guardrails.checkInput(run, "What is 100 NOK in EUR?");
@@ -83,13 +94,14 @@ class GuardrailsTest {
     assertThat(passed).isFalse();
     assertThat(run.stopOutcome()).contains(RunOutcome.GUARD_TRIPPED);
     assertThat(events.getFirst())
-        .isEqualTo(decision(GuardStage.INPUT, "failing", GuardVerdict.FAILED, null));
+        .isEqualTo(decision(run, GuardStage.INPUT, "failing", GuardVerdict.FAILED, null));
   }
 
   @Test
   void shouldFailClosedWhenGuardOutlastsTimeout() {
     // given
-    guardrails = guardrails(List.of(new HangingGuard()));
+    guardrails =
+        new Guardrails(List.of(new HangingGuard()), List.of(new HangingGuard()), TIMEOUT, audit);
 
     // when
     var passed = guardrails.checkOutput(run, "answer");
@@ -98,45 +110,6 @@ class GuardrailsTest {
     assertThat(passed).isFalse();
     assertThat(run.stopOutcome()).contains(RunOutcome.GUARD_TRIPPED);
     assertThat(events.getFirst())
-        .isEqualTo(decision(GuardStage.OUTPUT, "hanging", GuardVerdict.FAILED, null));
-  }
-
-  private Guardrails guardrails(List<Guard> guards) {
-    return new Guardrails(guards, guards, TIMEOUT, audit);
-  }
-
-  private AuditEvent decision(GuardStage stage, String guard, GuardVerdict verdict, String rule) {
-    return new AuditEvent.GuardDecision(run.id().toString(), stage, guard, verdict, rule);
-  }
-
-  private static final class FailingGuard implements Guard {
-
-    @Override
-    public String name() {
-      return "failing";
-    }
-
-    @Override
-    public Optional<String> check(String text) {
-      throw new IllegalStateException("guard down");
-    }
-  }
-
-  private static final class HangingGuard implements Guard {
-
-    @Override
-    public String name() {
-      return "hanging";
-    }
-
-    @Override
-    public Optional<String> check(String text) {
-      try {
-        new CountDownLatch(1).await(5, TimeUnit.SECONDS);
-      } catch (InterruptedException exception) {
-        Thread.currentThread().interrupt();
-      }
-      return Optional.empty();
-    }
+        .isEqualTo(decision(run, GuardStage.OUTPUT, "hanging", GuardVerdict.FAILED, null));
   }
 }

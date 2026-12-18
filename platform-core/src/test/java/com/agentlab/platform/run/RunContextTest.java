@@ -3,7 +3,10 @@ package com.agentlab.platform.run;
 import static com.agentlab.platform.run.RunFixtures.GOAL;
 import static com.agentlab.platform.run.RunFixtures.OTHER_SEARCH;
 import static com.agentlab.platform.run.RunFixtures.SEARCH;
+import static com.agentlab.platform.run.RunFixtures.run;
 import static org.assertj.core.api.Assertions.assertThat;
+
+import com.agentlab.platform.run.RunFixtures.Stopped;
 
 import java.time.Duration;
 import java.util.List;
@@ -18,21 +21,10 @@ class RunContextTest {
   private final RunId id = RunId.random();
   private final List<Stopped> stops = new CopyOnWriteArrayList<>();
 
-  private RunContext run(RunBudget budget) {
-    return new RunContext(
-        id,
-        budget,
-        GOAL,
-        nanos::get,
-        (runId, outcome, usage) -> stops.add(new Stopped(runId, outcome, usage)));
-  }
-
-  private record Stopped(RunId runId, RunOutcome outcome, RunUsage usage) {}
-
   @Test
   void shouldSumStepsAndTokens() {
     // given
-    var run = run(new RunBudget(5, 1_000, Duration.ofSeconds(10)));
+    var run = run(id, new RunBudget(5, 1_000, Duration.ofSeconds(10)), nanos, stops);
 
     run.beforeModelCall();
     run.afterModelCall(120, SEARCH);
@@ -49,7 +41,7 @@ class RunContextTest {
   @Test
   void shouldSumUsageOfRecordedModelCallsByKind() {
     // given
-    var run = run(RunBudget.defaults());
+    var run = run(id, RunBudget.defaults(), nanos, stops);
     run.recordCall(new ModelCall("claude-opus-5-5", new TokenUsage(3_000, 100, 0, 2_300)));
     run.recordCall(new ModelCall("claude-sonnet-5-5", new TokenUsage(500, 100, 2_300, 0)));
 
@@ -66,7 +58,7 @@ class RunContextTest {
   @Test
   void shouldStopAtStepCapBeforeTheNextCall() {
     // given
-    var run = run(new RunBudget(1, 1_000, Duration.ofSeconds(10)));
+    var run = run(id, new RunBudget(1, 1_000, Duration.ofSeconds(10)), nanos, stops);
     run.beforeModelCall();
     run.afterModelCall(120, SEARCH);
 
@@ -81,7 +73,7 @@ class RunContextTest {
   @Test
   void shouldMeasureElapsedTimeFromStart() {
     // given
-    var run = run(new RunBudget(5, 1_000, Duration.ofSeconds(1)));
+    var run = run(id, new RunBudget(5, 1_000, Duration.ofSeconds(1)), nanos, stops);
     run.beforeModelCall();
     nanos.addAndGet(Duration.ofMillis(1_500).toNanos());
 
@@ -95,7 +87,7 @@ class RunContextTest {
   @Test
   void shouldStagnateAgainstPreviousStep() {
     // given
-    var run = run(new RunBudget(5, 1_000, Duration.ofSeconds(10)));
+    var run = run(id, new RunBudget(5, 1_000, Duration.ofSeconds(10)), nanos, stops);
     run.beforeModelCall();
     run.afterModelCall(120, SEARCH);
     run.beforeModelCall();
@@ -110,7 +102,7 @@ class RunContextTest {
   @Test
   void shouldKeepFirstStopOutcome() {
     // given
-    var run = run(new RunBudget(5, 100, Duration.ofSeconds(10)));
+    var run = run(id, new RunBudget(5, 100, Duration.ofSeconds(10)), nanos, stops);
     run.beforeModelCall();
     run.afterModelCall(120, SEARCH);
     nanos.addAndGet(Duration.ofSeconds(20).toNanos());
@@ -126,7 +118,7 @@ class RunContextTest {
   @Test
   void shouldHaveNoStopOutcomeWithinBudget() {
     // given
-    var run = run(RunBudget.defaults());
+    var run = run(id, RunBudget.defaults(), nanos, stops);
 
     // when
     var stop = run.beforeModelCall();
@@ -139,7 +131,7 @@ class RunContextTest {
   @Test
   void shouldStopNextCallAfterGuardTrip() {
     // given
-    var run = run(RunBudget.defaults());
+    var run = run(id, RunBudget.defaults(), nanos, stops);
     run.tripGuard();
 
     // when
@@ -152,7 +144,7 @@ class RunContextTest {
   @Test
   void shouldKeepBudgetStopWhenGuardTripsLater() {
     // given
-    var run = run(new RunBudget(5, 100, Duration.ofSeconds(10)));
+    var run = run(id, new RunBudget(5, 100, Duration.ofSeconds(10)), nanos, stops);
     run.beforeModelCall();
     run.afterModelCall(120, SEARCH);
 
@@ -166,7 +158,7 @@ class RunContextTest {
   @Test
   void shouldReportStopOnceWhenFirstSet() {
     // given
-    var run = run(new RunBudget(5, 100, Duration.ofSeconds(10)));
+    var run = run(id, new RunBudget(5, 100, Duration.ofSeconds(10)), nanos, stops);
     run.beforeModelCall();
     run.afterModelCall(120, SEARCH);
     run.beforeModelCall();
@@ -184,7 +176,7 @@ class RunContextTest {
   @Test
   void shouldReportGuardTrip() {
     // given
-    var run = run(RunBudget.defaults());
+    var run = run(id, RunBudget.defaults(), nanos, stops);
 
     // when
     run.tripGuard();
@@ -198,7 +190,7 @@ class RunContextTest {
   @Test
   void shouldExposeGoalTool() {
     // given
-    var run = run(RunBudget.defaults());
+    var run = run(id, RunBudget.defaults(), nanos, stops);
 
     // when
     var goal = run.goalTool();
@@ -210,7 +202,7 @@ class RunContextTest {
   @Test
   void shouldStopWithModelRefusedAndCountTheRefusedReply() {
     // given
-    var run = run(RunBudget.defaults());
+    var run = run(id, RunBudget.defaults(), nanos, stops);
     run.beforeModelCall();
 
     // when
@@ -228,7 +220,7 @@ class RunContextTest {
   @Test
   void shouldPreferRefusalOverBudgetStopOfTheSameReply() {
     // given
-    var run = run(new RunBudget(1, 100, Duration.ofSeconds(10)));
+    var run = run(id, new RunBudget(1, 100, Duration.ofSeconds(10)), nanos, stops);
     run.beforeModelCall();
 
     // when
@@ -241,7 +233,7 @@ class RunContextTest {
   @Test
   void shouldKeepGuardTripWhenRefusedLater() {
     // given
-    var run = run(RunBudget.defaults());
+    var run = run(id, RunBudget.defaults(), nanos, stops);
     run.tripGuard();
 
     // when
@@ -255,7 +247,7 @@ class RunContextTest {
   @Test
   void shouldStartOnThePrimaryModel() {
     // when
-    var run = run(RunBudget.defaults());
+    var run = run(id, RunBudget.defaults(), nanos, stops);
 
     // then
     assertThat(run.onFallbackModel()).isFalse();
@@ -264,7 +256,7 @@ class RunContextTest {
   @Test
   void shouldStayOnTheFallbackModelOnceSwitched() {
     // given
-    var run = run(RunBudget.defaults());
+    var run = run(id, RunBudget.defaults(), nanos, stops);
     run.switchToFallbackModel(3);
 
     // when

@@ -4,6 +4,9 @@ import static lombok.AccessLevel.PRIVATE;
 
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
+
 @NoArgsConstructor(access = PRIVATE)
 public final class RunFixtures {
 
@@ -13,4 +16,23 @@ public final class RunFixtures {
   public static final Step OTHER_SEARCH =
       Step.of(new ToolCallRequest("wiki_search", "{\"query\":\"b\"}"));
   public static final Step ANSWER = Step.of(new ToolCallRequest(GOAL, "{\"answer\":\"x\"}"));
+
+  public static RunContext run() {
+    return RunContext.start(RunId.random(), RunBudget.defaults(), GOAL);
+  }
+
+  public static RunContext run(RunBudget budget, AtomicLong clock) {
+    return new RunContext(RunId.random(), budget, GOAL, clock::get);
+  }
+
+  public static RunContext run(RunId id, RunBudget budget, AtomicLong clock, List<Stopped> stops) {
+    return new RunContext(
+        id,
+        budget,
+        GOAL,
+        clock::get,
+        (runId, outcome, usage) -> stops.add(new Stopped(runId, outcome, usage)));
+  }
+
+  public record Stopped(RunId runId, RunOutcome outcome, RunUsage usage) {}
 }
