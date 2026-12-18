@@ -48,7 +48,7 @@ The workflow SHALL be named `check`, and `docs/agents/harness.md` SHALL describe
 
 #### Scenario: Harness lines describe CI
 - **WHEN** an agent reads the "CI on main" and "CI on pull requests" lines of `docs/agents/harness.md`
-- **THEN** they name the `check` workflow, the command for `main`'s result and how pull request checks are awaited
+- **THEN** they name the `check` workflow and the command for `main`'s result, and say that the merge does not wait for pull request checks because the local full gate decides it (owner's decision, 2026-12-18)
 
 ### Requirement: Tests run with provider keys unset
 Every Gradle `Test` task SHALL remove `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and `NVIDIA_API_KEY` from the test JVM's environment, whatever the shell that starts the build holds, so no test reads a real key and the Spring context starts as it does in production with no key set.
@@ -64,3 +64,14 @@ Every Gradle `Test` task SHALL remove `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and 
 #### Scenario: The decision model switch restored
 - **WHEN** `spring.ai.model.decision: none` is in `application.yml`
 - **THEN** `HealthIntegrationTest` passes
+
+### Requirement: Workflows name no secret but the eval smoke key
+The `noSecretsInWorkflows` task in `make fast` SHALL fail when any workflow file mentions `secrets` in any form, except `secrets.ANTHROPIC_API_KEY` in `eval.yml`.
+
+#### Scenario: Secret in the check workflow
+- **WHEN** `check.yml` mentions `secrets.ANTHROPIC_API_KEY`
+- **THEN** `make fast` fails naming `check.yml`
+
+#### Scenario: Another form in the eval workflow
+- **WHEN** `eval.yml` passes `secrets: inherit`, `toJSON(secrets)` or another secret
+- **THEN** `make fast` fails naming `eval.yml`
