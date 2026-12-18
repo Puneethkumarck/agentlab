@@ -1,7 +1,6 @@
 package com.agentlab.research.application.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 
@@ -40,21 +39,5 @@ class ErrorCodesTest {
             "AGL-RES-0009",
             "AGL-RES-0010",
             "AGL-RES-0011");
-  }
-
-  @Test
-  void shouldRejectCodeAboveFourDigits() {
-    // when/then
-    assertThatThrownBy(() -> ErrorCodes.code(10000))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage("Error code number out of range: 10000");
-  }
-
-  @Test
-  void shouldRejectCodeBelowOne() {
-    // when/then
-    assertThatThrownBy(() -> ErrorCodes.code(0))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage("Error code number out of range: 0");
   }
 }

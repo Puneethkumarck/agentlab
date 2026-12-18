@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
+import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -63,5 +64,23 @@ class ToolErrorCodesTest {
     assertThatThrownBy(() -> new ToolErrorCodes(prefix))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("Tool error code prefix must be capital letters: " + prefix);
+  }
+
+  @Test
+  void shouldFormatCodesWithLatinDigitsWhateverTheDefaultLocale() {
+    // given
+    var previous = Locale.getDefault();
+    Locale.setDefault(Locale.forLanguageTag("ar-SA-u-nu-arab"));
+
+    // when
+    String code;
+    try {
+      code = new ToolErrorCodes("RES").notFound();
+    } finally {
+      Locale.setDefault(previous);
+    }
+
+    // then
+    assertThat(code).isEqualTo("AGL-RES-0102");
   }
 }
