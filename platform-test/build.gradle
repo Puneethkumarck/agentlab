@@ -19,8 +19,3 @@ dependencies {
   testImplementation 'org.springframework:spring-tx'
   testImplementation 'jakarta.validation:jakarta.validation-api'
 }
-
-// Rule fixtures break the rules on purpose: the rule tests import them, JUnit never runs them.
-tasks.named('test') {
-  exclude 'com/agentlab/fixtures/**'
-}

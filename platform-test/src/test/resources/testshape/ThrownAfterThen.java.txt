@@ -1,0 +1,16 @@
+package fixture;
+
+class ThrownAfterThenTest {
+
+  @Test
+  void shouldRejectTwice() {
+    // when/then
+    assertThatThrownBy(() -> engine.answer(" ")).isInstanceOf(IllegalArgumentException.class);
+
+    // when
+    var call = engine.prepare(" ");
+
+    // then
+    assertThatThrownBy(call::run).isInstanceOf(IllegalArgumentException.class);
+  }
+}

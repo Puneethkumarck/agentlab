@@ -196,4 +196,50 @@ class TestShapeRulesTest {
     assertThatCode(() -> TestShapeRules.testsAreNamedForTheirOutcome().check(classes))
         .doesNotThrowAnyException();
   }
+
+  @Test
+  void shouldFailWhenOuterClassOfNestedTestsDeclaresHelper() {
+    // given
+    var classes = importer.importPackages(FIXTURES + ".nestedonly");
+
+    // when/then
+    assertThatThrownBy(() -> TestShapeRules.testClassesHoldOnlyTests().check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("NestedOnlyTest.greeting()");
+  }
+
+  @Test
+  void shouldFailWhenClassInheritingTestsDeclaresHelperButNotOnItsOverride() {
+    // given
+    var classes = importer.importPackages(FIXTURES + ".inherited");
+
+    // when/then
+    assertThatThrownBy(() -> TestShapeRules.testClassesHoldOnlyTests().check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("InheritedTest.extra()")
+        .hasMessageNotContaining("InheritedTest.name()")
+        .hasMessageContaining("1 times");
+  }
+
+  @Test
+  void shouldFailWhenTestVerifiesInOrderWithMockito() {
+    // given
+    var classes = importer.importPackages(FIXTURES + ".inorder");
+
+    // when/then
+    assertThatThrownBy(() -> TestShapeRules.noBannedTestApis().check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("InOrder.verify(");
+  }
+
+  @Test
+  void shouldFailWhenFakeSleepsThroughTimeUnit() {
+    // given
+    var classes = importer.importPackages(FIXTURES + ".timeunit");
+
+    // when/then
+    assertThatThrownBy(() -> TestShapeRules.noSleeping().check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("TimeUnitFake.slowly()");
+  }
 }

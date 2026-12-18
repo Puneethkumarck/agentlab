@@ -46,7 +46,7 @@ class TestSourceSetsTest {
   @ValueSource(
       strings = {
         "/repo/build/classes/java/testFixtures/a/BFixtures.class",
-        "/repo/build/libs/research-test-fixtures.jar"
+        "/repo/build/classes/java/testFixtures/b/c/DFixtures.class"
       })
   void shouldIncludeTestFixtures(String path) {
     // given

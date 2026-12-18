@@ -161,14 +161,14 @@ class RunTelemetryTest {
   void shouldMakeRunSpanCurrentWhileRunIsOpen() {
     // given
     var span = telemetry.start(RUN_ID, OPUS);
+    var current = observations.getCurrentObservation();
 
     // when
-    var current = observations.getCurrentObservation();
+    span.finish(runWithTwoCalls(), "ANSWERED", "p");
 
     // then
     assertThat(current).isNotNull();
     assertThat(current.getContext().getName()).isEqualTo(RunTelemetry.RUN_OBSERVATION);
-    span.finish(runWithTwoCalls(), "ANSWERED", "p");
     assertThat(observations.getCurrentObservation()).isNull();
   }
 

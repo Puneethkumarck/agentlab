@@ -10,7 +10,6 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
@@ -22,9 +21,12 @@ class MeteredAuditLogTest {
 
   @Test
   void shouldCountRefusedAndFailedGuardDecisionsAsTripsAndPassOnEveryEvent() {
+    // given
+    audit.record(decision(GuardVerdict.PASSED));
+    audit.record(decision(GuardVerdict.REFUSED));
+
     // when
-    Stream.of(GuardVerdict.PASSED, GuardVerdict.REFUSED, GuardVerdict.FAILED)
-        .forEach(verdict -> audit.record(decision(verdict)));
+    audit.record(decision(GuardVerdict.FAILED));
 
     // then
     assertThat(written).hasSize(3);

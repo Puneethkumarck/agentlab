@@ -8,10 +8,12 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.library.freeze.FreezingArchRule;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Properties;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -25,13 +27,15 @@ public abstract class TestShapeTest {
   public static final String FIXTURE_CLASSES_PROPERTY = "agentlab.testShape.fixtureClasses";
   public static final String TEST_SOURCES_PROPERTY = "agentlab.testShape.testSources";
 
+  private static final String FREEZE_STORE_PROPERTY = "archunit.freeze.store.default.path";
+
   private static final Pattern RULE_FIXTURES = Pattern.compile(".*/com/agentlab/fixtures/.*");
 
   private static final Pattern TEST_SOURCE_SET_CLASSES =
       Pattern.compile(".*/build/classes/java/(test|integrationTest|businessTest)/.*");
 
   private static final Pattern TEST_FIXTURE_CLASSES =
-      Pattern.compile(".*/build/classes/java/testFixtures/.*|.*-test-fixtures\\.jar.*");
+      Pattern.compile(".*/build/classes/java/testFixtures/.*");
 
   public static final ImportOption TEST_SOURCE_SETS =
       location -> location.matches(TEST_SOURCE_SET_CLASSES) && !location.matches(RULE_FIXTURES);
@@ -43,8 +47,15 @@ public abstract class TestShapeTest {
   private JavaClasses testAndFixtureClasses;
 
   @Test
-  void shouldHoldOnlyTestsInTestClasses() {
-    FreezingArchRule.freeze(TestShapeRules.testClassesHoldOnlyTests()).check(testClasses());
+  void shouldHoldOnlyTestsInTestClasses() throws IOException {
+    var rule = TestShapeRules.testClassesHoldOnlyTests();
+    assertThat(storedRules())
+        .as(
+            "the freeze store %s holds rule 1 under its current description; a store without it"
+                + " would freeze every violation anew",
+            System.getProperty(FREEZE_STORE_PROPERTY))
+        .containsKey(rule.getDescription());
+    FreezingArchRule.freeze(rule).check(testClasses());
   }
 
   @Test
@@ -80,8 +91,22 @@ public abstract class TestShapeTest {
           new ClassFileImporter()
               .withImportOption(TEST_SOURCE_SETS)
               .importPaths(paths(TEST_CLASSES_PROPERTY));
+      assertThat(testClasses.contain(getClass()))
+          .as("the test classes imported for the shape rules include %s", getClass().getName())
+          .isTrue();
     }
     return testClasses;
+  }
+
+  private static Properties storedRules() throws IOException {
+    var stored = new Properties();
+    var file = Path.of(System.getProperty(FREEZE_STORE_PROPERTY), "stored.rules");
+    if (Files.exists(file)) {
+      try (var reader = Files.newBufferedReader(file)) {
+        stored.load(reader);
+      }
+    }
+    return stored;
   }
 
   private JavaClasses testAndFixtureClasses() {

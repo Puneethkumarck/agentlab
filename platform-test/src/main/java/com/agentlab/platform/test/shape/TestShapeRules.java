@@ -6,6 +6,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static lombok.AccessLevel.PRIVATE;
 
 import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaMethod;
@@ -23,10 +24,12 @@ import java.lang.reflect.Modifier;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.mockito.ArgumentMatchers;
+import org.mockito.InOrder;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class TestShapeRules {
@@ -59,7 +62,7 @@ public final class TestShapeRules {
       Arrays.stream(ArgumentMatchers.class.getDeclaredMethods())
           .filter(method -> Modifier.isPublic(method.getModifiers()))
           .map(Method::getName)
-          .filter(name -> !name.endsWith("That"))
+          .filter(name -> !name.endsWith("That") && !name.equals("assertArg"))
           .collect(Collectors.toUnmodifiableSet());
 
   public static ArchRule testClassesHoldOnlyTests() {
@@ -118,7 +121,8 @@ public final class TestShapeRules {
             DescribedPredicate.describe(
                 "Thread.sleep",
                 (JavaMethodCall call) ->
-                    call.getTargetOwner().isEquivalentTo(Thread.class)
+                    (call.getTargetOwner().isEquivalentTo(Thread.class)
+                            || call.getTargetOwner().isAssignableTo(TimeUnit.class))
                         && call.getName().equals("sleep")))
         .as("tests and fixtures never call Thread.sleep; block on a latch or use Awaitility")
         .allowEmptyShould(true);
@@ -146,7 +150,31 @@ public final class TestShapeRules {
       return false;
     }
     return javaClass.isAnnotatedWith(NESTED)
-        || javaClass.getMethods().stream().anyMatch(TestShapeRules::isTest);
+        || declaresTests(javaClass)
+        || javaClass.getAllRawSuperclasses().stream().anyMatch(TestShapeRules::declaresTests)
+        || nestedTestClassesOf(javaClass).findAny().isPresent();
+  }
+
+  private static boolean declaresTests(JavaClass javaClass) {
+    return javaClass.getMethods().stream().anyMatch(TestShapeRules::isTest);
+  }
+
+  private static Stream<JavaClass> nestedTestClassesOf(JavaClass javaClass) {
+    return javaClass.getDirectDependenciesToSelf().stream()
+        .map(Dependency::getOriginClass)
+        .filter(origin -> origin.isAnnotatedWith(NESTED))
+        .filter(origin -> origin.getEnclosingClass().filter(javaClass::equals).isPresent())
+        .distinct();
+  }
+
+  private static boolean overridesInheritedMethod(JavaMethod method) {
+    var owner = method.getOwner();
+    return Stream.concat(
+            owner.getAllRawSuperclasses().stream(), owner.getAllRawInterfaces().stream())
+        .flatMap(type -> type.getMethods().stream())
+        .anyMatch(inherited ->
+            inherited.getName().equals(method.getName())
+                && inherited.getRawParameterTypes().equals(method.getRawParameterTypes()));
   }
 
   private static boolean isTest(JavaMethod method) {
@@ -178,7 +206,8 @@ public final class TestShapeRules {
         var allowed =
             isTest(method)
                 || OTHER_ALLOWED_METHOD_ANNOTATIONS.stream().anyMatch(method::isAnnotatedWith)
-                || isMethodSourceProvider(method);
+                || isMethodSourceProvider(method)
+                || overridesInheritedMethod(method);
         if (!allowed) {
           events.add(
               SimpleConditionEvent.violated(
@@ -197,7 +226,8 @@ public final class TestShapeRules {
       return false;
     }
     var owner = method.getOwner();
-    return owner.getMethods().stream()
+    return Stream.concat(Stream.of(owner), nestedTestClassesOf(owner))
+        .flatMap(javaClass -> javaClass.getMethods().stream())
         .flatMap(TestShapeRules::methodSourceNames)
         .anyMatch(name ->
             name.equals(method.getName()) || name.equals(owner.getName() + "#" + method.getName()));
@@ -257,9 +287,11 @@ public final class TestShapeRules {
 
   private static DescribedPredicate<JavaMethodCall> isMockitoWhenOrVerify() {
     return DescribedPredicate.describe(
-        "Mockito.when or Mockito.verify…",
+        "Mockito.when, Mockito.verify… or InOrder.verify…",
         call ->
-            call.getTargetOwner().isAssignableTo(MOCKITO)
-                && (call.getName().equals("when") || call.getName().startsWith("verify")));
+            (call.getTargetOwner().isAssignableTo(MOCKITO)
+                    && (call.getName().equals("when") || call.getName().startsWith("verify")))
+                || (call.getTargetOwner().isAssignableTo(InOrder.class)
+                    && call.getName().startsWith("verify")));
   }
 }

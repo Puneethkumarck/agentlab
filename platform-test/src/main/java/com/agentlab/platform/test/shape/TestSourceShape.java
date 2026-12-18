@@ -133,7 +133,14 @@ public final class TestSourceShape {
         report(first, name, "needs // when and // then, or // when/then");
       }
       for (var thrown : callsOf(body, "assertThatThrownBy")) {
-        if (whenThens.stream().noneMatch(marker -> marker < thrown)) {
+        var nearestWhenThen =
+            whenThens.stream().filter(line -> line < thrown).max(Integer::compare);
+        var nearestOther =
+            Stream.concat(whens.stream(), thens.stream())
+                .filter(line -> line < thrown)
+                .max(Integer::compare);
+        if (nearestWhenThen.isEmpty()
+            || (nearestOther.isPresent() && nearestOther.get() > nearestWhenThen.get())) {
           report(thrown, name, "assertThatThrownBy belongs under // when/then");
         }
       }

@@ -70,6 +70,8 @@ class FinalAnswerReminderAdvisorTest {
     // then
     then(chain).should().nextCall(request);
     then(chain).should().nextCall(argThat(next -> next.prompt().getInstructions().size() == 3));
+    then(chain).should().copy(advisor);
+    then(chain).shouldHaveNoMoreInteractions();
   }
 
   private static ResearchRunContext stoppedRun() {

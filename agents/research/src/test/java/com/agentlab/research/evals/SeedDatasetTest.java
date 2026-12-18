@@ -13,6 +13,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class SeedDatasetTest {
 
@@ -29,21 +31,14 @@ class SeedDatasetTest {
     assertThat(SEED.gate()).isEqualTo(new EvalDataset.Gate("claude-opus-5-5", "framework"));
   }
 
-  @Test
-  void shouldCoverEachToolAtLeastThreeTimes() {
+  @ParameterizedTest
+  @ValueSource(strings = {"wikipedia", "weather", "exchange_rate"})
+  void shouldCoverEachToolAtLeastThreeTimes(String family) {
     // when
-    var casesPerTool =
-        Stream.of("wikipedia", "weather", "exchange_rate")
-            .collect(
-                Collectors.toMap(
-                    family -> family,
-                    family ->
-                        SEED.cases().stream().filter(evalCase -> uses(evalCase, family)).count()));
+    var cases = SEED.cases().stream().filter(evalCase -> uses(evalCase, family)).count();
 
     // then
-    assertThat(casesPerTool.get("wikipedia")).isGreaterThanOrEqualTo(3);
-    assertThat(casesPerTool.get("weather")).isGreaterThanOrEqualTo(3);
-    assertThat(casesPerTool.get("exchange_rate")).isGreaterThanOrEqualTo(3);
+    assertThat(cases).isGreaterThanOrEqualTo(3);
   }
 
   @Test

@@ -17,12 +17,38 @@ class TelemetryExportIntegrationTest extends TelemetryIntegrationTest {
   @Autowired private Environment environment;
 
   @Test
-  void shouldKeepEveryRunAndExportNothingWithoutOtlpSettings() {
-    // when/then
-    assertThat(context.getBeanNamesForType(OtlpHttpSpanExporter.class)).isEmpty();
-    assertThat(context.getBeanNamesForType(OtlpHttpLogRecordExporter.class)).isEmpty();
-    assertThat(context.getBeanNamesForType(OtlpMeterRegistry.class)).isEmpty();
-    assertThat(environment.getProperty("management.tracing.sampling.probability", Double.class))
-        .isEqualTo(1.0);
+  void shouldExportNoTracesWithoutOtlpSettings() {
+    // when
+    var spanExporters = context.getBeanNamesForType(OtlpHttpSpanExporter.class);
+
+    // then
+    assertThat(spanExporters).isEmpty();
+  }
+
+  @Test
+  void shouldExportNoPayloadRecordsWithoutOtlpSettings() {
+    // when
+    var logExporters = context.getBeanNamesForType(OtlpHttpLogRecordExporter.class);
+
+    // then
+    assertThat(logExporters).isEmpty();
+  }
+
+  @Test
+  void shouldExportNoMetricsWithoutOtlpSettings() {
+    // when
+    var otlpMeters = context.getBeanNamesForType(OtlpMeterRegistry.class);
+
+    // then
+    assertThat(otlpMeters).isEmpty();
+  }
+
+  @Test
+  void shouldKeepEveryRunWithoutOtlpSettings() {
+    // when
+    var sampling = environment.getProperty("management.tracing.sampling.probability", Double.class);
+
+    // then
+    assertThat(sampling).isEqualTo(1.0);
   }
 }

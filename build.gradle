@@ -290,13 +290,31 @@ configure(subprojects.findAll { it.path != ':agents' }) {
   tasks.named('test') {
     dependsOn 'compileIntegrationTestJava', 'compileBusinessTestJava', 'compileTestFixturesJava'
     jvmArgumentProviders.add(testShapeArguments)
+    // Rule fixtures break the rules on purpose: rule tests import them, JUnit never runs them.
+    exclude 'com/agentlab/fixtures/**'
+  }
+
+  def testJavaSources = fileTree('src/test/java') { include '**/*.java' }
+  def modulePath = project.path
+  tasks.register('testShapeTestPresent') {
+    group = 'verification'
+    description = 'Fails when the module has no subclass of TestShapeTest, so the test-shape rules would not run.'
+    inputs.files(testJavaSources)
+    doLast {
+      if (!testJavaSources.files.any {
+            it.text =~ /extends\s+TestShapeTest\b/
+          }) {
+        throw new GradleException("${modulePath} has no subclass of TestShapeTest in src/test/java: " +
+        'add `class ModuleTestShapeTest extends TestShapeTest {}` so the test-shape rules run')
+      }
+    }
   }
 
   // make fast: format, static checks (Error Prone + NullAway run in compileJava), unit and architecture tests.
   tasks.register('fast') {
     group = 'verification'
     description = 'Format check, static checks, unit and architecture tests.'
-    dependsOn 'spotlessCheck', 'noComments', 'compileTestFixturesJava', 'test'
+    dependsOn 'spotlessCheck', 'noComments', 'testShapeTestPresent', 'compileTestFixturesJava', 'test'
   }
 
   // make check: everything above plus integration tests and coverage.

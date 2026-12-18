@@ -2,6 +2,7 @@ package com.agentlab.fixtures.testshape.compliant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.assertArg;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 
@@ -41,7 +42,7 @@ class CompliantShapeTest extends AbstractCompliantBase {
     var value = port.find("key");
 
     assertThat(value).isEqualTo(saved("value"));
-    then(port).should().find("key");
+    then(port).should().find(assertArg(key -> assertThat(key).isEqualTo("key")));
   }
 
   @ParameterizedTest
@@ -60,12 +61,22 @@ class CompliantShapeTest extends AbstractCompliantBase {
     return Stream.of("a", "b");
   }
 
+  static Stream<String> outerNames() {
+    return Stream.of("c");
+  }
+
   static Stream<String> shouldAcceptKey() {
     return Stream.of("k");
   }
 
   @Nested
   class WhenEmpty {
+
+    @ParameterizedTest
+    @MethodSource("com.agentlab.fixtures.testshape.compliant.CompliantShapeTest#outerNames")
+    void shouldAcceptOuterName(String name) {
+      assertThat(name).isNotBlank();
+    }
 
     @Test
     void shouldFindNothing() {

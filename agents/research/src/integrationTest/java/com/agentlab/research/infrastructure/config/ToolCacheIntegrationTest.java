@@ -149,8 +149,11 @@ class ToolCacheIntegrationTest extends ResearchIntegrationTest {
 
   @Test
   void shouldConfigureEachToolCache() {
-    // when/then
-    assertThat(cacheManager.getCacheNames())
+    // when
+    var cacheNames = cacheManager.getCacheNames();
+
+    // then
+    assertThat(cacheNames)
         .containsExactlyInAnyOrder(
             "wikipedia-search",
             "wikipedia-page",

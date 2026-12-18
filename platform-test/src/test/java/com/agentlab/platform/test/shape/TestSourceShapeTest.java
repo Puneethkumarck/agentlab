@@ -1,27 +1,22 @@
 package com.agentlab.platform.test.shape;
 
+import static com.agentlab.platform.test.shape.TestShapeFixtures.sourceFixture;
+import static com.agentlab.platform.test.shape.TestShapeFixtures.sourceFixtureText;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Objects;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class TestSourceShapeTest {
 
-  private static final String FIXTURES = "/testshape/";
-
   @Test
-  void shouldReportTestWithoutMarkers() throws Exception {
+  void shouldReportTestWithoutMarkers() {
     // given
-    var source =
-        Files.readString(
-            Path.of(
-                Objects.requireNonNull(getClass().getResource(FIXTURES + "NoMarkers.java.txt"))
-                    .toURI()));
+    var source = sourceFixtureText("NoMarkers.java.txt");
 
     // when
     var violations = TestSourceShape.violations("NoMarkersTest.java", source);
@@ -33,14 +28,9 @@ class TestSourceShapeTest {
   }
 
   @Test
-  void shouldReportTwoStatementsUnderWhen() throws Exception {
+  void shouldReportTwoStatementsUnderWhen() {
     // given
-    var source =
-        Files.readString(
-            Path.of(
-                Objects.requireNonNull(
-                        getClass().getResource(FIXTURES + "TwoStatementsUnderWhen.java.txt"))
-                    .toURI()));
+    var source = sourceFixtureText("TwoStatementsUnderWhen.java.txt");
 
     // when
     var violations = TestSourceShape.violations("TwoStatementsUnderWhenTest.java", source);
@@ -53,14 +43,9 @@ class TestSourceShapeTest {
   }
 
   @Test
-  void shouldReportExceptionAssertedUnderThen() throws Exception {
+  void shouldReportExceptionAssertedUnderThen() {
     // given
-    var source =
-        Files.readString(
-            Path.of(
-                Objects.requireNonNull(
-                        getClass().getResource(FIXTURES + "ThrownUnderThen.java.txt"))
-                    .toURI()));
+    var source = sourceFixtureText("ThrownUnderThen.java.txt");
 
     // when
     var violations = TestSourceShape.violations("ThrownUnderThenTest.java", source);
@@ -73,13 +58,9 @@ class TestSourceShapeTest {
   }
 
   @Test
-  void shouldPassCompliantTests() throws Exception {
+  void shouldPassCompliantTests() {
     // given
-    var source =
-        Files.readString(
-            Path.of(
-                Objects.requireNonNull(getClass().getResource(FIXTURES + "Compliant.java.txt"))
-                    .toURI()));
+    var source = sourceFixtureText("Compliant.java.txt");
 
     // when
     var violations = TestSourceShape.violations("CompliantTest.java", source);
@@ -92,17 +73,9 @@ class TestSourceShapeTest {
   void shouldReadEverySourceUnderRootsButRuleFixtures(@TempDir Path root) throws Exception {
     // given
     var tests = Files.createDirectories(root.resolve("com/agentlab/research"));
-    Files.copy(
-        Path.of(
-            Objects.requireNonNull(getClass().getResource(FIXTURES + "NoMarkers.java.txt"))
-                .toURI()),
-        tests.resolve("NoMarkersTest.java"));
+    Files.copy(sourceFixture("NoMarkers.java.txt"), tests.resolve("NoMarkersTest.java"));
     var ruleFixtures = Files.createDirectories(root.resolve("com/agentlab/fixtures/testshape"));
-    Files.copy(
-        Path.of(
-            Objects.requireNonNull(getClass().getResource(FIXTURES + "NoMarkers.java.txt"))
-                .toURI()),
-        ruleFixtures.resolve("IgnoredTest.java"));
+    Files.copy(sourceFixture("NoMarkers.java.txt"), ruleFixtures.resolve("IgnoredTest.java"));
 
     // when
     var violations = TestSourceShape.violations(List.of(root, root.resolve("absent")));
@@ -112,5 +85,20 @@ class TestSourceShapeTest {
         .singleElement()
         .asString()
         .startsWith("com/agentlab/research/NoMarkersTest.java:6 shouldAnswer");
+  }
+
+  @Test
+  void shouldReportExceptionAssertedUnderThenAfterEarlierWhenThen() {
+    // given
+    var source = sourceFixtureText("ThrownAfterThen.java.txt");
+
+    // when
+    var violations = TestSourceShape.violations("ThrownAfterThenTest.java", source);
+
+    // then
+    assertThat(violations)
+        .containsExactly(
+            "ThrownAfterThenTest.java:14 shouldRejectTwice: assertThatThrownBy belongs under"
+                + " // when/then");
   }
 }
