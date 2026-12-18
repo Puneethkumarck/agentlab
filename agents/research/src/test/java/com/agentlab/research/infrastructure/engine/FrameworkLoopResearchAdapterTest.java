@@ -8,8 +8,9 @@ import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_S
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.PROVIDER;
 import static com.agentlab.research.test.fixtures.ModelReplyFixtures.RATE_CALL;
 import static com.agentlab.research.test.fixtures.ModelReplyFixtures.finalAnswer;
-import static com.agentlab.research.test.fixtures.ModelReplyFixtures.toolResultSentTo;
 import static com.agentlab.research.test.fixtures.ModelReplyFixtures.withUsage;
+import static com.agentlab.research.test.fixtures.ModelRequestFixtures.toolResultSentTo;
+import static com.agentlab.research.test.fixtures.ObservabilityFixtures.runs;
 import static com.agentlab.research.test.fixtures.WeatherFixtures.DAY;
 import static com.agentlab.research.test.fixtures.WeatherFixtures.LISBON;
 import static com.agentlab.research.test.fixtures.WeatherFixtures.LISBON_DAY;
@@ -73,7 +74,7 @@ class FrameworkLoopResearchAdapterTest extends LoopAdapterTest {
     // then
     assertThat(run).isEqualTo(new ResearchRun.Stopped(run.runId(), RunOutcome.GUARD_TRIPPED));
     assertThat(model.prompts()).isEmpty();
-    assertThat(runs(RunOutcome.GUARD_TRIPPED)).isEqualTo(1);
+    assertThat(runs(meters, RunOutcome.GUARD_TRIPPED.name())).isEqualTo(1);
   }
 
   @Test
@@ -137,7 +138,7 @@ class FrameworkLoopResearchAdapterTest extends LoopAdapterTest {
                 new ResearchReport(
                     "100 NOK is 8.51 EUR.", List.of(new Citation(0)), List.of(NOK_EUR_SOURCE))));
     assertThat(model.prompts()).hasSize(2);
-    assertThat(runs(RunOutcome.ANSWERED)).isEqualTo(1);
+    assertThat(runs(meters, RunOutcome.ANSWERED.name())).isEqualTo(1);
   }
 
   @Test

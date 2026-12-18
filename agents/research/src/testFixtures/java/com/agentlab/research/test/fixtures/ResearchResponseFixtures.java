@@ -5,14 +5,13 @@ import static lombok.AccessLevel.PRIVATE;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.research.api.model.ApiError;
 import com.agentlab.research.api.model.ResearchResponse;
+import com.agentlab.research.test.model.Reply;
 
 import lombok.NoArgsConstructor;
 
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-
-import org.jspecify.annotations.Nullable;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class ResearchResponseFixtures {
@@ -34,6 +33,4 @@ public final class ResearchResponseFixtures {
             "Request validation failed",
             new ApiError.Detail(VALIDATION_DOCS, errors)));
   }
-
-  public record Reply(int status, @Nullable ResearchResponse research, @Nullable ApiError error) {}
 }

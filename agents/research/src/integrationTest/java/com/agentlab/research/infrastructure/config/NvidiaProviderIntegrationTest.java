@@ -13,7 +13,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.agentlab.platform.advisor.ModelUnavailableException;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.research.ResearchIntegrationTest;
-import com.agentlab.research.infrastructure.engine.ModelOptionsFactory;
 import com.agentlab.research.test.stubs.chat.ChatEndpointStubs;
 
 import com.openai.errors.OpenAIServiceException;
@@ -24,7 +23,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.ai.openai.OpenAiChatModel;
@@ -51,8 +49,6 @@ class NvidiaProviderIntegrationTest extends ResearchIntegrationTest {
   private static final JsonMapper JSON = new JsonMapper();
 
   @Autowired private ChatModel chatModel;
-  @Autowired private ChatClient researchChatClient;
-  @Autowired private ModelOptionsFactory options;
   @Autowired private CircuitBreaker modelCircuitBreaker;
   @Autowired private MockMvc mvc;
 
@@ -86,14 +82,7 @@ class NvidiaProviderIntegrationTest extends ResearchIntegrationTest {
     chat.stubFailure(503);
 
     // when/then
-    assertThatThrownBy(() ->
-            researchChatClient
-                .prompt()
-                .user("question")
-                .options(options.forResearch())
-                .call()
-                .content())
-        .isInstanceOf(ModelUnavailableException.class);
+    assertThatThrownBy(this::ask).isInstanceOf(ModelUnavailableException.class);
     assertThat(
             SharedWireMock.server()
                 .findAll(
@@ -108,14 +97,7 @@ class NvidiaProviderIntegrationTest extends ResearchIntegrationTest {
     chat.stubFailure(503);
 
     // when/then
-    assertThatThrownBy(() ->
-            researchChatClient
-                .prompt()
-                .user("question")
-                .options(options.forResearch())
-                .call()
-                .content())
-        .isInstanceOf(ModelUnavailableException.class);
+    assertThatThrownBy(this::ask).isInstanceOf(ModelUnavailableException.class);
     assertThat(
             SharedWireMock.server()
                 .findAll(
@@ -147,14 +129,7 @@ class NvidiaProviderIntegrationTest extends ResearchIntegrationTest {
     chat.stubFailure(status);
 
     // when/then
-    assertThatThrownBy(() ->
-            researchChatClient
-                .prompt()
-                .user("question")
-                .options(options.forResearch())
-                .call()
-                .content())
-        .isInstanceOf(ModelUnavailableException.class);
+    assertThatThrownBy(this::ask).isInstanceOf(ModelUnavailableException.class);
     assertThat(chat.requestsFor(PRIMARY)).isEqualTo(ATTEMPTS);
     assertThat(chat.requestsFor(FALLBACK)).isEqualTo(ATTEMPTS);
   }
@@ -166,14 +141,7 @@ class NvidiaProviderIntegrationTest extends ResearchIntegrationTest {
     chat.stubFailure(status);
 
     // when/then
-    assertThatThrownBy(() ->
-            researchChatClient
-                .prompt()
-                .user("question")
-                .options(options.forResearch())
-                .call()
-                .content())
-        .isInstanceOf(OpenAIServiceException.class);
+    assertThatThrownBy(this::ask).isInstanceOf(OpenAIServiceException.class);
     assertThat(chat.requestsFor(PRIMARY)).isEqualTo(1);
     assertThat(chat.requestsFor(FALLBACK)).isZero();
   }

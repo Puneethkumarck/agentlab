@@ -1,17 +1,15 @@
 package com.agentlab.research;
 
 import static com.agentlab.research.test.fixtures.ToolResultFixtures.unfenced;
-import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.test.wiremock.AnthropicStubs;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
-import com.agentlab.platform.tool.ToolError;
 import com.agentlab.research.api.model.ApiError;
 import com.agentlab.research.api.model.AskQuestionRequest;
 import com.agentlab.research.api.model.ResearchResponse;
 import com.agentlab.research.test.config.FixedClockConfiguration;
 import com.agentlab.research.test.config.WireMockProperties;
-import com.agentlab.research.test.fixtures.ResearchResponseFixtures.Reply;
+import com.agentlab.research.test.model.Reply;
 import com.agentlab.research.test.stubs.frankfurter.FrankfurterStubs;
 import com.agentlab.research.test.stubs.openmeteo.OpenMeteoStubs;
 import com.agentlab.research.test.stubs.wikipedia.WikipediaStubs;
@@ -92,10 +90,5 @@ abstract class BusinessTest {
 
   protected <T> T toolResult(int request, Class<T> type) {
     return JSON.readValue(unfenced(toolResultText(request)), type);
-  }
-
-  protected ToolError lastToolResult() {
-    assertThat(anthropic.messageRequests()).hasSize(2);
-    return toolResult(1, ToolError.class);
   }
 }

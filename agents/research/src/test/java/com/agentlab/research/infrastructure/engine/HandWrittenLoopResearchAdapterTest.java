@@ -10,6 +10,7 @@ import static com.agentlab.research.test.fixtures.ModelReplyFixtures.RATE_ANSWER
 import static com.agentlab.research.test.fixtures.ModelReplyFixtures.RATE_CALL;
 import static com.agentlab.research.test.fixtures.ModelReplyFixtures.finalAnswer;
 import static com.agentlab.research.test.fixtures.ModelReplyFixtures.withUsage;
+import static com.agentlab.research.test.fixtures.ObservabilityFixtures.runs;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
@@ -51,7 +52,7 @@ class HandWrittenLoopResearchAdapterTest extends LoopAdapterTest {
     // then
     assertThat(run).isEqualTo(new ResearchRun.Stopped(run.runId(), RunOutcome.GUARD_TRIPPED));
     assertThat(model.prompts()).isEmpty();
-    assertThat(runs(RunOutcome.GUARD_TRIPPED)).isEqualTo(1);
+    assertThat(runs(meters, RunOutcome.GUARD_TRIPPED.name())).isEqualTo(1);
   }
 
   @Test
@@ -109,7 +110,7 @@ class HandWrittenLoopResearchAdapterTest extends LoopAdapterTest {
     // then
     assertThat(run).isEqualTo(answeredWithRate(run.runId()));
     assertThat(model.prompts()).hasSize(2);
-    assertThat(runs(RunOutcome.ANSWERED)).isEqualTo(1);
+    assertThat(runs(meters, RunOutcome.ANSWERED.name())).isEqualTo(1);
     then(provider).should().rate(NOK_EUR, null);
   }
 
@@ -225,7 +226,7 @@ class HandWrittenLoopResearchAdapterTest extends LoopAdapterTest {
     // then
     assertThat(run).isEqualTo(new ResearchRun.Stopped(run.runId(), RunOutcome.STEP_LIMIT));
     assertThat(model.prompts()).hasSize(1);
-    assertThat(runs(RunOutcome.STEP_LIMIT)).isEqualTo(1);
+    assertThat(runs(meters, RunOutcome.STEP_LIMIT.name())).isEqualTo(1);
     then(provider).should().rate(NOK_EUR, null);
   }
 

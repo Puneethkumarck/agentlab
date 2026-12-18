@@ -81,7 +81,8 @@ class WeatherQuestionBusinessTest extends BusinessTest {
 
     // then
     assertThat(response.outcome()).isEqualTo(RunOutcome.NOT_FOUND);
-    assertThat(lastToolResult())
+    assertThat(anthropic.messageRequests()).hasSize(2);
+    assertThat(toolResult(1, ToolError.class))
         .isEqualTo(
             ToolError.of(
                 "AGL-RES-0102",
@@ -104,7 +105,8 @@ class WeatherQuestionBusinessTest extends BusinessTest {
 
     // then
     assertThat(response.outcome()).isEqualTo(RunOutcome.NOT_FOUND);
-    assertThat(lastToolResult())
+    assertThat(anthropic.messageRequests()).hasSize(2);
+    assertThat(toolResult(1, ToolError.class))
         .isEqualTo(
             ToolError.of(
                 "AGL-RES-0101",

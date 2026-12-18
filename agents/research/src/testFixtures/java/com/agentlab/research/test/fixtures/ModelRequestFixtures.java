@@ -2,6 +2,7 @@ package com.agentlab.research.test.fixtures;
 
 import static lombok.AccessLevel.PRIVATE;
 
+import com.agentlab.platform.test.model.ScriptedChatModel;
 import com.agentlab.platform.tool.ToolError;
 
 import lombok.NoArgsConstructor;
@@ -10,6 +11,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 import java.util.stream.StreamSupport;
+
+import org.springframework.ai.chat.messages.ToolResponseMessage;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class ModelRequestFixtures {
@@ -31,5 +34,11 @@ public final class ModelRequestFixtures {
 
   public static boolean ephemeral(JsonNode block) {
     return "ephemeral".equals(block.path("cache_control").path("type").asString(""));
+  }
+
+  public static <T> T toolResultSentTo(ScriptedChatModel model, int prompt, Class<T> type) {
+    var messages = model.prompts().get(prompt).getInstructions();
+    var response = (ToolResponseMessage) messages.getLast();
+    return JSON.readValue(response.getResponses().getFirst().responseData(), type);
   }
 }

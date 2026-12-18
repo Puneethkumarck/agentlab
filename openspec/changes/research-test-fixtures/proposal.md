@@ -5,9 +5,9 @@
 ## What Changes
 
 - **Business-test helpers that call the service or read the stubs move to `BusinessTest`:**
-  - `ask(question)` (ten copies);
+  - `ask(question)` (ten copies), and for integration tests `ask()` in `ResearchIntegrationTest`;
   - `exchange(question)` (the two `Reply` exchanges);
-  - `lastToolResult(request)` and `toolResult(request, type)`, which read what the model was sent back after a tool call (four copies).
+  - `toolResultText(request)` and `toolResult(request, type)`, which read what the model was sent back after a tool call (four copies).
 - **The two loop-adapter tests share an abstract `LoopAdapterTest`.**
   - It holds their common fields (meters, telemetry, provider mocks, audit, guardrails), the adapter builders and `runs(outcome)`.
   - Nothing is copied between them.
@@ -36,5 +36,6 @@
 
 ## Impact
 
+- `platform-core`'s `ToolCallingFixtures` gains `result(...)`, split out of `returning(...)`, so research's repair-manager test reuses it instead of copying it.
 - Test code in `agents/research` (`test`, `integrationTest`, `businessTest`, `testFixtures`), its freeze store, and its `build.gradle` (one `testFixturesApi` line).
 - Both business-test runs (`businessTest`, `businessTestHandWrittenLoop`) run in the gate.

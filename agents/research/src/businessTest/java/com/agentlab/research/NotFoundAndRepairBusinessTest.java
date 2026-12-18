@@ -5,6 +5,7 @@ import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FETCHED_AT;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.PROVIDER;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.RATE_DATE;
+import static com.agentlab.research.test.fixtures.ModelRequestFixtures.reminder;
 import static com.agentlab.research.test.fixtures.ResearchResponseFixtures.badRequest;
 import static com.agentlab.research.test.stubs.wikipedia.WikipediaStubs.article;
 import static com.agentlab.research.test.stubs.wikipedia.WikipediaStubs.hit;
@@ -16,8 +17,6 @@ import com.agentlab.research.api.model.CitationResponse;
 import com.agentlab.research.api.model.ExchangeRateSourceResponse;
 import com.agentlab.research.api.model.ReportResponse;
 import com.agentlab.research.api.model.ResearchResponse;
-
-import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -36,7 +35,6 @@ class NotFoundAndRepairBusinessTest extends BusinessTest {
   private static final String REPAIR_FIX =
       "Call final_answer again with the problems fixed: cite only source numbers that tool results"
           + " returned, or give only notAnswerable naming the part the sources cannot answer.";
-  private static final JsonMapper JSON = JsonMapper.builder().build();
 
   NotFoundAndRepairBusinessTest(@LocalServerPort int port) {
     super(port);
@@ -150,8 +148,7 @@ class NotFoundAndRepairBusinessTest extends BusinessTest {
                 null,
                 "the BTC/EUR exchange rate"));
     var messages = anthropic.messageRequests().get(1).get("messages");
-    var reminder = messages.get(messages.size() - 1).get("content").asString();
-    assertThat(JSON.readValue(reminder, ToolError.class))
+    assertThat(reminder(messages))
         .isEqualTo(
             ToolError.of(
                 "AGL-RES-0108",

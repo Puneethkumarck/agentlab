@@ -10,7 +10,6 @@ import com.agentlab.platform.guard.InjectionMarkerGuard;
 import com.agentlab.platform.guard.PiiGuard;
 import com.agentlab.platform.prompt.PromptRegistry;
 import com.agentlab.platform.run.ModelPrices;
-import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.telemetry.RunTelemetry;
 import com.agentlab.research.application.config.ResearchProperties;
 import com.agentlab.research.domain.exchange.ExchangeRateLookup;
@@ -113,10 +112,6 @@ abstract class LoopAdapterTest {
         guardrails,
         audit,
         telemetry);
-  }
-
-  protected double runs(RunOutcome outcome) {
-    return meters.counter("agentlab.runs", "agent", "research", "outcome", outcome.name()).count();
   }
 
   private static ChatClient client(ChatModel model, ToolCallingManager manager) {
