@@ -85,7 +85,6 @@ class ToolCallingChainPostProcessorTest {
     return last.getResponses().getFirst().responseData();
   }
 
-  /** Records that it ran on the way out, and replaces every tool result when given one. */
   private static ToolCallingManagerDecorator decorator(
       String name, List<String> applied, String replacement) {
     return delegate ->

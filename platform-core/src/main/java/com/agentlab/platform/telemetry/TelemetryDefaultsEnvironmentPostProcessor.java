@@ -11,11 +11,6 @@ import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.io.ClassPathResource;
 
-/**
- * Adds the platform's observability defaults (sampling, OTLP export, the {@code agent} meter tag,
- * content capture off) below every other property source, after the agent's own configuration is
- * loaded, so any agent setting wins and no agent can forget them.
- */
 public class TelemetryDefaultsEnvironmentPostProcessor
     implements EnvironmentPostProcessor, Ordered {
 

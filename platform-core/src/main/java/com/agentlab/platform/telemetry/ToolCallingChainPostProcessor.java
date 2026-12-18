@@ -10,10 +10,6 @@ import java.util.function.Supplier;
 import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 
-/**
- * Wraps every tool-calling manager as metering(fencing(agent decorators(manager))). One place
- * builds the whole chain, so its nesting does not depend on the order post-processors run in.
- */
 public class ToolCallingChainPostProcessor implements BeanPostProcessor {
 
   private final String agent;

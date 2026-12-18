@@ -10,7 +10,7 @@
 
 ## 2. Research uses the platform
 
-- [ ] 2.1 Delete research's `TelemetryConfiguration`, the audit-log and masking beans from `GuardrailsConfiguration`, and reduce `ToolCallingConfiguration` to one `ToolCallingManagerDecorator` bean for `RepairingToolCallingManager`; verify research compiles and its unit tests pass
-- [ ] 2.2 Remove the sampling, OTLP export, metric-tag and content-capture settings from research's `application.yml`, and turn `ObservationContentConfigurationTest` into an integration test of the resolved `Environment` (content capture off, sampling 1.0, tag `agent=research`); verify that test and `RunObservabilityBusinessTest` pass
-- [ ] 2.3 Note in `platform-core/CONTEXT.md` or the module's description that depending on `platform-core` brings the observability wiring and defaults; verify `make fast` passes
+- [x] 2.1 Delete research's `TelemetryConfiguration`, the audit-log and masking beans from `GuardrailsConfiguration`, and reduce `ToolCallingConfiguration` to one `ToolCallingManagerDecorator` bean for `RepairingToolCallingManager`; verify research compiles and its unit tests pass
+- [x] 2.2 Remove the sampling, OTLP export, metric-tag and content-capture settings from research's `application.yml`, and turn `ObservationContentConfigurationTest` into an integration test of the resolved `Environment` (content capture off, sampling 1.0, tag `agent=research`); verify that test and `RunObservabilityBusinessTest` pass
+- [x] 2.3 Note in `platform-core/CONTEXT.md` or the module's description that depending on `platform-core` brings the observability wiring and defaults; verify `make fast` passes
 - [ ] 2.4 Build the research image and start it in the local stack with only the selected provider's key, and check it reports healthy (no model call); record the result in the pull request

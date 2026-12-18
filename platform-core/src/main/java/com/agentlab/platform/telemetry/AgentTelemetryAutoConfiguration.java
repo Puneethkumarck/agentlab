@@ -17,11 +17,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.env.Environment;
 
-/**
- * The observability every agent shares (AG-H4): run telemetry, payload records, the metered audit
- * log, masking of observations and meter tags, and the tool-calling chain. The agent's name is its
- * {@code spring.application.name}. Each bean backs off when the agent defines its own.
- */
 @AutoConfiguration(
     afterName = {
       "org.springframework.boot.opentelemetry.autoconfigure.OpenTelemetrySdkAutoConfiguration",
