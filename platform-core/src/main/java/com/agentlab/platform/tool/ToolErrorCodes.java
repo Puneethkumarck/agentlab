@@ -1,5 +1,6 @@
 package com.agentlab.platform.tool;
 
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 public record ToolErrorCodes(String prefix) {
@@ -45,6 +46,6 @@ public record ToolErrorCodes(String prefix) {
     if (number < 101 || number > 199) {
       throw new IllegalArgumentException("Tool error code number out of range: " + number);
     }
-    return "AGL-%s-%04d".formatted(prefix, number);
+    return String.format(Locale.ROOT, "AGL-%s-%04d", prefix, number);
   }
 }

@@ -2,8 +2,6 @@ package com.agentlab.research.application.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.agentlab.platform.run.RunOutcome;
-
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -20,12 +18,12 @@ class ErrorCodesTest {
             ErrorCodes.INVALID_REQUEST,
             ErrorCodes.INTERNAL_ERROR,
             ErrorCodes.NOT_FOUND,
-            stop(RunOutcome.STEP_LIMIT),
-            stop(RunOutcome.BUDGET_EXHAUSTED),
-            stop(RunOutcome.TIMEOUT),
-            stop(RunOutcome.STAGNATED),
-            stop(RunOutcome.GUARD_TRIPPED),
-            stop(RunOutcome.MODEL_REFUSED));
+            ErrorCodes.STEP_LIMIT,
+            ErrorCodes.BUDGET_EXHAUSTED,
+            ErrorCodes.TIMEOUT,
+            ErrorCodes.STAGNATED,
+            ErrorCodes.GUARD_TRIPPED,
+            ErrorCodes.MODEL_REFUSED);
 
     // then
     assertThat(codes)
@@ -41,9 +39,5 @@ class ErrorCodesTest {
             "AGL-RES-0009",
             "AGL-RES-0010",
             "AGL-RES-0011");
-  }
-
-  private static String stop(RunOutcome outcome) {
-    return ErrorCodes.CODES.of(outcome).orElseThrow();
   }
 }

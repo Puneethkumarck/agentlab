@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -65,7 +66,7 @@ class ApiErrorCodesTest {
   }
 
   @ParameterizedTest
-  @ValueSource(ints = {0, 1, 99, 100, 101, 199, 10000})
+  @ValueSource(ints = {0, 1, 99, 100, 101, 150, 199, 10000})
   void shouldRejectOwnCodeOutsideItsRange(int number) {
     // when/then
     assertThatThrownBy(() -> codes.code(number))
@@ -82,5 +83,23 @@ class ApiErrorCodesTest {
     assertThatThrownBy(() -> new ApiErrorCodes(prefix))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("API error code prefix must be capital letters: " + prefix);
+  }
+
+  @Test
+  void shouldFormatCodesWithLatinDigitsWhateverTheDefaultLocale() {
+    // given
+    var previous = Locale.getDefault();
+    Locale.setDefault(Locale.forLanguageTag("ar-SA-u-nu-arab"));
+
+    // when
+    String code;
+    try {
+      code = new ApiErrorCodes("RES").modelUnavailable();
+    } finally {
+      Locale.setDefault(previous);
+    }
+
+    // then
+    assertThat(code).isEqualTo("AGL-RES-0002");
   }
 }

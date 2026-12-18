@@ -1,4 +1,4 @@
-package com.agentlab.research.application.config;
+package com.agentlab.research.domain.research;
 
 import static lombok.AccessLevel.PRIVATE;
 

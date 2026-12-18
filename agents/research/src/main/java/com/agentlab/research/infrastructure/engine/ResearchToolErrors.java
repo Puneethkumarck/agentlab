@@ -3,7 +3,7 @@ package com.agentlab.research.infrastructure.engine;
 import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.platform.tool.ToolErrorCodes;
-import com.agentlab.research.application.config.ErrorPrefix;
+import com.agentlab.research.domain.research.ErrorPrefix;
 
 import lombok.NoArgsConstructor;
 

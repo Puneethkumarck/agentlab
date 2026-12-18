@@ -1,5 +1,6 @@
 package com.agentlab.platform.run;
 
+import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -54,6 +55,6 @@ public record ApiErrorCodes(String prefix) {
   }
 
   private String format(int number) {
-    return "AGL-%s-%04d".formatted(prefix, number);
+    return String.format(Locale.ROOT, "AGL-%s-%04d", prefix, number);
   }
 }
