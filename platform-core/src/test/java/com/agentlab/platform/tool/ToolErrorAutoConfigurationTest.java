@@ -43,7 +43,7 @@ class ToolErrorAutoConfigurationTest {
                   ToolError.of(
                       "AGL-TST-0106",
                       "There is no tool named teleport",
-                      "Use only these tools: search, answer."));
+                      "Use only these tools: answer, search."));
         });
   }
 

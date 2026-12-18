@@ -34,7 +34,7 @@ class UnknownToolResolverTest {
             ToolError.of(
                 "AGL-TST-0106",
                 "There is no tool named teleport",
-                "Use only these tools: search, page, answer."));
+                "Use only these tools: answer, page, search."));
     assertThat(callback.getToolDefinition().name()).isEqualTo("teleport");
   }
 
@@ -52,7 +52,7 @@ class UnknownToolResolverTest {
             ToolError.of(
                 "AGL-TST-0106",
                 "There is no tool named ",
-                "Use only these tools: search, page, answer."));
+                "Use only these tools: answer, page, search."));
     assertThat(callback.getToolDefinition().name()).isEqualTo("(blank)");
   }
 }
