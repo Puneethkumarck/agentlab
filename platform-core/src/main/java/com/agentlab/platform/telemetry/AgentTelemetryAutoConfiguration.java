@@ -60,7 +60,7 @@ public class AgentTelemetryAutoConfiguration {
 
   @Bean
   @ConditionalOnMissingBean
-  @ConditionalOnBean({ModelPrices.class, ObservationRegistry.class, MeterRegistry.class})
+  @ConditionalOnBean(ModelPrices.class)
   RunTelemetry runTelemetry(
       Environment environment,
       ObservationRegistry observations,
@@ -78,7 +78,6 @@ public class AgentTelemetryAutoConfiguration {
 
   @Bean
   @ConditionalOnMissingBean
-  @ConditionalOnBean(MeterRegistry.class)
   AuditLog auditLog(Environment environment, MeterRegistry meters) {
     return new MeteredAuditLog(new Slf4jAuditLog(), agentName(environment), meters);
   }

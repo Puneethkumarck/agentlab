@@ -8,7 +8,6 @@ import io.opentelemetry.exporter.otlp.http.trace.OtlpHttpSpanExporter;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.TestPropertySource;
 
@@ -17,8 +16,7 @@ import org.springframework.test.context.TestPropertySource;
       "AGENTLAB_OTLP_ENABLED=true",
       "OTEL_EXPORTER_OTLP_ENDPOINT=http://collector.invalid:4318"
     })
-@SpringBootTest
-class TelemetryExportEnabledIntegrationTest {
+class TelemetryExportEnabledIntegrationTest extends TelemetryIntegrationTest {
 
   @Autowired private ApplicationContext context;
 

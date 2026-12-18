@@ -3,10 +3,10 @@
 ## ADDED Requirements
 
 ### Requirement: Observability comes with the platform
-An agent SHALL get run telemetry, payload records, the metered audit log, masking of observations and meter tags, tool-call metering, every-run sampling and the OTLP export settings by depending on the platform, with no wiring or settings of its own beyond its application name. The agent's name in metrics and logs SHALL be its application name.
+An agent SHALL get run telemetry, payload records, the metered audit log, masking of observations and meter tags, tool-call metering, every-run sampling and the OTLP export settings by depending on the platform, with no wiring or settings of its own beyond its application name and its model prices. The agent's name in metrics and logs SHALL be its application name.
 
 #### Scenario: A minimal agent
-- **WHEN** an application that depends on the platform and sets only its application name starts
+- **WHEN** an application that depends on the platform, sets its application name and defines its model prices starts
 - **THEN** it samples every run, tags every meter with `agent` set to that name, captures no prompt, completion or tool content, and exports nothing over OTLP
 
 #### Scenario: No application name

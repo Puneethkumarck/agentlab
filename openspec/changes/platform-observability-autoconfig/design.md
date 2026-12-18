@@ -15,7 +15,8 @@ Boot 4.2 facts, checked in its jars and reference docs:
 
 - `EnvironmentPostProcessor` is `org.springframework.boot.EnvironmentPostProcessor`, registered in `META-INF/spring.factories`.
 - A file pulled in by `spring.config.import` takes precedence over the file that imports it.
-- The auto-configurations to order after are `OpenTelemetrySdkAutoConfiguration`, `ObservationAutoConfiguration` and `MetricsAutoConfiguration`.
+- The auto-configurations to order after are `OpenTelemetrySdkAutoConfiguration`, `ObservationAutoConfiguration`, `MetricsAutoConfiguration` and `CompositeMeterRegistryAutoConfiguration`. The last one defines the `MeterRegistry` bean; the export auto-configurations come before it.
+- `SpringApplication` moves `defaultProperties` to the end after the post-processors run, so those stay below the platform defaults. No agent sets a platform setting that way. The eval launcher's `management.otlp.metrics.export.enabled=false` lost to research's own yml before this change too.
 
 ## Goals / Non-Goals
 
@@ -64,13 +65,13 @@ The meter tag uses the same property through a placeholder. Without a name, that
 
 ### One auto-configuration: `AgentTelemetryAutoConfiguration`
 
-It lives in `com.agentlab.platform.telemetry` and is listed in `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`. It uses `@AutoConfiguration(afterName = {...})` with the three Boot classes, so it never depends on Boot module classes at compile time.
+It lives in `com.agentlab.platform.telemetry` and is listed in `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`. It uses `@AutoConfiguration(afterName = {...})` with the four Boot classes, so it never depends on Boot module classes at compile time.
 
 | Bean | Condition | Notes |
 | --- | --- | --- |
 | `RunTelemetry` | `@ConditionalOnMissingBean`, `@ConditionalOnBean(ModelPrices)` | Prices belong to the agent |
 | `PayloadRecorder` | `@ConditionalOnMissingBean`, `@ConditionalOnBean(OpenTelemetry)` | |
-| `AuditLog` | `@ConditionalOnMissingBean` | `MeteredAuditLog(Slf4jAuditLog, name, meters)` |
+| `AuditLog` | `@ConditionalOnMissingBean` | `MeteredAuditLog(Slf4jAuditLog, name, meters)`; a missing `MeterRegistry` fails startup rather than silently dropping the bean |
 | `MaskingObservationFilter`, `MaskingMeterFilter` | `@ConditionalOnMissingBean` | |
 | Tool-calling `BeanPostProcessor` | static `@Bean` | Next section |
 
@@ -97,16 +98,19 @@ The `platform-core` integration suite gets a minimal `@SpringBootApplication` (`
 
 - `spring.application.name: test-agent`
 - a `ModelPrices` bean
+- the actuator and OpenTelemetry starters every agent carries, which `platform-core` itself declares only for tests
 - test-scoped actuator, OpenTelemetry starter, OTLP log and span exporters, and the OTLP meter registry
 
 | Test | Kind | What it checks |
 | --- | --- | --- |
 | `TelemetryExportIntegrationTest` | integration, moved | Export off |
 | `TelemetryExportEnabledIntegrationTest` | integration, moved | Export on |
-| `AgentTelemetryAutoConfigurationIntegrationTest` | integration | Defaults, the `agent` tag, back-off, app-name failure, agent override of a setting |
-| `AgentTelemetryAutoConfigurationTest` | unit | Decorator order, with a rejecting decorator counted as an error |
+| `AgentTelemetryAutoConfigurationIntegrationTest` | integration | Defaults, the `agent` tag, one of each bean, back-off of every bean, `@Order` of decorator beans |
+| `AgentTelemetryStartupIntegrationTest` | integration | Agent override of a setting, app-name failure |
+| `ToolCallingChainPostProcessorTest` | unit | Chain nesting, with a rejecting decorator counted as an error |
+| `TelemetryDefaultsEnvironmentPostProcessorTest` | unit | Source order and all five content-capture switches, in the fast gate |
 
-`ObservationContentConfigurationTest` in research becomes an integration test of the resolved `Environment`, since its yml no longer holds the switches. `RunObservabilityBusinessTest` stays unchanged and is the end-to-end proof for research.
+`ObservationContentConfigurationTest` in research becomes `ObservabilityIntegrationTest`. With export on, it checks the OTLP exporters, the `agent=research` tag on the exported registry, sampling, and the content switches in the resolved `Environment`. `RunObservabilityBusinessTest` stays unchanged and is the end-to-end proof for research.
 
 ## Risks / Trade-offs
 

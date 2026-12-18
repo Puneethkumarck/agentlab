@@ -1,6 +1,7 @@
 description = 'Shared agent runtime: model access, budget, guardrails, prompts, observability, resilience. ' +
     'An agent that depends on it gets the observability wiring and defaults (AgentTelemetryAutoConfiguration, ' +
-    'TelemetryDefaultsEnvironmentPostProcessor) and sets only spring.application.name.'
+    'TelemetryDefaultsEnvironmentPostProcessor) and sets only spring.application.name, ' +
+    'given the actuator and OpenTelemetry starters every agent carries.'
 
 dependencies {
   api libs.spring.ai.client.chat

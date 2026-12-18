@@ -1,6 +1,6 @@
 # Observability defaults for every agent, added by TelemetryDefaultsEnvironmentPostProcessor below
-# every other property source: an agent's own application.yml, a profile or an environment variable
-# overrides any of them.
+# the agent's config files, profiles, environment variables and command line, so any of them
+# overrides a default. SpringApplication's defaultProperties stay below these defaults.
 spring:
   ai:
     chat:
