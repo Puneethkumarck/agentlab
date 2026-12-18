@@ -2,11 +2,11 @@
 
 ## 1. Platform auto-configuration
 
-- [ ] 1.1 Add `ToolCallingManagerDecorator` and the tool-calling chain builder in `platform-core` test-first: a unit test shows metering outermost, fencing next and agent decorators innermost in `@Order` order, with a rejected result counted as an error and an already-metered manager left alone
-- [ ] 1.2 Add `telemetry-defaults.yml` and `TelemetryDefaultsEnvironmentPostProcessor` (registered in `META-INF/spring.factories`), with a unit test that the defaults are the lowest-precedence source and an existing value wins
-- [ ] 1.3 Add `AgentTelemetryAutoConfiguration` (registered in `AutoConfiguration.imports`) with the beans and conditions in design.md, and the agent name from `spring.application.name` (fails when blank); verify by compiling and by task 1.5's tests
-- [ ] 1.4 Set up `platform-core`'s integration suite (test-scoped actuator, OpenTelemetry starter, OTLP exporters, micrometer OTLP registry) and `TelemetryTestApplication`; verify it compiles
-- [ ] 1.5 Move `TelemetryExportIntegrationTest` and `TelemetryExportEnabledIntegrationTest` to `platform-core`, and add `AgentTelemetryAutoConfigurationIntegrationTest` (sampling 1.0, the `agent` tag, content capture off, an agent bean backs off the platform's, an agent setting overrides a default, a missing application name fails startup); verify they pass in one integration-test call
+- [x] 1.1 Add `ToolCallingManagerDecorator` and the tool-calling chain builder in `platform-core` test-first: a unit test shows metering outermost, fencing next and agent decorators innermost in `@Order` order, with a rejected result counted as an error and an already-metered manager left alone
+- [x] 1.2 Add `telemetry-defaults.yml` and `TelemetryDefaultsEnvironmentPostProcessor` (registered in `META-INF/spring.factories`), with a unit test that the defaults are the lowest-precedence source and an existing value wins
+- [x] 1.3 Add `AgentTelemetryAutoConfiguration` (registered in `AutoConfiguration.imports`) with the beans and conditions in design.md, and the agent name from `spring.application.name` (fails when blank); verify by compiling and by task 1.5's tests
+- [x] 1.4 Set up `platform-core`'s integration suite (test-scoped actuator, OpenTelemetry starter, OTLP exporters, micrometer OTLP registry) and `TelemetryTestApplication`; verify it compiles
+- [x] 1.5 Move `TelemetryExportIntegrationTest` and `TelemetryExportEnabledIntegrationTest` to `platform-core`, and add `AgentTelemetryAutoConfigurationIntegrationTest` (sampling 1.0, the `agent` tag, content capture off, an agent bean backs off the platform's, an agent setting overrides a default, a missing application name fails startup); verify they pass in one integration-test call
 
 ## 2. Research uses the platform
 

@@ -1,0 +1,48 @@
+# Observability defaults for every agent, added by TelemetryDefaultsEnvironmentPostProcessor below
+# every other property source: an agent's own application.yml, a profile or an environment variable
+# overrides any of them.
+spring:
+  ai:
+    chat:
+      client:
+        observations:
+          log-prompt: false
+          log-completion: false
+      observations:
+        # Prompts and completions carry user and fetched text: never captured (AG-G6, AG-O2).
+        log-prompt: false
+        log-completion: false
+    tools:
+      observations:
+        include-content: false
+
+management:
+  metrics:
+    # Every meter, the resilience4j ones included, is per agent (AG-O3).
+    tags:
+      agent: ${spring.application.name}
+  tracing:
+    # The trace is the run's history (AG-C1): every run is kept.
+    sampling:
+      probability: 1.0
+    export:
+      otlp:
+        enabled: ${AGENTLAB_OTLP_ENABLED:false}
+  logging:
+    export:
+      otlp:
+        enabled: ${AGENTLAB_OTLP_ENABLED:false}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+    logging:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/logs
+  otlp:
+    metrics:
+      export:
+        enabled: ${AGENTLAB_OTLP_ENABLED:false}
+        url: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/metrics

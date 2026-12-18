@@ -1,8 +1,6 @@
-package com.agentlab.research.infrastructure.config;
+package com.agentlab.platform.telemetry;
 
 import static org.assertj.core.api.Assertions.assertThat;
-
-import com.agentlab.research.ResearchIntegrationTest;
 
 import io.micrometer.registry.otlp.OtlpMeterRegistry;
 import io.opentelemetry.exporter.otlp.http.logs.OtlpHttpLogRecordExporter;
@@ -10,10 +8,12 @@ import io.opentelemetry.exporter.otlp.http.trace.OtlpHttpSpanExporter;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.env.Environment;
 
-class TelemetryExportIntegrationTest extends ResearchIntegrationTest {
+@SpringBootTest
+class TelemetryExportIntegrationTest {
 
   @Autowired private ApplicationContext context;
   @Autowired private Environment environment;

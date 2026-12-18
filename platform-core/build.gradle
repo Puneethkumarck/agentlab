@@ -20,4 +20,9 @@ dependencies {
   testImplementation libs.micrometer.tracing.test
   testImplementation libs.opentelemetry.sdk.testing
   integrationTestImplementation project(':platform-test')
+  // A minimal agent application for the telemetry auto-configuration tests.
+  integrationTestImplementation libs.spring.boot.starter.actuator
+  integrationTestImplementation libs.spring.boot.starter.opentelemetry
+  integrationTestImplementation libs.opentelemetry.exporter.otlp
+  integrationTestImplementation libs.micrometer.registry.otlp
 }

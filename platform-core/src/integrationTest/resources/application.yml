@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: test-agent
+  ai:
+    model:
+      chat: none
+      embedding: none
