@@ -6,14 +6,14 @@
 ## MODIFIED Requirements
 
 ### Requirement: Nightly eval smoke
-An `eval` workflow (`.github/workflows/eval.yml`) SHALL run agent 1's eval every night on `main` and when started by hand, triggered by `schedule` and `workflow_dispatch` only, and never by `pull_request` or `pull_request_target` (owner's decision, 2026-12-18). Its only job SHALL run only in this repository on `refs/heads/main`, SHALL pin every action to a commit SHA, and SHALL take `ANTHROPIC_API_KEY` from the repository secret, in the eval steps only. The job SHALL fail when the key is empty or only whitespace. The framework loop on Claude SHALL run first and decide the job's result. The hand-written loop on Claude SHALL run after it, even when the first step failed, and SHALL never fail the job. The job summary SHALL show only the `results.md` rows this job wrote, or say that no eval run finished. The job SHALL have a timeout, and a second run SHALL wait for one in progress instead of cancelling it.
+An `eval` workflow (`.github/workflows/eval.yml`) SHALL run agent 1's eval every night on `main` and when started by hand, triggered by `schedule` and `workflow_dispatch` only, and never by `pull_request` or `pull_request_target` (owner's decision, 2026-12-18). Its only job SHALL run only in this repository on `refs/heads/main`, SHALL pin every action to a commit SHA, and SHALL take `ANTHROPIC_API_KEY` from the repository secret, in the key check and the eval steps only. The job SHALL fail when the key is empty or only whitespace. The framework loop on Claude SHALL run first and decide the job's result. The hand-written loop on Claude SHALL run after it, even when the first step failed, and SHALL never fail the job. The job summary SHALL show only the `results.md` rows this job wrote, or say that no eval run finished. The job SHALL have a timeout, and a second run SHALL wait for one in progress instead of cancelling it.
 
 #### Scenario: Someone else's pull request
 - **WHEN** any pull request, the owner's, another author's or a fork's, is opened or updated against `main`
 - **THEN** the `eval` workflow does not run and no step reads the secret
 
 #### Scenario: Manual run on another branch
-- **WHEN** someone starts the workflow by hand on a branch other than `main`
+- **WHEN** someone starts `main`'s workflow by hand on a branch other than `main`
 - **THEN** the eval job is skipped and no step reads the secret
 
 #### Scenario: Gated row below threshold

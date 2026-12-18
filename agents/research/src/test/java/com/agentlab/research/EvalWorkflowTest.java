@@ -27,6 +27,7 @@ class EvalWorkflowTest {
 
     // then
     assertThat(triggers.propertyNames()).containsExactly("schedule", "workflow_dispatch");
+    assertThat(triggers.get("workflow_dispatch").isEmpty()).isTrue();
     assertThat(
             triggers.get("schedule").values().stream().map(entry -> entry.get("cron").asString()))
         .containsExactly("17 3 * * *");
@@ -101,16 +102,14 @@ class EvalWorkflowTest {
             step("Hand-written loop on Claude (reported)"));
 
     // then
-    var framework = loops.getFirst();
-    var handWritten = loops.getLast();
-    assertThat(framework.get("run").asString()).isEqualTo(EVAL_TASK);
-    assertThat(framework.has("if")).isFalse();
-    assertThat(framework.has("continue-on-error")).isFalse();
-    assertThat(handWritten.get("run").asString()).isEqualTo(EVAL_TASK);
-    assertThat(env(handWritten, "RESEARCH_LOOP")).isEqualTo("hand-written");
-    assertThat(handWritten.get("if").asString()).isEqualTo("${{ !cancelled() }}");
-    assertThat(handWritten.get("continue-on-error").asBoolean()).isTrue();
-    assertThat(index(framework)).isLessThan(index(handWritten));
+    assertThat(loops.getFirst().get("run").asString()).isEqualTo(EVAL_TASK);
+    assertThat(loops.getFirst().has("if")).isFalse();
+    assertThat(loops.getFirst().has("continue-on-error")).isFalse();
+    assertThat(loops.getLast().get("run").asString()).isEqualTo(EVAL_TASK);
+    assertThat(env(loops.getLast(), "RESEARCH_LOOP")).isEqualTo("hand-written");
+    assertThat(loops.getLast().get("if").asString()).isEqualTo("${{ !cancelled() }}");
+    assertThat(loops.getLast().get("continue-on-error").asBoolean()).isTrue();
+    assertThat(index(loops.getFirst())).isLessThan(index(loops.getLast()));
   }
 
   @Test
@@ -129,11 +128,31 @@ class EvalWorkflowTest {
   @Test
   void shouldTimeOutAndQueueRatherThanCancelARunningEval() {
     // when
-    var concurrency = EVAL.get("concurrency");
+    var concurrency = JOB.get("concurrency");
 
     // then
     assertThat(JOB.get("timeout-minutes").asInt()).isEqualTo(20);
     assertThat(concurrency.get("group").asString()).isEqualTo("eval");
     assertThat(concurrency.get("cancel-in-progress").asBoolean()).isFalse();
+    assertThat(EVAL.has("concurrency")).isFalse();
+  }
+
+  @Test
+  void shouldRunMainsOwnCodeOnAHostedRunnerWithReadOnlyAccess() {
+    // when
+    var checkout =
+        steps().stream()
+            .filter(step ->
+                step.has("uses") && step.get("uses").asString().startsWith("actions/checkout@"))
+            .findFirst()
+            .orElseThrow();
+
+    // then
+    assertThat(checkout.has("with")).isFalse();
+    assertThat(EVAL.get("permissions").propertyNames()).containsExactly("contents");
+    assertThat(EVAL.get("permissions").get("contents").asString()).isEqualTo("read");
+    assertThat(JOB.has("permissions")).isFalse();
+    assertThat(JOB.get("runs-on").asString()).isEqualTo("ubuntu-latest");
+    assertThat(JOB.has("continue-on-error")).isFalse();
   }
 }

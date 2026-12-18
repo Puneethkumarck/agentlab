@@ -28,13 +28,13 @@ Without the key the task is skipped with a message. Each run also writes one tra
 
 ### Nightly eval smoke
 
-The `eval` workflow ([`.github/workflows/eval.yml`](../../.github/workflows/eval.yml)) runs the same task every night at 03:17 UTC on `main`, and whenever the owner starts it by hand with **Run workflow** in the Actions tab (`gh workflow run eval`). It never runs on a pull request (owner's decision, 2026-12-18). Its job runs only in this repository on `main`, so a manual run on another branch, or a fork, skips it and never sees the key. Its actions are pinned to commits. It reads the `ANTHROPIC_API_KEY` repository secret (set it with `gh secret set ANTHROPIC_API_KEY`) in the eval steps only, and fails at once when the secret is empty.
+The `eval` workflow ([`.github/workflows/eval.yml`](../../.github/workflows/eval.yml)) runs the same task every night at 03:17 UTC on `main`, and whenever the owner starts it by hand with **Run workflow** in the Actions tab (`gh workflow run eval`). It never runs on a pull request (owner's decision, 2026-12-18). Its job runs only in this repository on `main`, so a manual run on another branch, or a fork, skips it and never sees the key; a branch that edits the workflow itself is guarded only by write access. Its actions are pinned to commits. It reads the `ANTHROPIC_API_KEY` repository secret (set it with `gh secret set ANTHROPIC_API_KEY`) in the key check and the eval steps only, and fails at once when the secret is empty.
 
 1. **Framework loop on Claude:** decides the job, which fails under 80% or at the cost cap.
 2. **Hand-written loop on Claude:** runs next, even after a failed first step, and never fails the job.
 3. **Results:** both rows of `results.md` go to the job summary. CI does not commit them.
 
-A nightly run costs about $0.41 for both loops. The job times out after 20 minutes and a second run waits for the one in progress, so one run costs at most two capped loops: $2.00 plus the one case each loop may overshoot by. A red nightly blocks no merge; GitHub emails the owner. A pull request that changes the prompts, tools, loop or model still runs the eval locally and commits `results.md` (AG-P3).
+A nightly run costs about $0.41 for both loops. Each loop stops at the $1.00 cost cap, plus the one case it may overshoot by, so a run costs at most about $2.00. The job times out after 20 minutes, and a second run waits for the one in progress rather than cancelling it. A red nightly blocks no merge; GitHub emails the owner. A pull request that changes the prompts, tools, loop or model still runs the eval locally and commits `results.md` (AG-P3).
 
 ### Known failure modes
 
@@ -59,7 +59,7 @@ Agent 1 has three read-only HTTP tools, no memory, no RAG, no MCP, no write tool
 | Guardrails | AG-G1 to AG-G4, AG-G6, AG-G8 to AG-G10 | AG-G5 (no write tools), AG-G7 (no generated code) |
 | Multi-agent | none | AG-A1 to AG-A5 |
 | Testing | AG-X1 to AG-X7 | none |
-| Evals | AG-E1 to AG-E8 (smoke tier, run nightly), AG-E11, AG-E12 | Nightly tier, AG-E9, AG-E10, until 50 labelled cases exist |
+| Evals | AG-E1 to AG-E8 (smoke tier), AG-E11, AG-E12 | Nightly tier, AG-E9, AG-E10, until 50 labelled cases exist |
 | Observability | AG-O1 to AG-O4 | AG-O5 to AG-O7 (no production traffic) |
 | Release | AG-R1 to AG-R3 | AG-R4, AG-R5 |
 | Architecture | AG-H1 to AG-H6, with both loop adapters built for comparison | none |

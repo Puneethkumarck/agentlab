@@ -1,8 +1,9 @@
 # Agent 1's eval smoke (AG-E12): the seed set against Claude, every night on main and on a manual
 # run, never on a pull request (owner's decision, 2026-12-18). The framework loop is gated at the
 # dataset's threshold; the hand-written loop is reported only. Scheduled runs use main's latest
-# commit; the job's condition also stops a manual run from another branch or a fork from using the
-# key. Actions are pinned to commits because the job holds a paid key. See agents/research/README.md.
+# commit; the job's condition skips a manual run of this file on another branch, and a fork. It
+# cannot guard a branch that edits this file: only write access protects that. Actions are pinned
+# to commits because the job holds a paid key. See agents/research/README.md.
 name: eval
 
 on:
@@ -14,17 +15,17 @@ on:
 permissions:
   contents: read
 
-# One eval at a time; a second waits instead of cancelling a run that has already spent money.
-concurrency:
-  group: eval
-  cancel-in-progress: false
-
 jobs:
   smoke:
     name: eval smoke
     if: github.repository == 'Puneethkumarck/agentlab' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # One eval at a time, on the job so a run its condition skips never takes the slot: a second
+    # run waits instead of cancelling one that has already spent money (a third replaces the waiting one).
+    concurrency:
+      group: eval
+      cancel-in-progress: false
     steps:
       - name: API key is set
         env:
