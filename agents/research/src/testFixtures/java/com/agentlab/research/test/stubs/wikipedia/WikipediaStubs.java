@@ -9,8 +9,15 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.MappingBuilder;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
+import com.github.tomakehurst.wiremock.stubbing.Scenario;
+import com.github.tomakehurst.wiremock.stubbing.ServeEvent;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.IntStream;
 
 public final class WikipediaStubs {
 
@@ -34,11 +41,44 @@ public final class WikipediaStubs {
   }
 
   public void stubPage(String title, String pageJson) {
-    stubPage(title, okJson("{\"query\":{\"pages\":[" + pageJson + "]}}"));
+    stubPage(title, pages(pageJson));
   }
 
   public void stubPage(String title, ResponseDefinitionBuilder response) {
     server.stubFor(page(title).willReturn(response));
+  }
+
+  public void stubPageInSequence(String title, ResponseDefinitionBuilder... responses) {
+    var scenario = "page " + title;
+    for (var i = 0; i < responses.length; i++) {
+      var state = i == 0 ? Scenario.STARTED : "attempt " + (i + 1);
+      var mapping = page(title).inScenario(scenario).whenScenarioStateIs(state);
+      if (i < responses.length - 1) {
+        mapping = mapping.willSetStateTo("attempt " + (i + 2));
+      }
+      server.stubFor(mapping.willReturn(responses[i]));
+    }
+  }
+
+  public List<Instant> requestTimes() {
+    return server.getAllServeEvents().stream()
+        .map(ServeEvent::getRequest)
+        .map(request -> request.getLoggedDate().toInstant())
+        .sorted(Comparator.naturalOrder())
+        .toList();
+  }
+
+  public List<Duration> gapsBetweenRequests() {
+    var times = requestTimes();
+    return IntStream.range(1, times.size())
+        .mapToObj(i -> Duration.between(times.get(i - 1), times.get(i)))
+        .toList();
+  }
+
+  public List<String> userAgents() {
+    return server.getAllServeEvents().stream()
+        .map(event -> event.getRequest().getHeader("User-Agent"))
+        .toList();
   }
 
   public int searchRequestCount(String query) {
@@ -59,6 +99,10 @@ public final class WikipediaStubs {
                 .withQueryParam("titles", equalTo(title))
                 .build())
         .getCount();
+  }
+
+  public static ResponseDefinitionBuilder pages(String... pageJson) {
+    return okJson("{\"query\":{\"pages\":[" + String.join(",", pageJson) + "]}}");
   }
 
   public static String hit(String title, String snippet) {

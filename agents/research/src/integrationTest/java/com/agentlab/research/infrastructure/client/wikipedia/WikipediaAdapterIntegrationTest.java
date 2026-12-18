@@ -1,6 +1,7 @@
 package com.agentlab.research.infrastructure.client.wikipedia;
 
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FETCHED_AT;
+import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FIXED_CLOCK;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_EXTRACT;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_REVISION;
@@ -9,10 +10,12 @@ import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_U
 import static com.agentlab.research.test.stubs.wikipedia.WikipediaStubs.article;
 import static com.agentlab.research.test.stubs.wikipedia.WikipediaStubs.hit;
 import static com.agentlab.research.test.stubs.wikipedia.WikipediaStubs.missing;
+import static com.agentlab.research.test.stubs.wikipedia.WikipediaStubs.pages;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.InstanceOfAssertFactories.DURATION;
 
 import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.research.domain.exceptions.InvalidToolArgumentException;
@@ -25,6 +28,11 @@ import com.agentlab.research.domain.wikipedia.WikipediaHit;
 import com.agentlab.research.domain.wikipedia.WikipediaProvider;
 import com.agentlab.research.test.stubs.wikipedia.WikipediaStubs;
 
+import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
+
+import java.time.Duration;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +42,12 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 class WikipediaAdapterIntegrationTest extends WikipediaClientIntegrationTest {
+
+  private static final Duration RATE_LIMIT_DELAY = Duration.ofMillis(600);
+  private static final Duration LONGEST_SERVER_ERROR_BACKOFF = Duration.ofMillis(500);
+
+  private static final ResponseDefinitionBuilder OCEANARIUM_PAGE =
+      pages(article(OCEANARIUM_TITLE, OCEANARIUM_URL, OCEANARIUM_REVISION, OCEANARIUM_EXTRACT));
 
   private final WikipediaStubs stubs = new WikipediaStubs(SharedWireMock.server());
 
@@ -46,7 +60,9 @@ class WikipediaAdapterIntegrationTest extends WikipediaClientIntegrationTest {
         () -> SharedWireMock.baseUrl() + WikipediaStubs.BASE_PATH);
     registry.add("application.clients.wikipedia.connect-timeout", () -> "2s");
     registry.add("application.clients.wikipedia.read-timeout", () -> "1s");
-    registry.add("application.clients.wikipedia.user-agent", () -> "AgentLab-test");
+    registry.add(
+        "application.clients.wikipedia.rate-limit-delay", () -> RATE_LIMIT_DELAY.toMillis() + "ms");
+    registry.add("application.clients.wikipedia.rate-limit-max-wait", () -> "2s");
     registry.add("application.clients.wikipedia.search-limit", () -> 5);
   }
 
@@ -217,6 +233,124 @@ class WikipediaAdapterIntegrationTest extends WikipediaClientIntegrationTest {
   void shouldRetryRateLimitThenFailAsUnavailable() {
     // given
     stubs.stubPage(OCEANARIUM_TITLE, aResponse().withStatus(429));
+
+    // when/then
+    assertThatThrownBy(() -> adapter.page(OCEANARIUM_TITLE))
+        .isInstanceOf(WikipediaServerException.class)
+        .hasMessage("Wikipedia is unavailable for the page request");
+    assertThat(stubs.pageRequestCount(OCEANARIUM_TITLE)).isEqualTo(3);
+  }
+
+  @Test
+  void shouldIdentifyWithProjectAndContactUrl() {
+    // given
+    stubs.stubSearch("Lisbon Oceanarium", hit(OCEANARIUM_TITLE, "an aquarium"));
+
+    // when
+    adapter.search("Lisbon Oceanarium");
+
+    // then
+    assertThat(stubs.userAgents())
+        .containsExactly("AgentLabResearchBot/0.1 (https://github.com/Puneethkumarck/agentlab)");
+  }
+
+  @Test
+  void shouldWaitRetryAfterSecondsThenReadPage() {
+    // given
+    stubs.stubPageInSequence(
+        OCEANARIUM_TITLE,
+        aResponse().withStatus(429).withHeader("Retry-After", "1"),
+        OCEANARIUM_PAGE);
+
+    // when
+    var page = adapter.page(OCEANARIUM_TITLE);
+
+    // then
+    assertThat(page).isEqualTo(OCEANARIUM);
+    assertThat(stubs.gapsBetweenRequests())
+        .singleElement(DURATION)
+        .isGreaterThanOrEqualTo(Duration.ofSeconds(1));
+  }
+
+  @Test
+  void shouldWaitRetryAfterDate() {
+    // given
+    var retryAt =
+        DateTimeFormatter.RFC_1123_DATE_TIME.format(
+            FIXED_CLOCK.instant().plusSeconds(1).atOffset(ZoneOffset.UTC));
+    stubs.stubPageInSequence(
+        OCEANARIUM_TITLE,
+        aResponse().withStatus(429).withHeader("Retry-After", retryAt),
+        OCEANARIUM_PAGE);
+
+    // when
+    var page = adapter.page(OCEANARIUM_TITLE);
+
+    // then
+    assertThat(page).isEqualTo(OCEANARIUM);
+    assertThat(stubs.gapsBetweenRequests())
+        .singleElement(DURATION)
+        .isGreaterThanOrEqualTo(Duration.ofSeconds(1));
+  }
+
+  @Test
+  void shouldFailAtOnceWhenRetryAfterExceedsMaxWait() {
+    // given
+    stubs.stubPageInSequence(
+        OCEANARIUM_TITLE,
+        aResponse().withStatus(429).withHeader("Retry-After", "3"),
+        OCEANARIUM_PAGE);
+
+    // when/then
+    assertThatThrownBy(() -> adapter.page(OCEANARIUM_TITLE))
+        .isInstanceOf(WikipediaServerException.class)
+        .hasMessage("Wikipedia is unavailable for the page request");
+    assertThat(stubs.pageRequestCount(OCEANARIUM_TITLE)).isEqualTo(1);
+  }
+
+  @Test
+  void shouldBackOffLongerThanServerErrorWithoutRetryAfter() {
+    // given
+    stubs.stubPageInSequence(OCEANARIUM_TITLE, aResponse().withStatus(429), OCEANARIUM_PAGE);
+
+    // when
+    var page = adapter.page(OCEANARIUM_TITLE);
+
+    // then
+    assertThat(page).isEqualTo(OCEANARIUM);
+    assertThat(stubs.gapsBetweenRequests())
+        .singleElement(DURATION)
+        .isGreaterThanOrEqualTo(RATE_LIMIT_DELAY)
+        .isGreaterThan(LONGEST_SERVER_ERROR_BACKOFF);
+  }
+
+  @Test
+  void shouldTreatUnusableRetryAfterAsAbsent() {
+    // given
+    stubs.stubPageInSequence(
+        OCEANARIUM_TITLE,
+        aResponse().withStatus(429).withHeader("Retry-After", "soon"),
+        OCEANARIUM_PAGE);
+
+    // when
+    var page = adapter.page(OCEANARIUM_TITLE);
+
+    // then
+    assertThat(page).isEqualTo(OCEANARIUM);
+    assertThat(stubs.gapsBetweenRequests())
+        .singleElement(DURATION)
+        .isGreaterThanOrEqualTo(RATE_LIMIT_DELAY);
+  }
+
+  @Test
+  void shouldStopAfterThreeAttemptsAcrossMixedFailures() {
+    // given
+    stubs.stubPageInSequence(
+        OCEANARIUM_TITLE,
+        aResponse().withStatus(429),
+        aResponse().withStatus(503),
+        aResponse().withStatus(429),
+        OCEANARIUM_PAGE);
 
     // when/then
     assertThatThrownBy(() -> adapter.page(OCEANARIUM_TITLE))
