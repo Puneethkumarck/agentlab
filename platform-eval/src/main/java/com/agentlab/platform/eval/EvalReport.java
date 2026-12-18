@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 public record EvalReport(String agent, String model, String loop, List<CaseResult> results) {
 
@@ -25,7 +27,7 @@ public record EvalReport(String agent, String model, String loop, List<CaseResul
       return BigDecimal.ZERO;
     }
     return results.stream()
-        .map(result -> result.run().cost())
+        .map(CaseResult::cost)
         .reduce(BigDecimal.ZERO, BigDecimal::add)
         .divide(BigDecimal.valueOf(results.size()), 6, RoundingMode.HALF_UP);
   }
@@ -38,4 +40,20 @@ public record EvalReport(String agent, String model, String loop, List<CaseResul
     var rank = (int) Math.ceil(P95 * latencies.size());
     return latencies.get(rank - 1);
   }
+
+  public Optional<Groundedness> groundedness() {
+    var verdicts =
+        results.stream()
+            .map(CaseResult::judgement)
+            .filter(Objects::nonNull)
+            .map(judgement -> judgement.verdict().result())
+            .toList();
+    if (verdicts.isEmpty()) {
+      return Optional.empty();
+    }
+    var passed = (int) verdicts.stream().filter(JudgeVerdict.Result.PASS::equals).count();
+    return Optional.of(new Groundedness(passed, verdicts.size()));
+  }
+
+  public record Groundedness(int passed, int judged) {}
 }

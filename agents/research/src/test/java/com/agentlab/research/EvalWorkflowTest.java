@@ -11,6 +11,8 @@ import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.step;
 import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.steps;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agentlab.platform.eval.ResultsTable;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.List;
@@ -110,6 +112,16 @@ class EvalWorkflowTest {
     assertThat(loops.getLast().get("if").asString()).isEqualTo("${{ !cancelled() }}");
     assertThat(loops.getLast().get("continue-on-error").asBoolean()).isTrue();
     assertThat(index(loops.getFirst())).isLessThan(index(loops.getLast()));
+  }
+
+  @Test
+  void shouldHeadTheJobSummaryWithTheResultsTablesHeader() {
+    // when
+    var summary = steps().getLast().get("run").asString();
+
+    // then
+    assertThat(summary).contains("'" + ResultsTable.HEADER + "'");
+    assertThat(summary).contains("'" + ResultsTable.HEADER.replaceAll("[^|]+", "---") + "'");
   }
 
   @Test

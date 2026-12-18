@@ -126,4 +126,56 @@ class EvalDatasetsTest {
         .hasMessageStartingWith("Cannot read eval dataset ")
         .hasMessageContaining("absent.yaml");
   }
+
+  @Test
+  void shouldLoadJudgeModelAndPromptVersion() {
+    // when
+    var dataset = EvalDatasets.load(DATASETS.resolve("with-judge.yaml"));
+
+    // then
+    assertThat(dataset.judge()).isEqualTo(new EvalDataset.JudgeSettings("claude-sonnet-5-5", "v1"));
+  }
+
+  @Test
+  void shouldLoadWithoutJudge() {
+    // when
+    var dataset = EvalDatasets.load(DATASETS.resolve("valid.yaml"));
+
+    // then
+    assertThat(dataset.judge()).isNull();
+  }
+
+  @Test
+  void shouldRejectJudgeOnTheGatedModel() {
+    // when/then
+    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("judge-on-gate-model.yaml")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage(
+            "Eval dataset research: the judge must run on a different model than the gated"
+                + " claude-opus-5-5 (AG-E6)");
+  }
+
+  @Test
+  void shouldRejectJudgeWithoutPromptVersion() {
+    // when/then
+    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("judge-no-prompt.yaml")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Eval dataset research: judge prompt is missing");
+  }
+
+  @Test
+  void shouldRejectJudgeWithoutModel() {
+    // when/then
+    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("judge-no-model.yaml")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Eval dataset research: judge model is missing");
+  }
+
+  @Test
+  void shouldRejectAnEmptyJudgeKey() {
+    // when/then
+    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("judge-empty.yaml")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Eval dataset research: judge model is missing");
+  }
 }

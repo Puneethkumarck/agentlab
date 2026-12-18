@@ -33,11 +33,11 @@ public enum AnswerGraders implements Grader {
     @Override
     public Optional<String> failure(EvalCase evalCase, CaseRun run) {
       return run.citations().stream()
-          .filter(citation -> citation < 0 || citation >= run.sources())
+          .filter(citation -> citation < 0 || citation >= run.sources().size())
           .findFirst()
           .map(citation ->
               "citations: citation %d resolves to no source of %d"
-                  .formatted(citation, run.sources()));
+                  .formatted(citation, run.sources().size()));
     }
   },
   FACTS {

@@ -2,6 +2,7 @@ package com.agentlab.research.evals;
 
 import com.agentlab.platform.eval.EvalDatasets;
 import com.agentlab.platform.eval.EvalRunner;
+import com.agentlab.platform.eval.JudgeVerdict;
 import com.agentlab.platform.eval.PassRateGate;
 import com.agentlab.platform.eval.ResultsTable;
 import com.agentlab.platform.model.AgentModelProperties;
@@ -10,6 +11,8 @@ import com.agentlab.research.application.config.ResearchProperties;
 import com.agentlab.research.domain.research.ResearchEngine;
 import com.agentlab.research.test.eval.EvalRecorderConfiguration;
 import com.agentlab.research.test.eval.EvalWikipedia;
+import com.agentlab.research.test.eval.JudgeFactory;
+import com.agentlab.research.test.eval.JudgementFiles;
 import com.agentlab.research.test.eval.RecordingChatModel;
 import com.agentlab.research.test.eval.ResearchEvalTarget;
 
@@ -45,15 +48,28 @@ public final class ResearchEval {
       var properties = context.getBean(ResearchProperties.class);
       var loop = properties.loop().name().toLowerCase(Locale.ROOT).replace('_', '-');
       var transcripts = TRANSCRIPTS.resolve(loop);
+      var recorder = (RecordingChatModel) context.getBean(ChatModel.class);
       var target =
           new ResearchEvalTarget(
-              context.getBean(ResearchEngine.class),
-              (RecordingChatModel) context.getBean(ChatModel.class),
-              wikipedia,
-              transcripts);
+              context.getBean(ResearchEngine.class), recorder, wikipedia, transcripts);
+      var model = context.getBean(AgentModelProperties.class);
+      var judge = JudgeFactory.groundedness(dataset.judge(), model, recorder.delegate());
+      if (judge.isEmpty()) {
+        log.info(
+            "Groundedness judge skipped: the dataset names none, or the provider {} is not"
+                + " Anthropic",
+            model.provider());
+      }
+      JudgementFiles.clear(transcripts);
+      var judgeModel = dataset.judge() == null ? "" : dataset.judge().model();
       var report =
-          new EvalRunner()
-              .run(dataset, target, context.getBean(AgentModelProperties.class).pinnedId(), loop);
+          new EvalRunner(judge.orElse(null))
+              .run(
+                  dataset,
+                  target,
+                  model.pinnedId(),
+                  loop,
+                  result -> JudgementFiles.write(transcripts, judgeModel, result));
       report.results().stream()
           .filter(result -> !result.passed())
           .forEach(result ->
@@ -61,6 +77,15 @@ public final class ResearchEval {
                   "Case {} failed: {}",
                   result.evalCase().id(),
                   String.join(" | ", result.failures())));
+      report.results().stream()
+          .filter(result -> result.judgement() != null)
+          .filter(result -> result.judgement().verdict().result() != JudgeVerdict.Result.PASS)
+          .forEach(result ->
+              log.warn(
+                  "Case {} groundedness {}: {}",
+                  result.evalCase().id(),
+                  result.judgement().verdict().result(),
+                  result.judgement().verdict().reason()));
       ResultsTable.write(RESULTS, report, LocalDate.now(ZoneOffset.UTC));
       var verdict = PassRateGate.check(dataset, report);
       log.info(

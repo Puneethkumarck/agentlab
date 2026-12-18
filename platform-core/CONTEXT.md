@@ -71,7 +71,7 @@ _Avoid_: event log, trace
 ### Measuring an agent
 
 **Eval case**:
-One question an agent is graded on, with the run outcome it must reach and what its answer and tool path must hold. Graded by code checks only.
+One question an agent is graded on, with the run outcome it must reach and what its answer and tool path must hold. Graded by code checks; when its eval run has a judge, an answered case also gets a judge verdict, reported beside the result and never changing it until the judge is calibrated.
 _Avoid_: test case, golden, sample
 
 **Eval dataset**:
@@ -89,6 +89,18 @@ _Avoid_: spend limit, budget (a budget bounds one run)
 **Tool path**:
 The tool calls a run made, in order, with their arguments. A right answer reached by the wrong tool path fails its eval case.
 _Avoid_: trajectory, trace
+
+**Source evidence**:
+One source of an answer as an eval case records it: its index, what the agent looked up, and the text of the tool result the source was made from.
+_Avoid_: context, document, citation (a citation points at a source)
+
+**Groundedness judge**:
+The one LLM judge an eval run may have. It checks one criterion, that every claim in an answer is supported by the sources the answer cites, seeing only the answer and the cited sources' evidence, on a pinned model other than the agent's.
+_Avoid_: grader (a grader is a code check), evaluator, critic
+
+**Judge verdict**:
+What the judge gives one answered case: pass or fail with a one-sentence reason, or a judge error when its reply cannot be read or its call failed, with the judge prompt's version and the judge's cost.
+_Avoid_: score, rating
 
 **Pass-rate gate**:
 The share of an eval dataset's cases that must pass on the gated model and loop. Other models and loops are reported, not gated.

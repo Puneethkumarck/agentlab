@@ -39,6 +39,7 @@ public final class RecordingChatModel implements ChatModel {
   private final Supplier<ModelPrices> prices;
   private final List<ToolCall> toolCalls = new ArrayList<>();
   private final Set<ToolResponseMessage.ToolResponse> toolResults = new LinkedHashSet<>();
+  private final Set<String> models = new LinkedHashSet<>();
   private TokenUsage usage = TokenUsage.NONE;
   private BigDecimal cost = BigDecimal.ZERO;
   private final List<Map<String, Object>> exchanges = new ArrayList<>();
@@ -48,9 +49,14 @@ public final class RecordingChatModel implements ChatModel {
     this.prices = prices;
   }
 
+  public ChatModel delegate() {
+    return delegate;
+  }
+
   public synchronized void reset() {
     toolCalls.clear();
     toolResults.clear();
+    models.clear();
     usage = TokenUsage.NONE;
     cost = BigDecimal.ZERO;
     exchanges.clear();
@@ -60,6 +66,7 @@ public final class RecordingChatModel implements ChatModel {
     return new Recording(
         List.copyOf(toolCalls),
         toolResults.stream().map(ToolResponseMessage.ToolResponse::responseData).toList(),
+        List.copyOf(models),
         usage,
         cost,
         List.copyOf(exchanges));
@@ -169,6 +176,7 @@ public final class RecordingChatModel implements ChatModel {
     var callUsage = ModelReplies.usage(response);
     usage = usage.plus(callUsage);
     var model = ModelReplies.model(prompt, response).orElseThrow();
+    models.add(model);
     cost = cost.add(prices.get().of(model).cost(callUsage));
     response.getResults().stream()
         .map(Generation::getOutput)
@@ -200,6 +208,7 @@ public final class RecordingChatModel implements ChatModel {
   public record Recording(
       List<ToolCall> toolCalls,
       List<String> toolResults,
+      List<String> models,
       TokenUsage usage,
       BigDecimal cost,
       List<Map<String, Object>> exchanges) {}
