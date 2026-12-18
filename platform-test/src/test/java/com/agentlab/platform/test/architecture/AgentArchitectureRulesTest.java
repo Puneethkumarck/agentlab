@@ -8,9 +8,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
-import com.tngtech.archunit.lang.ArchRule;
-
-import java.util.function.Function;
 
 import org.junit.jupiter.api.Test;
 
@@ -56,50 +53,85 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldFailWhenDomainDependsOnSpringAi() {
+    // given
+    var base = FIXTURES + ".springaiindomain";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation(
-        "springaiindomain",
-        AgentArchitectureRules::noSpringAiOrProviderSdkInDomainOrApplication,
-        "ChatClientInDomain");
+    assertThatThrownBy(() ->
+            AgentArchitectureRules.noSpringAiOrProviderSdkInDomainOrApplication(base)
+                .check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("ChatClientInDomain");
   }
 
   @Test
   void shouldFailWhenDomainDependsOnOpenAiSdk() {
+    // given
+    var base = FIXTURES + ".openaiindomain";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation(
-        "openaiindomain",
-        AgentArchitectureRules::noSpringAiOrProviderSdkInDomainOrApplication,
-        "OpenAiInDomain");
+    assertThatThrownBy(() ->
+            AgentArchitectureRules.noSpringAiOrProviderSdkInDomainOrApplication(base)
+                .check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("OpenAiInDomain");
   }
 
   @Test
   void shouldFailWhenApplicationConfigDependsOnProviderSdk() {
+    // given
+    var base = FIXTURES + ".sdkinapplication";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation(
-        "sdkinapplication",
-        AgentArchitectureRules::noSpringAiOrProviderSdkInDomainOrApplication,
-        "AnthropicConfig");
+    assertThatThrownBy(() ->
+            AgentArchitectureRules.noSpringAiOrProviderSdkInDomainOrApplication(base)
+                .check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("AnthropicConfig");
   }
 
   @Test
   void shouldPassWhenOnlyInfrastructureDependsOnSpringAi() {
+    // given
+    var classes = classesOf(COMPLIANT);
+
     // when/then
-    assertCompliant(AgentArchitectureRules::noSpringAiOrProviderSdkInDomainOrApplication);
+    assertThatCode(() ->
+            AgentArchitectureRules.noSpringAiOrProviderSdkInDomainOrApplication(COMPLIANT)
+                .check(classes))
+        .doesNotThrowAnyException();
   }
 
   @Test
   void shouldFailWhenDomainDependsOnPlatformOutsideRunPackage() {
+    // given
+    var base = FIXTURES + ".advisorindomain";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation(
-        "advisorindomain",
-        AgentArchitectureRules::domainUsesOnlyTheRunPackageOfThePlatform,
-        "FixtureAdvisor");
+    assertThatThrownBy(() ->
+            AgentArchitectureRules.domainUsesOnlyTheRunPackageOfThePlatform(base).check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("FixtureAdvisor");
   }
 
   @Test
   void shouldPassWhenDomainDependsOnRunPackage() {
+    // given
+    var classes = classesOf(COMPLIANT);
+
     // when/then
-    assertCompliant(AgentArchitectureRules::domainUsesOnlyTheRunPackageOfThePlatform);
+    assertThatCode(() ->
+            AgentArchitectureRules.domainUsesOnlyTheRunPackageOfThePlatform(COMPLIANT)
+                .check(classes))
+        .doesNotThrowAnyException();
   }
 
   @Test
@@ -137,186 +169,302 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldFailNamingBothClassesWhenDomainDependsOnInfrastructure() {
+    // given
+    var base = FIXTURES + ".domainoninfrastructure";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation(
-        "domainoninfrastructure",
-        AgentArchitectureRules::layersRespectDependencyDirection,
-        "domain.Question",
-        "infrastructure.WikiClient");
+    assertThatThrownBy(
+            () -> AgentArchitectureRules.layersRespectDependencyDirection(base).check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("domain.Question", "infrastructure.WikiClient");
   }
 
   @Test
   void shouldFailWhenControllerDependsOnInfrastructure() {
+    // given
+    var base = FIXTURES + ".applicationoninfrastructure";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation(
-        "applicationoninfrastructure",
-        AgentArchitectureRules::layersRespectDependencyDirection,
-        "QuestionController",
-        "WikiClient");
+    assertThatThrownBy(
+            () -> AgentArchitectureRules.layersRespectDependencyDirection(base).check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("QuestionController", "WikiClient");
   }
 
   @Test
   void shouldFailWhenAnyApplicationClassDependsOnInfrastructure() {
+    // given
+    var base = FIXTURES + ".applicationserviceoninfrastructure";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation(
-        "applicationserviceoninfrastructure",
-        AgentArchitectureRules::layersRespectDependencyDirection,
-        "ResearchFacade",
-        "WikiClient");
+    assertThatThrownBy(
+            () -> AgentArchitectureRules.layersRespectDependencyDirection(base).check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("ResearchFacade", "WikiClient");
   }
 
   @Test
   void shouldFailWhenApplicationConfigDependsOnInfrastructure() {
+    // given
+    var base = FIXTURES + ".configoninfrastructure";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation(
-        "configoninfrastructure",
-        AgentArchitectureRules::layersRespectDependencyDirection,
-        "EngineConfig",
-        "WikiClient");
+    assertThatThrownBy(
+            () -> AgentArchitectureRules.layersRespectDependencyDirection(base).check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("EngineConfig", "WikiClient");
   }
 
   @Test
   void shouldPassWhenLayersDependOnlyInward() {
+    // given
+    var classes = classesOf(COMPLIANT);
+
     // when/then
-    assertCompliant(AgentArchitectureRules::layersRespectDependencyDirection);
+    assertThatCode(
+            () -> AgentArchitectureRules.layersRespectDependencyDirection(COMPLIANT).check(classes))
+        .doesNotThrowAnyException();
   }
 
   @Test
   void shouldFailWhenDomainDependsOnJson() {
+    // given
+    var base = FIXTURES + ".jsonindomain";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation(
-        "jsonindomain",
-        AgentArchitectureRules::domainIsFrameworkFree,
-        "ReportParser",
-        "ObjectMapper");
+    assertThatThrownBy(() -> AgentArchitectureRules.domainIsFrameworkFree(base).check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("ReportParser", "ObjectMapper");
   }
 
   @Test
   void shouldFailWhenDomainDependsOnSpringWeb() {
+    // given
+    var base = FIXTURES + ".springwebindomain";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation(
-        "springwebindomain",
-        AgentArchitectureRules::domainIsFrameworkFree,
-        "FetchesPages",
-        "RestClient");
+    assertThatThrownBy(() -> AgentArchitectureRules.domainIsFrameworkFree(base).check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("FetchesPages", "RestClient");
   }
 
   @Test
   void shouldPassWhenDomainIsFrameworkFree() {
+    // given
+    var classes = classesOf(COMPLIANT);
+
     // when/then
-    assertCompliant(AgentArchitectureRules::domainIsFrameworkFree);
+    assertThatCode(() -> AgentArchitectureRules.domainIsFrameworkFree(COMPLIANT).check(classes))
+        .doesNotThrowAnyException();
   }
 
   @Test
   void shouldFailWhenDomainUsesSpringBeyondWiring() {
+    // given
+    var base = FIXTURES + ".springcontextindomain";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation(
-        "springcontextindomain",
-        AgentArchitectureRules::domainUsesSpringOnlyForWiringAndTransactions,
-        "LooksUpBeans",
-        "ApplicationContext");
+    assertThatThrownBy(() ->
+            AgentArchitectureRules.domainUsesSpringOnlyForWiringAndTransactions(base)
+                .check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("LooksUpBeans", "ApplicationContext");
   }
 
   @Test
   void shouldFailWhenDomainExceptionLivesOutsideExceptionsPackage() {
+    // given
+    var base = FIXTURES + ".exceptionoutside";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation(
-        "exceptionoutside",
-        AgentArchitectureRules::domainExceptionsLiveInExceptionsPackage,
-        "QuestionRejectedException");
+    assertThatThrownBy(() ->
+            AgentArchitectureRules.domainExceptionsLiveInExceptionsPackage(base).check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("QuestionRejectedException");
   }
 
   @Test
   void shouldFailWhenDomainExceptionHasPublicConstructor() {
+    // given
+    var base = FIXTURES + ".exceptionoutside";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation(
-        "exceptionoutside",
-        AgentArchitectureRules::domainExceptionConstructorsArePrivate,
-        "QuestionRejectedException");
+    assertThatThrownBy(
+            () -> AgentArchitectureRules.domainExceptionConstructorsArePrivate(base).check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("QuestionRejectedException");
   }
 
   @Test
   void shouldFailWhenDomainUsesTransactionTypesBeyondAnnotations() {
+    // given
+    var base = FIXTURES + ".transactionmanagerindomain";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation(
-        "transactionmanagerindomain",
-        AgentArchitectureRules::domainUsesSpringOnlyForWiringAndTransactions,
-        "ManagesTransactions",
-        "PlatformTransactionManager");
+    assertThatThrownBy(() ->
+            AgentArchitectureRules.domainUsesSpringOnlyForWiringAndTransactions(base)
+                .check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("ManagesTransactions", "PlatformTransactionManager");
   }
 
   @Test
   void shouldPassWhenDomainUsesStereotypesTransactionalAndValidation() {
+    // given
+    var classes = classesOf(COMPLIANT);
+
     // when/then
-    assertCompliant(AgentArchitectureRules::domainUsesSpringOnlyForWiringAndTransactions);
+    assertThatCode(() ->
+            AgentArchitectureRules.domainUsesSpringOnlyForWiringAndTransactions(COMPLIANT)
+                .check(classes))
+        .doesNotThrowAnyException();
   }
 
   @Test
   void shouldFailWhenEntityIsOutsidePersistenceAdapters() {
+    // given
+    var base = FIXTURES + ".entityoutsidedb";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation(
-        "entityoutsidedb", AgentArchitectureRules::entitiesStayInPersistenceAdapters, "CachedPage");
+    assertThatThrownBy(
+            () -> AgentArchitectureRules.entitiesStayInPersistenceAdapters(base).check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("CachedPage");
   }
 
   @Test
   void shouldPassWhenEntityIsInPersistenceAdapters() {
+    // given
+    var classes = classesOf(COMPLIANT);
+
     // when/then
-    assertCompliant(AgentArchitectureRules::entitiesStayInPersistenceAdapters);
+    assertThatCode(() ->
+            AgentArchitectureRules.entitiesStayInPersistenceAdapters(COMPLIANT).check(classes))
+        .doesNotThrowAnyException();
   }
 
   @Test
   void shouldFailWhenControllerIsOutsideApplication() {
+    // given
+    var base = FIXTURES + ".controlleroutside";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation(
-        "controlleroutside",
-        AgentArchitectureRules::controllersStayInApplication,
-        "QuestionController");
+    assertThatThrownBy(
+            () -> AgentArchitectureRules.controllersStayInApplication(base).check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("QuestionController");
   }
 
   @Test
   void shouldPassWhenControllerIsInApplication() {
+    // given
+    var classes = classesOf(COMPLIANT);
+
     // when/then
-    assertCompliant(AgentArchitectureRules::controllersStayInApplication);
+    assertThatCode(
+            () -> AgentArchitectureRules.controllersStayInApplication(COMPLIANT).check(classes))
+        .doesNotThrowAnyException();
   }
 
   @Test
   void shouldFailWhenAdapterImplementsNoDomainPort() {
+    // given
+    var base = FIXTURES + ".adapterwithoutport";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation(
-        "adapterwithoutport",
-        AgentArchitectureRules::adaptersImplementDomainPorts,
-        "WeatherAdapter");
+    assertThatThrownBy(
+            () -> AgentArchitectureRules.adaptersImplementDomainPorts(base).check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("WeatherAdapter");
   }
 
   @Test
   void shouldPassWhenAdapterImplementsDomainPort() {
+    // given
+    var classes = classesOf(COMPLIANT);
+
     // when/then
-    assertCompliant(AgentArchitectureRules::adaptersImplementDomainPorts);
+    assertThatCode(
+            () -> AgentArchitectureRules.adaptersImplementDomainPorts(COMPLIANT).check(classes))
+        .doesNotThrowAnyException();
   }
 
   @Test
   void shouldFailWhenClassUsesStandardStreams() {
+    // given
+    var base = FIXTURES + ".standardstreams";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation("standardstreams", AgentArchitectureRules::generalCodingRules, "Printer");
+    assertThatThrownBy(() -> AgentArchitectureRules.generalCodingRules(base).check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("Printer");
   }
 
   @Test
   void shouldFailWhenClassUsesJavaUtilLogging() {
+    // given
+    var base = FIXTURES + ".javautillogging";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation("javautillogging", AgentArchitectureRules::generalCodingRules, "Logs");
+    assertThatThrownBy(() -> AgentArchitectureRules.generalCodingRules(base).check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("Logs");
   }
 
   @Test
   void shouldFailWhenClassUsesFieldInjection() {
+    // given
+    var base = FIXTURES + ".fieldinjection";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation("fieldinjection", AgentArchitectureRules::generalCodingRules, "InjectedField");
+    assertThatThrownBy(() -> AgentArchitectureRules.generalCodingRules(base).check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("InjectedField");
   }
 
   @Test
   void shouldFailWhenClassThrowsGenericException() {
+    // given
+    var base = FIXTURES + ".genericexception";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation(
-        "genericexception", AgentArchitectureRules::generalCodingRules, "ThrowsGeneric");
+    assertThatThrownBy(() -> AgentArchitectureRules.generalCodingRules(base).check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("ThrowsGeneric");
   }
 
   @Test
@@ -331,18 +479,30 @@ class AgentArchitectureRulesTest {
 
   @Test
   void shouldFailWhenClassReadsFirstGenerationOfModelReply() {
+    // given
+    var base = FIXTURES + ".modelreply";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation(
-        "modelreply",
-        AgentArchitectureRules::modelRepliesReadThroughModelReplies,
-        "ReadsFirstResult");
+    assertThatThrownBy(
+            () -> AgentArchitectureRules.modelRepliesReadThroughModelReplies(base).check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("ReadsFirstResult");
   }
 
   @Test
   void shouldFailWhenTestIsOutsidePackageOfItsClass() {
+    // given
+    var base = FIXTURES + ".testpackage";
+    var classes = classesOf(base);
+
     // when/then
-    assertViolation(
-        "testpackage", AgentArchitectureRules::testsResideInPackageOfTheirClass, "ThingTest");
+    assertThatThrownBy(
+            () -> AgentArchitectureRules.testsResideInPackageOfTheirClass(base).check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("was violated")
+        .hasMessageContainingAll("ThingTest");
   }
 
   @Test
@@ -364,27 +524,6 @@ class AgentArchitectureRulesTest {
     // when/then
     agentRules(base)
         .forEach(rule -> assertThatCode(() -> rule.check(none)).doesNotThrowAnyException());
-  }
-
-  private static void assertViolation(
-      String fixture, Function<String, ArchRule> rule, String... named) {
-    // given
-    var base = FIXTURES + "." + fixture;
-    var classes = classesOf(base);
-
-    // when/then
-    assertThatThrownBy(() -> rule.apply(base).check(classes))
-        .isInstanceOf(AssertionError.class)
-        .hasMessageContaining("was violated")
-        .hasMessageContainingAll(named);
-  }
-
-  private static void assertCompliant(Function<String, ArchRule> rule) {
-    // given
-    var classes = classesOf(COMPLIANT);
-
-    // when/then
-    assertThatCode(() -> rule.apply(COMPLIANT).check(classes)).doesNotThrowAnyException();
   }
 
   private static JavaClasses classesOf(String base) {

@@ -29,6 +29,12 @@ class CompliantTest {
   }
 
   @Test
+  void shouldAcceptQuestion() {
+    // when/then
+    assertThatCode(() -> engine.answer("question")).doesNotThrowAnyException();
+  }
+
+  @Test
   void shouldCloseResource() throws Exception {
     // given
     var path = Path.of("x");

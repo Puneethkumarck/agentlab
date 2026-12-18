@@ -1,0 +1,16 @@
+package fixture;
+
+class WhenThenWithoutExceptionTest {
+
+  @Test
+  void shouldAnswer() {
+    // when/then
+    assertThat(engine.answer("question")).isEqualTo("answer");
+  }
+
+  @Test
+  void shouldFailRule() {
+    // when/then
+    assertViolation("fixture", Rules::rule, "Thing");
+  }
+}

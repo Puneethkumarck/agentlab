@@ -33,7 +33,10 @@ class HealthIntegrationTest extends ResearchIntegrationTest {
   @ParameterizedTest
   @ValueSource(strings = {"/actuator/health", "/actuator/health/readiness"})
   void shouldReportUpWhenServiceHasStarted(String path) throws Exception {
-    // when/then
-    mvc.perform(get(path)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
+    // when
+    var response = mvc.perform(get(path));
+
+    // then
+    response.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
   }
 }

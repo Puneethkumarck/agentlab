@@ -36,6 +36,19 @@ public final class TestSourceShape {
   private static final Set<String> TEST_ANNOTATIONS =
       Set.of("Test", "ParameterizedTest", "RepeatedTest", "TestFactory", "TestTemplate");
 
+  private static final Set<String> EXCEPTION_ASSERTIONS =
+      Set.of(
+          "assertThatThrownBy",
+          "assertThatCode",
+          "assertThatExceptionOfType",
+          "assertThatNoException",
+          "catchThrowable",
+          "catchThrowableOfType",
+          "assertThatIllegalArgumentException",
+          "assertThatIllegalStateException",
+          "assertThatNullPointerException",
+          "assertThatIOException");
+
   private static final String RULE_FIXTURES = "com/agentlab/fixtures/";
 
   public static List<String> violations(Collection<Path> sourceRoots) {
@@ -132,7 +145,19 @@ public final class TestSourceShape {
       if (!marked) {
         report(first, name, "needs // when and // then, or // when/then");
       }
-      for (var thrown : callsOf(body, "assertThatThrownBy")) {
+      var markers = new ArrayList<Integer>();
+      markers.addAll(whens);
+      markers.addAll(thens);
+      markers.addAll(whenThens);
+      var exceptionAssertions = callsOf(body, EXCEPTION_ASSERTIONS);
+      for (var whenThen : whenThens) {
+        var end =
+            markers.stream().filter(line -> line > whenThen).min(Integer::compare).orElse(last);
+        if (exceptionAssertions.stream().noneMatch(line -> line > whenThen && line <= end)) {
+          report(whenThen, name, "// when/then is for exception tests; use // when and // then");
+        }
+      }
+      for (var thrown : callsOf(body, Set.of("assertThatThrownBy"))) {
         var nearestWhenThen =
             whenThens.stream().filter(line -> line < thrown).max(Integer::compare);
         var nearestOther =
@@ -144,10 +169,6 @@ public final class TestSourceShape {
           report(thrown, name, "assertThatThrownBy belongs under // when/then");
         }
       }
-      var markers = new ArrayList<Integer>();
-      markers.addAll(whens);
-      markers.addAll(thens);
-      markers.addAll(whenThens);
       for (var when : whens) {
         var block = innermostBlockAround(body, when);
         var next =
@@ -174,7 +195,7 @@ public final class TestSourceShape {
       return found;
     }
 
-    private List<Integer> callsOf(Tree body, String methodName) {
+    private List<Integer> callsOf(Tree body, Set<String> methodNames) {
       var found = new ArrayList<Integer>();
       new TreeScanner<Void, Void>() {
         @Override
@@ -186,7 +207,7 @@ public final class TestSourceShape {
                 case MemberSelectTree member -> member.getIdentifier().toString();
                 default -> "";
               };
-          if (called.equals(methodName)) {
+          if (methodNames.contains(called)) {
             found.add(startLine(call));
           }
           return super.visitMethodInvocation(call, unused);
