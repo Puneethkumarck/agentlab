@@ -7,7 +7,7 @@ spring:
       base-url: ${NVIDIA_BASE_URL:https://integrate.api.nvidia.com/v1}
       api-key: ${NVIDIA_API_KEY:}
 
-research:
+agentlab:
   model:
     ids:
       # Tool-calling, answered 4 of 4 trial questions (not-found included) on both loops in 3-5 s (#13).

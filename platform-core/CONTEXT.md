@@ -31,7 +31,7 @@ One model call plus the round of tool calls it asks for. Tool calls the model as
 _Avoid_: turn, iteration, tool step
 
 **Fallback model**:
-The second model a run's calls go to when the primary model stays unavailable after its retries, or while the primary's circuit breaker is open. A run that switches stays on it. A refusal never goes to it.
+The second model a run's calls go to when the primary model stays unavailable after its retries, or while the primary's circuit breaker is open. A run that switches stays on it. A refusal never goes to it. Each agent pins one per provider in `agentlab.model.fallback-ids`, beside its primary in `agentlab.model.ids`; the platform wires the retries, breaker and fallback.
 _Avoid_: backup model, secondary model
 
 **Stagnation**:

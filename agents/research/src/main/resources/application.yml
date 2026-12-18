@@ -2,36 +2,16 @@ spring:
   application:
     name: research
   ai:
-    model:
-      chat: ${CHAT_MODEL:anthropic}
-      embedding: none
-      # Spring AI 2.1's OpenAI decision model is on unless named here, and fails startup without a key.
-      decision: none
-      image: none
-      moderation: none
-      audio:
-        speech: none
-        transcription: none
     tools:
       resolution:
         # An unknown tool name reaches UnknownToolResolver, which answers with AGL-RES-0106.
         fallback:
           enabled: true
-    anthropic:
-      api-key: ${ANTHROPIC_API_KEY:}
-      # The ModelFallbackAdvisor owns model retries (AG-M8): the SDK would also retry 409.
-      max-retries: 0
-    openai:
-      max-retries: 0
-    # Spring AI's retry (Ollama): max-attempts counts retries, so 0 is one call. 429 is marked
-    # transient so the ModelFallbackAdvisor retries it and falls back.
-    retry:
-      max-attempts: 0
-      on-http-codes: 429
 
-research:
+# Model access comes from platform-core (AgentModelAutoConfiguration, model-defaults.yml):
+# CHAT_MODEL picks the provider, and research sets only its model IDs and prices.
+agentlab:
   model:
-    provider: ${spring.ai.model.chat}
     ids:
       anthropic: claude-opus-5-5
       ollama: qwen3:8b
@@ -44,18 +24,8 @@ research:
       "[claude-sonnet-5-5]": { input: 2, output: 10, cache-read: 0.10, cache-write: 2.50 }
       "[qwen3:8b]": { input: 0, output: 0, cache-read: 0, cache-write: 0 }
       "[qwen3:4b]": { input: 0, output: 0, cache-read: 0, cache-write: 0 }
-    max-tokens: 8192
-    effort: medium
-    retry:
-      max-retries: 3
-      delay: 500ms
-      multiplier: 2.0
-      max-delay: 5s
-    circuit-breaker:
-      failure-rate-threshold: 50
-      sliding-window-size: 10
-      minimum-number-of-calls: 5
-      wait-duration-in-open-state: 30s
+
+research:
   prompt:
     system-version: v5
     question-version: v2

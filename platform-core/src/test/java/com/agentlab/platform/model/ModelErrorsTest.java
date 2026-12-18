@@ -1,4 +1,4 @@
-package com.agentlab.research.infrastructure.config;
+package com.agentlab.platform.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -15,11 +15,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.ai.retry.NonTransientAiException;
 import org.springframework.ai.retry.TransientAiException;
+import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.client.HttpClientErrorException;
@@ -62,6 +64,30 @@ class ModelErrorsTest {
 
     // then
     assertThat(transientError).isEqualTo(expected);
+  }
+
+  @Test
+  void shouldClassifyRestClientErrorsWithoutTheOpenAiSdk() {
+    // given
+    var rules = ModelErrors.rulesFor(new FilteredClassLoader("com.openai"));
+
+    // when
+    var transientError = rules.test(restServerError(HttpStatus.SERVICE_UNAVAILABLE));
+
+    // then
+    assertThat(transientError).isTrue();
+  }
+
+  @Test
+  void shouldNotLoadTheOpenAiRuleWithoutTheOpenAiSdk() {
+    // given
+    var rules = ModelErrors.rulesFor(new FilteredClassLoader("com.openai"));
+
+    // when
+    var transientError = rules.test(new OpenAIIoException("timeout"));
+
+    // then
+    assertThat(transientError).isFalse();
   }
 
   private static InternalServerException anthropicServerError(int status) {

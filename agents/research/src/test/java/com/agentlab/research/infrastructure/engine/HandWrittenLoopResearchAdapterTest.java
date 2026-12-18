@@ -408,7 +408,7 @@ class HandWrittenLoopResearchAdapterTest {
                 ToolCallingAdvisor.builder().toolCallingManager(manager))
             .build(),
         new ResearchPrompts(new PromptRegistry(), FIXED_CLOCK, PROPERTIES),
-        new ModelOptionsFactory(PROPERTIES),
+        new ModelOptionsFactory(ResearchPropertiesFixtures.MODEL),
         new ExchangeRateTool(new ExchangeRateLookup(provider), mapper),
         new WikipediaTools(new WikipediaLookup(wikipedia), mapper, PROPERTIES),
         new WeatherTool(new WeatherLookup(weather, FIXED_CLOCK), mapper),

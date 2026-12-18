@@ -1,0 +1,159 @@
+package com.agentlab.platform.model;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.agentlab.platform.run.ModelPrice;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class AgentModelPropertiesTest {
+
+  private static final ModelPrice OPUS =
+      new ModelPrice(
+          new BigDecimal("4"), new BigDecimal("20"), new BigDecimal("0.20"), new BigDecimal("5"));
+  private static final ModelPrice SONNET =
+      new ModelPrice(
+          new BigDecimal("2"),
+          new BigDecimal("10"),
+          new BigDecimal("0.10"),
+          new BigDecimal("2.50"));
+
+  private static final AgentModelProperties MODEL =
+      new AgentModelProperties(
+          "anthropic",
+          Map.of("anthropic", "claude-opus-5-5"),
+          Map.of("anthropic", "claude-sonnet-5-5"),
+          null,
+          null,
+          null,
+          null,
+          Map.of("claude-opus-5-5", OPUS, "claude-sonnet-5-5", SONNET));
+
+  @Test
+  void shouldGivePinnedIdOfSelectedProviderIgnoringCase() {
+    // given
+    var model =
+        new AgentModelProperties(
+            " Anthropic ", MODEL.ids(), MODEL.fallbackIds(), null, null, null, null, null);
+
+    // when
+    var pinnedId = model.pinnedId();
+
+    // then
+    assertThat(pinnedId).isEqualTo("claude-opus-5-5");
+  }
+
+  @Test
+  void shouldGiveFallbackIdOfSelectedProvider() {
+    // when
+    var fallbackId = MODEL.fallbackId();
+
+    // then
+    assertThat(fallbackId).isEqualTo("claude-sonnet-5-5");
+  }
+
+  @Test
+  void shouldGivePricesOfPinnedAndFallbackModels() {
+    // when
+    var prices = MODEL.selectedPrices();
+
+    // then
+    assertThat(prices).isEqualTo(Map.of("claude-opus-5-5", OPUS, "claude-sonnet-5-5", SONNET));
+  }
+
+  @Test
+  void shouldFailWhenSelectedModelHasNoPrice() {
+    // given
+    var model =
+        new AgentModelProperties(
+            "anthropic",
+            MODEL.ids(),
+            MODEL.fallbackIds(),
+            null,
+            null,
+            null,
+            null,
+            Map.of("claude-opus-5-5", OPUS));
+
+    // when/then
+    assertThatThrownBy(model::selectedPrices)
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("No price for model claude-sonnet-5-5; set agentlab.model.prices");
+  }
+
+  @Test
+  void shouldFailWhenSelectedProviderHasNoPinnedId() {
+    // given
+    var model =
+        new AgentModelProperties("openai", MODEL.ids(), Map.of(), null, null, null, null, null);
+
+    // when/then
+    assertThatThrownBy(model::pinnedId)
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("No pinned model ID for provider openai; set agentlab.model.ids.openai");
+  }
+
+  @Test
+  void shouldFailWhenSelectedProviderHasNoFallbackId() {
+    // given
+    var model =
+        new AgentModelProperties(
+            "Ollama", Map.of("ollama", "qwen3:8b"), Map.of(), null, null, null, null, null);
+
+    // when/then
+    assertThatThrownBy(model::fallbackId)
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage(
+            "No fallback model ID for provider Ollama; set agentlab.model.fallback-ids.ollama");
+  }
+
+  @Test
+  void shouldAskForEightThousandTokensAtMediumEffortWhenNotConfigured() {
+    // when
+    var maxTokens = MODEL.maxTokens();
+    var effort = MODEL.effort();
+
+    // then
+    assertThat(maxTokens).isEqualTo(8192);
+    assertThat(effort).isEqualTo("medium");
+  }
+
+  @Test
+  void shouldRetryThreeTimesWithBackoffWhenRetryIsNotConfigured() {
+    // when
+    var retry = MODEL.retry();
+
+    // then
+    assertThat(retry)
+        .isEqualTo(
+            new AgentModelProperties.Retry(3, Duration.ofMillis(500), 2.0, Duration.ofSeconds(5)));
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {-1, 4})
+  void shouldRejectRetriesOutsideZeroToThree(int maxRetries) {
+    // when/then
+    assertThatThrownBy(() ->
+            new AgentModelProperties.Retry(
+                maxRetries, Duration.ofMillis(1), 2.0, Duration.ofSeconds(1)))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("agentlab.model.retry.max-retries must be 0 to 3: " + maxRetries);
+  }
+
+  @Test
+  void shouldUseDefaultCircuitBreakerWhenNotConfigured() {
+    // when
+    var breaker = MODEL.circuitBreaker();
+
+    // then
+    assertThat(breaker)
+        .isEqualTo(new AgentModelProperties.CircuitBreaker(50, 10, 5, Duration.ofSeconds(30)));
+  }
+}

@@ -1,0 +1,48 @@
+# Model access defaults for every agent, added by ModelDefaultsEnvironmentPostProcessor below the
+# agent's config files, profiles, environment variables and command line, so any of them
+# overrides a default. The agent sets agentlab.model.ids, fallback-ids and prices itself.
+# The agentlab.model values below match AgentModelProperties' own defaults (a unit test checks
+# it); they are here so an agent that overrides one field of retry or circuit-breaker keeps the
+# others instead of binding them to zero.
+spring:
+  ai:
+    model:
+      # CHAT_MODEL picks the provider: anthropic (default), ollama or openai.
+      chat: ${CHAT_MODEL:anthropic}
+      embedding: none
+      # Spring AI 2.1's OpenAI decision model is on unless named here, and fails startup without
+      # an OpenAI key (docs/upstream/spring-ai-openai-decision-model-on-by-default.md).
+      decision: none
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY:}
+      # ModelFallbackAdvisor owns model retries (AG-M8): the SDKs would also retry 408 and 409.
+      max-retries: 0
+    openai:
+      max-retries: 0
+    # Spring AI's own retry (Ollama and other RestClient providers): max-attempts counts retries,
+    # so 0 is one call. 429 is marked transient so ModelFallbackAdvisor retries it and falls back.
+    retry:
+      max-attempts: 0
+      on-http-codes: 429
+
+agentlab:
+  model:
+    provider: ${spring.ai.model.chat}
+    max-tokens: 8192
+    effort: medium
+    # AG-M8: up to 3 retries with backoff on a transient error, then the fallback model.
+    retry:
+      max-retries: 3
+      delay: 500ms
+      multiplier: 2.0
+      max-delay: 5s
+    circuit-breaker:
+      failure-rate-threshold: 50
+      sliding-window-size: 10
+      minimum-number-of-calls: 5
+      wait-duration-in-open-state: 30s

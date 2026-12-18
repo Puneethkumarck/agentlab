@@ -193,6 +193,8 @@ configure(subprojects.findAll { it.path != ':agents' }) {
       'NVIDIA_API_KEY'
     ]
     environment.keySet().removeAll(providerKeys)
+    // A developer's CHAT_MODEL would switch every test's provider: tests pick theirs in config.
+    environment.remove('CHAT_MODEL')
     // The names of the keys that reach the test JVM, never their values: a change to them reruns
     // the ProviderKeysUnset guard tests instead of leaving the task up to date.
     inputs.property('providerKeysInEnvironment', providers.provider {

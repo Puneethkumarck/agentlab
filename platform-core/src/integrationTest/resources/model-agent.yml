@@ -1,0 +1,14 @@
+# An agent that sets only its name, model IDs and prices: the rest comes from platform-core.
+spring:
+  application:
+    name: model-agent
+
+agentlab:
+  model:
+    ids:
+      anthropic: claude-opus-5-5
+    fallback-ids:
+      anthropic: claude-sonnet-5-5
+    prices:
+      "[claude-opus-5-5]": { input: 4, output: 20, cache-read: 0.20, cache-write: 5 }
+      "[claude-sonnet-5-5]": { input: 2, output: 10, cache-read: 0.10, cache-write: 2.50 }

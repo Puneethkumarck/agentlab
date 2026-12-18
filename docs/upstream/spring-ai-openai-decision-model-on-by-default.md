@@ -43,7 +43,7 @@ Make the decision auto-configuration opt-in (`matchIfMissing = false`), as a new
 
 ## Workaround in use
 
-`agents/research/src/main/resources/application.yml` sets `spring.ai.model.decision: none`. Integration tests (`HealthIntegrationTest`, `OllamaStartupIntegrationTest`, `NvidiaProfileOnClaudeIntegrationTest`) assert that no bean from `org.springframework.ai.openai`, `org.springframework.ai.model.openai` or `com.openai` exists unless the OpenAI-compatible provider is selected.
+`platform-core`'s model defaults (`com/agentlab/platform/model/model-defaults.yml`, added below every agent's own config since #48) set `spring.ai.model.decision: none`; `AgentModelAutoConfigurationIntegrationTest` starts an agent that sets only its model IDs and prices, with the OpenAI starter and no key, and fails without that line. Integration tests (`HealthIntegrationTest`, `OllamaStartupIntegrationTest`, `NvidiaProfileOnClaudeIntegrationTest`) assert that no bean from `org.springframework.ai.openai`, `org.springframework.ai.model.openai` or `com.openai` exists unless the OpenAI-compatible provider is selected.
 
 ## Not covered
 

@@ -3,13 +3,12 @@ package com.agentlab.research.infrastructure.engine;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.agentlab.research.application.config.ResearchProperties;
+import com.agentlab.platform.model.AgentModelProperties;
 
 import com.anthropic.models.messages.OutputConfig;
 import com.anthropic.models.messages.ToolChoice;
 import com.anthropic.models.messages.ToolChoiceAuto;
 
-import java.time.Duration;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -76,17 +75,11 @@ class ModelOptionsFactoryTest {
     // when/then
     assertThatThrownBy(() -> new ModelOptionsFactory(properties("openai")))
         .isInstanceOf(IllegalStateException.class)
-        .hasMessage("No pinned model ID for provider openai; set research.model.ids.openai");
+        .hasMessage("No pinned model ID for provider openai; set agentlab.model.ids.openai");
   }
 
-  private static ResearchProperties properties(String provider) {
-    return new ResearchProperties(
-        new ResearchProperties.Model(
-            provider, PINNED_IDS, PINNED_IDS, 8192, "medium", null, null, null),
-        new ResearchProperties.Prompt("v1", "v1"),
-        new ResearchProperties.Tools(8000),
-        new ResearchProperties.Run(10, 60_000, Duration.ofMinutes(2)),
-        ResearchProperties.Loop.FRAMEWORK,
-        null);
+  private static AgentModelProperties properties(String provider) {
+    return new AgentModelProperties(
+        provider, PINNED_IDS, PINNED_IDS, 8192, "medium", null, null, null);
   }
 }

@@ -130,7 +130,9 @@ final class AnthropicEmptyReplyInterceptor implements Interceptor {
 
 The other option considered was wrapping or replacing the `ChatModel` bean. It was rejected because the Anthropic auto-configuration and `ChatClient.Builder` are built around the provider's own `ChatModel` bean.
 
-The workaround is tested two ways. Unit tests cover the interceptor. An end-to-end test stubs the refusal body above over HTTP and asserts that the run ends as refused after exactly one model request.
+Since #48 the customizer and interceptor live in `platform-core` (`com.agentlab.platform.model`, bean `anthropicEmptyReplyCustomizer` in `AgentModelAutoConfiguration`), so every agent with the Anthropic starter gets them.
+
+The workaround is tested two ways. Unit tests cover the interceptor (`AnthropicEmptyReplyInterceptorTest`). An end-to-end test stubs the refusal body above over HTTP and asserts that the run ends as refused after exactly one model request.
 
 ## Not covered by the workaround
 

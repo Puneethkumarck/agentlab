@@ -4,6 +4,7 @@ import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.audit.Slf4jAuditLog;
 import com.agentlab.platform.masking.MaskingMeterFilter;
 import com.agentlab.platform.masking.MaskingObservationFilter;
+import com.agentlab.platform.model.AgentModelAutoConfiguration;
 import com.agentlab.platform.run.ModelPrices;
 
 import io.micrometer.core.instrument.MeterRegistry;
@@ -18,6 +19,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.core.env.Environment;
 
 @AutoConfiguration(
+    after = AgentModelAutoConfiguration.class,
     afterName = {
       "org.springframework.boot.opentelemetry.autoconfigure.OpenTelemetrySdkAutoConfiguration",
       "org.springframework.boot.micrometer.observation.autoconfigure.ObservationAutoConfiguration",
