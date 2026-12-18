@@ -11,7 +11,7 @@
 | <a id="agl-res-0007"></a>AGL-RES-0007 | 200 | Budget exhausted: the run's model calls used its token budget (`research.run.token-budget`, default 60,000). The response carries the run ID and no report. |
 | <a id="agl-res-0008"></a>AGL-RES-0008 | 200 | Timeout: the run reached its wall-clock limit (`research.run.timeout`, default 120 s), checked between model calls. The response carries the run ID and no report. |
 | <a id="agl-res-0009"></a>AGL-RES-0009 | 200 | Stagnated: two steps in a row asked for the same set of tool calls, with the same names and arguments. The response carries the run ID and no report. |
-| <a id="agl-res-0010"></a>AGL-RES-0010 | 200 | Guard tripped: an input guard refused the question before any model call, or an output guard refused a model reply before its tools ran. A guard refuses on an injection marker or on PII or a secret, and a guard that errors or takes longer than `research.guard.timeout` (default 1 s) refuses too. The response carries the run ID and no report; the audit log names the guard and its rule. |
+| <a id="agl-res-0010"></a>AGL-RES-0010 | 200 | Guard tripped: an input guard refused the question before any model call, or an output guard refused a model reply before its tools ran. A guard refuses on an injection marker or on PII or a secret, and a guard that errors or takes longer than `agentlab.guard.timeout` (default 1 s) refuses too. The response carries the run ID and no report; the audit log names the guard and its rule. |
 | <a id="agl-res-0011"></a>AGL-RES-0011 | 200 | Model refused: the model declined the question (`stop_reason: refusal`). The run is not repaired and not sent to the fallback model. The response carries the run ID and no report. |
 
 ## Tool error results

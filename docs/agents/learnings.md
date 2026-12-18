@@ -87,3 +87,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### Format machine-read codes and IDs with `Locale.ROOT`
 
 #50, 2026-12-18. `"AGL-%s-%04d".formatted(...)` uses the JVM's default locale, so under `ar-SA-u-nu-arab` it gave `AGL-RES-٠٠٠٢`; both `ApiErrorCodes` and `ToolErrorCodes` had it, carried over from research. Any string a client, a test or a regex parses (codes, IDs, metric tags) goes through `String.format(Locale.ROOT, ...)`; the two catalogs have a test that sets an Arabic-digit default locale. Not a check yet because a rule that tells parsed strings from log text needs more than a pattern.
+
+### Spring AI 2.1 deprecates every `ChatClient` `toolCallbacks(...)` overload for removal
+
+#51, 2026-12-18. `ChatClientRequestSpec.toolCallbacks(ToolCallback...)`, `(List)` and `(ToolCallbackProvider...)` are all `@Deprecated(forRemoval = true)`; `tools(Object...)` is not and takes `ToolCallback` instances as they are. #49 used `toolCallbacks(provider)` and only a compile warning showed it (`make fast` does not fail on warnings). Pass callbacks to `tools((Object[]) provider.getToolCallbacks())`. Not a check yet: failing the build on removal warnings is a build-wide decision.

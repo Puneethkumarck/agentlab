@@ -3,6 +3,8 @@ description = 'Shared agent runtime: model access, budget, guardrails, prompts, 
     '(AgentTelemetryAutoConfiguration, AgentModelAutoConfiguration and their defaults files) and sets only ' +
     'spring.application.name and agentlab.model ids, fallback-ids and prices, ' +
     'given the actuator and OpenTelemetry starters and a Spring AI model starter. ' +
+    'It also gets the default guardrails (AgentGuardrailsAutoConfiguration: injection and PII guards, ' +
+    'agentlab.guard.timeout), which a Guard bean extends and a Guardrails bean replaces. ' +
     'An agent with tools also defines a ToolErrorCodes bean, and ToolErrorRules for its exceptions, ' +
     'and sets spring.ai.tools.resolution.fallback.enabled, to get the tool error processor and ' +
     'unknown-tool resolver (ToolErrorAutoConfiguration); startup fails without the property or tool beans.'

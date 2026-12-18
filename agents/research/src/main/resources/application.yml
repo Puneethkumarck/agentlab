@@ -34,8 +34,6 @@ research:
     wikipedia-extract-max-chars: 8000
   # framework (ToolCallingAdvisor) or hand-written (HandWrittenLoopResearchAdapter)
   loop: framework
-  guard:
-    timeout: 1s
   run:
     max-steps: 10
     token-budget: 60000

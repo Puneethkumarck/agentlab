@@ -41,7 +41,6 @@ public final class ResearchPropertiesFixtures {
         new ResearchProperties.Prompt("v5", "v2"),
         new ResearchProperties.Tools(30),
         new ResearchProperties.Run(maxSteps, tokenBudget, Duration.ofMinutes(2)),
-        loop,
-        new ResearchProperties.Guard(Duration.ofSeconds(1)));
+        loop);
   }
 }

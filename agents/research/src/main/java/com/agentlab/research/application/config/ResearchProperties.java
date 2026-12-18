@@ -14,34 +14,16 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("research")
 public record ResearchProperties(
-    Prompt prompt,
-    @Valid Tools tools,
-    @Nullable Run run,
-    @Nullable Loop loop,
-    @Nullable Guard guard) {
+    Prompt prompt, @Valid Tools tools, @Nullable Run run, @Nullable Loop loop) {
 
   public ResearchProperties {
     run = run == null ? Run.DEFAULT : run;
     loop = loop == null ? Loop.FRAMEWORK : loop;
-    guard = guard == null ? Guard.DEFAULT : guard;
   }
 
   public enum Loop {
     FRAMEWORK,
     HAND_WRITTEN
-  }
-
-  public record Guard(@Nullable Duration timeout) {
-
-    static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(1);
-    static final Guard DEFAULT = new Guard(DEFAULT_TIMEOUT);
-
-    public Guard {
-      timeout = timeout == null ? DEFAULT_TIMEOUT : timeout;
-      if (timeout.isNegative() || timeout.isZero()) {
-        throw new IllegalArgumentException("research.guard.timeout must be positive: " + timeout);
-      }
-    }
   }
 
   public record Prompt(String systemVersion, String questionVersion) {}
