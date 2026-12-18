@@ -38,6 +38,10 @@ _Avoid_: backup model, secondary model
 Two steps in a row that ask for the same set of tool calls, with the same names and arguments.
 _Avoid_: loop detection, repetition
 
+**API error code**:
+The `AGL-<prefix>-NNNN` code an agent's API returns with a failed run or request. Codes 1 to 99 mean the same in every agent (`ApiErrorCodes`: invalid answer, model unavailable, invalid request, internal error, and each run outcome but an answer); tool errors take 101 to 199 and never reach an API client; an agent's own API codes start at 200.
+_Avoid_: error number, status code (for the code)
+
 **Tool error**:
 What a failed tool call returns to the model instead of throwing: `{"error":{"code","message","fix"}}`, with a code `AGL-<prefix>-0101` to `0199` and the change that would make the call work. The run goes on. Codes 101 to 107 mean the same in every agent; an agent adds its own above them (research's 108).
 _Avoid_: tool exception, tool failure (for the result)

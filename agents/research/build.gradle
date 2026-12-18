@@ -53,7 +53,7 @@ tasks.named('bootJar') {
   archiveFileName = 'research.jar'
 }
 
-// LocalStackComposeTest, EvalWorkflowTest and ToolErrorsDocumentedTest read files outside their
+// LocalStackComposeTest, EvalWorkflowTest and ErrorCodesDocumentedTest read files outside their
 // source set (the stack's files, the eval workflow, ERRORS.md): a change to them reruns the tests.
 tasks.named('test') {
   inputs.files(

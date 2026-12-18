@@ -87,3 +87,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### A nested record in `@ConfigurationProperties` binds missing fields to zero, not to the record's defaults
 
 #48, 2026-12-18. When any property under a nested record is set, Boot builds the record from the bound values alone, so the fields left out arrive as `0` or `null`, and a compact-constructor default applies only when the whole record is absent. With `retry` defaults kept only in `AgentModelProperties`, `WireMockProperties`' `agentlab.model.retry.delay` alone gave `multiplier 0.0`, and every research integration test failed at startup. Keep the defaults of a nested settings record in a defaults file (`model-defaults.yml`) so a partial override merges, and test that the file and the record agree (`ModelDefaultsEnvironmentPostProcessorTest`). Not a check because no rule can tell which records an agent overrides in part.
+
+### Format machine-read codes and IDs with `Locale.ROOT`
+
+#50, 2026-12-18. `"AGL-%s-%04d".formatted(...)` uses the JVM's default locale, so under `ar-SA-u-nu-arab` it gave `AGL-RES-٠٠٠٢`; both `ApiErrorCodes` and `ToolErrorCodes` had it, carried over from research. Any string a client, a test or a regex parses (codes, IDs, metric tags) goes through `String.format(Locale.ROOT, ...)`; the two catalogs have a test that sets an Arabic-digit default locale. Not a check yet because a rule that tells parsed strings from log text needs more than a pattern.
