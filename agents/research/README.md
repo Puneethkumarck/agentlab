@@ -32,24 +32,24 @@ Without the key the task is skipped with a message. Each run also writes one tra
 
 ## Local stack
 
-One `docker compose up` from the repository root builds this service's image and starts it with Ollama and Grafana LGTM (`compose.yaml`). Each service has a health check, and the research service starts only once Ollama and LGTM are healthy and both pinned Ollama models are pulled.
+One `docker compose up` from the repository root builds this service's image and starts it with Grafana LGTM (`compose.yaml`). Both have a health check, and the research service starts only once LGTM is healthy.
 
 | Service | Image | Reach it at |
 | --- | --- | --- |
 | `research` | built from `agents/research/Dockerfile` | `http://localhost:8080` |
 | `lgtm` | `grafana/otel-lgtm:0.43.0` (Grafana, Tempo, Loki, Prometheus, OpenTelemetry Collector) | Grafana at `http://localhost:3000` |
-| `ollama` | `ollama/ollama:0.40.23` | inside the stack only, as `http://ollama:11434`; the host's own Ollama keeps 11434 |
-| `ollama-models` | the same image, one-shot | pulls `qwen3:8b` and `qwen3:4b` into the `agentlab_ollama-models` volume |
 
 ### Start it
 
 ```sh
-export ANTHROPIC_API_KEY=...        # Claude is the stack's default provider (paid, about $0.014 per question)
-docker compose up --build -d
-docker compose ps                    # research, ollama and lgtm show (healthy); ollama-models exited 0
+export ANTHROPIC_API_KEY=...        # Claude is the stack's provider (about $0.015 per question)
+docker compose up --build -d --wait
+docker compose ps                    # research and lgtm show (healthy)
 ```
 
-The first start builds the image with Gradle inside Docker (a few minutes) and downloads about 7.7 GB of Ollama models into a named volume, which later starts reuse. To run on the local model with no key, start with `CHAT_MODEL=ollama docker compose up -d`. Ollama in Docker on macOS has no GPU access and runs CPU-only with a 4096-token context, so a question on it can take many minutes; #41 tracks making it usable.
+The first start builds the image with Gradle inside Docker, which takes a few minutes; later builds reuse the Gradle cache.
+
+**Free option: NVIDIA.** NVIDIA's hosted API (build.nvidia.com, a free key, about 40 requests a minute) speaks the OpenAI API. `NVIDIA_API_KEY=nvapi-... CHAT_MODEL=openai docker compose up -d --wait` runs on `qwen/qwen4-35b-a3b`, with `nvidia/nemotron-3.5-lightning-30b-a3b` as the fallback (`application-nvidia.yml`). Compose passes only `NVIDIA_API_KEY` to the OpenAI-compatible client, never an `OPENAI_API_KEY` from your shell. Ollama is not part of the stack: in Docker on macOS it runs CPU-only and did not finish a question in 5 minutes (#13). `CHAT_MODEL=ollama` still works when the service runs outside the stack against your own Ollama.
 
 ### Ask a question
 
@@ -70,8 +70,7 @@ LGTM keeps no data across a restart of its container.
 ### Stop it
 
 ```sh
-docker compose down                  # keeps the downloaded models
-docker compose down --volumes        # also deletes them
+docker compose down
 ```
 
 ## Observability

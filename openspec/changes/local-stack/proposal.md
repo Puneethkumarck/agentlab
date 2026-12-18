@@ -2,31 +2,33 @@
 
 ## Why
 
-Agent 1 can only be run from Gradle against a paid API today, and its telemetry (#12) has nowhere local to go. Issue #13 asks for one `docker compose up` that starts the research assistant, Ollama and Grafana LGTM, all with health checks, so the owner can ask a question for free and see the run as a trace in Grafana (parent spec #1, user story 68).
+Agent 1 can only be run from Gradle, and its telemetry (#12) has nowhere local to go. Issue #13 asks for one `docker compose up` that starts the research assistant and Grafana LGTM with health checks, so the owner can ask a question and see the run as a trace in Grafana (parent spec #1, user story 68).
+
+The issue first asked for Ollama in the stack. A spike showed Ollama in Docker on macOS runs CPU-only, and one question on `qwen3:8b` did not finish in 5 minutes. The owner dropped Ollama from the stack (2026-12-18): the stack runs on Claude, and NVIDIA's free OpenAI-compatible API is an opt-in option. Issue #13 and spec #1 were updated to match.
 
 ## What Changes
 
-- A multi-stage `Dockerfile` for the research service, built from the repository root so it can compile `platform-core`, with a `.dockerignore`.
-- The research service exposes an actuator readiness probe (`/actuator/health/readiness`) next to `/actuator/health`, both `UP` whichever provider `CHAT_MODEL` picks.
-- `compose.yaml` at the repository root with three long-running services (research, Ollama, Grafana LGTM), each with a health check, plus a one-shot service that pulls both pinned Ollama models into a named volume before the research service starts. The stack defaults to `CHAT_MODEL=anthropic` with the owner's `ANTHROPIC_API_KEY` from the environment (the owner's choice, 2026-12-18); `CHAT_MODEL=ollama` switches it to the stack's Ollama with no key. It turns on OTLP export to the LGTM service.
-- The research service starts with no OpenAI key: Spring AI 2.1's OpenAI "decision" model, which switches itself on and fails without a key, is switched off. The tests missed this because they set `OPENAI_API_KEY` to an empty string.
-- A unit test keeps `compose.yaml` and `application.yml` in step: every long-running service has a health check, every image is pinned, and the models compose pulls are the pinned Ollama primary and fallback IDs.
-- The Ollama model stays `qwen3:8b` (fallback `qwen3:4b`) if the in-container spike shows it finishes a run with tool calls; the choice and its measured reason go in the pull request.
-- A runbook in `agents/research/README.md`: start the stack, ask a question, find its trace in Grafana (Tempo search by service name, or the trace ID from the run's log line), and stop it.
+- A multi-stage `Dockerfile` for the research service, built from the repository root so it can compile `platform-core`, with a `.dockerignore`; the boot jar gets a fixed name so the Dockerfile does not repeat the version.
+- The research service's `/actuator/health` and readiness probe are pinned by tests, on every provider.
+- The research service starts with no OpenAI key when the provider is Anthropic or Ollama: Spring AI 2.1's OpenAI "decision" model, on by default and failing without a key, is switched off. The tests missed it because they set `OPENAI_API_KEY` to an empty string.
+- An `nvidia` Spring profile points the OpenAI-compatible provider at NVIDIA's API, with pinned model IDs (`qwen/qwen4-35b-a3b`, fallback `nvidia/nemotron-3.5-lightning-30b-a3b`) and zero prices, all in one file.
+- `compose.yaml` at the repository root: the research service and Grafana LGTM, each with a health check, ports on `127.0.0.1`. Claude by default with `ANTHROPIC_API_KEY`; `CHAT_MODEL=openai` uses NVIDIA with `NVIDIA_API_KEY`, the only key the stack passes to the OpenAI-compatible client.
+- A unit test keeps `compose.yaml`, the Dockerfile and the `nvidia` profile in step: the two services, their health checks, pinned images, the exact research environment and dependencies.
+- A runbook in `agents/research/README.md`.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `local-stack`: the compose stack that runs agent 1 with a local model and an observability backend, its health checks, and the research service's container image.
+- `local-stack`: the compose stack that runs agent 1 with an observability backend, its health checks, its provider choice, and the research service's container image.
 
 ### Modified Capabilities
 
-- `research-api`: the service reports its health and readiness through actuator.
+- `research-api`: health endpoints; no beans for unused providers; provider selection gains the NVIDIA-backed OpenAI-compatible provider under the `nvidia` profile.
 
 ## Impact
 
-- New files: `compose.yaml`, `agents/research/Dockerfile`, `.dockerignore`.
-- `agents/research`: `application.yml` (health probes), a unit test over the compose file, an integration test of the health endpoints, the README runbook.
-- No new Gradle dependencies. No gate starts Docker or a model; the manual run with the stack is recorded in the pull request only.
-- Out of scope: a CI job that builds the image, Grafana dashboards and alerts (later spec), Postgres (arrives with the first agent that needs it), GPU passthrough for Ollama.
+- New files: `compose.yaml`, `.dockerignore`, `agents/research/Dockerfile`, `agents/research/src/main/resources/application-nvidia.yml`.
+- `agents/research`: `application.yml` (`spring.ai.model.decision: none`), `build.gradle` (boot jar name, test inputs, `jackson-dataformat-yaml` for tests from the version catalog), unit and integration tests, the README runbook.
+- No gate starts Docker or calls a model; the manual run with the stack is recorded in the pull request only.
+- Out of scope: Ollama in the stack, a CI job that builds the image, Grafana dashboards and alerts (later spec), Postgres.

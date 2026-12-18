@@ -2,41 +2,69 @@
 
 ## Context
 
-See proposal.md for why. The research service already has the actuator starter, OTLP export behind `AGENTLAB_OTLP_ENABLED` and `OTEL_EXPORTER_OTLP_ENDPOINT` (#12), and the Anthropic, Ollama and OpenAI starters, with `CHAT_MODEL` choosing the chat model and `research.model.ids.ollama` pinned to `qwen3:8b` (fallback `qwen3:4b`). Nothing in the repo builds an image or a compose stack; `infra/` is empty.
+See proposal.md for why. The research service already has the actuator starter, OTLP export behind `AGENTLAB_OTLP_ENABLED` and `OTEL_EXPORTER_OTLP_ENDPOINT` (#12), and the Anthropic, Ollama and OpenAI starters, with `CHAT_MODEL` choosing the chat model. The `openai` provider had no pinned model ID, so it failed at startup. Nothing in the repo built an image or a compose stack.
 
-Found in a spike (2026-12-18), with the service jar in `eclipse-temurin:25-jre-noble` and Ollama in `ollama/ollama:0.40.23`:
+Found in spikes (2026-12-18):
 
-- With `OPENAI_API_KEY` absent, the service does not start: Spring AI 2.1's `OpenAiDecisionAutoConfiguration` is on when `spring.ai.model.decision` is missing and throws "At least one credential source must be specified". The tests set `OPENAI_API_KEY=''`, which counts as a credential, so no test saw it. With `spring.ai.model.decision=none` the service starts.
-- Boot 4.2 already exposes `/actuator/health` with `liveness` and `readiness` groups; both answer `UP` on Ollama without a model call.
-- Neither the Ollama nor the Temurin image has `curl` or `wget`; both have `bash`. `grafana/otel-lgtm:0.43.0` has its own `HEALTHCHECK` (`/otel-lgtm/docker/healthcheck.sh`).
-- The host's own Ollama already listens on 11434.
+- **The service did not start without `OPENAI_API_KEY`.** Spring AI 2.1's `OpenAiDecisionAutoConfiguration` is on when `spring.ai.model.decision` is missing, and throws "At least one credential source must be specified". The tests set `OPENAI_API_KEY=''`, which counts as a credential, so no test saw it.
+- **Health groups:** Boot 4.2 already exposes `/actuator/health` with `liveness` and `readiness` groups, both `UP` without a model call.
+- **No curl:** the Temurin image has no `curl` or `wget`, but has `bash`. `grafana/otel-lgtm:0.43.0` ships `/otel-lgtm/docker/healthcheck.sh`.
+- **Ollama in Docker on macOS:** CPU-only, 4096-token context for `qwen3:8b`; one research question did not finish in 5 minutes. This is why the owner dropped it from the stack.
+- **NVIDIA's hosted API** (`integrate.api.nvidia.com/v1`, OpenAI-compatible, free key) lists 33 models. Six chat models returned a correct tool call to a raw probe. Through the real service, on four questions (exchange rate, weather, Wikipedia, and an unanswerable one):
+
+  | Model | Framework loop | Hand-written loop | Unanswerable question |
+  | --- | --- | --- | --- |
+  | `qwen/qwen4-35b-a3b` | 4 of 4, 2.7–5.0 s | 4 of 4, 2.7–4.2 s | `NOT_FOUND` |
+  | `nvidia/nemotron-3.5-lightning-30b-a3b` | 4 of 4, 7–34 s | not run | `NOT_FOUND` |
+  | `nvidia/nemotron-3-ultra-550b-a55b` | 4 of 4, 6–11 s | not run | answered instead of `NOT_FOUND` |
 
 ## Goals / Non-Goals
 
-**Goals:** one `docker compose up` that builds and starts the research service, Ollama and Grafana LGTM, each healthy; Anthropic by default, Ollama by `CHAT_MODEL=ollama`; a run visible in Grafana; checks in the fast gate that keep compose and config in step.
+**Goals:** one `docker compose up` that builds and starts the research service and Grafana LGTM, both healthy; Claude by default, NVIDIA's free API opt-in; a run visible in Grafana; fast-gate checks that keep compose, Dockerfile and the NVIDIA profile in step.
 
-**Non-Goals:** a CI job that builds the image or starts the stack; Grafana dashboards; GPU access for the containerised Ollama; removing the OpenAI starter (the owner keeps the OpenAI-compatible option).
+**Non-Goals:** Ollama in the stack (the provider stays in the service); a CI job that builds the image or starts the stack; Grafana dashboards; removing the OpenAI starter.
 
 ## Decisions
 
-- **Anthropic by default** (owner's choice, 2026-12-18). Compose passes `CHAT_MODEL=${CHAT_MODEL:-anthropic}` and `ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}` from the owner's shell; no key is written to any file. `CHAT_MODEL=ollama docker compose up` runs free on the stack's Ollama.
-- **`spring.ai.model.decision: none`** in `application.yml`, beside the other unused model types already set to `none`. Test first: an integration test under `CHAT_MODEL=ollama` asserting the context holds no `OpenAiDecisionModel` bean (it holds one today, because of the empty key the tests set).
-- **Health endpoints** need no new config; an integration test pins `/actuator/health` and `/actuator/health/readiness` at 200 `UP` on the default provider and on Ollama, so a Boot upgrade that drops the readiness group fails the gate, not the stack.
-- **Image: a multi-stage `agents/research/Dockerfile`, built with the repository root as context.** Stage one, `eclipse-temurin:25-jdk-noble`, runs `./gradlew :agents:research:bootJar` with a BuildKit cache mount on `/root/.gradle`, then extracts the jar with `java -Djarmode=tools -jar … extract --layers --launcher`. Stage two, `eclipse-temurin:25-jre-noble`, copies the four layers and runs as a non-root user. Building in Docker keeps it to one `docker compose up` from a fresh clone; buildpacks (`bootBuildImage`) were rejected because compose cannot call them and they add a builder download. `.dockerignore` keeps `build/`, `.gradle/`, `.git/` and the docs out of the context.
-- **`compose.yaml` at the repository root**, so `docker compose up` needs no `-f`:
-  - `lgtm`: `grafana/otel-lgtm:0.43.0`, its image's own health check written out in compose (so it is visible and tested), Grafana published on `127.0.0.1:3000`.
-  - `ollama`: `ollama/ollama:0.40.23`, models in the named volume `ollama-models`, health check `ollama list`, port not published (the host's Ollama holds 11434; the service reaches it as `http://ollama:11434`).
-  - `ollama-models`: one-shot, same image, `OLLAMA_HOST=ollama:11434`, runs `ollama pull` for the primary and fallback models, after `ollama` is healthy. A pulled model is skipped quickly on later runs.
-  - `research`: built from the Dockerfile, published on `127.0.0.1:8080`, `depends_on` `lgtm` and `ollama` healthy and `ollama-models` completed successfully, so a switch to Ollama never meets a missing model. Environment: `CHAT_MODEL`, `ANTHROPIC_API_KEY`, `AGENTLAB_OTLP_ENABLED=true`, `OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318`, `SPRING_AI_OLLAMA_BASE_URL=http://ollama:11434`. Health check: a `bash` `/dev/tcp` GET of `/actuator/health/readiness` that requires `"status":"UP"`, since the image has no `curl`.
-  - Every port binds to `127.0.0.1` only.
-- **`LocalStackComposeTest`** (unit test in `agents/research`, fast gate) parses `compose.yaml`, `agents/research/Dockerfile` and `application.yml` with Jackson YAML, and asserts: the three long-running services declare a health check; every `image:` and `FROM` has a version tag other than `latest`; the models `ollama-models` pulls equal `research.model.ids.ollama` and `research.model.fallback-ids.ollama`; the research service's default `CHAT_MODEL` is `anthropic` and OTLP points at the `lgtm` service. This is what keeps the stack from drifting when a model ID or image changes.
-- **Finding the trace.** The response carries no trace ID. The runbook finds the trace in Grafana → Explore → Tempo, searching service name `research` (newest first), or takes the trace ID from the `run_summary` log line (`docker compose logs research | grep run_summary`, the ID is in the log pattern's bracket) and pastes it into Tempo; the payload records are in Loki under the same trace ID (ADR 0002).
-- **Ollama model: `qwen3:8b` stays pinned (fallback `qwen3:4b`).** It is a tool-calling model already pinned and tested (`OllamaChatModelIntegrationTest`, `OllamaResilienceIntegrationTest`). The spike showed the containerised Ollama on macOS runs it CPU-only with a 4096-token context, and one research question did not finish in 5 minutes. The owner chose (2026-12-18) to keep Ollama in the stack as specified, record only the Claude run, and move the Ollama timing (context length, thinking, host GPU) to a follow-up issue.
-- **Manual run, last task.** With the stack up on the default provider (the paid key from `~/.config/agentlab/anthropic-key`), ask one question, record the question, outcome, trace ID and a screenshot of the Grafana trace for the pull request. Under `CHAT_MODEL=ollama` only the startup and health are checked. Not part of any gate. Rerun if a review fix changes the image or compose file.
+- **Claude by default.** The owner chose this (2026-12-18). Compose passes `CHAT_MODEL=${CHAT_MODEL:-anthropic}` and `ANTHROPIC_API_KEY` from the owner's shell, and no key is written to any file.
+- **NVIDIA as an `nvidia` profile, not as `application.yml` defaults.**
+  - `application-nvidia.yml` holds NVIDIA's base URL, the pinned primary and fallback IDs under the `openai` provider key, and their zero prices. They sit in one file, so the URL and its models cannot drift apart.
+  - Outside that profile, `CHAT_MODEL=openai` still means OpenAI's own API, and still fails at startup until someone pins IDs for it.
+  - Compose activates the profile and sets `OPENAI_API_KEY=${NVIDIA_API_KEY:-}`, so a real OpenAI key in the owner's shell is never sent to NVIDIA.
+  - Map keys with `/` take Spring's bracket form (`"[qwen/qwen4-35b-a3b]"`).
+- **Pinned NVIDIA models.**
+  - Primary: `qwen/qwen4-35b-a3b`, the fastest model, and correct on both loops including the not-found case.
+  - Fallback: `nvidia/nemotron-3.5-lightning-30b-a3b`, from another vendor and correct on all four questions; it is slow, but a fallback is rarely used.
+  - Free-tier limits: about 40 requests a minute, unpublished and meant for prototyping. A research question makes 2 or 3 model calls.
+- **`spring.ai.model.decision: none`**, next to the other unused model types already set to `none`. Tests:
+  - On the default provider and on Ollama, no bean from `org.springframework.ai.openai` is created, so any later OpenAI autoconfiguration that switches itself on fails the test.
+  - Under the `nvidia` profile, the chat model is `OpenAiChatModel` with the pinned ID.
+  - Resilience is counted on stubbed responses, as `OllamaResilienceIntegrationTest` does: 429 and 5xx retry three times on each model; 400 and 404 neither retry nor fall back.
+- **Health endpoints** need no new config. An integration test pins both endpoints at 200 `UP`, so a Boot upgrade that drops the readiness group fails the gate instead of the stack.
+- **Image: a multi-stage `agents/research/Dockerfile`, built from the repository root.**
+  - **Build stage** (`eclipse-temurin:25-jdk-noble`): runs `./gradlew :agents:research:bootJar` with a BuildKit cache mount on `/root/.gradle`. It then extracts `research.jar`, a fixed name set in `build.gradle`, with `java -Djarmode=tools -jar … extract --layers --launcher`.
+  - **Run stage** (`eclipse-temurin:25-jre-noble`): copies the four layers and runs as a non-root user.
+  - Compose cannot call buildpacks (`bootBuildImage`), so they were not used.
+  - `.dockerignore` keeps `build/`, `.gradle/`, `.git/`, the docs, and any `**/.env` or `**/*.local.yml` out of the context.
+- **`compose.yaml` at the repository root:**
+  - `lgtm`: `grafana/otel-lgtm:0.43.0`, with its image's health script written out in compose, and Grafana on `127.0.0.1:3000`.
+  - `research`:
+    - built from the Dockerfile and tagged `agentlab/research:local`;
+    - published on `127.0.0.1:8080`;
+    - starts once `lgtm` is healthy;
+    - environment: `CHAT_MODEL`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` from `NVIDIA_API_KEY`, `SPRING_PROFILES_ACTIVE=nvidia`, `AGENTLAB_OTLP_ENABLED=true` and `OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318`;
+    - health check: a `bash` `/dev/tcp` GET of `/actuator/health/readiness` that requires `"status":"UP"`.
+- **`LocalStackComposeTest`** (unit test, fast gate) parses `compose.yaml`, the Dockerfile and `application-nvidia.yml` with Jackson YAML. It asserts:
+  - exactly the two services;
+  - research's check asks the readiness probe, and LGTM's runs its image script;
+  - every pulled image and every Dockerfile `FROM` or `COPY --from` is pinned;
+  - research's environment and `depends_on` each equal one expected map;
+  - the `nvidia` profile points at NVIDIA's API.
+- **Finding the trace.** The response carries no trace ID. The runbook finds the trace through Tempo search by service name, or through the trace ID in the `run_summary` log line. Payload records are found in Loki by `agentlab_payload_id` or `trace_id` (ADR 0002); both labels were checked against the stack.
+- **Manual run on Claude only** (the owner's choice). Ask one question, then record the question, outcome, cost and trace ID, and confirm the trace in Tempo and its records in Loki. The NVIDIA path is shown by the trial table above.
 
 ## Risks / Trade-offs
 
-- [The in-Docker Gradle build is slow the first time (dependencies, toolchain)] → the BuildKit cache mount makes rebuilds incremental; the image is built once per change.
-- [Ollama in Docker on macOS is CPU-only and slow] → acceptable for the free path; runs on Claude by default. The runbook says so.
-- [The research service waits for about 7.7 GB of model downloads on the first `docker compose up`, even on Anthropic] → one-time, kept in the named volume; the price of a switch to Ollama that always works.
-- [Spring AI turns on another model type by default in a later version] → the `OpenAiDecisionModel` test only covers this one; the integration test of the Ollama context without keys catches any startup failure under the test's empty keys, but not under absent keys. Recorded as a learning.
+- [The in-Docker Gradle build is slow the first time] → the BuildKit cache makes rebuilds incremental.
+- [NVIDIA's free tier has unpublished limits and no SLA, and its model list changes] → it is an opt-in option; a removed model fails at its first call, and the fallback covers an outage of one model.
+- [Spring AI may turn on another model type by default in a later version] → the no-OpenAI-bean tests catch it for the OpenAI starter, but only under the tests' empty `OPENAI_API_KEY`. Recorded as a learning.

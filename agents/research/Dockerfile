@@ -6,7 +6,7 @@ WORKDIR /workspace
 COPY . .
 RUN --mount=type=cache,target=/root/.gradle \
     ./gradlew --no-daemon --quiet :agents:research:bootJar \
- && java -Djarmode=tools -jar agents/research/build/libs/research-0.1.0-SNAPSHOT.jar \
+ && java -Djarmode=tools -jar agents/research/build/libs/research.jar \
     extract --layers --launcher --destination /extracted
 
 FROM eclipse-temurin:25-jre-noble

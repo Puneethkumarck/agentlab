@@ -8,33 +8,49 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
-import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 class LocalStackComposeTest {
 
   private static final YAMLMapper YAML = new YAMLMapper();
   private static final JsonNode SERVICES =
       YAML.readTree(Path.of("../../compose.yaml").toFile()).get("services");
-  private static final JsonNode MODEL =
-      YAML.readTree(Path.of("src/main/resources/application.yml").toFile())
-          .get("research")
-          .get("model");
+  private static final Pattern DOCKERFILE_IMAGE =
+      Pattern.compile("(?i)^\\s*(?:FROM\\s+(\\S+)|COPY\\s+--from=(\\S+:\\S+)\\s)");
 
-  @ParameterizedTest
-  @ValueSource(strings = {"research", "ollama", "lgtm"})
-  void shouldDeclareHealthCheckOnLongRunningService(String service) {
+  @Test
+  void shouldRunExactlyResearchAndLgtm() {
     // when
-    var test = SERVICES.get(service).path("healthcheck").path("test");
+    var services = SERVICES.propertyNames();
 
     // then
-    assertThat(test.isArray() && !test.isEmpty()).as("%s healthcheck.test", service).isTrue();
+    assertThat(services).containsExactlyInAnyOrder("research", "lgtm");
+  }
+
+  @Test
+  void shouldCheckResearchHealthThroughItsReadinessProbe() {
+    // when
+    var test =
+        YAML.convertValue(SERVICES.get("research").get("healthcheck").get("test"), String[].class);
+
+    // then
+    assertThat(test[0]).isEqualTo("CMD");
+    assertThat(String.join(" ", test)).contains("GET /actuator/health/readiness");
+  }
+
+  @Test
+  void shouldCheckLgtmHealthWithItsImageScript() {
+    // when
+    var test =
+        YAML.convertValue(SERVICES.get("lgtm").get("healthcheck").get("test"), String[].class);
+
+    // then
+    assertThat(test).containsExactly("CMD", "/otel-lgtm/docker/healthcheck.sh");
   }
 
   @Test
@@ -43,20 +59,20 @@ class LocalStackComposeTest {
     var composeImages =
         SERVICES.properties().stream()
             .map(Map.Entry::getValue)
-            .filter(service -> service.has("image"))
+            .filter(service -> service.has("image") && !service.has("build"))
             .map(service -> service.get("image").asString());
     var dockerfileImages =
         Files.readAllLines(Path.of("Dockerfile")).stream()
-            .map(String::trim)
-            .filter(line -> line.startsWith("FROM "))
-            .map(line -> line.split("\\s+")[1]);
+            .map(DOCKERFILE_IMAGE::matcher)
+            .filter(Matcher::find)
+            .map(match -> match.group(1) != null ? match.group(1) : match.group(2));
 
     // when
     var images = Stream.concat(composeImages, dockerfileImages).toList();
 
     // then
     assertThat(images)
-        .isNotEmpty()
+        .hasSizeGreaterThanOrEqualTo(3)
         .allSatisfy(image ->
             assertThat(image)
                 .as("image %s", image)
@@ -65,51 +81,45 @@ class LocalStackComposeTest {
   }
 
   @Test
-  void shouldPullExactlyThePinnedOllamaModels() {
+  void shouldRunResearchOnClaudeByDefaultWithNvidiaAsTheOnlyOtherKey() {
     // given
-    var pinned =
-        List.of(
-            MODEL.get("ids").get("ollama").asString(),
-            MODEL.get("fallback-ids").get("ollama").asString());
+    var expected =
+        Map.of(
+            "CHAT_MODEL", "${CHAT_MODEL:-anthropic}",
+            "ANTHROPIC_API_KEY", "${ANTHROPIC_API_KEY:-}",
+            "OPENAI_API_KEY", "${NVIDIA_API_KEY:-}",
+            "SPRING_PROFILES_ACTIVE", "nvidia",
+            "AGENTLAB_OTLP_ENABLED", "true",
+            "OTEL_EXPORTER_OTLP_ENDPOINT", "http://lgtm:4318");
 
     // when
-    var pulled =
-        Arrays.asList(
-            SERVICES
-                .get("ollama-models")
-                .get("environment")
-                .get("PULL_MODELS")
-                .asString()
-                .split(" "));
+    var environment = YAML.convertValue(SERVICES.get("research").get("environment"), Map.class);
 
     // then
-    assertThat(pulled).containsExactlyElementsOf(pinned);
+    assertThat(environment).isEqualTo(expected);
   }
 
   @Test
-  void shouldRunResearchOnAnthropicByDefaultAndExportToLgtm() {
+  void shouldStartResearchOnlyAfterLgtmIsHealthy() {
+    // given
+    var expected = Map.of("lgtm", Map.of("condition", "service_healthy"));
+
     // when
-    var environment = SERVICES.get("research").get("environment");
+    var dependsOn = YAML.convertValue(SERVICES.get("research").get("depends_on"), Map.class);
 
     // then
-    assertThat(environment.get("CHAT_MODEL").asString()).isEqualTo("${CHAT_MODEL:-anthropic}");
-    assertThat(environment.get("ANTHROPIC_API_KEY").asString()).isEqualTo("${ANTHROPIC_API_KEY:-}");
-    assertThat(environment.get("AGENTLAB_OTLP_ENABLED").asString()).isEqualTo("true");
-    assertThat(environment.get("OTEL_EXPORTER_OTLP_ENDPOINT").asString())
-        .isEqualTo("http://lgtm:4318");
-    assertThat(environment.get("SPRING_AI_OLLAMA_BASE_URL").asString())
-        .isEqualTo("http://ollama:11434");
+    assertThat(dependsOn).isEqualTo(expected);
   }
 
   @Test
-  void shouldStartResearchOnlyAfterItsDependenciesAreReady() {
+  void shouldPointTheNvidiaProfileAtNvidiasOpenAiCompatibleApi() {
     // when
-    var dependsOn = SERVICES.get("research").get("depends_on");
+    var baseUrl =
+        YAML.readTree(Path.of("src/main/resources/application-nvidia.yml").toFile())
+            .at("/spring/ai/openai/base-url")
+            .asString();
 
     // then
-    assertThat(dependsOn.get("lgtm").get("condition").asString()).isEqualTo("service_healthy");
-    assertThat(dependsOn.get("ollama").get("condition").asString()).isEqualTo("service_healthy");
-    assertThat(dependsOn.get("ollama-models").get("condition").asString())
-        .isEqualTo("service_completed_successfully");
+    assertThat(baseUrl).isEqualTo("https://integrate.api.nvidia.com/v1");
   }
 }

@@ -10,5 +10,5 @@ docs/
 openspec/
 infra/
 bin/
-.env
-*.local.yml
+**/.env
+**/*.local.yml

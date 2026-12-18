@@ -1,0 +1,19 @@
+# NVIDIA's free OpenAI-compatible API, opt-in: run with this profile, CHAT_MODEL=openai and
+# NVIDIA's key in OPENAI_API_KEY (compose.yaml maps NVIDIA_API_KEY to it). The URL, model IDs and
+# prices live together here so an OpenAI key is never sent to NVIDIA by default.
+spring:
+  ai:
+    openai:
+      base-url: https://integrate.api.nvidia.com/v1
+
+research:
+  model:
+    ids:
+      # Tool-calling, answered 4 of 4 trial questions (not-found included) on both loops in 3-5 s (#13).
+      openai: qwen/qwen4-35b-a3b
+    fallback-ids:
+      # Another vendor's model, so one model's outage does not take both; correct on the same 4.
+      openai: nvidia/nemotron-3.5-lightning-30b-a3b
+    prices:
+      "[qwen/qwen4-35b-a3b]": { input: 0, output: 0, cache-read: 0, cache-write: 0 }
+      "[nvidia/nemotron-3.5-lightning-30b-a3b]": { input: 0, output: 0, cache-read: 0, cache-write: 0 }

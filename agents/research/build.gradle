@@ -48,6 +48,11 @@ tasks.named('check') {
   dependsOn handWrittenLoopBusinessTest
 }
 
+// The image's Dockerfile copies this jar by name.
+tasks.named('bootJar') {
+  archiveFileName = 'research.jar'
+}
+
 // LocalStackComposeTest reads the stack's files: a change to them reruns it.
 tasks.named('test') {
   inputs.files(rootProject.file('compose.yaml'), file('Dockerfile'))

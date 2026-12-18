@@ -7,8 +7,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.agentlab.research.ResearchIntegrationTest;
 
+import java.util.Arrays;
+import java.util.Objects;
+
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.openai.OpenAiDecisionModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.ApplicationContext;
@@ -24,12 +26,17 @@ class OllamaStartupIntegrationTest extends ResearchIntegrationTest {
   @Autowired private MockMvc mvc;
 
   @Test
-  void shouldCreateNoOpenAiDecisionModelWhenProviderIsOllama() {
+  void shouldCreateNoOpenAiBeanWhenProviderIsOllama() {
     // when
-    var decisionModels = context.getBeanNamesForType(OpenAiDecisionModel.class);
+    var openAiBeans =
+        Arrays.stream(context.getBeanDefinitionNames())
+            .map(context::getType)
+            .filter(Objects::nonNull)
+            .filter(type -> type.getPackageName().startsWith("org.springframework.ai.openai"))
+            .toList();
 
     // then
-    assertThat(decisionModels).isEmpty();
+    assertThat(openAiBeans).isEmpty();
   }
 
   @Test
