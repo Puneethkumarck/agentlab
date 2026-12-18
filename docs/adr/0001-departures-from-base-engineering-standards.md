@@ -24,7 +24,7 @@ Versions live in `gradle/libs.versions.toml` instead of `gradle.properties`, bec
 
 ## WireMock with dynamic ports and recorded model responses
 
-WireMock stubs run on dynamic ports so modules can test in parallel, and they replay model responses recorded from the real provider (AG-X6). No test calls a paid API.
+WireMock stubs run on dynamic ports so modules can test in parallel. Happy-path model conversations (each tool, multi-tool, not found, the injection page) replay reply bodies recorded from the real provider, and the owner refreshes them with the key-gated `recordModelReplies` task (AG-X6). Stop and fault paths (stagnation, refusal, empty reply, outage) stay scripted, because a real model cannot be made to produce them on demand. No test calls a paid API.
 
 ## Shared ArchUnit rules, in the fast gate
 
