@@ -35,22 +35,28 @@ class CorpusReader {
   private final CorpusProperties properties;
   private final FeedParser parser;
 
-  List<Capture> captures() {
-    return folders(properties.directory().resolve("captures")).stream()
-        .flatMap(folder -> capture(folder).stream())
+  List<Capture> capturesUpTo(Instant time) {
+    return folders().stream()
+        .filter(folder -> !folder.takenAt().isAfter(time))
+        .map(folder -> new Capture(folder.takenAt(), feeds(folder.path())))
         .toList();
   }
 
-  private static List<Path> folders(Path captures) {
+  boolean hasCaptureAfter(Instant time) {
+    return folders().stream().anyMatch(folder -> folder.takenAt().isAfter(time));
+  }
+
+  private List<CaptureFolder> folders() {
+    var captures = properties.directory().resolve("captures");
     try (var entries = Files.list(captures)) {
-      return entries.filter(Files::isDirectory).sorted().toList();
+      return entries
+          .filter(Files::isDirectory)
+          .sorted()
+          .flatMap(path -> takenAt(path).map(takenAt -> new CaptureFolder(path, takenAt)).stream())
+          .toList();
     } catch (IOException failure) {
       throw CorpusUnreadableException.at(captures, failure);
     }
-  }
-
-  private Optional<Capture> capture(Path folder) {
-    return takenAt(folder).map(takenAt -> new Capture(takenAt, feeds(folder)));
   }
 
   private static Optional<Instant> takenAt(Path folder) {
@@ -65,13 +71,15 @@ class CorpusReader {
 
   private List<CapturedFeed> feeds(Path folder) {
     return manifest(folder.resolve("manifest.txt")).stream()
-        .filter(ManifestEntry::isFetched)
         .map(entry -> feed(folder, entry))
         .toList();
   }
 
   private static List<ManifestEntry> manifest(Path manifest) {
     var lines = lines(manifest);
+    if (lines.isEmpty()) {
+      throw CorpusUnreadableException.emptyManifest(manifest);
+    }
     return IntStream.range(0, lines.size())
         .mapToObj(index ->
             ManifestEntry.parse(lines.get(index))
@@ -89,6 +97,9 @@ class CorpusReader {
   }
 
   private CapturedFeed feed(Path folder, ManifestEntry entry) {
+    if (!entry.isFetched()) {
+      return new CapturedFeed(entry.feed(), List.of());
+    }
     var file = folder.resolve(entry.fileName());
     try (var body = Files.newInputStream(file)) {
       return new CapturedFeed(entry.feed(), parser.parse(body));
@@ -96,4 +107,6 @@ class CorpusReader {
       throw CorpusUnreadableException.at(file, failure);
     }
   }
+
+  private record CaptureFolder(Path path, Instant takenAt) {}
 }

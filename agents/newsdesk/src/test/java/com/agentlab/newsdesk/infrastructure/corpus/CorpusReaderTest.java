@@ -18,10 +18,13 @@ import com.agentlab.newsdesk.test.fixtures.CorpusFolder;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class CorpusReaderTest {
 
@@ -41,7 +44,7 @@ class CorpusReaderTest {
   }
 
   @Test
-  void shouldReadFetchedFeedsOfEachCaptureInTimeOrder() throws IOException {
+  void shouldReadCapturesInTimeOrderAndKeepFailedFetchesWithoutItems() throws IOException {
     // given
     corpus.capture(
         "2026-05-12T1200",
@@ -63,19 +66,62 @@ class CorpusReaderTest {
     Files.writeString(directory.resolve("captures/2026-05-12T0700"), "a file");
 
     // when
-    var captures = reader.captures();
+    var captures = reader.capturesUpTo(NOON);
 
     // then
     assertThat(captures)
         .containsExactly(
             capture(MORNING, feed("ledger", ITEM)),
-            capture(NOON, feed("tollgate", ITEM), feed("tollgate")));
+            capture(
+                NOON,
+                feed("tollgate", ITEM),
+                feed("tollgate"),
+                feed("ledger"),
+                feed("bankoffice")));
+  }
+
+  @Test
+  void shouldNotReadCapturesTakenLater() throws IOException {
+    // given
+    corpus.capture(
+        "2026-05-12T1200", "2026-05-12T12:00:01Z 429 9 ledger https://ledger.example/\n");
+    corpus.capture("2026-05-12T1201", "not a manifest\n");
+
+    // when
+    var captures = reader.capturesUpTo(NOON);
+
+    // then
+    assertThat(captures).containsExactly(capture(NOON, feed("ledger")));
+  }
+
+  @ParameterizedTest
+  @CsvSource({"2026-05-12T11:59:00Z, true", "2026-05-12T12:00:00Z, false"})
+  void shouldTellWhetherLaterCaptureExists(Instant time, boolean exists) throws IOException {
+    // given
+    corpus.capture("2026-05-12T1200", "not a manifest\n");
+
+    // when
+    var later = reader.hasCaptureAfter(time);
+
+    // then
+    assertThat(later).isEqualTo(exists);
+  }
+
+  @Test
+  void shouldFailNamingManifestWhenItNamesNoFeed() throws IOException {
+    // given
+    var manifest = corpus.capture("2026-05-12T0600", "");
+
+    // when/then
+    assertThatThrownBy(() -> reader.capturesUpTo(NOON))
+        .isInstanceOf(CorpusUnreadableException.class)
+        .hasMessage("The capture manifest %s names no feed".formatted(manifest));
   }
 
   @Test
   void shouldFailNamingFolderWhenCapturesAreMissing() {
     // when/then
-    assertThatThrownBy(() -> reader.captures())
+    assertThatThrownBy(() -> reader.capturesUpTo(NOON))
         .isInstanceOf(CorpusUnreadableException.class)
         .hasMessage("Could not read the news corpus at %s".formatted(directory.resolve("captures")))
         .hasCauseInstanceOf(IOException.class);
@@ -90,7 +136,7 @@ class CorpusReaderTest {
             "2026-05-12T06:00:01Z 429 9 ledger https://ledger.example/rss\n200 ledger\n");
 
     // when/then
-    assertThatThrownBy(() -> reader.captures())
+    assertThatThrownBy(() -> reader.capturesUpTo(NOON))
         .isInstanceOf(CorpusUnreadableException.class)
         .hasMessage("Line 2 of the capture manifest %s is malformed".formatted(manifest));
   }
@@ -103,7 +149,7 @@ class CorpusReaderTest {
             "2026-05-12T0600", "2026-05-12T06:00:01Z 200 9 ledger https://ledger.example/rss\n");
 
     // when/then
-    assertThatThrownBy(() -> reader.captures())
+    assertThatThrownBy(() -> reader.capturesUpTo(NOON))
         .isInstanceOf(CorpusUnreadableException.class)
         .hasMessage(
             "Could not read the news corpus at %s".formatted(manifest.resolveSibling("ledger.xml")))

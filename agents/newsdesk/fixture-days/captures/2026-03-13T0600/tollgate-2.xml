@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:media="http://search.yahoo.com/mrss/"
+>
+<channel>
+	<title>Page 2 | Example Tollgate</title>
+	<link>https://tollgate.example/</link>
+	<description>Invented news for tests.</description>
+	<item>
+		<title>Orrin issues card tokens for software agents</title>
+		<link>https://tollgate.example/orrin-agent-tokens</link>
+		<pubDate>Tue, 10 Mar 2026 07:00:00 +0000</pubDate>
+		<description><![CDATA[<p>Each token works at one shop and has a spending limit.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/orrin-agent-tokens.png?w=400&quality=80" />
+	</item>
+	<item>
+		<title>Orrin opens an office in Northmark</title>
+		<link>https://tollgate.example/missed-story</link>
+		<pubDate>Tue, 10 Mar 2026 01:00:00 +0000</pubDate>
+		<description><![CDATA[<p>Forty people will work there.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/missed-story.png?w=400&quality=80" />
+	</item>
+	<item>
+		<title>Quillpay ends its night fee</title>
+		<link>https://tollgate.example/quillpay-night-fee</link>
+		<pubDate>Tue, 10 Mar 2026 00:30:00 +0000</pubDate>
+		<description><![CDATA[<p>Transfers cost the same at any hour.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/quillpay-night-fee.png?w=400&quality=80" />
+	</item>
+	<item>
+		<title>Invoice app adds reminders</title>
+		<link>https://tollgate.example/invoice-app</link>
+		<pubDate>Mon, 09 Mar 2026 14:00:00 +0000</pubDate>
+		<description><![CDATA[<p>Late payers get a nudge.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/invoice-app.png?w=400&quality=80" />
+	</item>
+	<item>
+		<title>Mapletree merges its loyalty cards</title>
+		<link>https://tollgate.example/mapletree-loyalty</link>
+		<pubDate>Sun, 08 Mar 2026 12:00:00 +0000</pubDate>
+		<description><![CDATA[<p>Points carry over.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/mapletree-loyalty.png?w=400&quality=80" />
+	</item>
+</channel>
+</rss>

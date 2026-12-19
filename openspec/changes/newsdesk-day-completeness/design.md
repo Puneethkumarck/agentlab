@@ -47,7 +47,7 @@ New stretches after 2026-03-04, so the first five days do not change. Deadline =
 
 | Day | State | Captures | Feeds |
 | --- | --- | --- | --- |
-| 2026-03-10 | partial, 2 of 4 | 03-09T1800, 03-10T1200, 03-11T0600, 03-13T0600 | `ledger`, `settlements` pass; `tollgate` (both pages) misses items between the first two; `authority` shares nothing between the second and third. The late capture drops `settlements`, adds `bankoffice` and holds one more item of the day |
+| 2026-03-10 | partial, 2 of 4 | 03-09T1800, 03-10T1200, 03-11T0600, 03-13T0600 | `ledger`, `settlements` pass; `tollgate` (both pages) misses items between the first two; `authority` shares nothing between the second and third. The late capture drops `settlements`, adds `bankoffice` and holds items of the day that no earlier one did |
 | 2026-03-17 | partial, 1 of 2 | 03-16T1800, 03-17T1200, 03-18T0600, 03-20T0600 | `ledger` passes; `tollgate` misses items, and only the late capture reaches back |
 | 2026-03-24 | complete at its deadline | 03-23T1800, 03-24T1200, 03-25T0600, 03-27T0000, 03-27T0600 | `settlements` passes; `ledger` fails at 03-25T0600 and is back at the deadline. The last capture adds `bankoffice` and one more `ledger` item of the day |
 | 2026-03-31 | too many gaps, 2 of 3 | 03-30T1800, 03-31T1200, 04-01T0600, 04-03T0600 | `ledger` passes; `settlements` fails at 04-01T0600; `tollgate-1` fails there while `tollgate-2` does not |

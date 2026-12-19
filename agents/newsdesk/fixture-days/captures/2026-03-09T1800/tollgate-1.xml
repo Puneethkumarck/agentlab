@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:media="http://search.yahoo.com/mrss/"
+>
+<channel>
+	<title>Page 1 | Example Tollgate</title>
+	<link>https://tollgate.example/</link>
+	<description>Invented news for tests.</description>
+	<item>
+		<title>Invoice app adds reminders</title>
+		<link>https://tollgate.example/invoice-app</link>
+		<pubDate>Mon, 09 Mar 2026 14:00:00 +0000</pubDate>
+		<description><![CDATA[<p>Late payers get a nudge.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/invoice-app.png?w=400&quality=80" />
+	</item>
+	<item>
+		<title>Mapletree merges its loyalty cards</title>
+		<link>https://tollgate.example/mapletree-loyalty</link>
+		<pubDate>Sun, 08 Mar 2026 12:00:00 +0000</pubDate>
+		<description><![CDATA[<p>Points carry over.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/mapletree-loyalty.png?w=400&quality=80" />
+	</item>
+</channel>
+</rss>

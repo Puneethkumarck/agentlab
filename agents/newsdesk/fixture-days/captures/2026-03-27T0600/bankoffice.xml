@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="Windows-1252" ?>
+<rss version="2.0">
+<channel>
+<title>Example Bank Office</title>
+<link>/rss/news.xml?utm_source=RSS_feed&amp;utm_medium=RSS</link>
+<description></description>
+<item>
+		<title>Office warns of fake letters</title>
+		<description>The letters ask for a fee.</description>
+			<pubDate>24 Mar 2026 10:00:00 -0500</pubDate>
+		<link>https://bankoffice.example/2026-32.html</link>
+</item>
+<item>
+		<title>Office plans a visit schedule</title>
+		<description>Visits start in May.</description>
+			<pubDate>20 Mar 2026 10:00:00 -0500</pubDate>
+		<link>https://bankoffice.example/2026-31.html</link>
+</item>
+</channel>
+</rss>

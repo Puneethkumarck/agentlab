@@ -8,3 +8,8 @@ newsdesk:
     # is the hand-written fixture days, relative to the module.
     directory: ${NEWSDESK_CORPUS_DIR:fixture-days}
     teaser-max-chars: 500
+  news-day:
+    # A day still incomplete this long after it ends is frozen as it is: partial when at most this
+    # share of its feeds has a gap, refused otherwise.
+    deadline: 48h
+    max-gap-share: 0.5

@@ -40,7 +40,7 @@ public record NewsDayCompleteness(Duration deadline, BigDecimal maxGapShare) {
 
   private static boolean isNotCaptured(
       LocalDate date, List<Capture> captures, boolean deadlinePassed) {
-    if (captures.isEmpty() || endOf(date).compareTo(captures.getFirst().takenAt()) <= 0) {
+    if (captures.isEmpty() || !captures.getFirst().takenAt().isBefore(endOf(date))) {
       return true;
     }
     return !deadlinePassed && captures.getLast().takenAt().isBefore(startOf(date));
