@@ -14,9 +14,10 @@ import java.util.Arrays;
 @Accessors(fluent = true)
 @RequiredArgsConstructor
 public enum Variant {
-  BASELINE("baseline");
+  BASELINE("baseline"),
+  CHAIN("chain");
 
-  public static final Variant DEFAULT = BASELINE;
+  public static final Variant DEFAULT = CHAIN;
 
   private final String id;
 

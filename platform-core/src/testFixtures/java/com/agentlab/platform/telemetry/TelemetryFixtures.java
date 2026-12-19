@@ -6,6 +6,7 @@ import static lombok.AccessLevel.PRIVATE;
 import com.agentlab.platform.audit.GuardStage;
 import com.agentlab.platform.audit.GuardVerdict;
 import com.agentlab.platform.run.RunContext;
+import com.agentlab.platform.stage.StageCaller;
 
 import io.micrometer.common.KeyValue;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -22,7 +23,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.metadata.ChatResponseMetadata;
+import org.springframework.ai.chat.metadata.DefaultUsage;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.observation.ChatModelObservationContext;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
@@ -64,6 +70,24 @@ public final class TelemetryFixtures {
                 .toolContext(Map.of(RunContext.KEY, run))
                 .build());
     return ChatModelObservationContext.builder().prompt(prompt).provider("anthropic").build();
+  }
+
+  public static ChatModelObservationContext answeredStageCall(String model) {
+    var options =
+        ToolCallingChatOptions.builder()
+            .model(model)
+            .toolContext(Map.of(StageCaller.STAGE_KEY, "group"))
+            .build();
+    var context =
+        ChatModelObservationContext.builder()
+            .prompt(new Prompt("hello", options))
+            .provider("anthropic")
+            .build();
+    context.setResponse(
+        new ChatResponse(
+            List.of(new Generation(new AssistantMessage("done"))),
+            ChatResponseMetadata.builder().usage(new DefaultUsage(100, 50)).build()));
+    return context;
   }
 
   public static ToolCallingObservationContext toolCallContext(String tool, String result) {

@@ -9,30 +9,32 @@ import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class VariantTest {
 
-  @Test
-  void shouldFindAVariantByItsId() {
+  @ParameterizedTest
+  @EnumSource(Variant.class)
+  void shouldFindAVariantByItsId(Variant expected) {
     // when
-    var variant = Variant.of("baseline");
+    var variant = Variant.of(expected.id());
 
     // then
-    assertThat(variant).isEqualTo(Variant.BASELINE);
+    assertThat(variant).isEqualTo(expected);
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"chain", "BASELINE", ""})
+  @ValueSource(strings = {"unknown", "BASELINE", ""})
   void shouldRefuseAnUnknownVariant(String id) {
     // when/then
     assertThatThrownBy(() -> Variant.of(id))
         .isInstanceOf(UnknownVariantException.class)
-        .hasMessage("Unknown variant; the variants are: baseline");
+        .hasMessage("Unknown variant; the variants are: baseline, chain");
   }
 
   @Test
-  void shouldBuildTheBaselineWhenNoVariantIsNamed() {
+  void shouldBuildTheChainWhenNoVariantIsNamed() {
     // given
     var date = LocalDate.parse("2026-02-10");
 
@@ -40,6 +42,6 @@ class VariantTest {
     var query = new DigestQuery(date, null);
 
     // then
-    assertThat(query).isEqualTo(new DigestQuery(date, Variant.BASELINE));
+    assertThat(query).isEqualTo(new DigestQuery(date, Variant.CHAIN));
   }
 }

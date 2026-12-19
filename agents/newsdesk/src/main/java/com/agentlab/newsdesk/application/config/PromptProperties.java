@@ -1,6 +1,8 @@
 package com.agentlab.newsdesk.application.config;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
@@ -12,4 +14,15 @@ public record PromptProperties(
     @NotBlank String rankingRule,
     @NotBlank String baselineSystem,
     @NotBlank String newsDay,
-    @NotBlank String newsItem) {}
+    @NotBlank String newsItem,
+    @NotBlank String feedTextRule,
+    @Valid @NotNull Chain chain) {
+
+  public record Chain(
+      @NotBlank String selectSystem,
+      @NotBlank String selectItems,
+      @NotBlank String groupSystem,
+      @NotBlank String groupItems,
+      @NotBlank String writeSystem,
+      @NotBlank String writeStories) {}
+}
