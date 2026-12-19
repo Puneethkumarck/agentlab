@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>The Example Ledger</title>
+    <link>https://ledger.example</link>
+    <atom:link href="https://ledger.example/rss" rel="self" type="application/rss+xml"/>
+    <description>Invented news for tests.</description>
+    <item>
+      <title>Halden Exchange raises trading fees</title>
+      <link><![CDATA[https://ledger.example/halden-fees?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-halden-fees</guid>
+      <pubDate>Tue, 03 Mar 2026 13:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/halden-fees.png" alt=""></p><p>The new table starts in April.</p>]]></description>
+    </item>
+    <item>
+      <title>Corvid Dollar gets a debit card</title>
+      <link><![CDATA[https://ledger.example/corvid-card?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-corvid-card</guid>
+      <pubDate>Tue, 03 Mar 2026 06:30:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/corvid-card.png" alt=""></p><p>Holders can spend the stablecoin at any Orrin terminal.</p>]]></description>
+    </item>
+    <item>
+      <title>Veldt patches a client bug</title>
+      <link><![CDATA[https://ledger.example/veldt-client-bug?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-veldt-client-bug</guid>
+      <pubDate>Mon, 02 Mar 2026 12:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/veldt-client-bug.png" alt=""></p><p>No funds were at risk.</p>]]></description>
+    </item>
+    <item>
+      <title>Talvi adds four remittance routes</title>
+      <link><![CDATA[https://ledger.example/talvi-new-routes?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-talvi-new-routes</guid>
+      <pubDate>Sun, 01 Mar 2026 15:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/talvi-new-routes.png" alt=""></p><p>The routes open this month.</p>]]></description>
+    </item>
+  </channel>
+</rss>

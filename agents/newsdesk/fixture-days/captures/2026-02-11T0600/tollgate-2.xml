@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:media="http://search.yahoo.com/mrss/"
+>
+<channel>
+	<title>Page 2 | Example Tollgate</title>
+	<link>https://tollgate.example/</link>
+	<description>Invented news for tests.</description>
+	<item>
+		<title>Shopping agents get spending limits at Quillpay</title>
+		<link>https://tollgate.example/quillpay-agents</link>
+		<pubDate>Tue, 10 Feb 2026 11:30:00 +0000</pubDate>
+		<description><![CDATA[<p>Owners set a weekly cap for the software that buys on their behalf.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/quillpay-agents.png?w=400&quality=80" />
+	</item>
+	<item>
+		<title>Orrin cuts cross-border card fees</title>
+		<link>https://tollgate.example/orrin-cross-border</link>
+		<pubDate>Tue, 10 Feb 2026 08:05:00 +0000</pubDate>
+		<description><![CDATA[<p>Small shops &amp; market stalls pay half the old rate from March.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/orrin-cross-border.png?w=400&quality=80" />
+	</item>
+	<item>
+		<title>Orrin reports a flat quarter</title>
+		<link>https://tollgate.example/orrin-quarter</link>
+		<pubDate>Mon, 09 Feb 2026 14:00:00 +0000</pubDate>
+		<description><![CDATA[<p>Card spending held steady over the winter.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/orrin-quarter.png?w=400&quality=80" />
+	</item>
+	<item>
+		<title>Parking app refunds double charges</title>
+		<link>https://tollgate.example/parking-app-refunds</link>
+		<pubDate>Sun, 08 Feb 2026 12:00:00 +0000</pubDate>
+		<description><![CDATA[<p>A software fault billed 900 drivers twice.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/parking-app-refunds.png?w=400&quality=80" />
+	</item>
+</channel>
+</rss>

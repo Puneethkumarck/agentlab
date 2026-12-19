@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>The Example Ledger</title>
+    <link>https://ledger.example</link>
+    <atom:link href="https://ledger.example/rss" rel="self" type="application/rss+xml"/>
+    <description>Invented news for tests.</description>
+    <item>
+      <title>Miners gather in Veldt for a spring summit</title>
+      <link><![CDATA[https://ledger.example/miners-summit?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-miners-summit</guid>
+      <pubDate>Tue, 10 Feb 2026 09:15:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/miners-summit.png" alt=""></p><p>Power prices top the agenda.</p>]]></description>
+    </item>
+    <item>
+      <title>Corvid Dollar issuer wins a Northmark licence</title>
+      <link><![CDATA[https://ledger.example/corvid-licence?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-corvid-licence</guid>
+      <pubDate>Tue, 10 Feb 2026 07:40:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/corvid-licence.png" alt=""></p><p>The licence lets the issuer offer its stablecoin to shops in Northmark.</p>]]></description>
+    </item>
+    <item>
+      <title>Veldt validators recover after an outage</title>
+      <link><![CDATA[https://ledger.example/veldt-validator-outage?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-veldt-validator-outage</guid>
+      <pubDate>Mon, 09 Feb 2026 10:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/veldt-validator-outage.png" alt=""></p><p>Blocks resumed after forty minutes.</p>]]></description>
+    </item>
+    <item>
+      <title>Token index slips for a third day</title>
+      <link><![CDATA[https://ledger.example/token-index-slips?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-token-index-slips</guid>
+      <pubDate>Sun, 08 Feb 2026 15:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/token-index-slips.png" alt=""></p><p>Volumes were thin ahead of the holiday.</p>]]></description>
+    </item>
+  </channel>
+</rss>

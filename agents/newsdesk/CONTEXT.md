@@ -7,7 +7,7 @@ Agent 2 turns one day of captured news feeds into a short digest of the stories 
 ### News in
 
 **Feed**:
-One public RSS or Atom URL the news desk captures, such as a publisher's main feed, one page of it, or one of its topic feeds.
+One public RSS or Atom URL the news desk captures, such as a publisher's main feed, one page of it, or one of its topic feeds. A publisher's feed captured in pages (`pymnts-1`, `pymnts-2`) counts as one feed.
 _Avoid_: source (a research term), channel, endpoint
 
 **Feed item**:

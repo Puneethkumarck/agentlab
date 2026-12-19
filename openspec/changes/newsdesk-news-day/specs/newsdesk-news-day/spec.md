@@ -80,7 +80,7 @@ A news day SHALL hold the dated items published from 00:00:00 UTC of the day up 
 - **THEN** the day holds the first and not the second
 
 ### Requirement: An undated item counts on the day it was first captured
-An undated item SHALL count on the UTC day of the first capture in which its feed held it. It SHALL be dropped when that capture was its feed's first ever, since its age is unknown.
+An undated item SHALL count on the UTC day of the first capture in which its feed held it. It SHALL be dropped when that capture was the feed's first ever to hold items, since its age is unknown.
 
 #### Scenario: New item in an undated feed
 - **WHEN** an undated item first appears in a feed's second capture
@@ -89,6 +89,10 @@ An undated item SHALL count on the UTC day of the first capture in which its fee
 #### Scenario: Feed's first capture
 - **WHEN** an undated item was already in its feed's first capture ever
 - **THEN** it is on no news day
+
+#### Scenario: Feed's first capture was empty
+- **WHEN** a feed's first capture holds no items and its second holds undated items
+- **THEN** those items are on no news day
 
 ### Requirement: Links are normalised by removing tracking parameters
 An item's link SHALL be normalised by removing every query parameter whose name starts with `utm_`, in any letter case, and the `?` when no parameter is left. Nothing else in the link SHALL change.

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:media="http://search.yahoo.com/mrss/"
+>
+<channel>
+	<title>Page 1 | Example Tollgate</title>
+	<link>https://tollgate.example/</link>
+	<description>Invented news for tests.</description>
+	<item>
+		<title>Quillpay ships new terminals</title>
+		<link>https://tollgate.example/quillpay-terminals</link>
+		<pubDate>Wed, 25 Feb 2026 04:00:00 +0000</pubDate>
+		<description><![CDATA[<p>They print no receipts.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/quillpay-terminals.png?w=400&quality=80" />
+	</item>
+	<item>
+		<title>Software agents can now pay parking fines in Northmark</title>
+		<link>https://tollgate.example/agents-parking</link>
+		<pubDate>Tue, 24 Feb 2026 14:00:00 +0000</pubDate>
+		<description><![CDATA[<p>Drivers approve an agent once, and it pays within the limit they set.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/agents-parking.png?w=400&quality=80" />
+	</item>
+</channel>
+</rss>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rdf:RDF xmlns="http://purl.org/rss/1.0/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel rdf:about="https://settlements.example/rss">
+    <title>Example Settlements Committee</title>
+    <link>https://settlements.example/rss</link>
+    <items><rdf:Seq><rdf:li rdf:resource="https://settlements.example/committee-calendar"/><rdf:li rdf:resource="https://settlements.example/january-bulletin"/></rdf:Seq></items>
+  </channel>
+  <item rdf:about="https://settlements.example/committee-calendar">
+    <title>Committee calendar for the spring</title>
+    <link>https://settlements.example/committee-calendar</link>
+    <dc:date>2026-02-02T00:00:00Z</dc:date>
+    <description>Dates of the four meetings before June.</description>
+  </item>
+  <item rdf:about="https://settlements.example/january-bulletin">
+    <title>January bulletin on payment statistics</title>
+    <link>https://settlements.example/january-bulletin</link>
+    <dc:date>2026-01-29T00:00:00Z</dc:date>
+    <description>Transfer volumes in nine countries, with notes on method.</description>
+  </item>
+</rdf:RDF>
