@@ -7,6 +7,7 @@ description = 'Agent 2: stablecoin news desk (one digest, built six ways).'
 dependencies {
   implementation libs.spring.boot.starter.validation
   implementation libs.jsoup
+  implementation libs.jackson.csv
   annotationProcessor libs.spring.boot.configuration.processor
 
   testImplementation project(':platform-test')
@@ -17,4 +18,24 @@ tasks.withType(Test).configureEach {
   // A developer's corpus setting would point the tests at the private corpus (#87).
   environment.remove('NEWSDESK_CORPUS_DIR')
   inputs.dir('fixture-days').withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+// LabelTool is a second main class, so the service's own has to be named.
+springBoot {
+  mainClass = 'com.agentlab.newsdesk.NewsdeskApplication'
+}
+
+// The owner's label sheets (README, Label sheets), in the corpus folder NEWSDESK_CORPUS_DIR names.
+tasks.register('labels', JavaExec) {
+  group = 'application'
+  description = 'Writes, checks or compares a day\'s label sheets: --args="write 2026-12-19".'
+  classpath = sourceSets.main.runtimeClasspath
+  mainClass = 'com.agentlab.newsdesk.LabelTool'
+  workingDir = projectDir
+  // Without the setting a sheet would land among the fixture days, in this repository.
+  doFirst {
+    if (!System.getenv('NEWSDESK_CORPUS_DIR')) {
+      throw new GradleException('Set NEWSDESK_CORPUS_DIR to the corpus folder that gets the label sheets')
+    }
+  }
 }
