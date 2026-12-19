@@ -16,6 +16,10 @@ See proposal.md for why. The corpus repository defines the layout. Its 60 captur
 
 **jsoup, not a strict parser with repairs.** Its XML mode never fails on malformed markup, reads the encoding from the XML declaration, and its HTML mode turns a description into text. ROME and the JDK parsers stop at the first raw `&`; a regex clean-up before them would have to grow with each new defect.
 
+**Titles are text, descriptions are HTML.** RSS descriptions carry HTML, so a description's decoded text is parsed as HTML. A title's decoded text is not, or a title that mentions a tag would lose words; only its character references are decoded a second time, for feeds that escape twice.
+
+**A field belongs to the nearest item.** An unclosed sibling nests the fields after it, so a field may be any descendant of its item, but never one inside a nested item or a description.
+
 **One capture, one time: the folder name.** Manifest lines of one capture differ by seconds, which would make page 2 of a feed look newer than page 1 in the feed's first capture. The folder's minute is at or before every fetch in it, so it never claims a feed was read later than it was.
 
 **Pages by name.** `<feed>-<number>` is a page of `<feed>`. No other real feed name ends in a number, and the rule needs no list to keep up to date.
@@ -26,7 +30,7 @@ See proposal.md for why. The corpus repository defines the layout. Its 60 captur
 
 **Teaser length 500.** Nine of ten captured descriptions are shorter. It counts code points, so no surrogate pair is split.
 
-**Corpus directory is a file path**, `fixture-days` by default, relative to the working directory, which Gradle sets to the module. `NEWSDESK_CORPUS_DIR` overrides it. Classpath resources were rejected: folders inside a jar cannot be listed as files, and the real corpus is a checkout. #93's container copies or mounts the folder. The test tasks declare it as an input.
+**Corpus directory is a file path**, `fixture-days` by default, relative to the working directory, which Gradle sets to the module. `NEWSDESK_CORPUS_DIR` overrides it. Classpath resources were rejected: folders inside a jar cannot be listed as files, and the real corpus is a checkout. #93's container copies or mounts the folder. The test tasks declare it as an input and drop the variable, so no test reads the private corpus.
 
 **Corrupt corpus fails loudly.** An unreadable folder, manifest line or missing `200` file throws `CorpusUnreadableException`; a thinner day would look like a quiet one.
 

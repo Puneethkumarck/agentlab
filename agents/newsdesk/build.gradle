@@ -14,5 +14,7 @@ dependencies {
 
 // The fixture days (the default corpus) sit outside every source set: a change to them reruns the tests.
 tasks.withType(Test).configureEach {
+  // A developer's corpus setting would point the tests at the private corpus (#87).
+  environment.remove('NEWSDESK_CORPUS_DIR')
   inputs.dir('fixture-days').withPathSensitivity(PathSensitivity.RELATIVE)
 }

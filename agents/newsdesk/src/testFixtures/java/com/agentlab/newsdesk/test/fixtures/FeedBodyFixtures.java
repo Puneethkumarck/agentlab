@@ -32,6 +32,10 @@ public final class FeedBodyFixtures {
             .formatted(ITEM_LINK, date));
   }
 
+  public static String itemTitled(String title) {
+    return rss("<item><title>%s</title><link>%s</link></item>".formatted(title, ITEM_LINK));
+  }
+
   public static String itemDescribed(String description) {
     return rss(
         "<item><title>Item</title><link>%s</link><description>%s</description></item>"

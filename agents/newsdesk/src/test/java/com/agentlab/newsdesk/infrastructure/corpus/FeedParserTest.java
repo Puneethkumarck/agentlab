@@ -4,6 +4,7 @@ import static com.agentlab.newsdesk.test.fixtures.FeedBodyFixtures.ITEM_LINK;
 import static com.agentlab.newsdesk.test.fixtures.FeedBodyFixtures.body;
 import static com.agentlab.newsdesk.test.fixtures.FeedBodyFixtures.itemDated;
 import static com.agentlab.newsdesk.test.fixtures.FeedBodyFixtures.itemDescribed;
+import static com.agentlab.newsdesk.test.fixtures.FeedBodyFixtures.itemTitled;
 import static com.agentlab.newsdesk.test.fixtures.FeedBodyFixtures.rss;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -126,6 +127,33 @@ class FeedParserTest {
               new CapturedItem(new ItemLink("https://news.example/4"), "Four", "Cut of", null));
     }
 
+    @Test
+    void shouldNotBorrowFieldsFromNextItemOrDescription() throws IOException {
+      // given
+      var feed =
+          """
+          <rss><channel>
+          <item><title>No link</title>
+          <item><title>One</title><link>https://news.example/1</link>
+          <item><link>https://news.example/2</link>
+            <description><svg><title>Inner</title></svg>Text</description>
+            <pubDate>Tue, 12 May 2026 10:00:00 GMT</pubDate></item>
+          """;
+
+      // when
+      var items = parser.parse(body(feed));
+
+      // then
+      assertThat(items)
+          .containsExactly(
+              new CapturedItem(new ItemLink("https://news.example/1"), "One", "", null),
+              new CapturedItem(
+                  new ItemLink("https://news.example/2"),
+                  "",
+                  "Inner Text",
+                  Instant.parse("2026-05-12T10:00:00Z")));
+    }
+
     @ParameterizedTest
     @ValueSource(
         strings = {"", "Too Many Requests", "<!DOCTYPE html><html><body><p>Hi<br></body></html>"})
@@ -167,6 +195,7 @@ class FeedParserTest {
           "11 May 2026 20:30:00 -0500|2026-05-12T01:30:00Z",
           "2 May 2026 09:05 +0200|2026-05-02T07:05:00Z",
           "Fri, 12 May 2026 10:00:00 GMT|2026-05-12T10:00:00Z",
+          "12 May 26 10:00:00 GMT|2026-05-12T10:00:00Z",
           "2026-05-12T01:00:00+02:00|2026-05-11T23:00:00Z"
         })
     void shouldConvertPublishTimeToUtc(String date, Instant publishedAt) throws IOException {
@@ -178,7 +207,7 @@ class FeedParserTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "yesterday", "12/05/2026", "31 Feb 2026"})
+    @ValueSource(strings = {"", "yesterday", "12/05/2026", "30 Feb 2026 10:00:00 GMT"})
     void shouldLeaveItemUndatedWhenDateIsUnreadable(String date) throws IOException {
       // when
       var items = parser.parse(body(itemDated(date)));
@@ -186,6 +215,23 @@ class FeedParserTest {
       // then
       assertThat(items).containsExactly(new CapturedItem(LINK, "Item", "", null));
     }
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "How the &lt;script&gt; tag works|How the <script> tag works",
+        "Bank&amp;#8217;s rule|Bank’s rule",
+        "<![CDATA[Fees &amp; limits]]>|Fees & limits",
+        "Fees <b>rise</b>|Fees rise"
+      })
+  void shouldKeepEveryWordOfTitle(String raw, String title) throws IOException {
+    // when
+    var items = parser.parse(body(itemTitled(raw)));
+
+    // then
+    assertThat(items).containsExactly(new CapturedItem(LINK, title, "", null));
   }
 
   @Nested

@@ -58,6 +58,8 @@ class CorpusReaderTest {
         "2026-05-12T0600", "2026-05-12T06:00:01Z 200 9 ledger https://ledger.example/rss\n");
     corpus.body("2026-05-12T0600", "ledger", BODY);
     Files.createDirectories(directory.resolve("captures/early"));
+    Files.createDirectories(directory.resolve("captures/2026-02-30T1200"));
+    Files.createDirectories(directory.resolve("captures/2026-05-12T2460"));
     Files.writeString(directory.resolve("captures/2026-05-12T0700"), "a file");
 
     // when

@@ -8,6 +8,7 @@ import com.agentlab.newsdesk.domain.newsday.Capture;
 import com.agentlab.newsdesk.domain.newsday.CapturedFeed;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -15,52 +16,58 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.List;
-import java.util.regex.Pattern;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 class CorpusReader {
 
-  private static final Pattern CAPTURE_FOLDER = Pattern.compile("\\d{4}-\\d{2}-\\d{2}T\\d{4}");
   private static final DateTimeFormatter TAKEN_AT =
-      DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HHmm");
+      DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HHmm").withResolverStyle(ResolverStyle.STRICT);
 
   private final CorpusProperties properties;
   private final FeedParser parser;
 
   List<Capture> captures() {
-    return captureFolders(properties.directory().resolve("captures")).stream()
-        .map(this::capture)
+    return folders(properties.directory().resolve("captures")).stream()
+        .flatMap(folder -> capture(folder).stream())
         .toList();
   }
 
-  private static List<Path> captureFolders(Path captures) {
+  private static List<Path> folders(Path captures) {
     try (var entries = Files.list(captures)) {
-      return entries
-          .filter(entry -> CAPTURE_FOLDER.matcher(entry.getFileName().toString()).matches())
-          .filter(Files::isDirectory)
-          .sorted()
-          .toList();
+      return entries.filter(Files::isDirectory).sorted().toList();
     } catch (IOException failure) {
       throw CorpusUnreadableException.at(captures, failure);
     }
   }
 
-  private Capture capture(Path folder) {
-    var feeds =
-        manifest(folder.resolve("manifest.txt")).stream()
-            .filter(ManifestEntry::isFetched)
-            .map(entry -> feed(folder, entry))
-            .toList();
-    return new Capture(takenAt(folder), feeds);
+  private Optional<Capture> capture(Path folder) {
+    return takenAt(folder).map(takenAt -> new Capture(takenAt, feeds(folder)));
   }
 
-  private static Instant takenAt(Path folder) {
-    return LocalDateTime.parse(folder.getFileName().toString(), TAKEN_AT).toInstant(UTC);
+  private static Optional<Instant> takenAt(Path folder) {
+    try {
+      return Optional.of(
+          LocalDateTime.parse(folder.getFileName().toString(), TAKEN_AT).toInstant(UTC));
+    } catch (DateTimeParseException notCapture) {
+      log.debug("Ignoring folder that is not a capture folder={}", folder);
+      return Optional.empty();
+    }
+  }
+
+  private List<CapturedFeed> feeds(Path folder) {
+    return manifest(folder.resolve("manifest.txt")).stream()
+        .filter(ManifestEntry::isFetched)
+        .map(entry -> feed(folder, entry))
+        .toList();
   }
 
   private static List<ManifestEntry> manifest(Path manifest) {

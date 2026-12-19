@@ -13,6 +13,10 @@ The news desk SHALL read captures from the `captures` folder inside a configured
 - **WHEN** no corpus directory is configured
 - **THEN** news days are built from the fixture days
 
+#### Scenario: Tests on a machine with a private corpus
+- **WHEN** the tests run where the corpus directory's environment variable names the private corpus
+- **THEN** they still read only the fixture days
+
 #### Scenario: Missing captures
 - **WHEN** the configured directory has no `captures` folder
 - **THEN** building a day fails with an error naming that folder
@@ -21,7 +25,7 @@ The news desk SHALL read captures from the `captures` folder inside a configured
 Each folder named `<UTC date>T<HHMM>` SHALL be one capture, taken at the UTC time its name gives. Captures SHALL be read in time order, and anything else in the `captures` folder SHALL be ignored.
 
 #### Scenario: Other entries beside the captures
-- **WHEN** the `captures` folder also holds a file or a folder with another name
+- **WHEN** the `captures` folder also holds a file, or a folder whose name is not a real date and time
 - **THEN** it is ignored and the captures are still read
 
 ### Requirement: The manifest decides which fetches are read
@@ -61,6 +65,17 @@ RSS 2.0 and RSS 1.0 feeds SHALL parse, including markup that fails a strict XML 
 - **WHEN** a body fetched with `200` is an HTML page
 - **THEN** that feed yields no items and the other feeds are still read
 
+#### Scenario: Item left open
+- **WHEN** an item without a link is not closed before the next item starts
+- **THEN** it is dropped and takes nothing from the next item
+
+### Requirement: Titles keep every word
+A title SHALL be the item's title as plain text: markup elements in it are removed, character references are decoded, and escaped angle brackets stay as text.
+
+#### Scenario: Escaped tag in a title
+- **WHEN** a title is `How the &lt;script&gt; tag works`
+- **THEN** the item's title is `How the <script> tag works`
+
 ### Requirement: Publish times are read as UTC
 A publish time SHALL be read from an item's `pubDate` or `dc:date`, with or without a weekday and with any numeric offset, and converted to UTC. An item whose date is missing or unreadable SHALL be treated as undated.
 
@@ -69,7 +84,7 @@ A publish time SHALL be read from an item's `pubDate` or `dc:date`, with or with
 - **THEN** it belongs to 10 February at 01:30 UTC
 
 #### Scenario: Unreadable date
-- **WHEN** an item's date cannot be read
+- **WHEN** an item's date cannot be read, or names a day that does not exist
 - **THEN** the item is undated
 
 ### Requirement: A dated item belongs to the UTC day it was published
