@@ -72,6 +72,14 @@ public class ReplyWriter {
     return Reply.of("Ask me something about the code or the docs of " + repository + ".");
   }
 
+  public Reply introduce() {
+    return Reply.of(
+        "Hi! I answer questions from the GitHub repository "
+            + repository
+            + ". I read every message in this channel to see whether it is a question for me;"
+            + " mention me to be sure of an answer.");
+  }
+
   private static String reason(RunOutcome outcome) {
     return switch (outcome) {
       case STEP_LIMIT, BUDGET_EXHAUSTED, TIMEOUT, STAGNATED -> LIMIT_REACHED;

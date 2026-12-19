@@ -35,7 +35,8 @@ class MentionHandlerTest {
 
   private static final MessageRef MESSAGE = new MessageRef("C1", "1766142000.000100", null);
   private static final Question QUESTION = Question.of("Where is the limit?", "U1");
-  private static final Mention MENTION = new Mention(MESSAGE, QUESTION, false, false, false);
+  private static final IncomingMessage MENTION =
+      new IncomingMessage(MESSAGE, QUESTION, false, false, false, false);
   private static final AnswerRun NOT_FOUND = new AnswerRun.NotFound(RunId.random(), "the limit");
   private static final Reply NOT_FOUND_REPLY =
       Reply.of("I could not find this in acme/shop: the limit");
@@ -48,17 +49,17 @@ class MentionHandlerTest {
 
   private MentionHandler handler;
 
-  static Stream<Mention> ignoredMentions() {
+  static Stream<IncomingMessage> ignoredMentions() {
     return Stream.of(
-        new Mention(MESSAGE, QUESTION, true, false, false),
-        new Mention(MESSAGE, QUESTION, false, true, false),
-        new Mention(MESSAGE, QUESTION, false, false, true));
+        new IncomingMessage(MESSAGE, QUESTION, true, false, false, false),
+        new IncomingMessage(MESSAGE, QUESTION, false, false, true, false),
+        new IncomingMessage(MESSAGE, QUESTION, false, false, false, true));
   }
 
   @BeforeEach
   void setUp() {
     var writer = new ReplyWriter(new RepositoryName("acme", "shop"), new OldPlans("plans/old"));
-    handler = new MentionHandler(channel, engine, writer);
+    handler = new MentionHandler(new QuestionReplier(channel, engine, writer));
   }
 
   @Test
@@ -80,7 +81,7 @@ class MentionHandlerTest {
 
   @ParameterizedTest
   @MethodSource("ignoredMentions")
-  void shouldDoNothingForMentionsFromBotsEditsAndDirectMessages(Mention mention) {
+  void shouldDoNothingForMentionsFromBotsEditsAndDirectMessages(IncomingMessage mention) {
     // when
     var run = handler.handle(mention);
 
@@ -94,7 +95,8 @@ class MentionHandlerTest {
   void shouldAskForAQuestionWhenThereIsNone() {
     // given
     var mention =
-        new Mention(MESSAGE, Question.of(MentionMark.of("U9") + " ", "U1"), false, false, false);
+        new IncomingMessage(
+            MESSAGE, Question.of(MentionMark.of("U9") + " ", "U1"), false, false, false, false);
 
     // when
     var run = handler.handle(mention);
@@ -166,7 +168,7 @@ class MentionHandlerTest {
     given(engine.answer(new Question("Where is the limit?", "U1", earlier))).willReturn(NOT_FOUND);
 
     // when
-    var run = handler.handle(new Mention(reply, QUESTION, false, false, false));
+    var run = handler.handle(new IncomingMessage(reply, QUESTION, false, false, false, false));
 
     // then
     assertThat(run).contains(NOT_FOUND);
@@ -179,7 +181,8 @@ class MentionHandlerTest {
     willThrow(REFUSED).given(channel).threadBefore(reply);
 
     // when/then
-    assertThatThrownBy(() -> handler.handle(new Mention(reply, QUESTION, false, false, false)))
+    assertThatThrownBy(
+            () -> handler.handle(new IncomingMessage(reply, QUESTION, false, false, false, false)))
         .isSameAs(REFUSED);
     then(channel).should().reply(reply, Reply.of(ReplyWriter.THREAD_UNREAD));
     then(channel).should().clearWorking(reply);

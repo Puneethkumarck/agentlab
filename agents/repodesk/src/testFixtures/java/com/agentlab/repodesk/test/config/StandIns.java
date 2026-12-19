@@ -26,6 +26,12 @@ public final class StandIns {
     registry.add("application.clients.github.token", () -> StandInGitHub.TOKEN);
   }
 
+  public static void registerTypeSafe(DynamicPropertyRegistry registry) {
+    registry.add("application.clients.typesafe.url", SharedWireMock::baseUrl);
+    registry.add("application.clients.typesafe.read-timeout", () -> "300ms");
+    registry.add("application.clients.typesafe.retry-delay", () -> "1ms");
+  }
+
   public static void registerModel(DynamicPropertyRegistry registry) {
     registry.add("spring.ai.anthropic.base-url", SharedWireMock::baseUrl);
     registry.add("spring.ai.anthropic.api-key", () -> "test-key-not-real");

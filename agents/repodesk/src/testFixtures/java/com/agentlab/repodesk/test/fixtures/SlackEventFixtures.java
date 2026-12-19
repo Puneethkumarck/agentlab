@@ -37,13 +37,6 @@ public final class SlackEventFixtures {
         .formatted(timestamp, parent);
   }
 
-  public static String messageWithoutMention() {
-    return """
-    {"type":"message","user":"U123ABC456","text":"Lunch?","ts":"1766142000.000100",
-     "channel":"C123ABC456","event_ts":"1766142000.000100","channel_type":"channel"}
-    """;
-  }
-
   public static String groupDirectMention() {
     return """
     {"type":"app_mention","user":"U123ABC456","text":"<@U0LAN0Z89> hello",
@@ -125,5 +118,51 @@ public final class SlackEventFixtures {
      "thread_ts":"1766141000.000001"}
     """
         .formatted(timestamp, bot, text);
+  }
+
+  public static String question(String timestamp, String text) {
+    return """
+    {"type":"message","user":"U123ABC456","text":"%2$s","ts":"%1$s","channel":"C123ABC456",
+     "event_ts":"%1$s","channel_type":"channel"}
+    """
+        .formatted(timestamp, text);
+  }
+
+  public static String questionInThread(String timestamp, String parent, String user, String text) {
+    return """
+    {"type":"message","user":"%3$s","text":"%4$s","ts":"%1$s","thread_ts":"%2$s",
+     "channel":"C123ABC456","event_ts":"%1$s","channel_type":"channel"}
+    """
+        .formatted(timestamp, parent, user, text);
+  }
+
+  public static String withSubtype(String subtype) {
+    return """
+    {"type":"message","subtype":"%s","user":"U123ABC456","text":"Where is the limit?",
+     "ts":"1766142000.000100","channel":"C123ABC456","channel_type":"channel"}
+    """
+        .formatted(subtype);
+  }
+
+  public static String withoutText() {
+    return """
+    {"type":"message","subtype":"file_share","user":"U123ABC456","text":"",
+     "ts":"1766142000.000100","channel":"C123ABC456","channel_type":"channel"}
+    """;
+  }
+
+  public static String fromABot() {
+    return """
+    {"type":"message","user":"U0BOT00001","bot_id":"BB12033","text":"Is main broken?",
+     "ts":"1766142000.000100","channel":"C123ABC456","channel_type":"channel"}
+    """;
+  }
+
+  public static String joined(String user) {
+    return """
+    {"type":"member_joined_channel","user":"%s","channel":"C123ABC456","channel_type":"C",
+     "team":"T024BE7LD","inviter":"U123456789"}
+    """
+        .formatted(user);
   }
 }

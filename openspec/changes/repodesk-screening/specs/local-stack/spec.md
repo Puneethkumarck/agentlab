@@ -5,4 +5,4 @@ The stack's team Slack agent SHALL take its two Slack tokens, its GitHub token, 
 
 #### Scenario: Compose file
 - **WHEN** the compose file and the agent's Dockerfile are read
-- **THEN** the check asks `/actuator/health/readiness`, the environment is exactly the Slack tokens, the GitHub token, the Anthropic key, the server's address, the repository and the OTLP settings, and every image has a version tag other than `latest`
+- **THEN** the check asks `/actuator/health/readiness`, the environment is exactly the Slack tokens, the GitHub token, the Anthropic key, the TypeSafe key, the server's address, the repository and the OTLP settings, and every image has a version tag other than `latest`

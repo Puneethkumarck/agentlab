@@ -288,12 +288,12 @@ public final class StandInSlack implements AutoCloseable {
         if (!form.entrySet().containsAll(NO_LINKS_OF_ITS_OWN.entrySet())) {
           return new Refusal(200, "{\"ok\":false,\"error\":\"links_of_its_own\"}");
         }
-        hold(form.get("thread_ts"));
+        var thread = form.getOrDefault("thread_ts", "");
+        hold(thread);
         posted
-            .computeIfAbsent(form.get("thread_ts"), _ -> new CopyOnWriteArrayList<>())
+            .computeIfAbsent(thread, _ -> new CopyOnWriteArrayList<>())
             .add(ownMessage(form.get("text")));
-        actions.add(
-            SlackAction.replied(form.get("channel"), form.get("thread_ts"), form.get("text")));
+        actions.add(SlackAction.replied(form.get("channel"), thread, form.get("text")));
       }
       default -> {
         return new Refusal(200, "{\"ok\":false,\"error\":\"unknown_method\"}");
