@@ -105,5 +105,5 @@ The share of a day's labelled in-scope items a digest cites. It is reported, not
 _Avoid_: coverage
 
 **Category accuracy**:
-Of the cited feed items the owner labelled in scope, the share whose story carries the owner's category. It is reported, not gated.
+Of the cited feed items the owner labelled in scope, the share whose story carries the owner's category, leaving out items the owner labelled as fitting none. It is reported, not gated.
 _Avoid_: classification score
