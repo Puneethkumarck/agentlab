@@ -3,6 +3,7 @@ package com.agentlab.research.infrastructure.engine;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.FIXED_CLOCK;
 
 import com.agentlab.platform.advisor.GuardAdvisor;
+import com.agentlab.platform.answer.RepairingToolCallingManager;
 import com.agentlab.platform.audit.AuditEvent;
 import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.guard.Guardrails;
@@ -78,7 +79,7 @@ abstract class LoopAdapterTest {
         client(
             model,
             new RepairingToolCallingManager(
-                ToolCallingManager.builder().build(), new ReportValidator())),
+                ToolCallingManager.builder().build(), ResearchToolErrors.FINAL_ANSWER)),
         prompts(),
         new ModelOptionsFactory(ResearchPropertiesFixtures.MODEL),
         tools(),
@@ -100,7 +101,7 @@ abstract class LoopAdapterTest {
 
   protected HandWrittenLoopResearchAdapter handWrittenAdapter(
       ChatModel model, ResearchProperties properties, ToolCallingManager delegate) {
-    var manager = new RepairingToolCallingManager(delegate, new ReportValidator());
+    var manager = new RepairingToolCallingManager(delegate, ResearchToolErrors.FINAL_ANSWER);
     return new HandWrittenLoopResearchAdapter(
         client(model, manager),
         prompts(),

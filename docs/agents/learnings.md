@@ -123,3 +123,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### Settle the model request before handing off for a recording
 
 #93, 2026-12-19. The owner records before the review round, so a finding that changes a prompt, the schema, the model options or a fixture day voids the recordings and costs another hand-off. Before the hand-off, read the rendered request once against the fixture days: prompt examples that mirror a fixture item (a sponsorship, a trading game) pass `DigestPromptsTest`, which compares only exact titles and teasers. Not a check because it is a judgement about meaning.
+
+### Spring AI's `FunctionToolCallback` lets bad arguments escape the tool loop
+
+#137, 2026-12-19, check pending: #159. `FunctionToolCallback` converts arguments outside its error handling, so a model's malformed call fails the run with an `IllegalStateException` instead of becoming a tool error; `@Tool` methods are fine. Agent 1's `final_answer` answered 500 for it although its spec promised a repair, and the unit test for that case passed because it mocked the `ToolCallingManager`. Use a `@Tool` method or the platform's `FinalAnswerCallback`, and test a tool's failure path through the real manager. Report: `docs/upstream/spring-ai-function-tool-arguments-escape.md`.

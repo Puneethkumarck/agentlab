@@ -1,16 +1,15 @@
-package com.agentlab.research.infrastructure.engine;
+package com.agentlab.platform.answer;
 
+import static com.agentlab.platform.answer.AnswerFixtures.ERRORS;
+import static com.agentlab.platform.answer.AnswerFixtures.FINAL_RESPONSE;
+import static com.agentlab.platform.answer.AnswerFixtures.LOOKUP_RESPONSE;
+import static com.agentlab.platform.answer.AnswerFixtures.REPLY;
+import static com.agentlab.platform.answer.AnswerFixtures.repaired;
 import static com.agentlab.platform.telemetry.ToolCallingFixtures.result;
-import static com.agentlab.research.infrastructure.engine.EngineFixtures.promptFor;
-import static com.agentlab.research.infrastructure.engine.EngineFixtures.repaired;
-import static com.agentlab.research.infrastructure.engine.EngineFixtures.runWith;
-import static com.agentlab.research.infrastructure.engine.EngineFixtures.startedRun;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
-import com.agentlab.research.domain.report.Citation;
-import com.agentlab.research.domain.report.FinalAnswer;
-import com.agentlab.research.domain.report.ReportValidator;
+import com.agentlab.platform.answer.AnswerFixtures.ReplyRun;
 
 import java.util.List;
 
@@ -20,7 +19,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ai.chat.messages.Message;
-import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
@@ -31,27 +29,22 @@ class RepairingToolCallingManagerTest {
 
   private static final ChatResponse RESPONSE = new ChatResponse(List.of());
   private static final UserMessage QUESTION = new UserMessage("Hi");
-  private static final ToolResponseMessage.ToolResponse RATE_RESPONSE =
-      new ToolResponseMessage.ToolResponse("call-1", "exchange_rate", "{\"source\":0}");
-  private static final ToolResponseMessage.ToolResponse FINAL_RESPONSE =
-      new ToolResponseMessage.ToolResponse(
-          "call-2", FinalAnswerTool.NAME, "Final answer recorded.");
 
   @Mock private ToolCallingManager delegate;
   private RepairingToolCallingManager manager;
 
   @BeforeEach
   void wrapDelegate() {
-    manager = new RepairingToolCallingManager(delegate, new ReportValidator());
+    manager = new RepairingToolCallingManager(delegate, ERRORS);
   }
 
   @Test
   void shouldRepairInvalidFinalAnswerCalledBesideAnotherTool() {
     // given
-    var run = runWith(new FinalAnswer("8.51 EUR.", List.of(new Citation(3))));
-    var prompt = promptFor(run, QUESTION);
+    var run = ReplyRun.answered(REPLY);
+    var prompt = run.prompt(QUESTION);
     given(delegate.executeToolCalls(prompt, RESPONSE))
-        .willReturn(result(List.of(QUESTION), false, RATE_RESPONSE, FINAL_RESPONSE));
+        .willReturn(result(List.of(QUESTION), false, LOOKUP_RESPONSE, FINAL_RESPONSE));
 
     // when
     var result = manager.executeToolCalls(prompt, RESPONSE);
@@ -60,19 +53,15 @@ class RepairingToolCallingManagerTest {
     assertThat(result)
         .usingRecursiveComparison()
         .isEqualTo(
-            result(
-                List.of(QUESTION),
-                false,
-                RATE_RESPONSE,
-                repaired("Citation 3 points to no source fetched in this run")));
-    assertThat(run.finalAnswer()).isEmpty();
+            result(List.of(QUESTION), false, LOOKUP_RESPONSE, repaired("Not read: Main.java")));
+    assertThat(run.answer().answer()).isEmpty();
   }
 
   @Test
   void shouldRepairFinalAnswerWhoseArgumentsCouldNotBeRead() {
     // given
-    var run = startedRun();
-    var prompt = promptFor(run, QUESTION);
+    var run = ReplyRun.start();
+    var prompt = run.prompt(QUESTION);
     given(delegate.executeToolCalls(prompt, RESPONSE))
         .willReturn(result(List.of(QUESTION), true, FINAL_RESPONSE));
 
@@ -82,18 +71,14 @@ class RepairingToolCallingManagerTest {
     // then
     assertThat(result)
         .usingRecursiveComparison()
-        .isEqualTo(
-            result(List.of(QUESTION), false, repaired(RepairingToolCallingManager.UNREADABLE)));
+        .isEqualTo(result(List.of(QUESTION), false, repaired(RunAnswer.UNREADABLE)));
   }
 
   @Test
   void shouldPassSecondInvalidAnswerThrough() {
     // given
-    var answer = new FinalAnswer("8.51 EUR.", List.of());
-    var run = runWith(answer);
-    run.startRepair();
-    run.recordFinalAnswer(answer);
-    var prompt = promptFor(run, QUESTION);
+    var run = ReplyRun.answeredAfterRepair(REPLY);
+    var prompt = run.prompt(QUESTION);
     var direct = result(List.of(QUESTION), true, FINAL_RESPONSE);
     given(delegate.executeToolCalls(prompt, RESPONSE)).willReturn(direct);
 
@@ -107,8 +92,9 @@ class RepairingToolCallingManagerTest {
   @Test
   void shouldPassValidAnswerThrough() {
     // given
-    var prompt =
-        promptFor(runWith(FinalAnswer.notAnswerable("the BTC/EUR exchange rate")), QUESTION);
+    var run = ReplyRun.answered(REPLY);
+    run.read().add(REPLY.link());
+    var prompt = run.prompt(QUESTION);
     var direct = result(List.of(QUESTION), true, FINAL_RESPONSE);
     given(delegate.executeToolCalls(prompt, RESPONSE)).willReturn(direct);
 
@@ -122,8 +108,8 @@ class RepairingToolCallingManagerTest {
   @Test
   void shouldPassThroughTurnWithoutFinalAnswer() {
     // given
-    var prompt = promptFor(startedRun(), QUESTION);
-    var turn = result(List.of(QUESTION), false, RATE_RESPONSE);
+    var prompt = ReplyRun.start().prompt(QUESTION);
+    var turn = result(List.of(QUESTION), false, LOOKUP_RESPONSE);
     given(delegate.executeToolCalls(prompt, RESPONSE)).willReturn(turn);
 
     // when

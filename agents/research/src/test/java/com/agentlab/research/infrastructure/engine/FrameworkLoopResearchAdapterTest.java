@@ -270,7 +270,7 @@ class FrameworkLoopResearchAdapterTest extends LoopAdapterTest {
             ToolError.of(
                 "AGL-RES-0108",
                 "Citation 3 points to no source fetched in this run",
-                RepairingToolCallingManager.FIX));
+                ResearchToolErrors.FINAL_ANSWER.invalidFix()));
   }
 
   @Test
@@ -320,9 +320,7 @@ class FrameworkLoopResearchAdapterTest extends LoopAdapterTest {
                     "100 NOK is 8.51 EUR.", List.of(new Citation(0)), List.of(NOK_EUR_SOURCE))));
     assertThat(model.prompts()).hasSize(3);
     assertThat(model.prompts().get(2).getInstructions().getLast().getText())
-        .isEqualTo(
-            RepairingToolCallingManager.error(
-                FinalAnswerReminderAdvisor.NO_FINAL_ANSWER, FinalAnswerReminderAdvisor.FIX));
+        .isEqualTo(ResearchToolErrors.FINAL_ANSWER.missing());
   }
 
   @Test
@@ -515,5 +513,21 @@ class FrameworkLoopResearchAdapterTest extends LoopAdapterTest {
     // then
     assertThat(run).isEqualTo(new ResearchRun.Stopped(run.runId(), RunOutcome.MODEL_REFUSED));
     assertThat(model.prompts()).hasSize(1);
+  }
+
+  @Test
+  void shouldRepairFinalAnswerWhoseArgumentsCannotBeRead() {
+    // given
+    var model =
+        ScriptedChatModel.replying(
+            finalAnswer("{\"citations\":\"none\"}"),
+            finalAnswer("{\"notAnswerable\":\"the BTC rate\"}"));
+
+    // when
+    var run = frameworkAdapter(model).research(QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(new ResearchRun.NotFound(run.runId(), "the BTC rate"));
+    assertThat(model.prompts()).hasSize(2);
   }
 }
