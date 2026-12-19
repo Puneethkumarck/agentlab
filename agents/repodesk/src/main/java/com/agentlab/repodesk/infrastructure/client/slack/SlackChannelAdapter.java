@@ -1,14 +1,19 @@
 package com.agentlab.repodesk.infrastructure.client.slack;
 
+import com.agentlab.repodesk.domain.answer.MentionMark;
+import com.agentlab.repodesk.domain.answer.Question;
+import com.agentlab.repodesk.domain.answer.SlackMarkup;
 import com.agentlab.repodesk.domain.answer.SlackThread;
 import com.agentlab.repodesk.domain.answer.ThreadMessage;
 import com.agentlab.repodesk.domain.answer.Writer;
 import com.agentlab.repodesk.domain.channel.MessageRef;
+import com.agentlab.repodesk.domain.channel.Reaction;
 import com.agentlab.repodesk.domain.channel.Reply;
 import com.agentlab.repodesk.domain.channel.SlackChannel;
 import com.agentlab.repodesk.domain.exceptions.SlackServerException;
 
 import com.slack.api.methods.MethodsClient;
+import com.slack.api.methods.request.chat.ChatPostMessageRequest.ChatPostMessageRequestBuilder;
 import com.slack.api.methods.request.conversations.ConversationsRepliesRequest.ConversationsRepliesRequestBuilder;
 import com.slack.api.methods.response.auth.AuthTestResponse;
 import com.slack.api.methods.response.conversations.ConversationsRepliesResponse;
@@ -17,8 +22,10 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.springframework.stereotype.Component;
 
@@ -31,10 +38,25 @@ public class SlackChannelAdapter implements SlackChannel {
   private static final int PAGE_SIZE = 200;
   private static final String NO_TEXT = "(a message without text)";
   private static final String ALREADY_THERE = "already_reacted";
+  private static final String DELETED = "tombstone";
+  private static final String NO_THREAD = "thread_not_found";
   private static final String ALREADY_GONE = "no_reaction";
 
   private final MethodsClient slack;
   private final SlackCalls calls;
+  private final AtomicReference<String> agentId = new AtomicReference<>();
+
+  @Override
+  public String agentId() {
+    var known = agentId.get();
+    if (known != null) {
+      return known;
+    }
+    var asked =
+        calls.retried("auth.test", "", () -> slack.authTest(request -> request)).getUserId();
+    agentId.set(asked);
+    return asked;
+  }
 
   @Override
   public SlackThread threadBefore(MessageRef message) {
@@ -113,13 +135,44 @@ public class SlackChannelAdapter implements SlackChannel {
   }
 
   @Override
+  public Optional<Question> question(MessageRef message) {
+    var page =
+        calls.retried(
+            READ_THREAD,
+            NO_THREAD,
+            () ->
+                slack.conversationsReplies(request ->
+                    page(request, message, "")
+                        .oldest(message.timestamp())
+                        .latest(message.timestamp())
+                        .inclusive(true)));
+    return Optional.ofNullable(page.getMessages()).orElse(List.of()).stream()
+        .filter(found -> message.timestamp().equals(found.getTs()))
+        .filter(found -> !DELETED.equals(found.getSubtype()))
+        .findFirst()
+        .map(found ->
+            Question.of(
+                SlackMarkup.plain(Objects.requireNonNullElse(found.getText(), ""), MentionMark::of),
+                found.getUser()));
+  }
+
+  @Override
+  public void showOffer(MessageRef message) {
+    react(message, Reaction.OFFER);
+  }
+
+  @Override
   public void showWorking(MessageRef message) {
+    react(message, WORKING);
+  }
+
+  private void react(MessageRef message, String emoji) {
     calls.once(
         "reactions.add",
         ALREADY_THERE,
         () ->
             slack.reactionsAdd(request ->
-                request.channel(message.channel()).timestamp(message.timestamp()).name(WORKING)));
+                request.channel(message.channel()).timestamp(message.timestamp()).name(emoji)));
   }
 
   @Override
@@ -151,18 +204,25 @@ public class SlackChannelAdapter implements SlackChannel {
     }
   }
 
+  @Override
+  public void announce(String channel, Reply line) {
+    calls.retried(
+        "chat.postMessage",
+        "",
+        () -> slack.chatPostMessage(request -> message(request, channel, SlackText.of(line))));
+  }
+
   private void post(MessageRef message, String text) {
     calls.once(
         "chat.postMessage",
         "",
         () ->
-            slack.chatPostMessage(request ->
-                request
-                    .channel(message.channel())
-                    .threadTs(message.thread())
-                    .text(text)
-                    .parse("none")
-                    .unfurlLinks(false)
-                    .unfurlMedia(false)));
+            slack.chatPostMessage(
+                request -> message(request, message.channel(), text).threadTs(message.thread())));
+  }
+
+  private static ChatPostMessageRequestBuilder message(
+      ChatPostMessageRequestBuilder request, String channel, String text) {
+    return request.channel(channel).text(text).parse("none").unfurlLinks(false).unfurlMedia(false);
   }
 }

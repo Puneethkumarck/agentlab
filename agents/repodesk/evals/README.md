@@ -32,7 +32,7 @@ Then check the expected answers of the evals again. Those about code and documen
 
 ## Where it differs from GitHub
 
-- **Free words in issue searches find more.** GitHub's MCP server 2.4.1 asks GitHub for its semantic search, which found no issue for `variant` on 2026-12-19, though fifteen hold the word. The stand-in finds every word that is there, in the singular and the plural, so an eval can do better than the live agent ([report](../../../docs/upstream/github-mcp-server-semantic-issue-search.md)).
+- **Issue searches by words go another way.** `search_issues` of GitHub's MCP server 2.4.1 finds almost nothing by words, so the agent searches issues through `search_pull_requests` with `is:issue -is:pr`. The stand-in does as both tools do. It finds a word in the singular and the plural, which GitHub need not do ([report](../../../docs/upstream/github-mcp-server-semantic-issue-search.md)).
 - Search results have an order of their own: the file with most matches first for code, the newest first for issues.
 - What the stand-in does not support in a search is an error that names it, not a guess: `OR`, `@me`, relative dates and rarer qualifiers.
 - For a job whose log is not in the copy it says that no log was kept.

@@ -27,14 +27,17 @@ class StartupIntegrationTest {
   }
 
   @Test
-  void shouldWarnAndStayDisconnectedWithoutTokens(CapturedOutput output) {
+  void shouldWarnAndStayDisconnectedWithoutTokensAndKey(CapturedOutput output) {
     // when
     SpringApplication.run(
             RepodeskApplication.class, ANY_PORT, "--application.slack.api-url=" + slack.apiUrl())
         .close();
 
     // then
-    assertThat(output.getAll()).contains("Not connected to Slack: SLACK_APP_TOKEN and SLACK_BOT");
+    assertThat(output.getAll())
+        .contains(
+            "Not connected to Slack: SLACK_APP_TOKEN and SLACK_BOT",
+            "Only mentions are answered: TYPESAFE_API_KEY is not set");
     assertThat(slack.connectionsOpened()).isZero();
   }
 

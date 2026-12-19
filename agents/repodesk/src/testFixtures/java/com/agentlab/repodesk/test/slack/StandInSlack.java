@@ -63,6 +63,7 @@ public final class StandInSlack implements AutoCloseable {
   private final Map<String, List<String>> threads = new ConcurrentHashMap<>();
   private final AtomicInteger threadPages = new AtomicInteger();
   private final AtomicInteger envelopes = new AtomicInteger();
+  private final AtomicInteger sent = new AtomicInteger();
   private final AtomicInteger replies = new AtomicInteger();
   private final SlackSocketServer socket = new SlackSocketServer(this::acknowledged);
   private final WireMockServer api =
@@ -131,7 +132,12 @@ public final class StandInSlack implements AutoCloseable {
              "payload":{"type":"event_callback","event":%s}}
             """
                 .formatted(envelopeId, eventJson));
+    sent.incrementAndGet();
     return envelopeId;
+  }
+
+  public int eventsSent() {
+    return sent.get();
   }
 
   public void askToReconnect() {
@@ -224,6 +230,7 @@ public final class StandInSlack implements AutoCloseable {
     posted.clear();
     threads.clear();
     threadPages.set(0);
+    sent.set(0);
     actions.clear();
   }
 
@@ -288,12 +295,12 @@ public final class StandInSlack implements AutoCloseable {
         if (!form.entrySet().containsAll(NO_LINKS_OF_ITS_OWN.entrySet())) {
           return new Refusal(200, "{\"ok\":false,\"error\":\"links_of_its_own\"}");
         }
-        hold(form.get("thread_ts"));
+        var thread = form.getOrDefault("thread_ts", "");
+        hold(thread);
         posted
-            .computeIfAbsent(form.get("thread_ts"), _ -> new CopyOnWriteArrayList<>())
+            .computeIfAbsent(thread, _ -> new CopyOnWriteArrayList<>())
             .add(ownMessage(form.get("text")));
-        actions.add(
-            SlackAction.replied(form.get("channel"), form.get("thread_ts"), form.get("text")));
+        actions.add(SlackAction.replied(form.get("channel"), thread, form.get("text")));
       }
       default -> {
         return new Refusal(200, "{\"ok\":false,\"error\":\"unknown_method\"}");
@@ -306,7 +313,7 @@ public final class StandInSlack implements AutoCloseable {
     threadPages.incrementAndGet();
     var thread = new ArrayList<>(threads.getOrDefault(form.get("ts"), List.of()));
     thread.addAll(posted.getOrDefault(form.get("ts"), List.of()));
-    if (thread.isEmpty() && !form.containsKey("oldest")) {
+    if (thread.isEmpty() && (!form.containsKey("oldest") || form.containsKey("latest"))) {
       return new Refusal(200, "{\"ok\":false,\"error\":\"thread_not_found\"}");
     }
     var found =
@@ -315,7 +322,8 @@ public final class StandInSlack implements AutoCloseable {
                 isBetween(
                     JSON.readTree(message).get("ts").asString(),
                     form.getOrDefault("oldest", ""),
-                    form.getOrDefault("latest", "9")))
+                    form.getOrDefault("latest", "9"),
+                    "1".equals(form.get("inclusive"))))
             .toList();
     var from = Integer.parseInt(form.getOrDefault("cursor", "0"));
     var to = Math.min(found.size(), from + Integer.parseInt(form.get("limit")));
@@ -329,8 +337,9 @@ public final class StandInSlack implements AutoCloseable {
             .formatted(String.join(",", messages), to < found.size(), to < found.size() ? to : ""));
   }
 
-  private static boolean isBetween(String time, String oldest, String latest) {
-    return time.compareTo(oldest) > 0 && time.compareTo(latest) < 0;
+  private static boolean isBetween(String time, String oldest, String latest, boolean inclusive) {
+    return (time.compareTo(oldest) > 0 && time.compareTo(latest) < 0)
+        || (inclusive && (time.equals(oldest) || time.equals(latest)));
   }
 
   private String ownMessage(String text) {

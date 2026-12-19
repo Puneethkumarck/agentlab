@@ -49,4 +49,12 @@ class RepodeskPropertiesTest {
     // then
     assertThat(printed).isEqualTo("GitHubProperties[url=url, hasToken=true]");
   }
+
+  @Test
+  void shouldRefuseAnOfferThatEndsAtOnce() {
+    // when/then
+    assertThatThrownBy(() -> new RepodeskProperties.Offer(Duration.ZERO))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("repodesk.offer.lifetime must be positive");
+  }
 }

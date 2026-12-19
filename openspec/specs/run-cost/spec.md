@@ -14,7 +14,7 @@ The run package SHALL compute a cost in USD from token usage (input, output, cac
 - **THEN** its cost is $0.088
 
 ### Requirement: Configured price per model
-Research SHALL read a price per model ID from `agentlab.model.prices`, and the pinned and fallback model IDs of the selected provider SHALL each have a price, or startup fails naming the missing model.
+An agent SHALL read a price per model ID from `agentlab.model.prices`, and the pinned, fallback and, when the agent names one, screening model IDs of the selected provider SHALL each have a price, or startup fails naming the missing model.
 
 #### Scenario: Missing price
 - **WHEN** the selected provider's pinned model has no entry in `agentlab.model.prices`

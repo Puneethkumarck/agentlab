@@ -8,7 +8,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 class TokensUnsetTest {
 
   @ParameterizedTest
-  @ValueSource(strings = {"GITHUB_READ_TOKEN", "SLACK_APP_TOKEN", "SLACK_BOT_TOKEN"})
+  @ValueSource(
+      strings = {"GITHUB_READ_TOKEN", "SLACK_APP_TOKEN", "SLACK_BOT_TOKEN", "TYPESAFE_API_KEY"})
   void shouldNotSeeARealTokenInTheTestEnvironment(String token) {
     // when
     var value = System.getenv(token);

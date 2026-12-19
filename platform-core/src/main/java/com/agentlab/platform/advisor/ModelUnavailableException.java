@@ -16,9 +16,17 @@ public class ModelUnavailableException extends RuntimeException {
   }
 
   public static ModelUnavailableException afterFallback(@Nullable RunId runId, Throwable cause) {
-    var run = runId == null ? "a call outside a run" : "run " + runId;
     return new ModelUnavailableException(
-        "The primary and the fallback model are unavailable for " + run, runId, cause);
+        "The primary and the fallback model are unavailable for " + named(runId), runId, cause);
+  }
+
+  public static ModelUnavailableException ofScreening(@Nullable RunId runId, Throwable cause) {
+    return new ModelUnavailableException(
+        "The screening model is unavailable for " + named(runId), runId, cause);
+  }
+
+  private static String named(@Nullable RunId runId) {
+    return runId == null ? "a call outside a run" : "run " + runId;
   }
 
   public Optional<RunId> runId() {

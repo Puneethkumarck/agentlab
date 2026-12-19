@@ -150,4 +150,20 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 
 ### GitHub's MCP server: a word search for issues comes back empty although the word is there
 
-#146, 2026-12-19. `search_issues` in 2.4.1 uses GitHub's semantic search, which found none of the 15 issues that hold `variant`; the same word in quotes gets the normal search and finds them all. Until #173 does this in the adapter, do not trust an empty issue search. It went unnoticed through #143 because the stand-in finds every word: send the same calls to the stand-in and the real server once, side by side, when a stand-in changes. Not a check because it needs the real GitHub. Report: `docs/upstream/github-mcp-server-semantic-issue-search.md`.
+#146 and #173, 2026-12-19. `search_issues` in 2.4.1 uses GitHub's semantic search, which found none of the issues that hold `variant`, and it strips quotes, so quoting does not help. The adapter therefore searches issues through `search_pull_requests` with `is:issue -is:pr` in front; check that again with a new server version. A workaround measured on GitHub's API proves nothing about the server in between: measure it through the server, and send the same calls to the stand-in and the real server once when a stand-in changes. Not a check because it needs the real GitHub. Report: `docs/upstream/github-mcp-server-semantic-issue-search.md`.
+
+### Spring AI logs a tool's name at info, also one the model made up
+
+#145, 2026-12-19. The default `ToolCallback.call(String, ToolContext)` does it, so people's text can reach the log although our own lines leave it out. A callback built for an unknown name overrides that method, as `UnknownToolResolver` does. Read the output of a run with made-up names, not only our log statements. Not a check because the line comes from the library. Report: `docs/upstream/spring-ai-tool-callback-logs-model-written-name.md`.
+
+### Search the standards with `grep -r` and quoted globs
+
+#145, 2026-12-19. The copies in `docs/agents/standards/` are ignored by git, so `git grep` finds nothing there, and in zsh an unquoted glob without a match stops the command. One such empty search hid the rule against retrying writes until the review. Not a check because it is about how to search.
+
+### Spring AI's System One client puts the server's words into its exceptions, and starts only with a key
+
+#149, 2026-12-19. `SystemOneApiException` messages hold the server's description or the whole body, and reach the retry log and the spans. The auto-configuration fails startup on a missing key. `ScreeningConfiguration` in `agents/repodesk` builds the client itself, with an error handler that drops the body and a retry template without the logging listener; build the next one the same way. Not a check because both come from the library. Report: `docs/upstream/spring-ai-systemone-error-body-in-message.md`.
+
+### Before a proposal is validated, look up each changed term in `openspec/specs` and the `CONTEXT.md` files
+
+#173, #148 and #149, 2026-12-19. Reviews kept finding an older requirement, scenario or glossary entry that the change made untrue. `grep -rn "<term>" openspec/specs agents/*/CONTEXT.md` for each name, setting and behaviour that changes, and add a MODIFIED requirement for each hit. Not a check because only a reader sees that a sentence is no longer true.
