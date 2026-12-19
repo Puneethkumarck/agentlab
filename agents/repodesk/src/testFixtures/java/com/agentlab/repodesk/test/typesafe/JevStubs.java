@@ -1,6 +1,7 @@
 package com.agentlab.repodesk.test.typesafe;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
@@ -33,6 +34,16 @@ public final class JevStubs {
 
   public void decides(String option) {
     server.stubFor(request().willReturn(decision(option)));
+  }
+
+  public void decidesAbout(String text, String option) {
+    server.stubFor(
+        request().withRequestBody(containing(text)).atPriority(1).willReturn(decision(option)));
+  }
+
+  public void failsAbout(String text, int status) {
+    server.stubFor(
+        request().withRequestBody(containing(text)).atPriority(1).willReturn(failure(status)));
   }
 
   public void decidesSlowly(String option, Duration delay) {

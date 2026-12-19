@@ -1,0 +1,4 @@
+threads:
+  follow-up:
+    - {from: person, text: How many items fit into one order?}
+    - {from: agent, text: At most 40.}

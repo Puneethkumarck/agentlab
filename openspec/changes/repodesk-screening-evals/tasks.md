@@ -1,17 +1,17 @@
 ## 1. Data
 
-- [ ] 1.1 The 47 messages and their threads; a test of their number, kinds and cap
+- [x] 1.1 The 47 messages and their threads; a test of their number, kinds and cap
 
 ## 2. Scoring
 
-- [ ] 2.1 The bars, tests first
-- [ ] 2.2 The results tables, tests first
+- [x] 2.1 The bars, tests first
+- [x] 2.2 The results tables, tests first
 
 ## 3. Running
 
-- [ ] 3.1 The target that asks the screener and keeps the probabilities
-- [ ] 3.2 Business test: the whole eval on scripted decisions, scored again, and with a failure
-- [ ] 3.3 The `screeningEval` task
+- [x] 3.1 The target that asks the screener and keeps the probabilities
+- [x] 3.2 Business test: the whole eval on scripted decisions, scored again, and with a failure
+- [x] 3.3 The `screeningEval` task
 
 ## 4. Runs and documents
 

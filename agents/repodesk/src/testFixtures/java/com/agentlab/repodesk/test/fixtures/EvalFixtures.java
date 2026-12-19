@@ -16,6 +16,7 @@ import com.agentlab.repodesk.test.eval.AskedAnswer;
 import com.agentlab.repodesk.test.eval.KeyPattern;
 import com.agentlab.repodesk.test.eval.KeyedAnswer;
 import com.agentlab.repodesk.test.eval.KeyedAnswer.Kind;
+import com.agentlab.repodesk.test.eval.Probabilities;
 import com.agentlab.repodesk.test.eval.ReplyGraders;
 
 import lombok.NoArgsConstructor;
@@ -126,6 +127,35 @@ public final class EvalFixtures {
 
   public static CaseResult failed(String id) {
     return result(id, ended("NOT_FOUND", "Nothing."), Duration.ofSeconds(8), "outcome: wrong");
+  }
+
+  public static CaseResult screened(String id, String expected, String decided) {
+    var message =
+        new EvalCase(
+            id, "Anyone there?", expected, null, null, null, null, false, null, null, null);
+    var run =
+        new CaseRun(
+            decided,
+            new Probabilities(Map.of("answer", 0.1, "offer", 0.6, "ignore", 0.3)).toJson(),
+            List.of(),
+            List.of(),
+            List.of(),
+            List.of(),
+            List.of("jev-1.16.0"),
+            new TokenUsage(500, 0, 0, 0),
+            new BigDecimal("0.000021"),
+            Duration.ofMillis(120));
+    return new CaseResult(message, run, List.of());
+  }
+
+  public static Stream<CaseResult> ignored(int count) {
+    return IntStream.range(0, count)
+        .mapToObj(index -> screened("ignored-" + index, "IGNORE", "IGNORE"));
+  }
+
+  public static EvalReport screening(Stream<CaseResult> ignored, CaseResult... others) {
+    return new EvalReport(
+        "repodesk", "jev-1.16.0", "v1", Stream.concat(ignored, Stream.of(others)).toList());
   }
 
   public static EvalReport report(CaseResult... results) {

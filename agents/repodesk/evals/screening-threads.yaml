@@ -1,0 +1,20 @@
+# Messages written in the thread before the case of the same ID in screening.yaml.
+threads:
+  I13:
+    - from: person
+      text: "How long do we cache Wikipedia pages?"
+    - from: agent
+      text: "Wikipedia pages are cached for 1 hour after they are fetched."
+  I18:
+    - from: person
+      text: "I think the step limit is too low"
+  A15:
+    - from: person
+      text: "How long do we cache Wikipedia pages?"
+    - from: agent
+      text: "Wikipedia pages are cached for 1 hour after they are fetched."
+  A16:
+    - from: person
+      text: "CI takes forever today"
+    - from: person
+      text: "yeah, 20 minutes for my last push"
