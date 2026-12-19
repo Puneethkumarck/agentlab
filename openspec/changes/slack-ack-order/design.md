@@ -8,7 +8,7 @@ The acknowledgement goes over the WebSocket and the reaction over HTTP. The stan
    - *Sort the log afterwards*: rejected, it would hide an agent that acknowledges late.
    - *Compare without order in the tests*: rejected by the issue.
 2. **A closed connection is not waited for.** Closing releases the wait. A connection that stays open without a pong fails the call after 15 s.
-3. **The order stays checked.** An agent that waits for the Web API's answer before it acknowledges is always caught, since the answer comes after the log entry. An agent that only starts the call on another thread and acknowledges at once was not reliably caught before, and is not now: the stand-in cannot see which came first.
+3. **The order stays checked.** An agent that waits for the Web API's answer before it acknowledges is caught by every test that compares the log: handling the event before the acknowledgement failed 22 of the 28 tests in `MentionBusinessTest` and `OfferBusinessTest`. An agent that starts the work on another thread and then acknowledges is not visible in the log, with or without this change. For that, one business test runs the work on the thread that hands it over, so the wrong order shows every time.
 
 ## Risks
 

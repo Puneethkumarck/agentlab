@@ -53,7 +53,6 @@ public final class StandInSlack implements AutoCloseable {
   private static final Map<String, String> NO_LINKS_OF_ITS_OWN =
       Map.of("parse", "none", "unfurl_links", "0", "unfurl_media", "0");
   private static final Duration PATIENCE = Duration.ofSeconds(15);
-  private static final Duration LONGEST_HOLD = Duration.ofMillis(500);
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final List<SlackAction> actions = new CopyOnWriteArrayList<>();
@@ -371,14 +370,14 @@ public final class StandInSlack implements AutoCloseable {
 
   private void holdSocket() {
     try {
-      nextCall.get().await(LONGEST_HOLD.toMillis(), TimeUnit.MILLISECONDS);
+      nextCall.get().await(PATIENCE.toMillis(), TimeUnit.MILLISECONDS);
     } catch (InterruptedException interrupted) {
       Thread.currentThread().interrupt();
     }
   }
 
   private void called(SlackAction action) {
-    socket.readAllSentBefore(PATIENCE);
+    socket.readAllSentBefore(PATIENCE, nextCall.get()::countDown);
     actions.add(action);
     nextCall.get().countDown();
   }

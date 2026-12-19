@@ -26,8 +26,6 @@ import com.agentlab.repodesk.test.typesafe.JevStubs;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 
 import java.time.Instant;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -93,14 +91,9 @@ abstract class SlackBusinessTest {
     }
 
     @Bean
+    @Primary
     WorkThreads workThreads() {
       return new WorkThreads();
-    }
-
-    @Bean
-    @Primary
-    ExecutorService trackedSlackWork(WorkThreads threads) {
-      return Executors.newThreadPerTaskExecutor(threads);
     }
   }
 
@@ -150,6 +143,10 @@ abstract class SlackBusinessTest {
   protected void awaitScreened(int count) {
     jev.awaitRequests(count);
     work.awaitDone();
+  }
+
+  protected void finishWorkBeforeGoingOn() {
+    work.finishWorkBeforeGoingOn();
   }
 
   protected void awaitHandled() {

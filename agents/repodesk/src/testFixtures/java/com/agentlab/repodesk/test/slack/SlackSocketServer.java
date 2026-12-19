@@ -59,11 +59,11 @@ final class SlackSocketServer extends WebSocketServer {
     return connections.stream().filter(WebSocket::isOpen).toList();
   }
 
-  void readAllSentBefore(Duration patience) {
-    open().forEach(connection -> readAllSentBefore(connection, patience));
+  void readAllSentBefore(Duration patience, Runnable onPing) {
+    open().forEach(connection -> readAllSentBefore(connection, patience, onPing));
   }
 
-  private void readAllSentBefore(WebSocket connection, Duration patience) {
+  private void readAllSentBefore(WebSocket connection, Duration patience, Runnable onPing) {
     var id = Integer.toString(pings.incrementAndGet());
     var ping = new Ping(connection, new CountDownLatch(1));
     unanswered.put(id, ping);
@@ -71,6 +71,7 @@ final class SlackSocketServer extends WebSocketServer {
       var frame = new PingFrame();
       frame.setPayload(ByteBuffer.wrap(id.getBytes(UTF_8)));
       connection.sendFrame(frame);
+      onPing.run();
       if (!ping.over().await(patience.toMillis(), TimeUnit.MILLISECONDS)) {
         throw new IllegalStateException("An open connection did not answer a ping in " + patience);
       }

@@ -5,7 +5,7 @@
 ## What Changes
 
 - Before `StandInSlack` logs a Web API call, it reads everything the agent sent over the WebSocket before that call.
-- A test can hold back the thread that reads the WebSocket.
+- A test can hold back the thread that reads the WebSocket, and can make the agent finish the work on an event before it goes on.
 
 ## Capabilities
 
@@ -19,4 +19,4 @@ None: only test fixtures change. That the agent acknowledges first is already in
 
 ## Impact
 
-`agents/repodesk/src/testFixtures` (`StandInSlack`, `SlackSocketServer`) and a new integration test of the stand-in. No production code.
+`agents/repodesk/src/testFixtures` (`StandInSlack`, `SlackSocketServer`, `WorkThreads`, and the new `SlackCaller`, a small client for the stand-in's own test), a new integration test of the stand-in and one business test. No production code.

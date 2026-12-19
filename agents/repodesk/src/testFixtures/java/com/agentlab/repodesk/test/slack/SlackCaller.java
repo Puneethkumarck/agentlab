@@ -65,7 +65,14 @@ public final class SlackCaller implements AutoCloseable {
   }
 
   private static SlackCaller connected(SlackCaller caller, StandInSlack slack) {
-    caller.socket.connect();
+    try {
+      if (!caller.socket.connectBlocking()) {
+        throw new IllegalStateException("The stand-in did not accept the connection");
+      }
+    } catch (InterruptedException interrupted) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException("Interrupted while connecting", interrupted);
+    }
     slack.awaitConnectionsOpened(1);
     return caller;
   }
