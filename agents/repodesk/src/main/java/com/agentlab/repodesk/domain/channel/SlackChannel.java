@@ -4,6 +4,8 @@ import com.agentlab.repodesk.domain.answer.SlackThread;
 
 public interface SlackChannel {
 
+  String agentId();
+
   SlackThread threadBefore(MessageRef message);
 
   void showWorking(MessageRef message);
@@ -11,4 +13,6 @@ public interface SlackChannel {
   void clearWorking(MessageRef message);
 
   void reply(MessageRef message, Reply reply);
+
+  void announce(String channel, Reply line);
 }

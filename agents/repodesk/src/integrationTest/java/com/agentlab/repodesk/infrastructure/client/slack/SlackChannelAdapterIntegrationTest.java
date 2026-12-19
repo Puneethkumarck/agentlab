@@ -312,4 +312,25 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
         .isInstanceOf(SlackServerException.class)
         .hasMessage("Slack is unavailable for " + method);
   }
+
+  @Test
+  void shouldKnowItsOwnId() {
+    // when
+    var id = adapter.agentId();
+
+    // then
+    assertThat(id).isEqualTo(StandInSlack.AGENT_USER);
+  }
+
+  @Test
+  void shouldAnnounceOutsideAnyThreadAlsoAfterAPassingFailure() {
+    // given
+    slack.failOnce(POST_MESSAGE, 500);
+
+    // when
+    adapter.announce("C1", Reply.of("Hello"));
+
+    // then
+    assertThat(slack.actions()).containsExactly(SlackAction.announced("C1", "Hello"));
+  }
 }

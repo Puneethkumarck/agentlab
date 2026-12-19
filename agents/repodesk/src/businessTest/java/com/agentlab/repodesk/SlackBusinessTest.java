@@ -20,6 +20,7 @@ import com.agentlab.repodesk.test.github.StandInGitHub;
 import com.agentlab.repodesk.test.slack.SlackAction;
 import com.agentlab.repodesk.test.slack.StandInSlack;
 import com.agentlab.repodesk.test.slack.WorkThreads;
+import com.agentlab.repodesk.test.typesafe.JevStubs;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 
@@ -45,7 +46,11 @@ import org.springframework.test.context.DynamicPropertySource;
 @Import(SlackBusinessTest.MorningOfTheFifth.class)
 @SpringBootTest(
     webEnvironment = WebEnvironment.RANDOM_PORT,
-    properties = {"application.slack.check-interval=500ms", "application.slack.retry-delay=200ms"})
+    properties = {
+      "application.slack.check-interval=500ms",
+      "application.slack.retry-delay=200ms",
+      "application.clients.typesafe.api-key=" + JevStubs.API_KEY
+    })
 abstract class SlackBusinessTest {
 
   protected static final String REPLY = "I could not find this in acme/shop: the answer";
@@ -78,6 +83,8 @@ abstract class SlackBusinessTest {
 
   protected final AnthropicStubs anthropic = new AnthropicStubs(SharedWireMock.server());
 
+  protected final JevStubs jev = new JevStubs(SharedWireMock.server());
+
   @TestConfiguration
   static class MorningOfTheFifth {
     @Bean
@@ -106,6 +113,7 @@ abstract class SlackBusinessTest {
     StandIns.registerSlack(registry, slack);
     StandIns.registerGitHub(registry, gitHub);
     StandIns.registerModel(registry);
+    StandIns.registerTypeSafe(registry);
   }
 
   @BeforeEach
@@ -116,6 +124,7 @@ abstract class SlackBusinessTest {
     SharedWireMock.server().resetAll();
     SharedWireMock.server()
         .stubFor(post(MESSAGES_PATH).willReturn(okJson(findsNothing("the answer"))));
+    jev.decides("ignore");
   }
 
   protected String replyTo(String question) {
@@ -134,6 +143,11 @@ abstract class SlackBusinessTest {
         .get(0)
         .get("content")
         .asString();
+  }
+
+  protected void awaitScreened(int count) {
+    jev.awaitRequests(count);
+    work.awaitDone();
   }
 
   protected void awaitDone(String message) {

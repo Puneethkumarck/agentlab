@@ -9,6 +9,7 @@ import com.agentlab.repodesk.domain.channel.SlackChannel;
 import com.agentlab.repodesk.domain.exceptions.SlackServerException;
 
 import com.slack.api.methods.MethodsClient;
+import com.slack.api.methods.request.chat.ChatPostMessageRequest.ChatPostMessageRequestBuilder;
 import com.slack.api.methods.request.conversations.ConversationsRepliesRequest.ConversationsRepliesRequestBuilder;
 import com.slack.api.methods.response.auth.AuthTestResponse;
 import com.slack.api.methods.response.conversations.ConversationsRepliesResponse;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.springframework.stereotype.Component;
 
@@ -35,6 +37,19 @@ public class SlackChannelAdapter implements SlackChannel {
 
   private final MethodsClient slack;
   private final SlackCalls calls;
+  private final AtomicReference<String> agentId = new AtomicReference<>();
+
+  @Override
+  public String agentId() {
+    var known = agentId.get();
+    if (known != null) {
+      return known;
+    }
+    var asked =
+        calls.retried("auth.test", "", () -> slack.authTest(request -> request)).getUserId();
+    agentId.set(asked);
+    return asked;
+  }
 
   @Override
   public SlackThread threadBefore(MessageRef message) {
@@ -151,18 +166,25 @@ public class SlackChannelAdapter implements SlackChannel {
     }
   }
 
+  @Override
+  public void announce(String channel, Reply line) {
+    calls.retried(
+        "chat.postMessage",
+        "",
+        () -> slack.chatPostMessage(request -> message(request, channel, SlackText.of(line))));
+  }
+
   private void post(MessageRef message, String text) {
     calls.once(
         "chat.postMessage",
         "",
         () ->
-            slack.chatPostMessage(request ->
-                request
-                    .channel(message.channel())
-                    .threadTs(message.thread())
-                    .text(text)
-                    .parse("none")
-                    .unfurlLinks(false)
-                    .unfurlMedia(false)));
+            slack.chatPostMessage(
+                request -> message(request, message.channel(), text).threadTs(message.thread())));
+  }
+
+  private static ChatPostMessageRequestBuilder message(
+      ChatPostMessageRequestBuilder request, String channel, String text) {
+    return request.channel(channel).text(text).parse("none").unfurlLinks(false).unfurlMedia(false);
   }
 }

@@ -12,6 +12,7 @@ dependencies {
   implementation libs.resilience4j.micrometer
   implementation libs.spring.ai.starter.anthropic
   implementation libs.spring.ai.mcp
+  implementation libs.spring.ai.systemone
   implementation libs.slack.api.client
   // The WebSocket backend the Slack client is told to use; it brings none itself.
   implementation libs.java.websocket
@@ -52,11 +53,12 @@ tasks.withType(Test).configureEach {
     'REPODESK_REPOSITORY',
     'GITHUB_MCP_URL'
   ])
-  // No test may reach the real Slack or GitHub: the owner's tokens never get to one (TokensUnsetTest).
+  // No test may reach the real Slack, GitHub or TypeSafe: the owner's keys never get to one (TokensUnsetTest).
   environment.keySet().removeAll([
     'GITHUB_READ_TOKEN',
     'SLACK_APP_TOKEN',
-    'SLACK_BOT_TOKEN'
+    'SLACK_BOT_TOKEN',
+    'TYPESAFE_API_KEY'
   ])
 }
 
