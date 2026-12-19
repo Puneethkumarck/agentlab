@@ -35,7 +35,7 @@ public final class ModelReplyFixtures {
     return uses("final_answer", Map.of("notFound", missing));
   }
 
-  private static String uses(String tool, Map<String, Object> arguments) {
+  public static String uses(String tool, Map<String, Object> arguments) {
     var input = JSON.writeValueAsString(arguments);
     return toolUse("toolu_" + Integer.toHexString(input.hashCode()), tool, input);
   }

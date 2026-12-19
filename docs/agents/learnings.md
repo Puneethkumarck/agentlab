@@ -135,3 +135,11 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### MCP Java SDK: a rejected request looks like an outage, and a stand-in server hides it
 
 #142, 2026-12-19. The SDK raises `McpError` only for a JSON-RPC error. An HTTP 401 is a `McpTransportException`, a 400 is that with the status only in its text, and the first call of a lazy client wraps both in a `RuntimeException`; the first draft retried a missing GitHub token as an outage. Walk the cause chain, as `GitHubMcpAdapter` does. The stand-in had guessed the server's answer to an empty token, and so had the reviewer: ask the real container for each failure a setting can cause (no token, a blank one, a malformed one) before writing its stub. Not a check because it is about one library's exceptions and what a real server answers. Report: `docs/upstream/mcp-java-sdk-http-status-not-typed.md`.
+
+### GitHub's MCP server: `owner` and `repo` do not keep a search inside the repository
+
+#143, 2026-12-19. In 2.4.1 a `repo:` in the query of `search_issues` or `search_pull_requests`, even `.repo:`, makes the server leave out the repository we set. Refuse such a query in the domain (`RepositoryScope`) and also drop foreign results by their address; a guard's pattern must match at least all that the server's does, so read the server's source at the pinned tag. Not a check because it is about one server's behaviour; `ProjectLookupTest` covers the known forms. Report: `docs/upstream/github-mcp-server-search-scope-dropped.md`.
+
+### When a tool result is cut, the model must be able to reach what was cut
+
+#143, 2026-12-19. The first draft cut a page of 30 items to the 8 that fit, while `next` pointed past all 30, so an answer could leave out issues without a word; a test had even pinned it. Make pages small enough to fit, shorten long texts instead of dropping items, and name what is left out (`ShownPage` in the team Slack agent). Not a check because only the meaning of a result shows what is out of reach.

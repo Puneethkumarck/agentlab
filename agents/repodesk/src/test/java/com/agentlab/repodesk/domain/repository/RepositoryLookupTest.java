@@ -57,7 +57,8 @@ class RepositoryLookupTest {
 
   @BeforeEach
   void setUp() {
-    lookup = new RepositoryLookup(new RepositoryName("acme", "shop"), provider);
+    var shop = new RepositoryName("acme", "shop");
+    lookup = new RepositoryLookup(shop, new RepositoryScope(shop), provider);
   }
 
   @ParameterizedTest

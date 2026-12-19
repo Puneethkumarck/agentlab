@@ -78,7 +78,7 @@ class RepodeskComposeTest {
   }
 
   @Test
-  void shouldRunGitHubsServerPinnedReadOnlyWithTwoToolsAndNoTokenOrPort() {
+  void shouldRunGitHubsServerPinnedReadOnlyWithNineToolsAndNoTokenOrPort() {
     // given
     var expected =
         Map.of(
@@ -86,7 +86,12 @@ class RepodeskComposeTest {
             "ghcr.io/github/github-mcp-server:v2.4.1"
                 + "@sha256:7eae7f2c66ead4304e5695676cdcb17469fbf3eaa557c1fcb664adb934af7bf6",
             "command",
-            List.of("http", "--read-only", "--tools", "get_file_contents,search_code"));
+            List.of(
+                "http",
+                "--read-only",
+                "--tools",
+                "get_file_contents,search_code,issue_read,list_issues,search_issues,"
+                    + "pull_request_read,search_pull_requests,actions_list,get_job_logs"));
 
     // when
     var server = YAML.convertValue(COMPOSE.at("/services/github-mcp"), Map.class);

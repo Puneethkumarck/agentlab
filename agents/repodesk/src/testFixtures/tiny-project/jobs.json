@@ -1,0 +1,79 @@
+{
+  "504": [
+    {
+      "id": 5041,
+      "name": "eval smoke",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        }
+      ]
+    },
+    {
+      "id": 5042,
+      "name": "eval scores",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Print the scores",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        }
+      ]
+    }
+  ],
+  "503": [
+    {
+      "id": 5031,
+      "name": "make fast",
+      "conclusion": "failure"
+    }
+  ],
+  "502": [
+    {
+      "id": 5021,
+      "name": "make fast",
+      "conclusion": "failure",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run make fast",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 2
+        }
+      ]
+    },
+    {
+      "id": 5022,
+      "name": "make check",
+      "conclusion": "skipped",
+      "steps": []
+    }
+  ],
+  "501": [
+    {
+      "id": 5011,
+      "name": "make fast",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Run make fast",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        }
+      ]
+    }
+  ]
+}

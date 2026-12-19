@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
 import java.nio.file.Path;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.tool.definition.ToolDefinition;
@@ -57,5 +58,44 @@ class GitHubToolDefinitionsTest {
     assertThat(compose.at("/services/github-mcp/image").asString())
         .startsWith(
             "ghcr.io/github/github-mcp-server:" + GitHubToolDefinitions.SERVER_VERSION + "@");
+  }
+
+  @Test
+  void shouldOfferOnlyTheMethodsOnTheAllowlistAndNotMentionTheOthers() {
+    // when
+    var definition =
+        GitHubToolDefinitions.of(
+            "actions_list", List.of("list_workflow_runs", "list_workflow_jobs"));
+
+    // then
+    assertThat(definition.inputSchema())
+        .contains(
+            "\"enum\":[\"list_workflow_runs\",\"list_workflow_jobs\"]", "workflow_runs_filter")
+        .doesNotContain(
+            "list_workflows",
+            "workflow_jobs_filter",
+            "Do not provide any resource ID",
+            "artifacts");
+    assertThat(definition.description()).doesNotContain("artifacts", "list workflows");
+  }
+
+  @Test
+  void shouldLeaveOutAParameterThatOnlyADroppedMethodUses() {
+    // when
+    var definition = GitHubToolDefinitions.of("pull_request_read", List.of("get", "get_files"));
+
+    // then
+    assertThat(definition.inputSchema())
+        .contains("get_files - Get the list of files")
+        .doesNotContain("get_diff", "get_check_runs", "\"after\"", "perPage");
+  }
+
+  @Test
+  void shouldNotNameTheSwitchForFailedJobsThatCodeSets() {
+    // when
+    var definition = GitHubToolDefinitions.of("get_job_logs");
+
+    // then
+    assertThat(definition.toString()).doesNotContain("failed_only", "tail_lines");
   }
 }

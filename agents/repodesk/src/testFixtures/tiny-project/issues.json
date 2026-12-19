@@ -1,0 +1,56 @@
+[
+  {
+    "number": 13,
+    "title": "Show the balance of a gift card",
+    "body": "Blocked by #12.",
+    "state": "open",
+    "user": "sam-lee",
+    "labels": [
+      "blocked"
+    ],
+    "assignees": [],
+    "created_at": "2026-02-13T09:00:00Z",
+    "updated_at": "2026-03-03T10:00:00Z"
+  },
+  {
+    "number": 12,
+    "title": "Choose a payment provider",
+    "body": "Two offers are in. A person has to choose.",
+    "state": "open",
+    "user": "sam-lee",
+    "labels": [
+      "ready-for-human"
+    ],
+    "assignees": [
+      "sam-lee"
+    ],
+    "created_at": "2026-02-12T09:00:00Z",
+    "updated_at": "2026-03-03T10:00:00Z"
+  },
+  {
+    "number": 11,
+    "title": "Refunds without a person",
+    "body": "Decided in February: refunds below 20 euros need no approval. Nobody has started.",
+    "state": "open",
+    "user": "sam-lee",
+    "labels": [
+      "enhancement"
+    ],
+    "assignees": [],
+    "created_at": "2026-02-11T09:00:00Z",
+    "updated_at": "2026-03-03T10:00:00Z"
+  },
+  {
+    "number": 9,
+    "title": "Limit the items in one order",
+    "body": "At most 40.",
+    "state": "closed",
+    "user": "sam-lee",
+    "labels": [],
+    "assignees": [],
+    "created_at": "2026-02-09T09:00:00Z",
+    "updated_at": "2026-03-03T10:00:00Z",
+    "state_reason": "completed",
+    "closed_at": "2026-03-01T12:00:00Z"
+  }
+]

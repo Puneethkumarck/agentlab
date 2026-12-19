@@ -24,4 +24,18 @@ class CappedTextTest {
     // then
     assertThat(capped).isEqualTo(expected);
   }
+
+  @ParameterizedTest
+  @CsvSource({"abc, 3, abc, false", "ab|cd|ef, 5, ef, true", "abcdef, 3, def, true"})
+  void shouldKeepTheEndFromTheStartOfALine(String text, int cap, String kept, boolean cut) {
+    // given
+    var lines = text.replace('|', '\n');
+    var expected = new CappedText(kept, lines.length(), cut);
+
+    // when
+    var capped = CappedText.endOf(lines, cap);
+
+    // then
+    assertThat(capped).isEqualTo(expected);
+  }
 }

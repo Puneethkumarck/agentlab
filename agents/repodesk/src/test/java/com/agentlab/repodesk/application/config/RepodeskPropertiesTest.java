@@ -12,10 +12,19 @@ import org.junit.jupiter.params.provider.CsvSource;
 class RepodeskPropertiesTest {
 
   @ParameterizedTest
-  @CsvSource({"0, 10", "100, 0"})
-  void shouldRefuseSizesBelowOne(int resultMaxChars, int searchPageSize) {
+  @CsvSource({
+    "0, 10, 20, 5, 500",
+    "100, 0, 20, 5, 500",
+    "100, 10, 0, 5, 500",
+    "100, 10, 20, 0, 500",
+    "100, 10, 20, 5, 0"
+  })
+  void shouldRefuseSizesBelowOne(
+      int resultMaxChars, int searchPageSize, int listPageSize, int commentPageSize, int logLines) {
     // when/then
-    assertThatThrownBy(() -> new RepodeskProperties.Tools(resultMaxChars, searchPageSize))
+    assertThatThrownBy(() ->
+            new RepodeskProperties.Tools(
+                resultMaxChars, searchPageSize, listPageSize, commentPageSize, logLines))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("The sizes of repodesk.tools must be positive");
   }

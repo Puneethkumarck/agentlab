@@ -66,7 +66,7 @@ class RepositoryGuardBusinessTest extends SlackBusinessTest {
   @Test
   void shouldTellTheModelThatALongFileWasCut() {
     // given
-    gitHub.addFile("docs/long.md", "a".repeat(12_000) + "the end");
+    gitHub.addFile("docs/long.md", "a".repeat(10_000) + "the end");
     anthropic.stubConversation(readsFile("docs/long.md"), findsNothing("the end"));
 
     // when
@@ -75,7 +75,7 @@ class RepositoryGuardBusinessTest extends SlackBusinessTest {
     // then
     assertThat(reply).isEqualTo("I could not find this in acme/shop: the end");
     assertThat(toolResult(1))
-        .contains("Cut: these are the first 12000 of 12007 characters.")
+        .contains("Cut: these are the first 10000 of 10007 characters.")
         .doesNotContain("the end");
   }
 

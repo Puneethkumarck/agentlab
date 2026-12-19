@@ -99,7 +99,7 @@ services:
   # agent keeps a copy of its tool definitions, so a new version needs a new copy (the agent's README).
   github-mcp:
     image: ghcr.io/github/github-mcp-server:v2.4.1@sha256:7eae7f2c66ead4304e5695676cdcb17469fbf3eaa557c1fcb664adb934af7bf6
-    command: ["http", "--read-only", "--tools", "get_file_contents,search_code"]
+    command: ["http", "--read-only", "--tools", "get_file_contents,search_code,issue_read,list_issues,search_issues,pull_request_read,search_pull_requests,actions_list,get_job_logs"]
 
   lgtm:
     image: grafana/otel-lgtm:0.44.0@sha256:9fe7517699e00adb1573b52f5c6217813b1360090629e1f115e2d9f5721a53a2
