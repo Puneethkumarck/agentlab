@@ -2,7 +2,7 @@
 # the team Slack agent and Grafana LGTM. Claude by default with ANTHROPIC_API_KEY from your shell; CHAT_MODEL=openai
 # switches the research assistant to NVIDIA's free API with NVIDIA_API_KEY. The news desk runs on
 # Claude only. The team Slack agent calls no model yet. LocalStackComposeTest,
-# NewsdeskComposeTest and TeamqaComposeTest keep this file in step.
+# NewsdeskComposeTest and RepodeskComposeTest keep this file in step.
 name: agentlab
 
 services:
@@ -62,15 +62,15 @@ services:
       retries: 3
       start_period: 60s
 
-  teamqa:
+  repodesk:
     build:
       context: .
-      dockerfile: agents/teamqa/Dockerfile
-    image: agentlab/teamqa:local
+      dockerfile: agents/repodesk/Dockerfile
+    image: agentlab/repodesk:local
     ports:
       - 127.0.0.1:8082:8080
     environment:
-      # Without both tokens the agent starts and stays disconnected (agents/teamqa/README.md).
+      # Without both tokens the agent starts and stays disconnected (agents/repodesk/README.md).
       SLACK_APP_TOKEN: ${SLACK_APP_TOKEN:-}
       SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
       AGENTLAB_OTLP_ENABLED: "true"

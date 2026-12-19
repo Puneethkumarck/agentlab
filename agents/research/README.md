@@ -76,7 +76,7 @@ One `docker compose up` from the repository root builds the agents' images and s
 | --- | --- | --- |
 | `research` | built from `agents/research/Dockerfile` | `http://localhost:8080` |
 | `newsdesk` | built from `agents/newsdesk/Dockerfile` ([its README](../newsdesk/README.md)) | `http://localhost:8081` |
-| `teamqa` | built from `agents/teamqa/Dockerfile` ([its README](../teamqa/README.md)) | `http://localhost:8082` |
+| `repodesk` | built from `agents/repodesk/Dockerfile` ([its README](../repodesk/README.md)) | `http://localhost:8082` |
 | `lgtm` | `grafana/otel-lgtm` (Grafana, Tempo, Loki, Prometheus, OpenTelemetry Collector) | Grafana at `http://localhost:3000` |
 
 ### Start it
@@ -84,7 +84,7 @@ One `docker compose up` from the repository root builds the agents' images and s
 ```sh
 export ANTHROPIC_API_KEY=...        # Claude is the stack's provider (about $0.015 per question)
 docker compose up --build -d --wait
-docker compose ps                    # research, newsdesk, teamqa and lgtm show (healthy)
+docker compose ps                    # research, newsdesk, repodesk and lgtm show (healthy)
 ```
 
 The first start builds the image with Gradle inside Docker, which takes a few minutes; later builds reuse the Gradle cache.

@@ -6,7 +6,7 @@
 - [Research assistant](./agents/research/CONTEXT.md): agent 1, answers one factual question from public sources and cites them
 
 - [Stablecoin news desk](./agents/newsdesk/CONTEXT.md): agent 2, turns one captured day of news feeds into a digest of stablecoin and payments stories, built as six variants
-- [Team Slack agent](./agents/teamqa/CONTEXT.md): agent 3, answers a team's questions in Slack threads from its GitHub repository
+- [Team Slack agent](./agents/repodesk/CONTEXT.md): agent 3, answers a team's questions in Slack threads from its GitHub repository
 
 ## Relationships
 
