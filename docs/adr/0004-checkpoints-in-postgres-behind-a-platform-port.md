@@ -4,7 +4,7 @@ AG-L9 asks that runs longer than the request timeout keep a checkpoint at each s
 
 A client resumes by sending the same request again: if an unfinished checkpoint matches, the run resumes and its reply names the earlier run. A request marked fresh never resumes; the eval and the recording task always send it, so a stale checkpoint never shortens an eval run's cost or latency. Postgres holds checkpoints only: a run's history stays its trace (ADR-0002).
 
-Flyway creates and changes the table, from numbered SQL files kept in `platform-core` beside the adapter. Only an agent that configures a database runs them; the research assistant still starts without one.
+Flyway creates and changes the table, from numbered SQL files kept in `platform-core` beside the adapter. They have their own location and history table, so an agent's migrations never clash with the platform's. Only an agent that configures a database runs them; the research assistant still starts without one.
 
 ## Considered options
 
