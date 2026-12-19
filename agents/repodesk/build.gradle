@@ -23,6 +23,8 @@ dependencies {
   testImplementation libs.jackson.yaml
   businessTestImplementation libs.opentelemetry.sdk.testing
   testFixturesApi project(':platform-test')
+  testFixturesApi project(':platform-eval')
+  testFixturesApi testFixtures(project(':platform-eval'))
   testFixturesApi testFixtures(project(':platform-core'))
   testFixturesApi libs.wiremock.standalone
   testFixturesApi libs.awaitility
@@ -38,9 +40,13 @@ tasks.named('bootJar') {
   archiveFileName = 'repodesk.jar'
 }
 
-// RepodeskComposeTest and ErrorCodesDocumentedTest read files outside their source set.
+// RepodeskComposeTest, NightlyEvalTest and ErrorCodesDocumentedTest read files outside their source set.
 tasks.named('test') {
-  inputs.files(rootProject.file('compose.yaml'), file('Dockerfile'), file('ERRORS.md'))
+  inputs.files(
+      rootProject.file('compose.yaml'),
+      rootProject.file('.github/workflows/eval.yml'),
+      file('Dockerfile'),
+      file('ERRORS.md'))
 }
 
 tasks.withType(Test).configureEach {
@@ -71,4 +77,41 @@ tasks.register('frozenCopy', JavaExec) {
   mainClass = 'com.agentlab.repodesk.test.frozen.FrozenCopyCommand'
   workingDir = projectDir
   args 'Puneethkumarck/agentlab', rootDir
+}
+
+// The paid eval: a JavaExec, so neither gate runs it.
+sourceSets {
+  eval {
+    compileClasspath += sourceSets.main.output + sourceSets.testFixtures.output
+    runtimeClasspath += sourceSets.main.output + sourceSets.testFixtures.output
+  }
+}
+
+configurations {
+  evalImplementation.extendsFrom implementation, testFixturesApi, testFixturesImplementation
+  evalRuntimeOnly.extendsFrom runtimeOnly, testFixturesRuntimeOnly
+  evalCompileOnly.extendsFrom compileOnly
+  evalAnnotationProcessor.extendsFrom annotationProcessor
+}
+
+tasks.named('fast') {
+  dependsOn 'compileEvalJava'
+}
+
+// Asks the questions of evals/ with the real model, or grades a saved run again (evals/README.md):
+// --args="build/eval-runs/<run>", which costs nothing and needs no key.
+tasks.register('eval', JavaExec) {
+  group = 'verification'
+  description = 'Grades the answers over the frozen copy with the real model; needs ANTHROPIC_API_KEY.'
+  classpath = sourceSets.eval.runtimeClasspath
+  mainClass = 'com.agentlab.repodesk.evals.RepodeskEval'
+  workingDir = projectDir
+  def apiKey = providers.environmentVariable('ANTHROPIC_API_KEY')
+  onlyIf('ANTHROPIC_API_KEY is set, or a saved run is graded again') {
+    def wanted = !it.args.isEmpty() || apiKey.getOrElse('').trim()
+    if (!wanted) {
+      logger.lifecycle('Eval skipped: set ANTHROPIC_API_KEY to run the paid eval (AG-E12).')
+    }
+    wanted as boolean
+  }
 }

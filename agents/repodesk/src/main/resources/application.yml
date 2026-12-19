@@ -32,7 +32,7 @@ repodesk:
     workflow: eval.yml
     job: eval scores
   prompt:
-    system-version: v4
+    system-version: v5
     question-version: v3
     thread-version: v1
     screening-version: v1

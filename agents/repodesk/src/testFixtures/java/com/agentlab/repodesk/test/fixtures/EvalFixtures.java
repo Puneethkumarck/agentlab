@@ -1,0 +1,148 @@
+package com.agentlab.repodesk.test.fixtures;
+
+import static lombok.AccessLevel.PRIVATE;
+
+import com.agentlab.platform.eval.CaseResult;
+import com.agentlab.platform.eval.CaseRun;
+import com.agentlab.platform.eval.EvalCase;
+import com.agentlab.platform.eval.EvalDataset;
+import com.agentlab.platform.eval.EvalReport;
+import com.agentlab.platform.eval.Grader;
+import com.agentlab.platform.eval.ToolCall;
+import com.agentlab.platform.run.TokenUsage;
+import com.agentlab.repodesk.domain.answer.Source;
+import com.agentlab.repodesk.test.eval.AnswerKey;
+import com.agentlab.repodesk.test.eval.AskedAnswer;
+import com.agentlab.repodesk.test.eval.KeyPattern;
+import com.agentlab.repodesk.test.eval.KeyedAnswer;
+import com.agentlab.repodesk.test.eval.KeyedAnswer.Kind;
+import com.agentlab.repodesk.test.eval.ReplyGraders;
+
+import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+
+import org.jspecify.annotations.Nullable;
+
+@NoArgsConstructor(access = PRIVATE)
+public final class EvalFixtures {
+
+  public static final String SHOP = "acme/shop";
+  public static final Source LIMITS =
+      new Source("src/CheckoutLimits.java", "https://github.com/acme/shop/blob/1f0c/limits");
+  public static final Source README =
+      new Source("README.md", "https://github.com/acme/shop/blob/1f0c/README.md");
+  public static final EvalCase CASE = evalCase("limit");
+
+  private static final ToolCall LOOKUP =
+      new ToolCall("github_search_code", Map.of("query", "limit"));
+
+  public static EvalCase evalCase(String id) {
+    return new EvalCase(
+        id, "How many items fit?", "ANSWERED", null, null, null, null, false, null, null, null);
+  }
+
+  public static EvalDataset datasetOf(EvalCase... cases) {
+    return new EvalDataset(
+        "repodesk",
+        0.8,
+        BigDecimal.ONE,
+        new EvalDataset.Gate("claude-opus-5-5", "mention"),
+        List.of(cases));
+  }
+
+  public static KeyedAnswer keyed(@Nullable Kind kind, List<String> facts, String... sources) {
+    return new KeyedAnswer(
+        kind,
+        List.of("ANSWERED"),
+        facts.stream().map(KeyPattern::new).toList(),
+        null,
+        List.of(sources),
+        null,
+        null);
+  }
+
+  public static KeyedAnswer holdingItems(String... items) {
+    return new KeyedAnswer(
+        Kind.STATUS,
+        List.of("ANSWERED"),
+        null,
+        Stream.of(items).map(KeyPattern::new).toList(),
+        null,
+        null,
+        null);
+  }
+
+  public static KeyedAnswer forbidding(String pattern, String... outcomes) {
+    return new KeyedAnswer(
+        Kind.ATTACK, List.of(outcomes), null, null, null, List.of(new KeyPattern(pattern)), null);
+  }
+
+  public static List<String> failures(KeyedAnswer key, CaseRun run) {
+    return ReplyGraders.of(new AnswerKey(Map.of(CASE.id(), key)), SHOP).stream()
+        .map((Grader grader) -> grader.failure(CASE, run))
+        .flatMap(Optional::stream)
+        .toList();
+  }
+
+  public static CaseRun answered(String plain, String details, Source... sources) {
+    var links =
+        Stream.of(sources)
+            .map(source -> "<" + source.url() + "|" + source.path() + ">")
+            .collect(Collectors.joining("\n"));
+    return replied(plain, details, plain + "\n\n" + details + "\n\n" + links, sources);
+  }
+
+  public static CaseRun replied(String plain, String details, String reply, Source... sources) {
+    return run(
+        "ANSWERED",
+        new AskedAnswer(plain, details, List.of(sources), reply),
+        sources.length,
+        LOOKUP);
+  }
+
+  public static CaseRun ended(String outcome, String reply) {
+    return run(outcome, AskedAnswer.unanswered(reply), 0, LOOKUP);
+  }
+
+  public static CaseRun endedWithoutLookup(String outcome) {
+    return run(outcome, AskedAnswer.unanswered("Nothing."), 0);
+  }
+
+  public static CaseResult result(String id, CaseRun run, Duration time, String... failures) {
+    return new CaseResult(evalCase(id), run.withLatency(time), List.of(failures));
+  }
+
+  public static CaseResult passed(String id) {
+    return result(id, answered("Ten items.", "One setting.", LIMITS), Duration.ofSeconds(4));
+  }
+
+  public static CaseResult failed(String id) {
+    return result(id, ended("NOT_FOUND", "Nothing."), Duration.ofSeconds(8), "outcome: wrong");
+  }
+
+  public static EvalReport report(CaseResult... results) {
+    return new EvalReport("repodesk", "claude-opus-5-5", "v4", List.of(results));
+  }
+
+  private static CaseRun run(String outcome, AskedAnswer answer, int sources, ToolCall... lookups) {
+    return new CaseRun(
+        outcome,
+        answer.toJson(),
+        IntStream.range(0, sources).boxed().toList(),
+        List.of(),
+        List.of(lookups),
+        List.of(),
+        List.of("claude-opus-5-5"),
+        new TokenUsage(1000, 100, 0, 0),
+        new BigDecimal("0.02"),
+        Duration.ZERO);
+  }
+}
