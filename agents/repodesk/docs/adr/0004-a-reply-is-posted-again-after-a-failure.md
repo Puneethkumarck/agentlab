@@ -2,7 +2,7 @@
 
 The base Architecture Standards allow a client to retry a write only when the other side accepts an idempotency key. Slack documents none for `chat.postMessage`, and says that a message may have been posted although the call failed. Without another try, one short failure at Slack loses an answer that was already paid for, and the person sees ⏳ for ever. So this agent may try the post again, at most twice.
 
-It never does so blindly. Before each new try, and after the last, it reads the thread after the question and looks for its own message with the same words. When it finds one, it is done. When it cannot read the thread, it does not post again. The exception covers the reply in Slack only, not any other write.
+It never does so blindly. Before each new try, and after the last, it reads the thread after the question and looks for its own message with the same words. When it finds one, it is done. When it cannot read the thread, it does not post again. This exception covers the reply in Slack only. The line on joining a channel is the subject of #184.
 
 ## Considered options
 
