@@ -1,0 +1,83 @@
+# Tells the private Slack channel agentlab-ci when main turns red, and when it is green again.
+# It is apart from check.yml, which reads no secret. It checks out nothing and uses no action: the
+# script below is main's, and the commit's title and author are read from the event file as data.
+name: ci-alert
+
+on:
+  workflow_run:
+    workflows: [check]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+
+jobs:
+  alert:
+    name: Slack alert
+    # A push only: a fork's pull request can come from a branch that is also called main.
+    if: github.repository == 'Puneethkumarck/agentlab' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Post to Slack
+        shell: python
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SLACK_CI_WEBHOOK: ${{ secrets.SLACK_CI_WEBHOOK }}
+        # Tests: .github/scripts/test_ci_alert.py
+        run: |
+          import json, os, sys, urllib.error, urllib.request
+
+          RED = ("failure", "timed_out")
+          VERDICTS = ("success", *RED)
+
+          def github(path):
+              url = f"{os.environ['GITHUB_API_URL']}/repos/{os.environ['GITHUB_REPOSITORY']}/actions/{path}"
+              headers = {"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"}
+              with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=10) as reply:
+                  return json.load(reply)
+
+          def turned_green(run):
+              """Whether the last verdict on main before this one was red, and none is newer."""
+              number = run["run_number"]
+              listed = github(f"workflows/{run['workflow_id']}/runs?branch=main&event=push&per_page=100")
+              runs = [r for r in listed["workflow_runs"] if r["conclusion"] in VERDICTS]
+              if any(r["run_number"] > number for r in runs):
+                  return False
+              for attempt in range(run["run_attempt"] - 1, 0, -1):
+                  earlier = github(f"runs/{run['id']}/attempts/{attempt}")["conclusion"]
+                  if earlier in VERDICTS:
+                      return earlier in RED
+              before = [r for r in runs if r["run_number"] < number]
+              return bool(before) and max(before, key=lambda r: r["run_number"])["conclusion"] in RED
+
+          def alert(run):
+              if run["conclusion"] in RED:
+                  state = "main is red"
+              elif run["conclusion"] == "success" and turned_green(run):
+                  state = "main is green again"
+              else:
+                  return None
+              commit = run["head_commit"]
+              title = (commit["message"].splitlines() or [""])[0]
+              text = f"{state}: {title} ({commit['author']['name']})"
+              return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") + f"\n{run['html_url']}"
+
+          def post(hook, text):
+              if not hook.startswith("https://hooks.slack.com/"):
+                  sys.exit("Slack: not posted, SLACK_CI_WEBHOOK is empty or not a Slack webhook URL")
+              request = urllib.request.Request(hook, json.dumps({"text": text}).encode(),
+                                               {"Content-Type": "application/json"})
+              urllib.request.urlopen(request, timeout=10).close()
+
+          try:
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+                  text = alert(json.load(event)["workflow_run"])
+              if text:
+                  post(os.environ["SLACK_CI_WEBHOOK"].strip(), text)
+              print("Slack: posted to agentlab-ci" if text else "Nothing to post")
+          except urllib.error.HTTPError as e:
+              sys.exit(f"Alert failed: HTTP {e.code}")
+          except Exception as e:  # its text may hold the webhook
+              sys.exit(f"Alert failed: {type(e).__name__}")
