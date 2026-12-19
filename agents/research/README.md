@@ -74,7 +74,7 @@ One `docker compose up` from the repository root builds this service's image and
 | Service | Image | Reach it at |
 | --- | --- | --- |
 | `research` | built from `agents/research/Dockerfile` | `http://localhost:8080` |
-| `lgtm` | `grafana/otel-lgtm:0.43.0` (Grafana, Tempo, Loki, Prometheus, OpenTelemetry Collector) | Grafana at `http://localhost:3000` |
+| `lgtm` | `grafana/otel-lgtm` (Grafana, Tempo, Loki, Prometheus, OpenTelemetry Collector) | Grafana at `http://localhost:3000` |
 
 ### Start it
 
