@@ -1,0 +1,80 @@
+## MODIFIED Requirements
+
+### Requirement: One request returns one digest
+`POST /v1/digests` SHALL take a `date` (a UTC day) and an optional `variant`, and SHALL return 200 with the outcome, the run ID and, when answered, the digest. Each story SHALL carry a category, one or more topics, a summary and its citations, each naming the item's number, feed, title and link. A request that names no variant SHALL get the chain.
+
+#### Scenario: Ordinary day
+- **WHEN** a client asks for 2026-02-10 and the model returns a valid digest
+- **THEN** the body has outcome `ANSWERED`, no error code, the run ID, no feeds with a gap, and the stories with their citations' links
+
+#### Scenario: Variant named
+- **WHEN** a request names `baseline`
+- **THEN** it gets the same digest shape, built in one model call
+
+#### Scenario: No variant named
+- **WHEN** a request names no variant
+- **THEN** the run is a `chain` run
+
+### Requirement: Request errors before any model call
+A day not captured (`AGL-NWS-0200`), a day not ready yet (`AGL-NWS-0201`), a day with too many gaps (`AGL-NWS-0202`) and an unknown variant (`AGL-NWS-0203`) SHALL be answered with the shared API error body and no model call. Not ready yet SHALL be 409 and the others 400. Too many gaps SHALL name the feeds. A missing or malformed date SHALL be `AGL-NWS-0003`.
+
+#### Scenario: Not captured
+- **WHEN** a client asks for 2026-02-01
+- **THEN** it gets 400 with `AGL-NWS-0200` and no model call is made
+
+#### Scenario: Not ready yet
+- **WHEN** a client asks for 2026-04-07
+- **THEN** it gets 409 with `AGL-NWS-0201` and no model call is made
+
+#### Scenario: Too many gaps
+- **WHEN** a client asks for 2026-03-31
+- **THEN** it gets 400 with `AGL-NWS-0202` naming `settlements` and `tollgate`, and no model call is made
+
+#### Scenario: Unknown variant
+- **WHEN** a request names a variant the news desk does not have
+- **THEN** it gets 400 with `AGL-NWS-0203` and no model call is made
+
+#### Scenario: No date
+- **WHEN** a request has no date, or one that is not a date
+- **THEN** it gets 400 with `AGL-NWS-0003`
+
+### Requirement: Nothing in scope is "not found"
+A day with no items SHALL end `NOT_FOUND` without a model call. A day whose items are all out of scope SHALL end `NOT_FOUND`, in the chain without a call after its first stage. Both SHALL carry `AGL-NWS-0005`, the run ID and no digest.
+
+#### Scenario: Empty day
+- **WHEN** a client asks for 2026-02-03
+- **THEN** the run ends `NOT_FOUND`, is traced, and no model call is made
+
+#### Scenario: Quiet day
+- **WHEN** a client asks for 2026-02-13 and the model selects no item
+- **THEN** the run ends `NOT_FOUND` after one model call
+
+### Requirement: Bounded runs end with their outcome
+A run SHALL be bounded by the variant's step cap, timeout and a token budget that grows with the day's number of items. The step cap SHALL be the variant's designed number of calls plus one repair for each. A run stopped by one of them, by the output guard or by a refusal SHALL return 200 with that outcome, its error code and the run ID, and no digest. A reply that crosses the token budget SHALL end the run so even when it is valid.
+
+#### Scenario: Step cap
+- **WHEN** the step cap is 1 and the first reply needs a repair
+- **THEN** the run ends `STEP_LIMIT` with `AGL-NWS-0006` and no digest
+
+#### Scenario: Token budget
+- **WHEN** a valid reply crosses the day's token budget
+- **THEN** the run ends `BUDGET_EXHAUSTED` with `AGL-NWS-0007` and no digest
+
+#### Scenario: Timeout
+- **WHEN** the model's reply outlasts the timeout
+- **THEN** the run ends `TIMEOUT` with `AGL-NWS-0008` and no digest
+
+#### Scenario: Refusal
+- **WHEN** the model refuses
+- **THEN** the run ends `MODEL_REFUSED` with `AGL-NWS-0011`, with no repair and no fallback
+
+### Requirement: Invalid answers name the stage
+A stage still invalid after its one repair SHALL end the run `INVALID_ANSWER` with `AGL-NWS-0001`, the run ID and the stage's name.
+
+#### Scenario: Invalid twice
+- **WHEN** both baseline replies cite an item the day does not have
+- **THEN** the body has outcome `INVALID_ANSWER`, the stage `digest` and no digest, after two model calls
+
+#### Scenario: A later stage
+- **WHEN** the chain's `group` stage is invalid twice
+- **THEN** the body has outcome `INVALID_ANSWER` and the stage `group`, after three model calls
