@@ -1,6 +1,6 @@
 ## 1. Pin what must not change
 
-- [ ] 1.1 Research test that holds the `final_answer` tool definition as a literal, green before the move
+- [x] 1.1 Research test that holds the `final_answer` tool definition as a literal, green before the move
 
 ## 2. Platform
 
