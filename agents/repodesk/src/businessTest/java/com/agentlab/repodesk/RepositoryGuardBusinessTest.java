@@ -5,6 +5,7 @@ import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.reads;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.readsFile;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.searches;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.agentlab.repodesk.test.github.StandInGitHub;
 
@@ -13,6 +14,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class RepositoryGuardBusinessTest extends SlackBusinessTest {
@@ -104,5 +106,29 @@ class RepositoryGuardBusinessTest extends SlackBusinessTest {
     // then
     assertThat(reply).isEqualTo("I could not find this in acme/shop: the purpose");
     assertThat(toolResult(1)).contains("AGL-RPD-0103", "Do not try the same call again");
+  }
+
+  static Stream<Arguments> readsWithoutText() {
+    return Stream.of(
+        arguments(
+            "CheckoutLimits.java",
+            "AGL-RPD-0102",
+            "similar paths: src/main/java/com/acme/shop/CheckoutLimits.java"),
+        arguments("docs/logo.png", "A binary file (image/png)", "docs/logo.png"),
+        arguments("docs", "\"path\":\"docs/\"", "docs/adr/\\ndocs/logo.png (21 bytes)"));
+  }
+
+  @ParameterizedTest
+  @MethodSource("readsWithoutText")
+  void shouldTellTheModelWhatIsAtThePath(String path, String first, String second) {
+    // given
+    anthropic.stubConversation(readsFile(path), findsNothing("that"));
+
+    // when
+    var reply = replyTo("What is there?");
+
+    // then
+    assertThat(reply).isEqualTo("I could not find this in acme/shop: that");
+    assertThat(toolResult(1)).contains(first, second);
   }
 }

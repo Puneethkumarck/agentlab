@@ -227,4 +227,29 @@ class GitHubMcpAdapterIntegrationTest extends AgentIntegrationTest {
         .hasMessage("GitHub's MCP server is unavailable for get_file_contents");
     assertThat(gitHub.calls()).isEmpty();
   }
+
+  @Test
+  void shouldCutALongRefusal() {
+    // given
+    gitHub.refuseOnce(SEARCH, "x".repeat(600));
+
+    // when/then
+    assertThatThrownBy(() -> adapter.search("limit", 1))
+        .isInstanceOf(GitHubClientException.class)
+        .hasMessage("GitHub refused search_code: " + "x".repeat(500));
+  }
+
+  @Test
+  void shouldNameAtMostTenSimilarPaths() {
+    // given
+    for (var number = 10; number < 22; number++) {
+      gitHub.addFile("m" + number + "/build.gradle", "plugins {}");
+    }
+
+    // when/then
+    assertThatThrownBy(() -> adapter.read("build.gradle"))
+        .isInstanceOf(PathNotFoundException.class)
+        .hasMessageContaining("m19/build.gradle")
+        .hasMessageNotContaining("m20/build.gradle");
+  }
 }

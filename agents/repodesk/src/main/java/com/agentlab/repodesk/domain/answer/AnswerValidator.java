@@ -2,6 +2,7 @@ package com.agentlab.repodesk.domain.answer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Component;
@@ -18,7 +19,9 @@ public class AnswerValidator {
           Pattern.CASE_INSENSITIVE);
   private static final Pattern TRAILING_PUNCTUATION = Pattern.compile("[.,;:!?]+$");
   private static final Pattern NOTIFIES =
-      Pattern.compile("@(?:channel|here|everyone)\\b|<[!@]", Pattern.CASE_INSENSITIVE);
+      Pattern.compile(
+          "(?<![\\w.])@(?:channel|here|everyone)\\b(?!\\.\\w)"
+              + "|<!(?:channel|here|everyone|subteam)\\b|<@[UW][A-Z0-9]*[|>]");
 
   public List<String> problems(FinalAnswer answer, List<Source> read) {
     var problems = new ArrayList<String>();
@@ -43,7 +46,11 @@ public class AnswerValidator {
     if (answer.sources().isEmpty()) {
       problems.add("The answer names no source");
     }
+    if (answer.sources().stream().anyMatch(Objects::isNull)) {
+      problems.add("A source number is empty");
+    }
     answer.sources().stream()
+        .filter(Objects::nonNull)
         .filter(number -> number < 1 || number > read.size())
         .distinct()
         .forEach(number -> problems.add("Source " + number + " was not read in this run"));

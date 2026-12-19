@@ -11,6 +11,7 @@ import com.agentlab.repodesk.domain.repository.RepositoryProvider;
 import com.agentlab.repodesk.domain.repository.RepositoryRead;
 
 import io.modelcontextprotocol.client.McpSyncClient;
+import io.modelcontextprotocol.client.transport.McpHttpClientTransportAuthorizationException;
 import io.modelcontextprotocol.spec.McpError;
 import io.modelcontextprotocol.spec.McpSchema.BlobResourceContents;
 import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
@@ -19,6 +20,7 @@ import io.modelcontextprotocol.spec.McpSchema.EmbeddedResource;
 import io.modelcontextprotocol.spec.McpSchema.ResourceContents;
 import io.modelcontextprotocol.spec.McpSchema.TextContent;
 import io.modelcontextprotocol.spec.McpSchema.TextResourceContents;
+import io.modelcontextprotocol.spec.McpTransportException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.JacksonException;
@@ -31,6 +33,7 @@ import java.util.Objects;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Component;
@@ -46,6 +49,7 @@ public class GitHubMcpAdapter implements RepositoryProvider {
 
   private static final String MAIN = "refs/heads/main";
   private static final String NOT_FOUND = "does not exist in the repository";
+  private static final String BAD_TOKEN = "Bad Request. Status code:400";
   private static final String SIMILAR = "Resolved potential matches";
   private static final Pattern SIMILAR_PATHS = Pattern.compile("matching files: (\\[.*?])");
   private static final Pattern COMMIT = Pattern.compile("/sha/([0-9a-f]{40})/contents/");
@@ -122,9 +126,20 @@ public class GitHubMcpAdapter implements RepositoryProvider {
       throw GitHubClientException.refused(
           tool, Objects.requireNonNullElse(refused.getMessage(), "no reason given"));
     } catch (RuntimeException failure) {
+      if (isUnauthorized(failure)) {
+        throw GitHubClientException.refused(tool, "no valid token");
+      }
       log.warn("GitHub's MCP server failed tool={}", tool, failure);
       throw GitHubServerException.of(tool, failure);
     }
+  }
+
+  private static boolean isUnauthorized(Throwable failure) {
+    return Stream.<Throwable>iterate(failure, Objects::nonNull, Throwable::getCause)
+        .anyMatch(cause ->
+            cause instanceof McpHttpClientTransportAuthorizationException
+                || (cause instanceof McpTransportException
+                    && String.valueOf(cause.getMessage()).contains(BAD_TOKEN)));
   }
 
   private RepositoryRead file(String path, ResourceContents resource) {

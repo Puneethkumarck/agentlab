@@ -38,6 +38,7 @@ public final class StandInGitHub implements AutoCloseable {
   private final List<GitHubCall> calls = new CopyOnWriteArrayList<>();
   private final Map<String, Map<String, Object>> scripted = new ConcurrentHashMap<>();
   private final AtomicInteger failures = new AtomicInteger();
+  private final AtomicInteger unauthorized = new AtomicInteger();
   private final WireMockServer server =
       new WireMockServer(
           options().dynamicPort().bindAddress("127.0.0.1").extensions(new McpServer()));
@@ -74,6 +75,10 @@ public final class StandInGitHub implements AutoCloseable {
     return List.copyOf(calls);
   }
 
+  public int unauthorized() {
+    return unauthorized.get();
+  }
+
   public void addFile(String path, String text) {
     repository.put(path, text);
   }
@@ -94,6 +99,7 @@ public final class StandInGitHub implements AutoCloseable {
     calls.clear();
     scripted.clear();
     failures.set(0);
+    unauthorized.set(0);
     repository = new TinyRepository(REPOSITORY, FILES);
   }
 
@@ -103,11 +109,18 @@ public final class StandInGitHub implements AutoCloseable {
   }
 
   private ResponseDefinitionBuilder answer(Request request) {
-    if (!request.containsHeader("Authorization")) {
-      return new ResponseDefinitionBuilder().withStatus(401).withBody("Unauthorized\n");
-    }
     if (!RequestMethod.POST.equals(request.getMethod())) {
       return new ResponseDefinitionBuilder().withStatus(405);
+    }
+    if (!request.containsHeader("Authorization")) {
+      unauthorized.incrementAndGet();
+      return new ResponseDefinitionBuilder().withStatus(401).withBody("Unauthorized\n");
+    }
+    if (!request.getHeader("Authorization").startsWith("Bearer github_pat_")) {
+      unauthorized.incrementAndGet();
+      return new ResponseDefinitionBuilder()
+          .withStatus(400)
+          .withBody("bad request: Authorization header is badly formatted\n");
     }
     var message = JSON.readTree(request.getBodyAsString());
     return switch (message.path("method").asString()) {

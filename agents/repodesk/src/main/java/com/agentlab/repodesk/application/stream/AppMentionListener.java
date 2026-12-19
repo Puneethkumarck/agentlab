@@ -1,9 +1,11 @@
 package com.agentlab.repodesk.application.stream;
 
+import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.repodesk.application.controller.ErrorCodes;
 import com.agentlab.repodesk.application.stream.mapper.MentionEventMapper;
 import com.agentlab.repodesk.domain.answer.AnswerRun;
 import com.agentlab.repodesk.domain.channel.MentionHandler;
+import com.agentlab.repodesk.domain.exceptions.ModelServerException;
 import com.agentlab.repodesk.domain.exceptions.ModelUnavailableException;
 import com.agentlab.repodesk.domain.exceptions.SlackClientException;
 import com.agentlab.repodesk.domain.exceptions.SlackServerException;
@@ -16,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.concurrent.ExecutorService;
 
+import org.slf4j.event.Level;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -48,6 +51,8 @@ public class AppMentionListener {
       log.error("{} No reply posted", ErrorCodes.SLACK_UNAVAILABLE, failure);
     } catch (ModelUnavailableException failure) {
       log.error("{} No answer", ErrorCodes.MODEL_UNAVAILABLE, failure);
+    } catch (ModelServerException failure) {
+      log.error("{} No answer", ErrorCodes.INTERNAL_ERROR, failure);
     } catch (RuntimeException failure) {
       log.error("{} Slack event not handled", ErrorCodes.INTERNAL_ERROR, failure);
     }
@@ -56,6 +61,8 @@ public class AppMentionListener {
   private static void logUnanswered(AnswerRun run) {
     ErrorCodes.CODES
         .of(run.outcome())
-        .ifPresent(code -> log.warn("{} Run {} ended {}", code, run.runId(), run.outcome()));
+        .ifPresent(code ->
+            log.atLevel(run.outcome() == RunOutcome.NOT_FOUND ? Level.INFO : Level.WARN)
+                .log("{} Run {} ended {}", code, run.runId(), run.outcome()));
   }
 }

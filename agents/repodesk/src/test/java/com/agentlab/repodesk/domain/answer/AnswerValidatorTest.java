@@ -3,6 +3,7 @@ package com.agentlab.repodesk.domain.answer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -31,6 +32,9 @@ class AnswerValidatorTest {
         arguments(
             new FinalAnswer("Plain", "Details", List.of(0, 1), null),
             "Source 0 was not read in this run"),
+        arguments(
+            new FinalAnswer("Plain", "Details", Arrays.asList(1, null), null),
+            "A source number is empty"),
         arguments(
             new FinalAnswer("Plain", "word ".repeat(180), List.of(1), null),
             "The answer has 181 words; at most 180 are allowed, and about 120 is right"),
@@ -106,10 +110,24 @@ class AnswerValidatorTest {
 
   @ParameterizedTest
   @ValueSource(
+      strings = {"List<@Nullable String>", "<!-- note -->", "@Channel", "ops@here.example"})
+  void shouldAcceptCodeThatOnlyLooksLikeAMention(String code) {
+    // given
+    var answer = new FinalAnswer("Plain", "See " + code, List.of(1), null);
+
+    // when
+    var problems = validator.problems(answer, READ);
+
+    // then
+    assertThat(problems).isEmpty();
+  }
+
+  @ParameterizedTest
+  @ValueSource(
       strings = {
         "@channel",
         "@here",
-        "@Everyone",
+        "(@everyone)",
         "<!channel>",
         "<!here|here>",
         "<!subteam^S1>",

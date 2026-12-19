@@ -76,7 +76,7 @@ Every tool result SHALL be fenced as untrusted data and cut at a size that is a 
 - **THEN** the model gets an error that says not to try the same call again
 
 ### Requirement: Code checks the answer before it is posted
-An answer SHALL be posted only when each source number belongs to a file or folder read in that run, every web address in it is that of such a source, and nothing in it notifies a channel, a group or a person. An invalid answer SHALL get one repair. Characters that make a Slack link or mention SHALL be escaped in everything the model wrote.
+An answer SHALL be posted only when each source number belongs to a file or folder read in that run, every web address in it is that of such a source, and nothing in it notifies a channel, a group or a person. An invalid answer SHALL get one repair. Characters that make a Slack link or mention SHALL be escaped in everything the model wrote, and Slack SHALL be told to turn no text into a link by itself.
 
 #### Scenario: Invalid answer repaired
 - **WHEN** the first answer cites a source that was not read, holds a foreign link or calls the whole channel
@@ -98,7 +98,7 @@ When every source of an answer is an archived change record, the reply SHALL say
 - **THEN** the reply does not say so
 
 ### Requirement: Each run is bounded and traced
-A run SHALL use `claude-opus-5-5` with at most 10 steps, 120 seconds and 200,000 tokens, each a setting. It SHALL be one trace that holds its cost, steps, outcome and the paths of its sources, and no text of the question or the answer.
+A run SHALL use `claude-opus-5-5` with at most 10 steps, 120 seconds and 200,000 tokens, each a setting and checked between model calls. It SHALL be one trace that holds its cost, steps, outcome and the paths of its sources, and no text of the question or the answer.
 
 #### Scenario: Trace of an answer
 - **WHEN** a question is answered

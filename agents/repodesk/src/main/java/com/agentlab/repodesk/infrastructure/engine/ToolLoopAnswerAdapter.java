@@ -19,12 +19,14 @@ import com.agentlab.repodesk.domain.exceptions.ModelUnavailableException;
 import com.anthropic.errors.AnthropicException;
 import io.micrometer.observation.ObservationRegistry;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.stream.Collectors;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class ToolLoopAnswerAdapter implements AnswerEngine {
@@ -55,6 +57,7 @@ public class ToolLoopAnswerAdapter implements AnswerEngine {
       outcome = result.outcome().name();
       return result;
     } catch (RuntimeException failure) {
+      log.warn("Run {} failed: {}", run.id(), failure.getClass().getSimpleName());
       span.fail(failure);
       throw failure;
     } finally {

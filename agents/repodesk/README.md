@@ -66,7 +66,7 @@ Until messages are recorded (#152), an event Slack sends twice gets two replies.
 
 **Size of a result.** Each result is sent again on every later step, so nine results are sent 45 times in a run of ten steps. 12,000 characters, about 4,000 tokens, keeps that within the 200,000 tokens. The model cannot read past the cut, but a search finds passages further down.
 
-**What it can reach.** It holds private data, the repository, and reads text anyone may have written. It sends data out only as a reply in the thread where it was asked. Tool calls go to GitHub alone, links go only to what was read, and link previews are off.
+**What it can reach.** It holds private data, the repository, and reads text anyone may have written. It sends data out only as a reply in the thread where it was asked. Tool calls go to GitHub alone, links go only to what was read, Slack makes no links of its own (`parse: none`), and link previews are off.
 
 ### GitHub's MCP server
 

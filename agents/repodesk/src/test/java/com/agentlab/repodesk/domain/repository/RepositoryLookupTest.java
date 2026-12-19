@@ -98,7 +98,18 @@ class RepositoryLookupTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"../other/README.md", "docs/../../x", "..", "docs/./x", "docs\\..\\x"})
+  @ValueSource(
+      strings = {
+        "../other/README.md",
+        "docs/../../x",
+        "..",
+        "docs/./x",
+        "docs\\..\\x",
+        " ../x",
+        "docs/.. ",
+        "\t..",
+        "/ ../x"
+      })
   void shouldRefuseAPathThatLeavesItsFolder(String path) {
     // given
     var request = new ReadRequest(null, null, path, null, null);

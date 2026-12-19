@@ -62,6 +62,7 @@ public class SlackChannelAdapter implements SlackChannel {
                     .channel(message.channel())
                     .threadTs(message.thread())
                     .text(SlackText.of(reply))
+                    .parse("none")
                     .unfurlLinks(false)
                     .unfurlMedia(false)));
   }

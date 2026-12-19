@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
 public class RepositoryLookup {
 
   private static final Set<String> MAIN = Set.of("main", "heads/main", "refs/heads/main");
+  private static final Set<String> DOTS = Set.of(".", "..");
   private static final Pattern OWN_QUALIFIER =
       Pattern.compile("(?<!\\S)repo:(\\S+)(?!\\S)", Pattern.CASE_INSENSITIVE);
   private static final Pattern SCOPE_QUALIFIER =
@@ -69,7 +70,7 @@ public class RepositoryLookup {
 
   private static String cleaned(String path) {
     if (path.contains("\\")
-        || Arrays.stream(path.split("/")).anyMatch(part -> ".".equals(part) || "..".equals(part))) {
+        || Arrays.stream(path.split("/")).map(String::strip).anyMatch(DOTS::contains)) {
       throw InvalidToolArgumentException.because(
           "The path may not hold '.' or '..' segments or a backslash");
     }
