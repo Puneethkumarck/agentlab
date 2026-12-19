@@ -40,6 +40,10 @@ _Avoid_: training day, sample day
 The written rule, kept with the versioned prompt, that decides whether a feed item is in scope. It covers four areas: stablecoins, the movement of money, agentic payments (AI agents that pay or buy) and onchain payments (value that moves or settles on a chain).
 _Avoid_: filter, keyword list
 
+**Ranking rule**:
+The written rule, kept with the versioned prompt, that orders a digest's stories and so decides which are left out when a day has more than 10: decisions that change what firms may do, then launches and deals that move real money or reach many users, then stories several publishers cover, then the rest. Every variant uses the same one; the order is not graded.
+_Avoid_: priority, score
+
 **In scope**:
 A feed item the relevance rule keeps. The model judges it; no keyword list does.
 _Avoid_: relevant (alone), matching
@@ -49,7 +53,7 @@ One event reported by one or more in-scope feed items, merged into a single entr
 _Avoid_: cluster, topic, headline
 
 **Digest**:
-The news desk's answer for one news day: up to 10 stories, each with a category, its topics, a summary written from its items' titles and teasers only, and citations to those items.
+The news desk's answer for one news day: up to 10 stories, each with a category, its topics, a summary written from its items' titles and teasers only, and citations to those items. It says how many in-scope stories did not fit.
 _Avoid_: report (a research term), newsletter, summary (one story has a summary)
 
 **Stored digest**:
