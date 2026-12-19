@@ -30,8 +30,8 @@ import org.springframework.core.retry.RetryPolicy;
 @EnableConfigurationProperties(AgentModelProperties.class)
 public class AgentModelAutoConfiguration {
 
-  static final String PRIMARY_CIRCUIT = "model-primary";
-  static final String SCREENING_CIRCUIT = "model-screening";
+  static final String PRIMARY = "primary";
+  static final String SCREENING = "screening";
 
   @Bean
   SmartInitializingSingleton agentModelSettingsCheck(AgentModelProperties model) {
@@ -47,7 +47,7 @@ public class AgentModelAutoConfiguration {
   @Bean
   @ConditionalOnMissingBean(name = "modelCircuitBreaker")
   CircuitBreaker modelCircuitBreaker(AgentModelProperties model, MeterRegistry meters) {
-    return circuit(PRIMARY_CIRCUIT, model, meters);
+    return circuit(PRIMARY, model, meters);
   }
 
   @Bean
@@ -61,13 +61,13 @@ public class AgentModelAutoConfiguration {
   }
 
   private static CircuitBreaker circuit(
-      String name, AgentModelProperties model, MeterRegistry meters) {
+      String role, AgentModelProperties model, MeterRegistry meters) {
     var settings = model.circuitBreaker();
     var breakers = CircuitBreakerRegistry.ofDefaults();
     TaggedCircuitBreakerMetrics.ofCircuitBreakerRegistry(breakers).bindTo(meters);
     var breaker =
         breakers.circuitBreaker(
-            name,
+            "model-" + role,
             CircuitBreakerConfig.custom()
                 .failureRateThreshold(settings.failureRateThreshold())
                 .slidingWindowSize(settings.slidingWindowSize())
@@ -77,7 +77,8 @@ public class AgentModelAutoConfiguration {
                 .build());
     breaker
         .getEventPublisher()
-        .onStateTransition(event -> log.warn("circuit {}: {}", name, event.getStateTransition()));
+        .onStateTransition(
+            event -> log.warn("{} model circuit: {}", role, event.getStateTransition()));
     return breaker;
   }
 
@@ -99,7 +100,7 @@ public class AgentModelAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(name = "screeningCircuitBreaker")
     CircuitBreaker screeningCircuitBreaker(AgentModelProperties model, MeterRegistry meters) {
-      return circuit(SCREENING_CIRCUIT, model, meters);
+      return circuit(SCREENING, model, meters);
     }
 
     @Bean

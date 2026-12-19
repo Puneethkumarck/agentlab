@@ -78,6 +78,11 @@ public final class StageFixtures {
     return calls.stream().map(CompletableFuture::join).toList();
   }
 
+  public static void screenAndAnswer(RunContext run, StageCaller screening, StageCaller answering) {
+    screening.call(run, MESSAGES, INPUT, berths());
+    answering.call(run, MESSAGES, INPUT, berths());
+  }
+
   public static StageOutput<Berths> berths() {
     return StageOutput.of("berths", Berths.class, StageFixtures::problems);
   }

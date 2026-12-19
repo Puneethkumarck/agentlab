@@ -6,15 +6,19 @@ import static com.agentlab.platform.stage.StageFixtures.MESSAGES;
 import static com.agentlab.platform.stage.StageFixtures.VALID;
 import static com.agentlab.platform.stage.StageFixtures.berths;
 import static com.agentlab.platform.stage.StageFixtures.runOfSteps;
+import static com.agentlab.platform.stage.StageFixtures.screenAndAnswer;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.withUsage;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.agentlab.platform.advisor.ModelUnavailableException;
+import com.agentlab.platform.run.ModelCall;
 import com.agentlab.platform.stage.StageReply;
 
 import io.opentelemetry.api.common.AttributeKey;
+import io.opentelemetry.sdk.trace.data.SpanData;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.concurrent.TimeUnit;
@@ -65,30 +69,48 @@ class ScreeningModelIntegrationTest extends ScreeningIntegrationTest {
     anthropic.stubConversationFor(PRIMARY, withUsage(endTurn(VALID), 10_000, 1_000));
     anthropic.stubConversationFor(SCREENING, withUsage(endTurn(VALID), 10_000, 1_000));
     var run = runOfSteps(5);
-    screening.call(run, MESSAGES, INPUT, berths());
-    answering.call(run, MESSAGES, INPUT, berths());
 
     // when
-    var cost = prices.cost(run.calls());
+    screenAndAnswer(run, screening, answering);
 
     // then
-    assertThat(cost).isEqualByComparingTo("0.0615");
+    assertThat(prices.cost(run.calls())).isEqualByComparingTo("0.0615");
   }
 
   @Test
-  void shouldTraceTheCallUnderItsModelAndStage() {
+  void shouldTraceEachCallOfARunUnderItsModelAndStage() {
     // given
-    anthropic.stubConversation(endTurn(VALID));
+    anthropic.stubConversation(endTurn(VALID), endTurn(VALID));
 
     // when
-    screening.call(runOfSteps(5), MESSAGES, INPUT, berths());
+    screenAndAnswer(runOfSteps(5), screening, answering);
 
     // then
     tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
     assertThat(spans.getFinishedSpanItems())
-        .filteredOn(span -> span.getName().equals("chat " + SCREENING))
-        .extracting(span -> span.getAttributes().get(AttributeKey.stringKey("agentlab.stage")))
-        .containsExactly("berths");
+        .filteredOn(span -> span.getName().startsWith("chat "))
+        .extracting(
+            SpanData::getName,
+            span -> span.getAttributes().get(AttributeKey.stringKey("agentlab.stage")))
+        .containsExactly(tuple("chat " + SCREENING, "berths"), tuple("chat " + PRIMARY, "berths"));
+  }
+
+  @Test
+  void shouldStillScreenInARunThatWasSwitchedToTheFallbackModel() {
+    // given
+    anthropic.stubFailureFor(PRIMARY, 529);
+    anthropic.stubConversationFor(FALLBACK, endTurn(VALID));
+    anthropic.stubConversationFor(SCREENING, endTurn(VALID));
+    var run = runOfSteps(5);
+    answering.call(run, MESSAGES, INPUT, berths());
+
+    // when
+    var reply = screening.call(run, MESSAGES, INPUT, berths());
+
+    // then
+    assertThat(reply).isEqualTo(new StageReply.Valid<>(BERTHS));
+    assertThat(run.calls()).extracting(ModelCall::model).containsExactly(FALLBACK, SCREENING);
+    assertThat(anthropic.messageRequestsFor(SCREENING)).hasSize(1);
   }
 
   @Test

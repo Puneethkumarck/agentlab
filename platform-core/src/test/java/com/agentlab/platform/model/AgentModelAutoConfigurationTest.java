@@ -184,6 +184,23 @@ class AgentModelAutoConfigurationTest {
   }
 
   @Test
+  void shouldFailStartupWhenTheProviderHasNoScreeningModel() {
+    // when
+    runner
+        .withPropertyValues(
+            "agentlab.model.screening.ids.ollama=small", "agentlab.model.screening.max-tokens=512")
+        .run(context -> {
+          // then
+          assertThat(context).hasFailed();
+          assertThat(context.getStartupFailure())
+              .rootCause()
+              .hasMessage(
+                  "No screening model ID for provider anthropic;"
+                      + " set agentlab.model.screening.ids.anthropic");
+        });
+  }
+
+  @Test
   void shouldFailStartupWhenTheScreeningModelHasNoOutputLimit() {
     // when
     runner

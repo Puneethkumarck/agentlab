@@ -60,7 +60,7 @@ public final class NewsdeskEval {
           new DigestEval(
               context.getBean(DigestEngine.class),
               (RecordingChatModel) context.getBean(ChatModel.class),
-              context.getBean(CircuitBreaker.class),
+              context.getBean("modelCircuitBreaker", CircuitBreaker.class),
               context.getBean(AgentModelProperties.class));
       for (var variant : variants) {
         var report = eval.run(dataset, days, variant, TRANSCRIPTS);

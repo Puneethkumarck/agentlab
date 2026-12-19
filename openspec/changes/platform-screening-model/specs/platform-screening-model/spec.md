@@ -5,7 +5,7 @@ A second, smaller model an agent can name for quick decisions, such as whether a
 ## ADDED Requirements
 
 ### Requirement: An agent can name a screening model
-An agent MAY set `agentlab.model.screening` with an ID per provider, an output limit and an effort, which is `low` unless set. The platform SHALL then provide the screening model's settings and a `ScreeningModelAdvisor`. An agent that does not set it SHALL get neither, and SHALL behave as before.
+An agent MAY set `agentlab.model.screening` with an ID per provider, an output limit and an effort, which is `low` unless set. The platform SHALL then provide the screening model's settings and a `ScreeningModelAdvisor`, each bean backing off when the application defines its own, and publish the metrics of the screening model's circuit breaker. An agent that does not set it SHALL get neither, and SHALL behave as before.
 
 #### Scenario: Configured
 - **WHEN** an agent names a screening model
@@ -16,7 +16,7 @@ An agent MAY set `agentlab.model.screening` with an ID per provider, an output l
 - **THEN** it starts without a screening advisor or its circuit breaker
 
 ### Requirement: A screening call gives a typed result
-A call to the screening model SHALL go through `StageCaller`: structured output, code validation and one repair. The request SHALL carry the screening model's ID, output limit and effort, and no sampling parameter.
+A call to the screening model SHALL go through `StageCaller`: structured output, code validation and one repair. The request SHALL carry the screening model's ID, output limit and effort, and no sampling parameter; the repair of a cut-off reply gets the higher limit every stage gets.
 
 #### Scenario: Request on the wire
 - **WHEN** a stage is called on the screening model
