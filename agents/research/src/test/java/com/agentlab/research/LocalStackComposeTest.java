@@ -32,7 +32,7 @@ class LocalStackComposeTest {
     var services = SERVICES.propertyNames();
 
     // then
-    assertThat(services).containsExactlyInAnyOrder("research", "newsdesk", "teamqa", "lgtm");
+    assertThat(services).containsExactlyInAnyOrder("research", "newsdesk", "repodesk", "lgtm");
   }
 
   @Test
