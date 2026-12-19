@@ -6,13 +6,15 @@ usage: assessment.py <pr-number> <notes.json> <out-dir>   (run inside the repo; 
 Writes <out-dir>/assessment-<n>.md and <out-dir>/lines-<n>.png. The Markdown references
 the PNG by its local path; the publish step uploads it and swaps in the GitHub URL.
 """
-import json, re, subprocess, sys
+import json, re, sys
 from PIL import Image, ImageDraw, ImageFont
 
+from pull import files as changed_files, gh
+
 n, notes_path, out = sys.argv[1], sys.argv[2], sys.argv[3]
-gh = lambda *a: subprocess.run(["gh", *a], check=True, capture_output=True, text=True).stdout
 pr = json.loads(gh("pr", "view", n, "--json",
-                   "number,title,url,state,mergedAt,mergedBy,additions,deletions,files,headRefName,baseRefName,headRefOid,mergeCommit,commits,reviewDecision"))
+                   "number,title,url,state,mergedAt,mergedBy,additions,deletions,headRefName,baseRefName,headRefOid,mergeCommit,commits,reviewDecision"))
+pr["files"] = changed_files(n)
 notes = json.load(open(notes_path))
 FOLD = re.compile(notes.get("fold", r"src/test/resources/.*\.json$|/openapi/|\.lock$|lockfile"))
 TEST_SOURCES = re.compile(r"(^|/)src/(test|integrationTest|businessTest|testFixtures|eval)/")

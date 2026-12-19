@@ -3,6 +3,7 @@ build/
 .idea/
 *.iml
 .DS_Store
+__pycache__/
 .env
 *.local.yml
 /infra/data/

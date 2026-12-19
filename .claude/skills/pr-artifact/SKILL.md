@@ -5,7 +5,7 @@ description: Attach GitHub pull request artifacts to one PR of this repo - an As
 
 Attach two artifacts to pull request `<number>` (open or merged). They appear in its **Artifacts** tab ([GitHub pull request artifacts](https://docs.github.com/en/pull-requests/reference/pull-request-artifacts), public preview). To see the tab, a viewer turns on **profile picture → Feature preview → Pull Request Artifacts**. Needs an authenticated `gh` and Python 3 with Pillow.
 
-1. Read the change: `gh pr view <number> --json title,body,files` and `gh pr diff <number>`. Skip the diff of recorded or generated files (test recordings such as WireMock JSON, generated API specs, lockfiles). For a big PR, have an agent read the code diff and write the notes.
+1. Read the change: `gh pr view <number> --json title,body` and `gh pr diff <number>` (`--json files` would stop at 100 files). Skip the diff of recorded or generated files (test recordings such as WireMock JSON, generated API specs, lockfiles). For a big PR, have an agent read the code diff and write the notes.
 2. Write the notes file to the session scratchpad as `<number>.json`:
    - `lede`: two or three sentences on what the change does and why.
    - `points`: four to six bullets, one fact each, taken from the diff and not from the description alone.
