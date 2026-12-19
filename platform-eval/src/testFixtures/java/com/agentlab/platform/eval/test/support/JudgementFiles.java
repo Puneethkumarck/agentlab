@@ -1,4 +1,4 @@
-package com.agentlab.research.test.eval;
+package com.agentlab.platform.eval.test.support;
 
 import static lombok.AccessLevel.PRIVATE;
 

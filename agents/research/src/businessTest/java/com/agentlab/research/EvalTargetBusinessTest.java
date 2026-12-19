@@ -20,12 +20,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.eval.CaseRun;
 import com.agentlab.platform.eval.ToolCall;
+import com.agentlab.platform.eval.test.support.EvalRecorderConfiguration;
+import com.agentlab.platform.eval.test.support.RecordingChatModel;
 import com.agentlab.platform.run.TokenUsage;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.research.domain.research.ResearchEngine;
-import com.agentlab.research.test.eval.EvalRecorderConfiguration;
 import com.agentlab.research.test.eval.EvalWikipedia;
-import com.agentlab.research.test.eval.RecordingChatModel;
 import com.agentlab.research.test.eval.ResearchEvalTarget;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -229,7 +229,7 @@ class EvalTargetBusinessTest extends BusinessTest {
                 List.of(),
                 List.of(),
                 List.of(),
-                List.of(),
+                List.of("claude-opus-5-5", "claude-sonnet-5-5"),
                 TokenUsage.NONE,
                 BigDecimal.ZERO,
                 Duration.ZERO));
@@ -325,7 +325,7 @@ class EvalTargetBusinessTest extends BusinessTest {
                 List.of(),
                 List.of(),
                 List.of(),
-                List.of(),
+                List.of("claude-opus-5-5", "claude-sonnet-5-5"),
                 TokenUsage.NONE,
                 BigDecimal.ZERO,
                 Duration.ZERO));

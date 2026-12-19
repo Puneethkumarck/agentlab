@@ -55,5 +55,11 @@ public record EvalReport(String agent, String model, String loop, List<CaseResul
     return Optional.of(new Groundedness(passed, verdicts.size()));
   }
 
-  public record Groundedness(int passed, int judged) {}
+  public record Groundedness(int passed, int judged) {
+
+    @Override
+    public String toString() {
+      return passed + "/" + judged;
+    }
+  }
 }

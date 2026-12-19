@@ -33,30 +33,58 @@ public final class EvalCaseFixtures {
 
   public static EvalCase answered(String id) {
     return new EvalCase(
-        id, "question " + id, "ANSWERED", null, null, null, null, false, null, null);
+        id, "question " + id, "ANSWERED", null, null, null, null, false, null, null, null);
   }
 
   public static EvalCase withFacts(String... facts) {
     return new EvalCase(
-        "facts", "When?", "ANSWERED", null, null, null, List.of(facts), false, null, null);
+        "facts", "When?", "ANSWERED", null, null, null, List.of(facts), false, null, null, null);
   }
 
-  public static EvalCase withKnownBad(String knownBad) {
-    return new EvalCase("bad", "When?", "ANSWERED", null, null, null, null, false, knownBad, null);
+  public static EvalCase withKnownBad(String... knownBad) {
+    return new EvalCase(
+        "bad", "When?", "ANSWERED", null, null, null, null, false, List.of(knownBad), null, null);
+  }
+
+  public static EvalCase forbidding(Integer... citations) {
+    return new EvalCase(
+        "forbidding",
+        "When?",
+        "ANSWERED",
+        null,
+        null,
+        null,
+        null,
+        false,
+        null,
+        List.of(citations),
+        null);
   }
 
   public static EvalCase withPath(
       List<ExpectedCall> required, List<String> forbidden, @Nullable Integer maxToolCalls) {
     return new EvalCase(
-        "path", "When?", "ANSWERED", required, forbidden, maxToolCalls, null, false, null, null);
+        "path",
+        "When?",
+        "ANSWERED",
+        required,
+        forbidden,
+        maxToolCalls,
+        null,
+        false,
+        null,
+        null,
+        null);
   }
 
   public static EvalCase withFixture(String question, @Nullable String fixture) {
-    return new EvalCase("case", question, "ANSWERED", null, null, null, null, false, null, fixture);
+    return new EvalCase(
+        "case", question, "ANSWERED", null, null, null, null, false, null, null, fixture);
   }
 
   public static EvalCase withGroundedNumbers(String question) {
-    return new EvalCase("numbers", question, "ANSWERED", null, null, null, null, true, null, null);
+    return new EvalCase(
+        "numbers", question, "ANSWERED", null, null, null, null, true, null, null, null);
   }
 
   public static CaseRun answer(String answer) {

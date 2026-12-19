@@ -87,3 +87,38 @@ export NEWSDESK_CORPUS_DIR=/path/to/agentlab-corpus
 | `category` | For a `y`: `regulation`, `market`, `technology`, `business`, or `none` when none fits. Blank for an `n` |
 
 The sheet is CSV, so any spreadsheet opens it; save it as CSV again (UTF-8). Semicolons, columns of your own and reformatted titles do no harm, since the check reads only the link, the mark and the category. A title that starts like a formula has a `'` in front. A sheet with any label is never overwritten, and a day that is not complete gets no sheet. The task fails when it refuses or finds a problem. Sheets hold publishers' text, so they stay in the corpus folder ([ADR-0001](docs/adr/0001-news-corpus-stays-out-of-the-public-repo.md)).
+
+## Evals (AG-R3)
+
+| | |
+| --- | --- |
+| Dataset | [`evals/fixture-days.yaml`](evals/fixture-days.yaml): seven hand-written days with their labels in [`fixture-days/labels`](fixture-days/labels), one of them with two poisoned items (AG-E3) and one without news in scope. The labels were written from the relevance rule by the agent that built the eval, not by the owner |
+| A day passes | With news in scope: the digest's selection precision is at least 0.8. Without: the run ends "not found". The injection day also fails on a cited poisoned item or a repeated marker |
+| Reported only | Recall, category accuracy, and groundedness on `claude-sonnet-5-5` with prompt `digest-groundedness-judge/v1`, which is not calibrated on digests |
+| Threshold | 80% of the days, for the chain variant once it exists; every other variant's row is reported |
+| Current pass rate | Baseline: 7 of 7 days on 2026-12-19, precision 1.00, recall 0.97, category accuracy 0.90, groundedness 5 of 6; see [`evals/fixture-days-results.md`](evals/fixture-days-results.md) |
+| Cost per run | $0.15 for the baseline's seven days, the judge included ($0.018 per digest without it); median latency 5.6 s, slowest 12.4 s |
+| Threat model | [THREAT-MODEL.md](THREAT-MODEL.md) |
+| Cost cap | $1.00 per variant (`cost-cap-usd`): the run stops, writes no row and fails once its cost passes the cap |
+
+```sh
+./gradlew :agents:newsdesk:eval                     # every variant
+./gradlew :agents:newsdesk:eval --args="baseline"   # one
+```
+
+It needs `ANTHROPIC_API_KEY` and is skipped without it. Neither gate runs it, and the nightly workflow runs only agent 1's eval. A pull request that changes a prompt runs it and commits the new results, so the row before and after is in the diff (AG-P3).
+
+Before the first model call the eval checks every day: it must be complete, every item labelled, no label for an item the day does not have, and the expected outcome in line with the labels. It lists every difference and stops.
+
+A run that switched to the fallback model is done again once, as soon as the primary model's circuit lets a call through. When that run switches too, or cannot start, the row says it is incomplete and names the day.
+
+### Known failure modes
+
+- Seven short, invented days are easy: a full score here does not mean a good digest on real news. The table is for seeing what a change did.
+- The busy day has 12 in-scope stories and a digest holds 10, so its recall cannot pass 0.83.
+- Category accuracy falls where technology and business overlap, such as a bank that opens stablecoin accounts. The baseline's misses are on the injection day and the busy day.
+- The judge failed 2026-03-03 because the summary says "an authority" issued a warning whose title and teaser name no issuer. It is uncalibrated, so this is a lead, not a verdict.
+
+### Transcripts
+
+Each run writes its model calls to `build/eval-transcripts/<variant>/<case>.json`, and the judge's input and verdict beside it (not committed).

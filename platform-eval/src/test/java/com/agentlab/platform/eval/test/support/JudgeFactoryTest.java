@@ -1,6 +1,5 @@
-package com.agentlab.research.test.eval;
+package com.agentlab.platform.eval.test.support;
 
-import static com.agentlab.research.test.fixtures.ResearchPropertiesFixtures.modelOn;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -20,6 +19,7 @@ import org.springframework.ai.anthropic.AnthropicChatOptions;
 
 class JudgeFactoryTest {
 
+  private static final String PROMPT_ID = "groundedness-judge";
   private static final JudgeSettings SONNET_V1 = new JudgeSettings("claude-sonnet-5-5", "v1");
   private static final Map<String, String> PINNED_IDS =
       Map.of("anthropic", "claude-opus-5-5", "openai", "qwen/qwen4-35b-a3b");
@@ -58,7 +58,8 @@ class JudgeFactoryTest {
   void shouldBuildJudgeWithTheDatasetsPromptVersionForAnthropic() {
     // when
     var judge =
-        JudgeFactory.groundedness(SONNET_V1, ANTHROPIC, ScriptedChatModel.replying(List.of()));
+        JudgeFactory.groundedness(
+            PROMPT_ID, SONNET_V1, ANTHROPIC, ScriptedChatModel.replying(List.of()));
 
     // then
     assertThat(judge)
@@ -68,10 +69,14 @@ class JudgeFactoryTest {
   @Test
   void shouldBuildNoJudgeForAnotherProvider() {
     // given
-    var openai = modelOn("openai", PINNED_IDS);
+    var openai =
+        new AgentModelProperties(
+            "openai", PINNED_IDS, PINNED_IDS, 8192, "medium", null, null, Map.of());
 
     // when
-    var judge = JudgeFactory.groundedness(SONNET_V1, openai, ScriptedChatModel.replying(List.of()));
+    var judge =
+        JudgeFactory.groundedness(
+            PROMPT_ID, SONNET_V1, openai, ScriptedChatModel.replying(List.of()));
 
     // then
     assertThat(judge).isEmpty();
@@ -80,7 +85,9 @@ class JudgeFactoryTest {
   @Test
   void shouldBuildNoJudgeWhenTheDatasetNamesNone() {
     // when
-    var judge = JudgeFactory.groundedness(null, ANTHROPIC, ScriptedChatModel.replying(List.of()));
+    var judge =
+        JudgeFactory.groundedness(
+            PROMPT_ID, null, ANTHROPIC, ScriptedChatModel.replying(List.of()));
 
     // then
     assertThat(judge).isEmpty();
@@ -92,8 +99,9 @@ class JudgeFactoryTest {
     var opus = new JudgeSettings("claude-opus-5-5", "v1");
 
     // when/then
-    assertThatThrownBy(
-            () -> JudgeFactory.groundedness(opus, ANTHROPIC, ScriptedChatModel.replying(List.of())))
+    assertThatThrownBy(() ->
+            JudgeFactory.groundedness(
+                PROMPT_ID, opus, ANTHROPIC, ScriptedChatModel.replying(List.of())))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage(
             "The groundedness judge must run on another model than the agent's claude-opus-5-5"
@@ -107,7 +115,8 @@ class JudgeFactoryTest {
 
     // when/then
     assertThatThrownBy(() ->
-            JudgeFactory.groundedness(unpriced, ANTHROPIC, ScriptedChatModel.replying(List.of())))
+            JudgeFactory.groundedness(
+                PROMPT_ID, unpriced, ANTHROPIC, ScriptedChatModel.replying(List.of())))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("No price for model claude-haiku-5-5");
   }

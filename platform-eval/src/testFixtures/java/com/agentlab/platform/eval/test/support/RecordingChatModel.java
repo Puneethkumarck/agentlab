@@ -1,4 +1,4 @@
-package com.agentlab.research.test.eval;
+package com.agentlab.platform.eval.test.support;
 
 import com.agentlab.platform.advisor.ModelReplies;
 import com.agentlab.platform.eval.ToolCall;
@@ -81,8 +81,18 @@ public final class RecordingChatModel implements ChatModel {
       response = delegate.call(prompt);
       record(prompt, response);
       return response;
+    } catch (RuntimeException failure) {
+      recordFailure(prompt);
+      throw failure;
     } finally {
       recordExchange(prompt, response, (System.nanoTime() - started) / 1_000_000);
+    }
+  }
+
+  private synchronized void recordFailure(Prompt prompt) {
+    var options = prompt.getOptions();
+    if (options != null && options.getModel() != null) {
+      models.add(options.getModel());
     }
   }
 

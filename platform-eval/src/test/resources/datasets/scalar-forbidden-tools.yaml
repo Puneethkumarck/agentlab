@@ -1,0 +1,9 @@
+agent: research
+threshold: 0.8
+cost-cap-usd: 1.00
+gate: { model: claude-opus-5-5, loop: framework }
+cases:
+  - id: rate-1
+    question: How many euros is 100 NOK today?
+    outcome: ANSWERED
+    forbidden-tools: weather

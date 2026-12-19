@@ -4,6 +4,8 @@ import com.agentlab.platform.eval.CaseRun;
 import com.agentlab.platform.eval.EvalCase;
 import com.agentlab.platform.eval.EvalTarget;
 import com.agentlab.platform.eval.SourceEvidence;
+import com.agentlab.platform.eval.test.support.RecordingChatModel;
+import com.agentlab.platform.eval.test.support.TranscriptFiles;
 import com.agentlab.platform.guard.Fence;
 import com.agentlab.research.domain.exceptions.InternalException;
 import com.agentlab.research.domain.exceptions.ModelUnavailableException;
@@ -18,12 +20,8 @@ import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.stream.IntStream;
 
@@ -112,24 +110,8 @@ public final class ResearchEvalTarget implements EvalTarget {
   }
 
   private CaseRun transcribed(EvalCase evalCase, CaseRun run) {
-    if (transcripts == null) {
-      return run;
-    }
-    var transcript = new LinkedHashMap<String, Object>();
-    transcript.put("case", evalCase.id());
-    transcript.put("question", evalCase.question());
-    transcript.put("outcome", run.outcome());
-    transcript.put("answer", run.answer());
-    transcript.put("usage", run.usage());
-    transcript.put("costUsd", run.cost());
-    transcript.put("calls", recorder.recording().exchanges());
-    try {
-      Files.createDirectories(transcripts);
-      Files.writeString(
-          transcripts.resolve(evalCase.id() + ".json"),
-          JSON.writerWithDefaultPrettyPrinter().writeValueAsString(transcript));
-    } catch (IOException e) {
-      throw new UncheckedIOException("Cannot write the transcript of " + evalCase.id(), e);
+    if (transcripts != null) {
+      TranscriptFiles.write(transcripts, evalCase, run, recorder.recording().exchanges());
     }
     return run;
   }

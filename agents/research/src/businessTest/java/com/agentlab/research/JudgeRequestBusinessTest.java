@@ -7,8 +7,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.agentlab.platform.eval.EvalDataset.JudgeSettings;
 import com.agentlab.platform.eval.JudgeInput;
 import com.agentlab.platform.eval.JudgeVerdict;
+import com.agentlab.platform.eval.test.support.JudgeFactory;
 import com.agentlab.platform.model.AgentModelProperties;
-import com.agentlab.research.test.eval.JudgeFactory;
 
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -38,7 +38,9 @@ class JudgeRequestBusinessTest extends BusinessTest {
     anthropic.stubConversationFor(
         SONNET, endTurn("{\"verdict\":\"pass\",\"reason\":\"Source 0 gives the rate.\"}"));
     var judge =
-        JudgeFactory.groundedness(new JudgeSettings(SONNET, "v1"), model, chatModel).orElseThrow();
+        JudgeFactory.groundedness(
+                "groundedness-judge", new JudgeSettings(SONNET, "v1"), model, chatModel)
+            .orElseThrow();
 
     // when
     var verdict = judge.judge(new JudgeInput("100 NOK is 8.51 EUR.", List.of(CONVERTED_RATE)));

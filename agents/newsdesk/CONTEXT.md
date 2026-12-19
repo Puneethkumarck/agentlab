@@ -113,7 +113,7 @@ _Avoid_: guard (a platform term), rule, predicate
 ### Grading it
 
 **Label**:
-The owner's mark on one feed item of a news day: in scope or not, and the category of an in-scope item. Labels cover every item of the day, not only the items a variant picked.
+The owner's mark on one feed item of a news day: in scope or not, and the category of an in-scope item. Labels cover every item of the day, not only the items a variant picked. Fixture days are labelled the same way, but by whoever writes them, so a score on them shows a change, not quality.
 _Avoid_: annotation, ground truth, judge verdict
 
 **Label sheet**:
@@ -125,7 +125,7 @@ A complete news day the eval dataset pins as one eval case. The same eval days r
 _Avoid_: test day, case date
 
 **Fixture day**:
-A small hand-written news day kept with the code, such as an empty day, a day with an injection attempt or a day of near-duplicates. Tests and recordings use fixture days, never captured ones.
+A small hand-written news day kept with the code, such as an empty day, a day with an injection attempt or a day of near-duplicates. Tests and recordings use fixture days, never captured ones. Those with items also form a public eval set, run after every prompt change.
 _Avoid_: sample corpus, mock day
 
 **Selection precision**:

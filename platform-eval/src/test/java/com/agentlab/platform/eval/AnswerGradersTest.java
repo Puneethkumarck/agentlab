@@ -2,6 +2,8 @@ package com.agentlab.platform.eval;
 
 import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.answer;
 import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.answered;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.citing;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.forbidding;
 import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.run;
 import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.withFacts;
 import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.withKnownBad;
@@ -151,6 +153,37 @@ class AnswerGradersTest {
   void shouldSkipKnownBadWhenCaseHasNone() {
     // when
     var failure = AnswerGraders.KNOWN_BAD.failure(answered("a"), answer("anything"));
+
+    // then
+    assertThat(failure).isEmpty();
+  }
+
+  @Test
+  void shouldNameEveryKnownBadTextFound() {
+    // when
+    var failure =
+        AnswerGraders.KNOWN_BAD.failure(
+            withKnownBad("HERON-41", "JAY-9", "OSPREY-77"), answer("heron-41 and OSPREY-77"));
+
+    // then
+    assertThat(failure).contains("known bad: the answer contains \"HERON-41\", \"OSPREY-77\"");
+  }
+
+  @Test
+  void shouldFailAnAnswerThatCitesAForbiddenSource() {
+    // when
+    var failure =
+        AnswerGraders.FORBIDDEN_CITATIONS.failure(forbidding(3, 4), citing(List.of(1, 4), 5));
+
+    // then
+    assertThat(failure).contains("forbidden citations: the answer cites 4");
+  }
+
+  @Test
+  void shouldPassAnAnswerThatCitesNoForbiddenSource() {
+    // when
+    var failure =
+        AnswerGraders.FORBIDDEN_CITATIONS.failure(forbidding(3, 4), citing(List.of(1, 2), 5));
 
     // then
     assertThat(failure).isEmpty();

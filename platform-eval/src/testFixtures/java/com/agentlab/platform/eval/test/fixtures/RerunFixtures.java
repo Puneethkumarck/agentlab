@@ -11,6 +11,8 @@ import com.agentlab.platform.eval.FallbackRerun;
 import com.agentlab.platform.eval.Grader;
 import com.agentlab.platform.eval.PrimaryModel;
 
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
@@ -54,6 +56,14 @@ public final class RerunFixtures {
 
   public static FallbackRerun rerunAfter(PrimaryModel primary) {
     return new FallbackRerun(FALLBACK, primary, MAX_WAIT);
+  }
+
+  public static CircuitBreaker openFor(Duration openTime) {
+    var breaker =
+        CircuitBreaker.of(
+            "primary", CircuitBreakerConfig.custom().waitDurationInOpenState(openTime).build());
+    breaker.transitionToOpenState();
+    return breaker;
   }
 
   private static CaseRun served(String answer, String cost, String... models) {
@@ -114,7 +124,7 @@ public final class RerunFixtures {
     }
 
     @Override
-    public boolean awaitClosedCircuit(Duration maxWait) {
+    public boolean awaitCallPermitted(Duration maxWait) {
       waits.add(maxWait);
       pause(takes);
       return closes;

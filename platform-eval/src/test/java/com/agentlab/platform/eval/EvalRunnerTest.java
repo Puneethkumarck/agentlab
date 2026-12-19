@@ -110,7 +110,17 @@ class EvalRunnerTest {
     // given
     var evalCase =
         new EvalCase(
-            "facts", "When?", "NOT_FOUND", null, null, null, List.of("1998"), false, null, null);
+            "facts",
+            "When?",
+            "NOT_FOUND",
+            null,
+            null,
+            null,
+            List.of("1998"),
+            false,
+            null,
+            null,
+            null);
     var dataset = new EvalDataset("research", 0.8, CAP, GATE, List.of(evalCase));
 
     // when

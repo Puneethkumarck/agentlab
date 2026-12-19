@@ -5,16 +5,16 @@ import com.agentlab.platform.eval.EvalRunner;
 import com.agentlab.platform.eval.JudgeVerdict;
 import com.agentlab.platform.eval.PassRateGate;
 import com.agentlab.platform.eval.ResultsTable;
+import com.agentlab.platform.eval.test.support.CommandLineOverrides;
+import com.agentlab.platform.eval.test.support.EvalRecorderConfiguration;
+import com.agentlab.platform.eval.test.support.JudgeFactory;
+import com.agentlab.platform.eval.test.support.JudgementFiles;
+import com.agentlab.platform.eval.test.support.RecordingChatModel;
 import com.agentlab.platform.model.AgentModelProperties;
 import com.agentlab.research.ResearchApplication;
 import com.agentlab.research.application.config.ResearchProperties;
 import com.agentlab.research.domain.research.ResearchEngine;
-import com.agentlab.research.test.eval.CommandLineOverrides;
-import com.agentlab.research.test.eval.EvalRecorderConfiguration;
 import com.agentlab.research.test.eval.EvalWikipedia;
-import com.agentlab.research.test.eval.JudgeFactory;
-import com.agentlab.research.test.eval.JudgementFiles;
-import com.agentlab.research.test.eval.RecordingChatModel;
 import com.agentlab.research.test.eval.ResearchEvalTarget;
 
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +32,7 @@ import org.springframework.cache.CacheManager;
 @Slf4j
 public final class ResearchEval {
 
+  private static final String JUDGE_PROMPT = "groundedness-judge";
   private static final Path DATASET = Path.of("evals/seed.yaml");
   private static final Path RESULTS = Path.of("evals/results.md");
   private static final Path TRANSCRIPTS = Path.of("build/eval-transcripts");
@@ -53,7 +54,8 @@ public final class ResearchEval {
           new ResearchEvalTarget(
               context.getBean(ResearchEngine.class), recorder, wikipedia, transcripts);
       var model = context.getBean(AgentModelProperties.class);
-      var judge = JudgeFactory.groundedness(dataset.judge(), model, recorder.delegate());
+      var judge =
+          JudgeFactory.groundedness(JUDGE_PROMPT, dataset.judge(), model, recorder.delegate());
       if (judge.isEmpty()) {
         log.info(
             "Groundedness judge skipped: the dataset names none, or the provider {} is not"

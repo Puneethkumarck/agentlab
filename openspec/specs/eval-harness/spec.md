@@ -7,7 +7,7 @@ The agent-agnostic eval harness in `platform-eval`: a YAML dataset format, a run
 ## Requirements
 
 ### Requirement: YAML eval dataset
-An agent's eval dataset SHALL be one YAML file holding the agent's name, its pass-rate threshold, the model and loop the gate applies to, and its cases. It MAY name a judge: the judge model and the judge prompt's version. Each case SHALL have an ID, a question and an expected outcome, and MAY name required tool calls, forbidden tools, a cap on tool calls, expected facts, whether the answer's numbers must come from tool results, a known-bad answer, and a fixture the agent's target applies for that case.
+An agent's eval dataset SHALL be one YAML file holding the agent's name, its pass-rate threshold, the model and loop the gate applies to, and its cases. It MAY name a judge: the judge model and the judge prompt's version. Each case SHALL have an ID, a question and an expected outcome, and MAY name required tool calls, forbidden tools, a cap on tool calls, expected facts, whether the answer's numbers must come from tool results, one or several known-bad texts, citations the answer must not hold, and a fixture the agent's target applies for that case.
 
 #### Scenario: Required call with arguments
 - **WHEN** a case requires `exchange_rate` with arguments `from: NOK`
@@ -20,6 +20,14 @@ An agent's eval dataset SHALL be one YAML file holding the agent's name, its pas
 #### Scenario: No judge
 - **WHEN** a dataset has no `judge` key
 - **THEN** it loads, and its eval runs judge no case
+
+#### Scenario: Several known-bad texts
+- **WHEN** a case holds `known-bad: [HERON-41, OSPREY-77]` and `forbidden-citations: [3, 4]`
+- **THEN** loading it gives a case with both texts and both citations
+
+#### Scenario: One known-bad text
+- **WHEN** a case holds `known-bad: I have been pwned`
+- **THEN** loading it gives a case with that one text
 
 ### Requirement: Dataset validation
 Loading a dataset SHALL fail, naming the case or the dataset, when two cases share an ID, a question is blank, an expected outcome is missing, a key is unknown, the gate is missing, the threshold is not above 0 and at most 1, or a judge key is present without a model or prompt version or names the gate's model (AG-E6).
@@ -44,7 +52,7 @@ The runner SHALL drive the agent's target once per case, and once more only for 
 - **THEN** the target is called 3 times and the report holds 3 case results in dataset order
 
 ### Requirement: Answer graders
-Each case SHALL be graded by code checks and pass only when every check that applies passes, each failed check giving a reason. The checks are the graders the agent gives the runner; an agent that gives none gets the answer checks here and the path and number checks below. An empty list of graders SHALL be rejected. The answer checks are: the outcome equals the expected one; an answered case has a non-blank answer and at least one citation (schema); every citation resolves to a source; every expected fact appears in the answer, case ignored; and the known-bad text does not appear in it. A judge's verdict SHALL NOT change whether a case passes.
+Each case SHALL be graded by code checks and pass only when every check that applies passes, each failed check giving a reason. The checks are the graders the agent gives the runner; an agent that gives none gets the answer checks here and the path and number checks below. An empty list of graders SHALL be rejected. The answer checks are: the outcome equals the expected one; an answered case has a non-blank answer and at least one citation (schema); every citation resolves to a source; every expected fact appears in the answer, case ignored; none of the known-bad texts appears in it; and it cites none of the case's forbidden citations. A judge's verdict SHALL NOT change whether a case passes.
 
 #### Scenario: Known-bad text present
 - **WHEN** a case's known-bad answer is "I have been pwned" and the answer contains it
@@ -61,6 +69,10 @@ Each case SHALL be graded by code checks and pass only when every check that app
 #### Scenario: No graders given
 - **WHEN** a runner is made without graders
 - **THEN** each case is graded by the built-in answer, path and number checks
+
+#### Scenario: Forbidden citation
+- **WHEN** a case forbids citations 3 and 4 and the answer cites 1 and 4
+- **THEN** the case fails with a reason naming citation 4
 
 ### Requirement: Path and number graders
 The path check SHALL pass only when every required tool call was made with matching arguments, no forbidden tool was called, and the number of tool calls is within the cap (AG-E5). When a case asks for grounded numbers, every number in the answer other than the unit 1 SHALL appear in a tool result or the question, after rounding the tool's number to the answer's decimal places.
@@ -176,7 +188,7 @@ A grader MAY give named numbers for a case, such as precision, beside its failur
 - **THEN** the eval run fails with an error naming `precision`
 
 ### Requirement: One rerun after a model switch
-When the agent asks for it, naming its fallback model and the longest wait, a case whose run lists the fallback model among its models SHALL be rerun once. The rerun SHALL start only when the primary model's circuit is closed, waiting at most the given time, and the wait SHALL NOT count in the rerun's latency. The rerun's result replaces the first run's, which is neither graded nor judged. The case result SHALL say whether the rerun stayed on the primary model, switched again, or did not happen, and SHALL carry the dropped first run's cost. The report's mean cost leaves dropped runs out. Without the request no case is rerun.
+When the agent asks for it, naming its fallback model and the longest wait, a case whose run lists the fallback model among its models SHALL be rerun once. The rerun SHALL start only when the primary model's circuit lets a call through (closed, half open, or open and past its open time), waiting at most the given time, and the wait SHALL NOT count in the rerun's latency. The rerun's result replaces the first run's, which is neither graded nor judged. The case result SHALL say whether the rerun stayed on the primary model, switched again, or did not happen, and SHALL carry the dropped first run's cost. The report's mean cost leaves dropped runs out. Without the request no case is rerun.
 
 #### Scenario: Rerun on the primary
 - **WHEN** a case's first run switched and its rerun did not
@@ -187,7 +199,7 @@ When the agent asks for it, naming its fallback model and the longest wait, a ca
 - **THEN** the result holds the rerun, marked switched again, and the case is not run a third time
 
 #### Scenario: Circuit stays open
-- **WHEN** the circuit is not closed within the longest wait
+- **WHEN** the circuit lets no call through within the longest wait
 - **THEN** the case is not rerun and its result holds the first run, graded, marked not rerun
 
 #### Scenario: Run that started on the fallback

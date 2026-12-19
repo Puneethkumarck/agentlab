@@ -7,4 +7,10 @@ dependencies {
   implementation libs.jackson.yaml
 
   testImplementation project(':platform-test')
+  testImplementation libs.spring.ai.starter.anthropic
+
+  // The helpers both agents' eval programs share (com.agentlab.platform.eval.test.support).
+  testFixturesImplementation libs.jackson.databind
+  testFixturesImplementation libs.spring.ai.starter.anthropic
+  testFixturesImplementation 'org.springframework.boot:spring-boot-test'
 }

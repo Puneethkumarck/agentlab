@@ -27,6 +27,8 @@ Hand-written news days in the corpus layout (`captures/<UTC date>T<HHMM>/<feed>.
 | `settlements` | RSS 1.0 |
 | `authority` | RSS 2.0 without dates |
 
+`labels/` holds a label sheet for each complete day with items (the empty 2026-02-03 has none). The eval grades against them; its dataset is [`evals/fixture-days.yaml`](../evals/fixture-days.yaml).
+
 ## Stories of 2026-02-24
 
 | Story | Items |

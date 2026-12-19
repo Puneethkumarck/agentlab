@@ -18,6 +18,6 @@ public record FallbackRerun(String fallbackModel, PrimaryModel primary, Duration
   }
 
   boolean primaryReady() {
-    return primary.awaitClosedCircuit(maxWait);
+    return primary.awaitCallPermitted(maxWait);
   }
 }
