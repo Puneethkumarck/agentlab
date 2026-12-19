@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
@@ -298,6 +299,21 @@ class RunContextTest {
     assertThat(stop).contains(RunOutcome.STEP_LIMIT);
     assertThat(stops)
         .containsExactly(new Stopped(id, RunOutcome.STEP_LIMIT, new RunUsage(1, 0, Duration.ZERO)));
+  }
+
+  @Test
+  void shouldReserveNoMoreThanTheCapInParallel() {
+    // given
+    var run = run(id, new RunBudget(100, 1_000, Duration.ofSeconds(10)), nanos, stops);
+
+    // when
+    var reserved =
+        IntStream.range(0, 10_000).parallel().filter(call -> run.reserveStep().isEmpty()).count();
+
+    // then
+    assertThat(reserved).isEqualTo(100);
+    assertThat(run.usage().steps()).isEqualTo(100);
+    assertThat(stops).hasSize(1);
   }
 
   @Test

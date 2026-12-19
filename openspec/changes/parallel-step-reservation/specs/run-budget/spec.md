@@ -53,3 +53,21 @@ The stop rules SHALL be evaluated in this order: step cap, budget (tokens, then 
 #### Scenario: Workflow reply with no goal tool
 - **WHEN** a workflow run gets two replies in a row without tool calls, within its budget
 - **THEN** no rule stops the run
+
+### Requirement: Stops are audited
+The run context SHALL write one audit event when its stop outcome is first set, by a stop rule or a guard trip, carrying the run ID, the outcome, and the steps, tokens and elapsed time used when it was set. Replies of parallel calls still in flight then SHALL add their tokens to the run, not to that event; the run summary holds the final numbers. Later checks that return the same stop SHALL NOT write it again, whichever loop runs.
+
+#### Scenario: Stop audited once
+- **WHEN** a run stops with `BUDGET_EXHAUSTED` and the loop checks the stop twice more
+- **THEN** exactly one run-stopped event with the run ID and `BUDGET_EXHAUSTED` is audited
+
+### Requirement: Refusal recorded on the run
+The run context SHALL accept a refused reply: it adds the reply's tokens, its step being counted when it was reserved, and sets the stop outcome to `MODEL_REFUSED` unless a stop is already set, auditing it like any other stop. A reply is refused when its finish reason is `refusal`, case ignored. The budget advisor SHALL stop the run on a refused reply.
+
+#### Scenario: Refused reply
+- **WHEN** the model replies with finish reason `refusal` during a run
+- **THEN** the run's stop outcome is `MODEL_REFUSED`, one stop event is audited, and the next before-call check stops the run
+
+#### Scenario: Already stopped
+- **WHEN** a guard has tripped and the model then replies with a refusal
+- **THEN** the stop outcome stays `GUARD_TRIPPED`

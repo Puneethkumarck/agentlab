@@ -65,6 +65,7 @@ class ModelFallbackAdvisorTest {
     assertThat(primary.prompts()).hasSize(ATTEMPTS);
     assertThat(fallback.prompts()).hasSize(1);
     assertThat(run.onFallbackModel()).isTrue();
+    assertThat(run.usage().steps()).isEqualTo(1);
     assertThat(breaker.getMetrics().getNumberOfFailedCalls()).isEqualTo(1);
   }
 
@@ -264,6 +265,8 @@ class ModelFallbackAdvisorTest {
         .hasCauseInstanceOf(TransientFailure.class);
     assertThat(primary.prompts()).hasSize(ATTEMPTS);
     assertThat(fallback.prompts()).hasSize(ATTEMPTS);
+    assertThat(run.usage().steps()).isEqualTo(1);
+    assertThat(run.usage().tokens()).isZero();
   }
 
   @Test
