@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.metadata.FinishReasonCategory;
 import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
@@ -83,6 +84,14 @@ public final class ModelReplies {
         && reply.getResults().stream()
             .anyMatch(
                 generation -> REFUSAL.equalsIgnoreCase(generation.getMetadata().getFinishReason()));
+  }
+
+  public static boolean cutOff(@Nullable ChatResponse reply) {
+    return reply != null
+        && reply.getResults().stream()
+            .anyMatch(generation ->
+                generation.getMetadata().getFinishReasonCategory()
+                    == FinishReasonCategory.TRUNCATED);
   }
 
   public static Optional<AssistantMessage> output(@Nullable ChatResponse reply) {

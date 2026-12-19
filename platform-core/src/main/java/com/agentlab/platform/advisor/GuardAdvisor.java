@@ -57,12 +57,18 @@ public class GuardAdvisor implements CallAdvisor {
       var text = output.getText();
       if (text != null && !text.isBlank()) {
         parts.add(text);
+        parts.addAll(stringsOfJson(text));
       }
       output.getToolCalls().stream()
           .filter(call -> run.goalTool().equals(call.name()))
           .forEach(call -> parts.addAll(decodedStrings(call.arguments())));
     }
     return String.join("\n", parts);
+  }
+
+  private static List<String> stringsOfJson(String text) {
+    var start = text.stripLeading();
+    return start.startsWith("{") || start.startsWith("[") ? decodedStrings(text) : List.of();
   }
 
   private static List<String> decodedStrings(String arguments) {

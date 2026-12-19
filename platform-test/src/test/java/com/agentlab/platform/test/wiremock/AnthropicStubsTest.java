@@ -1,5 +1,6 @@
 package com.agentlab.platform.test.wiremock;
 
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.cutOff;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.emptyReply;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.refusal;
@@ -172,6 +173,16 @@ class AnthropicStubsTest {
     // then
     assertThat(json.readTree(first.body())).isEqualTo(json.readTree(endTurn("one")));
     assertThat(second.statusCode()).isEqualTo(500);
+  }
+
+  @Test
+  void shouldScriptCutOffReplyWithItsText() {
+    // when
+    var body = json.readTree(cutOff("{\"title\":\"Ha"));
+
+    // then
+    assertThat(body.get("stop_reason").asString()).isEqualTo("max_tokens");
+    assertThat(body.get("content").get(0).get("text").asString()).isEqualTo("{\"title\":\"Ha");
   }
 
   @Test

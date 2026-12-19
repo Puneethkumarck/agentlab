@@ -271,4 +271,31 @@ class ModelRepliesTest {
     // then
     assertThat(output).isEmpty();
   }
+
+  @Test
+  void shouldTellAReplyCutOffAtTheOutputLimit() {
+    // when
+    var cutOff = ModelReplies.cutOff(ScriptedChatModel.cutOff("{\"title\":\"Ha"));
+
+    // then
+    assertThat(cutOff).isTrue();
+  }
+
+  @Test
+  void shouldNotCallARefusalCutOff() {
+    // when
+    var cutOff = ModelReplies.cutOff(ScriptedChatModel.refusal());
+
+    // then
+    assertThat(cutOff).isFalse();
+  }
+
+  @Test
+  void shouldNotCallAMissingReplyCutOff() {
+    // when
+    var cutOff = ModelReplies.cutOff(null);
+
+    // then
+    assertThat(cutOff).isFalse();
+  }
 }

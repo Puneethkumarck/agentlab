@@ -81,9 +81,7 @@ public class PayloadRecorder implements ObservationFilter {
     var prompt = chat.getRequest();
     var messages = prompt.getInstructions();
     var first =
-        RunBudgetAdvisor.runOf(prompt)
-            .map(run -> run.firstUnrecordedMessage(messages.size()))
-            .orElse(0);
+        RunBudgetAdvisor.runOf(prompt).map(run -> run.firstUnrecordedMessage(messages)).orElse(0);
     var payload = new LinkedHashMap<String, Object>();
     payload.put(
         "messages",

@@ -89,9 +89,9 @@ public class ModelFallbackAdvisor implements CallAdvisor {
     var prompt = request.prompt();
     var history = prompt.getInstructions();
     if (run != null) {
-      run.switchToFallbackModel(history.size());
+      run.switchToFallbackModel(history);
     }
-    var beforeSwitch = run == null ? history.size() : run.messagesBeforeFallback();
+    var beforeSwitch = run == null ? history.size() : run.messagesBeforeFallback(history);
     var messages =
         IntStream.range(0, history.size())
             .mapToObj(index ->

@@ -1,0 +1,121 @@
+package com.agentlab.platform.stage;
+
+import com.agentlab.platform.advisor.GuardAdvisor;
+import com.agentlab.platform.advisor.ModelFallbackAdvisor;
+import com.agentlab.platform.advisor.ModelReplies;
+import com.agentlab.platform.advisor.RunBudgetAdvisor;
+import com.agentlab.platform.prompt.PromptRegistry;
+import com.agentlab.platform.prompt.VersionedPrompt;
+import com.agentlab.platform.run.RunContext;
+
+import lombok.extern.slf4j.Slf4j;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.jspecify.annotations.Nullable;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.prompt.ChatOptions;
+import org.springframework.ai.model.tool.StructuredOutputChatOptions;
+import org.springframework.ai.model.tool.ToolCallingChatOptions;
+import org.springframework.beans.PropertyAccessorFactory;
+
+@Slf4j
+public final class StageCaller {
+
+  private static final String PROBLEMS_PLACEHOLDER = "{problems}";
+  private static final int HIGHEST_RAISED_LIMIT = 20_000;
+  private static final List<String> FORBIDDEN_OPTIONS =
+      List.of("toolChoice", "webSearchTool", "skillContainer", "temperature", "topP", "topK");
+  private static final VersionedPrompt REPAIR = new PromptRegistry().load("stage-repair", "v1");
+
+  private final ChatClient client;
+  private final StructuredOutputChatOptions options;
+
+  public StageCaller(
+      ChatClient.Builder client,
+      ModelFallbackAdvisor fallback,
+      GuardAdvisor guard,
+      ChatOptions options) {
+    this.options = usable(options);
+    this.client = client.clone().defaultAdvisors(guard, new RunBudgetAdvisor(), fallback).build();
+  }
+
+  public <T> StageReply<T> call(RunContext run, List<Message> messages, StageOutput<T> output) {
+    var first = ask(run, messages, output, options.getMaxTokens());
+    var reply = read(run, first, output);
+    if (!(reply instanceof StageReply.Invalid<T> invalid)) {
+      return reply;
+    }
+    log.info(
+        "run {} stage {} reply invalid, repairing with {} {}: {} problems",
+        run.id(),
+        output.stage(),
+        REPAIR.id(),
+        REPAIR.version(),
+        invalid.problems().size());
+    var limit = options.getMaxTokens();
+    var repairLimit = ModelReplies.cutOff(first) ? raised(limit) : limit;
+    var second = ask(run, repair(messages, first, invalid.problems()), output, repairLimit);
+    return read(run, second, output);
+  }
+
+  private @Nullable ChatResponse ask(
+      RunContext run, List<Message> messages, StageOutput<?> output, @Nullable Integer maxTokens) {
+    return client
+        .prompt()
+        .messages(messages)
+        .options(options.mutate().outputSchema(output.schema()).maxTokens(maxTokens))
+        .toolContext(Map.of(RunContext.KEY, run))
+        .call()
+        .chatResponse();
+  }
+
+  private static <T> StageReply<T> read(
+      RunContext run, @Nullable ChatResponse reply, StageOutput<T> output) {
+    return run.stopOutcome()
+        .<StageReply<T>>map(StageReply.Stopped::new)
+        .orElseGet(() -> output.read(reply));
+  }
+
+  private static List<Message> repair(
+      List<Message> messages, @Nullable ChatResponse reply, List<String> problems) {
+    var repaired = new ArrayList<>(messages);
+    ModelReplies.output(reply).ifPresent(repaired::add);
+    var listed = problems.stream().map(problem -> "- " + problem).collect(Collectors.joining("\n"));
+    repaired.add(new UserMessage(REPAIR.text().replace(PROBLEMS_PLACEHOLDER, listed)));
+    return List.copyOf(repaired);
+  }
+
+  private static @Nullable Integer raised(@Nullable Integer limit) {
+    return limit == null || limit >= HIGHEST_RAISED_LIMIT
+        ? limit
+        : Integer.valueOf(Math.min(2 * limit, HIGHEST_RAISED_LIMIT));
+  }
+
+  private static StructuredOutputChatOptions usable(ChatOptions options) {
+    if (!(options instanceof StructuredOutputChatOptions structured)
+        || !(options instanceof ToolCallingChatOptions tools)) {
+      throw new IllegalArgumentException(
+          "A stage's options cannot carry an output schema and the run: "
+              + options.getClass().getSimpleName());
+    }
+    if (tools.getToolCallbacks() != null && !tools.getToolCallbacks().isEmpty()) {
+      throw new IllegalArgumentException("A stage offers no tools, but its options name some");
+    }
+    var properties = PropertyAccessorFactory.forBeanPropertyAccess(options);
+    FORBIDDEN_OPTIONS.stream()
+        .filter(name ->
+            properties.isReadableProperty(name) && properties.getPropertyValue(name) != null)
+        .findFirst()
+        .ifPresent(name -> {
+          throw new IllegalArgumentException("A stage's options cannot set " + name);
+        });
+    return structured;
+  }
+}

@@ -119,6 +119,12 @@ public final class AnthropicStubs {
     return message(content, "end_turn");
   }
 
+  public static String cutOff(String text) {
+    var message = (ObjectNode) JSON.readTree(endTurn(text));
+    message.put("stop_reason", "max_tokens");
+    return JSON.writeValueAsString(message);
+  }
+
   public static String refusal() {
     var message = (ObjectNode) JSON.readTree(message("", "refusal"));
     message

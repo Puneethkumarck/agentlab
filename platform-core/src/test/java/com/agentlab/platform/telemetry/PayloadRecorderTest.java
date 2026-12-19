@@ -24,6 +24,8 @@ import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
@@ -84,6 +86,21 @@ class PayloadRecorderTest {
     assertThat(second)
         .contains("follow up", "second reply")
         .doesNotContain("system rules", "question one");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"question one", "question two"})
+  void shouldRecordEveryMessageOfANewConversationInTheSameRun(String question) {
+    // given
+    var system = new SystemMessage("system rules");
+    recorder.map(traced(chat(run, List.of(system, new UserMessage("question one")), "one")));
+
+    // when
+    recorder.map(traced(chat(run, List.of(system, new UserMessage(question)), "two")));
+
+    // then
+    assertThat(exporter.getFinishedLogRecordItems().get(1).getBodyValue().asString())
+        .contains("system rules", question, "two");
   }
 
   @Test
