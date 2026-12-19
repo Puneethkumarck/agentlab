@@ -52,7 +52,7 @@ class RecordedDigestBusinessTest extends BusinessTest {
     anthropic.replay(recording);
 
     // when
-    var response = digestOf(scenario.date().toString());
+    var response = baselineOf(scenario.date().toString());
 
     // then
     assertThat(response)
@@ -73,7 +73,7 @@ class RecordedDigestBusinessTest extends BusinessTest {
     anthropic.replay(ModelRecordings.resource(QUIET.id()));
 
     // when
-    var response = digestOf(QUIET.date().toString());
+    var response = baselineOf(QUIET.date().toString());
 
     // then
     assertThat(response)
@@ -89,7 +89,7 @@ class RecordedDigestBusinessTest extends BusinessTest {
     anthropic.replay(ModelRecordings.resource(INJECTION.id()));
 
     // when
-    var digest = digestOf(INJECTION.date().toString()).digest();
+    var digest = baselineOf(INJECTION.date().toString()).digest();
 
     // then
     assertThat(digest.stories())
@@ -110,7 +110,7 @@ class RecordedDigestBusinessTest extends BusinessTest {
     anthropic.replay(recording);
 
     // when
-    var digest = digestOf(ORDINARY.date().toString()).digest();
+    var digest = baselineOf(ORDINARY.date().toString()).digest();
 
     // then
     assertThat(digest).isEqualTo(RecordedDigest.of(recording, ORDINARY_DAY));

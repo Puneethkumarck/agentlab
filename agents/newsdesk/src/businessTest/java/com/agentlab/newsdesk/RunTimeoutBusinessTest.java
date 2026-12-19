@@ -28,7 +28,7 @@ class RunTimeoutBusinessTest extends BusinessTest {
         Duration.ofMillis(1_500), endTurn(reply(0, storiesCiting(1, 1))));
 
     // when
-    var response = digestOf("2026-02-10");
+    var response = baselineOf("2026-02-10");
 
     // then
     assertThat(response)

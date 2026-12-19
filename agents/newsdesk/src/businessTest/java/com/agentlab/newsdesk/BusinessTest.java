@@ -57,6 +57,10 @@ abstract class BusinessTest {
     return send("{\"date\":\"%s\"}".formatted(date)).run();
   }
 
+  protected DigestRunResponse baselineOf(String date) {
+    return send("{\"date\":\"%s\",\"variant\":\"baseline\"}".formatted(date)).run();
+  }
+
   protected Reply send(String body) {
     return client
         .post()

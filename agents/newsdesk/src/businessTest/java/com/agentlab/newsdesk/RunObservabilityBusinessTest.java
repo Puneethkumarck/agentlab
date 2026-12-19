@@ -2,11 +2,17 @@ package com.agentlab.newsdesk;
 
 import static com.agentlab.newsdesk.test.TestUtils.attribute;
 import static com.agentlab.newsdesk.test.TestUtils.only;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.grouped;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.reply;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.selected;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storiesCiting;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storyWith;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.written;
 import static com.agentlab.platform.TestUtils.onlyJson;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.withUsage;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.telemetry.RunTelemetry;
@@ -17,6 +23,7 @@ import ch.qos.logback.core.read.ListAppender;
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
 import io.opentelemetry.sdk.trace.SdkTracerProvider;
 
+import java.math.BigDecimal;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
@@ -72,7 +79,7 @@ class RunObservabilityBusinessTest extends BusinessTest {
     anthropic.stubConversation(endTurn(reply(0, storiesCiting(1, 1))));
 
     // when
-    var response = digestOf("2026-02-10");
+    var response = baselineOf("2026-02-10");
 
     // then
     assertThat(response.outcome()).isEqualTo(RunOutcome.ANSWERED);
@@ -86,15 +93,47 @@ class RunObservabilityBusinessTest extends BusinessTest {
     assertThat(chat.getTraceId()).isEqualTo(run.getTraceId());
     assertThat(attribute(chat, "agentlab.stage")).isEqualTo("digest");
     assertThat(attribute(chat, "gen_ai.usage.input_tokens")).isEqualTo("100");
+    assertThat(attribute(chat, "agentlab.call.cost_usd"))
+        .isEqualTo(attribute(run, "agentlab.run.cost_usd"));
     var summary = onlyJson(summaries);
     assertThat(summary.get("variant").asString()).isEqualTo("baseline");
     assertThat(summary.get("costUsd").decimalValue()).isPositive();
   }
 
   @Test
+  void shouldTraceEachStageOfAChainWithItsTokensAndCost() {
+    // given
+    anthropic.stubConversation(
+        withUsage(endTurn(selected(3)), 1_000, 100),
+        withUsage(endTurn(grouped(storyWith(3))), 500, 50),
+        withUsage(endTurn(written(1)), 2_000, 200));
+
+    // when
+    digestOf("2026-02-10");
+
+    // then
+    tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    assertThat(spans.getFinishedSpanItems())
+        .filteredOn(span -> span.getName().equals("chat " + PRIMARY))
+        .extracting(
+            chat -> attribute(chat, "agentlab.stage"),
+            chat -> attribute(chat, "gen_ai.usage.input_tokens"),
+            chat -> attribute(chat, "gen_ai.usage.output_tokens"),
+            chat -> attribute(chat, "agentlab.call.cost_usd"))
+        .containsExactly(
+            tuple("select", "1000", "100", "0.006"),
+            tuple("group", "500", "50", "0.003"),
+            tuple("write", "2000", "200", "0.012"));
+    var run = only(spans.getFinishedSpanItems(), "newsdesk run");
+    assertThat(attribute(run, "agentlab.run.variant")).isEqualTo("chain");
+    assertThat(new BigDecimal(attribute(run, "agentlab.run.cost_usd")))
+        .isEqualByComparingTo("0.021");
+  }
+
+  @Test
   void shouldTraceARunThatNeverCallsTheModel() {
     // when
-    digestOf("2026-02-03");
+    baselineOf("2026-02-03");
 
     // then
     tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);

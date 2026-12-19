@@ -24,7 +24,7 @@ class RequestErrorsBusinessTest extends BusinessTest {
         "{\"date\":\"2026-02-01\"} | 400 | AGL-NWS-0200",
         "{\"date\":\"2026-04-07\"} | 409 | AGL-NWS-0201",
         "{\"date\":\"2026-03-31\"} | 400 | AGL-NWS-0202",
-        "{\"date\":\"2026-02-10\",\"variant\":\"chain\"} | 400 | AGL-NWS-0203",
+        "{\"date\":\"2026-02-10\",\"variant\":\"unknown\"} | 400 | AGL-NWS-0203",
         "{} | 400 | AGL-NWS-0003",
         "{\"date\":\"10 February\"} | 400 | AGL-NWS-0003"
       })

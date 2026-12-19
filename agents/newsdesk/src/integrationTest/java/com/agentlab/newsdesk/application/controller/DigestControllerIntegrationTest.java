@@ -131,10 +131,10 @@ class DigestControllerIntegrationTest {
              "details":{"documentLink":"https://docs.test/errors#agl-nws-0003","errors":null}}\
             """),
         arguments(
-            "{\"date\":\"2026-02-10\",\"variant\":\"chain\"}",
+            "{\"date\":\"2026-02-10\",\"variant\":\"unknown\"}",
             """
             {"code":"AGL-NWS-0203","status":"Bad Request",
-             "message":"Unknown variant; the variants are: baseline",
+             "message":"Unknown variant; the variants are: baseline, chain",
              "details":{"documentLink":"https://docs.test/errors#agl-nws-0203","errors":null}}\
             """));
   }
@@ -172,7 +172,7 @@ class DigestControllerIntegrationTest {
   void shouldReturnAnsweredDigest() throws Exception {
     // given
     given(newsDays.newsDay(DATE)).willReturn(ORDINARY_DAY);
-    given(engine.digest(dayOf(ORDINARY_DAY), Variant.BASELINE))
+    given(engine.digest(dayOf(ORDINARY_DAY), Variant.CHAIN))
         .willReturn(
             new DigestRun.Answered(
                 RUN_ID,
@@ -213,7 +213,7 @@ class DigestControllerIntegrationTest {
   void shouldReturnARunWithoutDigest(DigestRun run, String expected) throws Exception {
     // given
     given(newsDays.newsDay(DATE)).willReturn(PARTIAL_DAY);
-    given(engine.digest(dayOf(PARTIAL_DAY), Variant.BASELINE)).willReturn(run);
+    given(engine.digest(dayOf(PARTIAL_DAY), Variant.CHAIN)).willReturn(run);
 
     // when
     var response =
@@ -257,7 +257,7 @@ class DigestControllerIntegrationTest {
       RuntimeException failure, int status, String expected) throws Exception {
     // given
     given(newsDays.newsDay(DATE)).willReturn(ORDINARY_DAY);
-    given(engine.digest(dayOf(ORDINARY_DAY), Variant.BASELINE)).willThrow(failure);
+    given(engine.digest(dayOf(ORDINARY_DAY), Variant.CHAIN)).willThrow(failure);
 
     // when
     var response =
