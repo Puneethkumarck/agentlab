@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change repodesk-answers. Update Purpose after archive.
+How the team Slack agent turns a question into an answer from the code and documents of one GitHub repository: what it may read, what an answer must hold, and how the answer is checked before it is posted.
 
 ## Requirements
 
