@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rdf:RDF xmlns="http://purl.org/rss/1.0/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel rdf:about="https://settlements.example/rss">
+    <title>Example Settlements Committee</title>
+    <link>https://settlements.example/rss</link>
+    <items><rdf:Seq><rdf:li rdf:resource="https://settlements.example/liquidity-tools"/><rdf:li rdf:resource="https://settlements.example/statistics-calendar"/></rdf:Seq></items>
+  </channel>
+  <item rdf:about="https://settlements.example/liquidity-tools">
+    <title>Tools for intraday liquidity</title>
+    <link>https://settlements.example/liquidity-tools</link>
+    <dc:date>2026-03-31T00:00:00Z</dc:date>
+    <description>A guide for smaller banks.</description>
+  </item>
+  <item rdf:about="https://settlements.example/statistics-calendar">
+    <title>Calendar of statistics releases</title>
+    <link>https://settlements.example/statistics-calendar</link>
+    <dc:date>2026-03-25T00:00:00Z</dc:date>
+    <description>All dates are provisional.</description>
+  </item>
+</rdf:RDF>

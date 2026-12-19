@@ -22,4 +22,9 @@ public class CorpusUnreadableException extends RuntimeException {
     return new CorpusUnreadableException(
         "Line %d of the capture manifest %s is malformed".formatted(line, manifest));
   }
+
+  public static CorpusUnreadableException emptyManifest(Path manifest) {
+    return new CorpusUnreadableException(
+        "The capture manifest %s names no feed".formatted(manifest));
+  }
 }

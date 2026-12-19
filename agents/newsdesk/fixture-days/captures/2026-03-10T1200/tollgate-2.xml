@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:media="http://search.yahoo.com/mrss/"
+>
+<channel>
+	<title>Page 2 | Example Tollgate</title>
+	<link>https://tollgate.example/</link>
+	<description>Invented news for tests.</description>
+	<item>
+		<title>Quillpay ends its night fee</title>
+		<link>https://tollgate.example/quillpay-night-fee</link>
+		<pubDate>Tue, 10 Mar 2026 00:30:00 +0000</pubDate>
+		<description><![CDATA[<p>Transfers cost the same at any hour.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/quillpay-night-fee.png?w=400&quality=80" />
+	</item>
+</channel>
+</rss>

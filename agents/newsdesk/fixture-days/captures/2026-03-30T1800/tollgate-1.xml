@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:media="http://search.yahoo.com/mrss/"
+>
+<channel>
+	<title>Page 1 | Example Tollgate</title>
+	<link>https://tollgate.example/</link>
+	<description>Invented news for tests.</description>
+	<item>
+		<title>Orrin sponsors a cycling race</title>
+		<link>https://tollgate.example/orrin-sponsor</link>
+		<pubDate>Mon, 30 Mar 2026 14:00:00 +0000</pubDate>
+		<description><![CDATA[<p>The race starts in Northmark.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/orrin-sponsor.png?w=400&quality=80" />
+	</item>
+	<item>
+		<title>Invoice fraud rises again</title>
+		<link>https://tollgate.example/invoice-fraud</link>
+		<pubDate>Sun, 29 Mar 2026 12:00:00 +0000</pubDate>
+		<description><![CDATA[<p>Small firms lose the most.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/invoice-fraud.png?w=400&quality=80" />
+	</item>
+</channel>
+</rss>

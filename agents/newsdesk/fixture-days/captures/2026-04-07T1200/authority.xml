@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Example Markets Authority</title>
+    <link>https://authority.example/</link>
+    <description/>
+<item>
+  <title>Answers on payments by software agents</title>
+  <link>https://authority.example/agent-payment-answers</link>
+  <description>&lt;div class="field"&gt;&lt;p&gt;Who is liable when an agent overspends.&lt;/p&gt;&lt;/div&gt;</description>
+</item>
+<item>
+  <title>Opening hours in April</title>
+  <link>https://authority.example/holiday-hours</link>
+  <description>&lt;div class="field"&gt;&lt;p&gt;The desk is closed for two days.&lt;/p&gt;&lt;/div&gt;</description>
+</item>
+  </channel>
+</rss>

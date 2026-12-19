@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>The Example Ledger</title>
+    <link>https://ledger.example</link>
+    <atom:link href="https://ledger.example/rss" rel="self" type="application/rss+xml"/>
+    <description>Invented news for tests.</description>
+    <item>
+      <title>Orrin recalls a card terminal</title>
+      <link><![CDATA[https://ledger.example/orrin-terminal-recall?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-orrin-terminal-recall</guid>
+      <pubDate>Wed, 11 Mar 2026 02:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/orrin-terminal-recall.png" alt=""></p><p>A battery can overheat.</p>]]></description>
+    </item>
+    <item>
+      <title>Talvi settles a remittance route in stablecoins</title>
+      <link><![CDATA[https://ledger.example/talvi-stablecoin-route?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-talvi-stablecoin-route</guid>
+      <pubDate>Tue, 10 Mar 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/talvi-stablecoin-route.png" alt=""></p><p>The route links two countries and runs at weekends.</p>]]></description>
+    </item>
+    <item>
+      <title>Corvid Dollar issuer cuts its redemption time</title>
+      <link><![CDATA[https://ledger.example/corvid-redemption?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-corvid-redemption</guid>
+      <pubDate>Tue, 10 Mar 2026 09:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/corvid-redemption.png" alt=""></p><p>Holders of the stablecoin are paid back within an hour.</p>]]></description>
+    </item>
+    <item>
+      <title>Veldt explorer gets a new look</title>
+      <link><![CDATA[https://ledger.example/veldt-explorer?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-veldt-explorer</guid>
+      <pubDate>Mon, 09 Mar 2026 10:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/veldt-explorer.png" alt=""></p><p>Searches are faster, its makers say.</p>]]></description>
+    </item>
+    <item>
+      <title>Halden Exchange opens a custody desk</title>
+      <link><![CDATA[https://ledger.example/halden-custody?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-halden-custody</guid>
+      <pubDate>Sun, 08 Mar 2026 15:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/halden-custody.png" alt=""></p><p>Funds can store tokens with the exchange from April.</p>]]></description>
+    </item>
+  </channel>
+</rss>

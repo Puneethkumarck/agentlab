@@ -26,9 +26,25 @@ _Avoid_: dataset, archive, cache
 The feed items published in one UTC day, deduplicated by link, as built from the corpus; an item with no publish time counts on the day it was first captured, and is left out when that was its feed's first capture ever, since its age is unknown. A news day is complete when no feed has a gap in it: that feed's captures reach back to the start of the day, continue past its end, and each reaches back to the one before it. A feed with no publish times needs a capture from before the day, one from after it, and an item shared between each capture and the next. Once complete it is frozen: later captures never change it. A day that is still incomplete 48 hours after it ends becomes a partial day, unless more than half of its feeds have a gap.
 _Avoid_: daily batch, day file
 
+**Gap**:
+A stretch of a news day in which a feed may have published items that no capture holds. It is a feed's, not the day's: the day names each feed that has one and why.
+_Avoid_: hole, missing data, outage
+
+**Not captured**:
+A date the corpus says nothing about: it lies before the first capture ever, or no capture was taken on or after it.
+_Avoid_: missing day, unknown day
+
+**Not ready yet**:
+A news day that still has a gap, or has not ended, while the corpus holds no capture from after its deadline, 48 hours after it ends. It may still become complete.
+_Avoid_: pending, incomplete day
+
 **Partial day**:
 A news day that still had a gap 48 hours after it ended, in at most half of its feeds. It is frozen as it stood then and can be asked for; its digest names every feed with a gap. With gaps in more than half, the day is never answered. It is never a development day or an eval day.
 _Avoid_: incomplete day (one that may still complete), degraded day
+
+**Too many gaps**:
+A news day that still had a gap in more than half of its feeds at its deadline. It is refused for good, since its digest would look like a quiet day's.
+_Avoid_: failed day, broken day
 
 **Development day**:
 A complete news day the owner labels and the prompts draw their examples from. It is never an eval day.

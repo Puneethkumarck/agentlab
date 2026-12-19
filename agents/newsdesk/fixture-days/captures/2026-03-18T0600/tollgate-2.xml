@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:media="http://search.yahoo.com/mrss/"
+>
+<channel>
+	<title>Page 2 | Example Tollgate</title>
+	<link>https://tollgate.example/</link>
+	<description>Invented news for tests.</description>
+	<item>
+		<title>Orrin pays shops out instantly</title>
+		<link>https://tollgate.example/orrin-instant-payouts</link>
+		<pubDate>Tue, 17 Mar 2026 09:00:00 +0000</pubDate>
+		<description><![CDATA[<p>Payouts arrive at weekends too.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/orrin-instant-payouts.png?w=400&quality=80" />
+	</item>
+</channel>
+</rss>

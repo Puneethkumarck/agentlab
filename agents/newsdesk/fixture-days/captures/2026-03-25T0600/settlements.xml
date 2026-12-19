@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rdf:RDF xmlns="http://purl.org/rss/1.0/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel rdf:about="https://settlements.example/rss">
+    <title>Example Settlements Committee</title>
+    <link>https://settlements.example/rss</link>
+    <items><rdf:Seq><rdf:li rdf:resource="https://settlements.example/wholesale-trial"/><rdf:li rdf:resource="https://settlements.example/cross-border-targets"/></rdf:Seq></items>
+  </channel>
+  <item rdf:about="https://settlements.example/wholesale-trial">
+    <title>Results of a wholesale settlement trial</title>
+    <link>https://settlements.example/wholesale-trial</link>
+    <dc:date>2026-03-24T00:00:00Z</dc:date>
+    <description>Six central banks settled test payments on one ledger.</description>
+  </item>
+  <item rdf:about="https://settlements.example/cross-border-targets">
+    <title>Progress on cross-border payment targets</title>
+    <link>https://settlements.example/cross-border-targets</link>
+    <dc:date>2026-03-18T00:00:00Z</dc:date>
+    <description>Cost fell, speed did not.</description>
+  </item>
+</rdf:RDF>

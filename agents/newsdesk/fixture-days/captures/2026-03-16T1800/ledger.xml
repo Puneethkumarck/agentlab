@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>The Example Ledger</title>
+    <link>https://ledger.example</link>
+    <atom:link href="https://ledger.example/rss" rel="self" type="application/rss+xml"/>
+    <description>Invented news for tests.</description>
+    <item>
+      <title>Halden Exchange back after an outage</title>
+      <link><![CDATA[https://ledger.example/halden-outage?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-halden-outage</guid>
+      <pubDate>Mon, 16 Mar 2026 10:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/halden-outage.png" alt=""></p><p>Orders were paused for nine minutes.</p>]]></description>
+    </item>
+    <item>
+      <title>Veldt holds a student hackathon</title>
+      <link><![CDATA[https://ledger.example/veldt-hackathon?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-veldt-hackathon</guid>
+      <pubDate>Sun, 15 Mar 2026 15:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/veldt-hackathon.png" alt=""></p><p>Teams have two days.</p>]]></description>
+    </item>
+  </channel>
+</rss>

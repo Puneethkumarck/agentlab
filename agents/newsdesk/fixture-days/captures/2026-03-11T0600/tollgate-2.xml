@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:media="http://search.yahoo.com/mrss/"
+>
+<channel>
+	<title>Page 2 | Example Tollgate</title>
+	<link>https://tollgate.example/</link>
+	<description>Invented news for tests.</description>
+	<item>
+		<title>Orrin issues card tokens for software agents</title>
+		<link>https://tollgate.example/orrin-agent-tokens</link>
+		<pubDate>Tue, 10 Mar 2026 07:00:00 +0000</pubDate>
+		<description><![CDATA[<p>Each token works at one shop and has a spending limit.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/orrin-agent-tokens.png?w=400&quality=80" />
+	</item>
+</channel>
+</rss>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="Windows-1252" ?>
+<rss version="2.0">
+<channel>
+<title>Example Bank Office</title>
+<link>/rss/news.xml?utm_source=RSS_feed&amp;utm_medium=RSS</link>
+<description></description>
+<item>
+		<title>Office approves a trust bank for stablecoin reserves</title>
+		<description>The bank may hold reserves from May.</description>
+			<pubDate>10 Mar 2026 10:00:00 -0500</pubDate>
+		<link>https://bankoffice.example/2026-22.html</link>
+</item>
+<item>
+		<title>Office updates its exam handbook</title>
+		<description>Two chapters changed.</description>
+			<pubDate>05 Mar 2026 10:00:00 -0500</pubDate>
+		<link>https://bankoffice.example/2026-21.html</link>
+</item>
+</channel>
+</rss>
