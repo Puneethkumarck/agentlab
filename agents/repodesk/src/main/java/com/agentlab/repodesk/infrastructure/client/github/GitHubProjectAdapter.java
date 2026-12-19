@@ -4,7 +4,6 @@ import static java.util.Objects.requireNonNullElse;
 
 import com.agentlab.repodesk.application.config.RepodeskProperties;
 import com.agentlab.repodesk.domain.answer.Source;
-import com.agentlab.repodesk.domain.exceptions.GitHubClientException;
 import com.agentlab.repodesk.domain.exceptions.OutsideRepositoryException;
 import com.agentlab.repodesk.domain.exceptions.ProjectItemNotFoundException;
 import com.agentlab.repodesk.domain.project.IssueFilter;
@@ -39,9 +38,10 @@ public class GitHubProjectAdapter implements ProjectProvider {
 
   private static final String ISSUE_READ = "issue_read";
   private static final String LIST_ISSUES = "list_issues";
-  private static final String SEARCH_ISSUES = "search_issues";
   private static final String PULL_REQUEST_READ = "pull_request_read";
-  private static final String SEARCH_PULL_REQUESTS = "search_pull_requests";
+  private static final String SEARCH = "search_pull_requests";
+  private static final String SEARCH_ISSUES = "search_issues";
+  private static final String ONLY_ISSUES = "is:issue -is:pr ";
   private static final String ACTIONS_LIST = "actions_list";
   private static final String JOB_LOGS = "get_job_logs";
   private static final String NOT_FOUND = "404 Not Found";
@@ -117,12 +117,17 @@ public class GitHubProjectAdapter implements ProjectProvider {
   public ProjectPage searchIssues(String query, int page) {
     var answer =
         json(
+            SEARCH,
             SEARCH_ISSUES,
             Map.of(
-                "query", query,
-                "page", page,
-                "perPage", pageSize(),
-                "fields", FIELDS_OF_A_FOUND_ISSUE),
+                "query",
+                ONLY_ISSUES + query,
+                "page",
+                page,
+                "perPage",
+                pageSize(),
+                "fields",
+                FIELDS_OF_A_FOUND_ISSUE),
             "such issues");
     return page(
         items(answer.path("items"), this::issue, GitHubFacts.ISSUE_IN_LIST),
@@ -156,7 +161,7 @@ public class GitHubProjectAdapter implements ProjectProvider {
   public ProjectPage searchPullRequests(String query, int page) {
     var answer =
         json(
-            SEARCH_PULL_REQUESTS,
+            SEARCH,
             Map.of(
                 "query",
                 query,
@@ -277,18 +282,23 @@ public class GitHubProjectAdapter implements ProjectProvider {
   }
 
   private JsonNode json(String tool, Map<String, Object> arguments, String asked) {
+    return json(tool, tool, arguments, asked);
+  }
+
+  private JsonNode json(
+      String tool, String nameInErrors, Map<String, Object> arguments, String asked) {
     var result = calls.call(tool, calls.inRepository(arguments));
     var text = GitHubMcpCalls.text(result);
     if (Boolean.TRUE.equals(result.isError())) {
-      throw refused(tool, text, asked);
+      throw refused(nameInErrors, text, asked);
     }
-    return GitHubMcpCalls.parsed(tool, () -> JSON.readTree(text));
+    return GitHubMcpCalls.parsed(nameInErrors, () -> JSON.readTree(text));
   }
 
   private static RuntimeException refused(String tool, String text, String asked) {
     return text.contains(NOT_FOUND)
         ? ProjectItemNotFoundException.of(asked)
-        : GitHubClientException.refused(tool, text);
+        : GitHubMcpCalls.failed(tool, text);
   }
 
   private static JobLog log(Source job, JsonNode log) {

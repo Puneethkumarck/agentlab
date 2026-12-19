@@ -1,0 +1,19 @@
+# An agent that names a screening model beside its primary and fallback models.
+spring:
+  application:
+    name: screening-agent
+
+agentlab:
+  model:
+    ids:
+      anthropic: claude-opus-5-5
+    fallback-ids:
+      anthropic: claude-sonnet-5-5
+    screening:
+      ids:
+        anthropic: claude-haiku-5-5
+      max-tokens: 1024
+    prices:
+      "[claude-opus-5-5]": { input: 4, output: 20, cache-read: 0.20, cache-write: 5 }
+      "[claude-sonnet-5-5]": { input: 2, output: 10, cache-read: 0.10, cache-write: 2.50 }
+      "[claude-haiku-5-5]": { input: 0.10, output: 0.50, cache-read: 0.01, cache-write: 0.125 }

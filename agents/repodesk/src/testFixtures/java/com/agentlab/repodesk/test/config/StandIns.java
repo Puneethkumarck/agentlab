@@ -17,12 +17,19 @@ public final class StandIns {
     registry.add("application.slack.api-url", slack::apiUrl);
     registry.add("application.slack.app-token", () -> StandInSlack.APP_TOKEN);
     registry.add("application.slack.bot-token", () -> StandInSlack.BOT_TOKEN);
+    registry.add("application.slack.call-retry-delay", () -> "10ms");
   }
 
   public static void registerGitHub(DynamicPropertyRegistry registry, StandInGitHub gitHub) {
     registry.add("repodesk.repository", gitHub::repository);
     registry.add("application.clients.github.url", gitHub::url);
     registry.add("application.clients.github.token", () -> StandInGitHub.TOKEN);
+  }
+
+  public static void registerTypeSafe(DynamicPropertyRegistry registry) {
+    registry.add("application.clients.typesafe.url", SharedWireMock::baseUrl);
+    registry.add("application.clients.typesafe.read-timeout", () -> "300ms");
+    registry.add("application.clients.typesafe.retry-delay", () -> "1ms");
   }
 
   public static void registerModel(DynamicPropertyRegistry registry) {

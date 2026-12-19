@@ -27,7 +27,7 @@ public class SlackSocket implements SmartLifecycle {
 
   private final Slack slack;
   private final SlackProperties properties;
-  private final AppMentionListener listener;
+  private final SlackEventListener listener;
   private final ScheduledExecutorService connector =
       Executors.newSingleThreadScheduledExecutor(
           Thread.ofPlatform().name("slack-connector").daemon().factory());

@@ -1,6 +1,7 @@
 package com.agentlab.repodesk.infrastructure.client.slack;
 
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.botMessage;
+import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.deletedMessage;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.threadMessage;
 import static com.agentlab.repodesk.test.slack.StandInSlack.ADD_REACTION;
 import static com.agentlab.repodesk.test.slack.StandInSlack.POST_MESSAGE;
@@ -9,6 +10,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentlab.repodesk.AgentIntegrationTest;
+import com.agentlab.repodesk.domain.answer.MentionMark;
+import com.agentlab.repodesk.domain.answer.Question;
+import com.agentlab.repodesk.domain.answer.Source;
 import com.agentlab.repodesk.domain.answer.ThreadMessage;
 import com.agentlab.repodesk.domain.answer.Writer;
 import com.agentlab.repodesk.domain.channel.MessageRef;
@@ -19,12 +23,15 @@ import com.agentlab.repodesk.test.config.StandIns;
 import com.agentlab.repodesk.test.slack.SlackAction;
 import com.agentlab.repodesk.test.slack.StandInSlack;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -94,26 +101,147 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
         .hasMessage("Slack refused chat.postMessage: is_archived");
   }
 
-  @Test
-  void shouldCountTooManyRequestsAsRefused() {
+  static Stream<Runnable> passingFailures() {
+    return Stream.of(
+        () -> slack.failTimes(POST_MESSAGE, 500, 2),
+        () -> slack.refuseOnce(POST_MESSAGE, "internal_error"),
+        () -> slack.refuseOnce(POST_MESSAGE, "ratelimited"),
+        () -> slack.loseAnswerOnce(POST_MESSAGE));
+  }
+
+  @ParameterizedTest
+  @MethodSource("passingFailures")
+  void shouldPostOneReplyWhenAFailurePasses(Runnable fail) {
     // given
-    slack.failOnce(POST_MESSAGE, 429);
+    fail.run();
+    var reply =
+        new Reply("a < b & c", "See `x`.", List.of(new Source("a.md", "https://x.test/a")), "");
+
+    // when
+    adapter.reply(MESSAGE, reply);
+
+    // then
+    assertThat(slack.actions())
+        .containsExactly(
+            SlackAction.replied(
+                "C1",
+                "1.1",
+                "a &lt; b &amp; c\n\nSee `x`.\n\n*Sources*\n• <https://x.test/a|a.md>"));
+  }
+
+  @Test
+  void shouldNotPostAgainWhenItCannotSeeWhetherItDid() {
+    // given
+    slack.loseAnswerOnce(POST_MESSAGE);
+    slack.refuseOnce(StandInSlack.READ_THREAD, "missing_scope");
 
     // when/then
     assertThatThrownBy(() -> adapter.reply(MESSAGE, Reply.of("Hello")))
         .isInstanceOf(SlackClientException.class)
-        .hasMessage("Slack refused chat.postMessage: HTTP 429");
+        .hasMessage("Slack refused conversations.replies: missing_scope");
+    assertThat(slack.actions()).containsExactly(SlackAction.replied("C1", "1.1", "Hello"));
   }
 
   @Test
-  void shouldFailWhenSlackAnswersWithAServerError() {
+  void shouldFindTheReplyOfTheLastTry() {
     // given
-    slack.failOnce(POST_MESSAGE, 500);
+    slack.failTimes(POST_MESSAGE, 500, 2);
+    slack.loseAnswerAfterFailures(POST_MESSAGE);
+
+    // when
+    adapter.reply(MESSAGE, Reply.of("Hello"));
+
+    // then
+    assertThat(slack.actions()).containsExactly(SlackAction.replied("C1", "1.1", "Hello"));
+  }
+
+  @Test
+  void shouldFindAReplyWhoseEmojiSlackTurnedIntoNames() {
+    // given
+    slack.loseAnswerOnce(POST_MESSAGE);
+
+    // when
+    adapter.reply(MESSAGE, Reply.of("The \u23f3 goes away"));
+
+    // then
+    assertThat(slack.actions())
+        .containsExactly(SlackAction.replied("C1", "1.1", "The \u23f3 goes away"));
+  }
+
+  @Test
+  void shouldWaitAsLongAsSlackAsks() {
+    // given
+    slack.limitOnce(POST_MESSAGE, 1);
+    var before = System.nanoTime();
+
+    // when
+    adapter.reply(MESSAGE, Reply.of("Hello"));
+
+    // then
+    assertThat(Duration.ofNanos(System.nanoTime() - before)).isGreaterThan(Duration.ofSeconds(1));
+    assertThat(slack.actions()).containsExactly(SlackAction.replied("C1", "1.1", "Hello"));
+  }
+
+  @Test
+  void shouldGiveUpWhenSlackAsksForALongWait() {
+    // given
+    slack.limitOnce(POST_MESSAGE, 31);
 
     // when/then
     assertThatThrownBy(() -> adapter.reply(MESSAGE, Reply.of("Hello")))
         .isInstanceOf(SlackServerException.class)
-        .hasMessage("Slack is unavailable for chat.postMessage");
+        .hasMessage("Slack is unavailable for chat.postMessage: HTTP 429");
+  }
+
+  @Test
+  void shouldFailAfterTheThirdServerError() {
+    // given
+    slack.failTimes(POST_MESSAGE, 500, 3);
+
+    // when/then
+    assertThatThrownBy(() -> adapter.reply(MESSAGE, Reply.of("Hello")))
+        .isInstanceOf(SlackServerException.class)
+        .hasMessage("Slack is unavailable for chat.postMessage: HTTP 500");
+    assertThat(slack.actions()).isEmpty();
+  }
+
+  @Test
+  void shouldTryToRemoveTheReactionAgain() {
+    // given
+    slack.failTimes(REMOVE_REACTION, 500, 2);
+
+    // when
+    adapter.clearWorking(MESSAGE);
+
+    // then
+    assertThat(slack.actions())
+        .containsExactly(SlackAction.unreacted("C1", "1.2", "hourglass_flowing_sand"));
+  }
+
+  @Test
+  void shouldTryToAddTheReactionOnce() {
+    // given
+    slack.failOnce(ADD_REACTION, 500);
+
+    // when/then
+    assertThatThrownBy(() -> adapter.showWorking(MESSAGE))
+        .isInstanceOf(SlackServerException.class)
+        .hasMessage("Slack is unavailable for reactions.add: HTTP 500");
+    assertThat(slack.actions()).isEmpty();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {StandInSlack.READ_THREAD, StandInSlack.WHO_AM_I})
+  void shouldReadTheThreadWhenAFailurePasses(String method) {
+    // given
+    slack.putThread("1.1", List.of(threadMessage("1.10", ANNA, "Hello")));
+    slack.failTimes(method, 503, 2);
+
+    // when
+    var thread = adapter.threadBefore(MESSAGE);
+
+    // then
+    assertThat(thread.messages()).containsExactly(new ThreadMessage(Writer.person(ANNA), "Hello"));
   }
 
   @Test
@@ -186,5 +314,97 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
     assertThatThrownBy(() -> adapter.threadBefore(MESSAGE))
         .isInstanceOf(SlackServerException.class)
         .hasMessage("Slack is unavailable for " + method);
+  }
+
+  @Test
+  void shouldKnowItsOwnId() {
+    // when
+    var id = adapter.agentId();
+
+    // then
+    assertThat(id).isEqualTo(StandInSlack.AGENT_USER);
+  }
+
+  @Test
+  void shouldAnnounceOutsideAnyThreadAlsoAfterAPassingFailure() {
+    // given
+    slack.failOnce(POST_MESSAGE, 500);
+
+    // when
+    adapter.announce("C1", Reply.of("Hello"));
+
+    // then
+    assertThat(slack.actions()).containsExactly(SlackAction.announced("C1", "Hello"));
+  }
+
+  @Test
+  void shouldShowAnOffer() {
+    // when
+    adapter.showOffer(MESSAGE);
+
+    // then
+    assertThat(slack.actions()).containsExactly(SlackAction.reacted("C1", "1.2", "eyes"));
+  }
+
+  @Test
+  void shouldReadOneMessageOfAThread() {
+    // given
+    slack.putThread(
+        "1.1",
+        List.of(
+            threadMessage("1.1", ANNA, "First"),
+            threadMessage("1.2", ANNA, "See <#C0789|shop> &amp; <@U0BEN0002>"),
+            threadMessage("1.3", ANNA, "Last")));
+
+    // when
+    var question = adapter.question(MESSAGE);
+
+    // then
+    assertThat(question).contains(Question.of("See #shop & " + MentionMark.of("U0BEN0002"), ANNA));
+  }
+
+  @Test
+  void shouldReadAMessageWithoutReplies() {
+    // given
+    slack.putThread("1.2", List.of(threadMessage("1.2", ANNA, "Alone")));
+
+    // when
+    var question = adapter.question(new MessageRef("C1", "1.2", null));
+
+    // then
+    assertThat(question).contains(Question.of("Alone", ANNA));
+  }
+
+  @Test
+  void shouldFindNoMessageInAThreadItWasDeletedFrom() {
+    // given
+    slack.putThread("1.1", List.of(threadMessage("1.1", ANNA, "First")));
+
+    // when
+    var question = adapter.question(MESSAGE);
+
+    // then
+    assertThat(question).isEmpty();
+  }
+
+  @Test
+  void shouldFindNoMessageWhenItsThreadIsGone() {
+    // when
+    var question = adapter.question(MESSAGE);
+
+    // then
+    assertThat(question).isEmpty();
+  }
+
+  @Test
+  void shouldFindNoMessageWhenSlackKeepsOnlyItsPlace() {
+    // given
+    slack.putThread("1.2", List.of(deletedMessage("1.2"), threadMessage("1.3", ANNA, "Reply")));
+
+    // when
+    var question = adapter.question(new MessageRef("C1", "1.2", null));
+
+    // then
+    assertThat(question).isEmpty();
   }
 }

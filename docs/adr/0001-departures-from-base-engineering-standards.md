@@ -14,6 +14,10 @@ There is no Kafka, Namastack outbox, listener or outbound event. Each agent is o
 
 Sessions, long-term memory and retrieval all need vector search next to relational data. One Postgres with pgvector holds both, so there is no second store.
 
+## jOOQ instead of Spring Data JPA
+
+Data access uses jOOQ (owner's decision, 2026-12-19). There are no JPA entities and no Spring Data repositories. The rest of the persistence rules stay: adapters live in `infrastructure.db.{aggregate}` behind a domain port, jOOQ's records never leave them, and only Flyway changes the schema (ADR-0004).
+
 ## One module per agent, no `-api` or `-client` module
 
 Each agent is one Gradle module under `agents/`. No other service calls an agent through a Java client, so the `-api`/`-client` split would hold nothing. The platform libraries (`platform-core`, `platform-test`, `platform-eval`) are libraries, not hexagonal services.

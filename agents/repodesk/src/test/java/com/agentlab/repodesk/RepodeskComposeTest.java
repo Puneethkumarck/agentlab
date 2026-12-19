@@ -41,6 +41,7 @@ class RepodeskComposeTest {
     var expected =
         Map.of(
             "ANTHROPIC_API_KEY", "${ANTHROPIC_API_KEY:-}",
+            "TYPESAFE_API_KEY", "${TYPESAFE_API_KEY:-}",
             "GITHUB_READ_TOKEN", "${GITHUB_READ_TOKEN:-}",
             "GITHUB_MCP_URL", "http://github-mcp:8082",
             "REPODESK_REPOSITORY", "${REPODESK_REPOSITORY:-Puneethkumarck/agentlab}",

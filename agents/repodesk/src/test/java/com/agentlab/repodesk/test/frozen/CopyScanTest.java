@@ -31,12 +31,12 @@ class CopyScanTest {
         "xmade.up@corvid-press.com | email",
         "kim@example.com.acme-mail.com | email",
         "made.up@corvid-press.com.acme-mail.com | email",
-        "https://hooks.slack.com/services/T1/B1/abcdefgh | slack webhook",
+        "https://hooks.slack.com/services/T1/B1/abcdefgh | secret",
         "ghp_abcdefghij0123456789abcd | secret",
-        "github_pat_11ABCDEFG0abcdefghijkl | github token",
-        "xapp-1-A0123-456-abcdef | slack token",
+        "github_pat_11ABCDEFG0abcdefghijkl | secret",
+        "xapp-1-A0123-456-abcdef | secret",
         "nvapi-abcdefgh12345 | nvidia key",
-        "-----BEGIN RSA PRIVATE KEY----- | private key",
+        "-----BEGIN RSA PRIVATE KEY----- | secret",
         "https://logs.example.com/1?sv=1&sig=abcdefgh%3D | signed address"
       })
   void shouldFindASecretOrPersonalDataInAFile(String line, String rule) {

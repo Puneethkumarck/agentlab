@@ -27,6 +27,7 @@ class StageOptionsFactoryTest {
             "low",
             null,
             null,
+            null,
             null);
     var factory = new StageOptionsFactory(model);
 

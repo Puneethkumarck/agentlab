@@ -27,6 +27,7 @@ public class SlackConfiguration {
                 .newBuilder()
                 .connectTimeout(properties.connectTimeout())
                 .readTimeout(properties.readTimeout())
+                .retryOnConnectionFailure(false)
                 .build());
     http.setConfig(config);
     return Slack.getInstance(config, http);

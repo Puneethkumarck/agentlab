@@ -12,6 +12,10 @@ public record Question(String text, @Nullable String askedBy, @Nullable SlackThr
     return new Question(text, askedBy, earlier);
   }
 
+  public boolean mentions(String userId) {
+    return MentionMark.isIn(text, userId);
+  }
+
   public String withoutMentions() {
     return MentionMark.replaced(text, _ -> "").strip();
   }

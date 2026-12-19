@@ -70,7 +70,7 @@ The stand-in SHALL answer each tool on the agent's allowlist, with each method t
 - **THEN** the files that hold every word, ignoring case, and fit the qualifiers come back with the passages that matched
 
 #### Scenario: Issue search
-- **WHEN** issues or pull requests are searched with words and the qualifiers for state, label, person, milestone, branch and dates
+- **WHEN** the agent searches issues or pull requests with words and the qualifiers for state, label, person, milestone, branch and dates
 - **THEN** the items that fit come back, newest first, with the total; a word is found in the singular and the plural
 
 #### Scenario: A qualifier the stand-in does not know
@@ -91,3 +91,14 @@ The README of `agents/repodesk/evals`, linked from the agent's, SHALL say how to
 #### Scenario: Taking a new copy
 - **WHEN** someone wants to renew the copy
 - **THEN** the README gives the command, what to do about a finding of the scan, and which expected answers to check
+
+### Requirement: Issue search as the pinned server does it
+The stand-in's `search_issues` SHALL find nothing for free words, as version 2.4.1 did on 2026-12-19, and its `search_pull_requests` SHALL return issues when the query excludes pull requests.
+
+#### Scenario: Free words
+- **WHEN** `search_issues` is called with a word that an issue holds
+- **THEN** it finds nothing
+
+#### Scenario: Pull requests excluded
+- **WHEN** `search_pull_requests` is called with `is:issue -is:pr` and that word
+- **THEN** it returns the issue

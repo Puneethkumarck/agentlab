@@ -6,9 +6,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.ToolCallbackProvider;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 class UnknownToolResolverTest {
 
@@ -70,5 +75,19 @@ class UnknownToolResolverTest {
 
     // then
     assertThat(reply).isEqualTo(resolver.resolve("teleport").call("{}"));
+  }
+
+  @Test
+  @ExtendWith(OutputCaptureExtension.class)
+  void shouldLogTheCodeAndNotTheNameTheModelMadeUp(CapturedOutput output) {
+    // given
+    var callback = resolver.resolve("teleport");
+
+    // when
+    var result = callback.call("{}", new ToolContext(Map.of()));
+
+    // then
+    assertThat(result).contains("There is no tool named teleport");
+    assertThat(output.getAll()).contains("AGL-TST-0106").doesNotContain("teleport");
   }
 }

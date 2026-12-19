@@ -3,6 +3,7 @@ package com.agentlab.platform.model;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.advisor.ModelFallbackAdvisor;
+import com.agentlab.platform.advisor.ScreeningModelAdvisor;
 import com.agentlab.platform.run.ModelPrices;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
@@ -128,6 +129,88 @@ class AgentModelAutoConfigurationTest {
               .isEqualTo("model-primary");
           assertThat(context.getBean("toolCircuitBreaker", CircuitBreaker.class).getName())
               .isEqualTo("tool");
+        });
+  }
+
+  @Test
+  void shouldWireTheScreeningModelWithACircuitOfItsOwn() {
+    // when
+    runner
+        .withPropertyValues(
+            "agentlab.model.screening.ids.anthropic=primary",
+            "agentlab.model.screening.max-tokens=512")
+        .run(context -> {
+          // then
+          assertThat(context).hasSingleBean(ScreeningModelAdvisor.class);
+          assertThat(context).hasSingleBean(ModelFallbackAdvisor.class);
+          assertThat(context.getBean("screeningCircuitBreaker", CircuitBreaker.class).getName())
+              .isEqualTo("model-screening");
+          assertThat(context.getBean("modelCircuitBreaker", CircuitBreaker.class).getName())
+              .isEqualTo("model-primary");
+          assertThat(
+                  context
+                      .getBean(MeterRegistry.class)
+                      .find("resilience4j.circuitbreaker.state")
+                      .tag("name", "model-screening")
+                      .meters())
+              .isNotEmpty();
+        });
+  }
+
+  @Test
+  void shouldWireNoScreeningModelUnlessTheAgentNamesOne() {
+    // when
+    runner.run(context -> {
+      // then
+      assertThat(context).doesNotHaveBean(ScreeningModelAdvisor.class);
+      assertThat(context).doesNotHaveBean("screeningCircuitBreaker");
+    });
+  }
+
+  @Test
+  void shouldFailStartupWhenTheScreeningModelHasNoPrice() {
+    // when
+    runner
+        .withPropertyValues(
+            "agentlab.model.screening.ids.anthropic=unpriced",
+            "agentlab.model.screening.max-tokens=512")
+        .run(context -> {
+          // then
+          assertThat(context).hasFailed();
+          assertThat(context.getStartupFailure())
+              .rootCause()
+              .hasMessage("No price for model unpriced; set agentlab.model.prices");
+        });
+  }
+
+  @Test
+  void shouldFailStartupWhenTheProviderHasNoScreeningModel() {
+    // when
+    runner
+        .withPropertyValues(
+            "agentlab.model.screening.ids.ollama=small", "agentlab.model.screening.max-tokens=512")
+        .run(context -> {
+          // then
+          assertThat(context).hasFailed();
+          assertThat(context.getStartupFailure())
+              .rootCause()
+              .hasMessage(
+                  "No screening model ID for provider anthropic;"
+                      + " set agentlab.model.screening.ids.anthropic");
+        });
+  }
+
+  @Test
+  void shouldFailStartupWhenTheScreeningModelHasNoOutputLimit() {
+    // when
+    runner
+        .withPropertyValues("agentlab.model.screening.ids.anthropic=primary")
+        .run(context -> {
+          // then
+          assertThat(context).hasFailed();
+          assertThat(context.getStartupFailure())
+              .rootCause()
+              .hasMessage("agentlab.model.screening.max-tokens must be set and above 0: null");
         });
   }
 

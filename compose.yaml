@@ -71,6 +71,8 @@ services:
       - 127.0.0.1:8082:8080
     environment:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Without it only mentions are answered (agents/repodesk/README.md).
+      TYPESAFE_API_KEY: ${TYPESAFE_API_KEY:-}
       # A token that can only read the one repository (agents/repodesk/README.md).
       GITHUB_READ_TOKEN: ${GITHUB_READ_TOKEN:-}
       GITHUB_MCP_URL: http://github-mcp:8082

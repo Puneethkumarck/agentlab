@@ -65,7 +65,8 @@ class ModelDefaultsEnvironmentPostProcessorTest {
   void shouldMatchTheDefaultsOfAgentModelProperties() {
     // given
     var environment = agentEnvironment(Map.of());
-    var expected = new AgentModelProperties("anthropic", null, null, null, null, null, null, null);
+    var expected =
+        new AgentModelProperties("anthropic", null, null, null, null, null, null, null, null);
     processor.postProcessEnvironment(environment, new SpringApplication());
 
     // when

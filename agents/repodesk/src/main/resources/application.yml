@@ -32,9 +32,10 @@ repodesk:
     workflow: eval.yml
     job: eval scores
   prompt:
-    system-version: v3
+    system-version: v4
     question-version: v3
     thread-version: v1
+    screening-version: v1
   thread:
     # The earlier messages of a thread, sent with the question on every step.
     max-chars: 6000
@@ -52,6 +53,15 @@ repodesk:
     max-steps: 10
     token-budget: 200000
     timeout: 120s
+  screening:
+    # TypeSafe's decision model decides which messages without a mention are questions (README.md).
+    model: jev-1.16.0
+    # USD per million input tokens, output is free (typesafe.ai/pricing). The list price: half of it
+    # is charged until 2026-12-31.
+    input-price: 0.042
+  offer:
+    # How long a 👀 of the agent can be accepted with another one.
+    lifetime: 24h
 
 application:
   clients:
@@ -62,6 +72,16 @@ application:
       token: ${GITHUB_READ_TOKEN:}
       connect-timeout: 2s
       read-timeout: 10s
+    typesafe:
+      url: https://api.typesafe.ai
+      # Without it only mentions are answered. See README.md.
+      api-key: ${TYPESAFE_API_KEY:}
+      connect-timeout: 1s
+      read-timeout: 3s
+      # Tries after the first, on a passing failure. None starts later than retry-timeout.
+      max-retries: 2
+      retry-delay: 200ms
+      retry-timeout: 5s
   slack:
     api-url: https://slack.com/api/
     # An app-level token (xapp-) with connections:write, and the bot token (xoxb-). See README.md.
@@ -74,6 +94,10 @@ application:
     check-interval: 5s
     # apps.connections.open allows about 50 calls a minute.
     retry-delay: 10s
+    # The wait before a failed call is tried again; it doubles, and Slack's Retry-After wins.
+    call-retry-delay: 1s
+    # When Slack asks for a longer wait, the call fails at once.
+    call-retry-max-wait: 30s
 
 logging:
   level:
@@ -81,3 +105,6 @@ logging:
     com.slack.api: info
     # At debug the MCP client logs every tool call and result.
     io.modelcontextprotocol: warn
+    # At debug the HTTP client logs the request to TypeSafe, which holds what people write.
+    org.springframework.web.client: info
+    org.springframework.ai.systemone: info

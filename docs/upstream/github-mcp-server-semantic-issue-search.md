@@ -20,7 +20,7 @@
 
 It sends `search_type=semantic` with the query; the address is visible in the text of a rate-limit error. `search_pull_requests` does not and answers with `search_type: lexical`. The same queries sent to `GET /search/issues` on 2026-12-19:
 
-| Query | `semantic` | `hybrid` | `lexical` |
+| Query sent to the API | `semantic` | `hybrid` | `lexical` |
 | --- | --- | --- | --- |
 | `variant` | 0 | 15 | 15 |
 | `variant in:title` | 0 | 9 | 9 |
@@ -28,9 +28,11 @@ It sends `search_type=semantic` with the query; the address is visible in the te
 | `news desk` | 2 | 19 | 19 |
 | `"variant"` | 15, answered as `lexical` | 15 | 15 |
 
+Quotes do not help a caller of the tool: `stripFreeTextQuotes` in `pkg/github/search_utils.go` takes them off free text before the search, so `"variant"` finds 0 through the server too.
+
 ## How to reproduce
 
-Call the tool with a word that is in an issue's title, then with the same word in quotes.
+Call the tool with a word that is in an issue's title, then send the same query to `GET /search/issues`.
 
 ## Impact
 
@@ -42,8 +44,10 @@ Ask for `hybrid`, or repeat the search without `search_type` when the semantic o
 
 ## Workaround in use
 
-None yet. Putting each plain word in quotes makes GitHub answer with its lexical search; the issue for it is #173.
+In use since #173, in `GitHubProjectAdapter.searchIssues` of the team Slack agent: the agent sends an issue search to `search_pull_requests`, which uses the lexical search, with `is:issue -is:pr` in front of the query. That tool adds `is:pr` only when the query does not hold it, and `-is:pr` counts. On 2026-12-19 this found the same as the lexical search for `variant` (17 by then), `checkpoint` (8) and `news desk` (21), and for phrases, `-word`, `NOT`, `OR`, parentheses and qualifiers. It rests on how 2.4.1 is written, so check it again with a new version.
+
+Rejected: putting words in quotes, which the server strips; a REST client of our own beside the server; and reading all issues to filter them ourselves. Covered by `GitHubProjectAdapterIntegrationTest` (the query sent, issues only) and `ServedProjectTest` (the stand-in finds nothing by words through `search_issues`).
 
 ## Not covered
 
-Whether semantic search works better on larger or public repositories, or only after the repository was indexed for it, was not checked. The server's source was not read beyond the names of its search modes.
+Whether semantic search works better on larger or public repositories, or only after the repository was indexed for it, was not checked. Of the server's source, only `search_utils.go` and the description of the tool were read.

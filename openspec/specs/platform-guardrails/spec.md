@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change platform-guardrails. Update Purpose after archive.
+The guards every agent gets from `platform-core`, and how an agent adds its own, for both directions or for answers only, or replaces them.
 
 ## Requirements
 
@@ -18,11 +18,15 @@ TBD - created by archiving change platform-guardrails. Update Purpose after arch
 - **THEN** startup fails naming `agentlab.guard.timeout`
 
 ### Requirement: Agents extend or replace the guards
-A `Guard` bean an agent declares SHALL run after the default guards at input and at output. An agent's own `Guardrails` bean SHALL replace the platform's.
+A `Guard` bean an agent declares SHALL run after the default guards at input and at output, and an `OutputGuard` bean at output only. An agent's own `Guardrails` bean SHALL replace the platform's.
 
 #### Scenario: Agent guard
 - **WHEN** an agent declares a `Guard` bean that refuses a text
 - **THEN** that text is refused at input and at output, after the default guards passed it
+
+#### Scenario: Guard for answers only
+- **WHEN** an agent declares an `OutputGuard` bean that refuses a text
+- **THEN** that text passes at input and is refused at output
 
 #### Scenario: Agent's own guardrails
 - **WHEN** an agent declares its own `Guardrails` bean

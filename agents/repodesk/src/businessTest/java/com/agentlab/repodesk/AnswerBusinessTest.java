@@ -112,7 +112,7 @@ class AnswerBusinessTest extends SlackBusinessTest {
     var reply = replyTo(QUESTION);
 
     // then
-    assertThat(reply).isEqualTo(NO_ANSWER);
+    assertThat(reply).isEqualTo(NO_SOURCES);
     assertThat(anthropic.messageRequests()).hasSize(2);
   }
 
@@ -125,6 +125,6 @@ class AnswerBusinessTest extends SlackBusinessTest {
     var reply = replyTo(QUESTION);
 
     // then
-    assertThat(reply).isEqualTo(NO_ANSWER);
+    assertThat(reply).isEqualTo(MODEL_DOWN);
   }
 }
