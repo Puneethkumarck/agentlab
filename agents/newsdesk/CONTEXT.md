@@ -23,7 +23,7 @@ Every capture taken so far, kept in a private store apart from the code, because
 _Avoid_: dataset, archive, cache
 
 **News day**:
-The feed items published in one UTC day, deduplicated by link, as built from the corpus; an item with no publish time counts on the day it was first captured. A news day is complete when no feed has a gap in it: that feed's captures reach back to the start of the day, continue past its end, and each reaches back to the one before it.
+The feed items published in one UTC day, deduplicated by link, as built from the corpus; an item with no publish time counts on the day it was first captured, and is left out when that was its feed's first capture ever, since its age is unknown. A news day is complete when no feed has a gap in it: that feed's captures reach back to the start of the day, continue past its end, and each reaches back to the one before it. A feed with no publish times needs a capture from before the day, one from after it, and an item shared between each capture and the next. Once complete it is frozen: later captures never change it.
 _Avoid_: daily batch, day file
 
 **Development day**:
@@ -103,3 +103,7 @@ _Avoid_: accuracy
 **Selection recall**:
 The share of a day's labelled in-scope items a digest cites. It is reported, not gated, since a digest holds at most 10 stories.
 _Avoid_: coverage
+
+**Category accuracy**:
+Of the cited feed items the owner labelled in scope, the share whose story carries the owner's category. It is reported, not gated.
+_Avoid_: classification score
