@@ -1,6 +1,5 @@
 package com.agentlab.platform.advisor;
 
-import com.agentlab.platform.run.ModelCall;
 import com.agentlab.platform.run.RunContext;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
@@ -67,12 +66,12 @@ public class ModelFallbackAdvisor implements CallAdvisor {
     try {
       var response = retry.execute(() -> chain.copy(this).nextCall(request));
       breaker.onSuccess(breaker.getCurrentTimestamp() - start, breaker.getTimestampUnit());
-      return recorded(run, request, response);
+      return ModelCalls.recorded(run, request, response);
     } catch (RetryException exhausted) {
       var failure = exhausted.getLastException();
       if (!transientError.test(failure)) {
         breaker.releasePermission();
-        throw rethrown(failure);
+        throw ModelCalls.unchecked(failure);
       }
       breaker.onError(breaker.getCurrentTimestamp() - start, breaker.getTimestampUnit(), failure);
       log.warn(
@@ -108,31 +107,15 @@ public class ModelFallbackAdvisor implements CallAdvisor {
             .prompt(prompt.mutate().messages(messages).chatOptions(fallbackOptions).build())
             .build();
     try {
-      return recorded(
+      return ModelCalls.recorded(
           run, fallbackRequest, retry.execute(() -> chain.copy(this).nextCall(fallbackRequest)));
     } catch (RetryException exhausted) {
       var failure = exhausted.getLastException();
       if (transientError.test(failure)) {
         throw ModelUnavailableException.afterFallback(run == null ? null : run.id(), failure);
       }
-      throw rethrown(failure);
+      throw ModelCalls.unchecked(failure);
     }
-  }
-
-  private static ChatClientResponse recorded(
-      @Nullable RunContext run, ChatClientRequest request, ChatClientResponse response) {
-    if (run != null) {
-      var reply = response.chatResponse();
-      ModelReplies.model(request.prompt(), reply)
-          .ifPresent(model -> run.recordCall(new ModelCall(model, ModelReplies.usage(reply))));
-    }
-    return response;
-  }
-
-  private static RuntimeException rethrown(Throwable failure) {
-    return failure instanceof RuntimeException unchecked
-        ? unchecked
-        : new IllegalStateException("Model call failed", failure);
   }
 
   private static Message withoutReasoning(Message message) {

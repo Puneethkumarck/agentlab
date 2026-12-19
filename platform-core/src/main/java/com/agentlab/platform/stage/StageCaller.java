@@ -4,6 +4,7 @@ import com.agentlab.platform.advisor.GuardAdvisor;
 import com.agentlab.platform.advisor.ModelFallbackAdvisor;
 import com.agentlab.platform.advisor.ModelReplies;
 import com.agentlab.platform.advisor.RunBudgetAdvisor;
+import com.agentlab.platform.advisor.ScreeningModelAdvisor;
 import com.agentlab.platform.prompt.PromptRegistry;
 import com.agentlab.platform.prompt.VersionedPrompt;
 import com.agentlab.platform.run.RunContext;
@@ -17,6 +18,7 @@ import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.advisor.api.CallAdvisor;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -44,8 +46,21 @@ public final class StageCaller {
       ModelFallbackAdvisor fallback,
       GuardAdvisor guard,
       ChatOptions options) {
+    this(client, guard, fallback, options);
+  }
+
+  public StageCaller(
+      ChatClient.Builder client,
+      ScreeningModelAdvisor screening,
+      GuardAdvisor guard,
+      ChatOptions options) {
+    this(client, guard, screening, options);
+  }
+
+  private StageCaller(
+      ChatClient.Builder client, GuardAdvisor guard, CallAdvisor model, ChatOptions options) {
     this.options = usable(options);
-    this.client = client.clone().defaultAdvisors(guard, new RunBudgetAdvisor(), fallback).build();
+    this.client = client.clone().defaultAdvisors(guard, new RunBudgetAdvisor(), model).build();
   }
 
   public <T> StageReply<T> call(

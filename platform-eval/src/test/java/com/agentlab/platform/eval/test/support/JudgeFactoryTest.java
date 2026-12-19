@@ -32,7 +32,8 @@ class JudgeFactoryTest {
           "medium",
           null,
           null,
-          Map.of("claude-opus-5-5", ModelPrice.FREE, "claude-sonnet-5-5", ModelPrice.FREE));
+          Map.of("claude-opus-5-5", ModelPrice.FREE, "claude-sonnet-5-5", ModelPrice.FREE),
+          null);
 
   @Test
   void shouldPinJudgeModelMaxTokensAndEffortAndNothingElse() {
@@ -71,7 +72,7 @@ class JudgeFactoryTest {
     // given
     var openai =
         new AgentModelProperties(
-            "openai", PINNED_IDS, PINNED_IDS, 8192, "medium", null, null, Map.of());
+            "openai", PINNED_IDS, PINNED_IDS, 8192, "medium", null, null, Map.of(), null);
 
     // when
     var judge =
