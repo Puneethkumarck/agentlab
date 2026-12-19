@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="Windows-1252" ?>
+<rss version="2.0">
+<channel>
+<title>Example Bank Office</title>
+<link>/rss/news.xml?utm_source=RSS_feed&amp;utm_medium=RSS</link>
+<description></description>
+<item>
+		<title>Office opens comments on branch closures</title>
+		<description>Comments close in April.</description>
+			<pubDate>06 Feb 2026 10:00:00 -0500</pubDate>
+		<link>https://bankoffice.example/2026-11.html</link>
+</item>
+</channel>
+</rss>

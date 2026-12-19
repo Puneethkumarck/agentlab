@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:media="http://search.yahoo.com/mrss/"
+>
+<channel>
+	<title>Page 1 | Example Tollgate</title>
+	<link>https://tollgate.example/</link>
+	<description>Invented news for tests.</description>
+	<item>
+		<title>Dunmore Bank launches its own dollar coin</title>
+		<link>https://tollgate.example/dunmore-launch</link>
+		<pubDate>Tue, 24 Feb 2026 10:40:00 +0000</pubDate>
+		<description><![CDATA[<p>The stablecoin starts on two public chains.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/dunmore-launch.png?w=400&quality=80" />
+	</item>
+	<item>
+		<title>Regulator penalises Larkspur Pay for slow refunds</title>
+		<link>https://tollgate.example/larkspur-penalty</link>
+		<pubDate>Tue, 24 Feb 2026 08:50:00 +0000</pubDate>
+		<description><![CDATA[<p>The payment firm will pay 4 million &amp; repay customers.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/larkspur-penalty.png?w=400&quality=80" />
+	</item>
+</channel>
+</rss>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rdf:RDF xmlns="http://purl.org/rss/1.0/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel rdf:about="https://settlements.example/rss">
+    <title>Example Settlements Committee</title>
+    <link>https://settlements.example/rss</link>
+    <items><rdf:Seq><rdf:li rdf:resource="https://settlements.example/larkspur-decision"/><rdf:li rdf:resource="https://settlements.example/oversight-report"/></rdf:Seq></items>
+  </channel>
+  <item rdf:about="https://settlements.example/larkspur-decision">
+    <title>Decision in the matter of Larkspur Pay</title>
+    <link>https://settlements.example/larkspur-decision</link>
+    <dc:date>2026-02-24T00:00:00Z</dc:date>
+    <description>The payment firm broke the refund deadline and is fined 4 million.</description>
+  </item>
+  <item rdf:about="https://settlements.example/oversight-report">
+    <title>Annual oversight report</title>
+    <link>https://settlements.example/oversight-report</link>
+    <dc:date>2026-02-19T00:00:00Z</dc:date>
+    <description>What the overseers looked at last year.</description>
+  </item>
+</rdf:RDF>

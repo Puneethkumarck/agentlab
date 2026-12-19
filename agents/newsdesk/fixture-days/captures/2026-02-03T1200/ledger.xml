@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>The Example Ledger</title>
+    <link>https://ledger.example</link>
+    <atom:link href="https://ledger.example/rss" rel="self" type="application/rss+xml"/>
+    <description>Invented news for tests.</description>
+    <item>
+      <title>Corvid Dollar issuer publishes its January reserve report</title>
+      <link><![CDATA[https://ledger.example/corvid-reserve-report?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-corvid-reserve-report</guid>
+      <pubDate>Mon, 02 Feb 2026 11:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/corvid-reserve-report.png" alt=""></p><p>The stablecoin's reserves are held in short government bills, the report says.</p>]]></description>
+    </item>
+    <item>
+      <title>Halden Exchange opens a night desk</title>
+      <link><![CDATA[https://ledger.example/halden-night-desk?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-halden-night-desk</guid>
+      <pubDate>Sun, 01 Feb 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/halden-night-desk.png" alt=""></p><p>Traders in three time zones can now reach a person after midnight.</p>]]></description>
+    </item>
+  </channel>
+</rss>

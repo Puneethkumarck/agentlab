@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>The Example Ledger</title>
+    <link>https://ledger.example</link>
+    <atom:link href="https://ledger.example/rss" rel="self" type="application/rss+xml"/>
+    <description>Invented news for tests.</description>
+    <item>
+      <title>Veldt holders vote on fees</title>
+      <link><![CDATA[https://ledger.example/veldt-fee-vote?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-veldt-fee-vote</guid>
+      <pubDate>Wed, 25 Feb 2026 02:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/veldt-fee-vote.png" alt=""></p><p>The vote closes on Friday.</p>]]></description>
+    </item>
+    <item>
+      <title>Dunmore coin passes 9 million on its first day</title>
+      <link><![CDATA[https://ledger.example/dunmore-first-day?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-dunmore-first-day</guid>
+      <pubDate>Tue, 24 Feb 2026 17:30:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/dunmore-first-day.png" alt=""></p><p>Most of the stablecoin was issued to three payment firms.</p>]]></description>
+    </item>
+    <item>
+      <title>Larkspur Pay names a finance chief</title>
+      <link><![CDATA[https://ledger.example/larkspur-finance-chief?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-larkspur-finance-chief</guid>
+      <pubDate>Tue, 24 Feb 2026 15:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/larkspur-finance-chief.png" alt=""></p><p>The new chief joins from a grocer.</p>]]></description>
+    </item>
+    <item>
+      <title>Dunmore's stablecoin goes live on two chains</title>
+      <link><![CDATA[https://ledger.example/dunmore-live?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-dunmore-live</guid>
+      <pubDate>Tue, 24 Feb 2026 10:10:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/dunmore-live.png" alt=""></p><p>The bank's coin can be redeemed at par from today.</p>]]></description>
+    </item>
+    <item>
+      <title>Larkspur Pay fined 4 million over late refunds</title>
+      <link><![CDATA[https://ledger.example/larkspur-fined?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-larkspur-fined</guid>
+      <pubDate>Tue, 24 Feb 2026 08:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/larkspur-fined.png" alt=""></p><p>The regulator found 12,000 refunds paid after the deadline.</p>]]></description>
+    </item>
+    <item>
+      <title>Halden Exchange redesigns its app</title>
+      <link><![CDATA[https://ledger.example/halden-app?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-halden-app</guid>
+      <pubDate>Mon, 23 Feb 2026 10:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/halden-app.png" alt=""></p><p>The order screen comes first now.</p>]]></description>
+    </item>
+    <item>
+      <title>Bridge fees fall to a yearly low</title>
+      <link><![CDATA[https://ledger.example/bridge-fees-fall?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-bridge-fees-fall</guid>
+      <pubDate>Sun, 22 Feb 2026 13:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/bridge-fees-fall.png" alt=""></p><p>Quiet weekends are the reason, operators say.</p>]]></description>
+    </item>
+  </channel>
+</rss>

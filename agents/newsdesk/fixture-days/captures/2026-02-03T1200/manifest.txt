@@ -1,0 +1,2 @@
+2026-02-03T12:00:01Z 200 1390 ledger https://ledger.example/rss
+2026-02-03T12:00:02Z 200 1178 settlements https://settlements.example/rss
