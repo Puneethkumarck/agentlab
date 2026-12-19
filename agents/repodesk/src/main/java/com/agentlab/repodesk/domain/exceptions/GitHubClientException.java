@@ -4,28 +4,23 @@ import com.agentlab.repodesk.domain.repository.CappedText;
 
 import lombok.Getter;
 
-import java.util.regex.Pattern;
-
 @Getter
 public final class GitHubClientException extends RuntimeException {
 
-  public static final String NO_VALID_TOKEN = "no valid token";
-
   private static final int MAX_REASON_CHARS = 500;
-  private static final Pattern ACCESS_DENIED =
-      Pattern.compile(
-          ": (?:401|403|429) |\\brate limit|" + NO_VALID_TOKEN, Pattern.CASE_INSENSITIVE);
 
   private final boolean accessDenied;
 
-  private GitHubClientException(String message, boolean accessDenied) {
-    super(message);
+  private GitHubClientException(String tool, String reason, boolean accessDenied) {
+    super("GitHub refused " + tool + ": " + CappedText.of(reason, MAX_REASON_CHARS).text());
     this.accessDenied = accessDenied;
   }
 
   public static GitHubClientException refused(String tool, String reason) {
-    return new GitHubClientException(
-        "GitHub refused " + tool + ": " + CappedText.of(reason, MAX_REASON_CHARS).text(),
-        ACCESS_DENIED.matcher(reason).find());
+    return new GitHubClientException(tool, reason, false);
+  }
+
+  public static GitHubClientException denied(String tool, String reason) {
+    return new GitHubClientException(tool, reason, true);
   }
 }

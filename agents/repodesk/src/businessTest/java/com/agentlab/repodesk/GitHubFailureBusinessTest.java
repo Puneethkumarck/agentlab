@@ -1,5 +1,6 @@
 package com.agentlab.repodesk;
 
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.refusal;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answers;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.findsNothing;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.readsFile;
@@ -30,6 +31,18 @@ class GitHubFailureBusinessTest extends SlackBusinessTest {
                 () ->
                     gitHub.refuseOnce(
                         StandInGitHub.READ, "GET https://api.github.com/x: 403 API rate limit"),
+            findsNothing("the purpose")),
+        arguments(
+            (Runnable)
+                () ->
+                    gitHub.refuseOnce(
+                        StandInGitHub.READ, "GET https://api.github.com/x: 401 Bad credentials []"),
+            findsNothing("the purpose")),
+        arguments(
+            (Runnable)
+                () ->
+                    gitHub.refuseOnce(
+                        StandInGitHub.READ, "GET https://api.github.com/x: 503 Unavailable []"),
             findsNothing("the purpose")),
         arguments(
             (Runnable) () -> gitHub.answerOnce(StandInGitHub.READ, "not JSON"),
@@ -78,5 +91,31 @@ class GitHubFailureBusinessTest extends SlackBusinessTest {
 
     // then
     assertThat(reply).isEqualTo("I could not find this in acme/shop: the purpose");
+  }
+
+  @Test
+  void shouldSayThatTheModelDeclinedAlsoWhenGitHubFailed() {
+    // given
+    gitHub.failCalls(3);
+    anthropic.stubConversation(readsFile("README.md"), refusal());
+
+    // when
+    var reply = replyTo("What is this?");
+
+    // then
+    assertThat(reply).isEqualTo(DECLINED);
+  }
+
+  @Test
+  void shouldSayThatAGuardStoppedItAlsoWhenGitHubFailed() {
+    // given
+    gitHub.failCalls(3);
+    anthropic.stubConversation(readsFile("README.md"), findsNothing("jane.doe+news@example.co.uk"));
+
+    // when
+    var reply = replyTo("What is this?");
+
+    // then
+    assertThat(reply).isEqualTo(GUARDED);
   }
 }

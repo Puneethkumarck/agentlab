@@ -11,6 +11,10 @@ When Slack cannot be reached, answers with a server error or limits the rate, th
 - **WHEN** Slack posts the reply and the call fails all the same
 - **THEN** the thread has one reply
 
+#### Scenario: The agent cannot see whether it posted
+- **WHEN** posting fails and Slack then refuses to show the thread
+- **THEN** the agent does not post again, the ⏳ stays, and the log holds the code
+
 #### Scenario: Rate limit
 - **WHEN** Slack answers 429 with `Retry-After`
 - **THEN** the agent waits that long before the next try

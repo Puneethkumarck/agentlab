@@ -140,6 +140,32 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
   }
 
   @Test
+  void shouldFindTheReplyOfTheLastTry() {
+    // given
+    slack.failTimes(POST_MESSAGE, 500, 2);
+    slack.loseAnswerAfterFailures(POST_MESSAGE);
+
+    // when
+    adapter.reply(MESSAGE, Reply.of("Hello"));
+
+    // then
+    assertThat(slack.actions()).containsExactly(SlackAction.replied("C1", "1.1", "Hello"));
+  }
+
+  @Test
+  void shouldFindAReplyWhoseEmojiSlackTurnedIntoNames() {
+    // given
+    slack.loseAnswerOnce(POST_MESSAGE);
+
+    // when
+    adapter.reply(MESSAGE, Reply.of("The \u23f3 goes away"));
+
+    // then
+    assertThat(slack.actions())
+        .containsExactly(SlackAction.replied("C1", "1.1", "The \u23f3 goes away"));
+  }
+
+  @Test
   void shouldWaitAsLongAsSlackAsks() {
     // given
     slack.limitOnce(POST_MESSAGE, 1);

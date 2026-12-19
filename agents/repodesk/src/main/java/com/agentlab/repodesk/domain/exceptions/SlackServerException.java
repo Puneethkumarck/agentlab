@@ -1,12 +1,10 @@
 package com.agentlab.repodesk.domain.exceptions;
 
-import lombok.Getter;
-
 import java.time.Duration;
+import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 
-@Getter
 public final class SlackServerException extends InternalException {
 
   private final transient @Nullable Duration retryAfter;
@@ -19,6 +17,10 @@ public final class SlackServerException extends InternalException {
   private SlackServerException(String method, String error, @Nullable Duration retryAfter) {
     super("Slack is unavailable for " + method + ": " + error);
     this.retryAfter = retryAfter;
+  }
+
+  public Optional<Duration> retryAfter() {
+    return Optional.ofNullable(retryAfter);
   }
 
   public static SlackServerException of(String method, Throwable cause) {

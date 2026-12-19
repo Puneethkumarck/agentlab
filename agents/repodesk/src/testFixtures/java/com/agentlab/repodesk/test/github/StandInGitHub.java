@@ -26,7 +26,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class StandInGitHub implements AutoCloseable {
 
   public static final String REPOSITORY = MadeUpShop.REPOSITORY;
-  public static final String TOKEN = "github_pat_stand_in_read_token";
+  public static final String TOKEN = "github_pat_stand_in_read_token_of_tests";
   public static final String BLOB =
       "https://github.com/" + REPOSITORY + "/blob/" + MadeUpShop.COMMIT + "/";
   public static final String PAGES = "https://github.com/" + REPOSITORY + "/";

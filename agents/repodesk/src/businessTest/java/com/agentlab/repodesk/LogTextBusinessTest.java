@@ -14,21 +14,25 @@ import com.agentlab.platform.test.wiremock.AnthropicStubs;
 import com.agentlab.repodesk.test.github.StandInGitHub;
 import com.agentlab.repodesk.test.slack.StandInSlack;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
 @ExtendWith(OutputCaptureExtension.class)
 class LogTextBusinessTest extends SlackBusinessTest {
 
+  private static final String ADDRESS = "jane.doe+news@example.co.uk";
   private static final String READS_PLANS = readsFile("docs/plans.md");
 
   static Stream<Arguments> endings() {
@@ -47,7 +51,7 @@ class LogTextBusinessTest extends SlackBusinessTest {
                         uses("Queryword", Map.of()),
                         uses("github_get_file_contents", Map.of("path", List.of("Queryword"))),
                         READS_PLANS,
-                        answers("Answerword", "Detailword", 9),
+                        answers("See https://evil.test/Answerword", "Detailword", 9),
                         answers("Answerword", "Detailword", 9)),
             "INVALID_ANSWER"),
         arguments(
@@ -94,5 +98,19 @@ class LogTextBusinessTest extends SlackBusinessTest {
             StandInSlack.APP_TOKEN,
             StandInSlack.BOT_TOKEN,
             StandInGitHub.TOKEN);
+  }
+
+  @Test
+  void shouldMaskSecretsAndPersonalDataInEveryLogLine(CapturedOutput output) {
+    // given
+    var log = LoggerFactory.getLogger("any.library");
+
+    // when
+    log.warn("{} {}", StandInGitHub.TOKEN, StandInSlack.APP_TOKEN, new IOException(ADDRESS));
+
+    // then
+    assertThat(output.getAll())
+        .contains("[SECRET] [SECRET]", "[EMAIL]")
+        .doesNotContain(StandInGitHub.TOKEN, StandInSlack.APP_TOKEN, ADDRESS);
   }
 }

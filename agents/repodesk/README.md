@@ -60,6 +60,7 @@ Until messages are recorded (#152), an event Slack sends twice gets two replies.
 | `application.slack.check-interval` | `5s` | How often the connection is checked |
 | `application.slack.retry-delay` | `10s` | The wait after a failed attempt to connect |
 | `application.slack.call-retry-delay` | `1s` | The wait before a failed call is tried again; it doubles, and Slack's `Retry-After` wins |
+| `application.slack.call-retry-max-wait` | `30s` | When Slack asks for a longer wait, the call fails at once |
 
 ## When something fails
 

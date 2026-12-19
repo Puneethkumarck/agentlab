@@ -12,17 +12,24 @@ import okhttp3.Response;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Supplier;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.core.retry.RetryPolicy;
+import org.springframework.core.retry.RetryTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.util.backoff.BackOff;
+import org.springframework.util.backoff.BackOffExecution;
 
 @Component
 @RequiredArgsConstructor
 class SlackCalls {
 
-  private static final int RETRIES = 2;
-  private static final Duration LONGEST_WAIT = Duration.ofSeconds(30);
+  private static final int MAX_RETRIES = 2;
+  private static final long MAX_JITTER_MS = 100;
   private static final int TOO_MANY_REQUESTS = 429;
   private static final int SERVER_ERROR = 500;
   private static final Set<String> PASSING_ERRORS =
@@ -36,24 +43,11 @@ class SlackCalls {
   }
 
   <T extends SlackApiTextResponse> T retried(String method, String harmless, Call<T> call) {
-    for (var retry = 0; ; retry++) {
-      try {
-        return once(method, harmless, call);
-      } catch (SlackServerException failure) {
-        waitFor(failure, retry);
-      }
-    }
+    return retried(() -> once(method, harmless, call));
   }
 
-  void untilDone(Runnable first, Runnable again) {
-    for (var retry = 0; ; retry++) {
-      try {
-        (retry == 0 ? first : again).run();
-        return;
-      } catch (SlackServerException failure) {
-        waitFor(failure, retry);
-      }
-    }
+  <T> T retried(Supplier<T> call) {
+    return new RetryTemplate(new CallPolicy()).invoke(call);
   }
 
   <T extends SlackApiTextResponse> T once(String method, String harmless, Call<T> call) {
@@ -85,18 +79,38 @@ class SlackCalls {
     return seconds.matches("\\d{1,6}") ? Duration.ofSeconds(Long.parseLong(seconds)) : null;
   }
 
-  private void waitFor(SlackServerException failure, int retry) {
-    var wait =
-        Objects.requireNonNullElseGet(
-            failure.getRetryAfter(), () -> properties.callRetryDelay().multipliedBy(1L << retry));
-    if (retry == RETRIES || wait.compareTo(LONGEST_WAIT) > 0) {
-      throw failure;
+  private final class CallPolicy implements RetryPolicy {
+
+    private Optional<Duration> asked = Optional.empty();
+
+    @Override
+    public boolean shouldRetry(Throwable failure) {
+      if (!(failure instanceof SlackServerException unavailable)) {
+        return false;
+      }
+      asked = unavailable.retryAfter();
+      return asked.filter(wait -> wait.compareTo(properties.callRetryMaxWait()) > 0).isEmpty();
     }
-    try {
-      Thread.sleep(wait);
-    } catch (InterruptedException interrupted) {
-      Thread.currentThread().interrupt();
-      throw failure;
+
+    @Override
+    public BackOff getBackOff() {
+      return CallBackOff::new;
+    }
+
+    private final class CallBackOff implements BackOffExecution {
+
+      private int retries;
+
+      @Override
+      public long nextBackOff() {
+        if (retries == MAX_RETRIES) {
+          return STOP;
+        }
+        var delay = properties.callRetryDelay().multipliedBy(1L << retries);
+        retries++;
+        return asked.orElse(delay).toMillis()
+            + ThreadLocalRandom.current().nextLong(MAX_JITTER_MS + 1);
+      }
     }
   }
 }

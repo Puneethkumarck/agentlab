@@ -32,7 +32,11 @@ class ModelFailureBusinessTest extends SlackBusinessTest {
 
     // then
     assertThat(reply).startsWith("A shop.\n\nThe README says so.\n\n*Sources*");
-    assertThat(anthropic.messageRequestsFor(FALLBACK)).hasSize(1);
+    assertThat(anthropic.messageRequestsFor(FALLBACK))
+        .singleElement()
+        .satisfies(request ->
+            assertThat(request.get("messages").toString()).contains("<tool_result name="));
+    assertThat(anthropic.messageRequestsFor(PRIMARY)).hasSizeGreaterThan(2);
   }
 
   @Test

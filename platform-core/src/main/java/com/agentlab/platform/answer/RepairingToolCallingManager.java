@@ -48,7 +48,7 @@ public class RepairingToolCallingManager implements ToolCallingManager {
     if (problems.isEmpty() || !answer.startRepair()) {
       return result;
     }
-    log.info("run {} final answer invalid, repairing: {}", answer.runId(), problems);
+    log.info("run {} final answer invalid, repairing problems={}", answer.runId(), problems.size());
     return ToolExecutionResult.builder()
         .conversationHistory(
             withFinalAnswerResult(result.conversationHistory(), errors.invalid(problems)))

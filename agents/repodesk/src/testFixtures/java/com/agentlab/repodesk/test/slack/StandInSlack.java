@@ -57,6 +57,7 @@ public final class StandInSlack implements AutoCloseable {
   private final Map<String, Refusal> refusals = new ConcurrentHashMap<>();
   private final Set<String> dropped = ConcurrentHashMap.newKeySet();
   private final Set<String> lost = ConcurrentHashMap.newKeySet();
+  private final Set<String> lostAfterFailures = ConcurrentHashMap.newKeySet();
   private final Map<String, List<String>> posted = new ConcurrentHashMap<>();
   private final Map<String, CountDownLatch> heldThreads = new ConcurrentHashMap<>();
   private final Map<String, List<String>> threads = new ConcurrentHashMap<>();
@@ -91,7 +92,8 @@ public final class StandInSlack implements AutoCloseable {
         return new ResponseDefinitionBuilder().withFault(Fault.EMPTY_RESPONSE).build();
       }
       var reply = answer(event.getRequest());
-      if (lost.remove(event.getRequest().getUrl().substring(API.length()))) {
+      var method = event.getRequest().getUrl().substring(API.length());
+      if ((reply.status() == 200 || !lostAfterFailures.contains(method)) && lost.remove(method)) {
         return new ResponseDefinitionBuilder().withFault(Fault.EMPTY_RESPONSE).build();
       }
       return new ResponseDefinitionBuilder()
@@ -165,6 +167,11 @@ public final class StandInSlack implements AutoCloseable {
     refusals.put(method, new Refusal(429, FAILED, 1, Integer.toString(seconds)));
   }
 
+  public void loseAnswerAfterFailures(String method) {
+    lostAfterFailures.add(method);
+    lost.add(method);
+  }
+
   public void loseAnswerOnce(String method) {
     lost.add(method);
   }
@@ -213,6 +220,7 @@ public final class StandInSlack implements AutoCloseable {
     refusals.clear();
     dropped.clear();
     lost.clear();
+    lostAfterFailures.clear();
     posted.clear();
     threads.clear();
     threadPages.set(0);
@@ -333,7 +341,7 @@ public final class StandInSlack implements AutoCloseable {
             "user",
             AGENT_USER,
             "text",
-            text,
+            text.replace("\u23f3", ":hourglass_flowing_sand:"),
             "ts",
             "1766142999.%06d".formatted(replies.incrementAndGet())));
   }

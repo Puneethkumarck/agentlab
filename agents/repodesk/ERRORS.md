@@ -33,7 +33,7 @@ These codes go to the model as a tool's result, `{"error":{"code","message","fix
 | --- | --- |
 | AGL-RPD-0101 | An argument is invalid: an empty query, a page below 1, a path with a `..` segment, a method that is not offered, a workflow that is not a file name or ID, a job that was not listed in the run, or arguments that do not fit the schema. |
 | AGL-RPD-0102 | Nothing on `main` at that path (the message names similar paths when GitHub gives some), or no such issue, pull request, workflow or CI run. |
-| AGL-RPD-0103 | GitHub's MCP server cannot be reached after two more tries. |
+| AGL-RPD-0103 | GitHub's MCP server cannot be reached after two more tries, or GitHub itself answered it with a server error. |
 | AGL-RPD-0104 | GitHub refused the call: a query it cannot read, a rate limit, or a `GITHUB_READ_TOKEN` that is missing, wrong (`401 Bad credentials`) or lacks a permission (`403`). |
 | AGL-RPD-0105 | GitHub's MCP server answered with something unusable. |
 | AGL-RPD-0106 | The model called a tool this agent does not offer. |

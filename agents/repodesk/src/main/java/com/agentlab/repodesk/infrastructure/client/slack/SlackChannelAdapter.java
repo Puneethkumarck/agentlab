@@ -6,6 +6,7 @@ import com.agentlab.repodesk.domain.answer.Writer;
 import com.agentlab.repodesk.domain.channel.MessageRef;
 import com.agentlab.repodesk.domain.channel.Reply;
 import com.agentlab.repodesk.domain.channel.SlackChannel;
+import com.agentlab.repodesk.domain.exceptions.SlackServerException;
 
 import com.slack.api.methods.MethodsClient;
 import com.slack.api.methods.request.conversations.ConversationsRepliesRequest.ConversationsRepliesRequestBuilder;
@@ -17,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import java.util.List;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.springframework.stereotype.Component;
 
@@ -58,7 +60,7 @@ public class SlackChannelAdapter implements SlackChannel {
 
   private boolean isPosted(MessageRef message, String reply) {
     var agent = calls.once("auth.test", "", () -> slack.authTest(request -> request));
-    var expected = SlackText.plain(reply, agent.getUserId());
+    var expected = SlackText.comparable(SlackText.plain(reply, agent.getUserId()));
     var cursor = "";
     do {
       var from = cursor;
@@ -72,7 +74,8 @@ public class SlackChannelAdapter implements SlackChannel {
       if (page.getMessages().stream()
           .filter(found -> found.getTs().compareTo(message.timestamp()) > 0)
           .map(found -> toDomain(found, agent))
-          .anyMatch(new ThreadMessage(Writer.AGENT, expected)::equals)) {
+          .filter(found -> found.writer().equals(Writer.AGENT))
+          .anyMatch(found -> SlackText.comparable(found.text()).equals(expected))) {
         return true;
       }
       cursor = next(page);
@@ -132,13 +135,20 @@ public class SlackChannelAdapter implements SlackChannel {
   @Override
   public void reply(MessageRef message, Reply reply) {
     var text = SlackText.of(reply);
-    calls.untilDone(
-        () -> post(message, text),
-        () -> {
-          if (!isPosted(message, text)) {
-            post(message, text);
-          }
-        });
+    var attempts = new AtomicInteger();
+    try {
+      calls.retried(() -> {
+        if (attempts.getAndIncrement() > 0 && isPosted(message, text)) {
+          return true;
+        }
+        post(message, text);
+        return true;
+      });
+    } catch (SlackServerException failure) {
+      if (!isPosted(message, text)) {
+        throw failure;
+      }
+    }
   }
 
   private void post(MessageRef message, String text) {

@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -32,6 +33,9 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class GitHubMcpCalls {
 
+  private static final Pattern UNAVAILABLE = Pattern.compile(": 5\\d\\d ");
+  private static final Pattern ACCESS_DENIED =
+      Pattern.compile(": (?:401|403|429) |\\brate limit", Pattern.CASE_INSENSITIVE);
   private static final String BAD_TOKEN = "Bad Request. Status code:400";
 
   private final McpSyncClient client;
@@ -48,11 +52,10 @@ public class GitHubMcpCalls {
     try {
       return client.callTool(CallToolRequest.builder(tool).arguments(arguments).build());
     } catch (McpError refused) {
-      throw GitHubClientException.refused(
-          tool, Objects.requireNonNullElse(refused.getMessage(), "no reason given"));
+      throw failed(tool, Objects.requireNonNullElse(refused.getMessage(), "no reason given"));
     } catch (RuntimeException failure) {
       if (isUnauthorized(failure)) {
-        throw GitHubClientException.refused(tool, GitHubClientException.NO_VALID_TOKEN);
+        throw GitHubClientException.denied(tool, "no valid token");
       }
       log.warn(
           "GitHub's MCP server failed tool={} cause={}",
@@ -82,6 +85,15 @@ public class GitHubMcpCalls {
     } catch (JacksonException unreadable) {
       throw GitHubResponseException.unexpected(tool, "unreadable JSON");
     }
+  }
+
+  static RuntimeException failed(String tool, String reason) {
+    if (UNAVAILABLE.matcher(reason).find()) {
+      return GitHubServerException.of(tool);
+    }
+    return ACCESS_DENIED.matcher(reason).find()
+        ? GitHubClientException.denied(tool, reason)
+        : GitHubClientException.refused(tool, reason);
   }
 
   private static boolean isUnauthorized(Throwable failure) {

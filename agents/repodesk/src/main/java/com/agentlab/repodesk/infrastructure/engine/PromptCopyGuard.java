@@ -1,6 +1,6 @@
 package com.agentlab.repodesk.infrastructure.engine;
 
-import com.agentlab.platform.guard.Guard;
+import com.agentlab.platform.guard.OutputGuard;
 
 import java.util.List;
 import java.util.Locale;
@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
 @Component
-class PromptCopyGuard implements Guard {
+class PromptCopyGuard implements OutputGuard {
 
   static final int WORDS_IN_A_ROW = 20;
 
