@@ -24,7 +24,7 @@ Codes 0001 to 0011 and 0203 belong to one run and are logged with its ID. The th
 
 No line holds text of a question, a thread, a source or an answer. Look it up in the run's history by its ID.
 
-For a message without a mention, 0201 and 0202 can also mean that its thread or the agent's own ID could not be read. Then it is not screened and nothing appears in the channel.
+For a message without a mention, 0201 and 0202 can also mean that its thread or the agent's own ID could not be read. Then it is not screened and nothing appears in the channel. When Slack refuses the 👀 of an offer, 0201 or 0202 is logged and there is no offer.
 
 A ⏳ Slack refuses to add or remove is logged as a warning without a code, since the reply is posted all the same.
 

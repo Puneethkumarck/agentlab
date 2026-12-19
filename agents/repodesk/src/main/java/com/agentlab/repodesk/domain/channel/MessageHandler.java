@@ -17,6 +17,7 @@ public class MessageHandler {
 
   private final SlackChannel channel;
   private final QuestionReplier replier;
+  private final OfferHandler offers;
   private final @Nullable Screener screener;
 
   public Optional<AnswerRun> handle(IncomingMessage incoming) {
@@ -36,8 +37,13 @@ public class MessageHandler {
         message.channel(),
         message.timestamp(),
         decision);
-    return decision == ScreeningDecision.ANSWER
-        ? Optional.of(replier.reply(message, question))
-        : Optional.empty();
+    return switch (decision) {
+      case ANSWER -> Optional.of(replier.reply(message, question));
+      case OFFER -> {
+        offers.offer(message);
+        yield Optional.empty();
+      }
+      case IGNORE -> Optional.empty();
+    };
   }
 }

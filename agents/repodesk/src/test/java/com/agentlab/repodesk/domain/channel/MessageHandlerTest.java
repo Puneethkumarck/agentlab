@@ -21,8 +21,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -42,12 +40,13 @@ class MessageHandlerTest {
   @Mock private SlackChannel channel;
   @Mock private Screener screener;
   @Mock private QuestionReplier replier;
+  @Mock private OfferHandler offers;
 
   private MessageHandler handler;
 
   @BeforeEach
   void setUp() {
-    handler = new MessageHandler(channel, replier, screener);
+    handler = new MessageHandler(channel, replier, offers, screener);
   }
 
   @Test
@@ -65,18 +64,33 @@ class MessageHandlerTest {
     assertThat(replied).contains(run);
   }
 
-  @ParameterizedTest
-  @EnumSource(value = ScreeningDecision.class, names = "ANSWER", mode = EnumSource.Mode.EXCLUDE)
-  void shouldStaySilentOnAnyOtherDecision(ScreeningDecision decision) {
+  @Test
+  void shouldStaySilentWhenTheDecisionIsToIgnore() {
     // given
     given(channel.agentId()).willReturn(AGENT);
-    given(screener.screen(QUESTION)).willReturn(decision);
+    given(screener.screen(QUESTION)).willReturn(ScreeningDecision.IGNORE);
 
     // when
     var replied = handler.handle(ASKED);
 
     // then
     assertThat(replied).isEmpty();
+    then(replier).shouldHaveNoInteractions();
+    then(offers).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldOfferWhenTheDecisionIsToOffer() {
+    // given
+    given(channel.agentId()).willReturn(AGENT);
+    given(screener.screen(QUESTION)).willReturn(ScreeningDecision.OFFER);
+
+    // when
+    var replied = handler.handle(ASKED);
+
+    // then
+    assertThat(replied).isEmpty();
+    then(offers).should().offer(MESSAGE);
     then(replier).shouldHaveNoInteractions();
   }
 
@@ -141,7 +155,7 @@ class MessageHandlerTest {
   @Test
   void shouldDoNothingWithoutAScreener() {
     // given
-    var mentionsOnly = new MessageHandler(channel, replier, null);
+    var mentionsOnly = new MessageHandler(channel, replier, offers, null);
 
     // when
     var replied = mentionsOnly.handle(ASKED);

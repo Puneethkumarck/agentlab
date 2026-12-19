@@ -16,7 +16,8 @@ public record RepodeskProperties(
     ThreadSize thread,
     Tools tools,
     Run run,
-    Screening screening) {
+    Screening screening,
+    Offer offer) {
 
   public record Evals(String workflow, String job) {}
 
@@ -27,6 +28,15 @@ public record RepodeskProperties(
       String screeningVersion) {}
 
   public record Screening(String model, BigDecimal inputPrice) {}
+
+  public record Offer(Duration lifetime) {
+
+    public Offer {
+      if (!lifetime.isPositive()) {
+        throw new IllegalArgumentException("repodesk.offer.lifetime must be positive");
+      }
+    }
+  }
 
   public record ThreadSize(int maxChars) {
 

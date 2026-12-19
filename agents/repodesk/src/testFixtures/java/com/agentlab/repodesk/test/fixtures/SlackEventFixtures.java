@@ -165,4 +165,20 @@ public final class SlackEventFixtures {
     """
         .formatted(user);
   }
+
+  public static String reaction(String emoji, String user, String timestamp) {
+    return """
+    {"type":"reaction_added","user":"%s","reaction":"%s","item_user":"U123ABC456",
+     "item":{"type":"message","channel":"C123ABC456","ts":"%s"},"event_ts":"1766142100.000100"}
+    """
+        .formatted(user, emoji, timestamp);
+  }
+
+  public static String reactionToAFile(String emoji) {
+    return """
+    {"type":"reaction_added","user":"U0ANNA001","reaction":"%s","item_user":"U123ABC456",
+     "item":{"type":"file","file":"F0000001"},"event_ts":"1766142100.000100"}
+    """
+        .formatted(emoji);
+  }
 }

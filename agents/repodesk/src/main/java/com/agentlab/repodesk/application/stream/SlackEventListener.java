@@ -3,11 +3,13 @@ package com.agentlab.repodesk.application.stream;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.repodesk.application.controller.ErrorCodes;
 import com.agentlab.repodesk.application.stream.mapper.MessageEventMapper;
+import com.agentlab.repodesk.application.stream.mapper.ReactionEventMapper;
 import com.agentlab.repodesk.domain.answer.AnswerRun;
 import com.agentlab.repodesk.domain.channel.IncomingMessage;
 import com.agentlab.repodesk.domain.channel.JoinHandler;
 import com.agentlab.repodesk.domain.channel.MentionHandler;
 import com.agentlab.repodesk.domain.channel.MessageHandler;
+import com.agentlab.repodesk.domain.channel.OfferHandler;
 import com.agentlab.repodesk.domain.exceptions.ModelServerException;
 import com.agentlab.repodesk.domain.exceptions.ModelUnavailableException;
 import com.agentlab.repodesk.domain.exceptions.ScreeningFailedException;
@@ -35,8 +37,10 @@ public class SlackEventListener {
 
   private final MentionHandler mentions;
   private final MessageHandler messages;
+  private final OfferHandler offers;
   private final JoinHandler joins;
   private final MessageEventMapper mapper;
+  private final ReactionEventMapper reactions;
   private final ExecutorService slackWork;
 
   public void accept(JsonElement payload) {
@@ -51,6 +55,11 @@ public class SlackEventListener {
             mentions.handle(message(event)).ifPresent(SlackEventListener::logUnanswered);
         case "message" ->
             messages.handle(message(event)).ifPresent(SlackEventListener::logUnanswered);
+        case "reaction_added" ->
+            reactions
+                .toDomain(GSON.fromJson(event, ReactionEvent.class))
+                .flatMap(offers::accept)
+                .ifPresent(SlackEventListener::logUnanswered);
         case "member_joined_channel" ->
             joins.handle(event.get("channel").getAsString(), event.get("user").getAsString());
         default -> {}

@@ -59,6 +59,9 @@ repodesk:
     # USD per million input tokens, output is free (typesafe.ai/pricing). The list price: half of it
     # is charged until 2026-12-31.
     input-price: 0.042
+  offer:
+    # How long a 👀 of the agent can be accepted with another one.
+    lifetime: 24h
 
 application:
   clients:
