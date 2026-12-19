@@ -1,13 +1,10 @@
-import json
-import os
-import stat
-import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).with_name("assessment.py")
+sys.path.insert(0, str(Path(__file__).parent))
+import fake_gh
 
 PR = {
     "number": 42,
@@ -31,15 +28,7 @@ PR = {
 def assessment_lines(pr):
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        (tmp / "pr.json").write_text(json.dumps(pr))
-        gh = tmp / "gh"
-        gh.write_text(f"#!/bin/sh\ncat '{tmp / 'pr.json'}'\n")
-        gh.chmod(gh.stat().st_mode | stat.S_IEXEC)
-        (tmp / "notes.json").write_text("{}")
-        env = {**os.environ, "PATH": f"{tmp}{os.pathsep}{os.environ['PATH']}"}
-        subprocess.run(
-            [sys.executable, str(SCRIPT), "42", str(tmp / "notes.json"), str(tmp)],
-            check=True, capture_output=True, text=True, env=env)
+        fake_gh.run("assessment.py", pr, {}, tmp, tmp)
         return (tmp / "assessment-42.md").read_text().splitlines()
 
 
@@ -92,6 +81,17 @@ class AreaTest(unittest.TestCase):
             line,
             "- **Size:** +7 −0 in 6 files. 0 of those lines are recorded or generated files; "
             "2 are production code and 5 are tests.")
+
+    def test_files_past_the_first_hundred_are_counted(self):
+        files = [{"path": f"agents/x/src/test/java/T{i}.java", "additions": 2, "deletions": 1} for i in range(115)]
+        files.append({"path": "agents/x/src/main/java/A.java", "additions": 4, "deletions": 0})
+
+        line = size_line({**PR, "additions": 234, "deletions": 115, "files": files})
+
+        self.assertEqual(
+            line,
+            "- **Size:** +234 −115 in 116 files. 0 of those lines are recorded or generated files; "
+            "4 are production code and 345 are tests.")
 
 
 if __name__ == "__main__":

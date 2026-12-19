@@ -7,11 +7,12 @@ notes.json: {"lede": str, "points": [str], "picture": html-str (optional),
              "notes": {"path": [{"match": "text on a diff line", "text": str}]}}
 Each note is placed after the first diff line of that file containing "match".
 """
-import html, json, re, subprocess, sys
+import html, json, re, sys
+
+from pull import files as changed_files, gh
 
 n, notes_path, out = sys.argv[1], sys.argv[2], sys.argv[3]
-gh = lambda *a: subprocess.run(["gh", *a], check=True, capture_output=True, text=True).stdout
-pr = json.loads(gh("pr", "view", n, "--json", "number,title,url,mergedAt,additions,deletions,files,headRefName,baseRefName"))
+pr = json.loads(gh("pr", "view", n, "--json", "number,title,url,mergedAt,additions,deletions,headRefName,baseRefName"))
 diff = gh("pr", "diff", n)
 notes = json.load(open(notes_path))
 e = html.escape
@@ -27,7 +28,7 @@ for line in diff.splitlines():
     elif cur is not None and not line.startswith(("index ", "--- ", "+++ ", "new file mode", "deleted file mode")):
         cur["lines"].append(line)
 
-stats = {f["path"]: (f["additions"], f["deletions"]) for f in pr["files"]}
+stats = {f["path"]: (f["additions"], f["deletions"]) for f in changed_files(n)}
 biggest = max(a + d for a, d in stats.values()) or 1
 used = 0
 
