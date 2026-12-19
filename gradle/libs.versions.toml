@@ -45,6 +45,7 @@ resilience4j-micrometer = { module = "io.github.resilience4j:resilience4j-microm
 logback-classic = { module = "ch.qos.logback:logback-classic" }
 caffeine = { module = "com.github.ben-manes.caffeine:caffeine" }
 jackson-databind = { module = "tools.jackson.core:jackson-databind" }
+jackson-csv = { module = "tools.jackson.dataformat:jackson-dataformat-csv" }
 jackson-yaml = { module = "tools.jackson.dataformat:jackson-dataformat-yaml" }
 lombok = { module = "org.projectlombok:lombok" }
 lombok-mapstruct-binding = { module = "org.projectlombok:lombok-mapstruct-binding", version.ref = "lombok-mapstruct-binding" }
