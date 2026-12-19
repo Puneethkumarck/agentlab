@@ -7,6 +7,7 @@ import com.agentlab.newsdesk.domain.label.LabelComparison;
 import com.agentlab.newsdesk.domain.label.LabelPass;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -16,6 +17,7 @@ import java.util.stream.Stream;
 
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class LabelCommand {
@@ -35,7 +37,7 @@ public class LabelCommand {
       return switch (arguments.getFirst()) {
         case "write" -> Result.ok(List.of("Wrote " + handler.write(date, pass)));
         case "check" -> checked(handler.check(date, pass));
-        case "compare" -> compared(date);
+        case "compare" -> Result.ok(lines(handler.compare(date)));
         default -> Result.failed(List.of(USAGE));
       };
     } catch (DateTimeParseException notADate) {
@@ -43,7 +45,8 @@ public class LabelCommand {
     } catch (LabelSheetRefusedException
         | LabelSheetUnreadableException
         | CorpusUnreadableException refusal) {
-      return Result.failed(List.of(String.valueOf(refusal.getMessage())));
+      log.debug("The label command was refused", refusal);
+      return Result.failed(String.valueOf(refusal.getMessage()).lines().toList());
     }
   }
 
@@ -57,15 +60,6 @@ public class LabelCommand {
     return problems.isEmpty()
         ? Result.ok(List.of("The sheet matches its day and every item is labelled"))
         : Result.failed(problems);
-  }
-
-  private Result compared(LocalDate date) {
-    var problems =
-        Stream.concat(
-                handler.check(date, LabelPass.FIRST).stream().map("first sheet: %s"::formatted),
-                handler.check(date, LabelPass.SECOND).stream().map("second sheet: %s"::formatted))
-            .toList();
-    return problems.isEmpty() ? Result.ok(lines(handler.compare(date))) : Result.failed(problems);
   }
 
   private static List<String> lines(LabelComparison comparison) {

@@ -6,7 +6,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Optional;
 
-public interface LabelSheets {
+public interface LabelSheetRepository {
 
   Optional<LabelSheet> find(LocalDate date, LabelPass pass);
 

@@ -37,6 +37,10 @@ public class LabelSheetRefusedException extends RuntimeException {
         "A second sheet of %s needs a first one with labels".formatted(date));
   }
 
+  public static LabelSheetRefusedException withProblems(List<String> problems) {
+    return new LabelSheetRefusedException(String.join("\n", problems));
+  }
+
   public static LabelSheetRefusedException noSheet(LocalDate date) {
     return new LabelSheetRefusedException(
         "There is no such sheet of %s; write it first".formatted(date));

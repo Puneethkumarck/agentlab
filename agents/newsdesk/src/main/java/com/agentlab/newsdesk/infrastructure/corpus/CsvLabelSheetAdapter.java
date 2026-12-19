@@ -1,13 +1,14 @@
 package com.agentlab.newsdesk.infrastructure.corpus;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static java.util.Comparator.comparingLong;
 
 import com.agentlab.newsdesk.application.config.CorpusProperties;
 import com.agentlab.newsdesk.domain.exceptions.LabelSheetUnreadableException;
 import com.agentlab.newsdesk.domain.label.LabelPass;
 import com.agentlab.newsdesk.domain.label.LabelRow;
 import com.agentlab.newsdesk.domain.label.LabelSheet;
-import com.agentlab.newsdesk.domain.label.LabelSheets;
+import com.agentlab.newsdesk.domain.label.LabelSheetRepository;
 import com.agentlab.newsdesk.domain.newsday.FeedItem;
 import com.agentlab.newsdesk.domain.newsday.NewsDay;
 
@@ -35,7 +36,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-class CsvLabelSheetAdapter implements LabelSheets {
+class CsvLabelSheetAdapter implements LabelSheetRepository {
 
   private static final String LINK = "link";
   private static final String IN_SCOPE = "in scope";
@@ -44,6 +45,7 @@ class CsvLabelSheetAdapter implements LabelSheets {
       List.of("number", "feed", "title", "teaser", LINK, IN_SCOPE, CATEGORY);
   private static final Set<String> READ = new TreeSet<>(List.of(LINK, IN_SCOPE, CATEGORY));
   private static final String BYTE_ORDER_MARK = "\uFEFF";
+  private static final String QUOTED = "\"[^\"]*\"";
   private static final String FORMULA_STARTS = "=+-@";
   private static final List<Character> DELIMITERS = List.of(',', ';', '\t');
   private static final CsvMapper CSV =
@@ -63,8 +65,10 @@ class CsvLabelSheetAdapter implements LabelSheets {
     try {
       var text = new String(Files.readAllBytes(file), UTF_8);
       return Optional.of(sheet(file, cells(text.replaceFirst("^" + BYTE_ORDER_MARK, ""))));
-    } catch (IOException | JacksonException failure) {
-      throw LabelSheetUnreadableException.at(file, failure);
+    } catch (IOException failure) {
+      throw LabelSheetUnreadableException.at(file, failure.toString(), failure);
+    } catch (JacksonException failure) {
+      throw LabelSheetUnreadableException.at(file, reason(failure), failure);
     }
   }
 
@@ -78,8 +82,10 @@ class CsvLabelSheetAdapter implements LabelSheets {
       Files.createDirectories(file.getParent());
       return Files.writeString(
           file, BYTE_ORDER_MARK + CSV.writer(CsvSchema.emptySchema()).writeValueAsString(rows));
-    } catch (IOException | JacksonException failure) {
-      throw LabelSheetUnreadableException.at(file, failure);
+    } catch (IOException failure) {
+      throw LabelSheetUnreadableException.at(file, failure.toString(), failure);
+    } catch (JacksonException failure) {
+      throw LabelSheetUnreadableException.at(file, reason(failure), failure);
     }
   }
 
@@ -115,12 +121,18 @@ class CsvLabelSheetAdapter implements LabelSheets {
     }
   }
 
+  private static String reason(JacksonException failure) {
+    var location = failure.getLocation();
+    return location == null
+        ? failure.getOriginalMessage()
+        : "line %d: %s".formatted(location.getLineNr(), failure.getOriginalMessage());
+  }
+
   private static char delimiter(String text) {
-    var header = text.lines().findFirst().orElse("");
+    var header = text.lines().findFirst().orElse("").replaceAll(QUOTED, "");
     return DELIMITERS.stream()
-        .filter(delimiter -> header.indexOf(delimiter) >= 0)
-        .findFirst()
-        .orElse(',');
+        .max(comparingLong(delimiter -> header.chars().filter(next -> next == delimiter).count()))
+        .orElseThrow();
   }
 
   private static LabelSheet sheet(Path file, List<String[]> cells) {

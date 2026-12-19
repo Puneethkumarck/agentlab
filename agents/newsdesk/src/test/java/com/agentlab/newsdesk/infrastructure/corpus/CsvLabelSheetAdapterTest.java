@@ -2,6 +2,7 @@ package com.agentlab.newsdesk.infrastructure.corpus;
 
 import static com.agentlab.newsdesk.test.fixtures.LabelFixtures.DATE;
 import static com.agentlab.newsdesk.test.fixtures.LabelFixtures.dayTitled;
+import static com.agentlab.newsdesk.test.fixtures.LabelFixtures.dayWithTitleAndTeaser;
 import static com.agentlab.newsdesk.test.fixtures.LabelFixtures.sheet;
 import static java.nio.charset.StandardCharsets.ISO_8859_1;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -55,6 +56,49 @@ class CsvLabelSheetAdapterTest {
             "5","ledger","Café €5","A teaser.","https://ledger.example/5","",""
             """);
     assertThat(sheets.find(DATE, LabelPass.FIRST)).contains(sheet("", "", "", "", ""));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"=1+1", "+3% in a day", "-5% in a day", "@mint", " =1+1"})
+  void shouldWriteATitleOrTeaserThatStartsLikeAFormulaAsText(String text) throws IOException {
+    // when
+    sheets.writeBlank(dayWithTitleAndTeaser(text), LabelPass.FIRST);
+
+    // then
+    assertThat(Files.readString(file))
+        .endsWith(
+            "\"1\",\"ledger\",\"'%s\",\"'%s\",\"https://ledger.example/1\",\"\",\"\"\n"
+                .formatted(text, text));
+  }
+
+  @Test
+  void shouldReadASemicolonSheetWithCommasInItsOwnersColumn() throws IOException {
+    // given
+    Files.writeString(
+        file,
+        """
+        number;link;in scope;category;notes, why;"a, b, c, d, e, f"
+        1;https://ledger.example/1;n;;no, not ours;
+        """);
+
+    // when
+    var sheet = sheets.find(DATE, LabelPass.FIRST);
+
+    // then
+    assertThat(sheet).contains(sheet("n"));
+  }
+
+  @Test
+  void shouldSayOnWhichLineASheetIsBroken() throws IOException {
+    // given
+    Files.writeString(
+        file, "title,link,in scope,category\n\"Open quote,https://ledger.example/1,n,\n");
+
+    // when/then
+    assertThatThrownBy(() -> sheets.find(DATE, LabelPass.FIRST))
+        .isInstanceOf(LabelSheetUnreadableException.class)
+        .hasMessageStartingWith("Could not read or write the label sheet %s: line ".formatted(file))
+        .hasMessageContaining("Missing closing quote");
   }
 
   @Test

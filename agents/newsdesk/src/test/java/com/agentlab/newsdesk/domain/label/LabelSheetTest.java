@@ -69,6 +69,24 @@ class LabelSheetTest {
   }
 
   @Test
+  void shouldListEveryKindOfProblemAtOnce() {
+    // given
+    var sheet = sheetOf(row(1, "", ""), row(2, "maybe", ""), row(3, "y", ""), row(7, "n", ""));
+
+    // when
+    var problems = sheet.problems(dayOf(4));
+
+    // then
+    assertThat(problems)
+        .containsExactly(
+            "item 1 https://ledger.example/1 is not labelled yet",
+            "item 2 https://ledger.example/2 has the mark 'maybe', not y or n",
+            "item 3 https://ledger.example/3 is marked y but has no category",
+            "https://ledger.example/7 is not an item of the day",
+            "item 4 https://ledger.example/4 is missing from the sheet");
+  }
+
+  @Test
   void shouldReadMarksInAnyLetterCaseAndLinksWithTrackingParameters() {
     // given
     var sheet =

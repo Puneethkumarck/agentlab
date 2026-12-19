@@ -16,7 +16,7 @@ import static org.mockito.BDDMockito.then;
 import com.agentlab.newsdesk.domain.exceptions.LabelSheetRefusedException;
 import com.agentlab.newsdesk.domain.label.LabelPass;
 import com.agentlab.newsdesk.domain.label.LabelSheet;
-import com.agentlab.newsdesk.domain.label.LabelSheets;
+import com.agentlab.newsdesk.domain.label.LabelSheetRepository;
 import com.agentlab.newsdesk.domain.newsday.NewsDay;
 import com.agentlab.newsdesk.domain.newsday.NewsDayProvider;
 import com.agentlab.newsdesk.domain.newsday.NewsDayState;
@@ -42,7 +42,7 @@ class LabelSheetHandlerTest {
   private static final Path WRITTEN = Path.of("written.csv");
 
   @Mock private NewsDayProvider newsDays;
-  @Mock private LabelSheets sheets;
+  @Mock private LabelSheetRepository sheets;
   @InjectMocks private LabelSheetHandler handler;
 
   static Stream<Arguments> daysWithoutASheet() {

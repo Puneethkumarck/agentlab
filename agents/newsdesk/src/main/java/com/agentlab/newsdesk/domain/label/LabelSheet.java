@@ -1,6 +1,7 @@
 package com.agentlab.newsdesk.domain.label;
 
 import static java.util.stream.Collectors.toMap;
+import static java.util.stream.Collectors.toUnmodifiableMap;
 
 import com.agentlab.newsdesk.domain.newsday.FeedItem;
 import com.agentlab.newsdesk.domain.newsday.ItemLink;
@@ -48,6 +49,7 @@ public record LabelSheet(List<LabelRow> rows) {
   }
 
   public Map<ItemLink, Label> labels() {
-    return rows.stream().collect(toMap(LabelRow::itemLink, row -> row.label().orElseThrow()));
+    return rows.stream()
+        .collect(toUnmodifiableMap(LabelRow::itemLink, row -> row.label().orElseThrow()));
   }
 }

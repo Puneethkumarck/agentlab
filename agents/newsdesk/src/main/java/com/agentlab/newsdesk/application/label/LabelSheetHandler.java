@@ -4,7 +4,7 @@ import com.agentlab.newsdesk.domain.exceptions.LabelSheetRefusedException;
 import com.agentlab.newsdesk.domain.label.LabelComparison;
 import com.agentlab.newsdesk.domain.label.LabelPass;
 import com.agentlab.newsdesk.domain.label.LabelSheet;
-import com.agentlab.newsdesk.domain.label.LabelSheets;
+import com.agentlab.newsdesk.domain.label.LabelSheetRepository;
 import com.agentlab.newsdesk.domain.newsday.NewsDay;
 import com.agentlab.newsdesk.domain.newsday.NewsDayProvider;
 import com.agentlab.newsdesk.domain.newsday.NewsDayState;
@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
 
@@ -22,7 +23,7 @@ import org.springframework.stereotype.Service;
 public class LabelSheetHandler {
 
   private final NewsDayProvider newsDays;
-  private final LabelSheets sheets;
+  private final LabelSheetRepository sheets;
 
   public Path write(LocalDate date, LabelPass pass) {
     var day = completeDay(date);
@@ -40,10 +41,18 @@ public class LabelSheetHandler {
   }
 
   public LabelComparison compare(LocalDate date) {
-    return LabelComparison.of(
-        completeDay(date),
-        sheet(date, LabelPass.FIRST).labels(),
-        sheet(date, LabelPass.SECOND).labels());
+    var day = completeDay(date);
+    var first = sheet(date, LabelPass.FIRST);
+    var second = sheet(date, LabelPass.SECOND);
+    var problems =
+        Stream.concat(
+                first.problems(day).stream().map("first sheet: %s"::formatted),
+                second.problems(day).stream().map("second sheet: %s"::formatted))
+            .toList();
+    if (!problems.isEmpty()) {
+      throw LabelSheetRefusedException.withProblems(problems);
+    }
+    return LabelComparison.of(day, first.labels(), second.labels());
   }
 
   private boolean hasLabels(LocalDate date, LabelPass pass) {

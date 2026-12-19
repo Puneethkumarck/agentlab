@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: A sheet lists the frozen day
-The label task SHALL write one CSV sheet for a complete news day into the corpus folder's `labels`, with one row per item in the day's order: number, feed, title, teaser, link, and empty cells for in scope and category. The items SHALL come from the news desk's own day builder. The corpus folder SHALL be the `newsdesk.corpus.directory` setting, and nothing SHALL be written outside it.
+The label task SHALL write one CSV sheet for a complete news day into the corpus folder's `labels`, with one row per item in the day's order: number, feed, title, teaser, link, and empty cells for in scope and category. The items SHALL come from the news desk's own day builder. The corpus folder SHALL be the `newsdesk.corpus.directory` setting, and nothing SHALL be written outside it. The Gradle task SHALL refuse to run when `NEWSDESK_CORPUS_DIR` is not set.
 
 #### Scenario: Ordinary day
 - **WHEN** the owner writes the sheet of 2026-02-10

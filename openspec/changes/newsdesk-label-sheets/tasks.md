@@ -7,7 +7,7 @@
 
 ## 2. The file
 
-- [x] 2.1 The CSV adapter behind the `LabelSheets` port: awkward titles, semicolons, byte order mark, blank rows, missing columns, the second name; tests on a temporary folder
+- [x] 2.1 The CSV adapter behind the `LabelSheetRepository` port: awkward titles, semicolons, byte order mark, blank rows, missing columns, the second name; tests on a temporary folder
 
 ## 3. The task
 

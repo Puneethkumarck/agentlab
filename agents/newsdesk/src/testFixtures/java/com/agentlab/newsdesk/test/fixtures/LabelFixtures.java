@@ -27,13 +27,17 @@ public final class LabelFixtures {
     return new NewsDay(
         DATE,
         IntStream.range(0, titles.length)
-            .mapToObj(index -> item(index + 1, titles[index]))
+            .mapToObj(index -> item(index + 1, titles[index], "A teaser."))
             .toList());
   }
 
   public static NewsDay dayOf(int items) {
     return dayTitled(
         IntStream.rangeClosed(1, items).mapToObj("Title %d"::formatted).toArray(String[]::new));
+  }
+
+  public static NewsDay dayWithTitleAndTeaser(String text) {
+    return new NewsDay(DATE, List.of(item(1, text, text)));
   }
 
   public static String linkOf(int number) {
@@ -68,9 +72,8 @@ public final class LabelFixtures {
     return gaps.stream().map(gap -> gap.feed() + " " + gap.reason()).collect(joining(", "));
   }
 
-  private static FeedItem item(int number, String title) {
+  private static FeedItem item(int number, String title, String teaser) {
     var time = Instant.parse("2026-02-10T08:00:00Z");
-    return new FeedItem(
-        number, "ledger", new ItemLink(linkOf(number)), title, "A teaser.", time, time);
+    return new FeedItem(number, "ledger", new ItemLink(linkOf(number)), title, teaser, time, time);
   }
 }

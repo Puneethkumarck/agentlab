@@ -13,9 +13,9 @@ public class LabelSheetUnreadableException extends RuntimeException {
     super(message, cause);
   }
 
-  public static LabelSheetUnreadableException at(Path sheet, Throwable cause) {
+  public static LabelSheetUnreadableException at(Path sheet, String reason, Throwable cause) {
     return new LabelSheetUnreadableException(
-        "Could not read or write the label sheet %s".formatted(sheet), cause);
+        "Could not read or write the label sheet %s: %s".formatted(sheet, reason), cause);
   }
 
   public static LabelSheetUnreadableException withoutColumns(Path sheet, Set<String> columns) {
