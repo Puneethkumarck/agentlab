@@ -54,15 +54,15 @@ The research assistant's README SHALL hold a runbook: how to start and stop the 
 - **THEN** it gives the commands to start the stack, ask a question, find the trace in Grafana, switch to NVIDIA and stop the stack
 
 ### Requirement: One command starts every agent
-One `docker compose up` from the repository root SHALL build the agents' images and start the research service, the news desk and Grafana LGTM. Each agent SHALL start only once Grafana LGTM reports healthy.
+One `docker compose up` from the repository root SHALL build the agents' images and start the research service, the news desk, the team Slack agent and Grafana LGTM. Each agent SHALL start only once Grafana LGTM reports healthy.
 
 #### Scenario: Stack from a clean checkout
 - **WHEN** the owner runs `docker compose up` in a fresh clone with no image built
-- **THEN** both agents' images are built and every service reports healthy
+- **THEN** every agent's image is built and every service reports healthy
 
 #### Scenario: Only these services
 - **WHEN** the compose file is read
-- **THEN** it defines exactly the research, news desk and Grafana LGTM services, and each agent depends only on Grafana LGTM being healthy
+- **THEN** it defines exactly the research, news desk, team Slack agent and Grafana LGTM services, and each agent depends only on Grafana LGTM being healthy
 
 ### Requirement: The news desk runs on the fixture days
 The stack's news desk SHALL read the fixture days kept in its image, on a host port of its own, with a readiness health check, its images pinned by tag and digest, and only the Anthropic key and the OTLP settings in its environment. Its README SHALL say how to ask for a digest.
@@ -74,3 +74,10 @@ The stack's news desk SHALL read the fixture days kept in its image, on a host p
 #### Scenario: Digest in the stack
 - **WHEN** the owner asks the stack's news desk for 2026-02-03
 - **THEN** it answers `NOT_FOUND` from the fixture days, without a model call
+
+### Requirement: The team Slack agent runs with the tokens from the shell
+The stack's team Slack agent SHALL take its two Slack tokens from the environment, have a readiness health check and a host port of its own, and hold only the Slack tokens and the OTLP settings in its environment. Its image SHALL be built from images pinned by tag and digest. It SHALL report healthy without tokens. Its README SHALL say how to start it, and which scopes and events the Slack app needs.
+
+#### Scenario: Compose file
+- **WHEN** the compose file and the agent's Dockerfile are read
+- **THEN** the check asks `/actuator/health/readiness`, the environment is exactly the Slack tokens and the OTLP settings, and every image has a version tag other than `latest`
