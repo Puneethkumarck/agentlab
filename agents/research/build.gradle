@@ -65,6 +65,7 @@ tasks.named('test') {
       file('Dockerfile'),
       rootProject.file('.github/workflows/eval.yml'),
       rootProject.file('.github/scripts/eval_slack.py'),
+      rootProject.file('.github/scripts/eval_scores.py'),
       file('ERRORS.md'))
   // RecordingsTest scans the committed model recordings (#78).
   inputs.dir('src/businessTest/resources/recordings')

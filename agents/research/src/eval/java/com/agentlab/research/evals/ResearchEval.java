@@ -7,6 +7,7 @@ import com.agentlab.platform.eval.PassRateGate;
 import com.agentlab.platform.eval.ResultsTable;
 import com.agentlab.platform.eval.test.support.CommandLineOverrides;
 import com.agentlab.platform.eval.test.support.EvalRecorderConfiguration;
+import com.agentlab.platform.eval.test.support.FailedCasesFile;
 import com.agentlab.platform.eval.test.support.JudgeFactory;
 import com.agentlab.platform.eval.test.support.JudgementFiles;
 import com.agentlab.platform.eval.test.support.RecordingChatModel;
@@ -63,6 +64,7 @@ public final class ResearchEval {
             model.provider());
       }
       JudgementFiles.clear(transcripts);
+      FailedCasesFile.clear(transcripts);
       var judgeModel = dataset.judge() == null ? "" : dataset.judge().model();
       var report =
           new EvalRunner(judge.orElse(null))
@@ -91,6 +93,7 @@ public final class ResearchEval {
                   result.evalCase().id(),
                   result.judgement().verdict().result(),
                   result.judgement().verdict().reason()));
+      FailedCasesFile.write(transcripts, report);
       ResultsTable.write(RESULTS, report, LocalDate.now(ZoneOffset.UTC));
       var verdict = PassRateGate.check(dataset, report);
       log.info(
