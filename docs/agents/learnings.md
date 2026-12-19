@@ -94,7 +94,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 
 ### Spring AI 2.1 deprecates every `ChatClient` `toolCallbacks(...)` overload for removal
 
-#51, 2026-12-18. `ChatClientRequestSpec.toolCallbacks(ToolCallback...)`, `(List)` and `(ToolCallbackProvider...)` are all `@Deprecated(forRemoval = true)`; `tools(Object...)` is not and takes `ToolCallback` instances as they are. #49 used `toolCallbacks(provider)` and only a compile warning showed it (`make fast` does not fail on warnings). Pass callbacks to `tools((Object[]) provider.getToolCallbacks())`. Not a check yet: failing the build on removal warnings is a build-wide decision.
+#51, 2026-12-18. `ChatClientRequestSpec.toolCallbacks(ToolCallback...)`, `(List)` and `(ToolCallbackProvider...)` are all `@Deprecated(forRemoval = true)`; `tools(Object...)` is not and takes `ToolCallback` instances as they are. `AgentArchitectureRules` still wants `toolCallbacks(...)` and forbids `tools(...)`, which takes `@Tool` objects in reflection order, so keep `toolCallbacks(...)` and accept the compile warning until Spring AI removes it (#142 tried the other way and failed the rule). Not a check yet: failing the build on removal warnings is a build-wide decision.
 
 ### ArchUnit's freeze store: a temp store must clear the build's system property, and a new module needs its store written by hand
 
@@ -131,3 +131,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### Slack's Java SDK: do the reconnecting yourself, and switch its statistics off
 
 #138, 2026-12-19. The SDK's session monitor ends silently after one `ok: false` from `apps.connections.open`, and its `connect` calls return before the handshake, so a failed socket is not reported. `SlackSocket` in the team Slack agent does the connecting instead and counts a connection as open at Slack's `hello`; keep new socket code on that path. With `statsEnabled` on (the default) the SDK also sends `auth.test` before other calls. Not a check because it is about how to use one library in one module. Report: `docs/upstream/slack-sdk-socket-mode-reconnect-stops.md`.
+
+### MCP Java SDK: a rejected request looks like an outage, and a stand-in server hides it
+
+#142, 2026-12-19. The SDK raises `McpError` only for a JSON-RPC error. An HTTP 401 is a `McpTransportException`, a 400 is that with the status only in its text, and the first call of a lazy client wraps both in a `RuntimeException`; the first draft retried a missing GitHub token as an outage. Walk the cause chain, as `GitHubMcpAdapter` does. The stand-in had guessed the server's answer to an empty token, and so had the reviewer: ask the real container for each failure a setting can cause (no token, a blank one, a malformed one) before writing its stub. Not a check because it is about one library's exceptions and what a real server answers. Report: `docs/upstream/mcp-java-sdk-http-status-not-typed.md`.
