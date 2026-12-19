@@ -2,7 +2,7 @@
   "scenario" : "exchange-rate",
   "question" : "What is 100 NOK in EUR today?",
   "model" : "claude-opus-5-5",
-  "recordedAt" : "2026-12-18",
+  "recordedAt" : "2026-12-19",
   "replies" : [ {
     "model" : "claude-opus-5-5",
     "id" : "msg_recorded_1",
@@ -10,7 +10,7 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "tool_use",
-      "id" : "toolu_0198CETbhvq6tKAztezS6qUJ",
+      "id" : "toolu_01S6PMdqCjbbypQR3L3JsvBT",
       "name" : "exchange_rate",
       "input" : {
         "from" : "NOK",
@@ -27,10 +27,10 @@
     "stop_details" : null,
     "usage" : {
       "input_tokens" : 178,
-      "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 2183,
+      "cache_creation_input_tokens" : 2233,
+      "cache_read_input_tokens" : 0,
       "cache_creation" : {
-        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_5m_input_tokens" : 2233,
         "ephemeral_1h_input_tokens" : 0
       },
       "output_tokens" : 97,
@@ -49,10 +49,10 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "tool_use",
-      "id" : "toolu_013jUg1WX2pxXY29whfFH1sw",
+      "id" : "toolu_0138fJ8yrzJouc3kyxZheZJL",
       "name" : "final_answer",
       "input" : {
-        "answer" : "100 NOK is about 8.51 EUR, at the latest ECB rate of 0.0851 EUR per NOK (rate dated 2026-12-16).",
+        "answer" : "100 NOK is about 8.51 EUR, at the ECB rate of 0.0851 EUR per NOK (rate dated 2026-12-16, the latest available).",
         "citations" : [ 0 ]
       },
       "caller" : {
@@ -66,12 +66,12 @@
     "usage" : {
       "input_tokens" : 356,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 2183,
+      "cache_read_input_tokens" : 2233,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 124,
+      "output_tokens" : 127,
       "output_tokens_details" : {
         "thinking_tokens" : 0
       },

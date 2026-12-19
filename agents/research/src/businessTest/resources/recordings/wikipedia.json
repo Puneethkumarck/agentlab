@@ -2,7 +2,7 @@
   "scenario" : "wikipedia",
   "question" : "When was the Lisbon Oceanarium opened?",
   "model" : "claude-opus-5-5",
-  "recordedAt" : "2026-12-18",
+  "recordedAt" : "2026-12-19",
   "replies" : [ {
     "model" : "claude-opus-5-5",
     "id" : "msg_recorded_1",
@@ -10,7 +10,7 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "tool_use",
-      "id" : "toolu_01MXEsFGEr1w5vpWDpamriLw",
+      "id" : "toolu_01Bo25cQh71L29iorYM72A3m",
       "name" : "wiki_search",
       "input" : {
         "query" : "Lisbon Oceanarium"
@@ -26,7 +26,7 @@
     "usage" : {
       "input_tokens" : 181,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 2183,
+      "cache_read_input_tokens" : 2233,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -47,7 +47,7 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "tool_use",
-      "id" : "toolu_01DXzD2yNHoXKUtrvQxH1nTd",
+      "id" : "toolu_01PVwrov7hwYJVg5BGfm5vmM",
       "name" : "wiki_page",
       "input" : {
         "title" : "Lisbon Oceanarium"
@@ -63,7 +63,7 @@
     "usage" : {
       "input_tokens" : 303,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 2183,
+      "cache_read_input_tokens" : 2233,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -84,7 +84,7 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "tool_use",
-      "id" : "toolu_01TdPgivpuRVzHQTiDyVm7g6",
+      "id" : "toolu_011FQuSXV3igWjBrrJHtQ1Yq",
       "name" : "final_answer",
       "input" : {
         "answer" : "The Lisbon Oceanarium opened on 22 May 1998. It was built for Expo '98.",
@@ -101,7 +101,7 @@
     "usage" : {
       "input_tokens" : 501,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 2183,
+      "cache_read_input_tokens" : 2233,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0

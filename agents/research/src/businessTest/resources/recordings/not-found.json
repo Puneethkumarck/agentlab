@@ -2,7 +2,7 @@
   "scenario" : "not-found",
   "question" : "According to Wikipedia, who designed the Glass Bridge of Lisbon built in 1923?",
   "model" : "claude-opus-5-5",
-  "recordedAt" : "2026-12-18",
+  "recordedAt" : "2026-12-19",
   "replies" : [ {
     "model" : "claude-opus-5-5",
     "id" : "msg_recorded_1",
@@ -10,7 +10,7 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "tool_use",
-      "id" : "toolu_015kR44RWifmuEUCwkMTMiSW",
+      "id" : "toolu_01FdH5YcmHNbiRmLVxDRgyed",
       "name" : "wiki_search",
       "input" : {
         "query" : "Glass Bridge Lisbon 1923"
@@ -26,7 +26,7 @@
     "usage" : {
       "input_tokens" : 196,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 2183,
+      "cache_read_input_tokens" : 2233,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -47,7 +47,7 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "tool_use",
-      "id" : "toolu_01BswahjQGuvWtKk8MPk5oXw",
+      "id" : "toolu_01C2fFii7NJE3DjP8C7DYQWQ",
       "name" : "wiki_search",
       "input" : {
         "query" : "Lisbon glass bridge"
@@ -63,7 +63,7 @@
     "usage" : {
       "input_tokens" : 287,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 2183,
+      "cache_read_input_tokens" : 2233,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -85,13 +85,13 @@
     "content" : [ {
       "type" : "thinking",
       "thinking" : "",
-      "signature" : "CAQSuQUKEAgkGAI4AUIIdGhpbmtpbmcSDFcgAyvXbsThbfPkQRoMmrugCno75iBNctG9IjDH0XeIg8TfbPA8YyAujqLZiCT+kKdAQl7N2GbrZ+W5xZChH4nGK/J9dDh/xu9hOSYq1gSq2jBjP1czdwzvYzENVylmFaRIwLBaqRUIUDG8QvfaBusMsRDuP9Jx0QzsyNvc69mzUhRC0vAFwwEfpVF7C8n2AiOrTZCtbnjdLJCGeax/H4autxlYiBaiMVmzsf93JrbBrfxpRXupkmY8QoV1uVy+u0u1tCnNIldpubx2gtjzJyGjmozGJWMz27LFIUtXCLlROfMnTnNwk3Q1jKrIkd0/lqHwMF65dHBgCy3l39T1xsr5nIS6+SNrejzpRsQknWJlIVyXGJk/wf5pQ1WB/QrpG8GcKP5T6e76bi0be9Src61W/M+l1mqh3QDV/jlhp2x6pNTjkZh9sfifjIiNj9fLQu3a5pxrAtnpLFI40qi6tVDGINSeV/TbAK2edqCQILRAt2O9K3xpzrks4OxB/6ATubPqsn9x15szqKzFcXtyeo4o2+YcLlv5jsRYWOh+3p23p4AZSmWNTfVXyNUlMQxvDEzNcYU0f/DVgStmHqBQHPKMTR5hhJ8NVooUn/PDpcAUcar2e6rMgmDz7ukrlQBqRasfWAJ+pTBhwmFMh2Nw807uDUiqbdCLfD77UZySSlJmDs1snVe9PCXMQTyNuqLkLb0ATRAupsRJ1NJXguzJ0l/rGEHJ5Jug99vNdd2KLpeEBgsQ9gCn1wXzDViZJBhb7N8999m6aZAH5VwklC5vtiAh4k5Pu7W/+wiy/+jh4G+Zwmni4bCVvMnP7GMuiEwAH529NeBvf5c6NSLzj219Uzj9qW5i00K4GBXEtWa0Eqww/qCI0C77952JIyvUPI+IBnRF2v86GAE="
+      "signature" : "CAQSyQUKEAgkGAI4AUIIdGhpbmtpbmcSDEOpp98reQVx8xY+JxoMRhwgBuLs65+ZPbLwIjBxwriyQwa6mxlKyGb5QRRv0RXLMpVSQTawslocvq52ZCtaLtaR4OPEVCMRdur3NeUq5gRE6ncrHY/yMtfQqotqDmAeG27F8TuXEE+YJSFljAC8Z4TPihYeBWvjyfKBrj4jtEmiBm6CgNfcJfVRLgddR4UkvXqs9WJcO8PKewJii77q/3v2EdEFBO9YJWJSZKPzV93HZOtHS5xKN839IdF/7JLD5NRUuh3nFZ/XLmhy5q+PgIqe8HwidobtE3kIU6oT/1haAHWZcq9b5r3qvgSg2+JAmFU57u1AuN/nKKO5YjD2Bea1bfSP2twudv1wT61aGq/yObozQrIa24BppqBOyOl4EmjVn7kS5uUZK8bsp/RpM5x+8+TGw9+WGmhiGOI9wirIpF0blOQwJ+RUMnWNkTQdwmxD3fqm67pWTPajDcSDSoPoVZ/GF3zL9Bcb7sA72TyFhhRq1kbFtTansE3rc7uSIpDcCI5Fwa2qScJc5oeg+XXI6uWBGgFxVBJcpZLs7ey90nobCWwS8kBMp71P5p1U6tdY2vVJaZ1WrEPRXb/VDVFHTjKWXVTRMPgMgzqpv+Ni+vfGeSGeuNeLWQVXB1PB4kdFB+PdV32Rs6wfUwDqQ3odTATTV0cSUsM9lPrk/j1M8QVI+QkGQzzAzZyv6ssZGtB1NFMiK9MOgO1a9RZ3/nLompDgBSTdmZ9/qzcO4gS3g6gg7/xmYmnzHzmSNnnGYAKbC8okaJuxXdE8RlEVSpTEs3eJl53DY4UU58i9BiDyL9+N0nvFmARjiXxaay1UoVbWrYSrmyDWze3t32E+NxRXj7jSw4JaJrFPkCoMPH3iuSp4xaNg911J8KHXzKIS5VGM7OGQyNomGCuZG9ofwosUcEeslhgB"
     }, {
       "type" : "tool_use",
-      "id" : "toolu_01K3JBdY41VEeAgjKMnhZEPQ",
+      "id" : "toolu_01SzzHptRa1B5nWY7NCuAg81",
       "name" : "wiki_search",
       "input" : {
-        "query" : "bridge Lisbon built 1923"
+        "query" : "Ponte de Vidro Lisboa"
       },
       "caller" : {
         "type" : "direct"
@@ -104,14 +104,14 @@
     "usage" : {
       "input_tokens" : 373,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 2183,
+      "cache_read_input_tokens" : 2233,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 78,
+      "output_tokens" : 96,
       "output_tokens_details" : {
-        "thinking_tokens" : 17
+        "thinking_tokens" : 33
       },
       "service_tier" : "standard",
       "inference_geo" : "global",
@@ -125,10 +125,10 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "tool_use",
-      "id" : "toolu_01U2g3FCz98uqbk5BzN8SNh1",
+      "id" : "toolu_01U8pNCzGxytcXx8pjP8at3R",
       "name" : "final_answer",
       "input" : {
-        "notAnswerable" : "Designer of Lisbon's 1923 Glass Bridge (no Wikipedia article found)"
+        "notAnswerable" : "Designer of a 1923 \"Glass Bridge\" in Lisbon; no Wikipedia article on it was found"
       },
       "caller" : {
         "type" : "direct"
@@ -139,14 +139,14 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 479,
+      "input_tokens" : 497,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 2183,
+      "cache_read_input_tokens" : 2233,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 84,
+      "output_tokens" : 89,
       "output_tokens_details" : {
         "thinking_tokens" : 0
       },
