@@ -19,10 +19,10 @@ API = "https://api.example/repos/o/r/actions/"
 LISTED = API + "workflows/5/runs?branch=main&event=push&per_page=100"
 
 
-def run(number, conclusion, attempt=1, message="Add a thing (#7)\n\nbody"):
+def run(number, conclusion, attempt=1, message="Add a thing (#7)\n\nbody", author="Ada"):
     return {"id": number * 10, "run_number": number, "run_attempt": attempt, "workflow_id": 5,
             "conclusion": conclusion, "html_url": LINK,
-            "head_commit": {"message": message, "author": {"name": "Ada"}}}
+            "head_commit": {"message": message, "author": {"name": author}}}
 
 
 class ScriptTest(unittest.TestCase):
@@ -30,8 +30,8 @@ class ScriptTest(unittest.TestCase):
     def alert(self, event, listed=(), attempts=None, hook=HOOK, slack_error=None):
         """Run the workflow's script; return the texts sent to Slack, its output and its exit."""
         replies = {LISTED: {"workflow_runs": list(listed)}}
-        for number, conclusion in (attempts or {}).items():
-            replies[f"{API}runs/{event['id']}/attempts/{number}"] = {"conclusion": conclusion}
+        for (number, attempt), conclusion in (attempts or {}).items():
+            replies[f"{API}runs/{number * 10}/attempts/{attempt}"] = {"conclusion": conclusion}
         sent = []
 
         def urlopen(request, timeout):
@@ -70,9 +70,13 @@ class ScriptTest(unittest.TestCase):
         for name, event, listed, attempts in (
                 ("red before", run(7, "success"), [run(7, "success"), run(6, "timed_out"), run(5, "success")], {}),
                 ("cancelled between", run(7, "success"), [run(6, "cancelled"), run(5, "failure")], {}),
-                ("rerun of a red run", run(7, "success", 2), [run(6, "success")], {1: "failure"}),
-                ("cancelled attempt between", run(7, "success", 3), [run(6, "success")], {2: "cancelled", 1: "failure"}),
-                ("only attempts without a verdict", run(7, "success", 2), [run(6, "failure")], {1: "cancelled"})):
+                ("rerun of a red run", run(7, "success", 2), [run(6, "success")], {(7, 1): "failure"}),
+                ("cancelled attempt between", run(7, "success", 3), [run(6, "success")],
+                 {(7, 2): "cancelled", (7, 1): "failure"}),
+                ("only attempts without a verdict", run(7, "success", 2), [run(6, "failure")], {(7, 1): "cancelled"}),
+                ("red run being rerun", run(7, "success"), [run(6, None, 2), run(5, "success")], {(6, 1): "failure"}),
+                ("rerun of a red run cancelled", run(7, "success"), [run(6, "cancelled", 2), run(5, "success")],
+                 {(6, 1): "failure"})):
             with self.subTest(name):
                 self.assertEqual(self.alert(event, listed, attempts), green)
 
@@ -80,19 +84,28 @@ class ScriptTest(unittest.TestCase):
         for name, event, listed, attempts in (
                 ("green before", run(7, "success"), [run(7, "success"), run(6, "success"), run(5, "failure")], {}),
                 ("first run", run(1, "success"), [run(1, "success")], {}),
-                ("green attempt before", run(7, "success", 2), [run(6, "failure")], {1: "success"}),
-                ("newer verdict", run(7, "success", 2), [run(8, "success"), run(6, "failure")], {1: "failure"}),
+                ("green attempt before", run(7, "success", 2), [run(6, "failure")], {(7, 1): "success"}),
+                ("newer verdict", run(7, "success", 2), [run(8, "success"), run(6, "failure")], {(7, 1): "failure"}),
+                ("newer red run being rerun", run(7, "success", 2), [run(8, None, 2)],
+                 {(8, 1): "failure", (7, 1): "failure"}),
                 ("cancelled", run(7, "cancelled"), [run(6, "failure")], {})):
             with self.subTest(name):
                 self.assertEqual(self.alert(event, listed, attempts), ([], "Nothing to post\n", None))
 
-    def test_a_title_is_data(self):
+    def test_a_red_rerun_says_whether_main_has_a_newer_verdict(self):
+        for listed, state in (([run(8, "success")], "an older run on main failed"), ([run(8, None)], "main is red")):
+            with self.subTest(state=state):
+                sent, _, _ = self.alert(run(7, "failure", 2), listed)
+
+                self.assertEqual(sent, [f"{state}: Add a thing (#7) (Ada)\n{LINK}"])
+
+    def test_a_title_and_an_author_are_data(self):
         title = """$(id) `id` '; "{0}" <!channel> & ${{ x }}"""
 
-        sent, _, _ = self.alert(run(7, "failure", message=title))
+        sent, _, _ = self.alert(run(7, "failure", message=title, author="<@U1>"))
 
         self.assertEqual(
-            sent, [f"""main is red: $(id) `id` '; "{{0}}" &lt;!channel&gt; &amp; ${{{{ x }}}} (Ada)\n{LINK}"""])
+            sent, [f"""main is red: $(id) `id` '; "{{0}}" &lt;!channel&gt; &amp; ${{{{ x }}}} (&lt;@U1&gt;)\n{LINK}"""])
 
     def test_an_alert_that_is_not_sent_fails_without_the_webhook(self):
         for error, reason in ((urllib.error.HTTPError(HOOK, 404, HOOK, {}, None), "HTTP 404"),

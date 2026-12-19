@@ -15,6 +15,14 @@ A `ci-alert` workflow SHALL post one message to Slack when a `check` run of a pu
 - **WHEN** a run succeeds and the last verdict before it was green, or a newer run already has a verdict
 - **THEN** nothing is posted
 
+#### Scenario: Red run being rerun
+- **WHEN** a run succeeds while the red run before it is being rerun, or after that rerun was cancelled
+- **THEN** one message says that `main` is green again
+
+#### Scenario: Old run fails again
+- **WHEN** a rerun fails and a newer run on `main` already has a verdict
+- **THEN** the message says that an older run on `main` failed, not that `main` is red
+
 #### Scenario: Cancelled run in between
 - **WHEN** a run succeeds after a cancelled run that followed a red one
 - **THEN** one message says that `main` is green again
@@ -27,9 +35,9 @@ A `ci-alert` workflow SHALL post one message to Slack when a `check` run of a pu
 The `ci-alert` workflow SHALL check out nothing and use no action, SHALL have read access to Actions only, and SHALL treat the commit's title and author as data. The webhook URL SHALL come from the repository secret `SLACK_CI_WEBHOOK` and SHALL never be printed. An alert that cannot be sent SHALL fail the `ci-alert` run.
 
 #### Scenario: Hostile commit title
-- **WHEN** a commit title holds shell commands, quotes or Slack markup
-- **THEN** the message shows them as text
+- **WHEN** a commit title or author holds shell commands, quotes, or a Slack mention or link
+- **THEN** no command runs and the message mentions nobody
 
 #### Scenario: Slack fails
-- **WHEN** the secret is empty or Slack refuses the message
+- **WHEN** the secret is empty or not a Slack webhook URL, or Slack refuses the message
 - **THEN** the run fails and its log does not hold the webhook URL

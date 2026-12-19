@@ -38,30 +38,46 @@ jobs:
               with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=10) as reply:
                   return json.load(reply)
 
-          def turned_green(run):
-              """Whether the last verdict on main before this one was red, and none is newer."""
-              number = run["run_number"]
-              listed = github(f"workflows/{run['workflow_id']}/runs?branch=main&event=push&per_page=100")
-              runs = [r for r in listed["workflow_runs"] if r["conclusion"] in VERDICTS]
-              if any(r["run_number"] > number for r in runs):
-                  return False
+          def verdict(run):
+              """The run's conclusion, or its last earlier attempt's when it was cancelled or is running."""
+              if run["conclusion"] in VERDICTS:
+                  return run["conclusion"]
+              return earlier_attempt(run)
+
+          def earlier_attempt(run):
               for attempt in range(run["run_attempt"] - 1, 0, -1):
-                  earlier = github(f"runs/{run['id']}/attempts/{attempt}")["conclusion"]
-                  if earlier in VERDICTS:
-                      return earlier in RED
-              before = [r for r in runs if r["run_number"] < number]
-              return bool(before) and max(before, key=lambda r: r["run_number"])["conclusion"] in RED
+                  conclusion = github(f"runs/{run['id']}/attempts/{attempt}")["conclusion"]
+                  if conclusion in VERDICTS:
+                      return conclusion
+              return None
+
+          def others(run):
+              """Main's other runs, newest first."""
+              listed = github(f"workflows/{run['workflow_id']}/runs?branch=main&event=push&per_page=100")
+              runs = [r for r in listed["workflow_runs"] if r["run_number"] != run["run_number"]]
+              return sorted(runs, key=lambda r: r["run_number"], reverse=True)
+
+          def state(run):
+              red = run["conclusion"] in RED
+              if red and run["run_attempt"] == 1:
+                  return "main is red"
+              if not red and run["conclusion"] != "success":
+                  return None
+              runs, number = others(run), run["run_number"]
+              if any(verdict(r) for r in runs if r["run_number"] > number):
+                  return "an older run on main failed" if red else None
+              if red:
+                  return "main is red"
+              before = earlier_attempt(run) or next(filter(None, (verdict(r) for r in runs if r["run_number"] < number)), None)
+              return "main is green again" if before in RED else None
 
           def alert(run):
-              if run["conclusion"] in RED:
-                  state = "main is red"
-              elif run["conclusion"] == "success" and turned_green(run):
-                  state = "main is green again"
-              else:
+              said = state(run)
+              if not said:
                   return None
               commit = run["head_commit"]
               title = (commit["message"].splitlines() or [""])[0]
-              text = f"{state}: {title} ({commit['author']['name']})"
+              text = f"{said}: {title} ({commit['author']['name']})"
               return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") + f"\n{run['html_url']}"
 
           def post(hook, text):
