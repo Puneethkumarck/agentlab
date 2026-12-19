@@ -24,7 +24,7 @@
 
 - [x] 6.1 Scenarios per variant, the stage check and the near-duplicates check, with unit tests
 - [x] 6.2 Paid fixture-day eval for the chain (cap $3); its row and its README lines
-- [ ] 6.3 Hand off to the owner for the recording
+- [x] 6.3 Hand off to the owner for the recording
 
 ## 7. After the recordings are committed
 

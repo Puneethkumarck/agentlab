@@ -28,6 +28,8 @@
 
 **D9. Eval before the hand-off.** The owner's recordings are void when a prompt changes, so the paid eval runs first and settles the prompts (learning of #93).
 
+**D10. A report of how an event went on belongs to the event's story.** The glossary's story is one event, and the fixture README puts the Dunmore coin's first-day figures (item 8 of 2026-02-24) in the story of its launch. The baseline's prompt does not say this and its recording keeps item 8 apart; `group-system` does, and the paid eval merged it. The cost is one point of category accuracy on that day, since item 8 is labelled `market`.
+
 ## Risks / Trade-offs
 
 - [An item dropped by `select` is lost for good] → recall is reported per variant; the prompt says to return every in-scope item.
