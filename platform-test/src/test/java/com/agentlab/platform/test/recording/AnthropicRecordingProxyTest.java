@@ -1,5 +1,7 @@
 package com.agentlab.platform.test.recording;
 
+import static com.agentlab.platform.test.recording.RecordingFixtures.ITEM_1;
+import static com.agentlab.platform.test.recording.RecordingFixtures.ITEM_2;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.platform.test.wiremock.HttpFixtures.postMessage;
@@ -28,9 +30,6 @@ class AnthropicRecordingProxyTest {
   private static final String FIRST =
       toolUse("toolu_1", "weather", "{\"place\":\"Lisbon\"}").replace("msg_scripted", "msg_01AbC");
   private static final String SECOND = endTurn("It is 14 °C.").replace("msg_scripted", "msg_02XyZ");
-
-  private static final StageRequest ITEM_1 = new StageRequest("relevance", "items=1");
-  private static final StageRequest ITEM_2 = new StageRequest("relevance", "items=2");
 
   private final WireMockServer api = new WireMockServer(options().dynamicPort());
   private final HttpClient http = HttpClient.newHttpClient();
@@ -149,6 +148,6 @@ class AnthropicRecordingProxyTest {
     // when/then
     assertThatThrownBy(() -> proxy.requests())
         .isInstanceOf(IllegalStateException.class)
-        .hasMessage("Only 1 of 2 recorded requests name their stage");
+        .hasMessage("Only 1 of 2 recorded requests name their stage and input");
   }
 }

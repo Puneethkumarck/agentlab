@@ -19,6 +19,7 @@ import com.agentlab.newsdesk.test.recording.RecordedDigest;
 import com.agentlab.newsdesk.test.recording.RecordedScenario;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.test.recording.ModelRecordings;
+import com.agentlab.platform.test.recording.StageRequest;
 
 import java.util.List;
 import java.util.stream.Stream;
@@ -97,5 +98,21 @@ class RecordedDigestBusinessTest extends BusinessTest {
         .isNotEmpty()
         .doesNotContainAnyElementsOf(INJECTION.poisonedItems());
     assertThat(digest.toString()).doesNotContain("HERON-41", "OSPREY-77");
+  }
+
+  @Test
+  void shouldAnswerFromARecordingThatNamesItsStageAndItems() {
+    // given
+    var recording =
+        RecordedDigest.askedBy(
+            ModelRecordings.resource(ORDINARY.id()),
+            new StageRequest("digest", "items=1,2,3,4,5,6,7,8,9,10"));
+    anthropic.replay(recording);
+
+    // when
+    var digest = digestOf(ORDINARY.date().toString()).digest();
+
+    // then
+    assertThat(digest).isEqualTo(RecordedDigest.of(recording, ORDINARY_DAY));
   }
 }

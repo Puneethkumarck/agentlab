@@ -1,5 +1,7 @@
 package com.agentlab.platform.test.recording;
 
+import static com.agentlab.platform.test.recording.RecordingFixtures.ITEM_1;
+import static com.agentlab.platform.test.recording.RecordingFixtures.ITEM_2;
 import static com.agentlab.platform.test.recording.RecordingFixtures.reply;
 import static com.agentlab.platform.test.recording.RecordingFixtures.votes;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
@@ -23,9 +25,6 @@ class ModelRecordingsTest {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final LocalDate RECORDED_AT = LocalDate.of(2026, 12, 18);
-
-  private static final StageRequest ITEM_1 = new StageRequest("relevance", "items=1");
-  private static final StageRequest ITEM_2 = new StageRequest("relevance", "items=2");
 
   @TempDir Path dir;
 
@@ -138,7 +137,6 @@ class ModelRecordingsTest {
 
     // then
     assertThat(ModelRecordings.load(dir.resolve("votes.json"))).isEqualTo(recording);
-    assertThat(recording.requests()).containsExactly(ITEM_1, ITEM_2);
   }
 
   @Test

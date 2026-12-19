@@ -8,15 +8,27 @@ import com.agentlab.newsdesk.api.model.DigestResponse;
 import com.agentlab.newsdesk.api.model.StoryResponse;
 import com.agentlab.newsdesk.domain.newsday.NewsDayState;
 import com.agentlab.platform.test.recording.ModelRecording;
+import com.agentlab.platform.test.recording.StageRequest;
 
 import lombok.NoArgsConstructor;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.List;
+
 @NoArgsConstructor(access = PRIVATE)
 public final class RecordedDigest {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
+
+  public static ModelRecording askedBy(ModelRecording recording, StageRequest request) {
+    return ModelRecording.of(
+        recording.scenario(),
+        recording.question(),
+        recording.recordedAt(),
+        List.of(request),
+        recording.replies());
+  }
 
   public static DigestResponse of(ModelRecording recording, NewsDayState day) {
     var text =

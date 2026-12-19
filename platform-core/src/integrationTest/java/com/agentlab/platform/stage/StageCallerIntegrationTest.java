@@ -23,10 +23,10 @@ import com.agentlab.platform.advisor.ModelUnavailableException;
 import com.agentlab.platform.run.ModelCall;
 import com.agentlab.platform.run.RunOutcome;
 
+import com.anthropic.errors.BadRequestException;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -256,7 +256,7 @@ class StageCallerIntegrationTest extends StageIntegrationTest {
     var item1 = StageInput.items(List.of(1));
     var item2 = StageInput.items(List.of(2));
     var edited = List.<Message>of(new UserMessage("A prompt edited since the recording."));
-    anthropic.replay(recordingOfBerths(Map.of(item1, List.of(1), item2, List.of(2))));
+    anthropic.replay(recordingOfBerths(item1, item2));
     var second = stages.call(runOfSteps(5), edited, item2, berths());
 
     // when
@@ -269,7 +269,7 @@ class StageCallerIntegrationTest extends StageIntegrationTest {
   @Test
   void shouldReplayEachVoteOnceWhenIdenticalCallsRunAtOnce() {
     // given
-    anthropic.replay(recordingOfBerths(Map.of(INPUT, List.of(1, 2, 3))));
+    anthropic.replay(recordingOfBerths(INPUT, INPUT, INPUT));
 
     // when
     var votes = callAtOnce(stages, 3);
@@ -281,13 +281,12 @@ class StageCallerIntegrationTest extends StageIntegrationTest {
   @Test
   void shouldNeitherRetryNorFallBackOnAnUnrecordedCall() {
     // given
-    anthropic.replay(recordingOfBerths(Map.of(StageInput.items(List.of(1)), List.of(1))));
+    anthropic.replay(recordingOfBerths(StageInput.items(List.of(1))));
 
     // when/then
     assertThatThrownBy(() -> stages.call(runOfSteps(5), MESSAGES, INPUT, berths()))
+        .isInstanceOf(BadRequestException.class)
         .hasMessageContaining("No recorded reply for stage berths, input items=1,2, occurrence 1");
     assertThat(anthropic.messageRequests()).hasSize(1);
-    assertThatThrownBy(anthropic::failOnUnrecordedRequests)
-        .hasMessage("No recorded reply for stage berths, input items=1,2, occurrence 1");
   }
 }

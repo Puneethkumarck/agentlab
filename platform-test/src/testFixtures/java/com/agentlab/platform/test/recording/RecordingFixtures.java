@@ -15,6 +15,9 @@ import java.util.stream.IntStream;
 @NoArgsConstructor(access = PRIVATE)
 public final class RecordingFixtures {
 
+  public static final StageRequest ITEM_1 = new StageRequest("relevance", "items=1");
+  public static final StageRequest ITEM_2 = new StageRequest("relevance", "items=2");
+
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   public static ModelRecording votes(StageRequest... requests) {

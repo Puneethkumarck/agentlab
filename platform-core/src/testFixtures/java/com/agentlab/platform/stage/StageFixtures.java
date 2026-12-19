@@ -19,14 +19,12 @@ import com.agentlab.platform.test.recording.StageRequest;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import lombok.NoArgsConstructor;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
 import java.time.LocalDate;
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
 
@@ -55,16 +53,15 @@ public final class StageFixtures {
 
   public static final StageInput INPUT = StageInput.items(List.of(1, 2));
 
-  public static ModelRecording recordingOfBerths(Map<StageInput, List<Integer>> freeByInput) {
-    var requests = new ArrayList<StageRequest>();
-    var replies = new ArrayList<JsonNode>();
-    freeByInput.forEach((input, counts) ->
-        counts.forEach(free -> {
-          requests.add(new StageRequest("berths", input.toString()));
-          replies.add(JSON.readTree(endTurn("{\"ships\":[],\"free\":%d}".formatted(free))));
-        }));
+  public static ModelRecording recordingOfBerths(StageInput... inputs) {
     return ModelRecording.of(
-        "berths", "Who is in the harbour?", LocalDate.parse("2026-12-19"), requests, replies);
+        "berths",
+        "Who is in the harbour?",
+        LocalDate.parse("2026-12-19"),
+        Arrays.stream(inputs).map(input -> new StageRequest("berths", input.toString())).toList(),
+        IntStream.rangeClosed(1, inputs.length)
+            .mapToObj(free -> JSON.readTree(endTurn("{\"ships\":[],\"free\":%d}".formatted(free))))
+            .toList());
   }
 
   public static StageReply<Berths> free(int berths) {

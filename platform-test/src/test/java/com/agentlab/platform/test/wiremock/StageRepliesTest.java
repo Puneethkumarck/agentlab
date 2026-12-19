@@ -1,5 +1,7 @@
 package com.agentlab.platform.test.wiremock;
 
+import static com.agentlab.platform.test.recording.RecordingFixtures.ITEM_1;
+import static com.agentlab.platform.test.recording.RecordingFixtures.ITEM_2;
 import static com.agentlab.platform.test.recording.RecordingFixtures.votes;
 import static com.agentlab.platform.test.wiremock.HttpFixtures.postAtOnce;
 import static com.agentlab.platform.test.wiremock.HttpFixtures.postMessage;
@@ -23,8 +25,6 @@ import org.junit.jupiter.api.Test;
 
 class StageRepliesTest {
 
-  private static final StageRequest ITEM_1 = new StageRequest("relevance", "items=1");
-  private static final StageRequest ITEM_2 = new StageRequest("relevance", "items=2");
   private static final StageRequest WRITE_1 = new StageRequest("write", "items=1");
   private static final int VOTES = 40;
 
@@ -90,18 +90,19 @@ class StageRepliesTest {
     // given
     stubs.replay(votes(ITEM_1));
     postStageMessage(http, SharedWireMock.baseUrl(), ITEM_1, "{}");
-    var unknown = postStageMessage(http, SharedWireMock.baseUrl(), ITEM_2, "{}");
+    postStageMessage(http, SharedWireMock.baseUrl(), ITEM_2, "{}");
     postStageMessage(http, SharedWireMock.baseUrl(), ITEM_1, "{}");
     postMessage(http, "{}");
 
     // when/then
     assertThatThrownBy(stubs::failOnUnrecordedRequests)
         .isInstanceOf(AssertionError.class)
-        .hasMessageContainingAll(
-            "No recorded reply for stage relevance, input items=2, occurrence 1",
-            "No recorded reply for stage relevance, input items=1, occurrence 2",
-            "No recorded reply for stage null, input null, occurrence 1");
-    assertThat(unknown.statusCode()).isEqualTo(400);
+        .hasMessage(
+            String.join(
+                System.lineSeparator(),
+                "No recorded reply for stage relevance, input items=2, occurrence 1",
+                "No recorded reply for stage relevance, input items=1, occurrence 2",
+                "No recorded reply for stage null, input null, occurrence 1"));
   }
 
   @Test

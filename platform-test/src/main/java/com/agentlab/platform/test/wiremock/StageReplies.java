@@ -20,6 +20,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.jspecify.annotations.Nullable;
+
 public final class StageReplies implements ResponseDefinitionTransformerV2 {
 
   static final String UNRECORDED = "X-Unrecorded-Request";
@@ -33,8 +35,9 @@ public final class StageReplies implements ResponseDefinitionTransformerV2 {
   static ResponseDefinitionBuilder of(ModelRecording recording) {
     var replies = new HashMap<String, List<String>>();
     for (var index = 0; index < recording.requests().size(); index++) {
+      var request = recording.requests().get(index);
       replies
-          .computeIfAbsent(key(recording.requests().get(index)), key -> new ArrayList<>())
+          .computeIfAbsent(key(request.stage(), request.input()), key -> new ArrayList<>())
           .add(recording.bodies().get(index));
     }
     return error("This WireMock server was started without the extension " + NAME)
@@ -44,22 +47,21 @@ public final class StageReplies implements ResponseDefinitionTransformerV2 {
 
   @Override
   public ResponseDefinition transform(ServeEvent event) {
-    var request =
-        new StageRequest(
-            event.getRequest().getHeader(StageRequest.STAGE_HEADER),
-            event.getRequest().getHeader(StageRequest.INPUT_HEADER));
+    var stage = event.getRequest().getHeader(StageRequest.STAGE_HEADER);
+    var input = event.getRequest().getHeader(StageRequest.INPUT_HEADER);
+    var key = key(stage, input);
     var occurrence =
         claims
             .computeIfAbsent(
-                new Claim(event.getStubMapping().getId(), key(request)), key -> new AtomicInteger())
+                new Claim(event.getStubMapping().getId(), key), claim -> new AtomicInteger())
             .incrementAndGet();
-    var recorded = event.getTransformerParameters().get(key(request));
+    var recorded = event.getTransformerParameters().get(key);
     if (recorded instanceof List<?> replies && occurrence <= replies.size()) {
       return okJson(String.valueOf(replies.get(occurrence - 1))).build();
     }
     return error(
             "No recorded reply for stage %s, input %s, occurrence %d"
-                .formatted(request.stage(), request.input(), occurrence))
+                .formatted(stage, input, occurrence))
         .build();
   }
 
@@ -73,8 +75,8 @@ public final class StageReplies implements ResponseDefinitionTransformerV2 {
     return false;
   }
 
-  private static String key(StageRequest request) {
-    return request.stage() + " " + request.input();
+  private static String key(@Nullable String stage, @Nullable String input) {
+    return stage + " " + input;
   }
 
   private static ResponseDefinitionBuilder error(String message) {

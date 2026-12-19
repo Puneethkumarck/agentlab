@@ -60,7 +60,9 @@ public final class AnthropicRecordingProxy implements AutoCloseable {
     var requests =
         answered().stream()
             .map(ServeEvent::getRequest)
-            .filter(request -> request.containsHeader(StageRequest.STAGE_HEADER))
+            .filter(request ->
+                request.containsHeader(StageRequest.STAGE_HEADER)
+                    && request.containsHeader(StageRequest.INPUT_HEADER))
             .map(request ->
                 new StageRequest(
                     request.getHeader(StageRequest.STAGE_HEADER),
@@ -68,7 +70,7 @@ public final class AnthropicRecordingProxy implements AutoCloseable {
             .toList();
     if (!requests.isEmpty() && requests.size() != answered().size()) {
       throw new IllegalStateException(
-          "Only %d of %d recorded requests name their stage"
+          "Only %d of %d recorded requests name their stage and input"
               .formatted(requests.size(), answered().size()));
     }
     return requests;
