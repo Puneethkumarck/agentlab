@@ -1,5 +1,7 @@
 package com.agentlab.platform.eval;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+
 import java.util.List;
 
 import org.jspecify.annotations.Nullable;
@@ -13,7 +15,7 @@ public record EvalCase(
     @Nullable Integer maxToolCalls,
     List<String> facts,
     boolean groundedNumbers,
-    List<String> knownBad,
+    @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY) List<String> knownBad,
     List<Integer> forbiddenCitations,
     @Nullable String fixture) {
 

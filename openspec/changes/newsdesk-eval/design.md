@@ -60,6 +60,10 @@ The empty day (2026-02-03) is not in the dataset: it never reaches a model, and 
 
 The dataset's cap is $1.00 per variant. The baseline is expected to cost about $0.40. The issue's cap of $3 covers every attempt of this pull request.
 
+### D10. One Markdown table writer
+
+The header, row replacement and file handling of agent 1's `ResultsTable` move to `MarkdownTable` in `platform-eval`, which both agents' tables use. Agent 1's columns and file do not change.
+
 ## Risks
 
 - The fixture days' labels are the agent's, written from the relevance rule before any eval run, not the owner's. They serve regression checks on public days; the comparison uses the owner's labels.

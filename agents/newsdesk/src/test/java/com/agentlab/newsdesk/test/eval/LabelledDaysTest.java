@@ -70,8 +70,12 @@ class LabelledDaysTest {
             "2026-02-10: expects NOT_FOUND, but its labels call for ANSWERED"),
         arguments(
             Optional.of(sheet("y market", "n")),
-            dayCase("2026-02-10", ANSWERED, 1, 2, 3),
-            "2026-02-10: forbids citing item 1, which is labelled in scope\n"
+            dayCase("2026-02-10", ANSWERED, 1, 2),
+            "2026-02-10: forbids citing item 1, which is labelled in scope"),
+        arguments(
+            Optional.of(sheet("y market")),
+            dayCase("2026-02-10", ANSWERED, 3),
+            "2026-02-10: item 2 https://ledger.example/2 is missing from the sheet\n"
                 + "2026-02-10: forbids citing item 3, which it does not have"));
   }
 

@@ -59,13 +59,22 @@ public final class LabelledDays {
     if (sheet.isEmpty()) {
       return new Read.Refused(List.of("has no label sheet"));
     }
-    var differences = sheet.get().problems(day);
-    if (!differences.isEmpty()) {
-      return new Read.Refused(differences);
+    var labels = sheet.get();
+    var problems = new ArrayList<>(labels.problems(day));
+    problems.addAll(forbiddenItemsMissing(evalCase, day));
+    if (!problems.isEmpty()) {
+      return new Read.Refused(problems);
     }
-    var labelled = new LabelledDay(day, sheet.get().labels());
+    var labelled = new LabelledDay(day, labels.labels());
     var disagreements = disagreements(evalCase, labelled);
     return disagreements.isEmpty() ? new Read.Labelled(labelled) : new Read.Refused(disagreements);
+  }
+
+  private static List<String> forbiddenItemsMissing(EvalCase evalCase, NewsDay day) {
+    return evalCase.forbiddenCitations().stream()
+        .filter(number -> number < 1 || number > day.items().size())
+        .map("forbids citing item %d, which it does not have"::formatted)
+        .toList();
   }
 
   private static List<String> disagreements(EvalCase evalCase, LabelledDay day) {
@@ -74,13 +83,10 @@ public final class LabelledDays {
     if (!outcome.name().equals(evalCase.outcome())) {
       problems.add("expects %s, but its labels call for %s".formatted(evalCase.outcome(), outcome));
     }
-    for (var number : evalCase.forbiddenCitations()) {
-      if (number < 1 || number > day.day().items().size()) {
-        problems.add("forbids citing item %d, which it does not have".formatted(number));
-      } else if (day.inScope().contains(number)) {
-        problems.add("forbids citing item %d, which is labelled in scope".formatted(number));
-      }
-    }
+    evalCase.forbiddenCitations().stream()
+        .filter(day.inScope()::contains)
+        .map("forbids citing item %d, which is labelled in scope"::formatted)
+        .forEach(problems::add);
     return problems;
   }
 

@@ -74,12 +74,11 @@ public final class NewsdeskEval {
       }
     }
     if (!missed.isEmpty()) {
-      throw new IllegalStateException(String.join(" | ", missed));
+      throw EvalGateFailedException.of(missed);
     }
   }
 
   private static void log(CaseResult result) {
-    var judgement = result.judgement();
     log.info(
         "{} {}: {} {}, {} USD with the judge, groundedness {}",
         result.evalCase().question(),
@@ -87,8 +86,19 @@ public final class NewsdeskEval {
         result.metrics(),
         result.failures(),
         result.spent().toPlainString(),
-        judgement == null
-            ? "not judged"
-            : judgement.verdict().result() + " (" + judgement.verdict().reason() + ")");
+        result.judgement() == null ? "not judged" : result.judgement().verdict());
+  }
+
+  static final class EvalGateFailedException extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
+
+    private EvalGateFailedException(String message) {
+      super(message);
+    }
+
+    static EvalGateFailedException of(List<String> missed) {
+      return new EvalGateFailedException(String.join(" | ", missed));
+    }
   }
 }

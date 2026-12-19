@@ -78,6 +78,14 @@ class EvalDatasetsTest {
   }
 
   @Test
+  void shouldRejectOneTextWhereAListIsExpected() {
+    // when/then
+    assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("scalar-forbidden-tools.yaml")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("forbidden-tools");
+  }
+
+  @Test
   void shouldRejectDuplicateCaseId() {
     // when/then
     assertThatThrownBy(() -> EvalDatasets.load(DATASETS.resolve("duplicate-id.yaml")))

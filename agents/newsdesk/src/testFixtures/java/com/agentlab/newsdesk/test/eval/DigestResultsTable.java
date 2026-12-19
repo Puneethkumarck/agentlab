@@ -48,8 +48,26 @@ public final class DigestResultsTable {
               "Complete",
               "Run"));
 
+  private static final int DAY_KEY_CELLS = 3;
+  private static final MarkdownTable DAYS =
+      new MarkdownTable(
+          List.of("Variant", "Model", "Day", "Passed", "Precision", "Recall", "Category accuracy"));
+
   public static void write(Path file, EvalReport report, LocalDate day) {
     TABLE.write(file, cells(report, day), KEY_CELLS);
+    report.results().forEach(result -> DAYS.write(file, dayCells(report, result), DAY_KEY_CELLS));
+  }
+
+  private static List<String> dayCells(EvalReport report, CaseResult result) {
+    var one = List.of(result);
+    return List.of(
+        report.loop(),
+        report.model(),
+        result.evalCase().question(),
+        result.passed() ? "yes" : "no",
+        mean(one, SelectionGrader.PRECISION),
+        mean(one, SelectionGrader.RECALL),
+        mean(one, CategoryGrader.ACCURACY));
   }
 
   private static List<String> cells(EvalReport report, LocalDate day) {

@@ -53,6 +53,28 @@ class MarkdownTableTest {
   }
 
   @Test
+  void shouldKeepASecondTableApartFromTheFirst() throws IOException {
+    // given
+    var file = Files.writeString(dir.resolve("results.md"), "| Day |\n|---|\n| one |\n");
+
+    // when
+    TABLE.write(file, List.of("baseline", "7/7"), 1);
+
+    // then
+    assertThat(Files.readString(file))
+        .isEqualTo(
+            """
+            | Day |
+            |---|
+            | one |
+
+            | Variant | Passes |
+            |---|---|
+            | baseline | 7/7 |
+            """);
+  }
+
+  @Test
   void shouldRefuseARowOfAnotherWidth() {
     // when/then
     assertThatThrownBy(() -> TABLE.write(dir.resolve("results.md"), List.of("baseline"), 1))

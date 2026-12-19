@@ -64,7 +64,7 @@ The eval SHALL refuse to start, before any model call, when a day of the dataset
 - **THEN** every day of the committed dataset passes this check
 
 ### Requirement: Results table
-The eval SHALL write one row per model and variant, replacing an earlier row of the same pair: passes as a count such as 6/7, precision, recall, category accuracy, groundedness, cost per digest, median and slowest latency, cache-read and cache-write tokens per digest, the editor's pass rate, rewrites per run, whether the row is complete, and the date. Cost per digest SHALL leave out the judge and runs dropped for a rerun. A number no day has SHALL read `-`.
+The eval SHALL write one row per model and variant, replacing an earlier row of the same pair: passes as a count such as 6/7, precision, recall, category accuracy, groundedness, cost per digest, median and slowest latency, cache-read and cache-write tokens per digest, the editor's pass rate, rewrites per run, whether the row is complete, and the date. Cost per digest SHALL leave out the judge and runs dropped for a rerun. A number no day has SHALL read `-`. A second table SHALL hold one row per variant, model and day: whether it passed, precision, recall and category accuracy.
 
 #### Scenario: Replaced row
 - **WHEN** the table holds a baseline row and the baseline runs again

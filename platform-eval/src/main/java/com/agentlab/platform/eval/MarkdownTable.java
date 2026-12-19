@@ -40,6 +40,9 @@ public record MarkdownTable(List<String> columns) {
   private void put(List<String> lines, String row, String key) {
     var header = lines.indexOf(header());
     if (header < 0) {
+      if (!lines.isEmpty() && !lines.getLast().isBlank()) {
+        lines.add("");
+      }
       lines.addAll(List.of(header(), separator(), row));
       return;
     }

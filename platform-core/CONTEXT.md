@@ -119,7 +119,7 @@ A named number a grader gives an eval case, such as precision, for the agent's r
 _Avoid_: score, measure
 
 **Rerun**:
-The one extra run an eval case gets when its first run switched to the fallback model, once the primary model's circuit is closed. It replaces the first run, whose cost still counts towards the cost cap.
+The one extra run an eval case gets when its first run switched to the fallback model, once the primary model's circuit lets a call through. It replaces the first run, whose cost still counts towards the cost cap.
 _Avoid_: retry (a retry repeats one model call)
 
 **Tool path**:

@@ -30,6 +30,12 @@ class DigestResultsTableTest {
       | Editor pass rate | Rewrites per run | Complete | Run |
       |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
       """;
+  private static final String DAYS_HEAD =
+      """
+
+      | Variant | Model | Day | Passed | Precision | Recall | Category accuracy |
+      |---|---|---|---|---|---|---|
+      """;
 
   @TempDir Path dir;
   private Path file;
@@ -70,7 +76,11 @@ class DigestResultsTableTest {
         .isEqualTo(
             HEAD
                 + "| baseline | claude-opus-5-5 | 2/3 | 0.75 | 0.75 | - | - | 0.0300 | 3.0 s | 8.0 s"
-                + " | 4000 | 8000 | - | - | yes | 2026-12-19 |\n");
+                + " | 4000 | 8000 | - | - | yes | 2026-12-19 |\n"
+                + DAYS_HEAD
+                + "| baseline | claude-opus-5-5 | 2026-02-10 | yes | 1.00 | 0.50 | - |\n"
+                + "| baseline | claude-opus-5-5 | 2026-02-13 | yes | - | - | - |\n"
+                + "| baseline | claude-opus-5-5 | 2026-02-17 | no | 0.50 | 1.00 | - |\n");
   }
 
   @Test
@@ -104,7 +114,10 @@ class DigestResultsTableTest {
         .isEqualTo(
             HEAD
                 + "| evaluator-optimizer | claude-opus-5-5 | 2/2 | - | - | - | - | 0.0200 | 1.5 s"
-                + " | 2.0 s | 1500 | 3000 | 0.50 | 1.50 | yes | 2026-12-19 |\n");
+                + " | 2.0 s | 1500 | 3000 | 0.50 | 1.50 | yes | 2026-12-19 |\n"
+                + DAYS_HEAD
+                + "| evaluator-optimizer | claude-opus-5-5 | 2026-02-10 | yes | - | - | - |\n"
+                + "| evaluator-optimizer | claude-opus-5-5 | 2026-02-17 | yes | - | - | - |\n");
   }
 
   @Test
@@ -131,7 +144,11 @@ class DigestResultsTableTest {
         .isEqualTo(
             HEAD
                 + "| baseline | claude-opus-5-5 | 3/3 | - | - | - | - | 0.0200 | 1.0 s | 1.0 s"
-                + " | 1000 | 2000 | - | - | no: 2026-02-17, 2026-02-20 | 2026-12-19 |\n");
+                + " | 1000 | 2000 | - | - | no: 2026-02-17, 2026-02-20 | 2026-12-19 |\n"
+                + DAYS_HEAD
+                + "| baseline | claude-opus-5-5 | 2026-02-10 | yes | - | - | - |\n"
+                + "| baseline | claude-opus-5-5 | 2026-02-17 | yes | - | - | - |\n"
+                + "| baseline | claude-opus-5-5 | 2026-02-20 | yes | - | - | - |\n");
   }
 
   @Test
