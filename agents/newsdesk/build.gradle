@@ -1,0 +1,18 @@
+plugins {
+  id 'org.springframework.boot'
+}
+
+description = 'Agent 2: stablecoin news desk (one digest, built six ways).'
+
+dependencies {
+  implementation libs.spring.boot.starter.validation
+  implementation libs.jsoup
+  annotationProcessor libs.spring.boot.configuration.processor
+
+  testImplementation project(':platform-test')
+}
+
+// The fixture days (the default corpus) sit outside every source set: a change to them reruns the tests.
+tasks.withType(Test).configureEach {
+  inputs.dir('fixture-days').withPathSensitivity(PathSensitivity.RELATIVE)
+}
