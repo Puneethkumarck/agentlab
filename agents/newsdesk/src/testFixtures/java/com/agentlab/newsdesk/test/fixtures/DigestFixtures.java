@@ -6,6 +6,8 @@ import static lombok.AccessLevel.PRIVATE;
 import com.agentlab.newsdesk.api.model.CitationResponse;
 import com.agentlab.newsdesk.api.model.StoryResponse;
 import com.agentlab.newsdesk.domain.digest.Category;
+import com.agentlab.newsdesk.domain.digest.DigestRun;
+import com.agentlab.newsdesk.domain.digest.DraftDigest;
 import com.agentlab.newsdesk.domain.digest.DraftStory;
 import com.agentlab.newsdesk.domain.digest.StoryGroup;
 import com.agentlab.newsdesk.domain.digest.StoryText;
@@ -13,6 +15,7 @@ import com.agentlab.newsdesk.domain.digest.Topic;
 import com.agentlab.newsdesk.domain.newsday.FeedItem;
 import com.agentlab.newsdesk.domain.newsday.NewsDay;
 import com.agentlab.newsdesk.domain.newsday.NewsDayState;
+import com.agentlab.platform.run.RunId;
 
 import lombok.NoArgsConstructor;
 
@@ -44,6 +47,12 @@ public final class DigestFixtures {
 
   public static List<DraftStory> drafts(int count) {
     return IntStream.rangeClosed(1, count).mapToObj(DigestFixtures::draft).toList();
+  }
+
+  public static DigestRun answeredNearDuplicates(DraftStory... stories) {
+    var digest =
+        new DraftDigest(List.of(stories), 0).citing(dayOf(FixtureDays.NEAR_DUPLICATE_DAY), false);
+    return new DigestRun.Answered(RunId.random(), digest);
   }
 
   public static StoryGroup group(Integer... items) {

@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: News desk recording task
-The news desk SHALL have a key-gated `recordModelReplies` task that records five scenarios for the baseline and for the chain against the real model on fixture days only: ordinary, near-duplicates, injection and busy (answered) and quiet (not found). One scenario or more SHALL be selectable by name. Neither gate SHALL run it, and the fast gate SHALL compile it.
+The news desk SHALL have a key-gated `recordModelReplies` task that records five scenarios for the baseline and for the chain against the real model on fixture days only: ordinary, near-duplicates, injection and busy (answered) and quiet (not found). One scenario or more SHALL be selectable, by name or by variant. Neither gate SHALL run it, and the fast gate SHALL compile it.
 
 #### Scenario: No key
 - **WHEN** the task is invoked without `ANTHROPIC_API_KEY`
@@ -12,7 +12,7 @@ The news desk SHALL have a key-gated `recordModelReplies` task that records five
 - **THEN** the recorder still reads the fixture days
 
 #### Scenario: Chain only
-- **WHEN** the owner names the five `chain-` scenarios
+- **WHEN** the owner names the variant `chain`
 - **THEN** only they are recorded and the baseline's files stay as they are
 
 ### Requirement: Strict success check

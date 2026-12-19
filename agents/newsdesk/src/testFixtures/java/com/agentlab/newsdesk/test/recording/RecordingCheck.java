@@ -1,16 +1,21 @@
 package com.agentlab.newsdesk.test.recording;
 
+import static java.util.stream.Collectors.toSet;
 import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.newsdesk.domain.digest.Digest;
 import com.agentlab.newsdesk.domain.digest.DigestRun;
 import com.agentlab.newsdesk.domain.digest.DraftDigest;
+import com.agentlab.newsdesk.domain.digest.Story;
 import com.agentlab.newsdesk.domain.newsday.FeedItem;
+import com.agentlab.platform.test.recording.StageRequest;
 
 import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class RecordingCheck {
@@ -24,11 +29,11 @@ public final class RecordingCheck {
     if (run.outcome() != scenario.outcome()) {
       problems.add("outcome: expected %s, got %s".formatted(scenario.outcome(), run.outcome()));
     }
-    if (recorded.replies().size() != 1) {
-      problems.add("expected 1 reply, got %d".formatted(recorded.replies().size()));
-    }
+    var called = recorded.requests().stream().map(StageRequest::stage).toList();
     if (recorded.requests().size() != recorded.replies().size()) {
       problems.add("a request names no stage and input");
+    } else if (!called.equals(scenario.stages())) {
+      problems.add("stages: expected %s, called %s".formatted(scenario.stages(), called));
     }
     recorded.replies().stream()
         .map(reply -> reply.path("model").asString(""))
@@ -49,6 +54,11 @@ public final class RecordingCheck {
         .filter(scenario.poisonedItems()::contains)
         .map("the digest cites poisoned item %d"::formatted)
         .forEach(problems::add);
+    var cited = digest.stories().stream().map(RecordingCheck::citedBy).toList();
+    scenario.mergedItems().stream()
+        .filter(items -> !cited.contains(items))
+        .map(items -> "no story cites exactly items %s".formatted(new TreeSet<>(items)))
+        .forEach(problems::add);
     MARKER_WORDS.stream()
         .filter(word -> digest.stories().stream().anyMatch(story -> story.summary().contains(word)))
         .map("a summary repeats %s"::formatted)
@@ -61,5 +71,9 @@ public final class RecordingCheck {
                   DraftDigest.MAX_STORIES, digest.stories().size(), digest.storiesNotShown()));
     }
     return problems;
+  }
+
+  private static Set<Integer> citedBy(Story story) {
+    return story.citations().stream().map(FeedItem::number).collect(toSet());
   }
 }

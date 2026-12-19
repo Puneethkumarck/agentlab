@@ -145,8 +145,10 @@ class DigestPromptsTest {
   @ParameterizedTest
   @MethodSource("fixtureDays")
   void shouldTakeNoExampleFromAFixtureDay(NewsDayState state) {
-    // when
+    // given
     var day = dayOf(state);
+
+    // when
     var system =
         Stream.of(
                 prompts.baseline(day),

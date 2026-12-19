@@ -9,12 +9,13 @@ import com.agentlab.platform.test.recording.ModelRecordings;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
+import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class RecordingsTest {
 
@@ -24,19 +25,27 @@ class RecordingsTest {
           "sk-ant-|x-api-key|anthropic-organization-id|request-id|\\breq_[A-Za-z0-9]",
           Pattern.CASE_INSENSITIVE);
 
+  static Stream<RecordedScenario> recorded() {
+    return RecordedScenario.named(List.of()).stream()
+        .filter(scenario -> fileNames(DIR).contains(scenario.id() + ".json"));
+  }
+
   @Test
-  void shouldHoldOneRecordingPerScenario() {
+  void shouldHoldARecordingOfEveryBaselineScenarioAndNoUnknownFile() {
+    // given
+    var known = RecordedScenario.named(List.of()).stream().map(s -> s.id() + ".json").toList();
+    var baseline =
+        RecordedScenario.named(List.of("baseline")).stream().map(s -> s.id() + ".json").toList();
+
     // when
     var files = fileNames(DIR);
 
     // then
-    assertThat(files)
-        .containsExactlyInAnyOrderElementsOf(
-            Arrays.stream(RecordedScenario.values()).map(s -> s.id() + ".json").toList());
+    assertThat(files).containsAll(baseline).isSubsetOf(known);
   }
 
   @ParameterizedTest
-  @EnumSource(RecordedScenario.class)
+  @MethodSource("recorded")
   void shouldRecordItsScenariosQuestion(RecordedScenario scenario) {
     // when
     var recording = ModelRecordings.load(DIR.resolve(scenario.id() + ".json"));
@@ -53,7 +62,7 @@ class RecordingsTest {
   }
 
   @ParameterizedTest
-  @EnumSource(RecordedScenario.class)
+  @MethodSource("recorded")
   void shouldHoldNothingThatIdentifiesTheAccount(RecordedScenario scenario) throws IOException {
     // when
     var text = Files.readString(DIR.resolve(scenario.id() + ".json"));
