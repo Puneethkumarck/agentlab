@@ -49,5 +49,6 @@ No test calls a paid API, and no test reads a real `ANTHROPIC_API_KEY`.
   - **Project:** the `AgentLab` user project (owner `Puneethkumarck`, number 2). Set its Status with `.claude/skills/issue-to-pr/project-status.sh <url> "<Todo|In Progress|Done>"`, which also adds the item.
   - **Development link:** the pull request body starts with `Closes #<n>`. Reviewers: none, since the owner cannot request a review of their own pull request.
 - **Pull request summary:** `/pr-artifact`: an Assessment and a Code Tour in the pull request's Artifacts tab. Reviewers turn on Feature preview, Pull Request Artifacts to see the tab.
+- **Slack artifact feed:** `/pr-artifact` posts a pull request's first artifacts to `agentlab-artifacts`. After creating a Claude artifact about AgentLab (not on an update), run `python3 .claude/skills/pr-artifact/slack.py "<title>" <url>`.
 
 ## Rules from learnings
