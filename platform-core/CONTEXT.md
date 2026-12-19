@@ -35,8 +35,12 @@ What a run sent to the model and got back, call by call, kept as payload records
 _Avoid_: transcript, log
 
 **Fallback model**:
-The second model a run's calls go to when the primary model stays unavailable after its retries, or while the primary's circuit breaker is open. A run that switches stays on it. A refusal never goes to it. Each agent pins one per provider in `agentlab.model.fallback-ids`, beside its primary in `agentlab.model.ids`; the platform wires the retries, breaker and fallback.
+The second model that the calls of a run to its primary model go to when the primary model stays unavailable after its retries, or while the primary's circuit breaker is open. A run that switches stays on it. Calls to a screening model never go to it. A refusal never goes to it. Each agent pins one per provider in `agentlab.model.fallback-ids`, beside its primary in `agentlab.model.ids`; the platform wires the retries, breaker and fallback.
 _Avoid_: backup model, secondary model
+
+**Screening model**:
+A small model an agent may name in `agentlab.model.screening` for quick decisions, beside the model that answers. It has its own output limit, effort and circuit breaker, and no fallback: when it is down, the call fails.
+_Avoid_: router, classifier, decision model (Spring AI's name for another kind of model)
 
 **Stagnation**:
 Two steps in a row that ask for the same set of tool calls, with the same names and arguments.

@@ -5,10 +5,12 @@ import static java.util.Objects.requireNonNull;
 import com.agentlab.platform.run.ModelPrice;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -24,7 +26,8 @@ public record AgentModelProperties(
     @Nullable String effort,
     @Nullable Retry retry,
     @Nullable CircuitBreaker circuitBreaker,
-    @Nullable Map<String, ModelPrice> prices) {
+    @Nullable Map<String, ModelPrice> prices,
+    @Nullable Screening screening) {
 
   static final String PREFIX = "agentlab.model";
   static final int DEFAULT_MAX_TOKENS = 8192;
@@ -42,7 +45,9 @@ public record AgentModelProperties(
 
   public Map<String, ModelPrice> selectedPrices() {
     var selected = new LinkedHashMap<String, ModelPrice>();
-    for (var id : List.of(pinnedId(), fallbackId())) {
+    var ids = new ArrayList<>(List.of(pinnedId(), fallbackId()));
+    screeningModel().map(ScreeningModel::id).ifPresent(ids::add);
+    for (var id : ids) {
       var price = requireNonNull(prices).get(id);
       if (price == null) {
         throw new IllegalStateException(
@@ -75,6 +80,36 @@ public record AgentModelProperties(
               .formatted(provider.trim(), PREFIX, providerKey()));
     }
     return id;
+  }
+
+  public Optional<ScreeningModel> screeningModel() {
+    if (screening == null) {
+      return Optional.empty();
+    }
+    var id = screening.ids().get(providerKey());
+    if (id == null) {
+      throw new IllegalStateException(
+          "No screening model ID for provider %s; set %s.screening.ids.%s"
+              .formatted(provider.trim(), PREFIX, providerKey()));
+    }
+    return Optional.of(
+        new ScreeningModel(
+            id, requireNonNull(screening.maxTokens()), requireNonNull(screening.effort())));
+  }
+
+  public record Screening(
+      Map<String, String> ids, @Nullable Integer maxTokens, @Nullable String effort) {
+
+    static final String DEFAULT_EFFORT = "low";
+
+    public Screening {
+      ids = ids == null ? Map.of() : Map.copyOf(ids);
+      if (maxTokens == null || maxTokens <= 0) {
+        throw new IllegalArgumentException(
+            PREFIX + ".screening.max-tokens must be set and above 0: " + maxTokens);
+      }
+      effort = effort == null ? DEFAULT_EFFORT : effort;
+    }
   }
 
   public record Retry(int maxRetries, Duration delay, double multiplier, Duration maxDelay) {

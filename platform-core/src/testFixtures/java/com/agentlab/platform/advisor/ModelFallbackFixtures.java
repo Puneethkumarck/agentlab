@@ -15,7 +15,6 @@ import lombok.NoArgsConstructor;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
 import org.springframework.ai.chat.messages.AssistantMessage;
@@ -35,20 +34,37 @@ public final class ModelFallbackFixtures {
 
   public static final String PRIMARY = "primary-model";
   public static final String FALLBACK = "fallback-model";
+  public static final String SCREENING = "screening-model";
 
   public static ModelFallbackAdvisor fallbackAdvisor(
       CircuitBreaker circuitBreaker, MeterRegistry meters) {
-    var transientError = (Predicate<Throwable>) TransientFailure.class::isInstance;
     return new ModelFallbackAdvisor(
-        FALLBACK,
-        circuitBreaker,
-        RetryPolicy.builder()
-            .maxRetries(3)
-            .delay(Duration.ofMillis(1))
-            .predicate(transientError)
-            .build(),
-        transientError,
-        meters);
+        FALLBACK, circuitBreaker, threeRetries(), TransientFailure.class::isInstance, meters);
+  }
+
+  public static ScreeningModelAdvisor screeningAdvisor(CircuitBreaker circuitBreaker) {
+    return new ScreeningModelAdvisor(
+        circuitBreaker, threeRetries(), TransientFailure.class::isInstance);
+  }
+
+  public static ChatResponse askScreening(
+      ChatModel model, RunContext run, ScreeningModelAdvisor advisor) {
+    return ask(
+        model,
+        ToolCallingChatOptions.builder().model(SCREENING),
+        run,
+        List.of(),
+        Map.of(),
+        new RunBudgetAdvisor(),
+        advisor);
+  }
+
+  private static RetryPolicy threeRetries() {
+    return RetryPolicy.builder()
+        .maxRetries(3)
+        .delay(Duration.ofMillis(1))
+        .predicate(TransientFailure.class::isInstance)
+        .build();
   }
 
   public static ChatResponse askPrimary(
