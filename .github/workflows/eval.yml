@@ -109,5 +109,5 @@ jobs:
           if [ -n "$SCORES" ]; then
             printf '%s\n' "$SCORES"
           else
-            echo "Eval on main, $(date -u +%F), commit $COMMIT: the eval did not finish and gave no scores (its job's result: $RESULT)"
+            echo "Eval on main, $(date -u +%F), commit $COMMIT: no scores, the eval did not finish or its scores were lost (its job's result: $RESULT)"
           fi

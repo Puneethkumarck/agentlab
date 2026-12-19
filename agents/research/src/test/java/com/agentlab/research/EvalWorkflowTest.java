@@ -15,6 +15,7 @@ import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.index;
 import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.step;
 import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.steps;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentlab.platform.eval.ResultsTable;
 import com.agentlab.platform.eval.test.support.FailedCasesFile;
@@ -24,13 +25,19 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class EvalWorkflowTest {
+
+  private static final Path ROOT = Path.of("../..");
+  private static final Path EVAL_PROGRAM =
+      Path.of("src/eval/java/com/agentlab/research/evals/ResearchEval.java");
 
   private static final String PRINT_SCORES = SCORES_JOB.get("steps").get(0).get("run").asString();
 
@@ -212,6 +219,52 @@ class EvalWorkflowTest {
   }
 
   @Test
+  void shouldWriteTheScoresAsOneMultilineOutput(@TempDir Path dir)
+      throws IOException, InterruptedException {
+    // given
+    var output = dir.resolve("output");
+
+    // when
+    bash(
+        ROOT,
+        step("Scores").get("run").asString(),
+        Map.of(
+            "GITHUB_OUTPUT", output.toString(), "GATED_OUTCOME", "skipped", "COMMIT", "e748b30"));
+
+    // then
+    assertThat(Files.readString(output))
+        .matches(
+            "(?s)text<<END_OF_SCORES\nEval on main, [^\n]+commit e748b30: .+\nEND_OF_SCORES\n");
+  }
+
+  @Test
+  void shouldWriteNoOutputWhenTheScoresScriptFails(@TempDir Path dir) {
+    // given
+    var output = dir.resolve("output");
+    var environment = Map.of("GITHUB_OUTPUT", output.toString());
+
+    // when/then
+    assertThatThrownBy(() -> bash(dir, step("Scores").get("run").asString(), environment))
+        .isInstanceOf(IllegalStateException.class);
+    assertThat(output).doesNotExist();
+  }
+
+  @Test
+  void shouldWriteTheFailedCasesWhereTheScoresStepReadsThem() throws IOException {
+    // when
+    var eval = Files.readString(EVAL_PROGRAM);
+
+    // then
+    assertThat(eval)
+        .containsSubsequence(
+            "TRANSCRIPTS = Path.of(\"build/eval-transcripts\")",
+            "TRANSCRIPTS.resolve(loop)",
+            "FailedCasesFile.clear(transcripts)",
+            "FailedCasesFile.write(transcripts, report)",
+            "ResultsTable.write(RESULTS, report");
+  }
+
+  @Test
   void shouldPrintTheScoresInAJobOfTheirOwnThatHoldsNothingElse() {
     // when
     var job = SCORES_JOB;
@@ -236,7 +289,8 @@ class EvalWorkflowTest {
 
     // when
     var printed =
-        bash(PRINT_SCORES, Map.of("SCORES", scores, "RESULT", "failure", "COMMIT", "e748b30"));
+        bash(
+            ROOT, PRINT_SCORES, Map.of("SCORES", scores, "RESULT", "failure", "COMMIT", "e748b30"));
 
     // then
     assertThat(printed).isEqualTo(scores + "\n");
@@ -247,13 +301,13 @@ class EvalWorkflowTest {
       throws IOException, InterruptedException {
     // when
     var printed =
-        bash(PRINT_SCORES, Map.of("SCORES", "", "RESULT", "cancelled", "COMMIT", "e748b30"));
+        bash(ROOT, PRINT_SCORES, Map.of("SCORES", "", "RESULT", "cancelled", "COMMIT", "e748b30"));
 
     // then
     assertThat(printed)
         .matches(
-            "Eval on main, \\d{4}-\\d\\d-\\d\\d, commit e748b30: the eval did not finish and gave no"
-                + " scores \\(its job's result: cancelled\\)\n");
+            "Eval on main, \\d{4}-\\d\\d-\\d\\d, commit e748b30: no scores, the eval did not finish"
+                + " or its scores were lost \\(its job's result: cancelled\\)\n");
   }
 
   @Test

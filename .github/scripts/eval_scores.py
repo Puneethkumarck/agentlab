@@ -11,20 +11,24 @@ from pathlib import Path
 
 from eval_slack import GATED, LOOPS, results, verdict
 
-MOST_CASES = 15
+# Of one loop's ids: both loops then fit in the 2,000 characters a reader takes (#139).
+MOST_CHARACTERS = 380
 
 
 def failed_cases(folder, loop):
     """Return the ids of the cases that failed, or None when the loop left no list."""
     file = Path(folder, loop, "failed-cases.txt")
-    return file.read_text().split() if file.is_file() else None
+    return file.read_text().splitlines() if file.is_file() else None
 
 
 def named(ids):
     if ids is None:
         return "not recorded"
-    more = [f"and {len(ids) - MOST_CASES} more"] if len(ids) > MOST_CASES else []
-    return ", ".join([*ids[:MOST_CASES], *more]) or "none"
+    shown = list(ids)
+    while len(", ".join(shown)) > MOST_CHARACTERS:
+        shown.pop()
+    more = [f"and {len(ids) - len(shown)} more"] if len(shown) < len(ids) else []
+    return ", ".join([*shown, *more]) or "none"
 
 
 def lines(loop, rows, failed):

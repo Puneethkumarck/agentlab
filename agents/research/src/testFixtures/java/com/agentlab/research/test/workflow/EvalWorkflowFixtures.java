@@ -47,9 +47,12 @@ public final class EvalWorkflowFixtures {
         .orElseThrow();
   }
 
-  public static String bash(String script, Map<String, String> environment)
+  public static String bash(Path dir, String script, Map<String, String> environment)
       throws IOException, InterruptedException {
-    var builder = new ProcessBuilder("bash", "-e", "-c", script).redirectErrorStream(true);
+    var builder =
+        new ProcessBuilder("bash", "-e", "-c", script)
+            .directory(dir.toFile())
+            .redirectErrorStream(true);
     builder.environment().putAll(environment);
     var process = builder.start();
     var output = new String(process.getInputStream().readAllBytes(), UTF_8);

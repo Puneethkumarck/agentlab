@@ -46,7 +46,7 @@ After each eval run, scheduled or manual, the `eval` workflow SHALL print the ru
 
 #### Scenario: Eval job lost
 - **WHEN** the eval job ended without giving any scores
-- **THEN** the scores job says that the eval did not finish and how the eval job ended
+- **THEN** the scores job says that there are no scores, that the eval did not finish or its scores were lost, and how the eval job ended
 
 #### Scenario: Every case failed
 - **WHEN** every case of both loops failed, in a dataset of 50 cases

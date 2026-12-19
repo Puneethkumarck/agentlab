@@ -51,13 +51,16 @@ class TextTest(unittest.TestCase):
         self.assertIn("framework failed cases: not recorded", text(FRAMEWORK, {"framework": None}))
 
     def test_stays_under_2000_characters_when_all_50_cases_fail(self):
-        ids = [f"multi-a-very-long-case-{i:02}" for i in range(50)]
+        rows = (FRAMEWORK + HAND_WRITTEN).replace("| 15 |", "| 50 |")
+        for length in (20, 60, 500):
+            with self.subTest(id_length=length):
+                ids = [f"{i:02}".rjust(length, "x") for i in range(50)]
 
-        said = text(FRAMEWORK + HAND_WRITTEN, {"framework": ids, "hand-written": ids})
+                said = text(rows, {"framework": ids, "hand-written": ids})
 
-        self.assertEqual(said.count("and 35 more"), 2)
-        # The last 8 lines of the job's log: these 5, the end of the step's header and two of the runner's.
-        self.assertLess(len(said) + 8 * TIMESTAMP + 100, 2000)
+                self.assertEqual(said.count(" more"), 2)
+                # The last 8 lines of the job's log: these 5, two of the step's header and one of the runner's.
+                self.assertLess(len(said) + 8 * TIMESTAMP + 150, 2000)
 
 
 class ScriptTest(unittest.TestCase):

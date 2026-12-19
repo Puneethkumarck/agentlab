@@ -34,13 +34,14 @@ The `eval` workflow ([`.github/workflows/eval.yml`](../../.github/workflows/eval
 1. **Framework loop on Claude:** decides the job, which fails under 80% or at the cost cap.
 2. **Hand-written loop on Claude:** runs next, even after a failed first step, and never fails the job.
 3. **Results:** both rows of `results.md` go to the job summary. CI does not commit them.
-4. **Scores:** the `eval scores` job runs after the eval job, whatever its result, and prints the date, commit, verdict, and each loop's pass rate, cost and failed cases as the last lines of its log, or says that the eval did not finish. They fit in 2,000 characters.
+4. **Scores:** the `eval scores` job runs after the eval job, whatever its result, and prints the date, commit, verdict, and each loop's pass rate, cost and failed cases as the last lines of its log, or says that there are none. They fit in 2,000 characters.
 5. **Results to Slack:** one message in the private channel `agentlab-evals` with both loops' numbers, whether the gated loop passed, and a link to the run. It is sent after a failed key check or a timeout too, and then says that no eval run finished. Only this step reads the `SLACK_EVALS_WEBHOOK` repository secret (set it with `gh secret set SLACK_EVALS_WEBHOOK`). Without the secret, or when Slack fails, the step's log says the message was not sent and the job's result stays as it was.
 
-To read the latest scores, take the newest run of `eval.yml` on `main`, then the last 8 lines of its `eval scores` job:
+To read the latest scores, take the newest finished run of `eval.yml` on `main` that was not cancelled (a run replaced while it waited is), then the last 8 lines of its `eval scores` job. The scores start at the last `Eval on main`; a line or more of the step's own header may come before it.
 
 ```sh
-run=$(gh run list --workflow eval.yml --branch main --status completed --limit 1 --json databaseId --jq '.[0].databaseId')
+run=$(gh run list --workflow eval.yml --branch main --status completed --limit 10 --json databaseId,conclusion \
+  --jq 'map(select(.conclusion != "cancelled"))[0].databaseId')
 job=$(gh run view "$run" --json jobs --jq '.jobs[] | select(.name == "eval scores") | .databaseId')
 gh api "repos/{owner}/{repo}/actions/jobs/$job/logs" | tail -n 8
 ```
