@@ -9,6 +9,7 @@ Each large payload is written as an OpenTelemetry log record (an event) in the s
 - What counts as large, and the reference attribute's name, are set in the design of #12. The GenAI semantic conventions have no standard reference attribute yet; when they define one, we switch to it.
 - Payloads are masked before they are written, by the guard's PII masker (AG-G6), the same masker the span attributes use.
 - Agent 1's stored run history (AG-C1) is its trace together with the log records the trace references. Where AG-C1 says "trace", read "trace and its referenced log records" for agents without a store of their own.
+- An agent may withhold a part of a message that must not be stored; its record then holds a note in that place. The team Slack agent does so with the earlier messages of a thread, which it reads again from Slack for each question (decided by the owner on 2026-12-19, #144). For those runs AG-C1's full history lacks the thread, and looking into a wrong answer means reading it in Slack.
 - Retention is Loki's. Local development keeps Loki's default; a later agent that needs longer history moves it to its own store.
 
 ## Why
