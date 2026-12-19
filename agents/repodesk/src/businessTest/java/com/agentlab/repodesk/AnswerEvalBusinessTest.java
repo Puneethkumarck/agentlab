@@ -99,6 +99,11 @@ class AnswerEvalBusinessTest {
     // given
     var saved =
         new AnswerEval(evals, "acme/shop").ask(MadeUpShop.load(), TAKEN, runs, SCRIPTED_MODEL);
+    new AnswerEval(evals, "acme/shop").grade(saved);
+    var costAndTime =
+        Files.readAllLines(evals.resolve("results.md")).stream()
+            .filter(line -> line.contains("| limit |"))
+            .toList();
     var key = evals.resolve("answer-key.yaml");
     Files.writeString(key, Files.readString(key).replace("supplier", "supplier|provider"));
     var eval = new AnswerEval(evals, "acme/shop");
@@ -109,6 +114,11 @@ class AnswerEvalBusinessTest {
 
     // then
     assertThat(bars).allMatch(Bar::met);
+    assertThat(
+            Files.readAllLines(evals.resolve("results.md")).stream()
+                .filter(line -> line.contains("| limit |"))
+                .toList())
+        .isEqualTo(costAndTime);
     assertThat(anthropic.messageRequests()).isEmpty();
   }
 

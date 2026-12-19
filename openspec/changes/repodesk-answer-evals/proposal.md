@@ -22,4 +22,4 @@ None.
 
 ## Impact
 
-`agents/repodesk`: a new `eval` source set and task, graders in `testFixtures`, the dataset and the answer key in `evals`, tests and the README. No production code, no change to `platform-eval`, and no change to the nightly workflow.
+`agents/repodesk`: a new `eval` source set and task, graders in `testFixtures`, the dataset and the answer key in `evals`, tests and the README. The system prompt gets version v5 after the first paid run; no other production code changes. No change to `platform-eval`, and no change to the nightly workflow.

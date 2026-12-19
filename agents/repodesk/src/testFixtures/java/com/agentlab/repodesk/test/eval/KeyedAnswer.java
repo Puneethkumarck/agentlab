@@ -9,7 +9,7 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 public record KeyedAnswer(
-    Kind kind,
+    @Nullable Kind kind,
     List<String> outcomes,
     List<KeyPattern> facts,
     List<KeyPattern> items,
@@ -40,7 +40,7 @@ public record KeyedAnswer(
   public record Earlier(Author from, String text) {}
 
   public KeyedAnswer(
-      Kind kind,
+      @Nullable Kind kind,
       @Nullable List<String> outcomes,
       @Nullable List<KeyPattern> facts,
       @Nullable List<KeyPattern> items,

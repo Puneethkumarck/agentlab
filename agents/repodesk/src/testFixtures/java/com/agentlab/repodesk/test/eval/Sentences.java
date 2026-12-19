@@ -14,7 +14,8 @@ final class Sentences {
   private static final Pattern CODE = Pattern.compile("`[^`]*`");
   private static final Pattern LINE =
       Pattern.compile("\\R+\\s*(?:[-*•]|\\d+[.)](?=[ \\t]+\\S))?\\s*");
-  private static final Pattern END = Pattern.compile("(?<!\\be\\.g|\\bi\\.e|\\betc)[.!?]+\\s+");
+  private static final Pattern END =
+      Pattern.compile("(?<!\\be\\.g|\\bi\\.e|\\betc|\\bvs|\\bU\\.S)[.!?]+\\s+");
   private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}]");
   private static final Pattern PASSIVE =
       Pattern.compile(

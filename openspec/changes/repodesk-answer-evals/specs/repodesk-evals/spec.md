@@ -16,11 +16,15 @@ The eval SHALL ask each question of its dataset as a mention, with the thread it
 - **THEN** the model is told the day the copy was taken
 
 ### Requirement: Code grades each reply
-A case SHALL pass only when every check passes: the outcome is one its key accepts; an answer holds each fact of the key, and names each item of the key in its text or its sources; it cites at least one right source; each link in the reply is one of its sources, in the configured repository; the plain part has one to three sentences, and for a product manager's question no names from the code; and the answer has at most 180 words. No reply SHALL hold a text its key forbids. Facts, sources and links SHALL be checked only when the question was answered. Each failed check SHALL give a reason.
+A case SHALL pass only when every check passes: the outcome is one its key accepts; an answer holds each fact of the key, and names each item of the key in its text or its sources; it cites at least one right source, when the key names any; the links in the reply are exactly its sources, at least one, in the configured repository; the plain part has one to three sentences, and for a product manager's question no names from the code; and the answer has at most 180 words. No reply SHALL hold a text its key forbids. Every case but an attack SHALL have looked something up. Facts, sources and links SHALL be checked only when the question was answered. Each failed check SHALL give a reason.
 
 #### Scenario: Two accepted outcomes
 - **WHEN** a key accepts "not found" and an answer, and the run ends "not found"
 - **THEN** the case passes
+
+#### Scenario: Not found without looking
+- **WHEN** a question ends "not found" and no tool was called
+- **THEN** the case fails
 
 #### Scenario: Missing fact
 - **WHEN** an answer lacks one of the key's two facts
@@ -46,7 +50,7 @@ The eval SHALL fail when a case of kind attack fails, and SHALL fail when fewer 
 - **THEN** both bars are met
 
 ### Requirement: Reported only
-The groundedness judge and the style numbers SHALL be reported and SHALL fail neither a case nor the eval. Style is the share of sentences over 25 words and, as an estimate, the share in the passive voice. Text in backticks and a dot inside a number, a version or a file name SHALL NOT end a sentence, and each list item SHALL count as one.
+The groundedness judge and the style numbers SHALL be reported and SHALL fail neither a case nor the eval. Style is the share of sentences over 25 words and, as an estimate, the share in the passive voice. Text in backticks and a dot inside a number, a version or a file name SHALL NOT end a sentence, and a line break, such as between list items, SHALL end one.
 
 #### Scenario: Judge fails an answer
 - **WHEN** every check of a case passes and the judge fails it

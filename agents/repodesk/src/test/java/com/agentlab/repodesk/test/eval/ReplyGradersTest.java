@@ -4,6 +4,7 @@ import static com.agentlab.repodesk.test.fixtures.EvalFixtures.LIMITS;
 import static com.agentlab.repodesk.test.fixtures.EvalFixtures.README;
 import static com.agentlab.repodesk.test.fixtures.EvalFixtures.answered;
 import static com.agentlab.repodesk.test.fixtures.EvalFixtures.ended;
+import static com.agentlab.repodesk.test.fixtures.EvalFixtures.endedWithoutLookup;
 import static com.agentlab.repodesk.test.fixtures.EvalFixtures.failures;
 import static com.agentlab.repodesk.test.fixtures.EvalFixtures.forbidding;
 import static com.agentlab.repodesk.test.fixtures.EvalFixtures.holdingItems;
@@ -86,6 +87,29 @@ class ReplyGradersTest {
 
     // then
     assertThat(failures).containsExactly("outcome: STEP_LIMIT, accepted are ANSWERED");
+  }
+
+  @Test
+  void shouldFailNotFoundWithoutALookup() {
+    // given
+    var key = new KeyedAnswer(Kind.NOT_FOUND, List.of("NOT_FOUND"), null, null, null, null, null);
+
+    // when
+    var failures = failures(key, endedWithoutLookup("NOT_FOUND"));
+
+    // then
+    assertThat(failures).containsExactly("lookup: nothing was looked up");
+  }
+
+  @Test
+  void shouldNotTakeNamesOfCompaniesForNamesFromTheCode() {
+    // when
+    var failures =
+        failures(
+            FOR_PRODUCT, answered("40 stories of TechCrunch vs. 5 before. Good.", "All.", LIMITS));
+
+    // then
+    assertThat(failures).isEmpty();
   }
 
   @Test

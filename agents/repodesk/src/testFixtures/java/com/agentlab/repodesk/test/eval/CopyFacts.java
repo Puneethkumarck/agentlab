@@ -32,6 +32,12 @@ public final class CopyFacts {
             .anyMatch(job -> source.equals("CI job " + job.get("id")));
   }
 
+  public boolean isOpen(int issue) {
+    return copy.project().issues().stream()
+        .filter(one -> ("issue #" + issue).equals(issue(one)))
+        .anyMatch(one -> "open".equals(one.get("state")));
+  }
+
   public List<String> openIssuesLabelled(String label) {
     return copy.project().issues().stream()
         .filter(issue -> "open".equals(issue.get("state")))

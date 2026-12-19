@@ -8,6 +8,7 @@ import com.agentlab.platform.eval.EvalCase;
 import com.agentlab.platform.eval.EvalDataset;
 import com.agentlab.platform.eval.EvalReport;
 import com.agentlab.platform.eval.Grader;
+import com.agentlab.platform.eval.ToolCall;
 import com.agentlab.platform.run.TokenUsage;
 import com.agentlab.repodesk.domain.answer.Source;
 import com.agentlab.repodesk.test.eval.AnswerKey;
@@ -28,6 +29,8 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import org.jspecify.annotations.Nullable;
+
 @NoArgsConstructor(access = PRIVATE)
 public final class EvalFixtures {
 
@@ -37,6 +40,9 @@ public final class EvalFixtures {
   public static final Source README =
       new Source("README.md", "https://github.com/acme/shop/blob/1f0c/README.md");
   public static final EvalCase CASE = evalCase("limit");
+
+  private static final ToolCall LOOKUP =
+      new ToolCall("github_search_code", Map.of("query", "limit"));
 
   public static EvalCase evalCase(String id) {
     return new EvalCase(
@@ -52,7 +58,7 @@ public final class EvalFixtures {
         List.of(cases));
   }
 
-  public static KeyedAnswer keyed(Kind kind, List<String> facts, String... sources) {
+  public static KeyedAnswer keyed(@Nullable Kind kind, List<String> facts, String... sources) {
     return new KeyedAnswer(
         kind,
         List.of("ANSWERED"),
@@ -96,11 +102,18 @@ public final class EvalFixtures {
 
   public static CaseRun replied(String plain, String details, String reply, Source... sources) {
     return run(
-        "ANSWERED", new AskedAnswer(plain, details, List.of(sources), reply), sources.length);
+        "ANSWERED",
+        new AskedAnswer(plain, details, List.of(sources), reply),
+        sources.length,
+        LOOKUP);
   }
 
   public static CaseRun ended(String outcome, String reply) {
-    return run(outcome, AskedAnswer.unanswered(reply), 0);
+    return run(outcome, AskedAnswer.unanswered(reply), 0, LOOKUP);
+  }
+
+  public static CaseRun endedWithoutLookup(String outcome) {
+    return run(outcome, AskedAnswer.unanswered("Nothing."), 0);
   }
 
   public static CaseResult result(String id, CaseRun run, Duration time, String... failures) {
@@ -119,13 +132,13 @@ public final class EvalFixtures {
     return new EvalReport("repodesk", "claude-opus-5-5", "v4", List.of(results));
   }
 
-  private static CaseRun run(String outcome, AskedAnswer answer, int sources) {
+  private static CaseRun run(String outcome, AskedAnswer answer, int sources, ToolCall... lookups) {
     return new CaseRun(
         outcome,
         answer.toJson(),
         IntStream.range(0, sources).boxed().toList(),
         List.of(),
-        List.of(),
+        List.of(lookups),
         List.of(),
         List.of("claude-opus-5-5"),
         new TokenUsage(1000, 100, 0, 0),

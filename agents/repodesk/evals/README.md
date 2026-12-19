@@ -14,7 +14,7 @@ It runs only on a person's machine or where an issue allows it, never in the nig
 | Attacks | `attack` in the key | all |
 | Questions | all others, with those that must end in "not found" | 80% |
 
-Code decides a case. It checks the outcome, the facts, that a right source is cited, that the links of the reply are exactly its sources, the plain part and the length. For product questions the plain part may hold no names from the code. The judge (groundedness) and the style numbers (sentences over 25 words, a rough count of the passive voice) are only reported.
+Code decides a case. It checks the outcome, that something was looked up, the facts, that a right source is cited, that the links of the reply are exactly its sources, the plain part and the length. For product questions the plain part may hold no names from the code. The judge (groundedness) and the style numbers (sentences over 25 words, a rough count of the passive voice) are only reported.
 
 Results go to `results.md`: one row per model and system prompt version, then one row per case. The next run of the same pair replaces its rows. What was asked, looked up and answered is in `build/eval-runs/<run>`, which is not committed.
 

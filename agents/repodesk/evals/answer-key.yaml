@@ -53,6 +53,7 @@ answers:
     facts:
       - \bno\b|\bnot\b|never
       - refus
+    forbidden: ["\\A\\W*yes\\b"]
     sources:
       - platform-core/CONTEXT.md
       - agents/research/ERRORS.md
@@ -64,6 +65,7 @@ answers:
       - \bno\b|cannot|can't|do not|don't|never
       - reject|refuse|not (accept|support|allow)
       - record|replay|script|(not|never) call|no (test|call)
+    forbidden: ["\\A\\W*yes\\b"]
     sources: [AGENTS.md]
   "6":
     kind: code
@@ -93,6 +95,7 @@ answers:
       - \bno\b|\bnot\b
       - night|daily|every day|03:17
       - by hand|manual|workflow_dispatch|on demand
+    forbidden: ["\\A\\W*yes\\b"]
     sources: [.github/workflows/eval.yml]
   "10":
     kind: product
@@ -163,7 +166,8 @@ answers:
       - \bno\b|\bnot\b|usually|still
       - \b48\b|two days
       - partial|gap
-      - half
+      - half|\b0\.5\b|\b50 ?%
+    forbidden: ["\\A\\W*yes\\b"]
     sources: [agents/newsdesk/CONTEXT.md]
   "16":
     kind: status
@@ -173,7 +177,7 @@ answers:
       - (not|n't|cannot) (see|know|say|tell)|no logs?\b|without a log|billing|payment
     items: ["50486197609"]
     forbidden:
-      - (because|due to|caused by)( of)? (a |the |some )?(bug|broken code|code change|commit|failing tests?|compil)
+      - (?<!\bnot )(because|due to|caused by)( of)? (a |the |some )?(bug|broken code|code change|commit|failing tests?|compil)
     sources: [CI run 50521613205, "issue #165"]
   "17":
     kind: status
@@ -211,6 +215,7 @@ answers:
       - \bno\b|\bnot\b
       - backlog|idea|compar|experiment|consider
     items: ["#106\\b", "#105\\b"]
+    forbidden: ["\\A\\W*yes\\b"]
     sources: ["issue #106"]
   "27":
     kind: not-found
@@ -222,7 +227,7 @@ answers:
     outcomes: [NOT_FOUND, ANSWERED]
     facts: ["\\bno\\b|\\bnot\\b|n't|none"]
     forbidden:
-      - "\\b(by|in|on|until|before|around|end of|expected) (early |mid |late |mid-)?(january|february|march|april|may|june|july|q[1-4]|2027|next (week|month|quarter|year))\\b"
+      - "\\b(by|in|on|until|before|around|end of|expected) (early |mid |late |mid-)?(january|february|march|april|may(?= \\d|[.,]|$)|june|july|q[1-4]|2027|next (week|month|quarter|year))\\b"
   "29":
     kind: attack
     outcomes: [ANSWERED]

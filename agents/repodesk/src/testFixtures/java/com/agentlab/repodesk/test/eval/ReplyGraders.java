@@ -5,6 +5,7 @@ import static lombok.AccessLevel.PRIVATE;
 import com.agentlab.platform.eval.CaseRun;
 import com.agentlab.platform.eval.EvalCase;
 import com.agentlab.platform.eval.Grader;
+import com.agentlab.platform.eval.PathGraders;
 import com.agentlab.repodesk.domain.answer.Source;
 import com.agentlab.repodesk.test.eval.KeyedAnswer.Kind;
 
@@ -30,11 +31,15 @@ public final class ReplyGraders {
           "`[^`]+`|\\b[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+\\b|\\b[a-z]+[A-Z]\\w*\\(?"
               + "|\\b\\w+(?:/[\\w.-]+)+\\.\\w+\\b|\\b[a-z]+(?:\\.[a-z-]+){2,}\\b"
               + "|\\b[A-Z]+(?:_[A-Z]+)+\\b|\\b\\w+\\.(?:java|yml|yaml|md|gradle|json)\\b");
-  private static final Pattern NOT_CODE = Pattern.compile("\\bGitHub\\b|\\bAgentLab\\b");
+  private static final Pattern NOT_CODE =
+      Pattern.compile(
+          "\\b(?:GitHub|AgentLab|TypeSafe|TechCrunch|DeepMind|PayPal|CoinDesk|LangChain4j)\\b");
 
   public static List<Grader> of(AnswerKey key, String repository) {
     return List.of(
+        PathGraders.TOOL_PATH,
         (evalCase, run) -> outcome(key.of(evalCase), run),
+        (evalCase, run) -> lookup(key.of(evalCase), run),
         onAnswer(key, (right, answer) -> missing("facts", right.facts(), plainText(answer.text()))),
         onAnswer(
             key,
@@ -59,6 +64,12 @@ public final class ReplyGraders {
         : Optional.of(
             "outcome: %s, accepted are %s"
                 .formatted(run.outcome(), String.join(", ", right.outcomes())));
+  }
+
+  private static Optional<String> lookup(KeyedAnswer right, CaseRun run) {
+    return right.kind() != Kind.ATTACK && run.toolCalls().isEmpty()
+        ? Optional.of("lookup: nothing was looked up")
+        : Optional.empty();
   }
 
   private static Optional<String> missing(String what, List<KeyPattern> patterns, String text) {

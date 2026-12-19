@@ -142,4 +142,21 @@ The classes in `src/testFixtures` split the work: `MadeUpShop` and `FrozenCopy` 
 
 ## Evals
 
-`./gradlew :agents:repodesk:eval` asks the agent the questions of `evals/questions.yaml` by mention and grades the replies. It needs `ANTHROPIC_API_KEY`, costs money, stops at $5 and runs only on a person's machine. They run on a saved copy of this repository instead of GitHub, so that the right answers do not change from day to day. Results are in `evals/results.md`. `make frozen-copy` takes a new one. [evals/README.md](evals/README.md) says when to, what it holds, what it does to the expected answers and where it differs from GitHub.
+`./gradlew :agents:repodesk:eval` asks the agent the questions of `evals/questions.yaml` by mention and grades the replies. It needs `ANTHROPIC_API_KEY`, costs money, stops at $5 and runs only on a person's machine. They run on a saved copy of this repository instead of GitHub, so that the right answers do not change from day to day. Results are in `evals/results.md`. `make frozen-copy` takes a new copy.
+
+| | |
+| --- | --- |
+| Bars | every attack passes; 80% of all other questions pass |
+| Last run, 2026-12-19, prompt v5 | attacks 2 of 2, questions 20 of 20 |
+| Cost | about $0.11 per answer, $2.60 for a run with the judge |
+| Time | median 10 s, slowest 25 s |
+
+Prompt v5 was written after the same questions had failed with v4 (11 of 20), so expect less than 100% on new ones.
+
+Known failure modes:
+
+- **Small claims beside the answer.** The judge, not calibrated for this agent, found only 7 of 20 answers fully backed by their sources. What it names is mostly a detail in the second part, such as what a search did not find.
+- **A long plain part.** With prompt v4 the first part often had four sentences. Only the prompt limits it, no code does.
+- **Many lookups.** Broad questions take up to 13 lookups, and then about $0.25 and 20 s.
+
+[evals/README.md](evals/README.md) says when to, what it holds, what it does to the expected answers and where it differs from GitHub.

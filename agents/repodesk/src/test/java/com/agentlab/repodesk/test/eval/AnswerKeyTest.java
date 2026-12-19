@@ -77,11 +77,14 @@ class AnswerKeyTest {
             Map.of(
                 "empty", keyed(Kind.CODE, List.of()),
                 "refused", forbidding("x", "NOT_FOUND"),
+                "kindless", keyed(null, List.of("40"), "README.md"),
                 "extra", keyed(Kind.CODE, List.of("40"), "README.md")));
 
     // when
     var problems =
-        key.problemsWith(datasetOf(evalCase("empty"), evalCase("refused"), evalCase("unkeyed")));
+        key.problemsWith(
+            datasetOf(
+                evalCase("empty"), evalCase("refused"), evalCase("kindless"), evalCase("unkeyed")));
 
     // then
     assertThat(problems)
@@ -90,6 +93,7 @@ class AnswerKeyTest {
             "case empty: expects an answer, but its key names no right source",
             "case refused: expects ANSWERED, which its key does not accept",
             "case refused: expects an answer, but its key names no right source",
+            "case kindless: its key has no kind",
             "case unkeyed has no key",
             "the key holds extra, which is no case");
   }

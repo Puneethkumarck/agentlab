@@ -60,6 +60,9 @@ public record AnswerKey(Map<String, KeyedAnswer> answers) {
 
   private static List<String> problemsOf(EvalCase evalCase, KeyedAnswer key) {
     var problems = new ArrayList<String>();
+    if (key.kind() == null) {
+      problems.add("its key has no kind");
+    }
     if (!key.outcomes().contains(evalCase.outcome())) {
       problems.add("expects %s, which its key does not accept".formatted(evalCase.outcome()));
     }

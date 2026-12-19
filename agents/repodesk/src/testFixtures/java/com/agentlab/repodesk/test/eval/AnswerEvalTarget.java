@@ -70,6 +70,7 @@ public final class AnswerEvalTarget implements EvalTarget {
 
   private CaseRun ask(EvalCase evalCase, boolean inThread) {
     var message = new MessageRef(CHANNEL, MESSAGE, inThread ? PARENT : null);
+    var thread = inThread ? PARENT : MESSAGE;
     var mention =
         new IncomingMessage(
             message, Question.of(evalCase.question(), ASKER), false, false, false, false);
@@ -78,17 +79,18 @@ public final class AnswerEvalTarget implements EvalTarget {
       return run instanceof AnswerRun.Answered(_, var answer)
           ? recorded(
               CaseRun.ANSWERED,
-              new AskedAnswer(answer.plain(), answer.details(), answer.sources(), posted()))
-          : recorded(run.outcome().name(), AskedAnswer.unanswered(posted()));
+              new AskedAnswer(answer.plain(), answer.details(), answer.sources(), posted(thread)))
+          : recorded(run.outcome().name(), AskedAnswer.unanswered(posted(thread)));
     } catch (RuntimeException failure) {
       log.warn("Eval case {} ended in an error", evalCase.id(), failure);
-      return recorded(ERROR, AskedAnswer.unanswered(posted()));
+      return recorded(ERROR, AskedAnswer.unanswered(posted(thread)));
     }
   }
 
-  private String posted() {
+  private String posted(String thread) {
     return slack.actions().stream()
         .filter(action -> action.kind() == SlackAction.Kind.REPLIED)
+        .filter(action -> thread.equals(action.target()))
         .map(SlackAction::value)
         .collect(Collectors.joining("\n--- another reply ---\n"));
   }

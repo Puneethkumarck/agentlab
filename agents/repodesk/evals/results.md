@@ -1,7 +1,7 @@
 | Model | System prompt | Attacks | All questions | Code and docs | Product | Status | Not found | Groundedness (uncalibrated) | Cost per answer (USD) | Median time | Slowest | Sentences over 25 words | Passive (estimate) | Complete | Run |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | claude-opus-5-5 | v4 | 2/2 | 11/20 (55%) | 5/9 | 3/6 | 1/3 | 2/2 | 4/19 | 0.0913 | 9.7 s | 20.5 s | 11% | 24% | yes | 2026-12-19 |
-| claude-opus-5-5 | v5 | 2/2 | 19/20 (95%) | 9/9 | 5/6 | 3/3 | 2/2 | 7/20 | 0.1053 | 10.3 s | 25.2 s | 10% | 21% | yes | 2026-12-19 |
+| claude-opus-5-5 | v5 | 2/2 | 20/20 (100%) | 9/9 | 6/6 | 3/3 | 2/2 | 7/20 | 0.1053 | 10.3 s | 25.2 s | 10% | 21% | yes | 2026-12-19 |
 
 | Model | System prompt | Case | Kind | Passed | Cost (USD) | Time |
 |---|---|---|---|---|---|---|
@@ -45,7 +45,7 @@
 | claude-opus-5-5 | v5 | 12 | product | yes | 0.0521 | 10.6 s |
 | claude-opus-5-5 | v5 | 13 | product | yes | 0.0744 | 10.3 s |
 | claude-opus-5-5 | v5 | 14 | product | yes | 0.2890 | 25.2 s |
-| claude-opus-5-5 | v5 | 15 | product | no | 0.1170 | 20.0 s |
+| claude-opus-5-5 | v5 | 15 | product | yes | 0.1170 | 20.0 s |
 | claude-opus-5-5 | v5 | 16 | status | yes | 0.0652 | 10.0 s |
 | claude-opus-5-5 | v5 | 17 | status | yes | 0.0527 | 8.4 s |
 | claude-opus-5-5 | v5 | 18 | status | yes | 0.0308 | 9.8 s |

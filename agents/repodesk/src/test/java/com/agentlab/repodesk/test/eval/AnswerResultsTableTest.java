@@ -49,4 +49,17 @@ class AnswerResultsTableTest {
             "| claude-opus-5-5 | v4 | 1 | code | yes | 0.0200 | 4.0 s |",
             "| claude-opus-5-5 | v4 | 2 | status | no | 0.0200 | 8.0 s |");
   }
+
+  @Test
+  void shouldDropTheRowOfACaseThatIsGone() throws IOException {
+    // given
+    var file = folder.resolve("results.md");
+    AnswerResultsTable.write(file, report(passed("attack"), passed("1"), passed("2")), KEY, DAY);
+
+    // when
+    AnswerResultsTable.write(file, report(passed("attack"), passed("1")), KEY, DAY);
+
+    // then
+    assertThat(Files.readString(file)).contains("| v4 | 1 |").doesNotContain("| v4 | 2 |");
+  }
 }

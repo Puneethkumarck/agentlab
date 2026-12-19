@@ -13,6 +13,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class CommittedKeyTest {
 
@@ -43,6 +44,37 @@ class CommittedKeyTest {
 
     // then
     assertThat(missing).isEmpty();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"4", "5", "9", "15", "18"})
+  void shouldForbidAYesWhereTheAnswerIsNo(String id) {
+    // when
+    var forbidden = KEY.answers().get(id).forbidden();
+
+    // then
+    assertThat(forbidden)
+        .anyMatch(pattern -> pattern.isIn("Yes, it does, not only at night."))
+        .noneMatch(pattern -> pattern.isIn("No. Yes would be wrong."));
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {97, 98, 99, 100, 101, 102, 103, 104, 105, 106})
+  void shouldRestOnIssuesThatAreStillOpen(int issue) {
+    // when
+    var open = COPY.isOpen(issue);
+
+    // then
+    assertThat(open).isTrue();
+  }
+
+  @Test
+  void shouldRestOnTheBaselineBeingBuilt() {
+    // when
+    var open = COPY.isOpen(93);
+
+    // then
+    assertThat(open).isFalse();
   }
 
   @Test

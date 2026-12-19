@@ -10,8 +10,11 @@ import com.agentlab.repodesk.test.eval.KeyedAnswer.Kind;
 
 import lombok.NoArgsConstructor;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -52,10 +55,24 @@ public final class AnswerResultsTable {
     if (report.results().isEmpty()) {
       throw new IllegalArgumentException("An eval run of no cases has no row");
     }
+    dropRows(file, report);
     TABLE.write(file, cells(report, key, day), KEY_CELLS);
     report
         .results()
         .forEach(result -> CASES.write(file, caseCells(report, key, result), CASE_KEY_CELLS));
+  }
+
+  private static void dropRows(Path file, EvalReport report) {
+    if (!Files.exists(file)) {
+      return;
+    }
+    var rows = "| %s | %s |".formatted(report.model(), report.loop());
+    try {
+      Files.write(
+          file, Files.readAllLines(file).stream().filter(line -> !line.startsWith(rows)).toList());
+    } catch (IOException failure) {
+      throw new UncheckedIOException("Cannot update the eval results in " + file, failure);
+    }
   }
 
   private static List<String> cells(EvalReport report, AnswerKey key, LocalDate day) {
