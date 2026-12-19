@@ -17,6 +17,7 @@ class JoinHandlerTest {
 
   @Mock private SlackChannel channel;
   @Mock private ReplyWriter writer;
+  @Mock private Screener screener;
   @InjectMocks private JoinHandler handler;
 
   @Test
@@ -27,6 +28,20 @@ class JoinHandlerTest {
 
     // when
     handler.handle("C1", AGENT);
+
+    // then
+    then(channel).should().announce("C1", LINE);
+  }
+
+  @Test
+  void shouldAskForMentionsWhenNothingIsScreened() {
+    // given
+    var mentionsOnly = new JoinHandler(channel, writer, null);
+    given(channel.agentId()).willReturn(AGENT);
+    given(writer.introduceForMentions()).willReturn(LINE);
+
+    // when
+    mentionsOnly.handle("C1", AGENT);
 
     // then
     then(channel).should().announce("C1", LINE);

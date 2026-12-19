@@ -80,6 +80,13 @@ public class ReplyWriter {
             + " mention me to be sure of an answer.");
   }
 
+  public Reply introduceForMentions() {
+    return Reply.of(
+        "Hi! I answer questions from the GitHub repository "
+            + repository
+            + ". Mention me to ask one.");
+  }
+
   private static String reason(RunOutcome outcome) {
     return switch (outcome) {
       case STEP_LIMIT, BUDGET_EXHAUSTED, TIMEOUT, STAGNATED -> LIMIT_REACHED;

@@ -79,7 +79,7 @@ Each screening SHALL be one trace that holds its decision, its cost in USD at a 
 - **THEN** neither the log nor the trace holds it
 
 ### Requirement: The agent introduces itself
-When the agent joins a channel, it SHALL post one line that names the repository it answers from and says that it reads every message. It SHALL NOT answer messages from before it joined, and read one only as part of a thread in which someone writes after that. When someone else joins, it SHALL post nothing.
+When the agent joins a channel, it SHALL post one line that names the repository it answers from and says that it reads every message, or, when nothing is screened, that it wants to be mentioned. It SHALL NOT answer messages from before it joined, and read one only as part of a thread in which someone writes after that. When someone else joins, it SHALL post nothing.
 
 #### Scenario: Agent joins
 - **WHEN** the agent is added to a channel
