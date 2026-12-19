@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: newsdesk
+
+newsdesk:
+  corpus:
+    # The folder that holds captures/ and labels/, as the private corpus repository does. The default
+    # is the hand-written fixture days, relative to the module.
+    directory: ${NEWSDESK_CORPUS_DIR:fixture-days}
+    teaser-max-chars: 500
