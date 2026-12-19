@@ -107,12 +107,20 @@ An agent's eval cases in one YAML file, with its pass-rate threshold, its cost c
 _Avoid_: suite, benchmark
 
 **Eval run**:
-One pass of an eval dataset through one model and loop: one run of the agent per eval case, graded together into one row of the results table.
+One pass of an eval dataset through one model and loop: one run of the agent per eval case (or its rerun), graded together into one row of the results table.
 _Avoid_: eval job, sweep
 
 **Cost cap**:
 The most run cost an eval run's cases may add up to. Once the total is above it, the eval run stops with no results row.
 _Avoid_: spend limit, budget (a budget bounds one run)
+
+**Case metric**:
+A named number a grader gives an eval case, such as precision, for the agent's results table. It never changes whether the case passes, and is left out when it has no value for the case.
+_Avoid_: score, measure
+
+**Rerun**:
+The one extra run an eval case gets when its first run switched to the fallback model, once the primary model's circuit is closed. It replaces the first run, whose cost still counts towards the cost cap.
+_Avoid_: retry (a retry repeats one model call)
 
 **Tool path**:
 The tool calls a run made, in order, with their arguments. A right answer reached by the wrong tool path fails its eval case.
