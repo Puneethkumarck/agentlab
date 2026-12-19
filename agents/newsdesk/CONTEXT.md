@@ -52,6 +52,10 @@ _Avoid_: cluster, topic, headline
 The news desk's answer for one news day: up to 10 stories, each with a category, its topics, a summary written from its items' titles and teasers only, and citations to those items.
 _Avoid_: report (a research term), newsletter, summary (one story has a summary)
 
+**Stored digest**:
+A finished digest, or a "not found", kept so that the same request gets it again without a new run. A change of prompt or model makes it a different request; a request marked fresh builds a new one, which replaces it.
+_Avoid_: cached digest, checkpoint (unfinished work)
+
 **Category**:
 What kind of news a story is: regulation, market, technology or business.
 _Avoid_: section, type
