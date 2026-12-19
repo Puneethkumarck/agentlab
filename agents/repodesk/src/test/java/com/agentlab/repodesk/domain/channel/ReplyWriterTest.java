@@ -2,17 +2,27 @@ package com.agentlab.repodesk.domain.channel;
 
 import static com.agentlab.repodesk.test.fixtures.AnswerFixtures.answer;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.repodesk.domain.answer.AnswerRun;
 import com.agentlab.repodesk.domain.answer.OldPlans;
 import com.agentlab.repodesk.domain.answer.Source;
+import com.agentlab.repodesk.domain.exceptions.ModelServerException;
+import com.agentlab.repodesk.domain.exceptions.ModelUnavailableException;
+import com.agentlab.repodesk.domain.exceptions.SlackClientException;
+import com.agentlab.repodesk.domain.exceptions.SlackServerException;
 import com.agentlab.repodesk.domain.repository.RepositoryName;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class ReplyWriterTest {
 
@@ -75,15 +85,59 @@ class ReplyWriterTest {
     assertThat(reply).isEqualTo(expected);
   }
 
-  @Test
-  void shouldGiveTheFixedReplyForARunWithoutAnAnswer() {
+  @ParameterizedTest
+  @CsvSource({
+    "STEP_LIMIT, a smaller question",
+    "BUDGET_EXHAUSTED, a smaller question",
+    "TIMEOUT, a smaller question",
+    "STAGNATED, a smaller question",
+    "INVALID_ANSWER, back with sources",
+    "GUARD_TRIPPED, must not pass on",
+    "MODEL_REFUSED, declined this question"
+  })
+  void shouldSayWhyARunHasNoAnswer(RunOutcome outcome, String said) {
     // given
-    var run = new AnswerRun.Stopped(RUN, RunOutcome.TIMEOUT);
+    var run = new AnswerRun.Stopped(RUN, outcome);
 
     // when
     var reply = writer.write(run);
 
     // then
-    assertThat(reply).isEqualTo(Reply.of(ReplyWriter.NO_ANSWER));
+    assertThat(reply.plain()).contains(said, "lease ask");
+  }
+
+  @Test
+  void shouldNotSayNotFoundWhenGitHubCouldNotBeRead() {
+    // given
+    var run = new AnswerRun.Unread(RUN, RunOutcome.NOT_FOUND);
+
+    // when
+    var reply = writer.write(run);
+
+    // then
+    assertThat(reply).isEqualTo(Reply.of(ReplyWriter.GITHUB_UNREAD));
+  }
+
+  static Stream<Arguments> failures() {
+    var cause = new IllegalStateException("a detail");
+    return Stream.of(
+        arguments(ModelUnavailableException.forRun(RUN, cause), ReplyWriter.MODEL_DOWN),
+        arguments(ModelServerException.forRun(RUN, cause), ReplyWriter.BROKEN),
+        arguments(cause, ReplyWriter.BROKEN),
+        arguments(
+            SlackClientException.refused("conversations.replies", "missing_scope"),
+            ReplyWriter.THREAD_UNREAD),
+        arguments(
+            SlackServerException.of("conversations.replies", cause), ReplyWriter.THREAD_UNREAD));
+  }
+
+  @ParameterizedTest
+  @MethodSource("failures")
+  void shouldSayWhatToDoAfterAFailureWithoutItsDetail(RuntimeException failure, String expected) {
+    // when
+    var reply = writer.write(failure);
+
+    // then
+    assertThat(reply).isEqualTo(Reply.of(expected));
   }
 }

@@ -2,6 +2,9 @@ package com.agentlab.repodesk.infrastructure.engine;
 
 import static java.util.Locale.ROOT;
 
+import com.agentlab.repodesk.domain.exceptions.GitHubClientException;
+import com.agentlab.repodesk.domain.exceptions.GitHubResponseException;
+import com.agentlab.repodesk.domain.exceptions.GitHubServerException;
 import com.agentlab.repodesk.domain.exceptions.InvalidToolArgumentException;
 
 import lombok.RequiredArgsConstructor;
@@ -43,12 +46,23 @@ final class RepositoryTool<A> implements ToolCallback {
     if (context == null) {
       return call(toolInput);
     }
+    var run = AnswerRunContext.from(context);
     try {
-      return JSON.writeValueAsString(
-          tool.apply(arguments(toolInput), AnswerRunContext.from(context)));
+      return JSON.writeValueAsString(tool.apply(arguments(toolInput), run));
     } catch (RuntimeException failure) {
+      if (isGitHubFailure(failure)) {
+        run.noteGitHubFailure();
+      }
       throw new ToolExecutionException(definition, failure);
     }
+  }
+
+  private static boolean isGitHubFailure(RuntimeException failure) {
+    return switch (failure) {
+      case GitHubServerException _, GitHubResponseException _ -> true;
+      case GitHubClientException refused -> refused.isAccessDenied();
+      default -> false;
+    };
   }
 
   private A arguments(String toolInput) {

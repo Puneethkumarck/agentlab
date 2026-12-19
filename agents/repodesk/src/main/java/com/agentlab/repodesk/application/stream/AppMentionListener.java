@@ -59,6 +59,10 @@ public class AppMentionListener {
   }
 
   private static void logUnanswered(AnswerRun run) {
+    if (run instanceof AnswerRun.Unread) {
+      log.warn("{} Run {} ended {}", ErrorCodes.GITHUB_UNREAD, run.runId(), run.outcome());
+      return;
+    }
     ErrorCodes.CODES
         .of(run.outcome())
         .ifPresent(code ->

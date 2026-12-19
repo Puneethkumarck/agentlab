@@ -35,7 +35,22 @@ class PiiDetectorTest {
             "Authorization: [SECRET] ok"),
         Arguments.of("use api_key=abc123secret ok", "secret", "use [SECRET] ok"),
         Arguments.of("use password: hunter2 ok", "secret", "use [SECRET] ok"),
-        Arguments.of("use token=abc123 ok", "secret", "use [SECRET] ok"));
+        Arguments.of("use token=abc123 ok", "secret", "use [SECRET] ok"),
+        Arguments.of(
+            "key github_" + "pat_11ABCDEFG0aBcDeFgHiJkL_mNoPqRsTuVwXyZ ok",
+            "secret",
+            "key [SECRET] ok"),
+        Arguments.of("key xapp-1-stand-in-app-token ok", "secret", "key [SECRET] ok"),
+        Arguments.of(
+            "post to https://hooks.slack.com/services/T0/B0/not-a-real-hook ok",
+            "secret",
+            "post to https://[SECRET] ok"),
+        Arguments.of(
+            "a\n-----BEGIN RSA "
+                + "PRIVATE KEY-----\nMIIEow\nIBAAKC\n-----END RSA PRIVATE KEY-----\nb",
+            "secret",
+            "a\n[SECRET]\nb"),
+        Arguments.of("-----BEGIN " + "PRIVATE KEY-----\nMIIEow, and no end", "secret", "[SECRET]"));
   }
 
   @ParameterizedTest

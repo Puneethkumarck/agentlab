@@ -23,6 +23,7 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Component;
 
@@ -51,9 +52,12 @@ public class GitHubMcpCalls {
           tool, Objects.requireNonNullElse(refused.getMessage(), "no reason given"));
     } catch (RuntimeException failure) {
       if (isUnauthorized(failure)) {
-        throw GitHubClientException.refused(tool, "no valid token");
+        throw GitHubClientException.refused(tool, GitHubClientException.NO_VALID_TOKEN);
       }
-      log.warn("GitHub's MCP server failed tool={}", tool, failure);
+      log.warn(
+          "GitHub's MCP server failed tool={} cause={}",
+          tool,
+          NestedExceptionUtils.getMostSpecificCause(failure).getClass().getSimpleName());
       throw GitHubServerException.of(tool, failure);
     }
   }

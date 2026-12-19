@@ -13,7 +13,8 @@ public record SlackProperties(
     Duration readTimeout,
     Duration openTimeout,
     Duration checkInterval,
-    Duration retryDelay) {
+    Duration retryDelay,
+    Duration callRetryDelay) {
 
   public SlackProperties {
     if (appToken.isBlank() != botToken.isBlank()) {

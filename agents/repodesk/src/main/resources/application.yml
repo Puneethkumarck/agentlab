@@ -32,7 +32,7 @@ repodesk:
     workflow: eval.yml
     job: eval scores
   prompt:
-    system-version: v3
+    system-version: v4
     question-version: v3
     thread-version: v1
   thread:
@@ -74,6 +74,8 @@ application:
     check-interval: 5s
     # apps.connections.open allows about 50 calls a minute.
     retry-delay: 10s
+    # The wait before a failed call is tried again; it doubles, and Slack's Retry-After wins.
+    call-retry-delay: 1s
 
 logging:
   level:

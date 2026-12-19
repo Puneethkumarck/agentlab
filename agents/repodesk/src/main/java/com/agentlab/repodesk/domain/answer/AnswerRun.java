@@ -33,4 +33,6 @@ public sealed interface AnswerRun {
   }
 
   record Stopped(RunId runId, RunOutcome outcome) implements AnswerRun {}
+
+  record Unread(RunId runId, RunOutcome outcome) implements AnswerRun {}
 }

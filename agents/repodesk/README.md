@@ -1,8 +1,8 @@
 # Team Slack agent (agent 3)
 
-Answers a team's questions in Slack from its GitHub repository. Its words are in [CONTEXT.md](CONTEXT.md), its decisions in [docs/adr](docs/adr) and its error codes in [ERRORS.md](ERRORS.md).
+Answers a team's questions in Slack from its GitHub repository. Its words are in [CONTEXT.md](CONTEXT.md), its decisions in [docs/adr](docs/adr), its error codes in [ERRORS.md](ERRORS.md) and its [threat model](THREAT-MODEL.md).
 
-So far it answers mentions, from code, documents, issues, pull requests and CI runs: the message gets ⏳, then one answer in its thread with links to the sources, and the ⏳ goes. A question asked in a thread is understood from the messages before it. Until #145 to #153 are in, keep it in a private test channel.
+So far it answers mentions, from code, documents, issues, pull requests and CI runs: the message gets ⏳, then one answer in its thread with links to the sources, and the ⏳ goes. A question asked in a thread is understood from the messages before it. Until #147 to #153 are in, keep it in a private test channel.
 
 ## Start it
 
@@ -59,10 +59,26 @@ Until messages are recorded (#152), an event Slack sends twice gets two replies.
 | `application.slack.open-timeout` | `10s` | How long a new socket may take until Slack's `hello` |
 | `application.slack.check-interval` | `5s` | How often the connection is checked |
 | `application.slack.retry-delay` | `10s` | The wait after a failed attempt to connect |
+| `application.slack.call-retry-delay` | `1s` | The wait before a failed call is tried again; it doubles, and Slack's `Retry-After` wins |
+
+## When something fails
+
+Every failure the agent survives ends in one short reply that says what to do next. `ReplyWriter` holds the texts, and code picks one by the cause:
+
+| Cause | The reply asks to |
+| --- | --- |
+| Steps, time or tokens used up, or the same calls again | ask a smaller question, or name the place to look |
+| No answer with valid sources, or the model declined | ask in other words |
+| A guard found a secret, personal data or an instruction | ask without it |
+| GitHub was away, refused the token or limited the rate, and there is no answer | ask again in a few minutes |
+| `claude-opus-5-5` and then `claude-sonnet-5-5` failed | ask again in a few minutes |
+| The thread cannot be read | ask in a new message |
+
+A Slack call that fails for a passing reason gets two more tries. Slack may have posted a reply although the call failed, so before another try the agent looks for it in the thread. When it cannot look, it does not post again. The ⏳ then stays, and the log has the code.
 
 ## How a question is answered
 
-1. For a question in a thread, `SlackChannelAdapter` reads the messages before it from Slack, each time anew. `ThreadExcerpt` numbers the people, marks the agent's own replies as `you`, and cuts a long thread to its first message and the newest ones. Its messages are not stored or logged, and the recorded history of a run holds a note in their place. The IDs of people do not go to the model. When the thread cannot be read, the question gets the fixed reply: an answer without it would be a guess.
+1. For a question in a thread, `SlackChannelAdapter` reads the messages before it from Slack, each time anew. `ThreadExcerpt` numbers the people, marks the agent's own replies as `you`, and cuts a long thread to its first message and the newest ones. Its messages are not stored or logged, and the recorded history of a run holds a note in their place. The IDs of people do not go to the model. When the thread cannot be read, the reply asks for a new message: an answer without it would be a guess.
 2. `ToolLoopAnswerAdapter` runs the platform's tool loop on `claude-opus-5-5`, with the run's budget, the input and output guards and one trace. The run in the trace holds the cost, the steps and the paths of the sources (`agentlab.run.sources`).
 3. The model has nine of GitHub's tools and `final_answer`, ten in all, the most the standards allow. `RepositoryLookup` checks the calls for files and code, `ProjectLookup` those for issues, pull requests and CI runs. They refuse another repository, ref or commit, and methods we do not offer. `GitHubMcpAdapter` and `GitHubProjectAdapter` then build the real call for the configured repository.
 4. Each file or folder read gets a source number, and so does each issue, pull request, CI run or job in a result. Code search results have none: they are leads, from an index that may be some commits behind.
