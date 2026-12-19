@@ -32,15 +32,17 @@ With neither token it starts, reports healthy and stays disconnected, with one w
 
 1. `SlackSocket` holds the Socket Mode connection. It acknowledges each event before anything else, so Slack does not send it again.
 2. `AppMentionListener` picks out `app_mention` events and works on each in a thread of its own, so a slow reply holds up no other message.
-3. `MentionHandler` leaves out mentions from bots, in edited messages and in direct messages. For the rest it adds the ⏳, replies and removes the ⏳ through `SlackChannelAdapter`.
+3. `MentionHandler` leaves out mentions from bots, in edited messages and in direct messages, group ones included. For the rest it adds the ⏳, replies and removes the ⏳ through `SlackChannelAdapter`.
 
-Slack closes a connection every few hours. The agent opens a new one when Slack asks for it, and checks every 5 seconds that the connection is still there. A failed attempt is repeated after 10 seconds, for as long as the agent runs.
+Slack closes a connection every few hours. The agent opens a new one when Slack asks for it, and closes the old one once Slack has greeted the new. It also checks every 5 seconds that the connection is still there. A failed attempt is repeated after 10 seconds, for as long as the agent runs.
 
 Until messages are recorded (#152), an event Slack sends twice gets two replies.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| `application.slack.call-timeout` | `10s` | The longest one call to Slack may take |
+| `application.slack.connect-timeout` | `2s` | The wait for a connection to Slack's Web API |
+| `application.slack.read-timeout` | `5s` | The wait for an answer from it |
+| `application.slack.open-timeout` | `10s` | How long a new socket may take until Slack's `hello` |
 | `application.slack.check-interval` | `5s` | How often the connection is checked |
 | `application.slack.retry-delay` | `10s` | The wait after a failed attempt to connect |
 

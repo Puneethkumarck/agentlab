@@ -1,17 +1,23 @@
 package com.agentlab.teamqa;
 
+import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.CHANNEL;
 import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.MESSAGE;
 import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.OTHER_MESSAGE;
 import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.WORKING;
 import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.mention;
-import static com.agentlab.teamqa.test.slack.SlackAction.acknowledged;
 import static com.agentlab.teamqa.test.slack.SlackAction.unreacted;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Named.named;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.agentlab.teamqa.test.slack.StandInSlack;
 
-import org.junit.jupiter.api.Test;
+import java.util.stream.Stream;
+
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.test.context.TestPropertySource;
@@ -25,26 +31,63 @@ import org.springframework.test.context.TestPropertySource;
     })
 class SlackFailureLoggingBusinessTest extends SlackBusinessTest {
 
-  @Test
-  void shouldLogFailuresWithTheirCodesAndNeverATokenAtDebugLevel(CapturedOutput output) {
+  static Stream<Arguments> refusedConnections() {
+    return Stream.of(
+        arguments(
+            named(
+                "refused with an error",
+                (Runnable) () -> slack.refuseOnce(StandInSlack.OPEN_CONNECTION, "internal_error"))),
+        arguments(named("a dead socket", (Runnable) slack::giveDeadSocketOnce)));
+  }
+
+  static Stream<Arguments> failedReplies() {
+    return Stream.of(
+        arguments(
+            named(
+                "refused",
+                (Runnable) () -> slack.refuseOnce(StandInSlack.POST_MESSAGE, "is_archived")),
+            "AGL-TMQ-0201"),
+        arguments(
+            named("server error", (Runnable) () -> slack.failOnce(StandInSlack.POST_MESSAGE, 500)),
+            "AGL-TMQ-0202"));
+  }
+
+  @ParameterizedTest
+  @MethodSource("refusedConnections")
+  void shouldLogFailedConnectionWithItsCodeAndNoToken(Runnable refuse, CapturedOutput output) {
     // given
     slack.awaitConnectionsOpened(1);
     var before = slack.connectionsOpened();
-    slack.refuseOnce(StandInSlack.OPEN_CONNECTION, "internal_error");
+    refuse.run();
+    slack.askToReconnect();
+    slack.awaitUsed();
     slack.closeSocket();
+
+    // when
     slack.awaitConnectionsOpened(before + 1);
-    slack.failOnce(StandInSlack.POST_MESSAGE, 500);
-    slack.refuseOnce(StandInSlack.ADD_REACTION, "too_many_reactions");
-    slack.awaitAction(acknowledged(slack.send(mention(MESSAGE))));
+
+    // then
+    assertThat(output.getAll())
+        .contains("AGL-TMQ-0200")
+        .doesNotContain(StandInSlack.APP_TOKEN, StandInSlack.BOT_TOKEN, "auth.test");
+  }
+
+  @ParameterizedTest
+  @MethodSource("failedReplies")
+  void shouldLogFailedReplyWithItsCodeAndAnswerTheNextMention(
+      Runnable fail, String code, CapturedOutput output) {
+    // given
+    fail.run();
+    slack.send(mention(MESSAGE));
     slack.awaitUsed();
     slack.send(mention(OTHER_MESSAGE));
 
     // when
-    slack.awaitAction(unreacted(OTHER_MESSAGE, WORKING));
+    slack.awaitAction(unreacted(CHANNEL, OTHER_MESSAGE, WORKING));
 
     // then
     assertThat(output.getAll())
-        .contains("AGL-TMQ-0200", "AGL-TMQ-0201", "AGL-TMQ-0202")
-        .doesNotContain(StandInSlack.APP_TOKEN, StandInSlack.BOT_TOKEN);
+        .contains(code)
+        .doesNotContain(StandInSlack.APP_TOKEN, StandInSlack.BOT_TOKEN, "auth.test");
   }
 }

@@ -1,13 +1,13 @@
 package com.agentlab.teamqa.application.stream;
 
+import com.agentlab.teamqa.application.controller.ErrorCodes;
 import com.agentlab.teamqa.application.stream.mapper.MentionEventMapper;
 import com.agentlab.teamqa.domain.channel.MentionHandler;
-import com.agentlab.teamqa.domain.exceptions.ErrorCodes;
-import com.agentlab.teamqa.domain.exceptions.SlackCallException;
+import com.agentlab.teamqa.domain.exceptions.SlackClientException;
+import com.agentlab.teamqa.domain.exceptions.SlackServerException;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import com.slack.api.util.json.GsonFactory;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,20 +29,21 @@ public class AppMentionListener {
   private final ExecutorService slackWork;
 
   public void accept(JsonElement payload) {
-    var event = payload.getAsJsonObject().getAsJsonObject("event");
-    if (APP_MENTION.equals(event.get("type").getAsString())) {
-      slackWork.execute(() -> handle(event));
-    }
+    slackWork.execute(() -> handle(payload));
   }
 
-  private void handle(JsonObject event) {
+  private void handle(JsonElement payload) {
     try {
-      handler.handle(mapper.toDomain(GSON.fromJson(event, MentionEvent.class)));
-    } catch (SlackCallException failure) {
-      log.error("{} Reply failed message={}", ErrorCodes.REPLY_FAILED, event.get("ts"), failure);
+      var event = payload.getAsJsonObject().getAsJsonObject("event");
+      if (APP_MENTION.equals(event.get("type").getAsString())) {
+        handler.handle(mapper.toDomain(GSON.fromJson(event, MentionEvent.class)));
+      }
+    } catch (SlackClientException failure) {
+      log.error("{} No reply posted", ErrorCodes.SLACK_REFUSED, failure);
+    } catch (SlackServerException failure) {
+      log.error("{} No reply posted", ErrorCodes.SLACK_UNAVAILABLE, failure);
     } catch (RuntimeException failure) {
-      log.error(
-          "{} Mention failed message={}", ErrorCodes.INTERNAL_ERROR, event.get("ts"), failure);
+      log.error("{} Slack event not handled", ErrorCodes.INTERNAL_ERROR, failure);
     }
   }
 }

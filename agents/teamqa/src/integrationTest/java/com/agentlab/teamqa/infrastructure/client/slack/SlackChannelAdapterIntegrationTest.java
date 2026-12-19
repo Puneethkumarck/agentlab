@@ -6,35 +6,37 @@ import static com.agentlab.teamqa.test.slack.StandInSlack.REMOVE_REACTION;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.agentlab.teamqa.AgentIntegrationTest;
 import com.agentlab.teamqa.domain.channel.MessageRef;
-import com.agentlab.teamqa.domain.exceptions.SlackCallException;
+import com.agentlab.teamqa.domain.exceptions.SlackClientException;
+import com.agentlab.teamqa.domain.exceptions.SlackServerException;
 import com.agentlab.teamqa.test.slack.SlackAction;
 import com.agentlab.teamqa.test.slack.StandInSlack;
 
-import com.slack.api.Slack;
-import com.slack.api.SlackConfig;
-
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
-class SlackChannelAdapterIntegrationTest {
+class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
 
   private static final MessageRef MESSAGE = new MessageRef("C1", "1.2", "1.1");
 
-  private final StandInSlack slack = StandInSlack.start();
-  private SlackChannelAdapter adapter;
+  private static final StandInSlack slack = StandInSlack.start();
 
-  @BeforeEach
-  void connectAdapter() {
-    var config = new SlackConfig();
-    config.setMethodsEndpointUrlPrefix(slack.apiUrl());
-    adapter = new SlackChannelAdapter(Slack.getInstance(config).methods(StandInSlack.BOT_TOKEN));
+  @Autowired private SlackChannelAdapter adapter;
+
+  @DynamicPropertySource
+  static void standInSlack(DynamicPropertyRegistry registry) {
+    registry.add("application.slack.api-url", slack::apiUrl);
+    registry.add("application.slack.app-token", () -> StandInSlack.APP_TOKEN);
+    registry.add("application.slack.bot-token", () -> StandInSlack.BOT_TOKEN);
   }
 
-  @AfterEach
-  void stopSlack() {
-    slack.close();
+  @BeforeEach
+  void resetSlack() {
+    slack.reset();
   }
 
   @Test
@@ -43,7 +45,7 @@ class SlackChannelAdapterIntegrationTest {
     adapter.reply(MESSAGE, "Hello");
 
     // then
-    assertThat(slack.actions()).containsExactly(SlackAction.replied("1.1", "Hello"));
+    assertThat(slack.actions()).containsExactly(SlackAction.replied("C1", "1.1", "Hello"));
   }
 
   @Test
@@ -77,8 +79,19 @@ class SlackChannelAdapterIntegrationTest {
 
     // when/then
     assertThatThrownBy(() -> adapter.reply(MESSAGE, "Hello"))
-        .isInstanceOf(SlackCallException.class)
+        .isInstanceOf(SlackClientException.class)
         .hasMessage("Slack refused chat.postMessage: is_archived");
+  }
+
+  @Test
+  void shouldCountTooManyRequestsAsRefused() {
+    // given
+    slack.failOnce(POST_MESSAGE, 429);
+
+    // when/then
+    assertThatThrownBy(() -> adapter.reply(MESSAGE, "Hello"))
+        .isInstanceOf(SlackClientException.class)
+        .hasMessage("Slack refused chat.postMessage: HTTP 429");
   }
 
   @Test
@@ -88,7 +101,7 @@ class SlackChannelAdapterIntegrationTest {
 
     // when/then
     assertThatThrownBy(() -> adapter.reply(MESSAGE, "Hello"))
-        .isInstanceOf(SlackCallException.class)
-        .hasMessage("Slack did not answer chat.postMessage");
+        .isInstanceOf(SlackServerException.class)
+        .hasMessage("Slack is unavailable for chat.postMessage");
   }
 }

@@ -2,7 +2,8 @@ package com.agentlab.teamqa.infrastructure.client.slack;
 
 import com.agentlab.teamqa.domain.channel.MessageRef;
 import com.agentlab.teamqa.domain.channel.SlackChannel;
-import com.agentlab.teamqa.domain.exceptions.SlackCallException;
+import com.agentlab.teamqa.domain.exceptions.SlackClientException;
+import com.agentlab.teamqa.domain.exceptions.SlackServerException;
 
 import com.slack.api.methods.MethodsClient;
 import com.slack.api.methods.SlackApiException;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Component;
 public class SlackChannelAdapter implements SlackChannel {
 
   static final String WORKING = "hourglass_flowing_sand";
+  private static final int SERVER_ERROR = 500;
   private static final String ALREADY_THERE = "already_reacted";
   private static final String ALREADY_GONE = "no_reaction";
 
@@ -62,10 +64,16 @@ public class SlackChannelAdapter implements SlackChannel {
     try {
       var response = call.send();
       if (!response.isOk() && !harmless.equals(response.getError())) {
-        throw SlackCallException.refused(method, response.getError());
+        throw SlackClientException.refused(method, response.getError());
       }
-    } catch (IOException | SlackApiException failure) {
-      throw SlackCallException.failed(method, failure);
+    } catch (SlackApiException failure) {
+      var status = failure.getResponse().code();
+      if (status < SERVER_ERROR) {
+        throw SlackClientException.refused(method, "HTTP " + status);
+      }
+      throw SlackServerException.of(method, failure);
+    } catch (IOException failure) {
+      throw SlackServerException.of(method, failure);
     }
   }
 }

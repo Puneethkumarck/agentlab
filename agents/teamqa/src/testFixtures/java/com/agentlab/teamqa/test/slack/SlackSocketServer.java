@@ -4,6 +4,7 @@ import java.net.InetSocketAddress;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 import org.java_websocket.WebSocket;
@@ -15,6 +16,7 @@ final class SlackSocketServer extends WebSocketServer {
   private static final String HELLO = "{\"type\":\"hello\",\"num_connections\":1}";
 
   private final List<WebSocket> connections = new CopyOnWriteArrayList<>();
+  private final AtomicInteger opened = new AtomicInteger();
   private final CountDownLatch started = new CountDownLatch(1);
   private final Consumer<String> received;
 
@@ -35,6 +37,10 @@ final class SlackSocketServer extends WebSocketServer {
     return "ws://127.0.0.1:" + getPort() + "/link/?ticket=stand-in";
   }
 
+  int opened() {
+    return opened.get();
+  }
+
   List<WebSocket> open() {
     return connections.stream().filter(WebSocket::isOpen).toList();
   }
@@ -48,6 +54,7 @@ final class SlackSocketServer extends WebSocketServer {
   public void onOpen(WebSocket connection, ClientHandshake handshake) {
     connection.send(HELLO);
     connections.add(connection);
+    opened.incrementAndGet();
   }
 
   @Override

@@ -1,7 +1,7 @@
 package com.agentlab.teamqa.domain.channel;
 
-import com.agentlab.teamqa.domain.exceptions.ErrorCodes;
-import com.agentlab.teamqa.domain.exceptions.SlackCallException;
+import com.agentlab.teamqa.domain.exceptions.SlackClientException;
+import com.agentlab.teamqa.domain.exceptions.SlackServerException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,13 +33,9 @@ public class MentionHandler {
   private void react(MessageRef message, Consumer<MessageRef> reaction) {
     try {
       reaction.accept(message);
-    } catch (SlackCallException failure) {
+    } catch (SlackClientException | SlackServerException failure) {
       log.warn(
-          "{} Reaction failed channel={} message={}",
-          ErrorCodes.REACTION_FAILED,
-          message.channel(),
-          message.timestamp(),
-          failure);
+          "Reaction failed channel={} message={}", message.channel(), message.timestamp(), failure);
     }
   }
 }

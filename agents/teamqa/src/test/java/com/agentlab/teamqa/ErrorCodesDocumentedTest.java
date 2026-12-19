@@ -1,13 +1,13 @@
 package com.agentlab.teamqa;
 
+import static com.agentlab.teamqa.test.TestUtils.stringConstants;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.agentlab.teamqa.domain.exceptions.ErrorCodes;
+import com.agentlab.teamqa.application.controller.ErrorCodes;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
@@ -19,12 +19,7 @@ class ErrorCodesDocumentedTest {
   @Test
   void shouldDocumentExactlyTheErrorCodesTheAgentLogs() throws IOException {
     // given
-    var logged =
-        List.of(
-            ErrorCodes.INTERNAL_ERROR,
-            ErrorCodes.NOT_CONNECTED,
-            ErrorCodes.REACTION_FAILED,
-            ErrorCodes.REPLY_FAILED);
+    var logged = stringConstants(ErrorCodes.class).sorted().toList();
 
     // when
     var documented =

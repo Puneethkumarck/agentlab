@@ -5,7 +5,7 @@ import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.inOrder;
 
-import com.agentlab.teamqa.domain.exceptions.SlackCallException;
+import com.agentlab.teamqa.domain.exceptions.SlackClientException;
 
 import java.util.stream.Stream;
 
@@ -22,8 +22,8 @@ class MentionHandlerTest {
 
   private static final MessageRef MESSAGE = new MessageRef("C1", "1766142000.000100", null);
   private static final Mention MENTION = new Mention(MESSAGE, false, false, false);
-  private static final SlackCallException REFUSED =
-      SlackCallException.refused("chat.postMessage", "is_archived");
+  private static final SlackClientException REFUSED =
+      SlackClientException.refused("chat.postMessage", "is_archived");
 
   @Mock private SlackChannel channel;
   @InjectMocks private MentionHandler handler;

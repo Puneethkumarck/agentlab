@@ -1,23 +1,20 @@
 package com.agentlab.teamqa.application.stream;
 
 import com.agentlab.teamqa.application.config.SlackProperties;
-import com.agentlab.teamqa.domain.exceptions.ErrorCodes;
+import com.agentlab.teamqa.application.controller.ErrorCodes;
 
 import com.slack.api.Slack;
-import com.slack.api.socket_mode.SocketModeClient;
-import com.slack.api.socket_mode.impl.SocketModeClientJavaWSImpl;
-import com.slack.api.socket_mode.queue.impl.ConcurrentLinkedMessageQueue;
-import com.slack.api.socket_mode.request.EventsApiEnvelope;
-import com.slack.api.socket_mode.response.AckResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.time.Duration;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.SmartLifecycle;
@@ -36,7 +33,7 @@ public class SlackSocket implements SmartLifecycle {
           Thread.ofPlatform().name("slack-connector").daemon().factory());
 
   private volatile boolean running;
-  private @Nullable SocketModeClient client;
+  private volatile @Nullable SlackConnection current;
 
   @Override
   public void start() {
@@ -45,14 +42,14 @@ public class SlackSocket implements SmartLifecycle {
       return;
     }
     running = true;
-    connectIn(Duration.ZERO);
+    checkIn(Duration.ZERO);
   }
 
   @Override
   public void stop() {
     running = false;
     connector.shutdownNow();
-    closeClient();
+    close(current);
   }
 
   @Override
@@ -60,60 +57,59 @@ public class SlackSocket implements SmartLifecycle {
     return running;
   }
 
-  private void connectIn(Duration delay) {
+  private void checkIn(Duration delay) {
     if (running) {
-      connector.schedule(this::keepConnected, delay.toMillis(), TimeUnit.MILLISECONDS);
+      var _ = connector.schedule(this::keepConnected, delay.toMillis(), TimeUnit.MILLISECONDS);
     }
   }
 
   private void keepConnected() {
+    var connection = current;
+    var connected = (connection != null && connection.verifyConnection()) || connect();
+    checkIn(connected ? properties.checkInterval() : properties.retryDelay());
+  }
+
+  private void refresh(SlackConnection asking) {
+    if (running) {
+      connector.execute(() -> {
+        if (asking == current) {
+          connect();
+        }
+      });
+    }
+  }
+
+  private boolean connect() {
+    SlackConnection opened = null;
     try {
-      connectIfNeeded();
-      connectIn(properties.checkInterval());
-    } catch (IOException | URISyntaxException | RuntimeException failure) {
+      opened = new SlackConnection(slack, properties.appToken(), listener, this::refresh);
+      opened.open(properties.openTimeout());
+      var previous = current;
+      current = opened;
+      close(previous);
+      log.info("Connected to Slack");
+      return true;
+    } catch (InterruptedException interrupted) {
+      Thread.currentThread().interrupt();
+      close(opened);
+      return false;
+    } catch (IOException
+        | URISyntaxException
+        | ExecutionException
+        | TimeoutException
+        | RuntimeException failure) {
       log.error("{} Not connected to Slack, trying again", ErrorCodes.NOT_CONNECTED, failure);
-      connectIn(properties.retryDelay());
+      close(opened);
+      return false;
     }
   }
 
-  private synchronized void connectIfNeeded() throws IOException, URISyntaxException {
-    if (client == null) {
-      client = newClient();
-      client.connect();
-    } else if (!client.verifyConnection() && running) {
-      log.info("Slack connection lost, reconnecting");
-      client.connectToNewEndpoint();
-    }
-  }
-
-  private SocketModeClient newClient() throws IOException, URISyntaxException {
-    var token = properties.appToken();
-    var created =
-        new SocketModeClientJavaWSImpl(
-            slack,
-            token,
-            slack.issueSocketModeUrl(token),
-            SocketModeClient.DEFAULT_MESSAGE_PROCESSOR_CONCURRENCY,
-            new ConcurrentLinkedMessageQueue(),
-            true,
-            false,
-            SocketModeClient.DEFAULT_SESSION_MONITOR_INTERVAL_MILLISECONDS);
-    created.addEventsApiEnvelopeListener(envelope -> receive(created, envelope));
-    return created;
-  }
-
-  private void receive(SocketModeClient source, EventsApiEnvelope envelope) {
-    source.sendSocketModeResponse(
-        AckResponse.builder().envelopeId(envelope.getEnvelopeId()).build());
-    listener.accept(envelope.getPayload());
-  }
-
-  private synchronized void closeClient() {
-    if (client == null) {
+  private static void close(@Nullable SlackConnection connection) {
+    if (connection == null) {
       return;
     }
     try {
-      client.close();
+      connection.close();
     } catch (IOException failure) {
       log.warn("Closing the Slack connection failed", failure);
     }

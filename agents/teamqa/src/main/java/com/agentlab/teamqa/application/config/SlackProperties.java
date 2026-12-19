@@ -9,7 +9,9 @@ public record SlackProperties(
     String apiUrl,
     String appToken,
     String botToken,
-    Duration callTimeout,
+    Duration connectTimeout,
+    Duration readTimeout,
+    Duration openTimeout,
     Duration checkInterval,
     Duration retryDelay) {
 

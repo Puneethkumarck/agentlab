@@ -29,6 +29,20 @@ public final class SlackEventFixtures {
         .formatted(timestamp, parent);
   }
 
+  public static String messageWithoutMention() {
+    return """
+    {"type":"message","user":"U123ABC456","text":"Lunch?","ts":"1766142000.000100",
+     "channel":"C123ABC456","event_ts":"1766142000.000100","channel_type":"channel"}
+    """;
+  }
+
+  public static String groupDirectMention() {
+    return """
+    {"type":"app_mention","user":"U123ABC456","text":"<@U0LAN0Z89> hello",
+     "ts":"1766142000.000100","channel":"C0GROUPDM1","channel_type":"mpim"}
+    """;
+  }
+
   public static String message(String timestamp) {
     return """
     {"type":"message","user":"U123ABC456","text":"<@U0LAN0Z89> is main broken?","ts":"%1$s",

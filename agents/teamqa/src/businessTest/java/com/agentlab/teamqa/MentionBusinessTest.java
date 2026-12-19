@@ -1,5 +1,6 @@
 package com.agentlab.teamqa;
 
+import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.CHANNEL;
 import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.MESSAGE;
 import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.OTHER_MESSAGE;
 import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.PARENT;
@@ -9,9 +10,11 @@ import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.directMention
 import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.directMessage;
 import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.editedMention;
 import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.editedMessage;
+import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.groupDirectMention;
 import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.mention;
 import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.mentionInThread;
 import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.message;
+import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.messageWithoutMention;
 import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.oldStyleBotMention;
 import static com.agentlab.teamqa.test.slack.SlackAction.acknowledged;
 import static com.agentlab.teamqa.test.slack.SlackAction.reacted;
@@ -31,7 +34,9 @@ class MentionBusinessTest extends SlackBusinessTest {
 
   static Stream<String> ignoredEvents() {
     return Stream.of(
+        messageWithoutMention(),
         message(MESSAGE),
+        groupDirectMention(),
         directMessage(),
         directMention(),
         editedMessage(),
@@ -46,15 +51,15 @@ class MentionBusinessTest extends SlackBusinessTest {
     var envelope = slack.send(mention(MESSAGE));
 
     // when
-    slack.awaitAction(unreacted(MESSAGE, WORKING));
+    slack.awaitAction(unreacted(CHANNEL, MESSAGE, WORKING));
 
     // then
     assertThat(slack.actions())
         .containsExactly(
             acknowledged(envelope),
-            reacted(MESSAGE, WORKING),
-            replied(MESSAGE, REPLY),
-            unreacted(MESSAGE, WORKING));
+            reacted(CHANNEL, MESSAGE, WORKING),
+            replied(CHANNEL, MESSAGE, REPLY),
+            unreacted(CHANNEL, MESSAGE, WORKING));
   }
 
   @Test
@@ -63,15 +68,15 @@ class MentionBusinessTest extends SlackBusinessTest {
     var envelope = slack.send(mentionInThread(MESSAGE, PARENT));
 
     // when
-    slack.awaitAction(unreacted(MESSAGE, WORKING));
+    slack.awaitAction(unreacted(CHANNEL, MESSAGE, WORKING));
 
     // then
     assertThat(slack.actions())
         .containsExactly(
             acknowledged(envelope),
-            reacted(MESSAGE, WORKING),
-            replied(PARENT, REPLY),
-            unreacted(MESSAGE, WORKING));
+            reacted(CHANNEL, MESSAGE, WORKING),
+            replied(CHANNEL, PARENT, REPLY),
+            unreacted(CHANNEL, MESSAGE, WORKING));
   }
 
   @ParameterizedTest
@@ -83,16 +88,16 @@ class MentionBusinessTest extends SlackBusinessTest {
     var mention = slack.send(mention(OTHER_MESSAGE));
 
     // when
-    slack.awaitAction(unreacted(OTHER_MESSAGE, WORKING));
+    slack.awaitAction(unreacted(CHANNEL, OTHER_MESSAGE, WORKING));
 
     // then
     assertThat(slack.actions())
         .containsExactly(
             acknowledged(ignored),
             acknowledged(mention),
-            reacted(OTHER_MESSAGE, WORKING),
-            replied(OTHER_MESSAGE, REPLY),
-            unreacted(OTHER_MESSAGE, WORKING));
+            reacted(CHANNEL, OTHER_MESSAGE, WORKING),
+            replied(CHANNEL, OTHER_MESSAGE, REPLY),
+            unreacted(CHANNEL, OTHER_MESSAGE, WORKING));
   }
 
   @Test
@@ -103,16 +108,16 @@ class MentionBusinessTest extends SlackBusinessTest {
     var asMention = slack.send(mention(MESSAGE));
 
     // when
-    slack.awaitAction(unreacted(MESSAGE, WORKING));
+    slack.awaitAction(unreacted(CHANNEL, MESSAGE, WORKING));
 
     // then
     assertThat(slack.actions())
         .containsExactly(
             acknowledged(asMessage),
             acknowledged(asMention),
-            reacted(MESSAGE, WORKING),
-            replied(MESSAGE, REPLY),
-            unreacted(MESSAGE, WORKING));
+            reacted(CHANNEL, MESSAGE, WORKING),
+            replied(CHANNEL, MESSAGE, REPLY),
+            unreacted(CHANNEL, MESSAGE, WORKING));
   }
 
   @Test
@@ -120,16 +125,16 @@ class MentionBusinessTest extends SlackBusinessTest {
     // given
     slack.holdReplyTo(MESSAGE);
     slack.send(mention(MESSAGE));
-    slack.awaitAction(reacted(MESSAGE, WORKING));
-    slack.send(mention(OTHER_MESSAGE));
+    slack.awaitAction(reacted(CHANNEL, MESSAGE, WORKING));
+    var second = slack.send(mention(OTHER_MESSAGE));
 
     // when
-    slack.awaitAction(unreacted(OTHER_MESSAGE, WORKING));
+    slack.awaitAction(unreacted(CHANNEL, OTHER_MESSAGE, WORKING));
 
     // then
     assertThat(slack.actions())
-        .contains(replied(OTHER_MESSAGE, REPLY))
-        .doesNotContain(replied(MESSAGE, REPLY));
+        .contains(acknowledged(second), replied(CHANNEL, OTHER_MESSAGE, REPLY))
+        .doesNotContain(replied(CHANNEL, MESSAGE, REPLY));
   }
 
   @Test
@@ -139,11 +144,13 @@ class MentionBusinessTest extends SlackBusinessTest {
     var envelope = slack.send(mention(MESSAGE));
 
     // when
-    slack.awaitAction(unreacted(MESSAGE, WORKING));
+    slack.awaitAction(unreacted(CHANNEL, MESSAGE, WORKING));
 
     // then
     assertThat(slack.actions())
         .containsExactly(
-            acknowledged(envelope), replied(MESSAGE, REPLY), unreacted(MESSAGE, WORKING));
+            acknowledged(envelope),
+            replied(CHANNEL, MESSAGE, REPLY),
+            unreacted(CHANNEL, MESSAGE, WORKING));
   }
 }

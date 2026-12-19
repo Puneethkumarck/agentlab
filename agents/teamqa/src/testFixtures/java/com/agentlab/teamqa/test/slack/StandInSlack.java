@@ -1,15 +1,20 @@
 package com.agentlab.teamqa.test.slack;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.ok;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
+import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.awaitility.Awaitility.await;
 
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpServer;
+import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
+import com.github.tomakehurst.wiremock.extension.ResponseDefinitionTransformerV2;
+import com.github.tomakehurst.wiremock.http.Request;
+import com.github.tomakehurst.wiremock.http.ResponseDefinition;
+import com.github.tomakehurst.wiremock.stubbing.ServeEvent;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.time.Duration;
 import java.util.Arrays;
@@ -18,7 +23,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
@@ -40,31 +44,42 @@ public final class StandInSlack implements AutoCloseable {
   private final Map<String, Refusal> refusals = new ConcurrentHashMap<>();
   private final Map<String, CountDownLatch> heldThreads = new ConcurrentHashMap<>();
   private final AtomicInteger envelopes = new AtomicInteger();
-  private final AtomicInteger opened = new AtomicInteger();
   private final SlackSocketServer socket = new SlackSocketServer(this::acknowledged);
-  private final HttpServer api;
+  private final WireMockServer api =
+      new WireMockServer(options().dynamicPort().bindAddress("127.0.0.1").extensions(new WebApi()));
 
   private record Refusal(int status, String body) {}
 
-  private StandInSlack(HttpServer api) {
-    this.api = api;
-  }
+  private final class WebApi implements ResponseDefinitionTransformerV2 {
 
-  public static StandInSlack start() {
-    try {
-      var slack = new StandInSlack(HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0));
-      slack.api.createContext(API, slack::answer);
-      slack.api.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
-      slack.api.start();
-      slack.socket.start();
-      return slack;
-    } catch (IOException failure) {
-      throw new UncheckedIOException(failure);
+    @Override
+    public String getName() {
+      return "slack-web-api";
+    }
+
+    @Override
+    public ResponseDefinition transform(ServeEvent event) {
+      var reply = answer(event.getRequest());
+      return new ResponseDefinitionBuilder()
+          .withStatus(reply.status())
+          .withHeader("Content-Type", "application/json; charset=utf-8")
+          .withBody(reply.body())
+          .build();
     }
   }
 
+  private StandInSlack() {}
+
+  public static StandInSlack start() {
+    var slack = new StandInSlack();
+    slack.api.stubFor(post(urlPathMatching(API + ".*")).willReturn(ok()));
+    slack.api.start();
+    slack.socket.start();
+    return slack;
+  }
+
   public String apiUrl() {
-    return "http://127.0.0.1:" + api.getAddress().getPort() + API;
+    return "http://127.0.0.1:" + api.port() + API;
   }
 
   public String send(String eventJson) {
@@ -99,6 +114,10 @@ public final class StandInSlack implements AutoCloseable {
     refusals.put(method, new Refusal(200, "{\"ok\":false,\"error\":\"" + error + "\"}"));
   }
 
+  public void giveDeadSocketOnce() {
+    refusals.put(OPEN_CONNECTION, new Refusal(200, "{\"ok\":true,\"url\":\"ws://127.0.0.1:1/\"}"));
+  }
+
   public void failOnce(String method, int status) {
     refusals.put(method, new Refusal(status, "{\"ok\":false,\"error\":\"internal_error\"}"));
   }
@@ -108,13 +127,13 @@ public final class StandInSlack implements AutoCloseable {
   }
 
   public int connectionsOpened() {
-    return opened.get();
+    return socket.opened();
   }
 
   public void awaitConnectionsOpened(int count) {
     await()
         .atMost(PATIENCE)
-        .until(() -> opened.get() >= count && refusals.isEmpty() && !socket.open().isEmpty());
+        .until(() -> socket.opened() >= count && refusals.isEmpty() && socket.open().size() == 1);
   }
 
   public void awaitUsed() {
@@ -138,7 +157,7 @@ public final class StandInSlack implements AutoCloseable {
 
   @Override
   public void close() {
-    api.stop(0);
+    api.stop();
     try {
       socket.stop(0);
     } catch (InterruptedException interrupted) {
@@ -161,20 +180,12 @@ public final class StandInSlack implements AutoCloseable {
     actions.add(SlackAction.acknowledged(JSON.readTree(message).get("envelope_id").asString()));
   }
 
-  private void answer(HttpExchange exchange) throws IOException {
-    try (exchange) {
-      var method = exchange.getRequestURI().getPath().substring(API.length());
-      var form = form(new String(exchange.getRequestBody().readAllBytes(), UTF_8));
-      var token = OPEN_CONNECTION.equals(method) ? APP_TOKEN : BOT_TOKEN;
-      var reply =
-          ("Bearer " + token).equals(exchange.getRequestHeaders().getFirst("Authorization"))
-              ? reply(method, form)
-              : new Refusal(200, "{\"ok\":false,\"error\":\"invalid_auth\"}");
-      var body = reply.body().getBytes(UTF_8);
-      exchange.getResponseHeaders().add("Content-Type", "application/json; charset=utf-8");
-      exchange.sendResponseHeaders(reply.status(), body.length);
-      exchange.getResponseBody().write(body);
-    }
+  private Refusal answer(Request request) {
+    var method = request.getUrl().substring(API.length());
+    var token = OPEN_CONNECTION.equals(method) ? APP_TOKEN : BOT_TOKEN;
+    return ("Bearer " + token).equals(request.getHeader("Authorization"))
+        ? reply(method, form(request.getBodyAsString()))
+        : new Refusal(200, "{\"ok\":false,\"error\":\"invalid_auth\"}");
   }
 
   private Refusal reply(String method, Map<String, String> form) {
@@ -184,16 +195,18 @@ public final class StandInSlack implements AutoCloseable {
     }
     switch (method) {
       case OPEN_CONNECTION -> {
-        opened.incrementAndGet();
         return new Refusal(200, "{\"ok\":true,\"url\":\"" + socket.url() + "\"}");
       }
       case ADD_REACTION ->
-          actions.add(SlackAction.reacted(form.get("timestamp"), form.get("name")));
+          actions.add(
+              SlackAction.reacted(form.get("channel"), form.get("timestamp"), form.get("name")));
       case REMOVE_REACTION ->
-          actions.add(SlackAction.unreacted(form.get("timestamp"), form.get("name")));
+          actions.add(
+              SlackAction.unreacted(form.get("channel"), form.get("timestamp"), form.get("name")));
       case POST_MESSAGE -> {
         hold(form.get("thread_ts"));
-        actions.add(SlackAction.replied(form.get("thread_ts"), form.get("text")));
+        actions.add(
+            SlackAction.replied(form.get("channel"), form.get("thread_ts"), form.get("text")));
       }
       default -> {
         return new Refusal(200, "{\"ok\":false,\"error\":\"unknown_method\"}");

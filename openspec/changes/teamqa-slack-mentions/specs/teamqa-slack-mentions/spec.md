@@ -35,7 +35,7 @@ The agent SHALL acknowledge every event before it does anything in the channel, 
 - **THEN** the second is acknowledged and answered first
 
 ### Requirement: Other messages get nothing
-A message without a mention, a direct message, an edited message and a message from a bot, the agent included, SHALL be acknowledged and get no reaction and no reply. A mention Slack delivers both as a mention and as a message SHALL get one reply.
+A message without a mention, a direct message (a group one included), an edited message and a message from a bot, the agent included, SHALL be acknowledged and get no reaction and no reply. A mention Slack delivers both as a mention and as a message SHALL get one reply.
 
 #### Scenario: Ignored messages
 - **WHEN** one of these messages arrives
@@ -55,6 +55,14 @@ When Slack asks for a new connection or closes the socket, the agent SHALL conne
 #### Scenario: Socket closed without notice
 - **WHEN** the socket closes
 - **THEN** the agent opens a new connection, and the next mention is answered
+
+#### Scenario: New socket fails
+- **WHEN** Slack accepts the request for a connection but the new socket cannot be opened
+- **THEN** the failure is logged with its code, and the agent tries again
+
+#### Scenario: Slack away at start
+- **WHEN** the agent starts with both tokens while Slack cannot be reached
+- **THEN** it reports ready and keeps trying
 
 #### Scenario: Reconnect refused
 - **WHEN** the socket closes and Slack refuses the next attempt to open a connection

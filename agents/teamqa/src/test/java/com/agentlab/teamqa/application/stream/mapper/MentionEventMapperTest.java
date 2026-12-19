@@ -18,7 +18,7 @@ class MentionEventMapperTest {
   @Test
   void shouldMapMentionInThread() {
     // given
-    var event = new MentionEvent("C1", "1.2", "1.1", null, null, null);
+    var event = new MentionEvent("C1", null, "1.2", "1.1", null, null, null);
     var expected = new Mention(new MessageRef("C1", "1.2", "1.1"), false, false, false);
 
     // when
@@ -31,7 +31,7 @@ class MentionEventMapperTest {
   @Test
   void shouldMarkBotEditedAndDirectMention() {
     // given
-    var event = new MentionEvent("D1", "1.2", null, "B1", null, new JsonObject());
+    var event = new MentionEvent("D1", null, "1.2", null, "B1", null, new JsonObject());
     var expected = new Mention(new MessageRef("D1", "1.2", null), true, true, true);
 
     // when
