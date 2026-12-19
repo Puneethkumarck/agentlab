@@ -34,6 +34,7 @@ The `eval` workflow ([`.github/workflows/eval.yml`](../../.github/workflows/eval
 1. **Framework loop on Claude:** decides the job, which fails under 80% or at the cost cap.
 2. **Hand-written loop on Claude:** runs next, even after a failed first step, and never fails the job.
 3. **Results:** both rows of `results.md` go to the job summary. CI does not commit them.
+4. **Results to Slack:** one message in the private channel `agentlab-evals` with both loops' numbers, whether the gated loop passed, and a link to the run. It is sent after a failed key check or a timeout too, and then says that no eval run finished. Only this step reads the `SLACK_EVALS_WEBHOOK` repository secret (set it with `gh secret set SLACK_EVALS_WEBHOOK`). Without the secret, or when Slack fails, the step's log says the message was not sent and the job's result stays as it was.
 
 A nightly run costs about $0.61 for both loops, the groundedness judge included. Each loop stops at the $1.00 cost cap, plus the one case it may overshoot by, so a run costs at most about $2.00. The job times out after 20 minutes, and a second run waits for the one in progress rather than cancelling it. A red nightly blocks no merge; GitHub emails the owner. A pull request that changes the prompts, tools, loop or model still runs the eval locally and commits `results.md` (AG-P3).
 

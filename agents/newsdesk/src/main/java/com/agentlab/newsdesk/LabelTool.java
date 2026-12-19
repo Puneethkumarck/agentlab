@@ -1,0 +1,31 @@
+package com.agentlab.newsdesk;
+
+import com.agentlab.newsdesk.application.label.LabelCommand;
+
+import lombok.extern.slf4j.Slf4j;
+
+import java.util.List;
+
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+
+@Slf4j
+public final class LabelTool {
+
+  private LabelTool() {}
+
+  public static void main(String[] args) {
+    System.exit(run(args) ? 0 : 1);
+  }
+
+  static boolean run(String... args) {
+    try (var context =
+        new SpringApplicationBuilder(NewsdeskApplication.class)
+            .web(WebApplicationType.NONE)
+            .run()) {
+      var result = context.getBean(LabelCommand.class).run(List.of(args));
+      result.lines().forEach(log::info);
+      return result.succeeded();
+    }
+  }
+}

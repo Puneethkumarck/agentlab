@@ -116,6 +116,10 @@ _Avoid_: guard (a platform term), rule, predicate
 The owner's mark on one feed item of a news day: in scope or not, and the category of an in-scope item. Labels cover every item of the day, not only the items a variant picked.
 _Avoid_: annotation, ground truth, judge verdict
 
+**Label sheet**:
+One file that lists every feed item of a complete news day for the owner to label. A day may have a second sheet, labelled later without looking at the first, to see how steady the labels are; the first stays the key.
+_Avoid_: spreadsheet, labelled dataset
+
 **Eval day**:
 A complete news day the eval dataset pins as one eval case. The same eval days run through every variant.
 _Avoid_: test day, case date

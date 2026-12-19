@@ -2,7 +2,7 @@
 
 ## Purpose
 
-How a workflow stage, which offers the model no tools, gets typed output that code has validated, with one repair. Every later stage follows this way. It is proven only against stubbed replies until #93's recording shows it on the real models.
+How a workflow stage, which offers the model no tools, gets typed output that code has validated, with one repair. Every later stage follows this way. The news desk baseline's recordings (#93, 2026-12-19, `claude-opus-5-5`) show it on the real model: the schema was accepted and all five replies were valid without a repair, with every enum value in the schema's letter case.
 
 ## Requirements
 

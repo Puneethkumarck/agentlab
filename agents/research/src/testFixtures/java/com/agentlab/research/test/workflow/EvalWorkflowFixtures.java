@@ -16,9 +16,11 @@ import org.jspecify.annotations.Nullable;
 public final class EvalWorkflowFixtures {
 
   public static final Path WORKFLOW = Path.of("../../.github/workflows/eval.yml");
+  public static final Path SLACK_SCRIPT = Path.of("../../.github/scripts/eval_slack.py");
   public static final JsonNode EVAL = new YAMLMapper().readTree(WORKFLOW.toFile());
   public static final JsonNode JOB = EVAL.get("jobs").get("smoke");
   public static final String KEY = "${{ secrets.ANTHROPIC_API_KEY }}";
+  public static final String WEBHOOK = "${{ secrets.SLACK_EVALS_WEBHOOK }}";
   public static final String EVAL_TASK = "./gradlew :agents:research:eval";
 
   public static List<JsonNode> steps() {

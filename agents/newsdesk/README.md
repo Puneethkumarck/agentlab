@@ -42,6 +42,8 @@ Each run is one trace: the `newsdesk run` span carries the variant (`agentlab.ru
 
 `ANTHROPIC_API_KEY=... ./gradlew :agents:newsdesk:recordModelReplies` records the replies the business tests replay, from the real model on the fixture days: `ordinary`, `near-duplicates`, `injection`, `busy` and `quiet` (`--args=<scenario>` for one). A scenario that misses its outcome, needs a repair, comes from another model or cites a poisoned item is not recorded and fails the task. For each reply the log says why it stopped, its output tokens against the limit, its cache use, and any category or topic written in another letter case than the schema's.
 
+The recording of 2026-12-19 on `claude-opus-5-5`: the API accepted the digest's schema, no reply needed a repair, and no category or topic came back in another letter case. Replies took 20 to 1,378 of the 8,192 output tokens. The 1,828-token cached prompt was written by the first call and read by the other four.
+
 ## Corpus
 
 The news desk reads a folder that holds `captures/` and `labels/`. The real one is a separate private repository ([ADR-0001](docs/adr/0001-news-corpus-stays-out-of-the-public-repo.md)); the default is the hand-written [fixture days](fixture-days/README.md).
@@ -66,3 +68,22 @@ Only fetches the manifest records as `200` are read. A folder, manifest line or 
 | Too many gaps | Past its deadline, with more gaps than that | |
 
 Every state with a gap names each such feed and the reason. No clock is read: the deadline has passed once the corpus holds a capture taken after it.
+
+## Label sheets
+
+The owner labels every item of a complete day, and the eval grades each variant against those labels. One task writes, checks and compares the sheets, from the same day the variants see:
+
+```sh
+export NEWSDESK_CORPUS_DIR=/path/to/agentlab-corpus
+./gradlew :agents:newsdesk:labels --args="write 2026-12-19"     # labels/2026-12-19.csv, blank
+./gradlew :agents:newsdesk:labels --args="check 2026-12-19"     # lists what is missing, extra, blank or invalid
+./gradlew :agents:newsdesk:labels --args="write 2026-12-19 second"   # labels/2026-12-19.second.csv, blank
+./gradlew :agents:newsdesk:labels --args="compare 2026-12-19"   # how far the two passes agree
+```
+
+| Column | What to write |
+| --- | --- |
+| `in scope` | `y` or `n`. Blank means not labelled yet |
+| `category` | For a `y`: `regulation`, `market`, `technology`, `business`, or `none` when none fits. Blank for an `n` |
+
+The sheet is CSV, so any spreadsheet opens it; save it as CSV again (UTF-8). Semicolons, columns of your own and reformatted titles do no harm, since the check reads only the link, the mark and the category. A title that starts like a formula has a `'` in front. A sheet with any label is never overwritten, and a day that is not complete gets no sheet. The task fails when it refuses or finds a problem. Sheets hold publishers' text, so they stay in the corpus folder ([ADR-0001](docs/adr/0001-news-corpus-stays-out-of-the-public-repo.md)).

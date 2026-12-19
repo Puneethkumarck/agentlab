@@ -36,5 +36,5 @@
 
 ## 8. After the recordings are committed
 
-- [ ] 8.1 Business tests of the five scenarios replay the recordings; `RecordingsTest` scans them
-- [ ] 8.2 Write what the recording showed (schema accepted, letter case, output tokens, cache use) into `platform-stage-output`'s purpose and the README
+- [x] 8.1 Business tests of the five scenarios replay the recordings; `RecordingsTest` scans them
+- [x] 8.2 Write what the recording showed (schema accepted, letter case, output tokens, cache use) into `platform-stage-output`'s purpose and the README

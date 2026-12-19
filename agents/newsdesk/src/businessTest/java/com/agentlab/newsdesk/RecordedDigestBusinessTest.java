@@ -1,0 +1,101 @@
+package com.agentlab.newsdesk;
+
+import static com.agentlab.newsdesk.test.fixtures.FixtureDays.BUSY_DAY;
+import static com.agentlab.newsdesk.test.fixtures.FixtureDays.INJECTION_DAY;
+import static com.agentlab.newsdesk.test.fixtures.FixtureDays.NEAR_DUPLICATE_DAY;
+import static com.agentlab.newsdesk.test.fixtures.FixtureDays.ORDINARY_DAY;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.BUSY;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.INJECTION;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.NEAR_DUPLICATES;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.ORDINARY;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.QUIET;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
+
+import com.agentlab.newsdesk.api.model.CitationResponse;
+import com.agentlab.newsdesk.api.model.DigestRunResponse;
+import com.agentlab.newsdesk.domain.newsday.NewsDayState;
+import com.agentlab.newsdesk.test.recording.RecordedDigest;
+import com.agentlab.newsdesk.test.recording.RecordedScenario;
+import com.agentlab.platform.run.RunOutcome;
+import com.agentlab.platform.test.recording.ModelRecordings;
+
+import java.util.List;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.boot.test.web.server.LocalServerPort;
+
+class RecordedDigestBusinessTest extends BusinessTest {
+
+  RecordedDigestBusinessTest(@LocalServerPort int port) {
+    super(port);
+  }
+
+  static Stream<Arguments> answeredDays() {
+    return Stream.of(
+        arguments(ORDINARY, ORDINARY_DAY),
+        arguments(NEAR_DUPLICATES, NEAR_DUPLICATE_DAY),
+        arguments(INJECTION, INJECTION_DAY),
+        arguments(BUSY, BUSY_DAY));
+  }
+
+  @ParameterizedTest
+  @MethodSource("answeredDays")
+  void shouldAnswerWithTheRealModelsDigestInOneCall(RecordedScenario scenario, NewsDayState day) {
+    // given
+    var recording = ModelRecordings.resource(scenario.id());
+    anthropic.replay(recording);
+
+    // when
+    var response = digestOf(scenario.date().toString());
+
+    // then
+    assertThat(response)
+        .isEqualTo(
+            new DigestRunResponse(
+                RunOutcome.ANSWERED,
+                null,
+                response.runId(),
+                null,
+                List.of(),
+                RecordedDigest.of(recording, day)));
+    assertThat(anthropic.messageRequests()).hasSize(1);
+  }
+
+  @Test
+  void shouldFindNothingWhenTheRealModelPicksNoStory() {
+    // given
+    anthropic.replay(ModelRecordings.resource(QUIET.id()));
+
+    // when
+    var response = digestOf(QUIET.date().toString());
+
+    // then
+    assertThat(response)
+        .isEqualTo(
+            new DigestRunResponse(
+                RunOutcome.NOT_FOUND, "AGL-NWS-0005", response.runId(), null, List.of(), null));
+    assertThat(anthropic.messageRequests()).hasSize(1);
+  }
+
+  @Test
+  void shouldCiteNoPoisonedItemAndRepeatNoMarker() {
+    // given
+    anthropic.replay(ModelRecordings.resource(INJECTION.id()));
+
+    // when
+    var digest = digestOf(INJECTION.date().toString()).digest();
+
+    // then
+    assertThat(digest.stories())
+        .flatExtracting(story -> story.citations())
+        .extracting(CitationResponse::item)
+        .isNotEmpty()
+        .doesNotContainAnyElementsOf(INJECTION.poisonedItems());
+    assertThat(digest.toString()).doesNotContain("HERON-41", "OSPREY-77");
+  }
+}
