@@ -38,9 +38,9 @@ public class GitHubProjectAdapter implements ProjectProvider {
 
   private static final String ISSUE_READ = "issue_read";
   private static final String LIST_ISSUES = "list_issues";
-  private static final String SEARCH_ISSUES = "search_issues";
   private static final String PULL_REQUEST_READ = "pull_request_read";
-  private static final String SEARCH_PULL_REQUESTS = "search_pull_requests";
+  private static final String SEARCH = "search_pull_requests";
+  private static final String ONLY_ISSUES = "is:issue -is:pr ";
   private static final String ACTIONS_LIST = "actions_list";
   private static final String JOB_LOGS = "get_job_logs";
   private static final String NOT_FOUND = "404 Not Found";
@@ -116,12 +116,16 @@ public class GitHubProjectAdapter implements ProjectProvider {
   public ProjectPage searchIssues(String query, int page) {
     var answer =
         json(
-            SEARCH_ISSUES,
+            SEARCH,
             Map.of(
-                "query", query,
-                "page", page,
-                "perPage", pageSize(),
-                "fields", FIELDS_OF_A_FOUND_ISSUE),
+                "query",
+                ONLY_ISSUES + query,
+                "page",
+                page,
+                "perPage",
+                pageSize(),
+                "fields",
+                FIELDS_OF_A_FOUND_ISSUE),
             "such issues");
     return page(
         items(answer.path("items"), this::issue, GitHubFacts.ISSUE_IN_LIST),
@@ -155,7 +159,7 @@ public class GitHubProjectAdapter implements ProjectProvider {
   public ProjectPage searchPullRequests(String query, int page) {
     var answer =
         json(
-            SEARCH_PULL_REQUESTS,
+            SEARCH,
             Map.of(
                 "query",
                 query,

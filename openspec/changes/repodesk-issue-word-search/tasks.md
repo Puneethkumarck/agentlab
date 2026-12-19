@@ -1,4 +1,4 @@
-- [ ] 1.1 The stand-in: no issue by words through `search_issues`, issues through `search_pull_requests` with `-is:pr`
-- [ ] 1.2 The adapter's query, with a test for each form
-- [ ] 1.3 The tool's description
-- [ ] 1.4 Upstream report, learnings, READMEs
+- [x] 1.1 The stand-in: no issue by words through `search_issues`, issues through `search_pull_requests` with `-is:pr`
+- [x] 1.2 The adapter's query, with a test for each form
+- [x] 1.3 The tool's description
+- [x] 1.4 Upstream report, learnings, READMEs

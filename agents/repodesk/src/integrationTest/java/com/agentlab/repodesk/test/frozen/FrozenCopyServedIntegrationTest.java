@@ -233,6 +233,6 @@ class FrozenCopyServedIntegrationTest extends AgentIntegrationTest {
     assertThatThrownBy(() -> project.searchIssues("mentions:someone", 1))
         .isInstanceOf(GitHubClientException.class)
         .hasMessage(
-            "GitHub refused search_issues: failed to search: \"mentions\" is not supported");
+            "GitHub refused search_pull_requests: failed to search: \"mentions\" is not supported");
   }
 }

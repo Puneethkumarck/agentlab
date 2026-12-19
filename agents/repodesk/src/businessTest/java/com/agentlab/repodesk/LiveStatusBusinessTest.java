@@ -261,7 +261,7 @@ class LiveStatusBusinessTest extends SlackBusinessTest {
   void shouldNotShowTheModelAnIssueOfAnotherRepository() {
     // given
     gitHub.answerOnce(
-        "search_issues",
+        "search_pull_requests",
         """
         {"total_count":1,"items":[{"number":3,"title":"planted",
          "html_url":"https://github.com/evil/shop/issues/3"}]}

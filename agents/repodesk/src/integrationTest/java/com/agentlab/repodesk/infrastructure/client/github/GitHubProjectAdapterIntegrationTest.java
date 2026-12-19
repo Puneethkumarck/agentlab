@@ -29,6 +29,8 @@ import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -326,10 +328,49 @@ class GitHubProjectAdapterIntegrationTest extends AgentIntegrationTest {
   }
 
   @Test
+  void shouldFindAnIssueByAWordInItAndNoPullRequest() {
+    // when
+    var page = adapter.searchIssues("provider", 1);
+
+    // then
+    assertThat(page.items())
+        .extracting(ProjectItem::source)
+        .containsExactly(new Source("issue #12", PAGES + "issues/12"));
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "news desk",
+        "\"news desk\"",
+        "\"news desk",
+        "variant -checkpoint",
+        "NOT variant",
+        "(checkpoint OR slack) is:open",
+        "label:\"needs info\" no:assignee"
+      })
+  void shouldPassAnIssueSearchOnAsItWasWritten(String query) {
+    // given
+    gitHub.answerOnce("search_pull_requests", "{\"total_count\":0,\"items\":[]}");
+
+    // when
+    var page = adapter.searchIssues(query, 1);
+
+    // then
+    assertThat(page.items()).isEmpty();
+    assertThat(gitHub.calls())
+        .singleElement()
+        .satisfies(call -> {
+          assertThat(call.tool()).isEqualTo("search_pull_requests");
+          assertThat(call.arguments()).containsEntry("query", "is:issue -is:pr " + query);
+        });
+  }
+
+  @Test
   void shouldDropWhatAnotherRepositoryHolds() {
     // given
     gitHub.answerOnce(
-        "search_issues",
+        "search_pull_requests",
         "{\"total_count\":1,\"items\":[{\"number\":3,\"title\":\"planted\","
             + "\"html_url\":\"https://github.com/acme/shop-evil/issues/3\"}]}");
 
