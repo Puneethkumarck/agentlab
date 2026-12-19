@@ -20,7 +20,7 @@ public final class StandIns {
   }
 
   public static void registerGitHub(DynamicPropertyRegistry registry, StandInGitHub gitHub) {
-    registry.add("repodesk.repository", () -> StandInGitHub.REPOSITORY);
+    registry.add("repodesk.repository", gitHub::repository);
     registry.add("application.clients.github.url", gitHub::url);
     registry.add("application.clients.github.token", () -> StandInGitHub.TOKEN);
   }

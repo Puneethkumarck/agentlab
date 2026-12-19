@@ -16,37 +16,37 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public final class StandInGitHub implements AutoCloseable {
 
-  public static final String REPOSITORY = "acme/shop";
+  public static final String REPOSITORY = MadeUpShop.REPOSITORY;
   public static final String TOKEN = "github_pat_stand_in_read_token";
   public static final String BLOB =
-      "https://github.com/" + REPOSITORY + "/blob/" + TinyRepository.COMMIT + "/";
+      "https://github.com/" + REPOSITORY + "/blob/" + MadeUpShop.COMMIT + "/";
   public static final String PAGES = "https://github.com/" + REPOSITORY + "/";
   public static final String READ = "get_file_contents";
   public static final String SEARCH = "search_code";
 
-  private static final Path FILES = Path.of("src/testFixtures/tiny-repository");
-  private static final Path PROJECT = Path.of("src/testFixtures/tiny-project");
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final List<GitHubCall> calls = new CopyOnWriteArrayList<>();
   private final Map<String, Map<String, Object>> scripted = new ConcurrentHashMap<>();
+  private final Map<String, Runnable> changes = new ConcurrentHashMap<>();
   private final AtomicInteger failures = new AtomicInteger();
   private final AtomicInteger unauthorized = new AtomicInteger();
   private final WireMockServer server =
       new WireMockServer(
           options().dynamicPort().bindAddress("127.0.0.1").extensions(new McpServer()));
 
-  private volatile TinyRepository repository = new TinyRepository(REPOSITORY, FILES);
-  private volatile TinyProject project = new TinyProject(REPOSITORY, PROJECT);
+  private final RepositoryCopy copy;
+  private volatile ServedRepository repository;
+  private volatile ServedProject project;
 
   private final class McpServer implements ResponseDefinitionTransformerV2 {
 
@@ -61,10 +61,18 @@ public final class StandInGitHub implements AutoCloseable {
     }
   }
 
-  private StandInGitHub() {}
+  private StandInGitHub(RepositoryCopy copy) {
+    this.copy = copy;
+    this.repository = new ServedRepository(copy);
+    this.project = new ServedProject(copy);
+  }
 
   public static StandInGitHub start() {
-    var gitHub = new StandInGitHub();
+    return serving(MadeUpShop.load());
+  }
+
+  public static StandInGitHub serving(RepositoryCopy copy) {
+    var gitHub = new StandInGitHub(copy);
     gitHub.server.stubFor(any(anyUrl()).willReturn(ok()));
     gitHub.server.start();
     return gitHub;
@@ -72,6 +80,10 @@ public final class StandInGitHub implements AutoCloseable {
 
   public String url() {
     return "http://127.0.0.1:" + server.port();
+  }
+
+  public String repository() {
+    return copy.repository();
   }
 
   public List<GitHubCall> calls() {
@@ -95,11 +107,15 @@ public final class StandInGitHub implements AutoCloseable {
   }
 
   public void answerOnce(String tool, String text) {
-    scripted.put(tool, TinyRepository.text(text));
+    scripted.put(tool, McpResults.text(text));
   }
 
   public void refuseOnce(String tool, String text) {
-    scripted.put(tool, TinyRepository.error(text));
+    scripted.put(tool, McpResults.error(text));
+  }
+
+  public void duringNext(String tool, Runnable change) {
+    changes.put(tool, change);
   }
 
   public void failCalls(int count) {
@@ -109,10 +125,11 @@ public final class StandInGitHub implements AutoCloseable {
   public void reset() {
     calls.clear();
     scripted.clear();
+    changes.clear();
     failures.set(0);
     unauthorized.set(0);
-    repository = new TinyRepository(REPOSITORY, FILES);
-    project = new TinyProject(REPOSITORY, PROJECT);
+    repository = new ServedRepository(copy);
+    project = new ServedProject(copy);
   }
 
   @Override
@@ -165,22 +182,27 @@ public final class StandInGitHub implements AutoCloseable {
         message,
         ("Bearer " + TOKEN).equals(request.getHeader("Authorization"))
             ? content(tool, arguments)
-            : TinyRepository.error(
+            : McpResults.error(
                 "failed to get repository info: GET https://api.github.com/repos/"
-                    + REPOSITORY
+                    + copy.repository()
                     + ": 401 Bad credentials []"));
   }
 
   private Map<String, Object> content(String tool, Map<String, Object> arguments) {
+    Optional.ofNullable(changes.remove(tool)).ifPresent(Runnable::run);
     var answer = scripted.remove(tool);
     if (answer != null) {
       return answer;
     }
-    return switch (tool) {
-      case READ -> repository.read((String) arguments.get("path"));
-      case SEARCH -> repository.search((String) arguments.get("query"));
-      default -> project.call(tool, arguments);
-    };
+    try {
+      return switch (tool) {
+        case READ -> repository.read(arguments);
+        case SEARCH -> repository.search(arguments);
+        default -> project.call(tool, arguments);
+      };
+    } catch (UnknownQualifierException unknown) {
+      return McpResults.error(unknown.getMessage());
+    }
   }
 
   private static ResponseDefinitionBuilder result(JsonNode message, Map<String, Object> result) {

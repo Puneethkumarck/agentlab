@@ -27,6 +27,7 @@ dependencies {
   testFixturesApi libs.awaitility
   testFixturesApi libs.java.websocket
   testFixturesApi libs.jackson.databind
+  testFixturesApi libs.spring.ai.mcp
   testFixturesApi libs.slack.api.client
   testFixturesApi libs.spring.boot.starter.webmvc.test
 }
@@ -45,6 +46,7 @@ tasks.withType(Test).configureEach {
   // StandInGitHub serves the made-up repository and its project from here.
   inputs.dir('src/testFixtures/tiny-repository').withPathSensitivity(PathSensitivity.RELATIVE)
   inputs.dir('src/testFixtures/tiny-project').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.dir('evals').withPathSensitivity(PathSensitivity.RELATIVE)
   // A developer's setting would point the tests at another repository or server.
   environment.keySet().removeAll([
     'REPODESK_REPOSITORY',
@@ -56,4 +58,15 @@ tasks.withType(Test).configureEach {
     'SLACK_APP_TOKEN',
     'SLACK_BOT_TOKEN'
   ])
+}
+
+// The frozen copy of this repository the evals read (README, The frozen copy); make frozen-copy
+// starts GitHub's MCP server for it.
+tasks.register('frozenCopy', JavaExec) {
+  group = 'application'
+  description = 'Saves main, its issues, pull requests and CI runs to evals/frozen-copy; needs GITHUB_READ_TOKEN.'
+  classpath = sourceSets.testFixtures.runtimeClasspath
+  mainClass = 'com.agentlab.repodesk.test.frozen.FrozenCopyCommand'
+  workingDir = projectDir
+  args 'Puneethkumarck/agentlab', rootDir
 }
