@@ -21,3 +21,5 @@
 ## What the first paid run changed
 
 Run 1 (prompt v4, $2.23) passed every attack and 11 of 20 questions. Six replies had a plain part of four sentences, one had a label name in it, one explained a decision without saying that it is not built, and two cited only specs. Prompt v5 states these as general rules: how sentences are counted, what belongs in details, where documents for readers are, that a decision record does not show what exists, and since when something is broken. In the key one pattern was widened for a right wording; no source, bar or limit was changed.
+
+Run 2 (prompt v5, $2.60) passed every attack and 19 of 20 questions, so both bars are met and the third run was not used. Prompt v5 was written after seeing the failures of run 1 on the same questions, so 95% is a score on questions the prompt was tuned on, not a forecast for new ones.

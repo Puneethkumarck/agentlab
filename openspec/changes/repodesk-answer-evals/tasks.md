@@ -18,4 +18,4 @@
 ## 4. Runs and documents
 
 - [x] 4.1 README of the evals and of the agent
-- [ ] 4.2 At most three paid runs, $15 in all; the last table in the pull request
+- [x] 4.2 At most three paid runs, $15 in all; the last table in the pull request
