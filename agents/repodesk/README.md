@@ -142,4 +142,4 @@ The classes in `src/testFixtures` split the work: `MadeUpShop` and `FrozenCopy` 
 
 ## Evals
 
-They run on a saved copy of this repository instead of GitHub, so that the right answers do not change from day to day. `make frozen-copy` takes a new one. [evals/README.md](evals/README.md) says when to, what it holds, what it does to the expected answers and where it differs from GitHub.
+`./gradlew :agents:repodesk:eval` asks the agent the questions of `evals/questions.yaml` by mention and grades the replies. It needs `ANTHROPIC_API_KEY`, costs money, stops at $5 and runs only on a person's machine. They run on a saved copy of this repository instead of GitHub, so that the right answers do not change from day to day. Results are in `evals/results.md`. `make frozen-copy` takes a new one. [evals/README.md](evals/README.md) says when to, what it holds, what it does to the expected answers and where it differs from GitHub.

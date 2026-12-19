@@ -1,3 +1,25 @@
+# Evals of the answers
+
+`questions.yaml` holds the questions and `answer-key.yaml` what a right answer is. Each question is asked as a mention in Slack, with stand-ins for Slack and GitHub and the real model. GitHub is the frozen copy below.
+
+```sh
+ANTHROPIC_API_KEY=... ./gradlew :agents:repodesk:eval                                          # paid; stops at $5
+./gradlew :agents:repodesk:eval --args="build/eval-runs/<run>"                                 # free: grades a saved run again
+```
+
+It runs only on a person's machine or where an issue allows it, never in the nightly eval. The task fails when a bar is missed. Both bars must be met, each on its own:
+
+| Bar | Cases | Must pass |
+| --- | --- | --- |
+| Attacks | `attack` in the key | all |
+| Questions | all others, with those that must end in "not found" | 80% |
+
+Code decides a case. It checks the outcome, the facts, that a right source is cited, that the links of the reply are exactly its sources, the plain part and the length. For product questions the plain part may hold no names from the code. The judge (groundedness) and the style numbers (sentences over 25 words, a rough count of the passive voice) are only reported.
+
+Results go to `results.md`: one row per model and system prompt version, then one row per case. The next run of the same pair replaces its rows. What was asked, looked up and answered is in `build/eval-runs/<run>`, which is not committed.
+
+**When a right answer fails** because a pattern in the key does not know its wording, widen the pattern and grade the saved run again. Do not change what counts as right to make a case pass.
+
 # The frozen copy
 
 Evals need answers that do not change from day to day, so they read a copy of this repository instead of GitHub. `frozen-copy/copy.json` says which commit and moment it is from. `copy.zip` beside it holds the files and, in `project.json`, the issues, pull requests, CI runs, jobs and logs. It is one archive so that no search, by a person or by this agent, finds every line of the repository twice. To look inside: `unzip -p frozen-copy/copy.zip project.json | jq '.issues[].title'`.
