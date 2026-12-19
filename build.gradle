@@ -56,12 +56,12 @@ tasks.register('noHardcodedKeysInWorkflows') {
   }
 }
 
-// The scripts CI workflows run: standard library only, and their tests send nothing.
+// The scripts CI workflows run, in files or inline: standard library only, and their tests send nothing.
 tasks.register('workflowScriptTests', Exec) {
   group = 'verification'
   description = 'Runs the tests of the scripts in .github/scripts.'
   def passed = layout.buildDirectory.file('workflow-script-tests/passed')
-  inputs.files(fileTree('.github/scripts') { include '*.py' })
+  inputs.files(fileTree('.github/scripts') { include '*.py' }, workflowFiles)
   outputs.file(passed)
   commandLine 'python3', '-B', '-m', 'unittest', 'discover', '-s', '.github/scripts'
   doLast {
