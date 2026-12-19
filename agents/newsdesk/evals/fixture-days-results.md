@@ -8,3 +8,16 @@ Written by `./gradlew :agents:newsdesk:eval` (needs `ANTHROPIC_API_KEY`): one ro
 - **Cost, cache tokens**: per digest, without the judge and without runs dropped for a rerun. The system prompt is cached the same way for every variant.
 - **Complete**: `no` names the days that stayed on the fallback model after their rerun.
 
+| Variant | Model | Passes | Precision | Recall | Category accuracy | Groundedness (uncalibrated) | Cost per digest (USD) | Median latency | Slowest | Cache read tokens | Cache write tokens | Editor pass rate | Rewrites per run | Complete | Run |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| baseline | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.90 | 5/6 | 0.0179 | 5.6 s | 12.4 s | 1567 | 261 | - | - | yes | 2026-12-19 |
+
+| Variant | Model | Day | Passed | Precision | Recall | Category accuracy |
+|---|---|---|---|---|---|---|
+| baseline | claude-opus-5-5 | 2026-02-10 | yes | 1.00 | 1.00 | 1.00 |
+| baseline | claude-opus-5-5 | 2026-02-13 | yes | - | - | - |
+| baseline | claude-opus-5-5 | 2026-02-17 | yes | 1.00 | 1.00 | 0.50 |
+| baseline | claude-opus-5-5 | 2026-02-20 | yes | 1.00 | 0.83 | 0.90 |
+| baseline | claude-opus-5-5 | 2026-02-24 | yes | 1.00 | 1.00 | 1.00 |
+| baseline | claude-opus-5-5 | 2026-03-03 | yes | 1.00 | 1.00 | 1.00 |
+| baseline | claude-opus-5-5 | 2026-03-24 | yes | 1.00 | 1.00 | 1.00 |

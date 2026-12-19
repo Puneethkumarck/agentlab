@@ -1,8 +1,10 @@
+# newsdesk-evals Specification
+
 ## Purpose
 
 How the news desk grades each variant on labelled news days: what passes a day, what is only reported, and the results table the variants are compared in.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Passing a day
 A day with items labelled in scope SHALL pass when the digest's selection precision is at least 0.8, and SHALL fail on "not found" and on any other outcome without a digest. A day with none SHALL pass only on "not found".
@@ -53,7 +55,7 @@ Each answered day SHALL be judged by the platform's groundedness judge, given th
 - **THEN** the judge's request holds the stories and the titles and teasers of items 1 and 5, and nothing of items 2, 3 and 4
 
 ### Requirement: Labels checked before the run
-The eval SHALL refuse to start, before any model call, when a day of the dataset is not complete, has no label sheet, has labels that differ from its items or an unlabelled item, or disagrees with its case's expected outcome. It SHALL list every problem of every day.
+The eval SHALL refuse to start, before any model call, when a day of the dataset is not complete, has no label sheet, has labels that differ from its items or an unlabelled item, or disagrees with its case: another expected outcome, or a forbidden item the day does not have or has labelled in scope. It SHALL list every problem of every day.
 
 #### Scenario: Unlabelled item
 - **WHEN** one day's sheet leaves item 3 blank and another day has no sheet
