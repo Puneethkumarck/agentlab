@@ -1,0 +1,39 @@
+plugins {
+  id 'org.springframework.boot'
+}
+
+description = 'Agent 3: team Slack agent (answers a team\'s questions from its GitHub repository).'
+
+dependencies {
+  implementation project(':platform-core')
+  implementation libs.spring.boot.starter.webmvc
+  implementation libs.spring.boot.starter.actuator
+  implementation libs.spring.boot.starter.opentelemetry
+  implementation libs.slack.api.client
+  // The WebSocket backend the Slack client is told to use; it brings none itself.
+  implementation libs.java.websocket
+  annotationProcessor libs.spring.boot.configuration.processor
+
+  testImplementation project(':platform-test')
+  testImplementation testFixtures(project(':platform-test'))
+  testImplementation libs.jackson.yaml
+  testFixturesApi project(':platform-test')
+  testFixturesApi libs.awaitility
+  testFixturesApi libs.java.websocket
+  testFixturesApi libs.jackson.databind
+  testFixturesApi libs.slack.api.client
+  testFixturesApi libs.spring.boot.starter.webmvc.test
+}
+
+// The image's Dockerfile copies this jar by name.
+tasks.named('bootJar') {
+  archiveFileName = 'teamqa.jar'
+}
+
+tasks.withType(Test).configureEach {
+  // No test may reach the real Slack: the owner's tokens never get to one (SlackTokensUnsetTest).
+  environment.keySet().removeAll([
+    'SLACK_APP_TOKEN',
+    'SLACK_BOT_TOKEN'
+  ])
+}
