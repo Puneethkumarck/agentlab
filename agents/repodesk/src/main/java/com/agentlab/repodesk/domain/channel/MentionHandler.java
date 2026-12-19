@@ -50,7 +50,7 @@ public class MentionHandler {
           message.isReply() ? question.inThread(channel.threadBefore(message)) : question);
     } catch (RuntimeException failure) {
       try {
-        post(message, writer.noAnswer());
+        post(message, writer.write(failure));
       } catch (SlackClientException | SlackServerException unposted) {
         failure.addSuppressed(unposted);
       }

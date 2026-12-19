@@ -17,6 +17,7 @@ public final class StandIns {
     registry.add("application.slack.api-url", slack::apiUrl);
     registry.add("application.slack.app-token", () -> StandInSlack.APP_TOKEN);
     registry.add("application.slack.bot-token", () -> StandInSlack.BOT_TOKEN);
+    registry.add("application.slack.call-retry-delay", () -> "10ms");
   }
 
   public static void registerGitHub(DynamicPropertyRegistry registry, StandInGitHub gitHub) {

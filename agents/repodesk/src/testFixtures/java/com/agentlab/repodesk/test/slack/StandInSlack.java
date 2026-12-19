@@ -29,6 +29,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
+import org.jspecify.annotations.Nullable;
+
 public final class StandInSlack implements AutoCloseable {
 
   public static final String APP_TOKEN = "xapp-1-stand-in-app-token";
@@ -45,6 +47,7 @@ public final class StandInSlack implements AutoCloseable {
 
   private static final String API = "/api/";
   private static final String OK = "{\"ok\":true}";
+  private static final String FAILED = "{\"ok\":false,\"error\":\"internal_error\"}";
   private static final Map<String, String> NO_LINKS_OF_ITS_OWN =
       Map.of("parse", "none", "unfurl_links", "0", "unfurl_media", "0");
   private static final Duration PATIENCE = Duration.ofSeconds(15);
@@ -53,15 +56,28 @@ public final class StandInSlack implements AutoCloseable {
   private final List<SlackAction> actions = new CopyOnWriteArrayList<>();
   private final Map<String, Refusal> refusals = new ConcurrentHashMap<>();
   private final Set<String> dropped = ConcurrentHashMap.newKeySet();
+  private final Set<String> lost = ConcurrentHashMap.newKeySet();
+  private final Set<String> lostAfterFailures = ConcurrentHashMap.newKeySet();
+  private final Map<String, List<String>> posted = new ConcurrentHashMap<>();
   private final Map<String, CountDownLatch> heldThreads = new ConcurrentHashMap<>();
   private final Map<String, List<String>> threads = new ConcurrentHashMap<>();
   private final AtomicInteger threadPages = new AtomicInteger();
   private final AtomicInteger envelopes = new AtomicInteger();
+  private final AtomicInteger replies = new AtomicInteger();
   private final SlackSocketServer socket = new SlackSocketServer(this::acknowledged);
   private final WireMockServer api =
       new WireMockServer(options().dynamicPort().bindAddress("127.0.0.1").extensions(new WebApi()));
 
-  private record Refusal(int status, String body) {}
+  private record Refusal(int status, String body, int times, String retryAfter) {
+
+    private Refusal(int status, String body) {
+      this(status, body, 1, "");
+    }
+
+    private @Nullable Refusal afterOneMore() {
+      return times == 1 ? null : new Refusal(status, body, times - 1, retryAfter);
+    }
+  }
 
   private final class WebApi implements ResponseDefinitionTransformerV2 {
 
@@ -76,8 +92,13 @@ public final class StandInSlack implements AutoCloseable {
         return new ResponseDefinitionBuilder().withFault(Fault.EMPTY_RESPONSE).build();
       }
       var reply = answer(event.getRequest());
+      var method = event.getRequest().getUrl().substring(API.length());
+      if ((reply.status() == 200 || !lostAfterFailures.contains(method)) && lost.remove(method)) {
+        return new ResponseDefinitionBuilder().withFault(Fault.EMPTY_RESPONSE).build();
+      }
       return new ResponseDefinitionBuilder()
           .withStatus(reply.status())
+          .withHeader("Retry-After", reply.retryAfter())
           .withHeader("Content-Type", "application/json; charset=utf-8")
           .withBody(reply.body())
           .build();
@@ -135,7 +156,24 @@ public final class StandInSlack implements AutoCloseable {
   }
 
   public void failOnce(String method, int status) {
-    refusals.put(method, new Refusal(status, "{\"ok\":false,\"error\":\"internal_error\"}"));
+    failTimes(method, status, 1);
+  }
+
+  public void failTimes(String method, int status, int times) {
+    refusals.put(method, new Refusal(status, FAILED, times, ""));
+  }
+
+  public void limitOnce(String method, int seconds) {
+    refusals.put(method, new Refusal(429, FAILED, 1, Integer.toString(seconds)));
+  }
+
+  public void loseAnswerAfterFailures(String method) {
+    lostAfterFailures.add(method);
+    lost.add(method);
+  }
+
+  public void loseAnswerOnce(String method) {
+    lost.add(method);
   }
 
   public void drop(String method) {
@@ -181,6 +219,9 @@ public final class StandInSlack implements AutoCloseable {
     heldThreads.clear();
     refusals.clear();
     dropped.clear();
+    lost.clear();
+    lostAfterFailures.clear();
+    posted.clear();
     threads.clear();
     threadPages.set(0);
     actions.clear();
@@ -220,7 +261,8 @@ public final class StandInSlack implements AutoCloseable {
   }
 
   private Refusal reply(String method, Map<String, String> form) {
-    var refusal = refusals.remove(method);
+    var refusal = refusals.get(method);
+    refusals.computeIfPresent(method, (_, left) -> left.afterOneMore());
     if (refusal != null) {
       return refusal;
     }
@@ -247,6 +289,9 @@ public final class StandInSlack implements AutoCloseable {
           return new Refusal(200, "{\"ok\":false,\"error\":\"links_of_its_own\"}");
         }
         hold(form.get("thread_ts"));
+        posted
+            .computeIfAbsent(form.get("thread_ts"), _ -> new CopyOnWriteArrayList<>())
+            .add(ownMessage(form.get("text")));
         actions.add(
             SlackAction.replied(form.get("channel"), form.get("thread_ts"), form.get("text")));
       }
@@ -259,14 +304,18 @@ public final class StandInSlack implements AutoCloseable {
 
   private Refusal threadPage(Map<String, String> form) {
     threadPages.incrementAndGet();
-    var thread = threads.get(form.get("ts"));
-    if (thread == null) {
+    var thread = new ArrayList<>(threads.getOrDefault(form.get("ts"), List.of()));
+    thread.addAll(posted.getOrDefault(form.get("ts"), List.of()));
+    if (thread.isEmpty() && !form.containsKey("oldest")) {
       return new Refusal(200, "{\"ok\":false,\"error\":\"thread_not_found\"}");
     }
     var found =
         thread.stream()
             .filter(message ->
-                JSON.readTree(message).get("ts").asString().compareTo(form.get("latest")) < 0)
+                isBetween(
+                    JSON.readTree(message).get("ts").asString(),
+                    form.getOrDefault("oldest", ""),
+                    form.getOrDefault("latest", "9")))
             .toList();
     var from = Integer.parseInt(form.getOrDefault("cursor", "0"));
     var to = Math.min(found.size(), from + Integer.parseInt(form.get("limit")));
@@ -278,6 +327,23 @@ public final class StandInSlack implements AutoCloseable {
         200,
         "{\"ok\":true,\"messages\":[%s],\"has_more\":%s,\"response_metadata\":{\"next_cursor\":\"%s\"}}"
             .formatted(String.join(",", messages), to < found.size(), to < found.size() ? to : ""));
+  }
+
+  private static boolean isBetween(String time, String oldest, String latest) {
+    return time.compareTo(oldest) > 0 && time.compareTo(latest) < 0;
+  }
+
+  private String ownMessage(String text) {
+    return JSON.writeValueAsString(
+        Map.of(
+            "type",
+            "message",
+            "user",
+            AGENT_USER,
+            "text",
+            text.replace("\u23f3", ":hourglass_flowing_sand:"),
+            "ts",
+            "1766142999.%06d".formatted(replies.incrementAndGet())));
   }
 
   private void hold(String thread) {

@@ -1,7 +1,6 @@
 package com.agentlab.repodesk.infrastructure.client.github;
 
 import com.agentlab.repodesk.application.config.RepodeskProperties;
-import com.agentlab.repodesk.domain.exceptions.GitHubClientException;
 import com.agentlab.repodesk.domain.exceptions.GitHubResponseException;
 import com.agentlab.repodesk.domain.exceptions.PathNotFoundException;
 import com.agentlab.repodesk.domain.repository.CodeSearch;
@@ -59,7 +58,7 @@ public class GitHubMcpAdapter implements RepositoryProvider {
     if (Boolean.TRUE.equals(result.isError())) {
       throw text.contains(NOT_FOUND)
           ? PathNotFoundException.of(path, List.of())
-          : GitHubClientException.refused(READ, text);
+          : GitHubMcpCalls.failed(READ, text);
     }
     return result.content().stream()
         .filter(EmbeddedResource.class::isInstance)
@@ -84,7 +83,7 @@ public class GitHubMcpAdapter implements RepositoryProvider {
                 List.of("path", "repository", "text_matches")));
     var text = GitHubMcpCalls.text(result);
     if (Boolean.TRUE.equals(result.isError())) {
-      throw GitHubClientException.refused(SEARCH, text);
+      throw GitHubMcpCalls.failed(SEARCH, text);
     }
     return mapper.toDomain(
         GitHubMcpCalls.parsed(SEARCH, () -> JSON.readValue(text, SearchCodeResult.class)));

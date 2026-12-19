@@ -17,8 +17,9 @@ class SlackPropertiesTest {
   @CsvSource({"'', xoxb-secret, SLACK_APP_TOKEN", "xapp-secret, '', SLACK_BOT_TOKEN"})
   void shouldNameTheMissingTokenWhenOnlyOneIsSet(String app, String bot, String missing) {
     // when/then
-    assertThatThrownBy(
-            () -> new SlackProperties("url", app, bot, SECOND, SECOND, SECOND, SECOND, SECOND))
+    assertThatThrownBy(() ->
+            new SlackProperties(
+                "url", app, bot, SECOND, SECOND, SECOND, SECOND, SECOND, SECOND, SECOND))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage(
             missing + " is missing; set both Slack tokens, or neither to run without Slack");
@@ -29,7 +30,16 @@ class SlackPropertiesTest {
     // given
     var properties =
         new SlackProperties(
-            "url", "xapp-secret", "xoxb-secret", SECOND, SECOND, SECOND, SECOND, SECOND);
+            "url",
+            "xapp-secret",
+            "xoxb-secret",
+            SECOND,
+            SECOND,
+            SECOND,
+            SECOND,
+            SECOND,
+            SECOND,
+            SECOND);
 
     // when
     var printed = properties.toString();

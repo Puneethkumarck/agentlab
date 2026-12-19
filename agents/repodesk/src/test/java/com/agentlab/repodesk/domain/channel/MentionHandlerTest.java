@@ -140,7 +140,7 @@ class MentionHandlerTest {
 
     // when/then
     assertThatThrownBy(() -> handler.handle(MENTION)).isSameAs(BROKEN);
-    then(channel).should().reply(MESSAGE, Reply.of(ReplyWriter.NO_ANSWER));
+    then(channel).should().reply(MESSAGE, Reply.of(ReplyWriter.BROKEN));
     then(channel).should().clearWorking(MESSAGE);
   }
 
@@ -148,7 +148,7 @@ class MentionHandlerTest {
   void shouldKeepTheFirstFailureWhenTheReplyFailsToo() {
     // given
     given(engine.answer(QUESTION)).willThrow(BROKEN);
-    willThrow(REFUSED).given(channel).reply(MESSAGE, Reply.of(ReplyWriter.NO_ANSWER));
+    willThrow(REFUSED).given(channel).reply(MESSAGE, Reply.of(ReplyWriter.BROKEN));
 
     // when/then
     assertThatThrownBy(() -> handler.handle(MENTION))
@@ -181,7 +181,7 @@ class MentionHandlerTest {
     // when/then
     assertThatThrownBy(() -> handler.handle(new Mention(reply, QUESTION, false, false, false)))
         .isSameAs(REFUSED);
-    then(channel).should().reply(reply, Reply.of(ReplyWriter.NO_ANSWER));
+    then(channel).should().reply(reply, Reply.of(ReplyWriter.THREAD_UNREAD));
     then(channel).should().clearWorking(reply);
     then(engine).shouldHaveNoInteractions();
   }

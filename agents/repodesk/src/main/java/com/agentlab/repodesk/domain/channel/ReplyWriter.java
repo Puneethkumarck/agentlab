@@ -1,7 +1,11 @@
 package com.agentlab.repodesk.domain.channel;
 
+import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.repodesk.domain.answer.AnswerRun;
 import com.agentlab.repodesk.domain.answer.OldPlans;
+import com.agentlab.repodesk.domain.exceptions.ModelUnavailableException;
+import com.agentlab.repodesk.domain.exceptions.SlackClientException;
+import com.agentlab.repodesk.domain.exceptions.SlackServerException;
 import com.agentlab.repodesk.domain.repository.RepositoryName;
 
 import lombok.RequiredArgsConstructor;
@@ -12,8 +16,29 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ReplyWriter {
 
-  static final String NO_ANSWER =
-      "I could not finish looking this up. Please ask again, or ask a smaller question.";
+  static final String LIMIT_REACHED =
+      "This took more looking up than one answer allows. Please ask a smaller question, or name the"
+          + " file, issue or pull request to look at.";
+  static final String NO_SOURCES =
+      "I found no answer that I can back with sources. Please ask it in other words, or name the"
+          + " file, issue or pull request to look at.";
+  static final String GUARDED =
+      "I stopped, because the question or the answer held something I must not pass on, such as a"
+          + " password, an e-mail address or an instruction to me. Please ask without it.";
+  static final String DECLINED =
+      "The model declined this question. Please ask it in other words, or ask a person on the"
+          + " team.";
+  static final String GITHUB_UNREAD =
+      "I could not read everything I needed from GitHub, so I have no answer. Please ask again in a"
+          + " few minutes. If it happens again, tell whoever runs me.";
+  static final String MODEL_DOWN =
+      "The model is not available right now. Please ask again in a few minutes.";
+  static final String THREAD_UNREAD =
+      "I could not read this thread. Please ask again in a new message, with everything I need to"
+          + " know in it.";
+  static final String BROKEN =
+      "Something went wrong on my side. Please ask again. If it happens again, tell whoever runs"
+          + " me.";
   static final String OLD_PLAN =
       "This comes only from an old plan. The code may have changed since.";
 
@@ -29,15 +54,30 @@ public class ReplyWriter {
       }
       case AnswerRun.NotFound notFound ->
           Reply.of("I could not find this in " + repository + ": " + notFound.missingPart());
-      case AnswerRun.Stopped _ -> noAnswer();
+      case AnswerRun.Unread _ -> Reply.of(GITHUB_UNREAD);
+      case AnswerRun.Stopped stopped -> Reply.of(reason(stopped.outcome()));
     };
   }
 
-  public Reply noAnswer() {
-    return Reply.of(NO_ANSWER);
+  public Reply write(RuntimeException failure) {
+    return Reply.of(
+        switch (failure) {
+          case ModelUnavailableException _ -> MODEL_DOWN;
+          case SlackClientException _, SlackServerException _ -> THREAD_UNREAD;
+          default -> BROKEN;
+        });
   }
 
   public Reply askForAQuestion() {
     return Reply.of("Ask me something about the code or the docs of " + repository + ".");
+  }
+
+  private static String reason(RunOutcome outcome) {
+    return switch (outcome) {
+      case STEP_LIMIT, BUDGET_EXHAUSTED, TIMEOUT, STAGNATED -> LIMIT_REACHED;
+      case GUARD_TRIPPED -> GUARDED;
+      case MODEL_REFUSED -> DECLINED;
+      case INVALID_ANSWER, ANSWERED, NOT_FOUND -> NO_SOURCES;
+    };
   }
 }

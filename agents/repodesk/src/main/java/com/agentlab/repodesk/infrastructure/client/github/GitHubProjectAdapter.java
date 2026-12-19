@@ -4,7 +4,6 @@ import static java.util.Objects.requireNonNullElse;
 
 import com.agentlab.repodesk.application.config.RepodeskProperties;
 import com.agentlab.repodesk.domain.answer.Source;
-import com.agentlab.repodesk.domain.exceptions.GitHubClientException;
 import com.agentlab.repodesk.domain.exceptions.OutsideRepositoryException;
 import com.agentlab.repodesk.domain.exceptions.ProjectItemNotFoundException;
 import com.agentlab.repodesk.domain.project.IssueFilter;
@@ -288,7 +287,7 @@ public class GitHubProjectAdapter implements ProjectProvider {
   private static RuntimeException refused(String tool, String text, String asked) {
     return text.contains(NOT_FOUND)
         ? ProjectItemNotFoundException.of(asked)
-        : GitHubClientException.refused(tool, text);
+        : GitHubMcpCalls.failed(tool, text);
   }
 
   private static JobLog log(Source job, JsonNode log) {

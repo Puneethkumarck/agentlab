@@ -1,6 +1,7 @@
 package com.agentlab.platform.guard;
 
 import static com.agentlab.platform.guard.GuardFixtures.decision;
+import static com.agentlab.platform.guard.GuardFixtures.outputGuard;
 import static com.agentlab.platform.run.RunFixtures.run;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -187,5 +188,24 @@ class AgentGuardrailsAutoConfigurationTest {
     Guardrails ownGuardrails(RecordingAuditLog audit) {
       return new Guardrails(List.of(), List.of(), Duration.ofSeconds(2), audit);
     }
+  }
+
+  @Test
+  void shouldNotCheckInputWithAnOutputGuard() {
+    runner
+        .withBean("outputOnly", OutputGuard.class, () -> outputGuard("forbidden"))
+        .run(context -> {
+          // given
+          var guardrails = context.getBean(Guardrails.class);
+
+          // when
+          var passed =
+              List.of(
+                  guardrails.checkInput(run(), "forbidden word"),
+                  guardrails.checkOutput(run(), "forbidden word"));
+
+          // then
+          assertThat(passed).containsExactly(true, false);
+        });
   }
 }

@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
+import org.jspecify.annotations.Nullable;
+import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.ai.tool.definition.ToolDefinition;
@@ -35,7 +37,7 @@ public class UnknownToolResolver implements ToolCallbackResolver {
 
   @Override
   public ToolCallback resolve(String toolName) {
-    log.info("Unknown tool requested tool={}", toolName);
+    log.info("Unknown tool requested code={}", codes.unknownTool());
     var definition =
         ToolDefinition.builder()
             .name(toolName.isBlank() ? BLANK_NAME : toolName)
@@ -56,6 +58,11 @@ public class UnknownToolResolver implements ToolCallbackResolver {
 
       @Override
       public String call(String toolInput) {
+        return result;
+      }
+
+      @Override
+      public String call(String toolInput, @Nullable ToolContext context) {
         return result;
       }
     };

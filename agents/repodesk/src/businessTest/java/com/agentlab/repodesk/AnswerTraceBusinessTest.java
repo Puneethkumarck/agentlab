@@ -1,6 +1,7 @@
 package com.agentlab.repodesk;
 
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answers;
+import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.findsNothing;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.readsFile;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.MESSAGE;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.OTHER_MESSAGE;
@@ -124,5 +125,24 @@ class AnswerTraceBusinessTest extends SlackBusinessTest {
             assertThat(body)
                 .contains("[not recorded]", "Now person ")
                 .doesNotContain("The earlier words", "U0ANNA001"));
+  }
+
+  @Test
+  void shouldKeepTheQuestionAndTheToolResultsMaskedInTheHistory() {
+    // given
+    gitHub.addFile("docs/plans.md", "Sourceword by jane.doe+news@example.co.uk");
+    anthropic.stubConversation(readsFile("docs/plans.md"), findsNothing("the date"));
+
+    // when
+    var reply = replyTo("When is it planned?");
+
+    // then
+    assertThat(reply).isEqualTo("I could not find this in acme/shop: the date");
+    loggerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    assertThat(records.getFinishedLogRecordItems())
+        .extracting(record -> record.getBodyValue().asString())
+        .anyMatch(body -> body.contains("When is it planned?"))
+        .anyMatch(body -> body.contains("Sourceword by [EMAIL]"))
+        .noneMatch(body -> body.contains("jane.doe"));
   }
 }

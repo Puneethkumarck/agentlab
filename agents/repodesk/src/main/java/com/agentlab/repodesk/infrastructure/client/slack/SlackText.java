@@ -19,6 +19,8 @@ import org.jspecify.annotations.Nullable;
 @NoArgsConstructor(access = PRIVATE)
 final class SlackText {
 
+  private static final Pattern EMOJI_NAME = Pattern.compile(":[a-z0-9_+'-]+:");
+  private static final Pattern NOT_A_WORD = Pattern.compile("[^\\p{L}\\p{N}]+");
   private static final Pattern MARKUP = Pattern.compile("<([^<>|]+)(?:\\|([^<>]*))?>");
 
   static String of(Reply reply) {
@@ -37,6 +39,10 @@ final class SlackText {
         .replace("&gt;", ">")
         .replace("&amp;", "&")
         .strip();
+  }
+
+  static String comparable(String text) {
+    return NOT_A_WORD.matcher(EMOJI_NAME.matcher(text).replaceAll(" ")).replaceAll(" ").strip();
   }
 
   private static String plain(String target, @Nullable String label, String agentId) {

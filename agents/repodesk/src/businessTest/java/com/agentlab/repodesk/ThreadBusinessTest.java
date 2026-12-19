@@ -38,7 +38,8 @@ class ThreadBusinessTest extends SlackBusinessTest {
         arguments(
             (Runnable) () -> slack.refuseOnce(StandInSlack.READ_THREAD, "missing_scope"),
             "AGL-RPD-0201"),
-        arguments((Runnable) () -> slack.failOnce(StandInSlack.READ_THREAD, 500), "AGL-RPD-0202"),
+        arguments(
+            (Runnable) () -> slack.failTimes(StandInSlack.READ_THREAD, 500, 3), "AGL-RPD-0202"),
         arguments((Runnable) () -> slack.drop(StandInSlack.READ_THREAD), "AGL-RPD-0202"));
   }
 
@@ -208,7 +209,7 @@ class ThreadBusinessTest extends SlackBusinessTest {
     var reply = replyInThread(MESSAGE, BEN, "and now?");
 
     // then
-    assertThat(reply).isEqualTo(NO_ANSWER);
+    assertThat(reply).isEqualTo(THREAD_UNREAD);
     assertThat(anthropic.messageRequests()).isEmpty();
     assertThat(output.getAll()).contains(code);
   }
