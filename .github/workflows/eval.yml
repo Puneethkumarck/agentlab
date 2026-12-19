@@ -1,7 +1,7 @@
 # Agent 1's eval smoke (AG-E12): the seed set against Claude, every night on main and on a manual
 # run, never on a pull request (owner's decision, 2026-12-18). The framework loop is gated at the
 # dataset's threshold; the hand-written loop is reported only. Scheduled runs use main's latest
-# commit; the job's condition skips a manual run of this file on another branch, and a fork. It
+# commit; the jobs' conditions skip a manual run of this file on another branch, and a fork. It
 # cannot guard a branch that edits this file: only write access protects that. Actions are pinned
 # to commits because the job holds a paid key. See agents/research/README.md.
 name: eval
@@ -21,6 +21,8 @@ jobs:
     if: github.repository == 'Puneethkumarck/agentlab' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      scores: ${{ steps.scores.outputs.text }}
     # One eval at a time, on the job so a run its condition skips never takes the slot: a second
     # run waits instead of cancelling one that has already spent money (a third replaces the waiting one).
     concurrency:
@@ -67,6 +69,17 @@ jobs:
           else
             printf '%s\n' '| Model | Loop | Cases | Pass rate | Groundedness | Cost per task (USD) | p95 latency | Run |' '|---|---|---|---|---|---|---|---|' "$rows" >> "$GITHUB_STEP_SUMMARY"
           fi
+      # For the scores job, below. The text goes to the output only when the script succeeds.
+      - name: Scores
+        id: scores
+        if: ${{ always() }}
+        continue-on-error: true
+        env:
+          GATED_OUTCOME: ${{ steps.gated.outcome }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          text=$(git diff -U0 --no-color -- agents/research/evals/results.md | python3 -B .github/scripts/eval_scores.py agents/research/build/eval-transcripts)
+          printf 'text<<END_OF_SCORES\n%s\nEND_OF_SCORES\n' "$text" >> "$GITHUB_OUTPUT"
       # Always, so a timed-out job is reported too. It never changes the job's result.
       - name: Results to Slack
         if: ${{ always() }}
@@ -76,3 +89,25 @@ jobs:
           GATED_OUTCOME: ${{ steps.gated.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: git diff -U0 --no-color -- agents/research/evals/results.md | python3 .github/scripts/eval_slack.py
+
+  # The scores again, as the last lines of a short log: the team Slack agent reads job logs, not job
+  # summaries (#139). No secret, checkout or permission; one step, so nothing is logged after the scores.
+  scores:
+    name: eval scores
+    needs: smoke
+    if: always() && github.repository == 'Puneethkumarck/agentlab' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Print the scores
+        env:
+          SCORES: ${{ needs.smoke.outputs.scores }}
+          RESULT: ${{ needs.smoke.result }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          if [ -n "$SCORES" ]; then
+            printf '%s\n' "$SCORES"
+          else
+            echo "Eval on main, $(date -u +%F), commit $COMMIT: no scores, the eval did not finish or its scores were lost (its job's result: $RESULT)"
+          fi

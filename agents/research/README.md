@@ -25,7 +25,7 @@ RESEARCH_LOOP=hand-written ./gradlew :agents:research:eval  # Claude, hand-writt
 
 Requests to Claude mark the system prompt and tool definitions for Anthropic's prompt cache, so the second and later calls of a run read them at the cache rate (AG-M10); a transcript's `cacheReadTokens` shows it.
 
-Without the key the task is skipped with a message. Each run also writes one transcript per case, every model call with its full request and reply, to `build/eval-transcripts/<loop>/<case-id>.json` (not committed), and for each answered case the judge's input (the answer and its cited sources with their tool results), verdict, reason and prompt version to `<case-id>.judge.json` beside it, the material for #34's labels. It calls the paid model and the live tool APIs, so neither `make fast` nor `make check` runs it. It rewrites its row in `evals/results.md`, logs each failed case with its reasons, and fails when the gated row is under the threshold or the run passes its cost cap. A pull request that changes the prompts, tools, loop or model commits the new `results.md` and updates this table.
+Without the key the task is skipped with a message. Each run also writes one transcript per case, every model call with its full request and reply, to `build/eval-transcripts/<loop>/<case-id>.json` (not committed), and for each answered case the judge's input (the answer and its cited sources with their tool results), verdict, reason and prompt version to `<case-id>.judge.json` beside it, the material for #34's labels. It calls the paid model and the live tool APIs, so neither `make fast` nor `make check` runs it. It rewrites its row in `evals/results.md`, logs each failed case with its reasons, lists their ids in `build/eval-transcripts/<loop>/failed-cases.txt`, and fails when the gated row is under the threshold or the run passes its cost cap. A pull request that changes the prompts, tools, loop or model commits the new `results.md` and updates this table.
 
 ### Nightly eval smoke
 
@@ -34,7 +34,19 @@ The `eval` workflow ([`.github/workflows/eval.yml`](../../.github/workflows/eval
 1. **Framework loop on Claude:** decides the job, which fails under 80% or at the cost cap.
 2. **Hand-written loop on Claude:** runs next, even after a failed first step, and never fails the job.
 3. **Results:** both rows of `results.md` go to the job summary. CI does not commit them.
-4. **Results to Slack:** one message in the private channel `agentlab-evals` with both loops' numbers, whether the gated loop passed, and a link to the run. It is sent after a failed key check or a timeout too, and then says that no eval run finished. Only this step reads the `SLACK_EVALS_WEBHOOK` repository secret (set it with `gh secret set SLACK_EVALS_WEBHOOK`). Without the secret, or when Slack fails, the step's log says the message was not sent and the job's result stays as it was.
+4. **Scores:** the `eval scores` job runs after the eval job, whatever its result, and prints the date, commit, verdict, and each loop's pass rate, cost and failed cases as the last lines of its log, or says that there are none. They fit in 2,000 characters.
+5. **Results to Slack:** one message in the private channel `agentlab-evals` with both loops' numbers, whether the gated loop passed, and a link to the run. It is sent after a failed key check or a timeout too, and then says that no eval run finished. Only this step reads the `SLACK_EVALS_WEBHOOK` repository secret (set it with `gh secret set SLACK_EVALS_WEBHOOK`). Without the secret, or when Slack fails, the step's log says the message was not sent and the job's result stays as it was.
+
+To read the latest scores, take the newest finished run of `eval.yml` on `main` that was not cancelled (a run replaced while it waited is), then the last 8 lines of its `eval scores` job. The scores start at the last `Eval on main`; a line or more of the step's own header may come before it.
+
+```sh
+run=$(gh run list --workflow eval.yml --branch main --status completed --limit 10 --json databaseId,conclusion \
+  --jq 'map(select(.conclusion != "cancelled"))[0].databaseId')
+job=$(gh run view "$run" --json jobs --jq '.jobs[] | select(.name == "eval scores") | .databaseId')
+gh api "repos/{owner}/{repo}/actions/jobs/$job/logs" | tail -n 8
+```
+
+With GitHub's MCP server that is `actions_list` (the workflow's runs, then the run's jobs) and `get_job_logs` with `return_content` and `tail_lines: 8`.
 
 A nightly run costs about $0.61 for both loops, the groundedness judge included. Each loop stops at the $1.00 cost cap, plus the one case it may overshoot by, so a run costs at most about $2.00. The job times out after 20 minutes, and a second run waits for the one in progress rather than cancelling it. A red nightly blocks no merge; GitHub emails the owner. A pull request that changes the prompts, tools, loop or model still runs the eval locally and commits `results.md` (AG-P3).
 
