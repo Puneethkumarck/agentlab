@@ -63,6 +63,13 @@ class ResearchControllerIntegrationTest {
         arguments(
             post("/v1/questions").contentType(MediaType.TEXT_PLAIN).content(QUESTION_BODY),
             HttpStatus.UNSUPPORTED_MEDIA_TYPE),
+        arguments(get("/v1/questions").accept(MediaType.TEXT_PLAIN), HttpStatus.METHOD_NOT_ALLOWED),
+        arguments(
+            post("/v1/questions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_XML)
+                .content(QUESTION_BODY),
+            HttpStatus.NOT_ACCEPTABLE),
         arguments(get("/v1/questions"), HttpStatus.METHOD_NOT_ALLOWED),
         arguments(get("/v1/unknown"), HttpStatus.NOT_FOUND));
   }
