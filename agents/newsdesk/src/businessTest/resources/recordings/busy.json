@@ -1,0 +1,41 @@
+{
+  "scenario" : "busy",
+  "question" : "The baseline digest of 2026-02-20",
+  "model" : "claude-opus-5-5",
+  "recordedAt" : "2026-12-19",
+  "replies" : [ {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_1",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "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"
+    }, {
+      "type" : "text",
+      "text" : "{\"stories\":[{\"citations\":[2],\"category\":\"REGULATION\",\"topics\":[\"STABLECOIN\"],\"summary\":\"Northmark has passed its stablecoin law. Issuers will need a licence from September.\"},{\"citations\":[1],\"category\":\"REGULATION\",\"topics\":[\"PAYMENTS\"],\"summary\":\"A new standard sets the speed for cross-border payments. Members must deliver most transfers within an hour by 2028.\"},{\"citations\":[3],\"category\":\"REGULATION\",\"topics\":[\"PAYMENTS\"],\"summary\":\"A regulator has barred payment firm Quillpay from taking new customers. It must first fix its identity checks.\"},{\"citations\":[4],\"category\":\"BUSINESS\",\"topics\":[\"STABLECOIN\",\"PAYMENTS\",\"ONCHAIN_PAYMENTS\"],\"summary\":\"Card network Orrin now settles card payments in the Corvid Dollar stablecoin, moving 2 billion a month onto it.\"},{\"citations\":[11],\"category\":\"TECHNOLOGY\",\"topics\":[\"STABLECOIN\",\"PAYMENTS\"],\"summary\":\"Larkspur Pay has added stablecoins to its wallet. Six million users can send them from today.\"},{\"citations\":[9],\"category\":\"BUSINESS\",\"topics\":[\"PAYMENTS\"],\"summary\":\"Pellworth Bank has joined the instant payment system, so three million customers can send money in seconds.\"},{\"citations\":[7],\"category\":\"BUSINESS\",\"topics\":[\"PAYMENTS\"],\"summary\":\"Fernbank is buying payment firm Wavecrest. The deal costs 310 million and closes in May.\"},{\"citations\":[5],\"category\":\"TECHNOLOGY\",\"topics\":[\"AGENTIC_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Mapletree lets shopping agents pay at checkout. All 900 of its stores accept payments from software agents.\"},{\"citations\":[12],\"category\":\"TECHNOLOGY\",\"topics\":[\"AGENTIC_PAYMENTS\"],\"summary\":\"Five firms have published a standard for agent payments. It sets out how a software agent proves its owner approved a payment.\"},{\"citations\":[8],\"category\":\"TECHNOLOGY\",\"topics\":[\"ONCHAIN_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Talvi has opened onchain remittances to four countries. Fees fall to a third of the old rate.\"}],\"storiesNotShown\":2}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 835,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1828,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 1378,
+      "output_tokens_details" : {
+        "thinking_tokens" : 561
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  } ]
+}

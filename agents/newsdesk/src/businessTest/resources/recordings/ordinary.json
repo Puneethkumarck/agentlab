@@ -1,0 +1,41 @@
+{
+  "scenario" : "ordinary",
+  "question" : "The baseline digest of 2026-02-10",
+  "model" : "claude-opus-5-5",
+  "recordedAt" : "2026-12-19",
+  "replies" : [ {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_1",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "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"
+    }, {
+      "type" : "text",
+      "text" : "{\"stories\":[{\"citations\":[2],\"category\":\"REGULATION\",\"topics\":[\"STABLECOIN\"],\"summary\":\"A banking office has set the rules for a bank's stablecoin reserves. The rule takes effect in July.\"},{\"citations\":[3],\"category\":\"REGULATION\",\"topics\":[\"STABLECOIN\"],\"summary\":\"The issuer of the Corvid Dollar has won a licence in Northmark that lets it offer its stablecoin to shops there.\"},{\"citations\":[4],\"category\":\"BUSINESS\",\"topics\":[\"PAYMENTS\"],\"summary\":\"Orrin is cutting its cross-border card fees, with small shops and market stalls paying half the old rate from March.\"},{\"citations\":[9],\"category\":\"BUSINESS\",\"topics\":[\"STABLECOIN\",\"ONCHAIN_PAYMENTS\"],\"summary\":\"Fernbank is settling payroll in stablecoins, letting staff at 40 firms take part of their pay onchain.\"},{\"citations\":[10],\"category\":\"TECHNOLOGY\",\"topics\":[\"PAYMENTS\"],\"summary\":\"Grocer Mapletree is testing pay-by-palm in twelve stores until June.\"},{\"citations\":[6],\"category\":\"TECHNOLOGY\",\"topics\":[\"AGENTIC_PAYMENTS\"],\"summary\":\"Quillpay lets owners set a weekly spending cap for shopping agents that buy on their behalf.\"}],\"storiesNotShown\":0}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 615,
+      "cache_creation_input_tokens" : 1828,
+      "cache_read_input_tokens" : 0,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 1828,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 901,
+      "output_tokens_details" : {
+        "thinking_tokens" : 417
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  } ]
+}
