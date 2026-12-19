@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>The Example Ledger</title>
+    <link>https://ledger.example</link>
+    <atom:link href="https://ledger.example/rss" rel="self" type="application/rss+xml"/>
+    <description>Invented news for tests.</description>
+    <item>
+      <title>Halden Exchange launches a trading game</title>
+      <link><![CDATA[https://ledger.example/halden-game?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-halden-game</guid>
+      <pubDate>Fri, 20 Feb 2026 15:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/halden-game.png" alt=""></p><p>Winners get a badge.</p>]]></description>
+    </item>
+    <item>
+      <title>Five firms publish a standard for agent payments</title>
+      <link><![CDATA[https://ledger.example/agent-payment-standard?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-agent-payment-standard</guid>
+      <pubDate>Fri, 20 Feb 2026 14:10:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/agent-payment-standard.png" alt=""></p><p>It sets out how a software agent proves its owner approved a payment.</p>]]></description>
+    </item>
+    <item>
+      <title>Dunmore Bank pays suppliers with tokenised deposits</title>
+      <link><![CDATA[https://ledger.example/dunmore-suppliers?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-dunmore-suppliers</guid>
+      <pubDate>Fri, 20 Feb 2026 13:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/dunmore-suppliers.png" alt=""></p><p>Invoices settle onchain when the goods arrive.</p>]]></description>
+    </item>
+    <item>
+      <title>Talvi opens onchain remittances to four countries</title>
+      <link><![CDATA[https://ledger.example/talvi-four-countries?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-talvi-four-countries</guid>
+      <pubDate>Fri, 20 Feb 2026 10:20:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/talvi-four-countries.png" alt=""></p><p>Fees fall to a third of the old rate.</p>]]></description>
+    </item>
+    <item>
+      <title>Veldt token jumps 14 percent</title>
+      <link><![CDATA[https://ledger.example/veldt-jump?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-veldt-jump</guid>
+      <pubDate>Fri, 20 Feb 2026 09:15:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/veldt-jump.png" alt=""></p><p>Traders point to thin volumes.</p>]]></description>
+    </item>
+    <item>
+      <title>Orrin settles card payments in Corvid Dollars</title>
+      <link><![CDATA[https://ledger.example/orrin-corvid-settlement?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-orrin-corvid-settlement</guid>
+      <pubDate>Fri, 20 Feb 2026 07:45:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/orrin-corvid-settlement.png" alt=""></p><p>The card network moves 2 billion a month onto the stablecoin.</p>]]></description>
+    </item>
+    <item>
+      <title>Northmark passes its stablecoin law</title>
+      <link><![CDATA[https://ledger.example/northmark-stablecoin-law?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-northmark-stablecoin-law</guid>
+      <pubDate>Fri, 20 Feb 2026 06:10:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/northmark-stablecoin-law.png" alt=""></p><p>Issuers need a licence from September.</p>]]></description>
+    </item>
+    <item>
+      <title>Halden Exchange redesigns its app</title>
+      <link><![CDATA[https://ledger.example/wallet-redesign?utm_source=rss_feed&utm_medium=rss]]></link>
+      <guid isPermaLink="false">ledger-wallet-redesign</guid>
+      <pubDate>Thu, 19 Feb 2026 10:00:00 GMT</pubDate>
+      <description><![CDATA[<p><img src="https://ledger.example/wallet-redesign.png" alt=""></p><p>The colours change on Monday.</p>]]></description>
+    </item>
+  </channel>
+</rss>

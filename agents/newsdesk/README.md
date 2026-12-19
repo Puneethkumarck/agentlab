@@ -1,6 +1,48 @@
 # Stablecoin news desk (agent 2)
 
-Turns one captured day of news feeds into a digest of stablecoin and payments stories. Its words are in [CONTEXT.md](CONTEXT.md). So far it builds the news day, one UTC day's ordered, numbered feed items from raw captures, and says whether that day can be trusted.
+Turns one captured day of news feeds into a digest of stablecoin and payments stories. Its words are in [CONTEXT.md](CONTEXT.md), its error codes in [ERRORS.md](ERRORS.md) and its threat model in [THREAT-MODEL.md](THREAT-MODEL.md). So far it has one of its six variants, the **baseline**, which builds the digest in one model call.
+
+## Ask for a digest
+
+From the repository root, `docker compose up --build -d --wait` starts the news desk on port 8081 with the fixture days, beside the research assistant and Grafana LGTM. Set `ANTHROPIC_API_KEY` in your shell first; a day without items (2026-02-03) needs none.
+
+```sh
+curl -s localhost:8081/v1/digests -H 'Content-Type: application/json' -d '{"date":"2026-02-10"}'
+```
+
+`date` is a UTC day, and `variant` is optional (`baseline`). The answer is 200 with an outcome and the run ID:
+
+| Outcome | The body also carries |
+| --- | --- |
+| `ANSWERED` | `digest`: up to 10 stories in ranking order, each with a category, topics, a summary and its citations; `storiesNotShown`, and whether that count is approximate (the model counts in the baseline). `feedsWithGap` |
+| `NOT_FOUND` | `feedsWithGap`. The day has no items, or none in scope |
+| `INVALID_ANSWER` | `stage`: the stage whose reply was still invalid after its one repair |
+| `STEP_LIMIT`, `BUDGET_EXHAUSTED`, `TIMEOUT`, `GUARD_TRIPPED`, `MODEL_REFUSED` | Nothing more |
+
+A day that is not captured, not ready yet or has too many gaps, and an unknown variant, are request errors, refused before any model call.
+
+## How a digest is built
+
+1. `DigestHandler` reads the news day and refuses the ones that cannot be asked for.
+2. `WorkflowDigestAdapter`, shared by every variant, starts the run and its trace, and ends a day without items as "not found".
+3. The variant's `DigestWorkflow` calls its stages through the platform's `StageCaller`. The baseline has one, `digest`.
+4. Code checks the reply (`DraftDigest`): at most 10 stories, citations only to items of that day, a topic and a summary each, and a count of stories not shown only when all 10 are. A reply that breaks a rule gets one repair.
+
+The relevance rule, the ranking rule and the variant's prompts are versioned files in `src/main/resources/prompts`, chosen by `newsdesk.prompts`. Every stage takes its model options from `StageOptionsFactory`: one pinned model, and the system prompt as the only cache breakpoint. The news desk runs on Anthropic only, so another `CHAT_MODEL` fails at startup.
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `newsdesk.variants.baseline.max-steps` | `2` | One call and one repair |
+| `newsdesk.variants.baseline.base-tokens`, `tokens-per-item` | `40000`, `400` | The run's token budget: the base plus the second for each item of the day |
+| `newsdesk.variants.baseline.timeout` | `240s` | Checked between model calls |
+
+Each run is one trace: the `newsdesk run` span carries the variant (`agentlab.run.variant`), outcome, tokens, cost and prompt versions, and each `chat` span the stage (`agentlab.stage`). The `run_summary` log line names the variant too. Each model request also carries its stage and its input numbers in the headers `X-Stage` and `X-Stage-Input`.
+
+## Recorded model replies
+
+`ANTHROPIC_API_KEY=... ./gradlew :agents:newsdesk:recordModelReplies` records the replies the business tests replay, from the real model on the fixture days: `ordinary`, `near-duplicates`, `injection`, `busy` and `quiet` (`--args=<scenario>` for one). A scenario that misses its outcome, needs a repair, comes from another model or cites a poisoned item is not recorded and fails the task. For each reply the log says why it stopped, its output tokens against the limit, its cache use, and any category or topic written in another letter case than the schema's.
+
+The recording of 2026-12-19 on `claude-opus-5-5`: the API accepted the digest's schema, no reply needed a repair, and no category or topic came back in another letter case. Replies took 20 to 1,378 of the 8,192 output tokens. The 1,828-token cached prompt was written by the first call and read by the other four.
 
 ## Corpus
 

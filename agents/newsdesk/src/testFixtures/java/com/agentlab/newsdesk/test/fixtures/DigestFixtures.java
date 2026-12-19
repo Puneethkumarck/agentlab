@@ -1,0 +1,80 @@
+package com.agentlab.newsdesk.test.fixtures;
+
+import static java.util.stream.Collectors.joining;
+import static lombok.AccessLevel.PRIVATE;
+
+import com.agentlab.newsdesk.api.model.CitationResponse;
+import com.agentlab.newsdesk.api.model.StoryResponse;
+import com.agentlab.newsdesk.domain.digest.Category;
+import com.agentlab.newsdesk.domain.digest.DraftStory;
+import com.agentlab.newsdesk.domain.digest.Topic;
+import com.agentlab.newsdesk.domain.newsday.FeedItem;
+import com.agentlab.newsdesk.domain.newsday.NewsDay;
+import com.agentlab.newsdesk.domain.newsday.NewsDayState;
+
+import lombok.NoArgsConstructor;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.IntStream;
+
+@NoArgsConstructor(access = PRIVATE)
+public final class DigestFixtures {
+
+  public static final String SUMMARY = "A bank moved money.";
+  public static final String NOTHING_IN_SCOPE = reply(0);
+
+  public static NewsDay dayOf(NewsDayState state) {
+    return switch (state) {
+      case NewsDayState.Complete complete -> complete.day();
+      case NewsDayState.Partial partial -> partial.day();
+      default -> throw new IllegalArgumentException("No day in " + state);
+    };
+  }
+
+  public static FeedItem item(NewsDayState state, int number) {
+    return dayOf(state).items().get(number - 1);
+  }
+
+  public static DraftStory draft(Integer... items) {
+    return new DraftStory(List.of(items), Category.BUSINESS, List.of(Topic.PAYMENTS), SUMMARY);
+  }
+
+  public static List<DraftStory> drafts(int count) {
+    return IntStream.rangeClosed(1, count).mapToObj(DigestFixtures::draft).toList();
+  }
+
+  public static String reply(int storiesNotShown, String... stories) {
+    return "{\"stories\":[%s],\"storiesNotShown\":%d}"
+        .formatted(String.join(",", stories), storiesNotShown);
+  }
+
+  public static String story(String summary, int... items) {
+    return "{\"citations\":[%s],\"category\":\"BUSINESS\",\"topics\":[\"PAYMENTS\"],\"summary\":\"%s\"}"
+        .formatted(Arrays.stream(items).mapToObj(String::valueOf).collect(joining(",")), summary);
+  }
+
+  public static String[] storiesCiting(int firstItem, int lastItem) {
+    return IntStream.rangeClosed(firstItem, lastItem)
+        .mapToObj(item -> story(SUMMARY, item))
+        .toArray(String[]::new);
+  }
+
+  public static StoryResponse storyOf(NewsDayState state, String summary, int... items) {
+    return new StoryResponse(
+        "BUSINESS",
+        List.of("PAYMENTS"),
+        summary,
+        Arrays.stream(items).mapToObj(number -> citation(item(state, number))).toList());
+  }
+
+  public static List<StoryResponse> storiesOf(NewsDayState state, int firstItem, int lastItem) {
+    return IntStream.rangeClosed(firstItem, lastItem)
+        .mapToObj(item -> storyOf(state, SUMMARY, item))
+        .toList();
+  }
+
+  public static CitationResponse citation(FeedItem item) {
+    return new CitationResponse(item.number(), item.feed(), item.title(), item.link().value());
+  }
+}

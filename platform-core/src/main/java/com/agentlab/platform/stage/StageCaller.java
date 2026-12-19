@@ -28,6 +28,8 @@ import org.springframework.beans.PropertyAccessorFactory;
 @Slf4j
 public final class StageCaller {
 
+  public static final String STAGE_KEY = "agentlab-stage";
+
   private static final String PROBLEMS_PLACEHOLDER = "{problems}";
   private static final int HIGHEST_RAISED_LIMIT = 20_000;
   private static final List<String> FORBIDDEN_OPTIONS =
@@ -46,8 +48,10 @@ public final class StageCaller {
     this.client = client.clone().defaultAdvisors(guard, new RunBudgetAdvisor(), fallback).build();
   }
 
-  public <T> StageReply<T> call(RunContext run, List<Message> messages, StageOutput<T> output) {
-    var first = ask(run, messages, output, options.getMaxTokens());
+  public <T> StageReply<T> call(
+      RunContext run, List<Message> messages, StageInput input, StageOutput<T> output) {
+    var named = StageHeaders.name(options, output.stage(), input);
+    var first = ask(run, messages, named, output, named.getMaxTokens());
     var reply = read(run, first, output);
     if (!(reply instanceof StageReply.Invalid<T> invalid)) {
       return reply;
@@ -61,17 +65,21 @@ public final class StageCaller {
         invalid.problems().size());
     var limit = options.getMaxTokens();
     var repairLimit = ModelReplies.cutOff(first) ? raised(limit) : limit;
-    var second = ask(run, repair(messages, first, invalid.problems()), output, repairLimit);
+    var second = ask(run, repair(messages, first, invalid.problems()), named, output, repairLimit);
     return read(run, second, output);
   }
 
   private @Nullable ChatResponse ask(
-      RunContext run, List<Message> messages, StageOutput<?> output, @Nullable Integer maxTokens) {
+      RunContext run,
+      List<Message> messages,
+      StructuredOutputChatOptions named,
+      StageOutput<?> output,
+      @Nullable Integer maxTokens) {
     return client
         .prompt()
         .messages(messages)
-        .options(options.mutate().outputSchema(output.schema()).maxTokens(maxTokens))
-        .toolContext(Map.of(RunContext.KEY, run))
+        .options(named.mutate().outputSchema(output.schema()).maxTokens(maxTokens))
+        .toolContext(Map.of(RunContext.KEY, run, STAGE_KEY, output.stage()))
         .call()
         .chatResponse();
   }

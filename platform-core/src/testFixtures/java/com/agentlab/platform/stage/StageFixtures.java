@@ -41,6 +41,8 @@ public final class StageFixtures {
   public static final List<Message> MESSAGES =
       List.of(new SystemMessage("You list berths."), new UserMessage("Who is in the harbour?"));
 
+  public static final StageInput INPUT = StageInput.items(List.of(1, 2));
+
   public static StageOutput<Berths> berths() {
     return StageOutput.of("berths", Berths.class, StageFixtures::problems);
   }
@@ -60,7 +62,7 @@ public final class StageFixtures {
 
   public static Guardrails guardrails() {
     return new Guardrails(
-        List.of(),
+        List.of(new InjectionMarkerGuard()),
         List.of(new PiiGuard(), new InjectionMarkerGuard()),
         Duration.ofSeconds(1),
         event -> {});

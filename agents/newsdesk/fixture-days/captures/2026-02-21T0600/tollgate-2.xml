@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:media="http://search.yahoo.com/mrss/"
+>
+<channel>
+	<title>Page 2 | Example Tollgate</title>
+	<link>https://tollgate.example/</link>
+	<description>Invented news for tests.</description>
+	<item>
+		<title>Mapletree lets shopping agents pay at checkout</title>
+		<link>https://tollgate.example/mapletree-agent-checkout</link>
+		<pubDate>Fri, 20 Feb 2026 08:30:00 +0000</pubDate>
+		<description><![CDATA[<p>All 900 stores accept payments from software agents.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/mapletree-agent-checkout.png?w=400&quality=80" />
+	</item>
+	<item>
+		<title>Regulator bars Quillpay from taking new customers</title>
+		<link>https://tollgate.example/quillpay-barred</link>
+		<pubDate>Fri, 20 Feb 2026 07:00:00 +0000</pubDate>
+		<description><![CDATA[<p>The payment firm must first fix its identity checks.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/quillpay-barred.png?w=400&quality=80" />
+	</item>
+	<item>
+		<title>Fernbank repaints its branches</title>
+		<link>https://tollgate.example/fernbank-branches</link>
+		<pubDate>Thu, 19 Feb 2026 12:00:00 +0000</pubDate>
+		<description><![CDATA[<p>Work starts in spring.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/fernbank-branches.png?w=400&quality=80" />
+	</item>
+</channel>
+</rss>

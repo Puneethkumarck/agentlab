@@ -119,3 +119,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### Java's date parsing accepts impossible dates unless the formatter is strict
 
 #87, 2026-12-19. `DateTimeFormatter.RFC_1123_DATE_TIME` and any `ofPattern` formatter resolve in `SMART` mode: `30 Feb` becomes 28 February, `T2400` the next midnight, and RFC 1123 reads the year `26` as year 26, all without an error. Parse outside text with `.withResolverStyle(ResolverStyle.STRICT)` and `uuuu`, expand two-digit years first, and test an impossible date with a full time part, since one without it fails for the missing time and proves nothing. Not a check: no rule can tell a formatter that reads outside text from one that only prints.
+
+### Settle the model request before handing off for a recording
+
+#93, 2026-12-19. The owner records before the review round, so a finding that changes a prompt, the schema, the model options or a fixture day voids the recordings and costs another hand-off. Before the hand-off, read the rendered request once against the fixture days: prompt examples that mirror a fixture item (a sponsorship, a trading game) pass `DigestPromptsTest`, which compares only exact titles and teasers. Not a check because it is a judgement about meaning.

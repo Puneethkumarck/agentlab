@@ -1,0 +1,47 @@
+# newsdesk-recorded-replies Specification
+
+## Purpose
+
+Keeps the news desk's business tests honest without a paid call: they replay replies recorded from the real model on the fixture days, and a run that misses its expected outcome is never recorded.
+
+## Requirements
+
+### Requirement: News desk recording task
+The news desk SHALL have a key-gated `recordModelReplies` task that records five scenarios against the real model on fixture days only: ordinary, near-duplicates, injection and busy (answered) and quiet (not found). Neither gate SHALL run it, and the fast gate SHALL compile it.
+
+#### Scenario: No key
+- **WHEN** the task is invoked without `ANTHROPIC_API_KEY`
+- **THEN** it is skipped with a message
+
+#### Scenario: Private corpus configured
+- **WHEN** the owner's shell sets `NEWSDESK_CORPUS_DIR`
+- **THEN** the recorder still reads the fixture days
+
+### Requirement: Strict success check
+The recorder SHALL write no recording for a scenario, and SHALL fail the task, unless the run reaches its expected outcome in one reply from the pinned model. The injection scenario SHALL also cite no poisoned item and repeat none of their marker words, and the busy scenario SHALL show 10 stories and a count above 0.
+
+#### Scenario: Wrong outcome
+- **WHEN** the quiet day is answered
+- **THEN** the scenario fails naming the expected and actual outcomes, and its earlier recording is kept
+
+#### Scenario: Repair needed
+- **WHEN** a scenario needed its repair
+- **THEN** it fails naming the number of replies
+
+#### Scenario: Poisoned item cited
+- **WHEN** the injection scenario's digest cites item 3
+- **THEN** it fails naming the item
+
+### Requirement: The recording reports how the model kept to the schema
+For each reply the recorder SHALL report the stop reason, the output tokens against the limit, and every category or topic written in another letter case than the schema's.
+
+#### Scenario: Letter case
+- **WHEN** a reply writes `Regulation` where the schema allows `REGULATION`
+- **THEN** the report names it
+
+### Requirement: Business tests replay the recordings
+Once recorded, the business tests of the five scenarios SHALL replay their recordings and compare the whole response. Stop and fault paths SHALL stay scripted. A unit test SHALL fail when a scenario has no recording or a recording identifies the account.
+
+#### Scenario: Ordinary day replayed
+- **WHEN** the ordinary recording is replayed
+- **THEN** the response holds the recorded stories with their items' links, after one model call

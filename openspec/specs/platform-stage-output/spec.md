@@ -2,7 +2,7 @@
 
 ## Purpose
 
-How a workflow stage, which offers the model no tools, gets typed output that code has validated, with one repair. Every later stage follows this way. It is proven only against stubbed replies until #93's recording shows it on the real models.
+How a workflow stage, which offers the model no tools, gets typed output that code has validated, with one repair. Every later stage follows this way. The news desk baseline's recordings (#93, 2026-12-19, `claude-opus-5-5`) show it on the real model: the schema was accepted and all five replies were valid without a repair, with every enum value in the schema's letter case.
 
 ## Requirements
 
@@ -96,3 +96,18 @@ Each model call of a stage, the repair included, SHALL count as a step of the ru
 #### Scenario: Both models down
 - **WHEN** both models stay unavailable
 - **THEN** the call throws `ModelUnavailableException`
+
+### Requirement: A stage call names its stage and input
+Every stage call SHALL name its stage and the input it was given (item or story numbers), so a recording can be matched to it whatever the prompt's wording. On Anthropic options the request SHALL carry them in the `X-Stage` and `X-Stage-Input` headers, the repair and a call to the fallback model included. They SHALL NOT appear in the request's body, and the header names SHALL NOT name the project.
+
+#### Scenario: First call and repair
+- **WHEN** the stage `berths` is called with items 1 and 2 and needs its repair
+- **THEN** both requests carry `X-Stage: berths` and `X-Stage-Input: items=1,2`, and the body is the same as without them
+
+#### Scenario: Fallback model
+- **WHEN** the call goes to the fallback model
+- **THEN** that request carries the same two headers
+
+#### Scenario: Options of another provider
+- **WHEN** the stage's options are not Anthropic's
+- **THEN** the call is made without the headers

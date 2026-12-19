@@ -27,12 +27,12 @@ class LocalStackComposeTest {
       Pattern.compile("(?i)^\\s*FROM\\s+\\S+\\s+AS\\s+(\\S+)");
 
   @Test
-  void shouldRunExactlyResearchAndLgtm() {
+  void shouldRunExactlyTheAgentsAndLgtm() {
     // when
     var services = SERVICES.propertyNames();
 
     // then
-    assertThat(services).containsExactlyInAnyOrder("research", "lgtm");
+    assertThat(services).containsExactlyInAnyOrder("research", "newsdesk", "lgtm");
   }
 
   @Test

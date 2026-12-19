@@ -123,6 +123,20 @@ class RunTelemetryTest {
   }
 
   @Test
+  void shouldNameTheVariantOnTheSpanAndInTheSummary() {
+    // given
+    var run = run(RUN_ID, nanos);
+    var span = telemetry.start(RUN_ID, OPUS, "baseline");
+
+    // when
+    span.finish(run, "NOT_FOUND", "p");
+
+    // then
+    assertThat(keyValues(stopped.getFirst())).containsEntry("agentlab.run.variant", "baseline");
+    assertThat(onlyJson(appender).get("variant").asString()).isEqualTo("baseline");
+  }
+
+  @Test
   void shouldSummariseRunWithoutModelCall() {
     // given
     var run = run(RUN_ID, nanos);

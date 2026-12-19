@@ -56,6 +56,12 @@ public class AgentTelemetryAutoConfiguration {
 
   @Bean
   @ConditionalOnMissingBean
+  StageObservationFilter stageObservationFilter() {
+    return new StageObservationFilter();
+  }
+
+  @Bean
+  @ConditionalOnMissingBean
   MaskingMeterFilter maskingMeterFilter() {
     return new MaskingMeterFilter();
   }

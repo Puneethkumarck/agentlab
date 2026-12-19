@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rdf:RDF xmlns="http://purl.org/rss/1.0/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel rdf:about="https://settlements.example/rss">
+    <title>Example Settlements Committee</title>
+    <link>https://settlements.example/rss</link>
+    <items><rdf:Seq><rdf:li rdf:resource="https://settlements.example/cross-border-hour"/><rdf:li rdf:resource="https://settlements.example/annual-dinner"/></rdf:Seq></items>
+  </channel>
+  <item rdf:about="https://settlements.example/cross-border-hour">
+    <title>Standard for the speed of cross-border payments</title>
+    <link>https://settlements.example/cross-border-hour</link>
+    <dc:date>2026-02-20T00:00:00Z</dc:date>
+    <description>Members must deliver most transfers within an hour by 2028.</description>
+  </item>
+  <item rdf:about="https://settlements.example/annual-dinner">
+    <title>Speech at the annual dinner</title>
+    <link>https://settlements.example/annual-dinner</link>
+    <dc:date>2026-02-18T00:00:00Z</dc:date>
+    <description>The chair thanked the staff.</description>
+  </item>
+</rdf:RDF>

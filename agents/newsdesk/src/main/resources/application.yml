@@ -2,7 +2,35 @@ spring:
   application:
     name: newsdesk
 
+# Model access comes from platform-core (AgentModelAutoConfiguration, model-defaults.yml). Every
+# variant runs on one pinned model (#86), so only Anthropic's IDs are set: another CHAT_MODEL
+# fails at startup.
+agentlab:
+  model:
+    ids:
+      anthropic: claude-opus-5-5
+    fallback-ids:
+      anthropic: claude-sonnet-5-5
+    # USD per million tokens (platform.claude.com/docs/en/about-claude/pricing).
+    prices:
+      "[claude-opus-5-5]": { input: 4, output: 20, cache-read: 0.20, cache-write: 5 }
+      "[claude-sonnet-5-5]": { input: 2, output: 10, cache-read: 0.10, cache-write: 2.50 }
+
 newsdesk:
+  prompts:
+    relevance-rule: v1
+    ranking-rule: v1
+    baseline-system: v1
+    news-day: v1
+    news-item: v1
+  variants:
+    # Starting numbers, tuned on the development day (#103). The token budget is base-tokens plus
+    # tokens-per-item for each item of the day.
+    baseline:
+      max-steps: 2
+      base-tokens: 40000
+      tokens-per-item: 400
+      timeout: 240s
   corpus:
     # The folder that holds captures/ and labels/, as the private corpus repository does. The default
     # is the hand-written fixture days, relative to the module.
@@ -13,3 +41,7 @@ newsdesk:
     # share of its feeds has a gap, refused otherwise.
     deadline: 48h
     max-gap-share: 0.5
+
+application:
+  api:
+    error-docs-url: https://github.com/Puneethkumarck/agentlab/blob/main/agents/newsdesk/ERRORS.md

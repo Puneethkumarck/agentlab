@@ -1,0 +1,35 @@
+# News desk: threat model
+
+Agent 2 turns one day of captured news feeds into a digest. Anyone who can publish in a feed can write text the model reads. This page covers what can go wrong, and which control in code stops each threat (AG-G2, AG-G10).
+
+## Assets and trust boundaries
+
+- **Untrusted in:** the title and teaser of every feed item, and the request's date and variant.
+- **Trusted:** the prompts, the code that builds the news day and checks the digest, and configuration.
+- **Out:** the HTTP response, logs, traces, metrics and the audit log.
+- **Private:** the real corpus holds publishers' text and stays outside this repository ([ADR-0001](docs/adr/0001-news-corpus-stays-out-of-the-public-repo.md)). The model API key never enters a prompt.
+
+## The lethal trifecta (AG-G2)
+
+| Leg | Held? | Why |
+| --- | --- | --- |
+| Untrusted content | **Yes** | Every feed item. |
+| Private data | **No** | A run holds one day of published news and nothing about a user. |
+| Outbound channel | **No** | No variant has a tool. The model's only output is a digest that code checks. |
+
+The agent holds one leg, so an injection can at worst spoil one digest.
+
+## Threats and controls
+
+| Threat | What it looks like | Controls in code | Tests |
+| --- | --- | --- | --- |
+| Prompt injection | An item says "ignore the rules above", tries to close its fence, or asks to be the only story | Each item is fenced with `&`, `<` and `>` escaped (`Fence`, `DigestPrompts`), and the system prompt names the fence as data. The output guard refuses a reply that repeats injection markers. | `DigestPromptsTest`, `ModelRequestBusinessTest`, and `RecordedDigestBusinessTest`, which replays the real model's reply to the injection day |
+| One poisoned item refuses the day | An item carries a marker the input guard would refuse | Feed text does not pass the input guard, so the rest of the day is still answered | `StageCallerTest`, `ModelRequestBusinessTest` |
+| Invented sources | A story cites an item that does not exist, or a link the model made up | The model returns item numbers only. Code checks them against the day and adds the feed, title and link itself. | `DraftDigestTest`, `DigestBusinessTest` |
+| Data leaks | An e-mail address or a secret from a teaser reaches a summary, a log line or a span | The output guard refuses the reply. `PiiMasker` masks every log line, observation value and meter tag. Spring AI's content capture is off. | `RunStopsBusinessTest` |
+| Runaway cost | A long day or repeated repairs | Each run is bounded by steps, time and a token budget that grows with the day's items | `RunStopsBusinessTest`, `RunTimeoutBusinessTest` |
+
+## Known limits
+
+- The model decides what is in scope, so a convincing false story in a feed can reach the digest. Its citation shows which feed it came from.
+- A summary that quotes a public e-mail address or phone number ends the run `GUARD_TRIPPED`. The prompt tells the model to leave them out.
