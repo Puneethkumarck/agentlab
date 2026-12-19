@@ -31,13 +31,16 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: test -n "$(printf '%s' "${ANTHROPIC_API_KEY}" | tr -d '[:space:]')" || { echo "::error::The ANTHROPIC_API_KEY repository secret is empty"; exit 1; }
+      # Even after a failed key check: the Slack step needs its script.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: ${{ always() }}
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
       - name: Framework loop on Claude (gated)
+        id: gated
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: ./gradlew :agents:research:eval
@@ -59,3 +62,12 @@ jobs:
           else
             printf '%s\n' '| Model | Loop | Cases | Pass rate | Groundedness | Cost per task (USD) | p95 latency | Run |' '|---|---|---|---|---|---|---|---|' "$rows" >> "$GITHUB_STEP_SUMMARY"
           fi
+      # Always, so a timed-out job is reported too. It never changes the job's result.
+      - name: Results to Slack
+        if: ${{ always() }}
+        continue-on-error: true
+        env:
+          SLACK_EVALS_WEBHOOK: ${{ secrets.SLACK_EVALS_WEBHOOK }}
+          GATED_OUTCOME: ${{ steps.gated.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: git diff -U0 --no-color -- agents/research/evals/results.md | python3 .github/scripts/eval_slack.py

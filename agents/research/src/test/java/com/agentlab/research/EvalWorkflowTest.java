@@ -4,6 +4,8 @@ import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.EVAL;
 import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.EVAL_TASK;
 import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.JOB;
 import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.KEY;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.SLACK_SCRIPT;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.WEBHOOK;
 import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.WORKFLOW;
 import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.env;
 import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.index;
@@ -12,6 +14,8 @@ import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.steps;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.eval.ResultsTable;
+
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -64,14 +68,16 @@ class EvalWorkflowTest {
   }
 
   @Test
-  void shouldNameTheSecretOnlyInThoseThreeStepsOfTheOnlyJob() throws IOException {
+  void shouldNameNoSecretsButTheKeyInThoseThreeStepsAndTheWebhookInTheOnlyJob() throws IOException {
     // when
     var text = Files.readString(WORKFLOW);
 
     // then
     assertThat(EVAL.get("jobs").propertyNames()).containsExactly("smoke");
-    assertThat(Pattern.compile("secrets").matcher(text).results().count()).isEqualTo(3);
+    assertThat(Pattern.compile("secrets").matcher(text).results().count()).isEqualTo(4);
     assertThat(Pattern.compile(Pattern.quote(KEY)).matcher(text).results().count()).isEqualTo(3);
+    assertThat(Pattern.compile(Pattern.quote(WEBHOOK)).matcher(text).results().count())
+        .isEqualTo(1);
   }
 
   @Test
@@ -117,7 +123,7 @@ class EvalWorkflowTest {
   @Test
   void shouldHeadTheJobSummaryWithTheResultsTablesHeader() {
     // when
-    var summary = steps().getLast().get("run").asString();
+    var summary = step("Results").get("run").asString();
 
     // then
     assertThat(summary).contains("'" + ResultsTable.HEADER + "'");
@@ -127,7 +133,7 @@ class EvalWorkflowTest {
   @Test
   void shouldWriteOnlyThisJobsResultRowsToTheJobSummary() {
     // when
-    var summary = steps().getLast();
+    var summary = step("Results");
 
     // then
     assertThat(summary.get("if").asString()).isEqualTo("${{ !cancelled() }}");
@@ -135,6 +141,30 @@ class EvalWorkflowTest {
         .contains("git diff -U0 --no-color -- agents/research/evals/results.md")
         .contains("grep '^+| '")
         .contains(">> \"$GITHUB_STEP_SUMMARY\"");
+  }
+
+  @Test
+  void shouldPostThisJobsRowsToSlackLastWhateverHappenedBefore() throws IOException {
+    // when
+    var slack = steps().getLast();
+
+    // then
+    assertThat(slack)
+        .isEqualTo(
+            new YAMLMapper()
+                .readTree(
+                    """
+                    name: Results to Slack
+                    if: ${{ always() }}
+                    continue-on-error: true
+                    env:
+                      SLACK_EVALS_WEBHOOK: ${{ secrets.SLACK_EVALS_WEBHOOK }}
+                      GATED_OUTCOME: ${{ steps.gated.outcome }}
+                      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+                    run: git diff -U0 --no-color -- agents/research/evals/results.md | python3 .github/scripts/eval_slack.py
+                    """));
+    assertThat(step("Framework loop on Claude (gated)").get("id").asString()).isEqualTo("gated");
+    assertThat(Files.readString(SLACK_SCRIPT)).contains("HEADER = \"" + ResultsTable.HEADER + "\"");
   }
 
   @Test
@@ -161,6 +191,7 @@ class EvalWorkflowTest {
 
     // then
     assertThat(checkout.has("with")).isFalse();
+    assertThat(checkout.get("if").asString()).isEqualTo("${{ always() }}");
     assertThat(EVAL.get("permissions").propertyNames()).containsExactly("contents");
     assertThat(EVAL.get("permissions").get("contents").asString()).isEqualTo("read");
     assertThat(JOB.has("permissions")).isFalse();
