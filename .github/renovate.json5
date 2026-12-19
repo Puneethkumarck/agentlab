@@ -1,0 +1,52 @@
+// Dependency updates by the Mend Renovate GitHub App. See "Dependency updates" in docs/agents/harness.md.
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  // best-practices also pins actions and Docker images to digests.
+  extends: ['config:best-practices'],
+  semanticCommits: 'disabled',
+  assignees: ['Puneethkumarck'],
+  labels: ['dependencies'],
+  // main has no branch protection, so nothing else would stop a bad merge.
+  automerge: false,
+  // A release waits a few days, so a broken or malicious one can be withdrawn first.
+  minimumReleaseAge: '3 days',
+  // Every branch push and pull request runs CI: few at a time, rebased only on a conflict.
+  schedule: ['* * * * 1'],
+  prConcurrentLimit: 5,
+  rebaseWhen: 'conflicted',
+  customManagers: [
+    {
+      // Catalog versions that build.gradle reads directly, so no [libraries] entry names them.
+      customType: 'regex',
+      managerFilePatterns: ['/^gradle/libs\\.versions\\.toml$/'],
+      matchStrings: ['\\njacoco = "(?<currentValue>[^"]+)"'],
+      depNameTemplate: 'org.jacoco:org.jacoco.core',
+      datasourceTemplate: 'maven',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^gradle/libs\\.versions\\.toml$/'],
+      matchStrings: ['\\ngoogle-java-format = "(?<currentValue>[^"]+)"'],
+      depNameTemplate: 'com.google.googlejavaformat:google-java-format',
+      datasourceTemplate: 'maven',
+    },
+  ],
+  packageRules: [
+    {
+      matchManagers: ['github-actions'],
+      groupName: 'GitHub Actions',
+    },
+    {
+      // The Java version is one decision across the toolchain, the images and CI.
+      matchDepNames: ['eclipse-temurin', 'java-jdk'],
+      matchUpdateTypes: ['major'],
+      enabled: false,
+    },
+    {
+      matchPackageNames: ['org.springframework.ai:**'],
+      prBodyNotes: [
+        'Before merging: refresh the model recordings (`recordModelReplies`, run by the owner) and run the business tests under both loops. See "Model recordings" in `docs/agents/harness.md`.',
+      ],
+    },
+  ],
+}
