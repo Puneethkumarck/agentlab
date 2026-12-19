@@ -330,12 +330,12 @@ class GitHubProjectAdapterIntegrationTest extends AgentIntegrationTest {
   @Test
   void shouldFindAnIssueByAWordInItAndNoPullRequest() {
     // when
-    var page = adapter.searchIssues("provider", 1);
+    var page = adapter.searchIssues("gift", 1);
 
     // then
     assertThat(page.items())
         .extracting(ProjectItem::source)
-        .containsExactly(new Source("issue #12", PAGES + "issues/12"));
+        .containsExactly(new Source("issue #13", PAGES + "issues/13"));
   }
 
   @ParameterizedTest
@@ -352,18 +352,41 @@ class GitHubProjectAdapterIntegrationTest extends AgentIntegrationTest {
   void shouldPassAnIssueSearchOnAsItWasWritten(String query) {
     // given
     gitHub.answerOnce("search_pull_requests", "{\"total_count\":0,\"items\":[]}");
+    var call =
+        new GitHubCall(
+            "search_pull_requests",
+            Map.of(
+                "owner",
+                "acme",
+                "repo",
+                "shop",
+                "query",
+                "is:issue -is:pr " + query,
+                "page",
+                2,
+                "perPage",
+                20,
+                "fields",
+                List.of(
+                    "number",
+                    "title",
+                    "state",
+                    "state_reason",
+                    "user",
+                    "labels",
+                    "assignees",
+                    "milestone",
+                    "created_at",
+                    "updated_at",
+                    "closed_at",
+                    "html_url")));
 
     // when
-    var page = adapter.searchIssues(query, 1);
+    var page = adapter.searchIssues(query, 2);
 
     // then
     assertThat(page.items()).isEmpty();
-    assertThat(gitHub.calls())
-        .singleElement()
-        .satisfies(call -> {
-          assertThat(call.tool()).isEqualTo("search_pull_requests");
-          assertThat(call.arguments()).containsEntry("query", "is:issue -is:pr " + query);
-        });
+    assertThat(gitHub.calls()).containsExactly(call);
   }
 
   @Test

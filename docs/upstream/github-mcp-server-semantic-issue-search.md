@@ -20,7 +20,7 @@
 
 It sends `search_type=semantic` with the query; the address is visible in the text of a rate-limit error. `search_pull_requests` does not and answers with `search_type: lexical`. The same queries sent to `GET /search/issues` on 2026-12-19:
 
-| Query | `semantic` | `hybrid` | `lexical` |
+| Query sent to the API | `semantic` | `hybrid` | `lexical` |
 | --- | --- | --- | --- |
 | `variant` | 0 | 15 | 15 |
 | `variant in:title` | 0 | 9 | 9 |
@@ -44,7 +44,9 @@ Ask for `hybrid`, or repeat the search without `search_type` when the semantic o
 
 ## Workaround in use
 
-In use since #173: the agent sends an issue search to `search_pull_requests`, which uses the lexical search, with `is:issue -is:pr` in front of the query. That tool adds `is:pr` only when the query does not hold it, and `-is:pr` counts. On 2026-12-19 this found the same as the lexical search for `variant` (17 by then), `checkpoint` (8) and `news desk` (21), and for phrases, `-word`, `NOT`, `OR`, parentheses and qualifiers. It rests on how 2.4.1 is written, so check it again with a new version.
+In use since #173, in `GitHubProjectAdapter.searchIssues` of the team Slack agent: the agent sends an issue search to `search_pull_requests`, which uses the lexical search, with `is:issue -is:pr` in front of the query. That tool adds `is:pr` only when the query does not hold it, and `-is:pr` counts. On 2026-12-19 this found the same as the lexical search for `variant` (17 by then), `checkpoint` (8) and `news desk` (21), and for phrases, `-word`, `NOT`, `OR`, parentheses and qualifiers. It rests on how 2.4.1 is written, so check it again with a new version.
+
+Rejected: putting words in quotes, which the server strips; a REST client of our own beside the server; and reading all issues to filter them ourselves. Covered by `GitHubProjectAdapterIntegrationTest` (the query sent, issues only) and `ServedProjectTest` (the stand-in finds nothing by words through `search_issues`).
 
 ## Not covered
 

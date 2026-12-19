@@ -40,6 +40,7 @@ public class GitHubProjectAdapter implements ProjectProvider {
   private static final String LIST_ISSUES = "list_issues";
   private static final String PULL_REQUEST_READ = "pull_request_read";
   private static final String SEARCH = "search_pull_requests";
+  private static final String SEARCH_ISSUES = "search_issues";
   private static final String ONLY_ISSUES = "is:issue -is:pr ";
   private static final String ACTIONS_LIST = "actions_list";
   private static final String JOB_LOGS = "get_job_logs";
@@ -117,6 +118,7 @@ public class GitHubProjectAdapter implements ProjectProvider {
     var answer =
         json(
             SEARCH,
+            SEARCH_ISSUES,
             Map.of(
                 "query",
                 ONLY_ISSUES + query,
@@ -280,12 +282,17 @@ public class GitHubProjectAdapter implements ProjectProvider {
   }
 
   private JsonNode json(String tool, Map<String, Object> arguments, String asked) {
+    return json(tool, tool, arguments, asked);
+  }
+
+  private JsonNode json(
+      String tool, String nameInErrors, Map<String, Object> arguments, String asked) {
     var result = calls.call(tool, calls.inRepository(arguments));
     var text = GitHubMcpCalls.text(result);
     if (Boolean.TRUE.equals(result.isError())) {
-      throw refused(tool, text, asked);
+      throw refused(nameInErrors, text, asked);
     }
-    return GitHubMcpCalls.parsed(tool, () -> JSON.readTree(text));
+    return GitHubMcpCalls.parsed(nameInErrors, () -> JSON.readTree(text));
   }
 
   private static RuntimeException refused(String tool, String text, String asked) {

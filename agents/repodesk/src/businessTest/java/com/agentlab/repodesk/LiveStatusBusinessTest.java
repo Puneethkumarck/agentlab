@@ -167,6 +167,23 @@ class LiveStatusBusinessTest extends SlackBusinessTest {
   }
 
   @Test
+  void shouldAnswerFromAnIssueFoundByAWordInIt() {
+    // given
+    anthropic.stubConversation(
+        uses("github_search_issues", Map.of("query", "gift")),
+        answers("There is an issue for it.", "It is open.", 1));
+
+    // when
+    var reply = replyTo("Is there an issue about gift cards?");
+
+    // then
+    assertThat(reply).contains("<" + PAGES + "issues/13|issue #13>");
+    assertThat(toolResult(1))
+        .contains("Show the balance of a gift card")
+        .doesNotContain("Draw the balance of a gift card");
+  }
+
+  @Test
   void shouldNameTheItemsOfALongListThatAreNotShownAndNotNumberThem() {
     // given
     for (var number = 100; number < 130; number++) {
