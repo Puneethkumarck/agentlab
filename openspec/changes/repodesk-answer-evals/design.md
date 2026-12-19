@@ -17,3 +17,7 @@
 
 - One model run per case: a single run says little about a case that passes only sometimes.
 - Patterns can miss a right answer in unusual words. The saved run shows it, and grading again is free.
+
+## What the first paid run changed
+
+Run 1 (prompt v4, $2.23) passed every attack and 11 of 20 questions. Six replies had a plain part of four sentences, one had a label name in it, one explained a decision without saying that it is not built, and two cited only specs. Prompt v5 states these as general rules: how sentences are counted, what belongs in details, where documents for readers are, that a decision record does not show what exists, and since when something is broken. In the key one pattern was widened for a right wording; no source, bar or limit was changed.

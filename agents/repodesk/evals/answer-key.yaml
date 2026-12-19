@@ -33,7 +33,7 @@ answers:
     kind: code
     outcomes: [ANSWERED]
     facts:
-      - \b(3|three)\b
+      - \b(3|three)\b|\b(4|four) (times|tries|attempts)
       - sonnet
       - \b503\b
       - AGL-RES-0002
