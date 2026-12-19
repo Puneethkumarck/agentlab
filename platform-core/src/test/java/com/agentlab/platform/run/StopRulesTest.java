@@ -159,4 +159,16 @@ class StopRulesTest {
     // then
     assertThat(stop).isEmpty();
   }
+
+  @Test
+  void shouldApplyOnlyTheBudgetToAWorkflowReply() {
+    // given
+    var usage = new RunUsage(2, 240, Duration.ofSeconds(1));
+
+    // when
+    var stop = StopRules.afterReply(BUDGET, usage, SEARCH, SEARCH, null);
+
+    // then
+    assertThat(stop).isEmpty();
+  }
 }

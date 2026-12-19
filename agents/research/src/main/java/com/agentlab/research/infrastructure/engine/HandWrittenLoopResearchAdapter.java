@@ -90,7 +90,7 @@ public class HandWrittenLoopResearchAdapter implements ResearchEngine {
       return run.outcome(validator);
     }
     try {
-      while (run.platform().beforeModelCall().isEmpty()) {
+      while (run.platform().reserveStep().isEmpty()) {
         var prompt = new Prompt(messages, chatOptions);
         var reply =
             chatClient

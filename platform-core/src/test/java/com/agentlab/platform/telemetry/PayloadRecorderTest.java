@@ -2,6 +2,7 @@ package com.agentlab.platform.telemetry;
 
 import static com.agentlab.platform.TestUtils.onlyRecord;
 import static com.agentlab.platform.run.RunFixtures.run;
+import static com.agentlab.platform.run.RunFixtures.workflow;
 import static com.agentlab.platform.telemetry.TelemetryFixtures.bytesOf;
 import static com.agentlab.platform.telemetry.TelemetryFixtures.chat;
 import static com.agentlab.platform.telemetry.TelemetryFixtures.idOf;
@@ -101,6 +102,25 @@ class PayloadRecorderTest {
     // then
     assertThat(exporter.getFinishedLogRecordItems().get(1).getBodyValue().asString())
         .contains("system rules", question, "two");
+  }
+
+  @Test
+  void shouldRecordTheWholePromptOfEveryWorkflowCall() {
+    // given
+    var workflow = workflow();
+    var system = new SystemMessage("system rules");
+    var question = new UserMessage("question one");
+    var firstReply = new AssistantMessage("first reply");
+    var problems = new UserMessage("what was wrong");
+    recorder.map(traced(chat(workflow, List.of(system, question), "first reply")));
+
+    // when
+    recorder.map(
+        traced(chat(workflow, List.of(system, question, firstReply, problems), "second reply")));
+
+    // then
+    assertThat(exporter.getFinishedLogRecordItems().get(1).getBodyValue().asString())
+        .contains("system rules", "question one", "first reply", "what was wrong", "second reply");
   }
 
   @Test

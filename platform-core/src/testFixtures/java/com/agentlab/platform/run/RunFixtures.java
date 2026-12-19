@@ -23,6 +23,14 @@ public final class RunFixtures {
     return RunContext.start(RunId.random(), RunBudget.defaults(), GOAL);
   }
 
+  public static RunContext workflow() {
+    return workflow(RunBudget.defaults());
+  }
+
+  public static RunContext workflow(RunBudget budget) {
+    return RunContext.startWorkflow(RunId.random(), budget, RunStopListener.NONE);
+  }
+
   public static RunContext run(RunBudget budget, AtomicLong clock) {
     return new RunContext(RunId.random(), budget, GOAL, clock::get);
   }
@@ -40,10 +48,10 @@ public final class RunFixtures {
 
   public static RunContext runWithTwoCalls(RunId id, String model, AtomicLong clock) {
     var run = run(id, clock);
-    run.beforeModelCall();
+    run.reserveStep();
     run.afterModelCall(5_400, Step.of());
     run.recordCall(new ModelCall(model, new TokenUsage(3_000, 100, 0, 2_300)));
-    run.beforeModelCall();
+    run.reserveStep();
     run.afterModelCall(2_900, Step.of());
     run.recordCall(new ModelCall(model, new TokenUsage(500, 100, 2_300, 0)));
     return run;

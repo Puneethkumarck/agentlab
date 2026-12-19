@@ -1,6 +1,6 @@
 package com.agentlab.platform.stage;
 
-import static com.agentlab.platform.run.RunFixtures.GOAL;
+import static com.agentlab.platform.run.RunFixtures.workflow;
 import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.platform.advisor.GuardAdvisor;
@@ -10,7 +10,6 @@ import com.agentlab.platform.guard.InjectionMarkerGuard;
 import com.agentlab.platform.guard.PiiGuard;
 import com.agentlab.platform.run.RunBudget;
 import com.agentlab.platform.run.RunContext;
-import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.stage.Berths.Cargo;
 import com.agentlab.platform.stage.Berths.Ship;
 
@@ -73,8 +72,7 @@ public final class StageFixtures {
 
   public static RunContext runOfSteps(int maxSteps) {
     var defaults = RunBudget.defaults();
-    return RunContext.start(
-        RunId.random(), new RunBudget(maxSteps, defaults.tokenBudget(), defaults.timeout()), GOAL);
+    return workflow(new RunBudget(maxSteps, defaults.tokenBudget(), defaults.timeout()));
   }
 
   private static List<String> problems(Berths berths) {
