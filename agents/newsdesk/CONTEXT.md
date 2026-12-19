@@ -23,7 +23,7 @@ Every capture taken so far, kept in a private store apart from the code, because
 _Avoid_: dataset, archive, cache
 
 **News day**:
-The feed items published in one UTC day, deduplicated by link, as built from the corpus; an item with no publish time counts on the day it was first captured. A news day is complete once every feed's captures cover the whole day.
+The feed items published in one UTC day, deduplicated by link, as built from the corpus; an item with no publish time counts on the day it was first captured. A news day is complete when no feed has a gap in it: that feed's captures reach back to the start of the day, continue past its end, and each reaches back to the one before it.
 _Avoid_: daily batch, day file
 
 **Development day**:

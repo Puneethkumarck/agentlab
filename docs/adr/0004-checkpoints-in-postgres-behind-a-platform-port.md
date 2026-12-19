@@ -4,10 +4,14 @@ AG-L9 asks that runs longer than the request timeout keep a checkpoint at each s
 
 A client resumes by sending the same request again: if an unfinished checkpoint matches, the run resumes and its reply names the earlier run. A request marked fresh never resumes; the eval and the recording task always send it, so a stale checkpoint never shortens an eval run's cost or latency. Postgres holds checkpoints only: a run's history stays its trace (ADR-0002).
 
+Flyway creates and changes the table, from numbered SQL files kept in `platform-core` beside the adapter. Only an agent that configures a database runs them; the research assistant still starts without one.
+
 ## Considered options
 
 - **JSON files on local disk.** Simpler, but lost with the container and of no use to later agents. Rejected.
 - **An explicit `POST /runs/{id}/resume`.** Clearer, but a client that timed out would have to learn a second call. Rejected for re-sending the same request.
+- **Liquibase.** Its rollback and support for several databases buy nothing on one Postgres. Rejected for plain SQL.
+- **`CREATE TABLE IF NOT EXISTS` at startup.** Nothing to add, but the first column change is by hand. Rejected.
 
 ## Consequences
 
