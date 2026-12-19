@@ -70,13 +70,13 @@ record FeedHistory(boolean dated, List<Sighting> sightings) {
   record Sighting(Instant takenAt, List<CapturedItem> items) {
 
     static Sighting of(String feed, Capture capture) {
-      var upToFirstHole =
+      var upToFirstEmptyPage =
           capture
               .pagesOf(feed)
               .takeWhile(page -> !page.items().isEmpty())
               .flatMap(page -> page.items().stream())
               .toList();
-      return new Sighting(capture.takenAt(), upToFirstHole);
+      return new Sighting(capture.takenAt(), upToFirstEmptyPage);
     }
 
     boolean isUsable(boolean feedIsDated) {

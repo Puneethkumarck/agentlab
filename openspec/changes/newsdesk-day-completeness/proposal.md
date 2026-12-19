@@ -2,7 +2,7 @@
 
 ## Why
 
-A feed shows only its newest items, so a capture schedule with a hole in it loses items for good, and the day then looks quieter than it was. The news desk must know which days it can trust before any model call, and a day must never change after it was read once (issue #88, spec #86).
+A feed shows only its newest items, so a feed that is not captured often enough loses items for good, and the day then looks quieter than it was. The news desk must know which days it can trust before any model call, and a day must never change after it was read once (issue #88, spec #86).
 
 ## What Changes
 
@@ -25,4 +25,4 @@ Out of scope: HTTP errors and their codes, and naming the gaps in an answer (#93
 
 - `agents/newsdesk` only: `NewsDayProvider` returns the day's state instead of a bare news day. Nothing calls it yet.
 - New settings `newsdesk.news-day.deadline` and `newsdesk.news-day.max-gap-share`.
-- `agents/newsdesk/CONTEXT.md` gains the words gap and frozen day's states where they are missing.
+- `agents/newsdesk/CONTEXT.md` gains the words gap, not captured, not ready yet and too many gaps.

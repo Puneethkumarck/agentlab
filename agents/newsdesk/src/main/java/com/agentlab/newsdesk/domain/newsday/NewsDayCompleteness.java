@@ -25,7 +25,11 @@ public record NewsDayCompleteness(Duration deadline, BigDecimal maxGapShare) {
     return endOf(date).plus(deadline);
   }
 
-  public NewsDayState stateOf(LocalDate date, List<Capture> captures, boolean deadlinePassed) {
+  public NewsDayState stateOf(LocalDate date, List<Capture> allCaptures, boolean deadlinePassed) {
+    var captures =
+        allCaptures.stream()
+            .filter(capture -> !capture.takenAt().isAfter(deadlineOf(date)))
+            .toList();
     if (isNotCaptured(date, captures, deadlinePassed)) {
       return new NotCaptured(date);
     }

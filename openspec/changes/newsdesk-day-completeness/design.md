@@ -27,15 +27,15 @@ The feed passes at a capture taken at or after the day's end with the flag on. A
 
 **Dated or undated** is decided from the feed's captures up to the one being tried: one dated item makes it dated.
 
-**A fetch that yields no items is no capture of that feed**, whether it failed or returned a body with nothing to read. The reader keeps a failed fetch as a feed entry with no items, which says everything the rule needs: the feed was asked for and gave nothing.
+**A fetch that yields no items is no capture of that feed**, whether it failed or returned a body with nothing to read. The reader keeps a failed fetch as a feed entry with no items, which says everything the rule needs: the feed was asked for and gave nothing. A dated feed's capture in which no item has a readable date is treated the same way, since it cannot say how far back it reaches.
 
-**Pages count up to the first hole.** When page 2 fails, page 3 cannot vouch for what page 2 held, and when page 1 fails, nothing vouches for the newest items. So a feed's reach in one capture comes from its pages up to the first one without items. The items of later pages still belong to the day.
+**Pages count up to the first empty one.** When page 2 fails, page 3 cannot vouch for what page 2 held, and when page 1 fails, nothing vouches for the newest items. So a feed's reach in one capture comes from its pages up to the first one without items. The items of later pages still belong to the day.
 
 **Times are the folder's minute.** It is at or before every fetch of that capture, so "taken at or after 24:00" and "reaches back to the previous capture" are never claimed too early. A capture taken at exactly 00:00 is after the day that ends there, and not before the day that starts there.
 
 **Reasons.** `GapReason`: `NO_ITEMS_CAPTURED`, `START_NOT_REACHED`, `NOT_CAPTURED_AFTER_DAY`, `MISSED_BETWEEN_CAPTURES`; the first that holds is given.
 
-**Reading stops at the deadline.** The reader parses captures up to the deadline, and looks only at the folder names of later ones to know that it has passed. A corrupt capture after the deadline then cannot break a frozen day, and an old day costs no more as the corpus grows. A corrupt capture between a complete day's freeze and its deadline still fails loudly; it is at most 48 hours of captures, and the owner must fix it anyway.
+**The rule applies the deadline; reading stops there too.** `stateOf` ignores captures after the deadline itself. The reader parses captures up to the deadline, and looks only at the folder names of later ones to know that it has passed. A corrupt capture after the deadline then cannot break a frozen day, and an old day costs no more as the corpus grows. A corrupt capture between a complete day's freeze and its deadline still fails loudly; it is at most 48 hours of captures, and the owner must fix it anyway.
 
 **A manifest that names no feed is corrupt.** Otherwise a day with no feeds would pass, since every one of its none passes.
 
@@ -43,7 +43,7 @@ The feed passes at a capture taken at or after the day's end with the flag on. A
 
 ### Fixture days
 
-New stretches after 2026-03-04, so the first five days do not change. Deadline = 00:00 UTC three days after the date.
+New stretches after 2026-03-04, so the first five days' items do not change. Deadline = 00:00 UTC three days after the date.
 
 | Day | State | Captures | Feeds |
 | --- | --- | --- | --- |
@@ -53,7 +53,7 @@ New stretches after 2026-03-04, so the first five days do not change. Deadline =
 | 2026-03-31 | too many gaps, 2 of 3 | 03-30T1800, 03-31T1200, 04-01T0600, 04-03T0600 | `ledger` passes; `settlements` fails at 04-01T0600; `tollgate-1` fails there while `tollgate-2` does not |
 | 2026-04-07 | not ready yet | 04-06T1800, 04-07T1200 | `ledger`, `authority`; the corpus ends here |
 
-2026-02-01 and 2026-04-08 are not captured. The existing 2026-03-03 is the day with failed fetches and no gap.
+2026-02-01 and 2026-04-08 are not captured. The existing 2026-03-03 is the day with failed fetches and no gap. It gains a capture between its freeze and its deadline, 03-04T1200, that drops `settlements`, adds `bankoffice` (which fails) and holds one more item of the day: judging everything up to the deadline would change the day.
 
 `FixtureCorpusTest` now asserts the first five days with the real rule, which replaces the approximation in `CaptureCoverage`.
 

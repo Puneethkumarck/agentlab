@@ -525,6 +525,25 @@ class NewsDayCompletenessTest {
     }
 
     @Test
+    void shouldStayPartialWhenOnlyCaptureAfterDeadlineWouldCompleteDay() {
+      // given
+      var captures =
+          List.of(
+              capture(NOON, feed("ledger", OLD), feed("tollgate", OLD)),
+              capture(NEXT_MORNING, feed("ledger", OLD), feed("tollgate")),
+              capture(
+                  DEADLINE.plusSeconds(60), feed("ledger", OLD), feed("tollgate", AT_NOON, OLD)));
+
+      // when
+      var state = completeness.stateOf(SOME_DAY, captures, true);
+
+      // then
+      assertThat(state)
+          .isEqualTo(
+              new Partial(EMPTY_DAY, List.of(new FeedGap("tollgate", NOT_CAPTURED_AFTER_DAY))));
+    }
+
+    @Test
     void shouldHaveTooManyGapsWhenMoreThanHalfOfFeedsHaveGap() {
       // given
       var captures =

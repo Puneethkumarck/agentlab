@@ -45,7 +45,7 @@ A feed without publish times SHALL pass only when one capture was taken before t
 - **THEN** the feed has a gap because items were missed between captures
 
 ### Requirement: A failed fetch matters only when it leaves a gap
-A fetch that failed, or that gave no readable item, SHALL NOT count as a capture of its feed, and the feed's other captures SHALL be judged as if it had not been tried. A manifest that names no feed SHALL fail with an error naming the file.
+A fetch that failed, that gave no readable item, or that gave a dated feed no readable publish time SHALL NOT count as a capture of its feed, and the feed's other captures SHALL be judged as if it had not been tried. A manifest that names no feed SHALL fail with an error naming the file.
 
 #### Scenario: Failure without a gap
 - **WHEN** a feed's fetch fails in one capture and the next one reaches back to the capture before it
@@ -58,6 +58,10 @@ A fetch that failed, or that gave no readable item, SHALL NOT count as a capture
 #### Scenario: A feed that always fails
 - **WHEN** every fetch of a named feed failed
 - **THEN** the feed has a gap because no items were captured
+
+#### Scenario: Dated feed without a readable date
+- **WHEN** the only capture after the day gives a dated feed items whose dates cannot be read
+- **THEN** the feed has a gap
 
 #### Scenario: Empty manifest
 - **WHEN** a capture's manifest has no lines
