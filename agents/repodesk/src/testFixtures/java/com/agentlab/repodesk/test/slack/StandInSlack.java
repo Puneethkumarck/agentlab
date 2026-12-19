@@ -26,7 +26,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
@@ -51,6 +53,7 @@ public final class StandInSlack implements AutoCloseable {
   private static final Map<String, String> NO_LINKS_OF_ITS_OWN =
       Map.of("parse", "none", "unfurl_links", "0", "unfurl_media", "0");
   private static final Duration PATIENCE = Duration.ofSeconds(15);
+  private static final Duration LONGEST_HOLD = Duration.ofMillis(500);
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final List<SlackAction> actions = new CopyOnWriteArrayList<>();
@@ -65,6 +68,8 @@ public final class StandInSlack implements AutoCloseable {
   private final AtomicInteger envelopes = new AtomicInteger();
   private final AtomicInteger sent = new AtomicInteger();
   private final AtomicInteger replies = new AtomicInteger();
+  private final AtomicReference<CountDownLatch> nextCall =
+      new AtomicReference<>(new CountDownLatch(0));
   private final SlackSocketServer socket = new SlackSocketServer(this::acknowledged);
   private final WireMockServer api =
       new WireMockServer(options().dynamicPort().bindAddress("127.0.0.1").extensions(new WebApi()));
@@ -118,6 +123,10 @@ public final class StandInSlack implements AutoCloseable {
 
   public String apiUrl() {
     return "http://127.0.0.1:" + api.port() + API;
+  }
+
+  public String socketUrl() {
+    return socket.url();
   }
 
   public String send(String eventJson) {
@@ -198,6 +207,10 @@ public final class StandInSlack implements AutoCloseable {
     heldThreads.put(message, new CountDownLatch(1));
   }
 
+  public void holdSocketUntilNextCall() {
+    nextCall.set(new CountDownLatch(1));
+  }
+
   public int connectionsOpened() {
     return socket.opened();
   }
@@ -231,6 +244,7 @@ public final class StandInSlack implements AutoCloseable {
     threads.clear();
     threadPages.set(0);
     sent.set(0);
+    nextCall.get().countDown();
     actions.clear();
   }
 
@@ -256,6 +270,7 @@ public final class StandInSlack implements AutoCloseable {
   }
 
   private void acknowledged(String message) {
+    holdSocket();
     actions.add(SlackAction.acknowledged(JSON.readTree(message).get("envelope_id").asString()));
   }
 
@@ -286,10 +301,9 @@ public final class StandInSlack implements AutoCloseable {
         return threadPage(form);
       }
       case ADD_REACTION ->
-          actions.add(
-              SlackAction.reacted(form.get("channel"), form.get("timestamp"), form.get("name")));
+          called(SlackAction.reacted(form.get("channel"), form.get("timestamp"), form.get("name")));
       case REMOVE_REACTION ->
-          actions.add(
+          called(
               SlackAction.unreacted(form.get("channel"), form.get("timestamp"), form.get("name")));
       case POST_MESSAGE -> {
         if (!form.entrySet().containsAll(NO_LINKS_OF_ITS_OWN.entrySet())) {
@@ -300,7 +314,7 @@ public final class StandInSlack implements AutoCloseable {
         posted
             .computeIfAbsent(thread, _ -> new CopyOnWriteArrayList<>())
             .add(ownMessage(form.get("text")));
-        actions.add(SlackAction.replied(form.get("channel"), thread, form.get("text")));
+        called(SlackAction.replied(form.get("channel"), thread, form.get("text")));
       }
       default -> {
         return new Refusal(200, "{\"ok\":false,\"error\":\"unknown_method\"}");
@@ -353,6 +367,20 @@ public final class StandInSlack implements AutoCloseable {
             text.replace("\u23f3", ":hourglass_flowing_sand:"),
             "ts",
             "1766142999.%06d".formatted(replies.incrementAndGet())));
+  }
+
+  private void holdSocket() {
+    try {
+      nextCall.get().await(LONGEST_HOLD.toMillis(), TimeUnit.MILLISECONDS);
+    } catch (InterruptedException interrupted) {
+      Thread.currentThread().interrupt();
+    }
+  }
+
+  private void called(SlackAction action) {
+    socket.readAllSentBefore(PATIENCE);
+    actions.add(action);
+    nextCall.get().countDown();
   }
 
   private void hold(String thread) {
