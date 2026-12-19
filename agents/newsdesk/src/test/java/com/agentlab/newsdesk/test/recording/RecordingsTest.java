@@ -45,7 +45,11 @@ class RecordingsTest {
     assertThat(recording)
         .isEqualTo(
             ModelRecording.of(
-                scenario.id(), scenario.question(), recording.recordedAt(), recording.replies()));
+                scenario.id(),
+                scenario.question(),
+                recording.recordedAt(),
+                recording.requests(),
+                recording.replies()));
   }
 
   @ParameterizedTest

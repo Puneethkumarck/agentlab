@@ -9,6 +9,7 @@ import com.agentlab.platform.test.wiremock.SharedWireMock;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -45,6 +46,11 @@ abstract class BusinessTest {
   void resetWireMock() {
     SharedWireMock.server().resetAll();
     modelCircuitBreaker.reset();
+  }
+
+  @AfterEach
+  void failOnUnrecordedRequests() {
+    anthropic.failOnUnrecordedRequests();
   }
 
   protected DigestRunResponse digestOf(String date) {

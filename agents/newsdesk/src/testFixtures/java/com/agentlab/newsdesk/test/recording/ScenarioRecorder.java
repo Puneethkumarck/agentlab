@@ -20,7 +20,8 @@ public final class ScenarioRecorder {
     if (problems.isEmpty()) {
       ModelRecordings.write(
           directory,
-          ModelRecording.of(scenario.id(), scenario.question(), today, recorded.replies()));
+          ModelRecording.of(
+              scenario.id(), scenario.question(), today, recorded.requests(), recorded.replies()));
     }
     return problems;
   }
