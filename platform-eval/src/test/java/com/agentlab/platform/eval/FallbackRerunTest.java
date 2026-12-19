@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentlab.platform.eval.CaseResult.ModelSwitch;
-import com.agentlab.platform.eval.CaseResult.ModelSwitch.Outcome;
+import com.agentlab.platform.eval.CaseResult.ModelSwitch.Status;
 import com.agentlab.platform.eval.JudgeVerdict.Result;
 import com.agentlab.platform.eval.test.fixtures.RerunFixtures.RecordingPrimary;
 import com.agentlab.platform.eval.test.fixtures.RerunFixtures.ScriptedTarget;
@@ -58,7 +58,7 @@ class FallbackRerunTest {
                 List.of(),
                 null,
                 Map.of("precision", 1.0),
-                new ModelSwitch(Outcome.RERUN, new BigDecimal("0.03"))));
+                new ModelSwitch(Status.RERUN, new BigDecimal("0.03"))));
     assertThat(primary.waits()).containsExactly(MAX_WAIT);
   }
 
@@ -74,7 +74,7 @@ class FallbackRerunTest {
 
     // then
     assertThat(report.results().getFirst().modelSwitch())
-        .isEqualTo(new ModelSwitch(Outcome.SWITCHED_AGAIN, new BigDecimal("0.03")));
+        .isEqualTo(new ModelSwitch(Status.SWITCHED_AGAIN, new BigDecimal("0.03")));
     assertThat(target.calls()).isEqualTo(2);
   }
 
@@ -99,7 +99,7 @@ class FallbackRerunTest {
                 List.of(),
                 null,
                 Map.of("precision", 1.0),
-                new ModelSwitch(Outcome.NOT_RERUN, BigDecimal.ZERO)));
+                new ModelSwitch(Status.NOT_RERUN, BigDecimal.ZERO)));
     assertThat(target.calls()).isEqualTo(1);
   }
 
@@ -153,7 +153,9 @@ class FallbackRerunTest {
     // when/then
     assertThatThrownBy(() -> runner.run(DATASET, target, "m", "chain"))
         .isInstanceOf(CostCapExceededException.class)
-        .hasMessageContaining("0.11 USD spent after 1 of 1 cases");
+        .hasMessage(
+            "Eval run for newsdesk stopped at its cost cap of 0.10 USD: 0.11 USD spent after 1"
+                + " of 1 cases");
   }
 
   @Test
@@ -166,9 +168,35 @@ class FallbackRerunTest {
     // when/then
     assertThatThrownBy(() -> runner.run(DATASET, target, "m", "chain"))
         .isInstanceOf(CostCapExceededException.class)
-        .hasMessageContaining("0.12 USD spent after 1 of 1 cases");
+        .hasMessage(
+            "Eval run for newsdesk stopped at its cost cap of 0.10 USD: 0.12 USD spent after 1"
+                + " of 1 cases");
     assertThat(primary.waits()).isEmpty();
     assertThat(target.calls()).isEqualTo(1);
+  }
+
+  @Test
+  void shouldNotRerunWhenEarlierCasesLeaveTooLittleUnderTheCap() {
+    // given
+    var dataset =
+        new EvalDataset(
+            "newsdesk",
+            0.8,
+            new BigDecimal("0.10"),
+            new EvalDataset.Gate("m", "chain"),
+            List.of(answered("day-1"), answered("day-2")));
+    var primary = RecordingPrimary.closed();
+    var runner = new EvalRunner(GRADERS, null, rerunAfter(primary));
+    var target = new ScriptedTarget(onPrimary("0.06"), switched("0.06"), onPrimary("0.01"));
+
+    // when/then
+    assertThatThrownBy(() -> runner.run(dataset, target, "m", "chain"))
+        .isInstanceOf(CostCapExceededException.class)
+        .hasMessage(
+            "Eval run for newsdesk stopped at its cost cap of 0.10 USD: 0.12 USD spent after 2"
+                + " of 2 cases");
+    assertThat(primary.waits()).isEmpty();
+    assertThat(target.calls()).isEqualTo(2);
   }
 
   @Test
@@ -214,12 +242,7 @@ class FallbackRerunTest {
             .run(DATASET, target, "m", "chain");
 
     // then
-    assertThat(report.results().getFirst())
-        .satisfies(result -> {
-          assertThat(result.modelSwitch())
-              .isEqualTo(new ModelSwitch(Outcome.RERUN, new BigDecimal("0.03")));
-          assertThat(result.run().latency()).isLessThan(wait);
-        });
+    assertThat(report.results().getFirst().run().latency()).isLessThan(wait);
   }
 
   @Test

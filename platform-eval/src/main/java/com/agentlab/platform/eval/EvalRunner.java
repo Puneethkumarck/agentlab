@@ -1,7 +1,7 @@
 package com.agentlab.platform.eval;
 
 import com.agentlab.platform.eval.CaseResult.ModelSwitch;
-import com.agentlab.platform.eval.CaseResult.ModelSwitch.Outcome;
+import com.agentlab.platform.eval.CaseResult.ModelSwitch.Status;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -74,11 +74,11 @@ public final class EvalRunner {
       return graded(evalCase, first, null);
     }
     if (first.cost().compareTo(left) > 0 || !rerun.primaryReady()) {
-      return graded(evalCase, first, new ModelSwitch(Outcome.NOT_RERUN, BigDecimal.ZERO));
+      return graded(evalCase, first, new ModelSwitch(Status.NOT_RERUN, BigDecimal.ZERO));
     }
     var second = timedRun(evalCase, target);
-    var outcome = rerun.switched(second) ? Outcome.SWITCHED_AGAIN : Outcome.RERUN;
-    return graded(evalCase, second, new ModelSwitch(outcome, first.cost()));
+    var status = rerun.switched(second) ? Status.SWITCHED_AGAIN : Status.RERUN;
+    return graded(evalCase, second, new ModelSwitch(status, first.cost()));
   }
 
   private static CaseRun timedRun(EvalCase evalCase, EvalTarget target) {
@@ -93,8 +93,8 @@ public final class EvalRunner {
             .map(grader -> grader.failure(evalCase, run))
             .flatMap(Optional::stream)
             .toList();
-    return new CaseResult(
-        evalCase, run, failures, judged(run), metrics(evalCase, run), modelSwitch);
+    var metrics = metrics(evalCase, run);
+    return new CaseResult(evalCase, run, failures, judged(run), metrics, modelSwitch);
   }
 
   private Map<String, Double> metrics(EvalCase evalCase, CaseRun run) {

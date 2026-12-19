@@ -3,9 +3,12 @@ package com.agentlab.platform.eval;
 import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.answer;
 import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.answered;
 import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.notFound;
+import static com.agentlab.platform.eval.test.fixtures.JudgeFixtures.judging;
 import static com.agentlab.platform.eval.test.fixtures.RerunFixtures.measuring;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.agentlab.platform.eval.JudgeVerdict.Result;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -71,16 +74,18 @@ class AgentGradersTest {
   }
 
   @Test
-  void shouldRejectTwoGradersGivingTheSameMetric() {
+  void shouldRejectTwoGradersGivingTheSameMetricBeforePayingTheJudge() {
     // given
+    var judge = judging(Result.PASS, "0.01");
     var runner =
         new EvalRunner(
-            List.of(measuring("precision", 0.75), measuring("precision", 0.5)), null, null);
+            List.of(measuring("precision", 0.75), measuring("precision", 0.5)), judge, null);
 
     // when/then
     assertThatThrownBy(() -> runner.run(DATASET, ignored -> answer("Paris"), "m", "chain"))
         .isInstanceOf(IllegalStateException.class)
         .hasMessage("Eval case day: two graders give the metric precision");
+    assertThat(judge.inputs()).isEmpty();
   }
 
   @Test

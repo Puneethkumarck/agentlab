@@ -107,7 +107,7 @@ An agent's eval cases in one YAML file, with its pass-rate threshold, its cost c
 _Avoid_: suite, benchmark
 
 **Eval run**:
-One pass of an eval dataset through one model and loop: one run of the agent per eval case, graded together into one row of the results table.
+One pass of an eval dataset through one model and loop: one run of the agent per eval case (or its rerun), graded together into one row of the results table.
 _Avoid_: eval job, sweep
 
 **Cost cap**:

@@ -42,9 +42,9 @@ public record CaseResult(
 
   public record Judgement(JudgeInput input, JudgeVerdict verdict) {}
 
-  public record ModelSwitch(Outcome outcome, BigDecimal droppedCost) {
+  public record ModelSwitch(Status status, BigDecimal droppedCost) {
 
-    public enum Outcome {
+    public enum Status {
       RERUN,
       SWITCHED_AGAIN,
       NOT_RERUN
