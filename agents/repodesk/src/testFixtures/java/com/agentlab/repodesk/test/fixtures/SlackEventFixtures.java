@@ -21,6 +21,14 @@ public final class SlackEventFixtures {
         .formatted(timestamp);
   }
 
+  public static String mention(String timestamp, String text) {
+    return """
+    {"type":"app_mention","user":"U123ABC456","text":"<@U0LAN0Z89> %2$s",
+     "ts":"%1$s","channel":"C123ABC456","event_ts":"%1$s"}
+    """
+        .formatted(timestamp, text);
+  }
+
   public static String mentionInThread(String timestamp, String parent) {
     return """
     {"type":"app_mention","user":"U123ABC456","text":"<@U0LAN0Z89> and now?","ts":"%1$s",

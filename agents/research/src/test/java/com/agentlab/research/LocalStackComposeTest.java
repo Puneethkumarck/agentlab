@@ -27,12 +27,25 @@ class LocalStackComposeTest {
       Pattern.compile("(?i)^\\s*FROM\\s+\\S+\\s+AS\\s+(\\S+)");
 
   @Test
-  void shouldRunExactlyTheAgentsAndLgtm() {
+  void shouldRunExactlyTheAgentsGitHubsServerAndLgtm() {
     // when
     var services = SERVICES.propertyNames();
 
     // then
-    assertThat(services).containsExactlyInAnyOrder("research", "newsdesk", "repodesk", "lgtm");
+    assertThat(services)
+        .containsExactlyInAnyOrder("research", "newsdesk", "repodesk", "github-mcp", "lgtm");
+  }
+
+  @Test
+  void shouldCheckTheHealthOfEveryServiceButGitHubsWhichHasNoShell() {
+    // when
+    var unchecked =
+        SERVICES.properties().stream()
+            .filter(service -> !service.getValue().has("healthcheck"))
+            .map(Map.Entry::getKey);
+
+    // then
+    assertThat(unchecked).containsExactly("github-mcp");
   }
 
   @Test

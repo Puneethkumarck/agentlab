@@ -1,6 +1,7 @@
 package com.agentlab.repodesk.infrastructure.client.slack;
 
 import com.agentlab.repodesk.domain.channel.MessageRef;
+import com.agentlab.repodesk.domain.channel.Reply;
 import com.agentlab.repodesk.domain.channel.SlackChannel;
 import com.agentlab.repodesk.domain.exceptions.SlackClientException;
 import com.agentlab.repodesk.domain.exceptions.SlackServerException;
@@ -51,13 +52,19 @@ public class SlackChannelAdapter implements SlackChannel {
   }
 
   @Override
-  public void reply(MessageRef message, String text) {
+  public void reply(MessageRef message, Reply reply) {
     send(
         "chat.postMessage",
         "",
         () ->
             slack.chatPostMessage(request ->
-                request.channel(message.channel()).threadTs(message.thread()).text(text)));
+                request
+                    .channel(message.channel())
+                    .threadTs(message.thread())
+                    .text(SlackText.of(reply))
+                    .parse("none")
+                    .unfurlLinks(false)
+                    .unfurlMedia(false)));
   }
 
   private static void send(String method, String harmless, Call call) {

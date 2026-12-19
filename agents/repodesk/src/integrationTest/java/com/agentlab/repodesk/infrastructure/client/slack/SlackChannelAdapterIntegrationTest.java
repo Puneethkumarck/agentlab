@@ -8,8 +8,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentlab.repodesk.AgentIntegrationTest;
 import com.agentlab.repodesk.domain.channel.MessageRef;
+import com.agentlab.repodesk.domain.channel.Reply;
 import com.agentlab.repodesk.domain.exceptions.SlackClientException;
 import com.agentlab.repodesk.domain.exceptions.SlackServerException;
+import com.agentlab.repodesk.test.config.StandIns;
 import com.agentlab.repodesk.test.slack.SlackAction;
 import com.agentlab.repodesk.test.slack.StandInSlack;
 
@@ -29,9 +31,7 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
 
   @DynamicPropertySource
   static void standInSlack(DynamicPropertyRegistry registry) {
-    registry.add("application.slack.api-url", slack::apiUrl);
-    registry.add("application.slack.app-token", () -> StandInSlack.APP_TOKEN);
-    registry.add("application.slack.bot-token", () -> StandInSlack.BOT_TOKEN);
+    StandIns.registerSlack(registry, slack);
   }
 
   @BeforeEach
@@ -42,7 +42,7 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
   @Test
   void shouldReplyUnderTheParentMessage() {
     // when
-    adapter.reply(MESSAGE, "Hello");
+    adapter.reply(MESSAGE, Reply.of("Hello"));
 
     // then
     assertThat(slack.actions()).containsExactly(SlackAction.replied("C1", "1.1", "Hello"));
@@ -78,7 +78,7 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
     slack.refuseOnce(POST_MESSAGE, "is_archived");
 
     // when/then
-    assertThatThrownBy(() -> adapter.reply(MESSAGE, "Hello"))
+    assertThatThrownBy(() -> adapter.reply(MESSAGE, Reply.of("Hello")))
         .isInstanceOf(SlackClientException.class)
         .hasMessage("Slack refused chat.postMessage: is_archived");
   }
@@ -89,7 +89,7 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
     slack.failOnce(POST_MESSAGE, 429);
 
     // when/then
-    assertThatThrownBy(() -> adapter.reply(MESSAGE, "Hello"))
+    assertThatThrownBy(() -> adapter.reply(MESSAGE, Reply.of("Hello")))
         .isInstanceOf(SlackClientException.class)
         .hasMessage("Slack refused chat.postMessage: HTTP 429");
   }
@@ -100,7 +100,7 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
     slack.failOnce(POST_MESSAGE, 500);
 
     // when/then
-    assertThatThrownBy(() -> adapter.reply(MESSAGE, "Hello"))
+    assertThatThrownBy(() -> adapter.reply(MESSAGE, Reply.of("Hello")))
         .isInstanceOf(SlackServerException.class)
         .hasMessage("Slack is unavailable for chat.postMessage");
   }

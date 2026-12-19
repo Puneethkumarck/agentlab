@@ -1,0 +1,79 @@
+package com.agentlab.repodesk;
+
+import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answers;
+import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.readsFile;
+import static io.opentelemetry.api.common.AttributeKey.stringKey;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
+import io.opentelemetry.sdk.trace.SdkTracerProvider;
+import io.opentelemetry.sdk.trace.data.SpanData;
+
+import java.util.concurrent.TimeUnit;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+
+@Import(AnswerTraceBusinessTest.Exporters.class)
+class AnswerTraceBusinessTest extends SlackBusinessTest {
+
+  @TestConfiguration
+  static class Exporters {
+    @Bean
+    InMemorySpanExporter inMemorySpanExporter() {
+      return InMemorySpanExporter.create();
+    }
+  }
+
+  @Autowired private InMemorySpanExporter spans;
+  @Autowired private SdkTracerProvider tracerProvider;
+
+  @BeforeEach
+  void clearSpans() {
+    tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    spans.reset();
+  }
+
+  @Test
+  void shouldTraceOneRunWithItsCostStepsAndSourcesAndNoText() {
+    // given
+    anthropic.stubConversation(
+        readsFile("README.md"),
+        readsFile("docs/adr/0001-refunds-by-hand.md"),
+        answers("By a person.", "Every refund is approved.", 2));
+
+    // when
+    var reply = replyTo("Who approves refunds?");
+
+    // then
+    assertThat(reply).startsWith("By a person.");
+    tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    var finished = spans.getFinishedSpanItems();
+    assertThat(finished)
+        .extracting(SpanData::getTraceId)
+        .hasSizeGreaterThan(5)
+        .containsOnly(finished.getFirst().getTraceId());
+    assertThat(finished)
+        .extracting(SpanData::getName)
+        .contains("execute_tool github_get_file_contents", "chat claude-opus-5-5");
+    assertThat(finished)
+        .filteredOn(span -> span.getName().equals("repodesk run"))
+        .singleElement()
+        .satisfies(run -> {
+          var attributes = run.getAttributes();
+          assertThat(attributes.get(stringKey("agentlab.run.outcome"))).isEqualTo("ANSWERED");
+          assertThat(attributes.get(stringKey("agentlab.run.steps"))).isEqualTo("3");
+          assertThat(attributes.get(stringKey("agentlab.run.cost_usd"))).isEqualTo("0.0024");
+          assertThat(attributes.get(stringKey("agentlab.run.sources")))
+              .isEqualTo("README.md,docs/adr/0001-refunds-by-hand.md");
+        });
+    assertThat(finished)
+        .allSatisfy(span ->
+            assertThat(span.getAttributes().toString())
+                .doesNotContain("approves refunds", "By a person"));
+  }
+}

@@ -1,0 +1,82 @@
+package com.agentlab.repodesk.infrastructure.engine;
+
+import com.agentlab.platform.answer.FinalAnswerCallback;
+import com.agentlab.platform.answer.RunAnswer;
+import com.agentlab.platform.audit.AuditLog;
+import com.agentlab.platform.run.RunBudget;
+import com.agentlab.platform.run.RunContext;
+import com.agentlab.platform.run.RunId;
+import com.agentlab.platform.run.RunOutcome;
+import com.agentlab.repodesk.domain.answer.AnswerRun;
+import com.agentlab.repodesk.domain.answer.AnswerValidator;
+import com.agentlab.repodesk.domain.answer.FinalAnswer;
+import com.agentlab.repodesk.domain.answer.RunSources;
+
+import java.util.Map;
+
+import org.springframework.ai.chat.model.ToolContext;
+
+final class AnswerRunContext {
+
+  private static final String KEY = "repodesk-run";
+
+  private final RunContext run;
+  private final RunSources sources = new RunSources();
+  private final RunAnswer<FinalAnswer> finalAnswer;
+
+  private AnswerRunContext(RunContext run, AnswerValidator validator) {
+    this.run = run;
+    this.finalAnswer = new RunAnswer<>(run, answer -> validator.problems(answer, sources.all()));
+  }
+
+  static AnswerRunContext start(
+      RunId id, RunBudget budget, AuditLog audit, AnswerValidator validator) {
+    return new AnswerRunContext(
+        RunContext.start(id, budget, FinalAnswerCallback.NAME, audit), validator);
+  }
+
+  static AnswerRunContext from(ToolContext context) {
+    return (AnswerRunContext) context.getContext().get(KEY);
+  }
+
+  Map<String, Object> asToolContext() {
+    return Map.of(KEY, this, RunContext.KEY, run, RunAnswer.KEY, finalAnswer);
+  }
+
+  RunContext platform() {
+    return run;
+  }
+
+  RunId id() {
+    return run.id();
+  }
+
+  RunSources sources() {
+    return sources;
+  }
+
+  RunAnswer<FinalAnswer> finalAnswer() {
+    return finalAnswer;
+  }
+
+  AnswerRun outcome() {
+    var stop = run.stopOutcome();
+    if (stop.filter(RunOutcome.GUARD_TRIPPED::equals).isPresent()) {
+      return new AnswerRun.Stopped(id(), RunOutcome.GUARD_TRIPPED);
+    }
+    return finalAnswer
+        .answer()
+        .map(this::answered)
+        .orElseGet(() -> new AnswerRun.Stopped(id(), stop.orElse(RunOutcome.INVALID_ANSWER)));
+  }
+
+  private AnswerRun answered(FinalAnswer answer) {
+    if (!finalAnswer.problems().isEmpty()) {
+      return new AnswerRun.Stopped(id(), RunOutcome.INVALID_ANSWER);
+    }
+    var missingPart = answer.missingPart();
+    return missingPart == null
+        ? AnswerRun.answered(id(), answer, sources.all())
+        : new AnswerRun.NotFound(id(), missingPart);
+  }
+}

@@ -29,7 +29,7 @@ The agent's one reply in the thread to a question: a short part in plain words t
 _Avoid_: response, report (a research term), digest (a news desk term)
 
 **Source**:
-One thing in the repository or its GitHub project that a run read: a file, an issue, a pull request, a CI run or an eval result.
+One thing in the repository or its GitHub project that a run read: a file, a folder, an issue, a pull request, a CI run or an eval result.
 _Avoid_: document, reference, tool result
 
 **Daily cap**:

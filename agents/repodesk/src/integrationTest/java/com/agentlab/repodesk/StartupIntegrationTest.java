@@ -54,13 +54,14 @@ class StartupIntegrationTest {
   }
 
   @Test
-  void shouldBeReadyWhileSlackIsAway() {
+  void shouldBeReadyWhileSlackAndGitHubAreAway() {
     // given
     var context =
         SpringApplication.run(
             RepodeskApplication.class,
             ANY_PORT,
             "--application.slack.api-url=http://127.0.0.1:1/api/",
+            "--application.clients.github.url=http://127.0.0.1:1",
             "--application.slack.app-token=" + StandInSlack.APP_TOKEN,
             "--application.slack.bot-token=" + StandInSlack.BOT_TOKEN);
 

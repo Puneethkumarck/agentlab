@@ -9,6 +9,9 @@ dependencies {
   implementation libs.spring.boot.starter.webmvc
   implementation libs.spring.boot.starter.actuator
   implementation libs.spring.boot.starter.opentelemetry
+  implementation libs.resilience4j.micrometer
+  implementation libs.spring.ai.starter.anthropic
+  implementation libs.spring.ai.mcp
   implementation libs.slack.api.client
   // The WebSocket backend the Slack client is told to use; it brings none itself.
   implementation libs.java.websocket
@@ -17,7 +20,10 @@ dependencies {
   testImplementation project(':platform-test')
   testImplementation testFixtures(project(':platform-test'))
   testImplementation libs.jackson.yaml
+  businessTestImplementation libs.opentelemetry.sdk.testing
   testFixturesApi project(':platform-test')
+  testFixturesApi testFixtures(project(':platform-core'))
+  testFixturesApi libs.wiremock.standalone
   testFixturesApi libs.awaitility
   testFixturesApi libs.java.websocket
   testFixturesApi libs.jackson.databind
@@ -36,8 +42,16 @@ tasks.named('test') {
 }
 
 tasks.withType(Test).configureEach {
-  // No test may reach the real Slack: the owner's tokens never get to one (SlackTokensUnsetTest).
+  // StandInGitHub serves the made-up repository from here.
+  inputs.dir('src/testFixtures/tiny-repository').withPathSensitivity(PathSensitivity.RELATIVE)
+  // A developer's setting would point the tests at another repository or server.
   environment.keySet().removeAll([
+    'REPODESK_REPOSITORY',
+    'GITHUB_MCP_URL'
+  ])
+  // No test may reach the real Slack or GitHub: the owner's tokens never get to one (TokensUnsetTest).
+  environment.keySet().removeAll([
+    'GITHUB_READ_TOKEN',
     'SLACK_APP_TOKEN',
     'SLACK_BOT_TOKEN'
   ])

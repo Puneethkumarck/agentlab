@@ -37,6 +37,8 @@ public final class StandInSlack implements AutoCloseable {
 
   private static final String API = "/api/";
   private static final String OK = "{\"ok\":true}";
+  private static final Map<String, String> NO_LINKS_OF_ITS_OWN =
+      Map.of("parse", "none", "unfurl_links", "0", "unfurl_media", "0");
   private static final Duration PATIENCE = Duration.ofSeconds(15);
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -204,6 +206,9 @@ public final class StandInSlack implements AutoCloseable {
           actions.add(
               SlackAction.unreacted(form.get("channel"), form.get("timestamp"), form.get("name")));
       case POST_MESSAGE -> {
+        if (!form.entrySet().containsAll(NO_LINKS_OF_ITS_OWN.entrySet())) {
+          return new Refusal(200, "{\"ok\":false,\"error\":\"links_of_its_own\"}");
+        }
         hold(form.get("thread_ts"));
         actions.add(
             SlackAction.replied(form.get("channel"), form.get("thread_ts"), form.get("text")));
