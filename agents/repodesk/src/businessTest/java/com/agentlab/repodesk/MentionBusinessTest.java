@@ -71,6 +71,24 @@ class MentionBusinessTest extends SlackBusinessTest {
   }
 
   @Test
+  void shouldAcknowledgeBeforeItHandsTheWorkOver() {
+    // given
+    finishWorkBeforeGoingOn();
+    var envelope = slack.send(mention(MESSAGE));
+
+    // when
+    slack.awaitAction(unreacted(CHANNEL, MESSAGE, WORKING));
+
+    // then
+    assertThat(slack.actions())
+        .containsExactly(
+            acknowledged(envelope),
+            reacted(CHANNEL, MESSAGE, WORKING),
+            replied(CHANNEL, MESSAGE, REPLY),
+            unreacted(CHANNEL, MESSAGE, WORKING));
+  }
+
+  @Test
   void shouldReplyUnderTheParentWhenMentionedInsideAThread() {
     // given
     slack.putThread(PARENT, List.of(threadMessage(PARENT, "U123ABC456", "Is main broken?")));

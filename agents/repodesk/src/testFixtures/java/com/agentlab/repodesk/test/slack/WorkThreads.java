@@ -4,26 +4,69 @@ import static org.awaitility.Awaitility.await;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.AbstractExecutorService;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
-public final class WorkThreads implements ThreadFactory {
+public final class WorkThreads extends AbstractExecutorService {
 
   private static final Duration LONGEST = Duration.ofSeconds(20);
 
   private final AtomicInteger count = new AtomicInteger();
   private final List<Thread> started = new CopyOnWriteArrayList<>();
+  private final AtomicBoolean atOnce = new AtomicBoolean();
+  private final ExecutorService threads = Executors.newThreadPerTaskExecutor(this::newThread);
 
   @Override
-  public Thread newThread(Runnable work) {
+  public void execute(Runnable work) {
+    threads.execute(work);
+    if (atOnce.get()) {
+      awaitDone();
+    }
+  }
+
+  @Override
+  public void shutdown() {
+    threads.shutdown();
+  }
+
+  @Override
+  public List<Runnable> shutdownNow() {
+    return threads.shutdownNow();
+  }
+
+  @Override
+  public boolean isShutdown() {
+    return threads.isShutdown();
+  }
+
+  @Override
+  public boolean isTerminated() {
+    return threads.isTerminated();
+  }
+
+  @Override
+  public boolean awaitTermination(long timeout, TimeUnit unit) throws InterruptedException {
+    return threads.awaitTermination(timeout, unit);
+  }
+
+  private Thread newThread(Runnable work) {
     var thread = Thread.ofVirtual().unstarted(work);
     started.add(thread);
     count.incrementAndGet();
     return thread;
   }
 
+  public void finishWorkBeforeGoingOn() {
+    atOnce.set(true);
+  }
+
   public void reset() {
+    atOnce.set(false);
     count.set(0);
   }
 
