@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Every changed file is counted
-The Assessment, its chart and the Code Tour SHALL count and list every changed file of the pull request, also when there are more than 100.
+The Assessment, its chart and the Code Tour SHALL count and list every changed file of the pull request, also when there are more than 100, up to the 3,000 files GitHub lists for a pull request.
 
 #### Scenario: More than 100 files
 - **WHEN** the artifacts of a pull request with 116 changed files are made

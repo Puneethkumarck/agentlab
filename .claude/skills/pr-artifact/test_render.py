@@ -27,10 +27,11 @@ class RenderTest(unittest.TestCase):
         self.assertIn("<td>+a bank\ufffds café</td>", page)
 
     def test_files_past_the_first_hundred_are_listed(self):
-        page = code_tour([{"path": f"f{i}.txt", "additions": 1, "deletions": 0} for i in range(116)], b"")
+        page = code_tour([{"path": f"f{i}.txt", "additions": i, "deletions": 0} for i in range(116)], b"")
 
         self.assertIn("<h2>116 files</h2>", page)
-        self.assertIn("<code>f115.txt</code>", page)
+        self.assertIn('<code>f115.txt</code></a>', page)
+        self.assertIn('<span class="pl">+115</span>', page)
 
 
 if __name__ == "__main__":

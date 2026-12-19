@@ -127,7 +127,7 @@ footer{{color:#8aa3bb;font-size:14px}}
 <div><p class="tot"><span class="pl">+{pr['additions']}</span> <span class="mi">−{pr['deletions']}</span></p><h2>{len(stats)} files</h2><ul class="files">{bars}</ul></div>
 </div></div></header>
 <main class="band" style="padding-top:8px"><div class="in"><h2>The diff, annotated</h2>{body_files}</div></main>
-<footer class="band"><div class="in">Made from <code>gh pr view {pr['number']}</code> and <code>gh pr diff {pr['number']}</code>; the notes are Claude's reading of the change. {used} notes.</div></footer>
+<footer class="band"><div class="in">Made from the pull request's data, file list and diff, read with <code>gh</code>; the notes are Claude's reading of the change. {used} notes.</div></footer>
 </body></html>"""
 open(out, "w").write(page)
 print(f"wrote {out}: {len(files)} files, {used} notes")
