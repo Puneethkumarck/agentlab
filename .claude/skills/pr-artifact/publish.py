@@ -5,9 +5,12 @@ usage: publish.py <owner/repo> <pr-number> <dir>   (needs an authenticated gh)
 
 <dir> holds assessment-<n>.md, lines-<n>.png and pr-<n>.html from assessment.py and render.py.
 Each artifact is tied to the PR's head commit. Publishing again under the same name saves
-a new version of that artifact, which GitHub keeps in its history.
+a new version of that artifact, which GitHub keeps in its history. The first publish on a PR is
+announced in Slack (slack.py).
 """
 import json, os, subprocess, sys, urllib.parse
+
+import slack
 
 repo, n, d = sys.argv[1], sys.argv[2], sys.argv[3]
 
@@ -16,6 +19,7 @@ def gh(*a, input=None):
 
 pull = json.loads(gh("api", f"repos/{repo}/pulls/{n}"))
 head, repo_id = pull["head"]["sha"], pull["base"]["repo"]["id"]
+announced = any(a["name"] == "Code Tour" for a in json.loads(gh("api", f"repos/{repo}/pulls/{n}/artifacts")))
 
 def upload(path, ctype):
     """Send the bytes to GitHub's upload host. In Actions, reserve an upload grant on the PR first
@@ -48,3 +52,7 @@ final = f"{d}/assessment-{n}.published.md"
 open(final, "w").write(md)
 put("Assessment", "generic", final)
 put("Code Tour", "embedded_html", f"{d}/pr-{n}.html")
+if announced:
+    print("Slack: already announced, so not posted again")
+else:
+    slack.post(f"PR {n}: {pull['title']} (Assessment and Code Tour)", f"https://github.com/{repo}/pull/{n}/artifacts")
