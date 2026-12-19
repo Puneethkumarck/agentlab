@@ -37,7 +37,7 @@ The agent SHALL acknowledge every event before it does anything in the channel, 
 - **THEN** the second is acknowledged and answered first
 
 ### Requirement: Other messages get nothing
-A message without a mention, a direct message (a group one included), an edited message and a message from a bot, the agent included, SHALL be acknowledged and get no reaction and no reply. A mention Slack delivers both as a mention and as a message SHALL get one reply.
+A direct message (a group one included), an edited message and a message from a bot, the agent included, SHALL be acknowledged and get no reaction and no reply. A message without a mention SHALL be acknowledged and screened (`repodesk-screening`). A mention Slack delivers both as a mention and as a message SHALL get one reply.
 
 #### Scenario: Ignored messages
 - **WHEN** one of these messages arrives
