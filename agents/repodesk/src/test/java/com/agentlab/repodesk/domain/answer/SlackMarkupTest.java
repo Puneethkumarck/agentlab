@@ -21,6 +21,8 @@ class SlackMarkupTest {
         "<https://acme.test/a|docs> ~ docs (https://acme.test/a)",
         "<https://acme.test/a> ~ https://acme.test/a",
         "a &lt; b &amp;&amp; c &gt; d ~ a < b && c > d",
+        "a <script> here ~ a <script> here",
+        "<mailto:a@acme.test|a> ~ a (mailto:a@acme.test)",
         "&amp;lt;b&amp;gt; ~ &lt;b&gt;"
       })
   void shouldReadSlackTextWithoutItsIds(String text, String expected) {

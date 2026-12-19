@@ -13,7 +13,8 @@ import org.jspecify.annotations.Nullable;
 @NoArgsConstructor(access = PRIVATE)
 public final class SlackMarkup {
 
-  private static final Pattern MARKUP = Pattern.compile("<([^<>|]+)(?:\\|([^<>]*))?>");
+  private static final Pattern MARKUP =
+      Pattern.compile("<([@#!][^<>|]+|[a-z]+:[^<>|]+)(?:\\|([^<>]*))?>");
   private static final String GROUP = "!subteam^";
 
   public static String plain(String text, UnaryOperator<String> person) {
