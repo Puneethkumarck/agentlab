@@ -18,6 +18,7 @@ dependencies {
   api 'io.micrometer:micrometer-core'
   api 'io.micrometer:micrometer-observation'
   implementation libs.jackson.databind
+  implementation libs.json.schema.validator
   implementation libs.micrometer.tracing
   implementation libs.opentelemetry.api
   // Provider pieces load only when the agent brings that starter (AgentModelAutoConfiguration).

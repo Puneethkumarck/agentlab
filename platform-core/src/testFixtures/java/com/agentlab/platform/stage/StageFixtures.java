@@ -1,0 +1,81 @@
+package com.agentlab.platform.stage;
+
+import static com.agentlab.platform.run.RunFixtures.GOAL;
+import static lombok.AccessLevel.PRIVATE;
+
+import com.agentlab.platform.advisor.GuardAdvisor;
+import com.agentlab.platform.advisor.ModelFallbackFixtures;
+import com.agentlab.platform.guard.Guardrails;
+import com.agentlab.platform.guard.InjectionMarkerGuard;
+import com.agentlab.platform.guard.PiiGuard;
+import com.agentlab.platform.run.RunBudget;
+import com.agentlab.platform.run.RunContext;
+import com.agentlab.platform.run.RunId;
+import com.agentlab.platform.stage.Berths.Cargo;
+import com.agentlab.platform.stage.Berths.Ship;
+
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import lombok.NoArgsConstructor;
+
+import java.time.Duration;
+import java.util.List;
+
+import org.springframework.ai.anthropic.AnthropicChatOptions;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.SystemMessage;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.prompt.ChatOptions;
+
+@NoArgsConstructor(access = PRIVATE)
+public final class StageFixtures {
+
+  public static final String VALID =
+      "{\"ships\":[{\"name\":\"Alba\",\"cargo\":\"GRAIN\"}],\"free\":2}";
+  public static final Berths BERTHS = new Berths(List.of(new Ship("Alba", Cargo.GRAIN)), 2, null);
+  public static final String WITHOUT_FREE = "{\"ships\":[]}";
+  public static final String MISSING_FREE = "required property 'free' not found";
+  public static final String TOO_MANY_FREE = "{\"ships\":[],\"free\":9}";
+  public static final String FREE_RULE = "free is 9, but the harbour has 5 berths";
+  public static final List<Message> MESSAGES =
+      List.of(new SystemMessage("You list berths."), new UserMessage("Who is in the harbour?"));
+
+  public static StageOutput<Berths> berths() {
+    return StageOutput.of("berths", Berths.class, StageFixtures::problems);
+  }
+
+  public static StageCaller caller(ChatModel model, Guardrails guardrails) {
+    return new StageCaller(
+        ChatClient.builder(model),
+        ModelFallbackFixtures.fallbackAdvisor(
+            CircuitBreaker.ofDefaults("stage"), new SimpleMeterRegistry()),
+        new GuardAdvisor(guardrails),
+        options());
+  }
+
+  public static Guardrails guardrails() {
+    return new Guardrails(
+        List.of(),
+        List.of(new PiiGuard(), new InjectionMarkerGuard()),
+        Duration.ofSeconds(1),
+        event -> {});
+  }
+
+  public static ChatOptions options() {
+    return AnthropicChatOptions.builder().model(ModelFallbackFixtures.PRIMARY).build();
+  }
+
+  public static RunContext runOfSteps(int maxSteps) {
+    var defaults = RunBudget.defaults();
+    return RunContext.start(
+        RunId.random(), new RunBudget(maxSteps, defaults.tokenBudget(), defaults.timeout()), GOAL);
+  }
+
+  private static List<String> problems(Berths berths) {
+    return berths.free() > 5
+        ? List.of("free is %d, but the harbour has 5 berths".formatted(berths.free()))
+        : List.of();
+  }
+}

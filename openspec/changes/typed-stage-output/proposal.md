@@ -20,7 +20,7 @@ Not in this change: how a run is marked as a workflow (#90), the state machine a
 
 ### Modified Capabilities
 
-- `platform-guardrails`: the output guard checks the decoded strings of a JSON reply.
+- `guardrails`: the output guard checks the decoded strings of a JSON reply.
 
 ## Impact
 

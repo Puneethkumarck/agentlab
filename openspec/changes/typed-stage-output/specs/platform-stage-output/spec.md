@@ -5,7 +5,7 @@ How a workflow stage, which offers the model no tools, gets typed output that co
 ## ADDED Requirements
 
 ### Requirement: A stage asks for native structured output
-A stage SHALL get its typed output through `StageCaller`, which asks the provider for native structured output with a schema generated from the stage's Java record. The request SHALL offer no tools, set no tool choice and set no sampling parameter. These ways SHALL NOT be used for a stage: a final-answer tool, forced tool choice, `.entity(...)`, Spring AI's `StructuredOutputValidationAdvisor`, a direct `ChatModel` call, or format instructions in the prompt alone. `StageCaller` SHALL refuse at construction options that cannot carry an output schema, or that name tools.
+A stage SHALL get its typed output through `StageCaller`, which asks the provider for native structured output with a schema generated from the stage's Java record. The request SHALL offer no tools, set no tool choice and set no sampling parameter. `StageCaller` SHALL refuse at construction options that cannot carry an output schema, or that name tools.
 
 #### Scenario: Request on the wire
 - **WHEN** a stage calls the default Anthropic model
@@ -18,6 +18,13 @@ A stage SHALL get its typed output through `StageCaller`, which asks the provide
 #### Scenario: Options without structured output
 - **WHEN** a `StageCaller` is built with options that cannot carry an output schema, or that name a tool
 - **THEN** it fails with a message naming the reason
+
+### Requirement: Rejected ways to typed stage output
+A stage SHALL NOT get its output through a final-answer tool (no stage calls tools, ADR-0003), a forced tool choice (a 400, AG-S2), `.entity(...)` (a refusal, a cut-off and a stopped run all look like a parse error), Spring AI's `StructuredOutputValidationAdvisor` (schema only; by default its repeats run inside the budget and guard), a direct `ChatModel` call (skips budget, guard and fallback), or format instructions in the prompt alone.
+
+#### Scenario: A later stage needs typed output
+- **WHEN** a later ticket adds a stage or a vote
+- **THEN** it calls `StageCaller` with its own record, rules and messages
 
 ### Requirement: One repair that says what was wrong
 Code SHALL validate every reply against the schema and then against the stage's own rules. On a miss the stage SHALL call the model once more with its earlier messages, the model's reply unchanged, and the versioned repair prompt naming the problems. A reply still invalid after that SHALL give an invalid result holding the problems, with no further call. A reply with no text SHALL NOT be sent back as an assistant message.

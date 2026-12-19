@@ -21,6 +21,7 @@ import org.springframework.ai.model.tool.ToolCallingChatOptions;
 public final class ScriptedChatModel implements ChatModel {
 
   public static final String REFUSAL = "refusal";
+  public static final String MAX_TOKENS = "max_tokens";
 
   private final Deque<Turn> script;
   private final List<Prompt> prompts = new CopyOnWriteArrayList<>();
@@ -72,11 +73,19 @@ public final class ScriptedChatModel implements ChatModel {
   }
 
   public static ChatResponse refusal() {
+    return finished("", REFUSAL);
+  }
+
+  public static ChatResponse cutOff(String text) {
+    return finished(text, MAX_TOKENS);
+  }
+
+  private static ChatResponse finished(String text, String reason) {
     return new ChatResponse(
         List.of(
             new Generation(
-                AssistantMessage.builder().content("").build(),
-                ChatGenerationMetadata.builder().finishReason(REFUSAL).build())));
+                AssistantMessage.builder().content(text).build(),
+                ChatGenerationMetadata.builder().finishReason(reason).build())));
   }
 
   private static ChatResponse reply(AssistantMessage message) {

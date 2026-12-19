@@ -42,6 +42,14 @@ _Avoid_: loop detection, repetition
 One named piece of work in a workflow whose output code checks before the next stage starts. A stage may make one model call or many.
 _Avoid_: step (one model call), node, phase
 
+**Stage output**:
+The typed record a stage returns once code has checked it against its schema and the stage's own rules, after at most one repair. Every stage gets it through `StageCaller` (`openspec/specs/platform-stage-output`, which also lists the ways rejected).
+_Avoid_: final answer (agent 1's tool call), response, stage result
+
+**Repair**:
+The one extra model call that shows the model its invalid reply and what was wrong with it. It is a step of the run like any other call.
+_Avoid_: retry (repeats one call after an error), correction, re-prompt
+
 **Workflow**:
 A run whose next stage code decides, not the model. A workflow meets its goal when it reaches the state that carries the answer, where a tool loop meets its goal when the model calls its final-answer tool.
 _Avoid_: pipeline, chain (one workflow shape), flow

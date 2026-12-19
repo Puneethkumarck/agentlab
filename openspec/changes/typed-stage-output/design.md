@@ -44,7 +44,7 @@ A model outage is thrown as `ModelUnavailableException`, as for any other call.
 
 ### D4. Schema generated from the record, checked with the validator Spring AI ships
 
-One record gives the request's schema, the check and the parsed value, so they cannot drift (AG-P2). The check uses `com.networknt:json-schema-validator`, already a compile dependency of `spring-ai-client-chat`; it names every problem with its path, which is what the repair sends. An enum in another letter case fails the check and is repaired.
+One record gives the request's schema, the check and the parsed value, so they cannot drift (AG-P2). The check uses `com.networknt:json-schema-validator`, already a compile dependency of `spring-ai-client-chat` and now declared by `platform-core`; it names every problem with its path, which is what the repair sends. An enum in another letter case fails the check and is repaired.
 
 Guidance for stage records: put `@JsonPropertyOrder` on them, since the order the model writes in matters; keep limits (at most 10 stories, known item numbers) in the stage's rules; keep `@Nullable` components few.
 
@@ -54,7 +54,7 @@ A stage's reply is JSON text, so a phone number after `\n` or an address written
 
 ## Risks / Trade-offs
 
-- **Proven only against stubs until #93's recording.** Not shown yet: that the API accepts a generated schema (`"format": "int32"` on integers is not in its list of string formats, `$schema` is unlisted), that both models follow it, and how often an enum's case differs. A 400 is not retried and does not fall back, so a rejected schema fails #93's first recording loudly.
+- **Proven only against stubs until #93's recording.** Not shown yet: that the API accepts a generated schema (the generator writes `"format": "int32"` on an `int`, which the docs do not list; Spring AI drops `$schema` before sending), that both models follow it, and how often an enum's case differs. A 400 is not retried and does not fall back, so a rejected schema fails #93's first recording loudly.
 - A cut-off reply is repaired under the same output limit; the repair asks for a shorter one. A stage that keeps being cut off needs a higher `agentlab.model.max-tokens`.
 - A refusal stops the whole run (`RunBudgetAdvisor`). ADR-0003 lets a refused vote count as a "no", so the parallel variant has to change that; this change does not.
 - A run that switches to the fallback model in one of several parallel calls can send another call's primary-made thinking to the fallback in its repair. Sequential stages are not affected. Left to #90.
