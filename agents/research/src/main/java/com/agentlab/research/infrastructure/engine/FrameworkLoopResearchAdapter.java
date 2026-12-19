@@ -2,6 +2,8 @@ package com.agentlab.research.infrastructure.engine;
 
 import com.agentlab.platform.advisor.GuardAdvisor;
 import com.agentlab.platform.advisor.RunBudgetAdvisor;
+import com.agentlab.platform.answer.FinalAnswerReminder;
+import com.agentlab.platform.answer.FinalAnswerReminderAdvisor;
 import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.telemetry.RunTelemetry;
@@ -27,7 +29,8 @@ import org.springframework.web.client.RestClientException;
 @RequiredArgsConstructor
 public class FrameworkLoopResearchAdapter implements ResearchEngine {
 
-  private static final FinalAnswerReminderAdvisor REMINDER = new FinalAnswerReminderAdvisor();
+  private static final FinalAnswerReminderAdvisor REMINDER =
+      new FinalAnswerReminderAdvisor(new FinalAnswerReminder(ResearchToolErrors.FINAL_ANSWER));
   private static final RunBudgetAdvisor RUN_BUDGET = new RunBudgetAdvisor();
 
   private final ChatClient chatClient;
@@ -42,7 +45,7 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
 
   @Override
   public ResearchRun research(Question question) {
-    var run = ResearchRunContext.start(RunId.random(), properties.run().budget(), audit);
+    var run = ResearchRunContext.start(RunId.random(), properties.run().budget(), audit, validator);
     var span = telemetry.start(run.id(), options.modelId());
     var outcome = RunTelemetry.ERROR;
     try {
@@ -80,6 +83,6 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
         | NonTransientAiException exception) {
       throw ModelServerException.forRun(run.id(), exception);
     }
-    return run.outcome(validator);
+    return run.outcome();
   }
 }

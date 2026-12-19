@@ -157,9 +157,7 @@ class HandWrittenLoopResearchAdapterTest extends LoopAdapterTest {
     // then
     assertThat(run).isEqualTo(new ResearchRun.NotFound(run.runId(), "the BTC/EUR rate"));
     assertThat(model.prompts().get(1).getInstructions().getLast().getText())
-        .isEqualTo(
-            RepairingToolCallingManager.error(
-                FinalAnswerReminderAdvisor.NO_FINAL_ANSWER, FinalAnswerReminderAdvisor.FIX));
+        .isEqualTo(ResearchToolErrors.FINAL_ANSWER.missing());
   }
 
   @Test
@@ -328,5 +326,21 @@ class HandWrittenLoopResearchAdapterTest extends LoopAdapterTest {
         .isInstanceOfSatisfying(
             ModelUnavailableException.class,
             exception -> assertThat(exception.runId()).isNotNull());
+  }
+
+  @Test
+  void shouldRepairFinalAnswerWhoseArgumentsCannotBeRead() {
+    // given
+    var model =
+        ScriptedChatModel.replying(
+            finalAnswer("{\"citations\":\"none\"}"),
+            finalAnswer("{\"notAnswerable\":\"the BTC rate\"}"));
+
+    // when
+    var run = handWrittenAdapter(model).research(QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(new ResearchRun.NotFound(run.runId(), "the BTC rate"));
+    assertThat(model.prompts()).hasSize(2);
   }
 }

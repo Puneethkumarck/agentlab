@@ -20,6 +20,8 @@ See the proposal. #97 is unmerged and changes `platform-core` telemetry classes;
 
 **D5. An agent wires the repair with a `ToolCallingManagerDecorator` bean**, as agent 1 does today, so it stays inside the fence and the tool metrics.
 
+**D6. Unreadable arguments are caught in the tool.** Spring's `FunctionToolCallback` converts the arguments outside its own error handling, so a conversion failure skips the exception processor and fails the run. Agent 1 answers 500 there today, although `research-api` promises a repair; its unit test mocked the tool manager and did not see it. `FinalAnswerCallback` catches that failure and returns a result, which the repair then replaces. This is the one change in agent 1's behaviour, and it brings it to its own spec.
+
 ## Risks / Trade-offs
 
 - A text could change in the move without a replayed test noticing, since recordings are replayed without comparing requests → a research test first pins the tool's definition as a literal, and the business tests already hold both error texts.

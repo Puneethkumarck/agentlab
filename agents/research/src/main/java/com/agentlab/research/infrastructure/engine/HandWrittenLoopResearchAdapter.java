@@ -2,6 +2,7 @@ package com.agentlab.research.infrastructure.engine;
 
 import com.agentlab.platform.advisor.GuardAdvisor;
 import com.agentlab.platform.advisor.ModelReplies;
+import com.agentlab.platform.answer.FinalAnswerReminder;
 import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.guard.Guardrails;
 import com.agentlab.platform.run.RunId;
@@ -43,9 +44,8 @@ import org.springframework.web.client.RestClientException;
 @RequiredArgsConstructor
 public class HandWrittenLoopResearchAdapter implements ResearchEngine {
 
-  private static final String REMINDER =
-      RepairingToolCallingManager.error(
-          FinalAnswerReminderAdvisor.NO_FINAL_ANSWER, FinalAnswerReminderAdvisor.FIX);
+  private static final FinalAnswerReminder REMINDER =
+      new FinalAnswerReminder(ResearchToolErrors.FINAL_ANSWER);
 
   private final ChatClient chatClient;
   private final ResearchPrompts prompts;
@@ -60,7 +60,7 @@ public class HandWrittenLoopResearchAdapter implements ResearchEngine {
 
   @Override
   public ResearchRun research(Question question) {
-    var run = ResearchRunContext.start(RunId.random(), properties.run().budget(), audit);
+    var run = ResearchRunContext.start(RunId.random(), properties.run().budget(), audit, validator);
     var span = telemetry.start(run.id(), options.modelId());
     var outcome = RunTelemetry.ERROR;
     try {
@@ -87,7 +87,7 @@ public class HandWrittenLoopResearchAdapter implements ResearchEngine {
         new ArrayList<>(
             List.of(new SystemMessage(rendered.system()), new UserMessage(rendered.user())));
     if (!guardrails.checkInput(run.platform(), question.text())) {
-      return run.outcome(validator);
+      return run.outcome();
     }
     try {
       while (run.platform().reserveStep().isEmpty()) {
@@ -112,13 +112,11 @@ public class HandWrittenLoopResearchAdapter implements ResearchEngine {
           break;
         }
         if (!reply.hasToolCalls()) {
-          if (run.finalAnswer().isPresent() || !run.startRepair()) {
+          var reminded = REMINDER.remind(prompt, reply);
+          if (reminded.isEmpty()) {
             break;
           }
-          log.info("run {} reply ended without final_answer, repairing", run.id());
-          messages = new ArrayList<>(messages);
-          ModelReplies.output(reply).ifPresent(messages::add);
-          messages.add(new UserMessage(REMINDER));
+          messages = reminded.get();
           continue;
         }
         var result = runTools(run, prompt, reply);
@@ -139,7 +137,7 @@ public class HandWrittenLoopResearchAdapter implements ResearchEngine {
     run.stopOutcome()
         .ifPresent(stop ->
             log.info("run {} stopped: {} after {}", run.id(), stop, run.platform().usage()));
-    return run.outcome(validator);
+    return run.outcome();
   }
 
   private @Nullable ToolExecutionResult runTools(

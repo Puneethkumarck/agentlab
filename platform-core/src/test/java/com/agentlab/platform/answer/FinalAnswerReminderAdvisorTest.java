@@ -1,12 +1,12 @@
-package com.agentlab.research.infrastructure.engine;
+package com.agentlab.platform.answer;
 
-import static com.agentlab.research.infrastructure.engine.EngineFixtures.requestFor;
-import static com.agentlab.research.infrastructure.engine.EngineFixtures.startedRun;
-import static com.agentlab.research.infrastructure.engine.EngineFixtures.stoppedRun;
+import static com.agentlab.platform.answer.AnswerFixtures.ERRORS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+
+import com.agentlab.platform.answer.AnswerFixtures.ReplyRun;
 
 import java.util.List;
 
@@ -34,11 +34,12 @@ class FinalAnswerReminderAdvisorTest {
   @Test
   void shouldNotRemindStoppedRun() {
     // given
-    var request = requestFor(stoppedRun());
+    var request = ReplyRun.stopped().request();
     given(chain.nextCall(request)).willReturn(TEXT_REPLY);
 
     // when
-    var response = new FinalAnswerReminderAdvisor().adviseCall(request, chain);
+    var response =
+        new FinalAnswerReminderAdvisor(new FinalAnswerReminder(ERRORS)).adviseCall(request, chain);
 
     // then
     assertThat(response).isEqualTo(TEXT_REPLY);
@@ -49,9 +50,8 @@ class FinalAnswerReminderAdvisorTest {
   @Test
   void shouldRemindRunningRunOnce() {
     // given
-    var run = startedRun();
-    var request = requestFor(run);
-    var advisor = new FinalAnswerReminderAdvisor();
+    var request = ReplyRun.start().request();
+    var advisor = new FinalAnswerReminderAdvisor(new FinalAnswerReminder(ERRORS));
     given(chain.nextCall(request)).willReturn(TEXT_REPLY);
     given(chain.copy(advisor)).willReturn(chain);
     given(chain.nextCall(argThat(next -> next.prompt().getInstructions().size() == 3)))

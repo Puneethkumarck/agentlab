@@ -1,11 +1,7 @@
-package com.agentlab.research.infrastructure.engine;
-
-import com.agentlab.platform.tool.ToolError;
-import com.agentlab.research.domain.report.ReportValidator;
+package com.agentlab.platform.answer;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,20 +20,8 @@ import org.springframework.ai.tool.definition.ToolDefinition;
 @RequiredArgsConstructor
 public class RepairingToolCallingManager implements ToolCallingManager {
 
-  static final String FIX =
-      "Call final_answer again with the problems fixed: cite only source numbers that tool results"
-          + " returned, or give only notAnswerable naming the part the sources cannot answer.";
-  static final String UNREADABLE = "The final_answer arguments could not be read";
-
-  private static final JsonMapper JSON = JsonMapper.builder().build();
-
   private final ToolCallingManager delegate;
-  private final ReportValidator validator;
-
-  static String error(String message, String fix) {
-    return JSON.writeValueAsString(
-        ToolError.of(ResearchToolErrors.INVALID_FINAL_ANSWER, message, fix));
-  }
+  private final FinalAnswerErrors errors;
 
   @Override
   public List<ToolDefinition> resolveToolDefinitions(ToolCallingChatOptions chatOptions) {
@@ -56,22 +40,18 @@ public class RepairingToolCallingManager implements ToolCallingManager {
   }
 
   private ToolExecutionResult repairIfInvalid(Prompt prompt, ToolExecutionResult result) {
-    var run = ResearchRunContext.from(prompt).orElse(null);
-    if (run == null || !answeredFinally(result.conversationHistory())) {
+    var answer = RunAnswer.from(prompt).orElse(null);
+    if (answer == null || !answeredFinally(result.conversationHistory())) {
       return result;
     }
-    var problems =
-        run.finalAnswer()
-            .map(answer -> validator.validate(answer, run.sources().all()).problems())
-            .orElse(List.of(UNREADABLE));
-    if (problems.isEmpty() || !run.startRepair()) {
+    var problems = answer.problems();
+    if (problems.isEmpty() || !answer.startRepair()) {
       return result;
     }
-    log.info("run {} final answer invalid, repairing: {}", run.id(), problems);
+    log.info("run {} final answer invalid, repairing: {}", answer.runId(), problems);
     return ToolExecutionResult.builder()
         .conversationHistory(
-            withFinalAnswerResult(
-                result.conversationHistory(), error(String.join("; ", problems), FIX)))
+            withFinalAnswerResult(result.conversationHistory(), errors.invalid(problems)))
         .returnDirect(false)
         .build();
   }
@@ -80,7 +60,7 @@ public class RepairingToolCallingManager implements ToolCallingManager {
     return !history.isEmpty()
         && history.getLast() instanceof ToolResponseMessage responses
         && responses.getResponses().stream()
-            .anyMatch(response -> FinalAnswerTool.NAME.equals(response.name()));
+            .anyMatch(response -> FinalAnswerCallback.NAME.equals(response.name()));
   }
 
   private static List<Message> withFinalAnswerResult(List<Message> history, String error) {
@@ -89,7 +69,7 @@ public class RepairingToolCallingManager implements ToolCallingManager {
     var responses =
         toolResponses.getResponses().stream()
             .map(response ->
-                FinalAnswerTool.NAME.equals(response.name())
+                FinalAnswerCallback.NAME.equals(response.name())
                     ? new ToolResponseMessage.ToolResponse(response.id(), response.name(), error)
                     : response)
             .toList();

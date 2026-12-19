@@ -48,10 +48,14 @@ _Avoid_: step (one model call), node, phase
 
 **Stage output**:
 The typed record a stage returns once code has checked it against its schema and the stage's own rules, after at most one repair. Every stage gets it through `StageCaller` (`openspec/specs/platform-stage-output`, which also lists the ways rejected).
-_Avoid_: final answer (agent 1's tool call), response, stage result
+_Avoid_: final answer (a tool loop's typed answer), response, stage result
+
+**Final answer**:
+The typed answer a tool loop's model gives by calling the `final_answer` tool. Each agent brings its own answer type and rules; the platform records it, checks it and allows one repair (`openspec/specs/platform-final-answer`).
+_Avoid_: stage output (a workflow's), report (agent 1's answer with its sources), result
 
 **Repair**:
-The one extra model call that shows the model its invalid reply and what was wrong with it. It is a step of the run like any other call.
+The one extra model call that shows the model its invalid reply and what was wrong with it. It is a step of the run like any other call. In a tool loop the run has one, and reminding a model that stopped without a final answer spends it.
 _Avoid_: retry (repeats one call after an error), correction, re-prompt
 
 **Workflow**:
