@@ -4,7 +4,7 @@ import com.google.gson.JsonElement;
 
 import org.jspecify.annotations.Nullable;
 
-public record MentionEvent(
+public record MessageEvent(
     String channel,
     @Nullable String channelType,
     @Nullable String user,

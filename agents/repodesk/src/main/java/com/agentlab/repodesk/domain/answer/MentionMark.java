@@ -19,6 +19,10 @@ public final class MentionMark {
     return START + userId + END;
   }
 
+  static boolean isIn(String text, String userId) {
+    return text.contains(of(userId));
+  }
+
   static String replaced(String text, UnaryOperator<String> name) {
     return MARK.matcher(text)
         .replaceAll(match -> Matcher.quoteReplacement(name.apply(match.group(1))));

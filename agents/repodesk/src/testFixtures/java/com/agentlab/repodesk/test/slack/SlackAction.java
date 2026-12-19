@@ -21,6 +21,10 @@ public record SlackAction(Kind kind, String channel, String target, String value
     return new SlackAction(Kind.UNREACTED, channel, message, emoji);
   }
 
+  public static SlackAction announced(String channel, String text) {
+    return replied(channel, "", text);
+  }
+
   public static SlackAction replied(String channel, String thread, String text) {
     return new SlackAction(Kind.REPLIED, channel, thread, text);
   }

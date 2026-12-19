@@ -14,7 +14,6 @@ import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.groupDirect
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.mention;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.mentionInThread;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.message;
-import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.messageWithoutMention;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.oldStyleBotMention;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.threadMessage;
 import static com.agentlab.repodesk.test.slack.SlackAction.acknowledged;
@@ -22,6 +21,7 @@ import static com.agentlab.repodesk.test.slack.SlackAction.reacted;
 import static com.agentlab.repodesk.test.slack.SlackAction.replied;
 import static com.agentlab.repodesk.test.slack.SlackAction.unreacted;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.agentlab.repodesk.test.slack.StandInSlack;
 
@@ -30,13 +30,13 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class MentionBusinessTest extends SlackBusinessTest {
 
   static Stream<String> ignoredEvents() {
     return Stream.of(
-        messageWithoutMention(),
         message(MESSAGE),
         groupDirectMention(),
         directMessage(),
@@ -45,6 +45,12 @@ class MentionBusinessTest extends SlackBusinessTest {
         editedMention(),
         botMention(),
         oldStyleBotMention());
+  }
+
+  static Stream<Arguments> oneMentionAsTwoEvents() {
+    return Stream.of(
+        arguments(message(MESSAGE), mention(MESSAGE)),
+        arguments(mention(MESSAGE), message(MESSAGE)));
   }
 
   @Test
@@ -103,21 +109,21 @@ class MentionBusinessTest extends SlackBusinessTest {
             unreacted(CHANNEL, OTHER_MESSAGE, WORKING));
   }
 
-  @Test
-  void shouldReplyOnceWhenSlackSendsTheMentionAsAMessageToo() {
+  @ParameterizedTest
+  @MethodSource("oneMentionAsTwoEvents")
+  void shouldReplyOnceWhenSlackSendsTheMentionAsAMessageToo(String first, String second) {
     // given
-    var asMessage = slack.send(message(MESSAGE));
-    slack.awaitAction(acknowledged(asMessage));
-    var asMention = slack.send(mention(MESSAGE));
+    var envelopes = List.of(slack.send(first), slack.send(second));
 
     // when
-    slack.awaitAction(unreacted(CHANNEL, MESSAGE, WORKING));
+    awaitDone(MESSAGE);
 
     // then
+    assertThat(jev.requests()).isEmpty();
     assertThat(slack.actions())
-        .containsExactly(
-            acknowledged(asMessage),
-            acknowledged(asMention),
+        .containsExactlyInAnyOrder(
+            acknowledged(envelopes.getFirst()),
+            acknowledged(envelopes.getLast()),
             reacted(CHANNEL, MESSAGE, WORKING),
             replied(CHANNEL, MESSAGE, REPLY),
             unreacted(CHANNEL, MESSAGE, WORKING));

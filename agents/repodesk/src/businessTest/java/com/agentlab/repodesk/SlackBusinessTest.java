@@ -15,17 +15,17 @@ import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import com.agentlab.platform.guard.Fence;
 import com.agentlab.platform.test.wiremock.AnthropicStubs;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
+import com.agentlab.repodesk.test.config.MovableClock;
 import com.agentlab.repodesk.test.config.StandIns;
 import com.agentlab.repodesk.test.github.StandInGitHub;
 import com.agentlab.repodesk.test.slack.SlackAction;
 import com.agentlab.repodesk.test.slack.StandInSlack;
 import com.agentlab.repodesk.test.slack.WorkThreads;
+import com.agentlab.repodesk.test.typesafe.JevStubs;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 
-import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -45,7 +45,11 @@ import org.springframework.test.context.DynamicPropertySource;
 @Import(SlackBusinessTest.MorningOfTheFifth.class)
 @SpringBootTest(
     webEnvironment = WebEnvironment.RANDOM_PORT,
-    properties = {"application.slack.check-interval=500ms", "application.slack.retry-delay=200ms"})
+    properties = {
+      "application.slack.check-interval=500ms",
+      "application.slack.retry-delay=200ms",
+      "application.clients.typesafe.api-key=" + JevStubs.API_KEY
+    })
 abstract class SlackBusinessTest {
 
   protected static final String REPLY = "I could not find this in acme/shop: the answer";
@@ -78,12 +82,14 @@ abstract class SlackBusinessTest {
 
   protected final AnthropicStubs anthropic = new AnthropicStubs(SharedWireMock.server());
 
+  protected final JevStubs jev = new JevStubs(SharedWireMock.server());
+
   @TestConfiguration
   static class MorningOfTheFifth {
     @Bean
     @Primary
-    Clock morningOfTheFifth() {
-      return Clock.fixed(Instant.parse("2026-03-05T08:00:00Z"), ZoneOffset.UTC);
+    MovableClock morningOfTheFifth() {
+      return new MovableClock(Instant.parse("2026-03-05T08:00:00Z"));
     }
 
     @Bean
@@ -100,22 +106,27 @@ abstract class SlackBusinessTest {
 
   @Autowired private CircuitBreaker modelCircuitBreaker;
   @Autowired private WorkThreads work;
+  @Autowired protected MovableClock clock;
 
   @DynamicPropertySource
   static void standIns(DynamicPropertyRegistry registry) {
     StandIns.registerSlack(registry, slack);
     StandIns.registerGitHub(registry, gitHub);
     StandIns.registerModel(registry);
+    StandIns.registerTypeSafe(registry);
   }
 
   @BeforeEach
   void resetStandIns() {
     slack.reset();
     gitHub.reset();
+    clock.reset();
+    work.reset();
     modelCircuitBreaker.reset();
     SharedWireMock.server().resetAll();
     SharedWireMock.server()
         .stubFor(post(MESSAGES_PATH).willReturn(okJson(findsNothing("the answer"))));
+    jev.decides("ignore");
   }
 
   protected String replyTo(String question) {
@@ -134,6 +145,15 @@ abstract class SlackBusinessTest {
         .get(0)
         .get("content")
         .asString();
+  }
+
+  protected void awaitScreened(int count) {
+    jev.awaitRequests(count);
+    work.awaitDone();
+  }
+
+  protected void awaitHandled() {
+    work.awaitDone(slack.eventsSent());
   }
 
   protected void awaitDone(String message) {

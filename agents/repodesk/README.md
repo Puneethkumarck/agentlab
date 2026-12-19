@@ -2,7 +2,9 @@
 
 Answers a team's questions in Slack from its GitHub repository. Its words are in [CONTEXT.md](CONTEXT.md), its decisions in [docs/adr](docs/adr), its error codes in [ERRORS.md](ERRORS.md) and its [threat model](THREAT-MODEL.md).
 
-So far it answers mentions, from code, documents, issues, pull requests and CI runs: the message gets ⏳, then one answer in its thread with links to the sources, and the ⏳ goes. A question asked in a thread is understood from the messages before it. Until #147 to #153 are in, keep it in a private test channel.
+It answers from code, documents, issues, pull requests and CI runs: the message gets ⏳, then one answer in its thread with links to the sources, and the ⏳ goes. A message that mentions it is always answered. Every other message is screened: the agent answers when it is a question the repository can answer. When it is not sure, it adds 👀 and looks the question up only if someone adds 👀 too. Otherwise it stays silent. A question asked in a thread is understood from the messages before it. Until #147 and #151 to #153 are in, keep it in a private test channel.
+
+**Every message people write in its channels leaves Slack.** To screen a message, the agent sends its text and the earlier messages of its thread to TypeSafe. To answer one, it sends them to Anthropic. See [Screening](#screening).
 
 ## Start it
 
@@ -15,13 +17,16 @@ So far it answers mentions, from code, documents, issues, pull requests and CI r
    export SLACK_BOT_TOKEN=...   # bot token, starts with xoxb-
    export GITHUB_READ_TOKEN=... # the GitHub token
    export ANTHROPIC_API_KEY=... # every answer is a paid model run
+   export TYPESAFE_API_KEY=...  # optional; without it only mentions are answered
    export REPODESK_REPOSITORY=owner/name   # optional; AgentLab itself by default
    ```
 
 4. From the repository root, `docker compose up --build -d --wait` starts it beside the other agents, with GitHub's MCP server. `./gradlew :agents:repodesk:bootRun` runs it alone and needs that server at `GITHUB_MCP_URL` (default `http://localhost:8090`).
-5. Mention it in the channel. `docker compose logs repodesk` shows `AGL-RPD-0200` when it cannot connect.
+5. Mention it in the channel, or just ask. `docker compose logs repodesk` shows `AGL-RPD-0200` when it cannot connect.
 
-With neither token it starts, reports healthy and stays disconnected, with one warning in the log. With only one it does not start.
+With neither token it starts, reports healthy and stays disconnected, with one warning in the log. With only one it does not start. Without `TYPESAFE_API_KEY` it answers mentions only, with another warning.
+
+The TypeSafe key comes from [console.typesafe.ai/keys](https://console.typesafe.ai/keys). Read their [legal page](https://docs.typesafe.ai/legal.md) before you use it in a channel where people talk about anything private.
 
 ### The Slack app
 
@@ -29,14 +34,17 @@ With neither token it starts, reports healthy and stays disconnected, with one w
 | --- | --- |
 | Socket Mode | on |
 | App-level token scope | `connections:write` |
-| Bot token scopes | `app_mentions:read`, `channels:history`, `groups:history`, `chat:write`, `reactions:write` |
-| Bot events | `app_mention` |
+| Bot token scopes | `app_mentions:read`, `channels:history`, `groups:history`, `channels:read`, `groups:read`, `chat:write`, `reactions:read`, `reactions:write` |
+| Bot events | `app_mention`, `message.channels`, `message.groups`, `reaction_added`, `member_joined_channel` |
 
-## How a mention is handled
+## How a message is handled
 
 1. `SlackSocket` keeps a Socket Mode connection open. `SlackConnection` acknowledges each event before anything else, so Slack does not send it again.
-2. `AppMentionListener` picks out `app_mention` events and works on each in a thread of its own, so a slow reply holds up no other message.
-3. `MentionHandler` leaves out mentions from bots, in edited messages and in direct messages, group ones included. For the rest it adds the ⏳, has the question answered, replies and removes the ⏳ through `SlackChannelAdapter`. A mention without a question is asked for one.
+2. `SlackEventListener` works on each event in a thread of its own, so a slow reply holds up no other message.
+3. `MentionHandler` leaves out mentions from bots, in edited messages and in direct messages, group ones included. For the rest, `QuestionReplier` adds the ⏳, has the question answered, replies and removes the ⏳ through `SlackChannelAdapter`. A mention without a question is asked for one.
+4. `MessageHandler` takes the `message` events. It leaves out the same messages, and also those without text, Slack's own notices (a subtype it does not know) and messages that mention the agent, which arrive as `app_mention` too. The rest is screened, and `QuestionReplier` answers when the decision is to answer.
+5. `OfferHandler` adds 👀 when the decision is to offer, and takes the `reaction_added` events. When anyone but the agent adds 👀 to that message, it reads the message again from Slack, as it stands then, and `QuestionReplier` answers it, once. See [Offers](#offers).
+6. `JoinHandler` posts one line when the agent joins a channel: which repository it answers from, that it reads every message, and what its 👀 means. Without a TypeSafe key the line asks for mentions instead. Messages from before are never read, except those of a thread in which someone writes later.
 
 Slack closes a connection every few hours. The agent opens a new one when Slack asks for it, and closes the old one once Slack has greeted the new. It also checks every 5 seconds that the connection is still there. A failed attempt is repeated after 10 seconds, for as long as the agent runs.
 
@@ -48,12 +56,17 @@ Until messages are recorded (#152), an event Slack sends twice gets two replies.
 | `repodesk.old-plans` | `openspec/changes/archive` | Files below this folder are old plans |
 | `repodesk.run.max-steps`, `.token-budget`, `.timeout` | `10`, `200000`, `120s` | The limits of one run |
 | `repodesk.thread.max-chars` | `6000` | The size of the earlier messages sent with a question asked in a thread; at least `1000` |
+| `repodesk.screening.model` | `jev-1.16.0` | The decision model that screens, pinned to a version |
+| `repodesk.screening.input-price` | `0.042` | Its list price in USD per million input tokens; output is free |
+| `repodesk.offer.lifetime` | `24h` | How long an offer can be accepted |
 | `repodesk.evals.workflow`, `.job` | `eval.yml`, `eval scores` | The job whose log ends with the latest eval's scores |
 | `repodesk.tools.result-max-chars` | `10000` | The size of one tool result |
 | `repodesk.tools.search-page-size` | `10` | Files in one page of search results |
 | `repodesk.tools.list-page-size`, `.comment-page-size` | `20`, `5` | Issues, pull requests, runs, jobs or files in one page; comments or reviews in one page |
 | `repodesk.tools.log-lines` | `500` | Lines read from the end of a job's log |
 | `application.clients.github.connect-timeout`, `.read-timeout` | `2s`, `10s` | The waits for GitHub's MCP server |
+| `application.clients.typesafe.connect-timeout`, `.read-timeout` | `1s`, `3s` | The waits for TypeSafe |
+| `application.clients.typesafe.max-retries`, `.retry-delay`, `.retry-timeout` | `2`, `200ms`, `5s` | More tries after a passing failure, the first wait, and the time after which no try starts |
 | `application.slack.connect-timeout` | `2s` | The wait for a connection to Slack's Web API |
 | `application.slack.read-timeout` | `5s` | The wait for an answer from it |
 | `application.slack.open-timeout` | `10s` | How long a new socket may take until Slack's `hello` |
@@ -62,9 +75,30 @@ Until messages are recorded (#152), an event Slack sends twice gets two replies.
 | `application.slack.call-retry-delay` | `1s` | The wait before a failed call is tried again; it doubles, and Slack's `Retry-After` wins |
 | `application.slack.call-retry-max-wait` | `30s` | When Slack asks for a longer wait, the call fails at once |
 
+## Screening
+
+`JevScreenerAdapter` asks Jev, TypeSafe's decision model, one question with three options: `answer`, `offer` or `ignore`. Jev writes no text; it returns the option and a probability for each. The question is the prompt `repodesk-screening`, the same for every message. The message and its thread are sent apart from it, as the content to judge, cut to `repodesk.thread.max-chars`, with people as numbers instead of their Slack IDs.
+
+- **`offer` adds 👀** and no text. See [Offers](#offers).
+- **Before Jev, code looks for secrets, personal data and known attack phrases.** A message that holds one is ignored and not sent, because the answer would be refused anyway. The earlier messages of its thread are not checked.
+- **A failure ends in silence**, after at most three tries and about nine seconds, with `AGL-RPD-0204` in the log. Whoever needs an answer can mention the agent.
+- **Cost:** a short message is about 500 tokens with the question, so a thousand messages cost about two cents. Each screening is a trace of its own, `repodesk screening`, with `agentlab.screening.decision`, `.cost_usd` and `.answer_probability`. It is not part of the cost of the run that answers.
+- **Privacy:** TypeSafe says it does not train on requests. How long a standard account's requests are kept is not on the pages we read (2026-12-19).
+
+How well it decides is measured in #151.
+
+## Offers
+
+- **Anyone can accept**, with the same emoji, for 24 hours after the offer. Another emoji, or 👀 on a message without an offer, does nothing.
+- **One answer per offer**, however many people add 👀. Taking the 👀 away changes nothing.
+- **No text is kept.** The agent remembers the IDs of the message and when the offer ends. A message deleted since gets no reply.
+- **A restart forgets open offers** until they are stored (#152). The 👀 stays on the message, and accepting it does nothing.
+- **Another app that adds 👀 accepts too.** Slack's event does not say whether the user is a bot.
+- **After the acceptance every failure gets a reply**, as for a mention.
+
 ## When something fails
 
-Every failure the agent survives ends in one short reply that says what to do next. `ReplyWriter` holds the texts, and code picks one by the cause:
+Every failure of an answer the agent survives ends in one short reply that says what to do next. `ReplyWriter` holds the texts, and code picks one by the cause:
 
 | Cause | The reply asks to |
 | --- | --- |
@@ -102,7 +136,7 @@ Issues are searched through `search_pull_requests`, with `is:issue -is:pr` in fr
 
 ## Tests
 
-Business tests start the whole agent against `StandInSlack` (`src/testFixtures`), which sends events over a real WebSocket and keeps one ordered log of what the agent acknowledged, reacted to and posted. `StandInGitHub` is GitHub's MCP server over a small made-up shop (`src/testFixtures/tiny-repository`, with its issues, pull requests and CI runs in `tiny-project`), in the shapes version 2.4.1 gave on 2026-12-19. Model replies are scripted; recorded ones come with #154. The build removes the Slack and GitHub tokens from every test's environment, so no test reaches the real ones.
+Business tests start the whole agent against `StandInSlack` (`src/testFixtures`), which sends events over a real WebSocket and keeps one ordered log of what the agent acknowledged, reacted to and posted. `StandInGitHub` is GitHub's MCP server over a small made-up shop (`src/testFixtures/tiny-repository`, with its issues, pull requests and CI runs in `tiny-project`), in the shapes version 2.4.1 gave on 2026-12-19. `JevStubs` plays TypeSafe. Model replies are scripted; recorded ones come with #154. The build removes the Slack and GitHub tokens and the TypeSafe key from every test's environment, so no test reaches the real ones.
 
 The classes in `src/testFixtures` split the work: `MadeUpShop` and `FrozenCopy` load a repository in the shapes GitHub's server returns, `ServedRepository` and `ServedProject` answer the tools from either, and `CodeSearch` and `ProjectSearch` follow GitHub's documented search rules.
 

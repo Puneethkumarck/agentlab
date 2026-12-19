@@ -159,3 +159,11 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### Search the standards with `grep -r` and quoted globs
 
 #145, 2026-12-19. The copies in `docs/agents/standards/` are ignored by git, so `git grep` finds nothing there, and in zsh an unquoted glob without a match stops the command. One such empty search hid the rule against retrying writes until the review. Not a check because it is about how to search.
+
+### Spring AI's System One client puts the server's words into its exceptions, and starts only with a key
+
+#149, 2026-12-19. `SystemOneApiException` messages hold the server's description or the whole body, and reach the retry log and the spans. The auto-configuration fails startup on a missing key. `ScreeningConfiguration` in `agents/repodesk` builds the client itself, with an error handler that drops the body and a retry template without the logging listener; build the next one the same way. Not a check because both come from the library. Report: `docs/upstream/spring-ai-systemone-error-body-in-message.md`.
+
+### Before a proposal is validated, look up each changed term in `openspec/specs` and the `CONTEXT.md` files
+
+#173, #148 and #149, 2026-12-19. Reviews kept finding an older requirement, scenario or glossary entry that the change made untrue. `grep -rn "<term>" openspec/specs agents/*/CONTEXT.md` for each name, setting and behaviour that changes, and add a MODIFIED requirement for each hit. Not a check because only a reader sees that a sentence is no longer true.
