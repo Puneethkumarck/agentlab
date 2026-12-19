@@ -76,7 +76,8 @@ class FrozenCopyServedIntegrationTest extends AgentIntegrationTest {
     // when/then
     assertThatThrownBy(() -> files.read("StopRules.java"))
         .isInstanceOf(PathNotFoundException.class)
-        .hasMessageContaining("com/agentlab/platform/run/StopRules.java");
+        .hasMessage(
+            "Nothing on main at StopRules.java; similar paths: platform-core/src/main/java/com/agentlab/platform/run/StopRules.java");
   }
 
   @Test
@@ -222,7 +223,8 @@ class FrozenCopyServedIntegrationTest extends AgentIntegrationTest {
     // when/then
     assertThatThrownBy(() -> project.jobLog(source, 155778664008L))
         .isInstanceOf(GitHubClientException.class)
-        .hasMessageContaining("it did not fail");
+        .hasMessage(
+            "GitHub refused get_job_logs: failed to get job logs: failed to download log content for job 155778664008: no log was kept of this job, because it did not fail");
   }
 
   @Test
@@ -230,6 +232,7 @@ class FrozenCopyServedIntegrationTest extends AgentIntegrationTest {
     // when/then
     assertThatThrownBy(() -> project.searchIssues("mentions:someone", 1))
         .isInstanceOf(GitHubClientException.class)
-        .hasMessageContaining("mentions");
+        .hasMessage(
+            "GitHub refused search_issues: failed to search: \"mentions\" is not supported");
   }
 }
