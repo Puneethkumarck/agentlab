@@ -21,9 +21,14 @@ import com.agentlab.platform.run.RunOutcome;
 
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.SystemMessage;
+import org.springframework.ai.chat.messages.UserMessage;
 
 class StageCallerIntegrationTest extends StageIntegrationTest {
 
@@ -98,6 +103,9 @@ class StageCallerIntegrationTest extends StageIntegrationTest {
     assertThat(reply).isEqualTo(new StageReply.Valid<>(BERTHS));
     assertThat(anthropic.messageRequests().getLast().get("messages").get(2).toString())
         .contains("cut off at the output token limit; give a shorter reply");
+    assertThat(anthropic.messageRequests())
+        .extracting(request -> request.get("max_tokens").asInt())
+        .containsExactly(8192, 16384);
   }
 
   @Test
@@ -162,6 +170,36 @@ class StageCallerIntegrationTest extends StageIntegrationTest {
         .hasSize(2)
         .extracting(request -> request.get("output_config"))
         .containsOnly(anthropic.messageRequestsFor(DEFAULT_MODEL).getFirst().get("output_config"));
+  }
+
+  @Test
+  void shouldKeepTheFallbackModelsThinkingInALaterStagesRepair() {
+    // given
+    anthropic.stubFailureFor(DEFAULT_MODEL, 529);
+    anthropic.stubConversationFor(
+        FALLBACK_MODEL,
+        endTurn(WITHOUT_FREE),
+        endTurn(VALID),
+        withThinking(endTurn(WITHOUT_FREE), "let me look", "sig-2"),
+        endTurn(VALID));
+    var run = runOfSteps(5);
+    stages.call(run, MESSAGES, berths());
+    var laterStage =
+        List.<Message>of(new SystemMessage("You list berths."), new UserMessage("And tomorrow?"));
+
+    // when
+    var reply = stages.call(run, laterStage, berths());
+
+    // then
+    assertThat(reply).isEqualTo(new StageReply.Valid<>(BERTHS));
+    assertThat(
+            anthropic
+                .messageRequestsFor(FALLBACK_MODEL)
+                .getLast()
+                .get("messages")
+                .get(1)
+                .toString())
+        .contains("\"signature\":\"sig-2\"");
   }
 
   @Test

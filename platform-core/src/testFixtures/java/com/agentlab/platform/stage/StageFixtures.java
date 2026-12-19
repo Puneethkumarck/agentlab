@@ -47,12 +47,16 @@ public final class StageFixtures {
   }
 
   public static StageCaller caller(ChatModel model, Guardrails guardrails) {
+    return caller(model, guardrails, options());
+  }
+
+  public static StageCaller caller(ChatModel model, Guardrails guardrails, ChatOptions options) {
     return new StageCaller(
         ChatClient.builder(model),
         ModelFallbackFixtures.fallbackAdvisor(
             CircuitBreaker.ofDefaults("stage"), new SimpleMeterRegistry()),
         new GuardAdvisor(guardrails),
-        options());
+        options);
   }
 
   public static Guardrails guardrails() {

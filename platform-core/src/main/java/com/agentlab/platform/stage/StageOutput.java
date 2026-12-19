@@ -2,14 +2,20 @@ package com.agentlab.platform.stage;
 
 import com.agentlab.platform.advisor.ModelReplies;
 
+import com.networknt.schema.Error;
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
+import com.networknt.schema.SchemaRegistryConfig;
 import com.networknt.schema.SpecificationVersion;
 import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonPointer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
@@ -28,6 +34,9 @@ public final class StageOutput<T> {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
+  private static final SchemaRegistryConfig ENGLISH_PROBLEMS =
+      SchemaRegistryConfig.builder().locale(Locale.ROOT).build();
+
   private final String stage;
   private final Class<T> type;
   private final Function<T, List<String>> rules;
@@ -40,7 +49,10 @@ public final class StageOutput<T> {
     this.rules = rules;
     this.schema = new BeanOutputConverter<>(type).getJsonSchema();
     this.validator =
-        SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12).getSchema(schema);
+        SchemaRegistry.withDefaultDialect(
+                SpecificationVersion.DRAFT_2020_12,
+                registry -> registry.schemaRegistryConfig(ENGLISH_PROBLEMS))
+            .getSchema(schema);
   }
 
   public static <T> StageOutput<T> of(
@@ -74,6 +86,7 @@ public final class StageOutput<T> {
   }
 
   private StageReply<T> validated(JsonNode json) {
+    validator.validate(json).forEach(problem -> correctLetterCase(json, problem));
     var broken = validator.validate(json).stream().map(Object::toString).toList();
     if (!broken.isEmpty()) {
       return new StageReply.Invalid<>(broken);
@@ -86,5 +99,27 @@ public final class StageOutput<T> {
     }
     var problems = rules.apply(value);
     return problems.isEmpty() ? new StageReply.Valid<>(value) : new StageReply.Invalid<>(problems);
+  }
+
+  private static void correctLetterCase(JsonNode json, Error problem) {
+    if (!"enum".equals(problem.getKeyword()) || !problem.getInstanceNode().isString()) {
+      return;
+    }
+    var written = problem.getInstanceNode().asString();
+    var matches =
+        problem
+            .getSchemaNode()
+            .valueStream()
+            .filter(value -> value.isString() && value.asString().equalsIgnoreCase(written))
+            .toList();
+    if (matches.size() != 1) {
+      return;
+    }
+    var path = JsonPointer.compile(problem.getInstanceLocation().toString());
+    switch (json.at(path.head())) {
+      case ObjectNode object -> object.set(path.last().getMatchingProperty(), matches.getFirst());
+      case ArrayNode array -> array.set(path.last().getMatchingIndex(), matches.getFirst());
+      default -> {}
+    }
   }
 }

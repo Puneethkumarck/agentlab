@@ -5,7 +5,7 @@ How a workflow stage, which offers the model no tools, gets typed output that co
 ## ADDED Requirements
 
 ### Requirement: A stage asks for native structured output
-A stage SHALL get its typed output through `StageCaller`, which asks the provider for native structured output with a schema generated from the stage's Java record. The request SHALL offer no tools, set no tool choice and set no sampling parameter. `StageCaller` SHALL refuse at construction options that cannot carry an output schema, or that name tools.
+A stage SHALL get its typed output through `StageCaller`, which asks the provider for native structured output with a schema generated from the stage's Java record. The request SHALL offer no tools, set no tool choice and set no sampling parameter. `StageCaller` SHALL refuse at construction options that cannot carry an output schema, or that name tools, a tool choice, a web search tool, a skill or a sampling parameter.
 
 #### Scenario: Request on the wire
 - **WHEN** a stage calls the default Anthropic model
@@ -16,7 +16,7 @@ A stage SHALL get its typed output through `StageCaller`, which asks the provide
 - **THEN** the stage gets the record after one model call
 
 #### Scenario: Options without structured output
-- **WHEN** a `StageCaller` is built with options that cannot carry an output schema, or that name a tool
+- **WHEN** a `StageCaller` is built with options that cannot carry an output schema, or that name a tool, a tool choice or a sampling parameter
 - **THEN** it fails with a message naming the reason
 
 ### Requirement: Rejected ways to typed stage output
@@ -27,7 +27,7 @@ A stage SHALL NOT get its output through a final-answer tool (no stage calls too
 - **THEN** it calls `StageCaller` with its own record, rules and messages
 
 ### Requirement: One repair that says what was wrong
-Code SHALL validate every reply against the schema and then against the stage's own rules. On a miss the stage SHALL call the model once more with its earlier messages, the model's reply unchanged, and the versioned repair prompt naming the problems. A reply still invalid after that SHALL give an invalid result holding the problems, with no further call. A reply with no text SHALL NOT be sent back as an assistant message.
+Code SHALL validate every reply against the schema and then against the stage's own rules. On a miss the stage SHALL call the model once more with its earlier messages, the model's reply unchanged, and the versioned repair prompt naming the problems. A reply still invalid after that SHALL give an invalid result holding the problems, with no further call. A reply with no text SHALL NOT be sent back as an assistant message. An enum value that differs from an allowed one only in letter case SHALL be read as that value, and problems SHALL be named in English whatever the host's language.
 
 #### Scenario: Schema broken, then repaired
 - **WHEN** the first reply leaves out a required field and the second is valid
@@ -36,6 +36,10 @@ Code SHALL validate every reply against the schema and then against the stage's 
 #### Scenario: Stage rule broken
 - **WHEN** a reply matches the schema but breaks one of the stage's rules
 - **THEN** the repair names that rule's problem
+
+#### Scenario: Enum value in another letter case
+- **WHEN** a reply is valid but for an enum value written `Grain` where the schema allows `GRAIN`
+- **THEN** the stage gets the record with `GRAIN` after one model call
 
 #### Scenario: Not JSON
 - **WHEN** the first reply is not JSON
@@ -46,11 +50,11 @@ Code SHALL validate every reply against the schema and then against the stage's 
 - **THEN** the result is invalid with the second reply's problems, after exactly two model calls
 
 ### Requirement: Cut-off, empty and refused replies have a defined result
-A reply cut off at the output token limit SHALL be treated as invalid without being parsed, and an empty reply as invalid; each gets the one repair, naming that cause. A refusal SHALL end the stage with `MODEL_REFUSED`, with no repair and no call to the fallback model.
+A reply cut off at the output token limit SHALL be treated as invalid without being parsed, and an empty reply as invalid; each gets the one repair, naming that cause. The repair of a cut-off reply SHALL have twice the output token limit, at most 20,000 tokens, and never less than the configured limit. A refusal SHALL end the stage with `MODEL_REFUSED`, with no repair and no call to the fallback model.
 
 #### Scenario: Cut off, even when the text parses
 - **WHEN** the first reply stops at `max_tokens` with text that is valid for the schema
-- **THEN** the repair says the reply was cut off and asks for a shorter one
+- **THEN** the repair says the reply was cut off, asks for a shorter one, and has a higher output token limit
 
 #### Scenario: Empty reply
 - **WHEN** the first reply has no text
@@ -61,7 +65,7 @@ A reply cut off at the output token limit SHALL be treated as invalid without be
 - **THEN** the stage is stopped with `MODEL_REFUSED` after one request
 
 ### Requirement: A stage call is an ordinary model call of its run
-Each model call of a stage, the repair included, SHALL count as a step of the run, pass the run budget and the output guard, and fall back to the fallback model like any other call. When the run stops, the stage SHALL end with the run's outcome, not as invalid. A model outage SHALL be thrown as `ModelUnavailableException`.
+Each model call of a stage, the repair included, SHALL count as a step of the run, pass the run budget and the output guard, and fall back to the fallback model like any other call. When the run stops, the stage SHALL end with the run's outcome, not as invalid. A model outage SHALL be thrown as `ModelUnavailableException`. Stages of one run are separate conversations: the payload record SHALL hold each stage's own messages, and a later stage's repair SHALL keep the fallback model's thinking.
 
 #### Scenario: Repair is a step
 - **WHEN** a stage needs its repair
@@ -78,6 +82,14 @@ Each model call of a stage, the repair included, SHALL count as a step of the ru
 #### Scenario: Fallback model
 - **WHEN** the default model stays unavailable after its retries
 - **THEN** the fallback model gets the same schema and effort, its valid reply gives the record, and a repair goes to the fallback model too
+
+#### Scenario: Second stage in the payload record
+- **WHEN** a run makes two stage calls with prompts of the same length
+- **THEN** the second call's payload record holds its system and user messages
+
+#### Scenario: Later stage after a switch
+- **WHEN** an earlier stage switched the run to the fallback model and a later stage's reply from that model needs its repair
+- **THEN** the repair carries the reply with its thinking
 
 #### Scenario: Both models down
 - **WHEN** both models stay unavailable

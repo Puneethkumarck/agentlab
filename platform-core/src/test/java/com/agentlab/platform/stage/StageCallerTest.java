@@ -23,6 +23,8 @@ import com.agentlab.platform.guard.Guardrails;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.test.model.ScriptedChatModel;
 
+import com.anthropic.models.messages.ToolChoice;
+import com.anthropic.models.messages.ToolChoiceAuto;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
@@ -32,8 +34,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.ai.anthropic.AnthropicChatOptions;
+import org.springframework.ai.anthropic.AnthropicWebSearchTool;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.UserMessage;
@@ -123,6 +127,22 @@ class StageCallerTest {
   }
 
   @ParameterizedTest
+  @CsvSource({"8192, 16384", "16000, 20000", "32000, 32000"})
+  void shouldRepairACutOffReplyUnderAHigherOutputLimit(int limit, int repairLimit) {
+    // given
+    var model = ScriptedChatModel.replying(cutOff(VALID), text(VALID));
+    var options = AnthropicChatOptions.builder().model("primary").maxTokens(limit).build();
+
+    // when
+    caller(model, guardrails, options).call(runOfSteps(5), MESSAGES, berths());
+
+    // then
+    assertThat(model.prompts())
+        .extracting(prompt -> prompt.getOptions().getMaxTokens())
+        .containsExactly(limit, repairLimit);
+  }
+
+  @ParameterizedTest
   @MethodSource("stops")
   void shouldEndWithTheRunsOutcomeWhenTheRunStops(
       ChatResponse first, int maxSteps, RunOutcome outcome) {
@@ -169,6 +189,19 @@ class StageCallerTest {
         Arguments.of(ChatOptions.builder().build(), "cannot carry an output schema"),
         Arguments.of(
             AnthropicChatOptions.builder().toolCallbacks(ChatClientFixtures.tool("search")).build(),
-            "offers no tools"));
+            "offers no tools"),
+        Arguments.of(
+            AnthropicChatOptions.builder()
+                .toolChoice(ToolChoice.ofAuto(ToolChoiceAuto.builder().build()))
+                .build(),
+            "toolChoice"),
+        Arguments.of(
+            AnthropicChatOptions.builder()
+                .webSearchTool(AnthropicWebSearchTool.builder().build())
+                .build(),
+            "webSearchTool"),
+        Arguments.of(AnthropicChatOptions.builder().temperature(0.2).build(), "temperature"),
+        Arguments.of(AnthropicChatOptions.builder().topP(0.9).build(), "topP"),
+        Arguments.of(AnthropicChatOptions.builder().topK(5).build(), "topK"));
   }
 }

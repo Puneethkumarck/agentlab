@@ -22,9 +22,9 @@ public final class RunContext {
   private long tokens;
   private @Nullable Step previous;
   private @Nullable RunOutcome stopOutcome;
-  private int messagesBeforeFallback = -1;
+  private @Nullable List<?> historyAtFallback;
   private final List<ModelCall> calls = new ArrayList<>();
-  private int recordedMessages;
+  private List<?> recordedMessages = List.of();
 
   public RunContext(RunId id, RunBudget budget, String goalTool, LongSupplier nanoTime) {
     this(id, budget, goalTool, nanoTime, RunStopListener.NONE);
@@ -95,10 +95,12 @@ public final class RunContext {
     calls.add(call);
   }
 
-  public synchronized int firstUnrecordedMessage(int messages) {
-    var first = recordedMessages <= messages ? recordedMessages : 0;
-    recordedMessages = messages;
-    return first;
+  public synchronized int firstUnrecordedMessage(List<?> messages) {
+    var recorded = recordedMessages.size();
+    var continued =
+        recorded < messages.size() && sharedMessages(recordedMessages, messages) == recorded;
+    recordedMessages = List.copyOf(messages);
+    return continued ? recorded : 0;
   }
 
   public synchronized List<ModelCall> calls() {
@@ -109,18 +111,27 @@ public final class RunContext {
     return calls.stream().map(ModelCall::usage).reduce(TokenUsage.NONE, TokenUsage::plus);
   }
 
-  public synchronized void switchToFallbackModel(int messagesAtSwitch) {
-    if (messagesBeforeFallback < 0) {
-      messagesBeforeFallback = messagesAtSwitch;
+  public synchronized void switchToFallbackModel(List<?> history) {
+    if (historyAtFallback == null) {
+      historyAtFallback = List.copyOf(history);
     }
   }
 
   public synchronized boolean onFallbackModel() {
-    return messagesBeforeFallback >= 0;
+    return historyAtFallback != null;
   }
 
-  public synchronized int messagesBeforeFallback() {
-    return messagesBeforeFallback;
+  public synchronized int messagesBeforeFallback(List<?> history) {
+    return historyAtFallback == null ? 0 : sharedMessages(historyAtFallback, history);
+  }
+
+  private static int sharedMessages(List<?> earlier, List<?> later) {
+    var shared = 0;
+    while (shared < Math.min(earlier.size(), later.size())
+        && earlier.get(shared).equals(later.get(shared))) {
+      shared++;
+    }
+    return shared;
   }
 
   public synchronized void tripGuard() {

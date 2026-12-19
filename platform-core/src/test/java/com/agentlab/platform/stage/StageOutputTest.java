@@ -14,7 +14,9 @@ import com.agentlab.platform.test.model.ScriptedChatModel;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
+import java.util.Locale;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -25,6 +27,12 @@ class StageOutputTest {
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final StageOutput<Berths> output = berths();
+  private final Locale hostLocale = Locale.getDefault();
+
+  @AfterEach
+  void restoreLocale() {
+    Locale.setDefault(hostLocale);
+  }
 
   @Test
   void shouldDescribeTheRecordInItsOwnOrderWithNullableFieldsOptional() {
@@ -70,7 +78,7 @@ class StageOutputTest {
         Arguments.of(WITHOUT_FREE, List.of(": " + MISSING_FREE)),
         Arguments.of("null", List.of(": null found, object expected")),
         Arguments.of(
-            "{\"ships\":[{\"name\":\"Alba\",\"cargo\":\"Grain\"}],\"free\":2}",
+            "{\"ships\":[{\"name\":\"Alba\",\"cargo\":\"COAL\"}],\"free\":2}",
             List.of(
                 "/ships/0/cargo: does not have a value in the enumeration [\"GRAIN\", \"TIMBER\"]")),
         Arguments.of(
@@ -80,6 +88,38 @@ class StageOutputTest {
         Arguments.of(VALID + " Anything else?", List.of("the reply is not one JSON object")),
         Arguments.of(TOO_MANY_FREE, List.of(FREE_RULE)),
         Arguments.of(" ", List.of("the reply was empty")));
+  }
+
+  @Test
+  void shouldReadAnEnumValueInAnyLetterCase() {
+    // when
+    var reply = output.read(ScriptedChatModel.text(VALID.replace("GRAIN", "Grain")));
+
+    // then
+    assertThat(reply).isEqualTo(new StageReply.Valid<>(BERTHS));
+  }
+
+  @Test
+  void shouldNameOnlyTheOtherProblemsWhenAnEnumValueDiffersInLetterCase() {
+    // when
+    var reply =
+        output.read(
+            ScriptedChatModel.text("{\"ships\":[{\"name\":\"Alba\",\"cargo\":\"grain\"}]}"));
+
+    // then
+    assertThat(reply).isEqualTo(new StageReply.Invalid<>(List.of(": " + MISSING_FREE)));
+  }
+
+  @Test
+  void shouldNameProblemsInEnglishWhateverTheHostsLanguage() {
+    // given
+    Locale.setDefault(Locale.GERMAN);
+
+    // when
+    var reply = berths().read(ScriptedChatModel.text(WITHOUT_FREE));
+
+    // then
+    assertThat(reply).isEqualTo(new StageReply.Invalid<>(List.of(": " + MISSING_FREE)));
   }
 
   @Test

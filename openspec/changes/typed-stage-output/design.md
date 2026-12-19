@@ -1,6 +1,6 @@
 ## Context
 
-A stage gives the model no tools, so there is no `final_answer` call to read. AG-S1 allows native structured output as the other way to a typed answer, AG-S2 forbids forcing a tool choice, AG-S3 asks for validation against schema and domain rules with one re-prompt, and ADR-0003 says a stage still invalid after its repair ends the run INVALID_ANSWER. The choice stays inside those rules, so it needs no ADR.
+A stage gives the model no tools, so there is no `final_answer` call to read. AG-S1 allows native structured output as the other way to a typed answer, AG-S2 forbids forcing a tool choice, AG-S3 asks for validation against schema and domain rules with one repair, and ADR-0003 says a stage still invalid after its repair ends the run INVALID_ANSWER. The choice stays inside those rules, so it needs no ADR.
 
 Facts checked for this spike (Anthropic's structured-output pages, read 2026-12-19; Spring AI 2.1.0 bytecode and a throwaway probe, deleted):
 
@@ -44,7 +44,7 @@ A model outage is thrown as `ModelUnavailableException`, as for any other call.
 
 ### D4. Schema generated from the record, checked with the validator Spring AI ships
 
-One record gives the request's schema, the check and the parsed value, so they cannot drift (AG-P2). The check uses `com.networknt:json-schema-validator`, already a compile dependency of `spring-ai-client-chat` and now declared by `platform-core`; it names every problem with its path, which is what the repair sends. An enum in another letter case fails the check and is repaired.
+One record gives the request's schema, the check and the parsed value, so they cannot drift (AG-P2). The check uses `com.networknt:json-schema-validator`, already a compile dependency of `spring-ai-client-chat` and now declared by `platform-core`; it names every problem with its path, which is what the repair sends. An enum value that differs only in letter case is corrected before the check, as Anthropic's docs recommend, so it costs no repair. The validator's messages are fixed to English, or the repair prompt would depend on the host's language.
 
 Guidance for stage records: put `@JsonPropertyOrder` on them, since the order the model writes in matters; keep limits (at most 10 stories, known item numbers) in the stage's rules; keep `@Nullable` components few.
 
@@ -55,7 +55,9 @@ A stage's reply is JSON text, so a phone number after `\n` or an address written
 ## Risks / Trade-offs
 
 - **Proven only against stubs until #93's recording.** Not shown yet: that the API accepts a generated schema (the generator writes `"format": "int32"` on an `int`, which the docs do not list; Spring AI drops `$schema` before sending), that both models follow it, and how often an enum's case differs. A 400 is not retried and does not fall back, so a rejected schema fails #93's first recording loudly.
-- A cut-off reply is repaired under the same output limit; the repair asks for a shorter one. A stage that keeps being cut off needs a higher `agentlab.model.max-tokens`.
+- A cut-off reply is repaired under twice the output limit, at most 20,000 tokens, because thinking counts towards the limit and a non-streaming call much longer than that risks a timeout. The repair also asks for a shorter reply. A limit already at 20,000 or above is kept.
 - A refusal stops the whole run (`RunBudgetAdvisor`). ADR-0003 lets a refused vote count as a "no", so the parallel variant has to change that; this change does not.
-- A run that switches to the fallback model in one of several parallel calls can send another call's primary-made thinking to the fallback in its repair. Sequential stages are not affected. Left to #90.
+- A run that switches to the fallback model in one of several parallel calls can send another call's primary-made thinking to the fallback in its repair. The API drops thinking a model cannot read, so this costs nothing; see #112.
+- The run remembers the messages themselves, not their number, to know what was sent before the switch and what the payload record already holds. Each stage is a new conversation, and a count from an earlier stage would strip the fallback model's own thinking or leave the stage's prompt out of the record (AG-C1).
+- Defaults set on the `ChatClient.Builder` handed to `StageCaller` cannot be read back, so they are not checked; only the options are.
 - Changing the schema between stages invalidates the prompt cache for the conversation; each stage has its own prompt, so nothing is shared to lose.
