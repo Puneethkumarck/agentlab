@@ -77,7 +77,8 @@ public class ReplyWriter {
         "Hi! I answer questions from the GitHub repository "
             + repository
             + ". I read every message in this channel to see whether it is a question for me;"
-            + " mention me to be sure of an answer.");
+            + " mention me to be sure of an answer. When I am not sure, I add 👀 to the message:"
+            + " add 👀 too, and I will answer it.");
   }
 
   public Reply introduceForMentions() {

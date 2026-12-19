@@ -1,6 +1,7 @@
 package com.agentlab.repodesk.domain.channel;
 
 import com.agentlab.repodesk.domain.answer.AnswerRun;
+import com.agentlab.repodesk.domain.exceptions.SlackClientException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,7 +23,7 @@ public class OfferHandler {
     offers.open(message);
     try {
       channel.showOffer(message);
-    } catch (RuntimeException failure) {
+    } catch (SlackClientException failure) {
       offers.take(message.channel(), message.timestamp());
       throw failure;
     }

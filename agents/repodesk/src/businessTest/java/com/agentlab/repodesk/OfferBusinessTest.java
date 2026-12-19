@@ -214,6 +214,21 @@ class OfferBusinessTest extends SlackBusinessTest {
   }
 
   @Test
+  void shouldAnswerWhenTheEyesWereAddedButSlacksAnswerWasLost() {
+    // given
+    slack.loseAnswerOnce(StandInSlack.ADD_REACTION);
+    slack.send(question(MESSAGE, UNSURE));
+    awaitScreened(1);
+    slack.send(reaction(EYES, ANNA, MESSAGE));
+
+    // when
+    awaitDone(MESSAGE);
+
+    // then
+    assertThat(slack.actions()).contains(OFFER, replied(CHANNEL, MESSAGE, REPLY));
+  }
+
+  @Test
   void shouldReplyWhyWhenTheAcceptedMessageCannotBeRead() {
     // given
     slack.send(question(MESSAGE, UNSURE));

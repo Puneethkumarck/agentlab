@@ -6,15 +6,19 @@ import com.agentlab.repodesk.domain.channel.Reaction;
 import java.util.Optional;
 
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
 @Mapper
 public interface ReactionEventMapper {
 
   default Optional<Reaction> toDomain(ReactionEvent event) {
-    var channel = event.item().channel();
-    var message = event.item().ts();
-    return "message".equals(event.item().type()) && channel != null && message != null
-        ? Optional.of(new Reaction(channel, message, event.user(), event.reaction()))
+    return "message".equals(event.item().type())
+        ? Optional.of(toReaction(event))
         : Optional.empty();
   }
+
+  @Mapping(target = "channel", source = "item.channel")
+  @Mapping(target = "message", source = "item.ts")
+  @Mapping(target = "emoji", source = "reaction")
+  Reaction toReaction(ReactionEvent event);
 }

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.inOrder;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.repodesk.domain.answer.AnswerRun;
 import com.agentlab.repodesk.domain.exceptions.SlackClientException;
+import com.agentlab.repodesk.domain.exceptions.SlackServerException;
 
 import java.util.Optional;
 
@@ -52,6 +53,18 @@ class OfferHandlerTest {
     // when/then
     assertThatThrownBy(() -> handler.offer(MESSAGE)).isSameAs(refused);
     then(offers).should().take("C1", TIMESTAMP);
+  }
+
+  @Test
+  void shouldKeepAnOfferThatMayBeShown() {
+    // given
+    var unavailable = SlackServerException.of("reactions.add", "HTTP 500", null);
+    willThrow(unavailable).given(channel).showOffer(MESSAGE);
+
+    // when/then
+    assertThatThrownBy(() -> handler.offer(MESSAGE)).isSameAs(unavailable);
+    then(offers).should().open(MESSAGE);
+    then(offers).shouldHaveNoMoreInteractions();
   }
 
   @Test

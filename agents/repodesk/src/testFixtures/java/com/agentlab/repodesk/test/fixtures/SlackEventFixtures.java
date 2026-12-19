@@ -181,4 +181,12 @@ public final class SlackEventFixtures {
     """
         .formatted(emoji);
   }
+
+  public static String deletedMessage(String timestamp) {
+    return """
+    {"type":"message","subtype":"tombstone","user":"USLACKBOT","text":"This message was deleted.",
+     "ts":"%1$s","thread_ts":"%1$s"}
+    """
+        .formatted(timestamp);
+  }
 }

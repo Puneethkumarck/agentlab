@@ -1,6 +1,7 @@
 package com.agentlab.repodesk.infrastructure.client.slack;
 
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.botMessage;
+import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.deletedMessage;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.threadMessage;
 import static com.agentlab.repodesk.test.slack.StandInSlack.ADD_REACTION;
 import static com.agentlab.repodesk.test.slack.StandInSlack.POST_MESSAGE;
@@ -390,6 +391,18 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
   void shouldFindNoMessageWhenItsThreadIsGone() {
     // when
     var question = adapter.question(MESSAGE);
+
+    // then
+    assertThat(question).isEmpty();
+  }
+
+  @Test
+  void shouldFindNoMessageWhenSlackKeepsOnlyItsPlace() {
+    // given
+    slack.putThread("1.2", List.of(deletedMessage("1.2"), threadMessage("1.3", ANNA, "Reply")));
+
+    // when
+    var question = adapter.question(new MessageRef("C1", "1.2", null));
 
     // then
     assertThat(question).isEmpty();

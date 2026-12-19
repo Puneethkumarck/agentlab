@@ -220,4 +220,18 @@ class QuestionReplierTest {
     then(channel).should().clearWorking(MESSAGE);
     then(engine).shouldHaveNoInteractions();
   }
+
+  @Test
+  void shouldNotReplyToAnOfferedMessageLeftWithoutAQuestion() {
+    // given
+    given(channel.question(MESSAGE)).willReturn(Optional.of(Question.of(" ", "U1")));
+
+    // when
+    var run = replier.replyToOffered(MESSAGE);
+
+    // then
+    assertThat(run).isEmpty();
+    then(channel).should().clearWorking(MESSAGE);
+    then(engine).shouldHaveNoInteractions();
+  }
 }

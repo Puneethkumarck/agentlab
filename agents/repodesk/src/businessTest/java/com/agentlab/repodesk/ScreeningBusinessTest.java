@@ -248,7 +248,8 @@ class ScreeningBusinessTest extends SlackBusinessTest {
             CHANNEL,
             "Hi! I answer questions from the GitHub repository acme/shop. I read every message in"
                 + " this channel to see whether it is a question for me; mention me to be sure of"
-                + " an answer.");
+                + " an answer. When I am not sure, I add 👀 to the message: add 👀 too, and I will"
+                + " answer it.");
     var envelope = slack.send(joined(AGENT_USER));
 
     // when

@@ -3,7 +3,7 @@
 From Slack's docs, read on 2026-12-19:
 
 - `reaction_added` carries `user`, `reaction` and `item` (`type`, `channel`, `ts`), not the text and not the thread. It needs `reactions:read`. Whether an app gets the event for its own reaction is not stated.
-- `conversations.replies` with the `ts` of a message without replies returns that message. `oldest` and `latest` count only with `inclusive`. Whether the parent comes too when they are set is not stated.
+- `conversations.replies` with the `ts` of a message without replies returns that message. `oldest` and `latest` count only with `inclusive`. Whether the parent comes too when they are set is not stated. Read-only calls in the test channel on 2026-12-19: with both set to the `ts` of one message, Slack returns that message, and for a reply also its parent. For a missing message it answers `thread_not_found`. What is left of a deleted parent with replies was not seen there; the code drops a `tombstone`.
 
 ## Decisions
 
@@ -21,7 +21,7 @@ Every event has a thread of its own, so two people can accept at the same moment
 
 ### D4. The offer is stored before the 👀 is added
 
-Otherwise a fast 👀 would find nothing. When Slack refuses the 👀, the offer is withdrawn and the failure logged. The 👀 is added with one try, like the ⏳.
+Otherwise a fast 👀 would find nothing. When Slack refuses the 👀, the offer is withdrawn and the failure logged. When Slack does not answer or fails, the 👀 may be there all the same, so the offer stays. The 👀 is added with one try, like the ⏳.
 
 ### D5. After acceptance, failures are answered
 

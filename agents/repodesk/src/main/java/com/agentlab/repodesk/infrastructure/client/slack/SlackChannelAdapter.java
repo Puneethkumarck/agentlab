@@ -38,6 +38,7 @@ public class SlackChannelAdapter implements SlackChannel {
   private static final int PAGE_SIZE = 200;
   private static final String NO_TEXT = "(a message without text)";
   private static final String ALREADY_THERE = "already_reacted";
+  private static final String DELETED = "tombstone";
   private static final String NO_THREAD = "thread_not_found";
   private static final String ALREADY_GONE = "no_reaction";
 
@@ -147,6 +148,7 @@ public class SlackChannelAdapter implements SlackChannel {
                         .inclusive(true)));
     return Optional.ofNullable(page.getMessages()).orElse(List.of()).stream()
         .filter(found -> message.timestamp().equals(found.getTs()))
+        .filter(found -> !DELETED.equals(found.getSubtype()))
         .findFirst()
         .map(found ->
             Question.of(

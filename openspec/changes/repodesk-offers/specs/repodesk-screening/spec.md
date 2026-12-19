@@ -19,6 +19,17 @@ The agent SHALL screen every new message a person writes in its channels. When t
 - **WHEN** someone writes in a thread without a mention
 - **THEN** the screening gets the earlier messages of the thread, and so does the answer
 
+### Requirement: The agent introduces itself
+When the agent joins a channel, it SHALL post one line that names the repository it answers from and says that it reads every message and that adding 👀 to its 👀 gets an answer, or, when nothing is screened, that it wants to be mentioned. It SHALL NOT answer messages from before it joined, and read one only as part of a thread in which someone writes after that. When someone else joins, it SHALL post nothing.
+
+#### Scenario: Agent joins
+- **WHEN** the agent is added to a channel
+- **THEN** the channel gets that one line and nothing else
+
+#### Scenario: Someone else joins
+- **WHEN** a person joins the channel
+- **THEN** nothing appears
+
 ## ADDED Requirements
 
 ### Requirement: Anyone accepts an offer, once
@@ -59,11 +70,15 @@ The agent SHALL keep only the IDs of an offered message and the end of the offer
 - **THEN** no reply is posted and no ⏳ stays
 
 ### Requirement: Failures around an offer
-When Slack refuses the agent's 👀, there SHALL be no offer, nothing else SHALL appear, and the log SHALL hold the code. When the accepted message cannot be read, the thread SHALL get the fixed reply that asks for a new message.
+When Slack refuses the agent's 👀, there SHALL be no offer, nothing else SHALL appear, and the log SHALL hold the code. When Slack fails or does not answer, the 👀 may be visible, so the offer SHALL stay open. When the accepted message cannot be read, the thread SHALL get the fixed reply that asks for a new message.
 
 #### Scenario: 👀 refused
 - **WHEN** Slack refuses the reaction and a person adds 👀 later
 - **THEN** nothing appears in the channel, and the log holds the code
+
+#### Scenario: 👀 added, but the answer was lost
+- **WHEN** Slack adds the 👀 and the call fails all the same, and a person then adds 👀
+- **THEN** the message is answered
 
 #### Scenario: Message unread
 - **WHEN** an offer is accepted and Slack refuses to show the message
