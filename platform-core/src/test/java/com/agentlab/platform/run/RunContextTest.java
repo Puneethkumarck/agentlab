@@ -4,6 +4,7 @@ import static com.agentlab.platform.run.RunFixtures.GOAL;
 import static com.agentlab.platform.run.RunFixtures.OTHER_SEARCH;
 import static com.agentlab.platform.run.RunFixtures.SEARCH;
 import static com.agentlab.platform.run.RunFixtures.run;
+import static com.agentlab.platform.run.RunFixtures.workflow;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunFixtures.Stopped;
@@ -12,6 +13,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
@@ -26,9 +28,9 @@ class RunContextTest {
     // given
     var run = run(id, new RunBudget(5, 1_000, Duration.ofSeconds(10)), nanos, stops);
 
-    run.beforeModelCall();
+    run.reserveStep();
     run.afterModelCall(120, SEARCH);
-    run.beforeModelCall();
+    run.reserveStep();
     run.afterModelCall(130, OTHER_SEARCH);
 
     // when
@@ -59,11 +61,11 @@ class RunContextTest {
   void shouldStopAtStepCapBeforeTheNextCall() {
     // given
     var run = run(id, new RunBudget(1, 1_000, Duration.ofSeconds(10)), nanos, stops);
-    run.beforeModelCall();
+    run.reserveStep();
     run.afterModelCall(120, SEARCH);
 
     // when
-    var stop = run.beforeModelCall();
+    var stop = run.reserveStep();
 
     // then
     assertThat(stop).contains(RunOutcome.STEP_LIMIT);
@@ -74,7 +76,7 @@ class RunContextTest {
   void shouldMeasureElapsedTimeFromStart() {
     // given
     var run = run(id, new RunBudget(5, 1_000, Duration.ofSeconds(1)), nanos, stops);
-    run.beforeModelCall();
+    run.reserveStep();
     nanos.addAndGet(Duration.ofMillis(1_500).toNanos());
 
     // when
@@ -88,9 +90,9 @@ class RunContextTest {
   void shouldStagnateAgainstPreviousStep() {
     // given
     var run = run(id, new RunBudget(5, 1_000, Duration.ofSeconds(10)), nanos, stops);
-    run.beforeModelCall();
+    run.reserveStep();
     run.afterModelCall(120, SEARCH);
-    run.beforeModelCall();
+    run.reserveStep();
 
     // when
     var stop = run.afterModelCall(120, SEARCH);
@@ -103,12 +105,12 @@ class RunContextTest {
   void shouldKeepFirstStopOutcome() {
     // given
     var run = run(id, new RunBudget(5, 100, Duration.ofSeconds(10)), nanos, stops);
-    run.beforeModelCall();
+    run.reserveStep();
     run.afterModelCall(120, SEARCH);
     nanos.addAndGet(Duration.ofSeconds(20).toNanos());
 
     // when
-    var stop = run.beforeModelCall();
+    var stop = run.reserveStep();
 
     // then
     assertThat(stop).contains(RunOutcome.BUDGET_EXHAUSTED);
@@ -121,7 +123,7 @@ class RunContextTest {
     var run = run(id, RunBudget.defaults(), nanos, stops);
 
     // when
-    var stop = run.beforeModelCall();
+    var stop = run.reserveStep();
 
     // then
     assertThat(stop).isEmpty();
@@ -135,7 +137,7 @@ class RunContextTest {
     run.tripGuard();
 
     // when
-    var stop = run.beforeModelCall();
+    var stop = run.reserveStep();
 
     // then
     assertThat(stop).contains(RunOutcome.GUARD_TRIPPED);
@@ -145,7 +147,7 @@ class RunContextTest {
   void shouldKeepBudgetStopWhenGuardTripsLater() {
     // given
     var run = run(id, new RunBudget(5, 100, Duration.ofSeconds(10)), nanos, stops);
-    run.beforeModelCall();
+    run.reserveStep();
     run.afterModelCall(120, SEARCH);
 
     // when
@@ -159,10 +161,10 @@ class RunContextTest {
   void shouldReportStopOnceWhenFirstSet() {
     // given
     var run = run(id, new RunBudget(5, 100, Duration.ofSeconds(10)), nanos, stops);
-    run.beforeModelCall();
+    run.reserveStep();
     run.afterModelCall(120, SEARCH);
-    run.beforeModelCall();
-    run.beforeModelCall();
+    run.reserveStep();
+    run.reserveStep();
 
     // when
     run.tripGuard();
@@ -196,21 +198,21 @@ class RunContextTest {
     var goal = run.goalTool();
 
     // then
-    assertThat(goal).isEqualTo(GOAL);
+    assertThat(goal).contains(GOAL);
   }
 
   @Test
   void shouldStopWithModelRefusedAndCountTheRefusedReply() {
     // given
     var run = run(id, RunBudget.defaults(), nanos, stops);
-    run.beforeModelCall();
+    run.reserveStep();
 
     // when
     var stop = run.afterRefusal(40);
 
     // then
     assertThat(stop).contains(RunOutcome.MODEL_REFUSED);
-    assertThat(run.beforeModelCall()).contains(RunOutcome.MODEL_REFUSED);
+    assertThat(run.reserveStep()).contains(RunOutcome.MODEL_REFUSED);
     assertThat(run.usage()).isEqualTo(new RunUsage(1, 40, Duration.ZERO));
     assertThat(stops)
         .containsExactly(
@@ -221,7 +223,7 @@ class RunContextTest {
   void shouldPreferRefusalOverBudgetStopOfTheSameReply() {
     // given
     var run = run(id, new RunBudget(1, 100, Duration.ofSeconds(10)), nanos, stops);
-    run.beforeModelCall();
+    run.reserveStep();
 
     // when
     var stop = run.afterRefusal(500);
@@ -282,5 +284,59 @@ class RunContextTest {
 
     // then
     assertThat(before).isEqualTo(1);
+  }
+
+  @Test
+  void shouldCountAStepWhenItIsReserved() {
+    // given
+    var run = run(id, new RunBudget(1, 1_000, Duration.ofSeconds(10)), nanos, stops);
+    run.reserveStep();
+
+    // when
+    var stop = run.reserveStep();
+
+    // then
+    assertThat(stop).contains(RunOutcome.STEP_LIMIT);
+    assertThat(stops)
+        .containsExactly(new Stopped(id, RunOutcome.STEP_LIMIT, new RunUsage(1, 0, Duration.ZERO)));
+  }
+
+  @Test
+  void shouldReserveNoMoreThanTheCapInParallel() {
+    // given
+    var run = run(id, new RunBudget(100, 1_000, Duration.ofSeconds(10)), nanos, stops);
+
+    // when
+    var reserved =
+        IntStream.range(0, 10_000).parallel().filter(call -> run.reserveStep().isEmpty()).count();
+
+    // then
+    assertThat(reserved).isEqualTo(100);
+    assertThat(run.usage().steps()).isEqualTo(100);
+    assertThat(stops).hasSize(1);
+  }
+
+  @Test
+  void shouldAddTokensOfAReplyThatArrivesAfterTheStop() {
+    // given
+    var run = run(id, new RunBudget(1, 1_000, Duration.ofSeconds(10)), nanos, stops);
+    run.reserveStep();
+    run.reserveStep();
+
+    // when
+    var stop = run.afterModelCall(120, Step.of());
+
+    // then
+    assertThat(stop).contains(RunOutcome.STEP_LIMIT);
+    assertThat(run.usage()).isEqualTo(new RunUsage(1, 120, Duration.ZERO));
+  }
+
+  @Test
+  void shouldHaveNoGoalToolAsAWorkflow() {
+    // when
+    var run = workflow();
+
+    // then
+    assertThat(run.goalTool()).isEmpty();
   }
 }

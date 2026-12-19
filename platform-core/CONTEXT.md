@@ -27,8 +27,12 @@ A series of runs by one user that share conversation memory. A stateless agent h
 _Avoid_: conversation, thread, chat
 
 **Step**:
-One model call plus the round of tool calls it asks for. Tool calls the model asks for together, in parallel, belong to the same step. In a workflow each model call is a step, those made in parallel included.
+One model call plus the round of tool calls it asks for. Tool calls the model asks for together, in parallel, belong to the same step. In a workflow each model call is a step, those made in parallel included. A step is reserved, which counts it, before its call is made; a call that fails keeps its step and adds no tokens, and its retries are part of the same step.
 _Avoid_: turn, iteration, tool step
+
+**Run history**:
+What a run sent to the model and got back, call by call, kept as payload records in its trace (ADR-0002). A tool loop is one growing conversation, so each call records only its new messages; a workflow's calls are separate prompts, so each records its whole prompt.
+_Avoid_: transcript, log
 
 **Fallback model**:
 The second model a run's calls go to when the primary model stays unavailable after its retries, or while the primary's circuit breaker is open. A run that switches stays on it. A refusal never goes to it. Each agent pins one per provider in `agentlab.model.fallback-ids`, beside its primary in `agentlab.model.ids`; the platform wires the retries, breaker and fallback.
@@ -51,7 +55,7 @@ The one extra model call that shows the model its invalid reply and what was wro
 _Avoid_: retry (repeats one call after an error), correction, re-prompt
 
 **Workflow**:
-A run whose next stage code decides, not the model. A workflow meets its goal when it reaches the state that carries the answer, where a tool loop meets its goal when the model calls its final-answer tool.
+A run whose next stage code decides, not the model. A workflow meets its goal when it reaches the state that carries the answer, where a tool loop meets its goal when the model calls its final-answer tool. A run is marked as one when it starts (`RunContext.startWorkflow`), by having no goal tool.
 _Avoid_: pipeline, chain (one workflow shape), flow
 
 **Checkpoint**:

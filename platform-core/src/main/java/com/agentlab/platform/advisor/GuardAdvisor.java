@@ -60,7 +60,7 @@ public class GuardAdvisor implements CallAdvisor {
         parts.addAll(stringsOfJson(text));
       }
       output.getToolCalls().stream()
-          .filter(call -> run.goalTool().equals(call.name()))
+          .filter(call -> run.goalTool().filter(call.name()::equals).isPresent())
           .forEach(call -> parts.addAll(decodedStrings(call.arguments())));
     }
     return String.join("\n", parts);

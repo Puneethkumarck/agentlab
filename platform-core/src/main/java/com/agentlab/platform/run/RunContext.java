@@ -3,6 +3,7 @@ package com.agentlab.platform.run;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.LongSupplier;
 
@@ -14,7 +15,7 @@ public final class RunContext {
 
   private final RunId id;
   private final RunBudget budget;
-  private final String goalTool;
+  private final @Nullable String goalTool;
   private final LongSupplier nanoTime;
   private final RunStopListener stopListener;
   private final long startNanos;
@@ -36,6 +37,15 @@ public final class RunContext {
       String goalTool,
       LongSupplier nanoTime,
       RunStopListener stopListener) {
+    this(id, budget, nanoTime, stopListener, Objects.requireNonNull(goalTool, "goalTool"));
+  }
+
+  private RunContext(
+      RunId id,
+      RunBudget budget,
+      LongSupplier nanoTime,
+      RunStopListener stopListener,
+      @Nullable String goalTool) {
     this.id = id;
     this.budget = budget;
     this.goalTool = goalTool;
@@ -53,6 +63,10 @@ public final class RunContext {
     return new RunContext(id, budget, goalTool, System::nanoTime, stopListener);
   }
 
+  public static RunContext startWorkflow(RunId id, RunBudget budget, RunStopListener stopListener) {
+    return new RunContext(id, budget, System::nanoTime, stopListener, null);
+  }
+
   public RunId id() {
     return id;
   }
@@ -61,19 +75,21 @@ public final class RunContext {
     return budget;
   }
 
-  public String goalTool() {
-    return goalTool;
+  public Optional<String> goalTool() {
+    return Optional.ofNullable(goalTool);
   }
 
-  public synchronized Optional<RunOutcome> beforeModelCall() {
+  public synchronized Optional<RunOutcome> reserveStep() {
     if (stopOutcome == null) {
       StopRules.beforeModelCall(budget, usage()).ifPresent(this::stop);
+    }
+    if (stopOutcome == null) {
+      steps++;
     }
     return stopOutcome();
   }
 
   public synchronized Optional<RunOutcome> afterModelCall(long stepTokens, Step step) {
-    steps++;
     tokens += stepTokens;
     if (stopOutcome == null) {
       StopRules.afterReply(budget, usage(), step, previous, goalTool).ifPresent(this::stop);
@@ -83,7 +99,6 @@ public final class RunContext {
   }
 
   public synchronized Optional<RunOutcome> afterRefusal(long stepTokens) {
-    steps++;
     tokens += stepTokens;
     if (stopOutcome == null) {
       stop(RunOutcome.MODEL_REFUSED);
@@ -96,6 +111,9 @@ public final class RunContext {
   }
 
   public synchronized int firstUnrecordedMessage(List<?> messages) {
+    if (goalTool == null) {
+      return 0;
+    }
     var recorded = recordedMessages.size();
     var continued =
         recorded < messages.size() && sharedMessages(recordedMessages, messages) == recorded;

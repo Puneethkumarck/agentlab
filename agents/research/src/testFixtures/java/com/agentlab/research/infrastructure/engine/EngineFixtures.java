@@ -37,9 +37,9 @@ public final class EngineFixtures {
     var platform =
         RunContext.start(
             RunId.random(), new RunBudget(1, 60_000, Duration.ofMinutes(2)), FinalAnswerTool.NAME);
-    platform.beforeModelCall();
+    platform.reserveStep();
     platform.afterModelCall(0, Step.of());
-    platform.beforeModelCall();
+    platform.reserveStep();
     return new ResearchRunContext(platform);
   }
 

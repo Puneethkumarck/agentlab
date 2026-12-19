@@ -2,6 +2,7 @@ package com.agentlab.platform.telemetry;
 
 import static com.agentlab.platform.TestUtils.onlyRecord;
 import static com.agentlab.platform.run.RunFixtures.run;
+import static com.agentlab.platform.run.RunFixtures.workflow;
 import static com.agentlab.platform.telemetry.TelemetryFixtures.bytesOf;
 import static com.agentlab.platform.telemetry.TelemetryFixtures.chat;
 import static com.agentlab.platform.telemetry.TelemetryFixtures.idOf;
@@ -22,11 +23,13 @@ import io.opentelemetry.sdk.testing.exporter.InMemoryLogRecordExporter;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 
@@ -101,6 +104,44 @@ class PayloadRecorderTest {
     // then
     assertThat(exporter.getFinishedLogRecordItems().get(1).getBodyValue().asString())
         .contains("system rules", question, "two");
+  }
+
+  @Test
+  void shouldRecordTheWholePromptOfEveryWorkflowCall() {
+    // given
+    var workflow = workflow();
+    var system = new SystemMessage("system rules");
+    var question = new UserMessage("question one");
+    var firstReply = new AssistantMessage("first reply");
+    var problems = new UserMessage("what was wrong");
+    recorder.map(traced(chat(workflow, List.of(system, question), "first reply")));
+
+    // when
+    recorder.map(
+        traced(chat(workflow, List.of(system, question, firstReply, problems), "second reply")));
+
+    // then
+    assertThat(exporter.getFinishedLogRecordItems().get(1).getBodyValue().asString())
+        .contains("system rules", "question one", "first reply", "what was wrong", "second reply");
+  }
+
+  @Test
+  void shouldRecordTheSameWholePromptForEveryParallelVote() {
+    // given
+    var workflow = workflow();
+    var prompt = List.<Message>of(new SystemMessage("vote rules"), new UserMessage("item one"));
+
+    // when
+    IntStream.range(0, 20)
+        .parallel()
+        .forEach(vote -> recorder.map(traced(chat(workflow, prompt, "in scope"))));
+
+    // then
+    assertThat(exporter.getFinishedLogRecordItems())
+        .hasSize(20)
+        .allSatisfy(record ->
+            assertThat(record.getBodyValue().asString())
+                .contains("vote rules", "item one", "in scope"));
   }
 
   @Test

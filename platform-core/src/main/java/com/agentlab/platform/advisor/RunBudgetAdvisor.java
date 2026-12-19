@@ -30,7 +30,7 @@ public class RunBudgetAdvisor implements CallAdvisor {
     if (run == null) {
       return chain.nextCall(request);
     }
-    var refused = run.beforeModelCall();
+    var refused = run.reserveStep();
     if (refused.isPresent()) {
       return stopped(run, refused.get(), request);
     }

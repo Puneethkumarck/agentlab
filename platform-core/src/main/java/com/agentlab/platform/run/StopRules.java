@@ -19,9 +19,13 @@ public final class StopRules {
   }
 
   public static Optional<RunOutcome> afterReply(
-      RunBudget budget, RunUsage usage, Step step, @Nullable Step previous, String goalTool) {
+      RunBudget budget,
+      RunUsage usage,
+      Step step,
+      @Nullable Step previous,
+      @Nullable String goalTool) {
     var overBudget = overBudget(budget, usage);
-    if (overBudget.isPresent() || step.calls(goalTool)) {
+    if (overBudget.isPresent() || goalTool == null || step.calls(goalTool)) {
       return overBudget;
     }
     var stagnated = !step.toolCalls().isEmpty() && step.equals(previous);
