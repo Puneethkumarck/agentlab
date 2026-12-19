@@ -33,7 +33,7 @@ The names hold no project name, since they reach the provider. The numbers are a
 
 ### D4. Domain checks, infrastructure record
 
-The stage's record (`DigestReply`, with `@JsonPropertyOrder`) is an infrastructure type, since the domain may not use Jackson. MapStruct maps it to the domain's `DraftDigest` (item numbers), `DigestValidator` returns its problems against the day, and those are the stage's rules. A valid draft becomes a `Digest`, whose citations are the feed items themselves. The order of fields is citations, category, topics, summary, so the model picks a story's items before it writes about them.
+The stage's record (`DigestReply`, with `@JsonPropertyOrder`) is an infrastructure type, since the domain may not use Jackson. MapStruct maps it to the domain's `DraftDigest` (item numbers), which returns its own problems against the day, and those are the stage's rules. The rules need only the draft's data, so they sit on it instead of in a service. A valid draft becomes a `Digest`, whose citations are the feed items themselves. The order of fields is citations, category, topics, summary, so the model picks a story's items before it writes about them.
 
 Problems: more than 10 stories; a story with no citation, an item number the day does not have, a number cited twice in one story, no topic or a blank summary; a negative count; a count above 0 with fewer than 10 stories. The same item in two stories is allowed: a roundup may report two events.
 

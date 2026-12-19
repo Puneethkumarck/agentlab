@@ -105,6 +105,12 @@ public final class AnthropicStubs {
         .toList();
   }
 
+  public List<String> messageHeaders(String name) {
+    return server.findAll(postRequestedFor(urlPathEqualTo(MESSAGES_PATH))).stream()
+        .map(request -> request.getHeader(name))
+        .toList();
+  }
+
   public static String toolUse(String toolUseId, String name, String inputJson) {
     var content =
         "{\"type\":\"tool_use\",\"id\":\"%s\",\"name\":\"%s\",\"input\":%s}"

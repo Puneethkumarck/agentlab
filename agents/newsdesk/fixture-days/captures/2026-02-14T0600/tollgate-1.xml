@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:media="http://search.yahoo.com/mrss/"
+>
+<channel>
+	<title>Page 1 | Example Tollgate</title>
+	<link>https://tollgate.example/</link>
+	<description>Invented news for tests.</description>
+	<item>
+		<title>Halden Exchange sponsors a cycling team</title>
+		<link>https://tollgate.example/halden-cycling</link>
+		<pubDate>Fri, 13 Feb 2026 16:00:00 +0000</pubDate>
+		<description><![CDATA[<p>The team rides in blue from March.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/halden-cycling.png?w=400&quality=80" />
+	</item>
+	<item>
+		<title>Grocer Mapletree opens bakeries</title>
+		<link>https://tollgate.example/mapletree-bakery</link>
+		<pubDate>Fri, 13 Feb 2026 10:00:00 +0000</pubDate>
+		<description><![CDATA[<p>Forty stores will sell fresh bread.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/mapletree-bakery.png?w=400&quality=80" />
+	</item>
+</channel>
+</rss>

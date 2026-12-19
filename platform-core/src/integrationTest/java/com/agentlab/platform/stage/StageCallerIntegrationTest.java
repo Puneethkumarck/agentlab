@@ -1,6 +1,7 @@
 package com.agentlab.platform.stage;
 
 import static com.agentlab.platform.stage.StageFixtures.BERTHS;
+import static com.agentlab.platform.stage.StageFixtures.INPUT;
 import static com.agentlab.platform.stage.StageFixtures.MESSAGES;
 import static com.agentlab.platform.stage.StageFixtures.MISSING_FREE;
 import static com.agentlab.platform.stage.StageFixtures.VALID;
@@ -61,7 +62,7 @@ class StageCallerIntegrationTest extends StageIntegrationTest {
             """);
 
     // when
-    var reply = stages.call(runOfSteps(5), MESSAGES, berths());
+    var reply = stages.call(runOfSteps(5), MESSAGES, INPUT, berths());
 
     // then
     assertThat(reply).isEqualTo(new StageReply.Valid<>(BERTHS));
@@ -76,7 +77,7 @@ class StageCallerIntegrationTest extends StageIntegrationTest {
     var run = runOfSteps(5);
 
     // when
-    var reply = stages.call(run, MESSAGES, berths());
+    var reply = stages.call(run, MESSAGES, INPUT, berths());
 
     // then
     assertThat(reply).isEqualTo(new StageReply.Valid<>(BERTHS));
@@ -97,7 +98,7 @@ class StageCallerIntegrationTest extends StageIntegrationTest {
     anthropic.stubConversation(cutOff(VALID), endTurn(VALID));
 
     // when
-    var reply = stages.call(runOfSteps(5), MESSAGES, berths());
+    var reply = stages.call(runOfSteps(5), MESSAGES, INPUT, berths());
 
     // then
     assertThat(reply).isEqualTo(new StageReply.Valid<>(BERTHS));
@@ -114,7 +115,7 @@ class StageCallerIntegrationTest extends StageIntegrationTest {
     anthropic.stubConversation(emptyReply(), endTurn(VALID));
 
     // when
-    var reply = stages.call(runOfSteps(5), MESSAGES, berths());
+    var reply = stages.call(runOfSteps(5), MESSAGES, INPUT, berths());
 
     // then
     assertThat(reply).isEqualTo(new StageReply.Valid<>(BERTHS));
@@ -130,7 +131,7 @@ class StageCallerIntegrationTest extends StageIntegrationTest {
     anthropic.stubConversation(refusal());
 
     // when
-    var reply = stages.call(runOfSteps(5), MESSAGES, berths());
+    var reply = stages.call(runOfSteps(5), MESSAGES, INPUT, berths());
 
     // then
     assertThat(reply).isEqualTo(new StageReply.Stopped<>(RunOutcome.MODEL_REFUSED));
@@ -145,7 +146,7 @@ class StageCallerIntegrationTest extends StageIntegrationTest {
         endTurn("{\"ships\":[],\"free\":1,\"note\":\"%s\"}".formatted(note)));
 
     // when
-    var reply = stages.call(runOfSteps(5), MESSAGES, berths());
+    var reply = stages.call(runOfSteps(5), MESSAGES, INPUT, berths());
 
     // then
     assertThat(reply).isEqualTo(new StageReply.Stopped<>(RunOutcome.GUARD_TRIPPED));
@@ -159,7 +160,7 @@ class StageCallerIntegrationTest extends StageIntegrationTest {
     var run = runOfSteps(5);
 
     // when
-    var reply = stages.call(run, MESSAGES, berths());
+    var reply = stages.call(run, MESSAGES, INPUT, berths());
 
     // then
     assertThat(reply).isEqualTo(new StageReply.Valid<>(BERTHS));
@@ -183,12 +184,12 @@ class StageCallerIntegrationTest extends StageIntegrationTest {
         withThinking(endTurn(WITHOUT_FREE), "let me look", "sig-2"),
         endTurn(VALID));
     var run = runOfSteps(5);
-    stages.call(run, MESSAGES, berths());
+    stages.call(run, MESSAGES, INPUT, berths());
     var laterStage =
         List.<Message>of(new SystemMessage("You list berths."), new UserMessage("And tomorrow?"));
 
     // when
-    var reply = stages.call(run, laterStage, berths());
+    var reply = stages.call(run, laterStage, INPUT, berths());
 
     // then
     assertThat(reply).isEqualTo(new StageReply.Valid<>(BERTHS));
@@ -209,8 +210,36 @@ class StageCallerIntegrationTest extends StageIntegrationTest {
     var run = runOfSteps(5);
 
     // when/then
-    assertThatThrownBy(() -> stages.call(run, MESSAGES, berths()))
+    assertThatThrownBy(() -> stages.call(run, MESSAGES, INPUT, berths()))
         .isInstanceOf(ModelUnavailableException.class)
         .hasMessageContaining(run.id().toString());
+  }
+
+  @Test
+  void shouldNameTheStageAndItsInputInEveryRequestOfACall() {
+    // given
+    anthropic.stubConversation(endTurn(WITHOUT_FREE), endTurn(VALID));
+
+    // when
+    stages.call(runOfSteps(5), MESSAGES, INPUT, berths());
+
+    // then
+    assertThat(anthropic.messageHeaders("X-Stage")).containsExactly("berths", "berths");
+    assertThat(anthropic.messageHeaders("X-Stage-Input")).containsExactly("items=1,2", "items=1,2");
+  }
+
+  @Test
+  void shouldNameTheStageAndItsInputToTheFallbackModel() {
+    // given
+    anthropic.stubFailureFor(DEFAULT_MODEL, 529);
+    anthropic.stubConversationFor(FALLBACK_MODEL, endTurn(VALID));
+
+    // when
+    stages.call(runOfSteps(5), MESSAGES, INPUT, berths());
+
+    // then
+    assertThat(anthropic.messageRequestsFor(FALLBACK_MODEL)).hasSize(1);
+    assertThat(anthropic.messageHeaders("X-Stage")).hasSize(5).containsOnly("berths");
+    assertThat(anthropic.messageHeaders("X-Stage-Input")).hasSize(5).containsOnly("items=1,2");
   }
 }

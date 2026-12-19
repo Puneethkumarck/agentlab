@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:media="http://search.yahoo.com/mrss/"
+>
+<channel>
+	<title>Page 1 | Example Tollgate</title>
+	<link>https://tollgate.example/</link>
+	<description>Invented news for tests.</description>
+	<item>
+		<title>Survey of card payments in small shops</title>
+		<link>https://tollgate.example/small-shops-cards</link>
+		<pubDate>Fri, 20 Feb 2026 16:20:00 +0000</pubDate>
+		<description><![CDATA[<p>Four in ten shops refuse cards for small sums.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/small-shops-cards.png?w=400&quality=80" />
+	</item>
+	<item>
+		<title>Larkspur Pay adds stablecoins to its wallet</title>
+		<link>https://tollgate.example/larkspur-wallet</link>
+		<pubDate>Fri, 20 Feb 2026 13:30:00 +0000</pubDate>
+		<description><![CDATA[<p>Six million users can send them from today.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/larkspur-wallet.png?w=400&quality=80" />
+	</item>
+	<item>
+		<title>Pellworth Bank joins the instant payment system</title>
+		<link>https://tollgate.example/pellworth-instant</link>
+		<pubDate>Fri, 20 Feb 2026 11:00:00 +0000</pubDate>
+		<description><![CDATA[<p>Three million customers can send money in seconds.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/pellworth-instant.png?w=400&quality=80" />
+	</item>
+	<item>
+		<title>Fernbank buys payment firm Wavecrest</title>
+		<link>https://tollgate.example/fernbank-wavecrest</link>
+		<pubDate>Fri, 20 Feb 2026 09:40:00 +0000</pubDate>
+		<description><![CDATA[<p>The deal costs 310 million &amp; closes in May.</p>]]></description>
+		<media:content medium="image" url="https://tollgate.example/fernbank-wavecrest.png?w=400&quality=80" />
+	</item>
+</channel>
+</rss>

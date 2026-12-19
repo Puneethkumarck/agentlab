@@ -41,6 +41,8 @@ public final class StageFixtures {
   public static final List<Message> MESSAGES =
       List.of(new SystemMessage("You list berths."), new UserMessage("Who is in the harbour?"));
 
+  public static final StageInput INPUT = StageInput.items(List.of(1, 2));
+
   public static StageOutput<Berths> berths() {
     return StageOutput.of("berths", Berths.class, StageFixtures::problems);
   }

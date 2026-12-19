@@ -1,4 +1,4 @@
-# Only what the research image's Gradle build reads (agents/research/Dockerfile).
+# Only what the agent images' Gradle builds read (agents/*/Dockerfile).
 **/build/
 **/.gradle/
 .git/

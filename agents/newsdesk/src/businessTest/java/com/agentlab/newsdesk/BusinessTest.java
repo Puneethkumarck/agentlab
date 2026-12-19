@@ -1,0 +1,76 @@
+package com.agentlab.newsdesk;
+
+import com.agentlab.newsdesk.api.model.ApiError;
+import com.agentlab.newsdesk.api.model.DigestRunResponse;
+import com.agentlab.newsdesk.test.config.WireMockProperties;
+import com.agentlab.newsdesk.test.model.Reply;
+import com.agentlab.platform.test.wiremock.AnthropicStubs;
+import com.agentlab.platform.test.wiremock.SharedWireMock;
+
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.web.client.RestClient;
+
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@ActiveProfiles("test")
+abstract class BusinessTest {
+
+  protected static final String PRIMARY = "claude-opus-5-5";
+  protected static final String FALLBACK = "claude-sonnet-5-5";
+
+  protected final AnthropicStubs anthropic = new AnthropicStubs(SharedWireMock.server());
+  private final RestClient client;
+
+  protected BusinessTest(int port) {
+    this.client = RestClient.create("http://localhost:" + port);
+  }
+
+  @DynamicPropertySource
+  static void wireMock(DynamicPropertyRegistry registry) {
+    WireMockProperties.register(registry);
+  }
+
+  @Autowired private CircuitBreaker modelCircuitBreaker;
+
+  @BeforeEach
+  void resetWireMock() {
+    SharedWireMock.server().resetAll();
+    modelCircuitBreaker.reset();
+  }
+
+  protected DigestRunResponse digestOf(String date) {
+    return send("{\"date\":\"%s\"}".formatted(date)).run();
+  }
+
+  protected Reply send(String body) {
+    return client
+        .post()
+        .uri("/v1/digests")
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(body)
+        .exchange((request, reply) -> {
+          var status = reply.getStatusCode().value();
+          return status == HttpStatus.OK.value()
+              ? new Reply(status, reply.bodyTo(DigestRunResponse.class), null)
+              : new Reply(status, null, reply.bodyTo(ApiError.class));
+        });
+  }
+
+  protected String systemPrompt(int request) {
+    return anthropic.messageRequests().get(request).at("/system/0/text").asString();
+  }
+
+  protected String userMessage(int request) {
+    var content = anthropic.messageRequests().get(request).at("/messages/0/content");
+    return content.isString() ? content.asString() : content.at("/0/text").asString();
+  }
+}

@@ -44,27 +44,40 @@ public class RunTelemetry {
   }
 
   public RunSpan start(RunId runId, String requestedModel) {
+    return start(runId, requestedModel, null);
+  }
+
+  public RunSpan start(RunId runId, String requestedModel, @Nullable String variant) {
     var observation =
         Observation.createNotStarted(RUN_OBSERVATION, observations)
             .contextualName(agent + " run")
             .lowCardinalityKeyValue("agentlab.agent", agent)
-            .highCardinalityKeyValue("agentlab.run.id", runId.toString())
-            .start();
-    return new RunSpan(runId, requestedModel, observation, observation.openScope());
+            .highCardinalityKeyValue("agentlab.run.id", runId.toString());
+    if (variant != null) {
+      observation.lowCardinalityKeyValue("agentlab.run.variant", variant);
+    }
+    observation.start();
+    return new RunSpan(runId, requestedModel, variant, observation, observation.openScope());
   }
 
   public final class RunSpan {
 
     private final RunId runId;
     private final String requestedModel;
+    private final @Nullable String variant;
     private final Observation observation;
     private final Observation.Scope scope;
     private boolean finished;
 
     private RunSpan(
-        RunId runId, String requestedModel, Observation observation, Observation.Scope scope) {
+        RunId runId,
+        String requestedModel,
+        @Nullable String variant,
+        Observation observation,
+        Observation.Scope scope) {
       this.runId = runId;
       this.requestedModel = requestedModel;
+      this.variant = variant;
       this.observation = observation;
       this.scope = scope;
     }
@@ -146,6 +159,9 @@ public class RunTelemetry {
       line.put("event", "run_summary");
       line.put("agent", agent);
       line.put("runId", runId.toString());
+      if (variant != null) {
+        line.put("variant", variant);
+      }
       line.put("outcome", outcome);
       line.put("steps", steps);
       line.put("inputTokens", usage.input());

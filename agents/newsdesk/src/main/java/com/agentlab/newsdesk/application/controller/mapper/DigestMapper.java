@@ -1,0 +1,87 @@
+package com.agentlab.newsdesk.application.controller.mapper;
+
+import com.agentlab.newsdesk.api.model.CitationResponse;
+import com.agentlab.newsdesk.api.model.DigestRequest;
+import com.agentlab.newsdesk.api.model.DigestResponse;
+import com.agentlab.newsdesk.api.model.DigestRunResponse;
+import com.agentlab.newsdesk.application.controller.ErrorCodes;
+import com.agentlab.newsdesk.domain.digest.Digest;
+import com.agentlab.newsdesk.domain.digest.DigestQuery;
+import com.agentlab.newsdesk.domain.digest.DigestResult;
+import com.agentlab.newsdesk.domain.digest.DigestRun;
+import com.agentlab.newsdesk.domain.digest.Variant;
+import com.agentlab.newsdesk.domain.newsday.FeedGap;
+import com.agentlab.newsdesk.domain.newsday.FeedItem;
+import com.agentlab.platform.run.RunOutcome;
+
+import java.util.List;
+
+import org.jspecify.annotations.Nullable;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.Named;
+
+@Mapper
+public interface DigestMapper {
+
+  @Mapping(target = "variant", source = "variant", qualifiedByName = "variant")
+  DigestQuery toQuery(DigestRequest request);
+
+  default DigestRunResponse toResponse(DigestResult result) {
+    return switch (result.run()) {
+      case DigestRun.Answered answered -> toAnswered(answered, result.gaps());
+      case DigestRun.NotFound notFound -> toNotFound(notFound, result.gaps());
+      case DigestRun.InvalidAnswer invalid -> toInvalidAnswer(invalid);
+      case DigestRun.Stopped stopped -> toStopped(stopped);
+    };
+  }
+
+  @Mapping(target = "outcome", expression = "java(run.outcome())")
+  @Mapping(target = "errorCode", ignore = true)
+  @Mapping(target = "runId", source = "run.runId.value")
+  @Mapping(target = "stage", ignore = true)
+  @Mapping(target = "feedsWithGap", source = "gaps")
+  @Mapping(target = "digest", source = "run.digest")
+  DigestRunResponse toAnswered(DigestRun.Answered run, List<FeedGap> gaps);
+
+  @Mapping(target = "outcome", expression = "java(run.outcome())")
+  @Mapping(target = "errorCode", expression = "java(errorCodeOf(run.outcome()))")
+  @Mapping(target = "runId", source = "run.runId.value")
+  @Mapping(target = "stage", ignore = true)
+  @Mapping(target = "feedsWithGap", source = "gaps")
+  @Mapping(target = "digest", ignore = true)
+  DigestRunResponse toNotFound(DigestRun.NotFound run, List<FeedGap> gaps);
+
+  @Mapping(target = "outcome", expression = "java(run.outcome())")
+  @Mapping(target = "errorCode", expression = "java(errorCodeOf(run.outcome()))")
+  @Mapping(target = "runId", source = "runId.value")
+  @Mapping(target = "feedsWithGap", ignore = true)
+  @Mapping(target = "digest", ignore = true)
+  DigestRunResponse toInvalidAnswer(DigestRun.InvalidAnswer run);
+
+  @Mapping(target = "errorCode", expression = "java(errorCodeOf(run.outcome()))")
+  @Mapping(target = "runId", source = "runId.value")
+  @Mapping(target = "stage", ignore = true)
+  @Mapping(target = "feedsWithGap", ignore = true)
+  @Mapping(target = "digest", ignore = true)
+  DigestRunResponse toStopped(DigestRun.Stopped run);
+
+  DigestResponse toDigest(Digest digest);
+
+  @Mapping(target = "item", source = "number")
+  @Mapping(target = "link", source = "link.value")
+  CitationResponse toCitation(FeedItem item);
+
+  default String toFeed(FeedGap gap) {
+    return gap.feed();
+  }
+
+  default String errorCodeOf(RunOutcome outcome) {
+    return ErrorCodes.CODES.of(outcome).orElseThrow();
+  }
+
+  @Named("variant")
+  default @Nullable Variant toVariant(@Nullable String variant) {
+    return variant == null ? null : Variant.of(variant);
+  }
+}

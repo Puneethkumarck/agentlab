@@ -5,11 +5,37 @@ plugins {
 description = 'Agent 2: stablecoin news desk (one digest, built six ways).'
 
 dependencies {
+  implementation project(':platform-core')
+  implementation libs.spring.boot.starter.webmvc
   implementation libs.spring.boot.starter.validation
+  implementation libs.spring.boot.starter.actuator
+  implementation libs.spring.boot.starter.opentelemetry
+  implementation libs.resilience4j.micrometer
+  implementation libs.spring.ai.starter.anthropic
   implementation libs.jsoup
   annotationProcessor libs.spring.boot.configuration.processor
 
   testImplementation project(':platform-test')
+  testImplementation testFixtures(project(':platform-test'))
+  testImplementation libs.jackson.yaml
+  businessTestImplementation libs.opentelemetry.sdk.testing
+  testFixturesApi project(':platform-test')
+  testFixturesImplementation project(':platform-core')
+  testFixturesApi testFixtures(project(':platform-core'))
+  testFixturesApi libs.spring.boot.starter.webmvc.test
+}
+
+// The image's Dockerfile copies this jar by name.
+tasks.named('bootJar') {
+  archiveFileName = 'newsdesk.jar'
+}
+
+// NewsdeskComposeTest and ErrorCodesDocumentedTest read files outside their source set.
+tasks.named('test') {
+  inputs.files(
+      rootProject.file('compose.yaml'),
+      file('Dockerfile'),
+      file('ERRORS.md'))
 }
 
 // The fixture days (the default corpus) sit outside every source set: a change to them reruns the tests.
@@ -18,3 +44,26 @@ tasks.withType(Test).configureEach {
   environment.remove('NEWSDESK_CORPUS_DIR')
   inputs.dir('fixture-days').withPathSensitivity(PathSensitivity.RELATIVE)
 }
+
+// The paid programs: today the recorder, later the eval (#96). JavaExecs, so neither gate runs them.
+sourceSets {
+  eval {
+    compileClasspath += sourceSets.main.output + sourceSets.testFixtures.output
+    runtimeClasspath += sourceSets.main.output + sourceSets.testFixtures.output
+  }
+}
+
+configurations {
+  evalImplementation.extendsFrom implementation, testFixturesApi, testFixturesImplementation
+  evalRuntimeOnly.extendsFrom runtimeOnly, testFixturesRuntimeOnly
+  evalCompileOnly.extendsFrom compileOnly
+  evalAnnotationProcessor.extendsFrom annotationProcessor
+}
+
+tasks.named('fast') {
+  dependsOn 'compileEvalJava'
+}
+
+// Recorded model replies (AG-X6): the five scenarios of RecordedScenario, on the fixture days only.
+apply from: rootProject.file('platform-test/model-recordings.gradle')
+modelRecordings('com.agentlab.newsdesk.evals.RecordModelReplies', sourceSets.eval.runtimeClasspath)

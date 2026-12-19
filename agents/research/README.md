@@ -69,11 +69,12 @@ For AG-G2, agent 1 reads untrusted web content but holds no private data and has
 
 ## Local stack
 
-One `docker compose up` from the repository root builds this service's image and starts it with Grafana LGTM (`compose.yaml`). Both have a health check, and the research service starts only once LGTM is healthy.
+One `docker compose up` from the repository root builds the agents' images and starts them with Grafana LGTM (`compose.yaml`). Each has a health check, and the agents start only once LGTM is healthy.
 
 | Service | Image | Reach it at |
 | --- | --- | --- |
 | `research` | built from `agents/research/Dockerfile` | `http://localhost:8080` |
+| `newsdesk` | built from `agents/newsdesk/Dockerfile` ([its README](../newsdesk/README.md)) | `http://localhost:8081` |
 | `lgtm` | `grafana/otel-lgtm` (Grafana, Tempo, Loki, Prometheus, OpenTelemetry Collector) | Grafana at `http://localhost:3000` |
 
 ### Start it
@@ -81,7 +82,7 @@ One `docker compose up` from the repository root builds this service's image and
 ```sh
 export ANTHROPIC_API_KEY=...        # Claude is the stack's provider (about $0.015 per question)
 docker compose up --build -d --wait
-docker compose ps                    # research and lgtm show (healthy)
+docker compose ps                    # research, newsdesk and lgtm show (healthy)
 ```
 
 The first start builds the image with Gradle inside Docker, which takes a few minutes; later builds reuse the Gradle cache.

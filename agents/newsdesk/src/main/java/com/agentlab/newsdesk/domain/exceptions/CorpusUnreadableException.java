@@ -3,7 +3,7 @@ package com.agentlab.newsdesk.domain.exceptions;
 import java.io.IOException;
 import java.nio.file.Path;
 
-public class CorpusUnreadableException extends RuntimeException {
+public class CorpusUnreadableException extends InternalException {
 
   private CorpusUnreadableException(String message) {
     super(message);
