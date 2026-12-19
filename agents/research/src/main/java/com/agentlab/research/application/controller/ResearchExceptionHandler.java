@@ -2,7 +2,6 @@ package com.agentlab.research.application.controller;
 
 import com.agentlab.research.api.model.ApiError;
 import com.agentlab.research.application.config.ApiProperties;
-import com.agentlab.research.domain.exceptions.InternalException;
 import com.agentlab.research.domain.exceptions.ModelUnavailableException;
 
 import lombok.RequiredArgsConstructor;
@@ -15,9 +14,11 @@ import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -61,8 +62,17 @@ public class ResearchExceptionHandler {
         Map.of(RUN_ID, List.of(exception.runId().value().toString())));
   }
 
-  @ExceptionHandler(InternalException.class)
-  ResponseEntity<ApiError> internal(InternalException exception) {
+  @ExceptionHandler(Exception.class)
+  ResponseEntity<ApiError> anyOther(Exception exception) {
+    if (exception instanceof ErrorResponse refusal && refusal.getStatusCode().is4xxClientError()) {
+      log.info("Rejected request: {}", exception.getMessage());
+      var status = HttpStatus.valueOf(refusal.getStatusCode().value());
+      var answer = error(status, ErrorCodes.INVALID_REQUEST, status.getReasonPhrase(), null);
+      return ResponseEntity.status(status)
+          .headers(refusal.getHeaders())
+          .contentType(MediaType.APPLICATION_JSON)
+          .body(answer.getBody());
+    }
     log.error("Internal failure", exception);
     return serverError(ErrorCodes.INTERNAL_ERROR);
   }
@@ -90,6 +100,6 @@ public class ResearchExceptionHandler {
                     .errors(errors)
                     .build())
             .build();
-    return ResponseEntity.status(status).body(body);
+    return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(body);
   }
 }
