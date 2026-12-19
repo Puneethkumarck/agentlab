@@ -25,7 +25,7 @@ class MessageTest(unittest.TestCase):
 
     def test_gives_both_loops_and_the_gate(self):
         diff = HUNK + COMMITTED + FRAMEWORK + HAND_WRITTEN
-        for outcome, verdict in (("success", "passed"), ("failure", "failed")):
+        for outcome, verdict in (("success", "passed"), ("failure", "failed"), ("cancelled", "was stopped")):
             with self.subTest(outcome=outcome):
                 self.assertEqual(
                     eval_slack.message(diff, outcome, RUN),
@@ -80,7 +80,7 @@ class PostTest(unittest.TestCase):
 class ScriptTest(unittest.TestCase):
 
     def test_exits_0_when_nothing_is_sent(self):
-        env = {name: value for name, value in os.environ.items() if name != "SLACK_EVALS_WEBHOOK"}
+        env = {**os.environ, "SLACK_EVALS_WEBHOOK": " \n"}
         run = subprocess.run([sys.executable, str(SCRIPT)], input="", capture_output=True, text=True, env=env)
 
         self.assertEqual((run.returncode, run.stdout, run.stderr),

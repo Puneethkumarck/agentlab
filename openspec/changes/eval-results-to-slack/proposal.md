@@ -16,6 +16,7 @@ The nightly eval writes its results to the job summary only, so a drop in qualit
 
 ### Modified Capabilities
 - `research-evals`: the nightly eval reports its results to Slack.
+- `ci-gates`: the full gate runs the root checks that the fast gate runs.
 
 ## Impact
 

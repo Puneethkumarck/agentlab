@@ -14,6 +14,7 @@ import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.steps;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.eval.ResultsTable;
+import com.agentlab.research.application.config.ResearchProperties;
 
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
@@ -115,7 +116,9 @@ class EvalWorkflowTest {
     assertThat(loops.getFirst().has("continue-on-error")).isFalse();
     assertThat(loops.getLast().get("run").asString()).isEqualTo(EVAL_TASK);
     assertThat(env(loops.getLast(), "RESEARCH_LOOP")).isEqualTo("hand-written");
-    assertThat(loops.getLast().get("if").asString()).isEqualTo("${{ !cancelled() }}");
+    assertThat(loops.getLast().get("if").asString())
+        .isEqualTo("${{ !cancelled() && steps.key.outcome == 'success' }}");
+    assertThat(step("API key is set").get("id").asString()).isEqualTo("key");
     assertThat(loops.getLast().get("continue-on-error").asBoolean()).isTrue();
     assertThat(index(loops.getFirst())).isLessThan(index(loops.getLast()));
   }
@@ -164,7 +167,26 @@ class EvalWorkflowTest {
                     run: git diff -U0 --no-color -- agents/research/evals/results.md | python3 .github/scripts/eval_slack.py
                     """));
     assertThat(step("Framework loop on Claude (gated)").get("id").asString()).isEqualTo("gated");
-    assertThat(Files.readString(SLACK_SCRIPT)).contains("HEADER = \"" + ResultsTable.HEADER + "\"");
+    assertThat(Files.readString(SLACK_SCRIPT))
+        .contains(
+            "HEADER = \"" + ResultsTable.HEADER + "\"",
+            "GATED = \"framework\"",
+            "LOOPS = (GATED, \"hand-written\")");
+    assertThat(ResearchProperties.Loop.values())
+        .containsExactly(ResearchProperties.Loop.FRAMEWORK, ResearchProperties.Loop.HAND_WRITTEN);
+  }
+
+  @Test
+  void shouldClearTheCommittedRowsBeforeTheLoopsSoThatAnEqualRowCountsAsNew() {
+    // when
+    var clear = step("Clear the committed rows");
+
+    // then
+    assertThat(clear.get("run").asString())
+        .isEqualTo(
+            "sed -i '/^| [a-z]/d' agents/research/evals/results.md"
+                + " && git add agents/research/evals/results.md");
+    assertThat(index(clear)).isLessThan(index(step("Framework loop on Claude (gated)")));
   }
 
   @Test

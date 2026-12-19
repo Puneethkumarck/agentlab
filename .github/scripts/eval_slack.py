@@ -30,7 +30,8 @@ def verdict(rows, outcome):
         return "No eval run finished"
     if GATED not in rows:
         return "The gated loop gave no result"
-    return "The gated loop passed" if outcome == "success" else "The gated loop failed"
+    said = {"success": "The gated loop passed", "failure": "The gated loop failed"}
+    return said.get(outcome, "The gated loop was stopped")
 
 
 def line(loop, rows):
