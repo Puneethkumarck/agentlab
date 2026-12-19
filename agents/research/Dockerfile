@@ -1,6 +1,6 @@
 # Build context: the repository root (the service compiles platform-core). See compose.yaml.
 
-FROM eclipse-temurin:25-jdk-noble AS build
+FROM eclipse-temurin:25-jdk-noble@sha256:0538ad255ad3893e3598b0b46f0314ae258481d483428c28f0ec3743602ac210 AS build
 WORKDIR /workspace
 COPY . .
 RUN --mount=type=cache,target=/root/.gradle \
@@ -8,7 +8,7 @@ RUN --mount=type=cache,target=/root/.gradle \
  && java -Djarmode=tools -jar agents/research/build/libs/research.jar \
     extract --layers --launcher --destination /extracted
 
-FROM eclipse-temurin:25-jre-noble
+FROM eclipse-temurin:25-jre-noble@sha256:4d4dcd22a86e89648ddee73ca484ae307df38d26c33a7475fe0b0458d2da2c0e
 RUN useradd --system --uid 10001 --no-create-home research
 WORKDIR /app
 COPY --from=build /extracted/dependencies/ ./

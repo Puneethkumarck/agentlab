@@ -16,14 +16,7 @@
   rebaseWhen: 'conflicted',
   customManagers: [
     {
-      // Catalog versions that build.gradle reads directly, so no [libraries] entry names them.
-      customType: 'regex',
-      managerFilePatterns: ['/^gradle/libs\\.versions\\.toml$/'],
-      matchStrings: ['\\njacoco = "(?<currentValue>[^"]+)"'],
-      depNameTemplate: 'org.jacoco:org.jacoco.core',
-      datasourceTemplate: 'maven',
-    },
-    {
+      // build.gradle reads this catalog version directly, so no [libraries] entry names it.
       customType: 'regex',
       managerFilePatterns: ['/^gradle/libs\\.versions\\.toml$/'],
       matchStrings: ['\\ngoogle-java-format = "(?<currentValue>[^"]+)"'],
