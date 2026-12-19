@@ -1,0 +1,13 @@
+package com.agentlab.teamqa.application.stream;
+
+import com.google.gson.JsonElement;
+
+import org.jspecify.annotations.Nullable;
+
+public record MentionEvent(
+    String channel,
+    String ts,
+    @Nullable String threadTs,
+    @Nullable String botId,
+    @Nullable String subtype,
+    @Nullable JsonElement edited) {}

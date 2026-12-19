@@ -1,7 +1,8 @@
-# The local stack (agents/research/README.md, "Local stack"): the research assistant, the news desk
-# and Grafana LGTM. Claude by default with ANTHROPIC_API_KEY from your shell; CHAT_MODEL=openai
+# The local stack (agents/research/README.md, "Local stack"): the research assistant, the news desk,
+# the team Slack agent and Grafana LGTM. Claude by default with ANTHROPIC_API_KEY from your shell; CHAT_MODEL=openai
 # switches the research assistant to NVIDIA's free API with NVIDIA_API_KEY. The news desk runs on
-# Claude only. LocalStackComposeTest and NewsdeskComposeTest keep this file in step.
+# Claude only. The team Slack agent calls no model yet. LocalStackComposeTest,
+# NewsdeskComposeTest and TeamqaComposeTest keep this file in step.
 name: agentlab
 
 services:
@@ -44,6 +45,34 @@ services:
       - 127.0.0.1:8081:8080
     environment:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AGENTLAB_OTLP_ENABLED: "true"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
+    depends_on:
+      lgtm:
+        condition: service_healthy
+    healthcheck:
+      # The image has no curl: bash's /dev/tcp asks the readiness probe.
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health/readiness HTTP/1.0\r\n\r\n' >&3 && grep -q '"status":"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  teamqa:
+    build:
+      context: .
+      dockerfile: agents/teamqa/Dockerfile
+    image: agentlab/teamqa:local
+    ports:
+      - 127.0.0.1:8082:8080
+    environment:
+      # Without both tokens the agent starts and stays disconnected (agents/teamqa/README.md).
+      SLACK_APP_TOKEN: ${SLACK_APP_TOKEN:-}
+      SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
       AGENTLAB_OTLP_ENABLED: "true"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
     depends_on:

@@ -30,6 +30,11 @@ tasks.named('bootJar') {
   archiveFileName = 'teamqa.jar'
 }
 
+// TeamqaComposeTest and ErrorCodesDocumentedTest read files outside their source set.
+tasks.named('test') {
+  inputs.files(rootProject.file('compose.yaml'), file('Dockerfile'), file('ERRORS.md'))
+}
+
 tasks.withType(Test).configureEach {
   // No test may reach the real Slack: the owner's tokens never get to one (SlackTokensUnsetTest).
   environment.keySet().removeAll([

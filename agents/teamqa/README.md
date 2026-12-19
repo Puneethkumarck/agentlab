@@ -1,0 +1,49 @@
+# Team Slack agent (agent 3)
+
+Answers a team's questions in Slack from its GitHub repository. Its words are in [CONTEXT.md](CONTEXT.md), its decisions in [docs/adr](docs/adr) and its error codes in [ERRORS.md](ERRORS.md).
+
+So far it has the first path only: mention it in a channel and the message gets ⏳, then one fixed reply in its thread, and the ⏳ goes. It calls no model and reads nothing from GitHub yet.
+
+## Start it
+
+1. Create a Slack app with the settings below and invite it to a test channel (`/invite @<the app>`).
+2. Put its tokens in your shell. Keep them out of this repository; they are never logged.
+
+   ```sh
+   export SLACK_APP_TOKEN=...   # app-level token, starts with xapp-
+   export SLACK_BOT_TOKEN=...   # bot token, starts with xoxb-
+   ```
+
+3. From the repository root, `docker compose up --build -d --wait` starts it beside the other agents. `./gradlew :agents:teamqa:bootRun` runs it alone.
+4. Mention it in the channel. `docker compose logs teamqa` shows `AGL-TMQ-0200` when it cannot connect.
+
+With neither token it starts, reports healthy and stays disconnected, with one warning in the log. With only one it does not start.
+
+### The Slack app
+
+| Setting | Value |
+| --- | --- |
+| Socket Mode | on |
+| App-level token scope | `connections:write` |
+| Bot token scopes | `app_mentions:read`, `chat:write`, `reactions:write` |
+| Bot events | `app_mention` |
+
+## How a mention is handled
+
+1. `SlackSocket` holds the Socket Mode connection. It acknowledges each event before anything else, so Slack does not send it again.
+2. `AppMentionListener` picks out `app_mention` events and works on each in a thread of its own, so a slow reply holds up no other message.
+3. `MentionHandler` leaves out mentions from bots, in edited messages and in direct messages. For the rest it adds the ⏳, replies and removes the ⏳ through `SlackChannelAdapter`.
+
+Slack closes a connection every few hours. The agent opens a new one when Slack asks for it, and checks every 5 seconds that the connection is still there. A failed attempt is repeated after 10 seconds, for as long as the agent runs.
+
+Until messages are recorded (#152), an event Slack sends twice gets two replies.
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `application.slack.call-timeout` | `10s` | The longest one call to Slack may take |
+| `application.slack.check-interval` | `5s` | How often the connection is checked |
+| `application.slack.retry-delay` | `10s` | The wait after a failed attempt to connect |
+
+## Tests
+
+Business tests start the whole agent against `StandInSlack` (`src/testFixtures`), which sends events over a real WebSocket and keeps one ordered log of what the agent acknowledged, reacted to and posted. The build removes the Slack tokens from every test's environment, so no test reaches the real Slack.

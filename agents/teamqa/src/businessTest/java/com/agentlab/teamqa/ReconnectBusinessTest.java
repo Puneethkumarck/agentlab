@@ -1,0 +1,64 @@
+package com.agentlab.teamqa;
+
+import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.MESSAGE;
+import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.WORKING;
+import static com.agentlab.teamqa.test.fixtures.SlackEventFixtures.mention;
+import static com.agentlab.teamqa.test.slack.SlackAction.replied;
+import static com.agentlab.teamqa.test.slack.SlackAction.unreacted;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.agentlab.teamqa.test.slack.StandInSlack;
+
+import org.junit.jupiter.api.Test;
+
+class ReconnectBusinessTest extends SlackBusinessTest {
+
+  @Test
+  void shouldAnswerAfterSlackAsksForANewConnection() {
+    // given
+    slack.awaitConnectionsOpened(1);
+    var before = slack.connectionsOpened();
+    slack.askToReconnect();
+    slack.awaitConnectionsOpened(before + 1);
+    slack.send(mention(MESSAGE));
+
+    // when
+    slack.awaitAction(unreacted(MESSAGE, WORKING));
+
+    // then
+    assertThat(slack.actions()).contains(replied(MESSAGE, REPLY));
+  }
+
+  @Test
+  void shouldAnswerAfterTheSocketCloses() {
+    // given
+    slack.awaitConnectionsOpened(1);
+    var before = slack.connectionsOpened();
+    slack.closeSocket();
+    slack.awaitConnectionsOpened(before + 1);
+    slack.send(mention(MESSAGE));
+
+    // when
+    slack.awaitAction(unreacted(MESSAGE, WORKING));
+
+    // then
+    assertThat(slack.actions()).contains(replied(MESSAGE, REPLY));
+  }
+
+  @Test
+  void shouldAnswerAfterSlackRefusesTheFirstAttemptToReconnect() {
+    // given
+    slack.awaitConnectionsOpened(1);
+    var before = slack.connectionsOpened();
+    slack.refuseOnce(StandInSlack.OPEN_CONNECTION, "internal_error");
+    slack.closeSocket();
+    slack.awaitConnectionsOpened(before + 1);
+    slack.send(mention(MESSAGE));
+
+    // when
+    slack.awaitAction(unreacted(MESSAGE, WORKING));
+
+    // then
+    assertThat(slack.actions()).contains(replied(MESSAGE, REPLY));
+  }
+}

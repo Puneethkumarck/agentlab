@@ -1,0 +1,84 @@
+package com.agentlab.teamqa.test.fixtures;
+
+import static lombok.AccessLevel.PRIVATE;
+
+import lombok.NoArgsConstructor;
+
+@NoArgsConstructor(access = PRIVATE)
+public final class SlackEventFixtures {
+
+  public static final String CHANNEL = "C123ABC456";
+  public static final String MESSAGE = "1766142000.000100";
+  public static final String OTHER_MESSAGE = "1766142060.000200";
+  public static final String PARENT = "1766141000.000001";
+  public static final String WORKING = "hourglass_flowing_sand";
+
+  public static String mention(String timestamp) {
+    return """
+    {"type":"app_mention","user":"U123ABC456","text":"<@U0LAN0Z89> is main broken?",
+     "ts":"%1$s","channel":"C123ABC456","event_ts":"%1$s"}
+    """
+        .formatted(timestamp);
+  }
+
+  public static String mentionInThread(String timestamp, String parent) {
+    return """
+    {"type":"app_mention","user":"U123ABC456","text":"<@U0LAN0Z89> and now?","ts":"%1$s",
+     "thread_ts":"%2$s","channel":"C123ABC456","event_ts":"%1$s"}
+    """
+        .formatted(timestamp, parent);
+  }
+
+  public static String message(String timestamp) {
+    return """
+    {"type":"message","user":"U123ABC456","text":"<@U0LAN0Z89> is main broken?","ts":"%1$s",
+     "channel":"C123ABC456","event_ts":"%1$s","channel_type":"channel"}
+    """
+        .formatted(timestamp);
+  }
+
+  public static String editedMessage() {
+    return """
+    {"type":"message","subtype":"message_changed","hidden":true,"channel":"C123ABC456",
+     "ts":"1766142010.000001","message":{"type":"message","user":"U123ABC456",
+     "text":"<@U0LAN0Z89> hello","ts":"1766142000.000100",
+     "edited":{"user":"U123ABC456","ts":"1766142010.000001"}}}
+    """;
+  }
+
+  public static String editedMention() {
+    return """
+    {"type":"app_mention","user":"U123ABC456","text":"<@U0LAN0Z89> hello",
+     "ts":"1766142000.000100","channel":"C123ABC456",
+     "edited":{"user":"U123ABC456","ts":"1766142010.000001"}}
+    """;
+  }
+
+  public static String directMessage() {
+    return """
+    {"type":"message","user":"U123ABC456","text":"<@U0LAN0Z89> hello","ts":"1766142000.000100",
+     "channel":"D024BE91L","channel_type":"im"}
+    """;
+  }
+
+  public static String directMention() {
+    return """
+    {"type":"app_mention","user":"U123ABC456","text":"<@U0LAN0Z89> hello",
+     "ts":"1766142000.000100","channel":"D024BE91L"}
+    """;
+  }
+
+  public static String botMention() {
+    return """
+    {"type":"app_mention","bot_id":"BB12033","bot_profile":{"id":"BB12033","name":"github"},
+     "text":"<@U0LAN0Z89> build failed","ts":"1766142000.000100","channel":"C123ABC456"}
+    """;
+  }
+
+  public static String oldStyleBotMention() {
+    return """
+    {"type":"app_mention","subtype":"bot_message","text":"<@U0LAN0Z89> build failed",
+     "ts":"1766142000.000100","channel":"C123ABC456"}
+    """;
+  }
+}
