@@ -135,11 +135,12 @@ public class PayloadRecorder implements ObservationFilter {
 
   private static @Nullable String recordable(Message message) {
     var text = message.getText();
-    return text != null
-            && message.getMetadata().get(WITHHELD) instanceof String withheld
-            && !withheld.isEmpty()
-        ? text.replace(withheld, NOT_RECORDED)
-        : text;
+    if (text == null
+        || !(message.getMetadata().get(WITHHELD) instanceof String withheld)
+        || withheld.isEmpty()) {
+      return text;
+    }
+    return text.contains(withheld) ? text.replace(withheld, NOT_RECORDED) : NOT_RECORDED;
   }
 
   private static List<Map<String, Object>> reply(@Nullable ChatResponse response) {

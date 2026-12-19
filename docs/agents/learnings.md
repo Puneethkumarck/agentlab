@@ -147,3 +147,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### What goes into a prompt is stored: the recorded history exports every message
 
 #144, 2026-12-19. `PayloadRecorder` writes each model call's messages to a log record (ADR-0002), and Docker exports those to Loki. A test of span attributes and console output does not see it, so "nothing is stored" looked proven while a Slack thread was kept. Put text that must not be stored under `PayloadRecorder.WITHHELD` in the message's metadata, and assert on an `InMemoryLogRecordExporter`, as `AnswerTraceBusinessTest` in the team Slack agent does. Not a check because only the issue says which text may be kept.
+
+### GitHub's MCP server: a word search for issues comes back empty although the word is there
+
+#146, 2026-12-19. `search_issues` in 2.4.1 uses GitHub's semantic search, which found none of the 15 issues that hold `variant`; the same word in quotes gets the normal search and finds them all. Until #173 does this in the adapter, do not trust an empty issue search. It went unnoticed through #143 because the stand-in finds every word: send the same calls to the stand-in and the real server once, side by side, when a stand-in changes. Not a check because it needs the real GitHub. Report: `docs/upstream/github-mcp-server-semantic-issue-search.md`.

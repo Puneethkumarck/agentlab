@@ -176,6 +176,35 @@ class GitHubProjectAdapterIntegrationTest extends AgentIntegrationTest {
   }
 
   @Test
+  void shouldReadTheReviewsOfAPullRequest() {
+    // given
+    var facts =
+        Map.<String, Object>of(
+            "user", "sam-lee",
+            "state", "APPROVED",
+            "body", "40 is enough for the warehouse.",
+            "submitted_at", "2026-03-04T09:30:00Z");
+    var expected = new ProjectItem(new Source("pull request #21", PAGES + "pull/21"), facts);
+
+    // when
+    var page = adapter.pullRequest(21, PullRequestPart.GET_REVIEWS, 1);
+
+    // then
+    assertThat(page.items()).containsExactly(expected);
+  }
+
+  @Test
+  void shouldPassOnThatACursorIsNotValid() {
+    // given
+    var filter = new IssueFilter(null, List.of(), null, "abc");
+
+    // when/then
+    assertThatThrownBy(() -> adapter.issues(filter))
+        .isInstanceOf(GitHubClientException.class)
+        .hasMessageContaining("`abc` does not appear to be a valid cursor");
+  }
+
+  @Test
   void shouldListTheFilesOfAPullRequestWithoutTheirPatch() {
     // given
     var facts =
