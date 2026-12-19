@@ -12,4 +12,5 @@ record ProjectToolResult(
     @Nullable Integer total,
     List<Map<String, Object>> items,
     @Nullable String next,
-    @Nullable String cut) {}
+    @Nullable String cut,
+    @Nullable String note) {}

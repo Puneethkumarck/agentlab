@@ -41,6 +41,12 @@ class ModelRequestBusinessTest extends SlackBusinessTest {
     assertThat(tools.get(2).at("/input_schema/properties").propertyNames()).containsExactly("path");
     assertThat(tools.get(7).at("/input_schema/properties").propertyNames())
         .containsExactlyInAnyOrder("query", "page");
+    assertThat(tools)
+        .extracting(tool -> tool.at("/input_schema/properties/method/enum").toString())
+        .contains(
+            "[\"get\",\"get_comments\"]",
+            "[\"get\",\"get_files\",\"get_reviews\",\"get_comments\"]",
+            "[\"list_workflow_runs\",\"list_workflow_jobs\"]");
     assertThat(request.get("messages").toString())
         .contains("<question>\\nWhere is the limit? &lt;script&gt;\\n</question>");
     assertThat(request.get("system").toString())

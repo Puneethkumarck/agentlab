@@ -7,7 +7,7 @@ The team Slack agent answers from code and docs only. Much of what a team asks i
 ## What Changes
 
 - The model gets seven more of GitHub's read-only tools: read, list and search issues, read and search pull requests, list CI runs and the jobs of one, and read job logs.
-- Our code sets the repository on each of these calls too, checks every argument, and drops what belongs to another repository.
+- Our code sets the repository on each of these calls too, checks each argument that could lead elsewhere, and drops what belongs to another repository.
 - Issues, pull requests, CI runs and jobs become sources with links written by code.
 - A failed job without a log comes back as just that, so the answer says it cannot see the reason.
 - The model is told the date, and where the eval's scores are printed.

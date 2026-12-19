@@ -66,7 +66,7 @@ class LiveStatusBusinessTest extends SlackBusinessTest {
         .contains(
             "<" + PAGES + "pull/22|pull request #22>", "<" + PAGES + "pull/21|pull request #21>");
     assertThat(anthropic.messageRequests().getFirst().get("messages").toString())
-        .contains("It is Thursday 2026-03-05 08:00 UTC.");
+        .contains("It is Thursday 2026-03-05 08:00 UTC. Yesterday was 2026-03-04.");
     assertThat(toolResult(1)).contains("\"total\":2", "\"merged\":true");
   }
 
@@ -90,7 +90,8 @@ class LiveStatusBusinessTest extends SlackBusinessTest {
                 + "actions/runs/503|CI run 503>");
     assertThat(toolResult(2))
         .contains(
-            "GitHub has no log for this job. Why it failed cannot be seen from here.",
+            "GitHub gave no log for this job. If it failed, the reason cannot be seen from here.",
+            "\"what\":\"CI run 503\"",
             "\"what\":\"CI job 5031\"");
     assertThat(anthropic.messageRequests().getFirst().get("system").toString())
         .contains("say that you cannot see the reason and cite the run", "do not blame the code");
@@ -150,14 +151,30 @@ class LiveStatusBusinessTest extends SlackBusinessTest {
   }
 
   @Test
-  void shouldCutALongListAfterAWholeItemAndNumberOnlyWhatIsShown() {
+  void shouldNameWhatIsBlocked() {
+    // given
+    anthropic.stubConversation(
+        uses("github_search_issues", Map.of("query", "is:open label:blocked")),
+        uses("github_issue_read", Map.of("method", "get", "issue_number", 13)),
+        answers("The gift card balance is blocked.", "It waits for issue #12.", 1));
+
+    // when
+    var reply = replyTo("What is blocked?");
+
+    // then
+    assertThat(reply).contains("<" + PAGES + "issues/13|issue #13>");
+    assertThat(toolResult(2)).contains("Blocked by #12.");
+  }
+
+  @Test
+  void shouldNameTheItemsOfALongListThatAreNotShownAndNotNumberThem() {
     // given
     for (var number = 100; number < 130; number++) {
       gitHub.addIssue(number, "x".repeat(1_000), "Text");
     }
     anthropic.stubConversation(
         uses("github_list_issues", Map.of()),
-        answers("Many.", "Too many to count.", 9),
+        answers("Many.", "Too many to count.", 8),
         findsNothing("the count"));
 
     // when
@@ -167,12 +184,13 @@ class LiveStatusBusinessTest extends SlackBusinessTest {
     assertThat(reply).isEqualTo("I could not find this in acme/shop: the count");
     assertThat(toolResult(1))
         .contains(
-            "Cut: the first 8 of the 30 items on this page.",
+            "Cut: 7 of the 20 items on this page are shown. Not shown: issue #122, issue #121,",
             "\"total\":34",
-            "\"next\":\"after: 30\"",
-            "\"source\":8")
-        .doesNotContain("\"source\":9");
-    assertThat(toolResult(2)).contains("Source 9 was not read in this run");
+            "\"next\":\"after: 20\"",
+            "\"source\":7")
+        .doesNotContain("\"source\":8")
+        .hasSizeLessThan(10_000);
+    assertThat(toolResult(2)).contains("Source 8 was not read in this run");
   }
 
   @Test
@@ -188,7 +206,7 @@ class LiveStatusBusinessTest extends SlackBusinessTest {
 
     // then
     assertThat(reply).isEqualTo("I could not find this in acme/shop: the end");
-    assertThat(toolResult(1)).containsPattern("Cut: the first body shows 9\\d{3} of 20000");
+    assertThat(toolResult(1)).containsPattern("the first 9\\d{3} of 20000 characters");
   }
 
   @Test
@@ -273,5 +291,60 @@ class LiveStatusBusinessTest extends SlackBusinessTest {
     assertThat(reply).isEqualTo("I could not find this in acme/shop: that");
     assertThat(gitHub.calls()).isEmpty();
     assertThat(toolResult(1)).contains("AGL-RPD-0109");
+  }
+
+  @Test
+  void shouldShareTheSpaceBetweenTheLogsOfARun() {
+    // given
+    gitHub.answerOnce(
+        "get_job_logs",
+        """
+        {"failed_jobs":2,"logs":[
+         {"job_id":1,"logs_content":"%1$s first end","original_length":1},
+         {"job_id":2,"logs_content":"%1$s second end","original_length":1}]}
+        """
+            .formatted("\\\"quoted\\\" ".repeat(2_000)));
+    anthropic.stubConversation(
+        uses("github_get_job_logs", Map.of("run_id", 502)), findsNothing("the start"));
+
+    // when
+    var reply = replyTo("Why did run 502 fail?");
+
+    // then
+    assertThat(reply).isEqualTo("I could not find this in acme/shop: the start");
+    assertThat(toolResult(1)).contains("first end", "second end").hasSizeBetween(8_000, 10_000);
+  }
+
+  @Test
+  void shouldSayThatTheReasonCannotBeSeenWhenNoJobOfTheRunFailed() {
+    // given
+    anthropic.stubConversation(
+        uses("github_get_job_logs", Map.of("run_id", 501)), findsNothing("the reason"));
+
+    // when
+    var reply = replyTo("Why did run 501 fail?");
+
+    // then
+    assertThat(reply).isEqualTo("I could not find this in acme/shop: the reason");
+    assertThat(toolResult(1))
+        .contains(
+            "\"what\":\"CI run 501\"",
+            "If the run itself failed, the reason cannot be seen from here.");
+  }
+
+  @Test
+  void shouldSayThatAListedJobHasNoLog() {
+    // given
+    anthropic.stubConversation(
+        uses("github_actions_list", Map.of("method", "list_workflow_jobs", "resource_id", "503")),
+        uses("github_get_job_logs", Map.of("job_id", 5031)),
+        answers("I cannot see why it failed.", "There is no log.", 1));
+
+    // when
+    var reply = replyTo("Why did job 5031 fail?");
+
+    // then
+    assertThat(reply).contains("<" + PAGES + "actions/runs/503/job/5031|CI job 5031>");
+    assertThat(toolResult(2)).contains("GitHub gave no log for this job.");
   }
 }

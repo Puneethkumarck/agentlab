@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import java.time.Clock;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 
 import org.springframework.stereotype.Component;
@@ -21,6 +22,8 @@ class AnswerPrompts {
   private static final String SYSTEM_PROMPT = "repodesk-system";
   private static final String QUESTION_PROMPT = "repodesk-question";
 
+  private static final DateTimeFormatter DAY =
+      DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneOffset.UTC);
   private static final DateTimeFormatter NOW =
       DateTimeFormatter.ofPattern("EEEE yyyy-MM-dd HH:mm 'UTC'", Locale.ENGLISH)
           .withZone(ZoneOffset.UTC);
@@ -40,10 +43,12 @@ class AnswerPrompts {
   }
 
   String user(Question question) {
+    var now = clock.instant();
     return prompts
         .load(QUESTION_PROMPT, properties.prompt().questionVersion())
         .text()
-        .replace("%NOW%", NOW.format(clock.instant()))
+        .replace("%NOW%", NOW.format(now))
+        .replace("%YESTERDAY%", DAY.format(now.minus(1, ChronoUnit.DAYS)))
         .replace("%QUESTION%", Fence.escape(question.text()));
   }
 

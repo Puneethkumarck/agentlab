@@ -45,6 +45,8 @@ class ProjectLookupTest {
         lookup -> lookup.pullRequest(new PullRequestReadRequest(null, "other", "get", 1, null)),
         lookup -> lookup.searchPullRequests(new SearchRequest("evil", null, "x", null)),
         lookup -> lookup.searchPullRequests(new SearchRequest(null, null, "x org:evil", null)),
+        lookup -> lookup.searchIssues(new SearchRequest(null, null, "x .repo:evil/shop", null)),
+        lookup -> lookup.searchPullRequests(new SearchRequest(null, null, "x user:evil", null)),
         lookup -> lookup.runs(new RunsRequest("evil", null, "list_workflow_runs", null, 1, null)),
         lookup -> lookup.jobLogs(new JobLogsRequest(null, "other", 5L, null), List.of(JOB)));
   }
@@ -145,6 +147,17 @@ class ProjectLookupTest {
   }
 
   @Test
+  void shouldNotTakeAFolderForAJob() {
+    // given
+    var folder = new Source("ci/job/5", "https://github.com/acme/shop/tree/main/ci/job/5");
+    var request = new JobLogsRequest(null, null, 5L, null);
+
+    // when/then
+    assertThatThrownBy(() -> lookup.jobLogs(request, List.of(folder)))
+        .isInstanceOf(InvalidToolArgumentException.class);
+  }
+
+  @Test
   void shouldReadTheLogOfAJobThatWasListed() {
     // given
     var log = new JobLog(JOB, "done", 1);
@@ -154,19 +167,19 @@ class ProjectLookupTest {
     var logs = lookup.jobLogs(new JobLogsRequest(null, null, 5L, null), List.of(JOB));
 
     // then
-    assertThat(logs).containsExactly(log);
+    assertThat(logs).isEqualTo(new JobLogs(null, List.of(log)));
   }
 
   @Test
   void shouldReadTheLogsOfTheFailedJobsOfARun() {
     // given
     var log = new JobLog(JOB, null, 0);
-    given(provider.failedJobLogs(4)).willReturn(List.of(log));
+    given(provider.failedJobLogs(4)).willReturn(new JobLogs(null, List.of(log)));
 
     // when
     var logs = lookup.jobLogs(new JobLogsRequest(null, null, null, 4L), List.of());
 
     // then
-    assertThat(logs).containsExactly(log);
+    assertThat(logs).isEqualTo(new JobLogs(null, List.of(log)));
   }
 }

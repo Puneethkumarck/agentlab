@@ -14,6 +14,7 @@ import com.agentlab.repodesk.domain.exceptions.ProjectItemNotFoundException;
 import com.agentlab.repodesk.domain.project.IssueFilter;
 import com.agentlab.repodesk.domain.project.IssuePart;
 import com.agentlab.repodesk.domain.project.JobLog;
+import com.agentlab.repodesk.domain.project.JobLogs;
 import com.agentlab.repodesk.domain.project.ProjectItem;
 import com.agentlab.repodesk.domain.project.ProjectPage;
 import com.agentlab.repodesk.domain.project.ProjectProvider;
@@ -112,7 +113,7 @@ class GitHubProjectAdapterIntegrationTest extends AgentIntegrationTest {
                 "since",
                 "2026-01-01",
                 "perPage",
-                30,
+                20,
                 "fields",
                 List.of(
                     "number",
@@ -146,8 +147,8 @@ class GitHubProjectAdapterIntegrationTest extends AgentIntegrationTest {
     var page = adapter.issues(new IssueFilter(null, List.of(), null, null));
 
     // then
-    assertThat(page.next()).isEqualTo("after: 30");
-    assertThat(page.items()).hasSize(30);
+    assertThat(page.next()).isEqualTo("after: 20");
+    assertThat(page.items()).hasSize(20);
   }
 
   @Test
@@ -255,7 +256,9 @@ class GitHubProjectAdapterIntegrationTest extends AgentIntegrationTest {
 
     // then
     assertThat(log).isEqualTo(expected);
-    assertThat(adapter.failedJobLogs(502)).containsExactly(expected);
+    assertThat(adapter.failedJobLogs(502))
+        .isEqualTo(
+            new JobLogs(new Source("CI run 502", PAGES + "actions/runs/502"), List.of(expected)));
   }
 
   @Test
@@ -269,7 +272,7 @@ class GitHubProjectAdapterIntegrationTest extends AgentIntegrationTest {
 
     // then
     assertThat(log).isEqualTo(expected);
-    assertThat(adapter.failedJobLogs(503)).containsExactly(expected);
+    assertThat(adapter.failedJobLogs(503).logs()).containsExactly(expected);
   }
 
   @Test
@@ -278,7 +281,7 @@ class GitHubProjectAdapterIntegrationTest extends AgentIntegrationTest {
     var logs = adapter.failedJobLogs(501);
 
     // then
-    assertThat(logs).isEmpty();
+    assertThat(logs.logs()).isEmpty();
   }
 
   @Test
@@ -325,5 +328,33 @@ class GitHubProjectAdapterIntegrationTest extends AgentIntegrationTest {
     assertThatThrownBy(() -> adapter.issues(new IssueFilter(null, List.of(), null, null)))
         .isInstanceOf(GitHubClientException.class)
         .hasMessage("GitHub refused list_issues: failed to list issues: 403 Forbidden");
+  }
+
+  @Test
+  void shouldReadAPullRequestAskedForAsAnIssueWithItsMergeState() {
+    // given
+    var expected = adapter.pullRequest(23, PullRequestPart.GET, 1);
+
+    // when
+    var page = adapter.issue(23, IssuePart.GET, 1);
+
+    // then
+    assertThat(page).isEqualTo(expected);
+    assertThat(page.items().getFirst().facts()).contains(entry("merged", false));
+  }
+
+  @Test
+  void shouldKeepTheOtherLogsWhenOneCannotBeRead() {
+    // given
+    gitHub.answerOnce(
+        "get_job_logs",
+        "{\"failed_jobs\":2,\"logs\":[{\"job_id\":1,\"error\":\"failed to download logs: HTTP 500\"},"
+            + "{\"job_id\":2,\"logs_content\":\"It broke\",\"original_length\":1}]}");
+
+    // when
+    var logs = adapter.failedJobLogs(502);
+
+    // then
+    assertThat(logs.logs()).extracting(JobLog::text).containsExactly(null, "It broke");
   }
 }

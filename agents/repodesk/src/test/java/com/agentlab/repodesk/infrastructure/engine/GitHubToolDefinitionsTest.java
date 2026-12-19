@@ -71,7 +71,12 @@ class GitHubToolDefinitionsTest {
     assertThat(definition.inputSchema())
         .contains(
             "\"enum\":[\"list_workflow_runs\",\"list_workflow_jobs\"]", "workflow_runs_filter")
-        .doesNotContain("list_workflows", "workflow_jobs_filter", "Do not provide any resource ID");
+        .doesNotContain(
+            "list_workflows",
+            "workflow_jobs_filter",
+            "Do not provide any resource ID",
+            "artifacts");
+    assertThat(definition.description()).doesNotContain("artifacts", "list workflows");
   }
 
   @Test
@@ -83,5 +88,14 @@ class GitHubToolDefinitionsTest {
     assertThat(definition.inputSchema())
         .contains("get_files - Get the list of files")
         .doesNotContain("get_diff", "get_check_runs", "\"after\"", "perPage");
+  }
+
+  @Test
+  void shouldNotNameTheSwitchForFailedJobsThatCodeSets() {
+    // when
+    var definition = GitHubToolDefinitions.of("get_job_logs");
+
+    // then
+    assertThat(definition.toString()).doesNotContain("failed_only", "tail_lines");
   }
 }

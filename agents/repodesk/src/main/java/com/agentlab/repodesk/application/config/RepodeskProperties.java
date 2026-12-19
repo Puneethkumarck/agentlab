@@ -14,10 +14,15 @@ public record RepodeskProperties(
 
   public record Prompt(String systemVersion, String questionVersion) {}
 
-  public record Tools(int resultMaxChars, int searchPageSize, int listPageSize, int logLines) {
+  public record Tools(
+      int resultMaxChars, int searchPageSize, int listPageSize, int commentPageSize, int logLines) {
 
     public Tools {
-      if (resultMaxChars < 1 || searchPageSize < 1 || listPageSize < 1 || logLines < 1) {
+      if (resultMaxChars < 1
+          || searchPageSize < 1
+          || listPageSize < 1
+          || commentPageSize < 1
+          || logLines < 1) {
         throw new IllegalArgumentException("The sizes of repodesk.tools must be positive");
       }
     }

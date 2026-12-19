@@ -50,7 +50,7 @@ Until messages are recorded (#152), an event Slack sends twice gets two replies.
 | `repodesk.evals.workflow`, `.job` | `eval.yml`, `eval scores` | The job whose log ends with the latest eval's scores |
 | `repodesk.tools.result-max-chars` | `10000` | The size of one tool result |
 | `repodesk.tools.search-page-size` | `10` | Files in one page of search results |
-| `repodesk.tools.list-page-size` | `30` | Issues, pull requests, runs, jobs or comments in one page |
+| `repodesk.tools.list-page-size`, `.comment-page-size` | `20`, `5` | Issues, pull requests, runs, jobs or files in one page; comments or reviews in one page |
 | `repodesk.tools.log-lines` | `500` | Lines read from the end of a job's log |
 | `application.clients.github.connect-timeout`, `.read-timeout` | `2s`, `10s` | The waits for GitHub's MCP server |
 | `application.slack.connect-timeout` | `2s` | The wait for a connection to Slack's Web API |
@@ -67,7 +67,7 @@ Until messages are recorded (#152), an event Slack sends twice gets two replies.
 4. `AnswerValidator` checks the answer: its parts, at most 180 words, source numbers that exist, no link to anything that was not read, and nothing that notifies people. An invalid answer gets one repair.
 5. `ReplyWriter` and `SlackText` build the reply. Code writes the links, escapes Slack's syntax in what the model wrote, and adds a line when every source is an old plan.
 
-**Size of a result.** Each result is sent again on every later step, so nine results are sent 45 times in a run of ten steps. 10,000 characters, about 3,500 tokens, keeps that and the prompt within the 200,000 tokens. A list is cut after a whole item and a log keeps its end, and the model is told. It cannot read past the cut of a file, but a search finds passages further down.
+**Size of a result.** Each result is sent again on every later step, so nine results are sent 45 times in a run of ten steps. 10,000 characters, about 3,500 tokens, keeps that and the prompt within the 200,000 tokens. Long comments on a page are shortened, items that do not fit are named, a log keeps its end, and the model is told. It cannot read past the cut of a file, but a search finds passages further down.
 
 **When a job has no log.** GitHub has none for a job that never started, for example while billing is blocked, and its MCP server does not say why. The model is told that the reason cannot be seen, and to say so instead of blaming the code.
 

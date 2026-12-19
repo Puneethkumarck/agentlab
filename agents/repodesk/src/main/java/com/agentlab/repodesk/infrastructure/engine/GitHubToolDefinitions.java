@@ -14,6 +14,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
@@ -44,6 +45,17 @@ final class GitHubToolDefinitions {
           "failed_only",
           "return_content",
           "tail_lines");
+  private static final Map<String, String> REWORDED =
+      Map.of(
+          " with failed_only=true",
+          "",
+          "Required when failed_only is true to get logs for all failed jobs in the run.",
+          "Gives the logs of all failed jobs in the run.",
+          "list workflows in a repository, or list workflow runs, jobs, and artifacts for a"
+              + " specific workflow or workflow run",
+          "list workflow runs, or the jobs of one run",
+          "'list_workflow_jobs' and 'list_workflow_run_artifacts' methods",
+          "'list_workflow_jobs' method");
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   static ToolDefinition of(String serverTool) {
@@ -63,9 +75,17 @@ final class GitHubToolDefinitions {
     }
     return ToolDefinition.builder()
         .name(PREFIX + serverTool)
-        .description(tool.get("description").asString().strip())
-        .inputSchema(JSON.writeValueAsString(schema))
+        .description(reworded(tool.get("description").asString()).strip())
+        .inputSchema(reworded(JSON.writeValueAsString(schema)))
         .build();
+  }
+
+  private static String reworded(String text) {
+    var changed = text;
+    for (var wording : REWORDED.entrySet()) {
+      changed = changed.replace(wording.getKey(), wording.getValue());
+    }
+    return changed;
   }
 
   private static void withoutSetByCode(ObjectNode schema) {

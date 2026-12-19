@@ -2,8 +2,6 @@ package com.agentlab.repodesk.domain.project;
 
 import com.agentlab.repodesk.domain.answer.Source;
 
-import java.util.List;
-
 import org.jspecify.annotations.Nullable;
 
 public interface ProjectProvider {
@@ -24,5 +22,5 @@ public interface ProjectProvider {
 
   JobLog jobLog(Source job, long jobId);
 
-  List<JobLog> failedJobLogs(long runId);
+  JobLogs failedJobLogs(long runId);
 }

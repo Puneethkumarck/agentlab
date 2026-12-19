@@ -38,7 +38,7 @@
 
 **D7. A missing log is a result, not an error.** The item keeps its job and link and says that GitHub has no log and that the reason cannot be seen. The prompt forbids blaming the code then.
 
-**D8. Cutting.** Lists are cut after a whole item, and the note says how many of the page are shown. A log keeps its end, where the scores and most failures are; lines lose their time prefix and colour codes. Several logs share the cap.
+**D8. Cutting.** A page holds 20 short items, or 5 comments, so that it normally fits. Long texts on a page are shortened to a fair share, so every comment is seen. When a page still does not fit, whole items are left off its end and the note names them, because the next page starts after them. A log keeps its end, where the scores and most failures are; lines lose their time prefix and colour codes. Several logs share the cap. The rules are in the domain (`ShownPage`, `CappedText`).
 
 **D9. The cap falls to 10,000 characters.** The new definitions are sent on every step. The system prompt and the ten definitions are 12,000 characters, about 4,000 tokens a step and 40,000 a run. The 160,000 left, sent 45 times, are about 3,500 tokens for each result. Lists full of dates and numbers take more tokens per character than prose, so the cap is 10,000 characters.
 

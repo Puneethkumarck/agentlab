@@ -69,6 +69,12 @@ final class TinyProject {
 
   private Map<String, Object> issue(Map<String, Object> arguments) {
     var number = arguments.get("issue_number");
+    var pull = numbered(pullRequests, number);
+    if (pull != null && "get".equals(arguments.get("method"))) {
+      var asIssue = new LinkedHashMap<>(read(pull, "pull/"));
+      asIssue.remove("merged_at");
+      return json(asIssue);
+    }
     var found = numbered(issues, number);
     if (found == null) {
       return TinyRepository.error("failed to get issue: " + notFound("issues/" + number));

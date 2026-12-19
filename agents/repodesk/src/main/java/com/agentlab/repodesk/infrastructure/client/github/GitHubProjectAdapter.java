@@ -10,6 +10,7 @@ import com.agentlab.repodesk.domain.exceptions.ProjectItemNotFoundException;
 import com.agentlab.repodesk.domain.project.IssueFilter;
 import com.agentlab.repodesk.domain.project.IssuePart;
 import com.agentlab.repodesk.domain.project.JobLog;
+import com.agentlab.repodesk.domain.project.JobLogs;
 import com.agentlab.repodesk.domain.project.ProjectItem;
 import com.agentlab.repodesk.domain.project.ProjectPage;
 import com.agentlab.repodesk.domain.project.ProjectProvider;
@@ -44,7 +45,7 @@ public class GitHubProjectAdapter implements ProjectProvider {
   private static final String ACTIONS_LIST = "actions_list";
   private static final String JOB_LOGS = "get_job_logs";
   private static final String NOT_FOUND = "404 Not Found";
-  private static final Pattern NO_LOG = Pattern.compile("HTTP (?:404|410)");
+  private static final Pattern NO_LOG = Pattern.compile("\\b(?:404|410)\\b");
   private static final Pattern TIME_AND_COLOUR =
       Pattern.compile("(?m)^\\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z |\\x1B\\[[\\d;]*[A-Za-z]");
   private static final List<String> FIELDS_OF_A_LISTED_ISSUE =
@@ -64,29 +65,30 @@ public class GitHubProjectAdapter implements ProjectProvider {
 
   @Override
   public ProjectPage issue(int number, IssuePart part, int page) {
+    var size = part == IssuePart.GET ? 1 : commentPageSize();
     var answer =
         json(
             ISSUE_READ,
             Map.of(
-                "method",
-                part.method(),
-                "issue_number",
-                number,
-                "page",
-                page,
-                "perPage",
-                pageSize()),
+                "method", part.method(),
+                "issue_number", number,
+                "page", page,
+                "perPage", size),
             "issue " + number);
-    var source = issue(number);
     return switch (part) {
       case GET -> {
         requireOwn(answer);
-        var isPullRequest = answer.path("html_url").asString("").contains("/pull/");
-        yield one(
-            isPullRequest ? pullRequest(number) : source,
-            GitHubFacts.of(answer, GitHubFacts.ISSUE));
+        yield isPullRequest(answer)
+            ? pullRequest(number, PullRequestPart.GET, 1)
+            : one(issue(number), GitHubFacts.of(answer, GitHubFacts.ISSUE));
       }
-      case GET_COMMENTS -> parts(answer, source, GitHubFacts.COMMENT, page);
+      case GET_COMMENTS ->
+          parts(
+              answer,
+              isPullRequest(answer.path(0)) ? pullRequest(number) : issue(number),
+              GitHubFacts.COMMENT,
+              page,
+              size);
     };
   }
 
@@ -130,11 +132,14 @@ public class GitHubProjectAdapter implements ProjectProvider {
 
   @Override
   public ProjectPage pullRequest(int number, PullRequestPart part, int page) {
+    var size =
+        part == PullRequestPart.GET_REVIEWS || part == PullRequestPart.GET_COMMENTS
+            ? commentPageSize()
+            : pageSize();
     var answer =
         json(
             PULL_REQUEST_READ,
-            Map.of(
-                "method", part.method(), "pullNumber", number, "page", page, "perPage", pageSize()),
+            Map.of("method", part.method(), "pullNumber", number, "page", page, "perPage", size),
             "pull request " + number);
     var source = pullRequest(number);
     return switch (part) {
@@ -142,8 +147,8 @@ public class GitHubProjectAdapter implements ProjectProvider {
         requireOwn(answer);
         yield one(source, GitHubFacts.of(answer, GitHubFacts.PULL_REQUEST));
       }
-      case GET_FILES -> parts(answer, source, GitHubFacts.FILE, page);
-      case GET_REVIEWS, GET_COMMENTS -> parts(answer, source, GitHubFacts.COMMENT, page);
+      case GET_FILES -> parts(answer, source, GitHubFacts.FILE, page, size);
+      case GET_REVIEWS, GET_COMMENTS -> parts(answer, source, GitHubFacts.COMMENT, page, size);
     };
   }
 
@@ -250,7 +255,7 @@ public class GitHubProjectAdapter implements ProjectProvider {
   }
 
   @Override
-  public List<JobLog> failedJobLogs(long runId) {
+  public JobLogs failedJobLogs(long runId) {
     var answer =
         json(
             JOB_LOGS,
@@ -264,9 +269,11 @@ public class GitHubProjectAdapter implements ProjectProvider {
                 "tail_lines",
                 logLines()),
             "CI run " + runId);
-    return stream(answer.path("logs"))
-        .map(log -> log(job(runId, log.path("job_id").asLong()), log))
-        .toList();
+    var logs =
+        stream(answer.path("logs"))
+            .map(log -> log(job(runId, log.path("job_id").asLong()), log))
+            .toList();
+    return new JobLogs(run(runId), logs);
   }
 
   private JsonNode json(String tool, Map<String, Object> arguments, String asked) {
@@ -292,10 +299,6 @@ public class GitHubProjectAdapter implements ProjectProvider {
           TIME_AND_COLOUR.matcher(content.asString()).replaceAll(""),
           log.path("original_length").asInt(0));
     }
-    var error = log.path("error").asString("no reason given");
-    if (!NO_LOG.matcher(error).find()) {
-      throw GitHubClientException.refused(JOB_LOGS, error);
-    }
     return new JobLog(job, null, 0);
   }
 
@@ -306,13 +309,14 @@ public class GitHubProjectAdapter implements ProjectProvider {
         .toList();
   }
 
-  private ProjectPage parts(JsonNode answer, Source source, List<String> fields, int page) {
+  private ProjectPage parts(
+      JsonNode answer, Source source, List<String> fields, int page, int size) {
     var parts =
         stream(answer)
             .filter(this::isOwn)
             .map(part -> new ProjectItem(source, GitHubFacts.of(part, fields)))
             .toList();
-    return new ProjectPage(parts, null, answer.size() < pageSize() ? null : nextPage(page));
+    return new ProjectPage(parts, null, answer.size() < size ? null : nextPage(page));
   }
 
   private List<ProjectItem> items(
@@ -337,6 +341,10 @@ public class GitHubProjectAdapter implements ProjectProvider {
 
   private static String nextPage(int page) {
     return "page: " + (page + 1);
+  }
+
+  private static boolean isPullRequest(JsonNode item) {
+    return item.path("html_url").asString("").contains("/pull/");
   }
 
   private void requireOwn(JsonNode item) {
@@ -373,6 +381,10 @@ public class GitHubProjectAdapter implements ProjectProvider {
 
   private int pageSize() {
     return properties.tools().listPageSize();
+  }
+
+  private int commentPageSize() {
+    return properties.tools().commentPageSize();
   }
 
   private int logLines() {

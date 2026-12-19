@@ -18,6 +18,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ProjectLookup {
 
+  private static final Pattern JOB_ADDRESS =
+      Pattern.compile("https://github\\.com/[^/]+/[^/]+/actions/runs/\\d+/job/(\\d+)");
   private static final Pattern RUN_ID = Pattern.compile("[1-9]\\d{0,17}");
   private static final Pattern WORKFLOW = Pattern.compile("\\w[\\w-]*(?:\\.[\\w-]+)*");
 
@@ -72,7 +74,7 @@ public class ProjectLookup {
     };
   }
 
-  public List<JobLog> jobLogs(JobLogsRequest request, List<Source> read) {
+  public JobLogs jobLogs(JobLogsRequest request, List<Source> read) {
     scope.requireOwn(request.owner(), request.repo());
     var asked = request.jobId();
     if (asked == null) {
@@ -81,12 +83,17 @@ public class ProjectLookup {
     var jobId = positive("job_id", asked);
     var job =
         read.stream()
-            .filter(source -> source.url().endsWith("/job/" + jobId))
+            .filter(source -> isJob(source, jobId))
             .findFirst()
             .orElseThrow(() ->
                 InvalidToolArgumentException.because(
                     "Job " + jobId + " was not listed; list the jobs of its run first"));
-    return List.of(provider.jobLog(job, jobId));
+    return new JobLogs(null, List.of(provider.jobLog(job, jobId)));
+  }
+
+  private static boolean isJob(Source source, long jobId) {
+    var job = JOB_ADDRESS.matcher(source.url());
+    return job.matches() && job.group(1).equals(Long.toString(jobId));
   }
 
   private static @Nullable String workflow(@Nullable String id) {

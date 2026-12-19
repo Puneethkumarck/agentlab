@@ -18,7 +18,7 @@ public class RepositoryScope {
   private static final Pattern OWN_QUALIFIER =
       Pattern.compile("(?<!\\S)repo:(\\S+)(?!\\S)", Pattern.CASE_INSENSITIVE);
   private static final Pattern SCOPE_QUALIFIER =
-      Pattern.compile("(?<![\\w.])(repo|org|user|enterprise)\\s*:", Pattern.CASE_INSENSITIVE);
+      Pattern.compile("(?<!\\w)(repo|org|user|enterprise)\\s*:", Pattern.CASE_INSENSITIVE);
 
   private final RepositoryName repository;
 

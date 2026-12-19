@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Live status is answered from issues, pull requests and CI runs
-Questions about what waits on a person, what is blocked, what was merged on a day and whether `main` is broken SHALL be answered from GitHub's issues, pull requests and CI runs as they are at that moment, with a link to each one the answer rests on. The model SHALL be told the current date and time in UTC.
+Questions about what waits on a person, what is blocked, what was merged on a day and whether `main` is broken SHALL be answered from GitHub's issues, pull requests and CI runs as they are at that moment, with a link to each one the answer rests on. Pull requests and CI runs of other branches may be read; a branch's code and diffs may not. The model SHALL be told the current date and time in UTC.
 
 #### Scenario: Waiting on a person
 - **WHEN** someone asks what waits on a person
@@ -15,12 +15,20 @@ Questions about what waits on a person, what is blocked, what was merged on a da
 - **WHEN** someone asks whether `main` is broken and its latest run failed
 - **THEN** the reply says so and links the run
 
+#### Scenario: Blocked
+- **WHEN** someone asks what is blocked
+- **THEN** the reply names the open issues that are, with links
+
 ### Requirement: A failure without a log is not explained
 When GitHub has no log for a failed job, the model SHALL be told that there is none and that the reason cannot be seen, and SHALL be instructed to say so, link the run and not blame the code.
 
 #### Scenario: Job that never started
 - **WHEN** someone asks why a run failed and its job has no log
 - **THEN** the reply says that the reason cannot be seen and links the run
+
+#### Scenario: Run that failed without a failed job
+- **WHEN** a run failed and none of its jobs did
+- **THEN** the model is told that the reason cannot be seen
 
 ### Requirement: The latest eval scores can be asked for
 The prompt SHALL name the workflow and the job whose log ends with the eval's scores, both settings.
@@ -58,7 +66,7 @@ Docker compose SHALL run GitHub's MCP server pinned by version and digest, in re
 - **THEN** it reports ready
 
 ### Requirement: Only the configured repository is read, on main
-The repository SHALL be a setting. The agent's code SHALL set the repository and `main` on every call to the server, whatever the model asks for, and SHALL refuse a call that names another repository, ref or commit without calling the server. No item of another repository SHALL reach the model. A workflow SHALL be named by its file name or ID, and a job's log SHALL be read only for a job listed in that run.
+The repository SHALL be a setting. The agent's code SHALL set the repository on every call to the server, and `main` on every call for files and code, whatever the model asks for, and SHALL refuse a call that names another repository, ref or commit without calling the server. No item of another repository SHALL reach the model. A workflow SHALL be named by its file name or ID, and a job's log SHALL be read only for a job listed in that run.
 
 #### Scenario: Call for another repository
 - **WHEN** the model asks for a file of another repository
@@ -97,7 +105,11 @@ Every tool result SHALL be fenced as untrusted data and cut at a size that is a 
 
 #### Scenario: Long list
 - **WHEN** a list is longer than the cap
-- **THEN** the model gets whole items from its start, how many of them it sees, and the total
+- **THEN** the model gets whole items from its start, the names of those on the page that it does not see, and the total when GitHub gives one
+
+#### Scenario: Long comments
+- **WHEN** the comments on a page are longer than the cap together
+- **THEN** the model gets every comment, the long ones shortened and marked as such
 
 #### Scenario: Long log
 - **WHEN** a job's log is longer than the cap

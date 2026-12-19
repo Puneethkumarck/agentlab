@@ -38,8 +38,10 @@ repodesk:
     # Each result is sent again on every later step: the token budget divided by 45 (README.md).
     result-max-chars: 10000
     search-page-size: 10
-    # Issues, pull requests, runs, jobs or comments in one page.
-    list-page-size: 30
+    # Issues, pull requests, runs, jobs or files in one page: so many fit into one result.
+    list-page-size: 20
+    # Comments or reviews in one page. They share one result.
+    comment-page-size: 5
     # Lines read from the end of a job's log, before the cut to result-max-chars.
     log-lines: 500
   run:
