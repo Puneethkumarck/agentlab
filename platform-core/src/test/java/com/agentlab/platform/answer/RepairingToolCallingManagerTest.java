@@ -71,7 +71,7 @@ class RepairingToolCallingManagerTest {
     // then
     assertThat(result)
         .usingRecursiveComparison()
-        .isEqualTo(result(List.of(QUESTION), false, repaired(FinalAnswerCallback.UNREADABLE)));
+        .isEqualTo(result(List.of(QUESTION), false, repaired(RunAnswer.UNREADABLE)));
   }
 
   @Test

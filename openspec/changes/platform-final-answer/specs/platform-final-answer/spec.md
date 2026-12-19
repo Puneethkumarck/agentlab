@@ -32,7 +32,11 @@ When a recorded answer has problems, or the `final_answer` arguments could not b
 
 #### Scenario: Unreadable arguments
 - **WHEN** the `final_answer` arguments cannot be read as the arguments type
-- **THEN** the error says so, and the model may answer again
+- **THEN** an answer held from an earlier turn is forgotten, the error says so, and the model may answer again
+
+#### Scenario: Unreadable arguments after the repair is spent
+- **WHEN** the repair is spent and one turn calls another tool and `final_answer` with arguments that cannot be read
+- **THEN** the `final_answer` result is the agent's own tool error, with its code and a fix
 
 ### Requirement: One reminder when a reply ends without an answer
 When a reply has no tool call, the run has no answer and has not stopped, and its repair is unspent, the platform SHALL send the conversation again with the reply and the agent's reminder added. An empty reply SHALL NOT be sent back. The rule SHALL serve both the framework's tool loop, as an advisor, and a loop an agent writes itself.

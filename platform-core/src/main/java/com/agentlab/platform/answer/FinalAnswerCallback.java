@@ -3,7 +3,6 @@ package com.agentlab.platform.answer;
 import static lombok.AccessLevel.PRIVATE;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 import java.util.function.BiConsumer;
 
@@ -11,15 +10,15 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.ToolDefinition;
+import org.springframework.ai.tool.execution.ToolExecutionException;
 import org.springframework.ai.tool.function.FunctionToolCallback;
 import org.springframework.ai.tool.metadata.ToolMetadata;
 
-@Slf4j
 @RequiredArgsConstructor(access = PRIVATE)
 public final class FinalAnswerCallback implements ToolCallback {
 
   public static final String NAME = "final_answer";
-  static final String UNREADABLE = "The " + NAME + " arguments could not be read";
+
   private static final String RECORDED = "Final answer recorded.";
 
   private final ToolCallback delegate;
@@ -59,8 +58,8 @@ public final class FinalAnswerCallback implements ToolCallback {
     try {
       return delegate.call(toolInput, context);
     } catch (IllegalStateException unreadable) {
-      log.warn(UNREADABLE, unreadable);
-      return UNREADABLE;
+      RunAnswer.forget(context);
+      throw new ToolExecutionException(getToolDefinition(), unreadable);
     }
   }
 }

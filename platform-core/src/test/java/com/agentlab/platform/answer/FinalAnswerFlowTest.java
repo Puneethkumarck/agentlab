@@ -26,6 +26,7 @@ import org.springframework.ai.chat.model.ChatResponse;
 
 class FinalAnswerFlowTest {
 
+  private static final String UNREADABLE_ARGUMENTS = "{\"text\":[1,2]}";
   private static final String READ_MAIN = "{\"path\":\"Main.java\"}";
 
   private final ReplyRun run = ReplyRun.start();
@@ -105,7 +106,7 @@ class FinalAnswerFlowTest {
     var model =
         ScriptedChatModel.replying(
             toolCall("call-1", "read_file", READ_MAIN),
-            toolCall("call-2", "final_answer", "{\"text\":[1,2]}"),
+            toolCall("call-2", "final_answer", UNREADABLE_ARGUMENTS),
             finalAnswer("Main.java"));
 
     // when
@@ -114,7 +115,7 @@ class FinalAnswerFlowTest {
     // then
     assertThat(run.answer().answer()).contains(REPLY);
     assertThat(toolResults(model, 2))
-        .containsExactly(AnswerFixtures.repaired(FinalAnswerCallback.UNREADABLE));
+        .containsExactly(AnswerFixtures.repaired(RunAnswer.UNREADABLE));
   }
 
   @Test
@@ -150,5 +151,53 @@ class FinalAnswerFlowTest {
     assertThat(model.prompts().get(1).getInstructions())
         .containsExactly(
             new UserMessage("Where is the entry point?"), new UserMessage(ERRORS.missing()));
+  }
+
+  @Test
+  void shouldRepairUnreadableArgumentsThatFollowAnAnswerGivenBesideAnotherTool() {
+    // given
+    var model =
+        ScriptedChatModel.replying(
+            toolCalls(
+                new ToolCall("call-1", "function", "read_file", READ_MAIN),
+                new ToolCall("call-2", "function", "final_answer", replyJson("Main.java"))),
+            toolCall("call-2", "final_answer", UNREADABLE_ARGUMENTS),
+            finalAnswer("Main.java"));
+
+    // when
+    ask(model, run);
+
+    // then
+    assertThat(run.answer().answer()).contains(REPLY);
+    assertThat(toolResults(model, 2))
+        .containsExactly(AnswerFixtures.repaired(RunAnswer.UNREADABLE));
+  }
+
+  @Test
+  void shouldGiveUnreadableArgumentsTheAgentsToolErrorWhenRepairIsSpent() {
+    // given
+    var model =
+        ScriptedChatModel.replying(
+            text("It is in Main."),
+            toolCalls(
+                new ToolCall("call-1", "function", "read_file", READ_MAIN),
+                new ToolCall("call-2", "function", "final_answer", UNREADABLE_ARGUMENTS)),
+            finalAnswer("Main.java"));
+
+    // when
+    ask(model, run);
+
+    // then
+    assertThat(run.answer().answer()).contains(REPLY);
+    assertThat(toolResults(model, 2))
+        .containsExactly(
+            AnswerFixtures.LOOKUP_RESPONSE,
+            new ToolResponse(
+                "call-2",
+                "final_answer",
+                "{\"error\":{\"code\":\"AGL-TST-0107\","
+                    + "\"message\":\"The final_answer tool failed\","
+                    + "\"fix\":\"Check the arguments against the tool's schema;"
+                    + " do not retry the same call.\"}}"));
   }
 }

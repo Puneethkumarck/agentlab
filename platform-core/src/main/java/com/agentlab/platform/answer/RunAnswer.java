@@ -11,6 +11,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 
+import org.jspecify.annotations.Nullable;
+import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 
@@ -18,6 +20,8 @@ import org.springframework.ai.model.tool.ToolCallingChatOptions;
 public final class RunAnswer<A> {
 
   public static final String KEY = "agentlab-run-answer";
+  static final String UNREADABLE =
+      "The " + FinalAnswerCallback.NAME + " arguments could not be read";
 
   private final RunContext run;
   private final Function<A, List<String>> validator;
@@ -32,6 +36,12 @@ public final class RunAnswer<A> {
         : Optional.empty();
   }
 
+  static void forget(@Nullable ToolContext context) {
+    if (context != null && context.getContext().get(KEY) instanceof RunAnswer<?> held) {
+      held.answer.set(null);
+    }
+  }
+
   public void record(A given) {
     answer.set(given);
   }
@@ -41,7 +51,7 @@ public final class RunAnswer<A> {
   }
 
   public List<String> problems() {
-    return answer().map(validator).orElse(List.of(FinalAnswerCallback.UNREADABLE));
+    return answer().map(validator).orElse(List.of(UNREADABLE));
   }
 
   RunId runId() {
