@@ -42,8 +42,9 @@ tasks.named('test') {
 }
 
 tasks.withType(Test).configureEach {
-  // StandInGitHub serves the made-up repository from here.
+  // StandInGitHub serves the made-up repository and its project from here.
   inputs.dir('src/testFixtures/tiny-repository').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.dir('src/testFixtures/tiny-project').withPathSensitivity(PathSensitivity.RELATIVE)
   // A developer's setting would point the tests at another repository or server.
   environment.keySet().removeAll([
     'REPODESK_REPOSITORY',

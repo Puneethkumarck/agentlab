@@ -15,8 +15,10 @@ import com.agentlab.repodesk.domain.exceptions.GitHubServerException;
 import com.agentlab.repodesk.domain.exceptions.InvalidToolArgumentException;
 import com.agentlab.repodesk.domain.exceptions.OutsideRepositoryException;
 import com.agentlab.repodesk.domain.exceptions.PathNotFoundException;
+import com.agentlab.repodesk.domain.exceptions.ProjectItemNotFoundException;
 import com.agentlab.repodesk.infrastructure.engine.RepodeskToolErrors;
 
+import java.time.Clock;
 import java.util.List;
 
 import org.springframework.ai.chat.client.ChatClient;
@@ -37,6 +39,10 @@ public class AnswerConfiguration {
                   List.of(PathNotFoundException.class),
                   CODES.notFound(),
                   "Search for the file, or list its folder, and read a path that exists."),
+              new ToolErrorRule(
+                  List.of(ProjectItemNotFoundException.class),
+                  CODES.notFound(),
+                  "Search or list first, and use a number, an ID or a file name from the result."),
               new ToolErrorRule(
                   List.of(OutsideRepositoryException.class),
                   RepodeskToolErrors.OUTSIDE_REPOSITORY,
@@ -68,6 +74,11 @@ public class AnswerConfiguration {
   @Bean
   ToolCallingManagerDecorator repairingToolCallingManager() {
     return manager -> new RepairingToolCallingManager(manager, RepodeskToolErrors.FINAL_ANSWER);
+  }
+
+  @Bean
+  Clock clock() {
+    return Clock.systemUTC();
   }
 
   @Bean

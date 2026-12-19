@@ -20,15 +20,24 @@ import com.agentlab.repodesk.test.slack.StandInSlack;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 @DirtiesContext
+@Import(SlackBusinessTest.MorningOfTheFifth.class)
 @SpringBootTest(
     webEnvironment = WebEnvironment.RANDOM_PORT,
     properties = {"application.slack.check-interval=500ms", "application.slack.retry-delay=200ms"})
@@ -42,6 +51,15 @@ abstract class SlackBusinessTest {
   protected static final StandInGitHub gitHub = StandInGitHub.start();
 
   protected final AnthropicStubs anthropic = new AnthropicStubs(SharedWireMock.server());
+
+  @TestConfiguration
+  static class MorningOfTheFifth {
+    @Bean
+    @Primary
+    Clock morningOfTheFifth() {
+      return Clock.fixed(Instant.parse("2026-03-05T08:00:00Z"), ZoneOffset.UTC);
+    }
+  }
 
   @Autowired private CircuitBreaker modelCircuitBreaker;
 

@@ -11,6 +11,7 @@ import com.agentlab.repodesk.domain.repository.RepositoryLookup;
 import com.agentlab.repodesk.domain.repository.RepositoryRead;
 import com.agentlab.repodesk.domain.repository.SearchRequest;
 
+import java.util.ArrayList;
 import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
@@ -26,16 +27,21 @@ public class RepositoryTools implements ToolCallbackProvider {
   private final ToolCallback[] callbacks;
 
   public RepositoryTools(
-      RepositoryLookup lookup, RepodeskProperties properties, FinalAnswerTool finalAnswer) {
+      RepositoryLookup lookup,
+      RepodeskProperties properties,
+      ProjectTools project,
+      FinalAnswerTool finalAnswer) {
     this.lookup = lookup;
     this.resultMaxChars = properties.tools().resultMaxChars();
-    this.callbacks =
-        AgentTools.from(
-            new RepositoryTool<>(
-                GitHubToolDefinitions.of("get_file_contents"), ReadRequest.class, this::read),
-            new RepositoryTool<>(
-                GitHubToolDefinitions.of("search_code"), SearchRequest.class, this::search),
-            finalAnswer.callback());
+    var tools = new ArrayList<>(project.callbacks());
+    tools.add(
+        new RepositoryTool<>(
+            GitHubToolDefinitions.of("get_file_contents"), ReadRequest.class, this::read));
+    tools.add(
+        new RepositoryTool<>(
+            GitHubToolDefinitions.of("search_code"), SearchRequest.class, this::search));
+    tools.add(finalAnswer.callback());
+    this.callbacks = AgentTools.from(tools.toArray());
   }
 
   @Override

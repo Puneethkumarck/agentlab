@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class ModelRequestBusinessTest extends SlackBusinessTest {
 
   @Test
-  void shouldSendThePinnedModelTheThreeToolsAndNoSamplingParameters() {
+  void shouldSendThePinnedModelTheTenToolsAndNoSamplingParameters() {
     // when
     var reply = replyTo("Where is the limit? <script>");
 
@@ -23,14 +23,28 @@ class ModelRequestBusinessTest extends SlackBusinessTest {
     var tools = StreamSupport.stream(request.get("tools").spliterator(), false).toList();
     assertThat(tools)
         .extracting(tool -> tool.get("name").asString())
-        .containsExactly("final_answer", "github_get_file_contents", "github_search_code");
-    assertThat(tools.get(1).at("/input_schema/properties").propertyNames()).containsExactly("path");
-    assertThat(tools.get(2).at("/input_schema/properties").propertyNames())
+        .containsExactly(
+            "final_answer",
+            "github_actions_list",
+            "github_get_file_contents",
+            "github_get_job_logs",
+            "github_issue_read",
+            "github_list_issues",
+            "github_pull_request_read",
+            "github_search_code",
+            "github_search_issues",
+            "github_search_pull_requests");
+    assertThat(tools)
+        .allSatisfy(tool ->
+            assertThat(tool.at("/input_schema/properties").propertyNames())
+                .doesNotContain("owner", "repo", "ref", "sha", "fields", "perPage"));
+    assertThat(tools.get(2).at("/input_schema/properties").propertyNames()).containsExactly("path");
+    assertThat(tools.get(7).at("/input_schema/properties").propertyNames())
         .containsExactlyInAnyOrder("query", "page");
     assertThat(request.get("messages").toString())
         .contains("<question>\\nWhere is the limit? &lt;script&gt;\\n</question>");
     assertThat(request.get("system").toString())
         .contains("acme/shop", "openspec/changes/archive")
-        .doesNotContain("%REPOSITORY%", "%OLD_PLANS%");
+        .doesNotContain("%REPOSITORY%", "%OLD_PLANS%", "%EVAL_");
   }
 }

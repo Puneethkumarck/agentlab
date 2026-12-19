@@ -27,13 +27,21 @@ repodesk:
   repository: ${REPODESK_REPOSITORY:Puneethkumarck/agentlab}
   # Files below this folder are old plans: an answer that rests only on them says so.
   old-plans: openspec/changes/archive
+  evals:
+    # The job whose log ends with the scores of the latest eval.
+    workflow: eval.yml
+    job: eval scores
   prompt:
-    system-version: v1
-    question-version: v1
+    system-version: v2
+    question-version: v2
   tools:
     # Each result is sent again on every later step: the token budget divided by 45 (README.md).
-    result-max-chars: 12000
+    result-max-chars: 10000
     search-page-size: 10
+    # Issues, pull requests, runs, jobs or comments in one page.
+    list-page-size: 30
+    # Lines read from the end of a job's log, before the cut to result-max-chars.
+    log-lines: 500
   run:
     max-steps: 10
     token-budget: 200000

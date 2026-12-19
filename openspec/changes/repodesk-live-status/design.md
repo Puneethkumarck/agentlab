@@ -28,6 +28,8 @@
 
 **D3. Arguments are checked in the domain and the call is rebuilt,** as in #142. A number is positive. A workflow is a file name or an ID, so it cannot hold a path. A job's log is read only when the job was listed in this run, so the link comes from a real list (AG-T4); the failed jobs of a run are read by the run's ID. Page sizes, sort order and the number of log lines are set by code.
 
+**D4a. The definitions' text is narrowed too.** Lines of a description that name only dropped methods go, and so does a parameter only they use; otherwise the model would spend steps on refusals.
+
 **D4. Each result is cut down to named fields by the adapter.** The fields that answer status questions stay; people become their login, labels their name. Anything not named is dropped, commit messages and addresses included. An item whose address lies in another repository is dropped.
 
 **D5. Every item is a source.** An issue, a pull request, a run or a job gets a number as soon as it is in a result the model sees, also from a list or a search: unlike a code search, these carry the item's state as it is now. Comments, files and reviews cite their issue or pull request. Code builds each link from the number or the ID.
@@ -38,7 +40,7 @@
 
 **D8. Cutting.** Lists are cut after a whole item, and the note says how many of the page are shown. A log keeps its end, where the scores and most failures are; lines lose their time prefix and colour codes. Several logs share the cap.
 
-**D9. The cap falls to 10,000 characters.** The new definitions are sent on every step. By #142's sum, the prompt and ten tools take about 5,000 tokens a step, 50,000 a run; the 150,000 left, sent 45 times, are about 3,300 tokens, or 10,000 characters.
+**D9. The cap falls to 10,000 characters.** The new definitions are sent on every step. The system prompt and the ten definitions are 12,000 characters, about 4,000 tokens a step and 40,000 a run. The 160,000 left, sent 45 times, are about 3,500 tokens for each result. Lists full of dates and numbers take more tokens per character than prose, so the cap is 10,000 characters.
 
 **D10. The date goes into the question's prompt,** in UTC, so "today" works and the cached system prompt stays the same. The place of the eval's scores is a setting (workflow file and job name), since the repository is one.
 

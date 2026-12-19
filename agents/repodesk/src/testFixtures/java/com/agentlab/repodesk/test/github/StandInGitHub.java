@@ -29,10 +29,12 @@ public final class StandInGitHub implements AutoCloseable {
   public static final String TOKEN = "github_pat_stand_in_read_token";
   public static final String BLOB =
       "https://github.com/" + REPOSITORY + "/blob/" + TinyRepository.COMMIT + "/";
+  public static final String PAGES = "https://github.com/" + REPOSITORY + "/";
   public static final String READ = "get_file_contents";
   public static final String SEARCH = "search_code";
 
   private static final Path FILES = Path.of("src/testFixtures/tiny-repository");
+  private static final Path PROJECT = Path.of("src/testFixtures/tiny-project");
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final List<GitHubCall> calls = new CopyOnWriteArrayList<>();
@@ -44,6 +46,7 @@ public final class StandInGitHub implements AutoCloseable {
           options().dynamicPort().bindAddress("127.0.0.1").extensions(new McpServer()));
 
   private volatile TinyRepository repository = new TinyRepository(REPOSITORY, FILES);
+  private volatile TinyProject project = new TinyProject(REPOSITORY, PROJECT);
 
   private final class McpServer implements ResponseDefinitionTransformerV2 {
 
@@ -83,6 +86,14 @@ public final class StandInGitHub implements AutoCloseable {
     repository.put(path, text);
   }
 
+  public void addIssue(int number, String title, String body) {
+    project.addIssue(number, title, body);
+  }
+
+  public void putLog(long jobId, String text) {
+    project.putLog(jobId, text);
+  }
+
   public void answerOnce(String tool, String text) {
     scripted.put(tool, TinyRepository.text(text));
   }
@@ -101,6 +112,7 @@ public final class StandInGitHub implements AutoCloseable {
     failures.set(0);
     unauthorized.set(0);
     repository = new TinyRepository(REPOSITORY, FILES);
+    project = new TinyProject(REPOSITORY, PROJECT);
   }
 
   @Override
@@ -164,9 +176,11 @@ public final class StandInGitHub implements AutoCloseable {
     if (answer != null) {
       return answer;
     }
-    return READ.equals(tool)
-        ? repository.read((String) arguments.get("path"))
-        : repository.search((String) arguments.get("query"));
+    return switch (tool) {
+      case READ -> repository.read((String) arguments.get("path"));
+      case SEARCH -> repository.search((String) arguments.get("query"));
+      default -> project.call(tool, arguments);
+    };
   }
 
   private static ResponseDefinitionBuilder result(JsonNode message, Map<String, Object> result) {
