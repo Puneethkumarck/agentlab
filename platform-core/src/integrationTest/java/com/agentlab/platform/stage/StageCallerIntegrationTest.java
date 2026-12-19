@@ -226,6 +226,9 @@ class StageCallerIntegrationTest extends StageIntegrationTest {
     // then
     assertThat(anthropic.messageHeaders("X-Stage")).containsExactly("berths", "berths");
     assertThat(anthropic.messageHeaders("X-Stage-Input")).containsExactly("items=1,2", "items=1,2");
+    assertThat(anthropic.messageRequests())
+        .noneMatch(request -> request.toString().contains("items=1,2"))
+        .noneMatch(request -> request.toString().contains("X-Stage"));
   }
 
   @Test

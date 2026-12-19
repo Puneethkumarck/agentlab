@@ -62,7 +62,7 @@ public final class StageFixtures {
 
   public static Guardrails guardrails() {
     return new Guardrails(
-        List.of(),
+        List.of(new InjectionMarkerGuard()),
         List.of(new PiiGuard(), new InjectionMarkerGuard()),
         Duration.ofSeconds(1),
         event -> {});

@@ -37,7 +37,8 @@ public final class EngineFixtures {
     var workflow =
         new BaselineWorkflow(
             StageFixtures.caller(model, StageFixtures.guardrails(), options.forStages()),
-            new DigestPrompts(new PromptRegistry(), new PromptProperties("v1", "v1", "v1", "v1")),
+            new DigestPrompts(
+                new PromptRegistry(), new PromptProperties("v1", "v1", "v1", "v1", "v1")),
             new DigestReplyMapperImpl(),
             new VariantProperties(
                 new VariantProperties.Limits(2, 40_000, 400, Duration.ofMinutes(4))));

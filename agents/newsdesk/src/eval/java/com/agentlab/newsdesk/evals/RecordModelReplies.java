@@ -7,12 +7,10 @@ import com.agentlab.newsdesk.domain.newsday.NewsDayProvider;
 import com.agentlab.newsdesk.domain.newsday.NewsDayState;
 import com.agentlab.newsdesk.test.recording.RecordedRun;
 import com.agentlab.newsdesk.test.recording.RecordedScenario;
-import com.agentlab.newsdesk.test.recording.RecordingCheck;
+import com.agentlab.newsdesk.test.recording.ScenarioRecorder;
 import com.agentlab.newsdesk.test.recording.SchemaReport;
 import com.agentlab.platform.model.AgentModelProperties;
 import com.agentlab.platform.test.recording.AnthropicRecordingProxy;
-import com.agentlab.platform.test.recording.ModelRecording;
-import com.agentlab.platform.test.recording.ModelRecordings;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -85,17 +83,11 @@ public final class RecordModelReplies {
         .forEach(reply ->
             log.info(
                 "Schema report {}: {}", scenario.id(), SchemaReport.of(reply, model.maxTokens())));
-    var problems = RecordingCheck.problems(scenario, model.pinnedId(), recorded);
+    var problems =
+        new ScenarioRecorder(RECORDINGS, model.pinnedId())
+            .record(scenario, recorded, LocalDate.now(ZoneOffset.UTC));
     if (problems.isEmpty()) {
-      var file =
-          ModelRecordings.write(
-              RECORDINGS,
-              ModelRecording.of(
-                  scenario.id(),
-                  scenario.question(),
-                  LocalDate.now(ZoneOffset.UTC),
-                  recorded.replies()));
-      log.info("Recorded {}: {}", scenario.id(), file);
+      log.info("Recorded {}", scenario.id());
     }
     return problems;
   }

@@ -85,4 +85,16 @@ class NewsdeskComposeTest {
             line -> line.matches("FROM [^:@ ]+:(?!latest)[^:@ ]+@sha256:[0-9a-f]{64}( AS \\w+)?"));
     assertThat(dockerfile).contains("COPY agents/newsdesk/fixture-days ./fixture-days");
   }
+
+  @Test
+  void shouldKeepTheFixtureDaysInTheBuildContext() throws IOException {
+    // when
+    var ignored = Files.readAllLines(Path.of("../../.dockerignore"));
+
+    // then
+    assertThat(ignored)
+        .filteredOn(line -> !line.startsWith("#"))
+        .isNotEmpty()
+        .noneMatch(line -> line.matches(".*(agents/newsdesk|fixture).*"));
+  }
 }

@@ -7,7 +7,10 @@ import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.sdk.trace.data.SpanData;
 import lombok.NoArgsConstructor;
 
+import java.lang.reflect.Field;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
 
@@ -22,5 +25,19 @@ public final class TestUtils {
 
   public static @Nullable String attribute(SpanData span, String name) {
     return span.getAttributes().get(AttributeKey.stringKey(name));
+  }
+
+  public static Stream<String> stringConstants(Class<?> type) {
+    return Arrays.stream(type.getFields())
+        .filter(field -> field.getType() == String.class)
+        .map(TestUtils::valueOf);
+  }
+
+  private static String valueOf(Field constant) {
+    try {
+      return (String) constant.get(null);
+    } catch (IllegalAccessException exception) {
+      throw new IllegalStateException(exception);
+    }
   }
 }

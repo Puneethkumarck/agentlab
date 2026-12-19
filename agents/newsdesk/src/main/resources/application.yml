@@ -22,6 +22,7 @@ newsdesk:
     ranking-rule: v1
     baseline-system: v1
     news-day: v1
+    news-item: v1
   variants:
     # Starting numbers, tuned on the development day (#103). The token budget is base-tokens plus
     # tokens-per-item for each item of the day.

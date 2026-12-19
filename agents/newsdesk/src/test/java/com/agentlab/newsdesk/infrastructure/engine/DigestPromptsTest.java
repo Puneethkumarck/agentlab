@@ -23,7 +23,7 @@ class DigestPromptsTest {
 
   private final PromptRegistry registry = new PromptRegistry();
   private final DigestPrompts prompts =
-      new DigestPrompts(registry, new PromptProperties("v1", "v1", "v1", "v1"));
+      new DigestPrompts(registry, new PromptProperties("v1", "v1", "v1", "v1", "v1"));
 
   static Stream<NewsDayState> fixtureDays() {
     return Stream.of(ORDINARY_DAY, QUIET_DAY, INJECTION_DAY, BUSY_DAY, NEAR_DUPLICATE_DAY);
@@ -82,6 +82,6 @@ class DigestPromptsTest {
 
     // then
     assertThat(versions)
-        .isEqualTo("baseline-system@v1,relevance-rule@v1,ranking-rule@v1,news-day@v1");
+        .isEqualTo("baseline-system@v1,relevance-rule@v1,ranking-rule@v1,news-day@v1,news-item@v1");
   }
 }

@@ -157,6 +157,14 @@ class DigestControllerIntegrationTest {
             {"code":"AGL-NWS-0004","status":"Internal Server Error",
              "message":"Internal Server Error",
              "details":{"documentLink":"https://docs.test/errors#agl-nws-0004","errors":null}}\
+            """),
+        arguments(
+            new IllegalStateException("upstream detail"),
+            500,
+            """
+            {"code":"AGL-NWS-0004","status":"Internal Server Error",
+             "message":"Internal Server Error",
+             "details":{"documentLink":"https://docs.test/errors#agl-nws-0004","errors":null}}\
             """));
   }
 
@@ -257,5 +265,25 @@ class DigestControllerIntegrationTest {
 
     // then
     response.andExpect(status().is(status)).andExpect(content().json(expected, STRICT));
+  }
+
+  @Test
+  void shouldAnswerAnotherContentTypeWithTheSharedErrorBody() throws Exception {
+    // when
+    var response = mvc.perform(post("/v1/digests").contentType(MediaType.TEXT_PLAIN).content(BODY));
+
+    // then
+    response
+        .andExpect(status().isUnsupportedMediaType())
+        .andExpect(
+            content()
+                .json(
+                    """
+                    {"code":"AGL-NWS-0003","status":"Unsupported Media Type",
+                     "message":"Unsupported Media Type",
+                     "details":{"documentLink":"https://docs.test/errors#agl-nws-0003","errors":null}}\
+                    """,
+                    STRICT));
+    then(engine).shouldHaveNoInteractions();
   }
 }

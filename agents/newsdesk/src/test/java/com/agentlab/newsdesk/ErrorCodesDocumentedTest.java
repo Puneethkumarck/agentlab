@@ -1,5 +1,6 @@
 package com.agentlab.newsdesk;
 
+import static com.agentlab.newsdesk.test.TestUtils.stringConstants;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.newsdesk.application.controller.ErrorCodes;
@@ -23,14 +24,7 @@ class ErrorCodesDocumentedTest {
     // given
     var sent =
         Stream.concat(
-                Stream.of(
-                    ErrorCodes.MODEL_UNAVAILABLE,
-                    ErrorCodes.INVALID_REQUEST,
-                    ErrorCodes.INTERNAL_ERROR,
-                    ErrorCodes.NOT_CAPTURED,
-                    ErrorCodes.NOT_READY,
-                    ErrorCodes.TOO_MANY_GAPS,
-                    ErrorCodes.UNKNOWN_VARIANT),
+                stringConstants(ErrorCodes.class),
                 Arrays.stream(RunOutcome.values())
                     .filter(outcome -> outcome != RunOutcome.STAGNATED)
                     .flatMap(outcome -> ErrorCodes.CODES.of(outcome).stream()))

@@ -25,6 +25,7 @@ public class DigestPrompts {
   static final String RANKING_RULE = "ranking-rule";
   static final String BASELINE_SYSTEM = "baseline-system";
   static final String NEWS_DAY = "news-day";
+  static final String NEWS_ITEM = "news-item";
   static final String ITEM_TAG = "item";
 
   private final PromptRegistry prompts;
@@ -35,11 +36,13 @@ public class DigestPrompts {
         text(BASELINE_SYSTEM, versions.baselineSystem())
             .replace("%RELEVANCE_RULE%", text(RELEVANCE_RULE, versions.relevanceRule()))
             .replace("%RANKING_RULE%", text(RANKING_RULE, versions.rankingRule()));
+    var layout = text(NEWS_ITEM, versions.newsItem());
     var user =
         text(NEWS_DAY, versions.newsDay())
             .replace("%DATE%", day.date().toString())
             .replace(
-                "%ITEMS%", day.items().stream().map(DigestPrompts::fenced).collect(joining("\n")));
+                "%ITEMS%",
+                day.items().stream().map(item -> fenced(item, layout)).collect(joining("\n")));
     return List.of(new SystemMessage(system), new UserMessage(user));
   }
 
@@ -49,17 +52,18 @@ public class DigestPrompts {
         BASELINE_SYSTEM + "@" + versions.baselineSystem(),
         RELEVANCE_RULE + "@" + versions.relevanceRule(),
         RANKING_RULE + "@" + versions.rankingRule(),
-        NEWS_DAY + "@" + versions.newsDay());
+        NEWS_DAY + "@" + versions.newsDay(),
+        NEWS_ITEM + "@" + versions.newsItem());
   }
 
   private String text(String id, String version) {
     return prompts.load(id, version).text().strip();
   }
 
-  private static String fenced(FeedItem item) {
+  private static String fenced(FeedItem item, String layout) {
     return Fence.wrap(
         ITEM_TAG,
         Integer.toString(item.number()),
-        "feed: %s\ntitle: %s\nteaser: %s".formatted(item.feed(), item.title(), item.teaser()));
+        layout.formatted(item.feed(), item.title(), item.teaser()));
   }
 }
