@@ -46,9 +46,9 @@ public class AppMentionListener {
             .ifPresent(AppMentionListener::logUnanswered);
       }
     } catch (SlackClientException failure) {
-      log.error("{} No reply posted", ErrorCodes.SLACK_REFUSED, failure);
+      log.error("{} Slack refused a call", ErrorCodes.SLACK_REFUSED, failure);
     } catch (SlackServerException failure) {
-      log.error("{} No reply posted", ErrorCodes.SLACK_UNAVAILABLE, failure);
+      log.error("{} Slack did not answer", ErrorCodes.SLACK_UNAVAILABLE, failure);
     } catch (ModelUnavailableException failure) {
       log.error("{} No answer", ErrorCodes.MODEL_UNAVAILABLE, failure);
     } catch (ModelServerException failure) {

@@ -16,6 +16,7 @@ import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.mentionInTh
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.message;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.messageWithoutMention;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.oldStyleBotMention;
+import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.threadMessage;
 import static com.agentlab.repodesk.test.slack.SlackAction.acknowledged;
 import static com.agentlab.repodesk.test.slack.SlackAction.reacted;
 import static com.agentlab.repodesk.test.slack.SlackAction.replied;
@@ -24,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.repodesk.test.slack.StandInSlack;
 
+import java.util.List;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -65,6 +67,7 @@ class MentionBusinessTest extends SlackBusinessTest {
   @Test
   void shouldReplyUnderTheParentWhenMentionedInsideAThread() {
     // given
+    slack.putThread(PARENT, List.of(threadMessage(PARENT, "U123ABC456", "Is main broken?")));
     var envelope = slack.send(mentionInThread(MESSAGE, PARENT));
 
     // when

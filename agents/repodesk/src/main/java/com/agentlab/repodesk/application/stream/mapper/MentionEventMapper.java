@@ -18,7 +18,7 @@ public interface MentionEventMapper {
   Pattern USER_MENTION = Pattern.compile("<@[A-Z0-9]+(?:\\|[^>]*)?>");
 
   @Mapping(target = "message", source = "event")
-  @Mapping(target = "question", expression = "java(toQuestion(event.text()))")
+  @Mapping(target = "question", expression = "java(toQuestion(event.text(), event.user()))")
   @Mapping(target = "fromBot", expression = "java(fromBot(event))")
   @Mapping(target = "edited", expression = "java(event.edited() != null)")
   @Mapping(target = "direct", expression = "java(direct(event))")
@@ -28,15 +28,16 @@ public interface MentionEventMapper {
   @Mapping(target = "parent", source = "threadTs")
   MessageRef toMessageRef(MentionEvent event);
 
-  default Question toQuestion(@Nullable String text) {
-    return new Question(
+  default Question toQuestion(@Nullable String text, @Nullable String user) {
+    return Question.of(
         USER_MENTION
             .matcher(Objects.requireNonNullElse(text, ""))
             .replaceAll("")
             .replace("&lt;", "<")
             .replace("&gt;", ">")
             .replace("&amp;", "&")
-            .strip());
+            .strip(),
+        user);
   }
 
   default boolean direct(MentionEvent event) {

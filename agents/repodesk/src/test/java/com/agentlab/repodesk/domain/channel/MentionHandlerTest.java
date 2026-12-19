@@ -12,9 +12,12 @@ import com.agentlab.repodesk.domain.answer.AnswerEngine;
 import com.agentlab.repodesk.domain.answer.AnswerRun;
 import com.agentlab.repodesk.domain.answer.OldPlans;
 import com.agentlab.repodesk.domain.answer.Question;
+import com.agentlab.repodesk.domain.answer.ThreadMessage;
+import com.agentlab.repodesk.domain.answer.Writer;
 import com.agentlab.repodesk.domain.exceptions.SlackClientException;
 import com.agentlab.repodesk.domain.repository.RepositoryName;
 
+import java.util.List;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -29,7 +32,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class MentionHandlerTest {
 
   private static final MessageRef MESSAGE = new MessageRef("C1", "1766142000.000100", null);
-  private static final Question QUESTION = new Question("Where is the limit?");
+  private static final Question QUESTION = Question.of("Where is the limit?", "U1");
   private static final Mention MENTION = new Mention(MESSAGE, QUESTION, false, false, false);
   private static final AnswerRun NOT_FOUND = new AnswerRun.NotFound(RunId.random(), "the limit");
   private static final Reply NOT_FOUND_REPLY =
@@ -88,7 +91,7 @@ class MentionHandlerTest {
   @Test
   void shouldAskForAQuestionWhenThereIsNone() {
     // given
-    var mention = new Mention(MESSAGE, new Question(" "), false, false, false);
+    var mention = new Mention(MESSAGE, Question.of(" ", "U1"), false, false, false);
 
     // when
     var run = handler.handle(mention);
@@ -148,5 +151,34 @@ class MentionHandlerTest {
     assertThatThrownBy(() -> handler.handle(MENTION))
         .isSameAs(BROKEN)
         .hasSuppressedException(REFUSED);
+  }
+
+  @Test
+  void shouldAnswerAReplyWithTheMessagesBeforeIt() {
+    // given
+    var reply = new MessageRef("C1", "1766142000.000100", "1766141000.000001");
+    var earlier = List.of(new ThreadMessage(Writer.person("U2"), "The limit is 40."));
+    given(channel.messagesBefore(reply)).willReturn(earlier);
+    given(engine.answer(new Question("Where is the limit?", "U1", earlier))).willReturn(NOT_FOUND);
+
+    // when
+    var run = handler.handle(new Mention(reply, QUESTION, false, false, false));
+
+    // then
+    assertThat(run).contains(NOT_FOUND);
+  }
+
+  @Test
+  void shouldReplyWithoutARunWhenTheThreadCannotBeRead() {
+    // given
+    var reply = new MessageRef("C1", "1766142000.000100", "1766141000.000001");
+    willThrow(REFUSED).given(channel).messagesBefore(reply);
+
+    // when/then
+    assertThatThrownBy(() -> handler.handle(new Mention(reply, QUESTION, false, false, false)))
+        .isSameAs(REFUSED);
+    then(channel).should().reply(reply, Reply.of(ReplyWriter.NO_ANSWER));
+    then(channel).should().clearWorking(reply);
+    then(engine).shouldHaveNoInteractions();
   }
 }

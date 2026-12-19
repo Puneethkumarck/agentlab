@@ -21,7 +21,7 @@ class MentionTest {
     // given
     var mention =
         new Mention(
-            new MessageRef("C1", "1.2", null), new Question("Why?"), fromBot, edited, direct);
+            new MessageRef("C1", "1.2", null), Question.of("Why?", "U1"), fromBot, edited, direct);
 
     // when
     var forTheAgent = mention.isForTheAgent();

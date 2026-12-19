@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 public record MentionEvent(
     String channel,
     @Nullable String channelType,
+    @Nullable String user,
     @Nullable String text,
     String ts,
     @Nullable String threadTs,

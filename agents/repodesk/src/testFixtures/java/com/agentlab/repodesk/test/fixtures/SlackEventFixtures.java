@@ -103,4 +103,27 @@ public final class SlackEventFixtures {
      "ts":"1766142000.000100","channel":"C123ABC456"}
     """;
   }
+
+  public static String mentionInThread(String timestamp, String parent, String user, String text) {
+    return """
+    {"type":"app_mention","user":"%3$s","text":"<@U0LAN0Z89> %4$s","ts":"%1$s",
+     "thread_ts":"%2$s","channel":"C123ABC456","event_ts":"%1$s"}
+    """
+        .formatted(timestamp, parent, user, text);
+  }
+
+  public static String threadMessage(String timestamp, String user, String text) {
+    return """
+    {"type":"message","user":"%2$s","text":"%3$s","ts":"%1$s","thread_ts":"1766141000.000001"}
+    """
+        .formatted(timestamp, user, text);
+  }
+
+  public static String botMessage(String timestamp, String bot, String text) {
+    return """
+    {"type":"message","subtype":"bot_message","bot_id":"%2$s","text":"%3$s","ts":"%1$s",
+     "thread_ts":"1766141000.000001"}
+    """
+        .formatted(timestamp, bot, text);
+  }
 }

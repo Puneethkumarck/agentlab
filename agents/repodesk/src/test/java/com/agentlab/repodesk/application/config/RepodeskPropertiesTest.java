@@ -30,6 +30,14 @@ class RepodeskPropertiesTest {
   }
 
   @Test
+  void shouldRefuseAThreadSizeThatHoldsNoMessages() {
+    // when/then
+    assertThatThrownBy(() -> new RepodeskProperties.ThreadSize(999))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("repodesk.thread.max-chars must be at least 1000");
+  }
+
+  @Test
   void shouldNotPrintTheGitHubToken() {
     // given
     var second = Duration.ofSeconds(1);
