@@ -15,7 +15,7 @@ public class MentionHandler {
   private final QuestionReplier replier;
 
   public Optional<AnswerRun> handle(IncomingMessage mention) {
-    if (!mention.isNewFromAPersonInAChannel()) {
+    if (!mention.isForTheAgent()) {
       return Optional.empty();
     }
     if (mention.question().isEmpty()) {

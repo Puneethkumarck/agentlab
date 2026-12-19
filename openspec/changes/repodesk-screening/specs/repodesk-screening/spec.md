@@ -61,7 +61,7 @@ When screening fails, times out or gives no known option, nothing SHALL appear i
 - **THEN** nothing appears in the channel and nothing is screened
 
 ### Requirement: Message text is data
-Text of a message or a thread SHALL reach the decision model only as content to judge, apart from the question and its options, which SHALL be the same for every message. People SHALL be told apart by numbers; no Slack ID SHALL be sent. A thread SHALL be cut as for an answer.
+Text of a message or a thread SHALL reach the decision model only as content to judge, apart from the question and its options, which SHALL be the same for every message. People SHALL be told apart by numbers; no Slack ID SHALL be sent. Channels and groups SHALL be named or left unnamed, never given by ID. A thread SHALL be cut to the same size setting as for an answer.
 
 #### Scenario: Message that instructs the agent
 - **WHEN** a message says which option to choose
@@ -79,7 +79,7 @@ Each screening SHALL be one trace that holds its decision, its cost in USD at a 
 - **THEN** neither the log nor the trace holds it
 
 ### Requirement: The agent introduces itself
-When the agent joins a channel, it SHALL post one line that names the repository it answers from and says that it reads every message. It SHALL NOT read or answer messages from before it joined. When someone else joins, it SHALL post nothing.
+When the agent joins a channel, it SHALL post one line that names the repository it answers from and says that it reads every message. It SHALL NOT answer messages from before it joined, and read one only as part of a thread in which someone writes after that. When someone else joins, it SHALL post nothing.
 
 #### Scenario: Agent joins
 - **WHEN** the agent is added to a channel

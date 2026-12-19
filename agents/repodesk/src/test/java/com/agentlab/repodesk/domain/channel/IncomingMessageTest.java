@@ -9,30 +9,45 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class IncomingMessageTest {
 
+  private static final MessageRef REF = new MessageRef("C1", "1.2", null);
+
   @ParameterizedTest
   @CsvSource({
     "false, false, false, false, true",
     "true, false, false, false, false",
-    "false, true, false, false, false",
+    "false, true, false, false, true",
     "false, false, true, false, false",
     "false, false, false, true, false"
   })
-  void shouldBeTakenUpOnlyWhenNewFromAPersonInAChannel(
+  void shouldBeForTheAgentWhenNewInAChannelAndNotFromABot(
       boolean fromBot, boolean notice, boolean edited, boolean direct, boolean expected) {
     // given
     var incoming =
-        new IncomingMessage(
-            new MessageRef("C1", "1.2", null),
-            Question.of("Why?", "U1"),
-            fromBot,
-            notice,
-            edited,
-            direct);
+        new IncomingMessage(REF, Question.of("Why?", "U1"), fromBot, notice, edited, direct);
 
     // when
-    var takenUp = incoming.isNewFromAPersonInAChannel();
+    var forTheAgent = incoming.isForTheAgent();
 
     // then
-    assertThat(takenUp).isEqualTo(expected);
+    assertThat(forTheAgent).isEqualTo(expected);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "Why?, false, false, true",
+    "Why?, true, false, false",
+    "Why?, false, true, false",
+    "'', false, false, false"
+  })
+  void shouldBeScreenedOnlyWhenAPersonWroteSomethingNew(
+      String text, boolean fromBot, boolean notice, boolean expected) {
+    // given
+    var incoming = new IncomingMessage(REF, Question.of(text, "U1"), fromBot, notice, false, false);
+
+    // when
+    var screened = incoming.isToBeScreened();
+
+    // then
+    assertThat(screened).isEqualTo(expected);
   }
 }

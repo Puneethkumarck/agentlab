@@ -105,6 +105,7 @@ class ScreeningPrivacyBusinessTest extends SlackBusinessTest {
           var attributes = screening.getAttributes();
           assertThat(attributes.get(stringKey("agentlab.screening.decision"))).isEqualTo(decision);
           assertThat(attributes.get(stringKey("agentlab.screening.cost_usd"))).isEqualTo(cost);
+          assertThat(attributes.get(stringKey("gen_ai.request.model"))).isEqualTo("jev-1.16.0");
           assertThat(finished)
               .filteredOn(span -> span.getParentSpanId().equals(screening.getSpanId()))
               .extracting(SpanData::getName)

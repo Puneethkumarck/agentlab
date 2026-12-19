@@ -3,12 +3,12 @@ package com.agentlab.repodesk.application.stream.mapper;
 import com.agentlab.repodesk.application.stream.MessageEvent;
 import com.agentlab.repodesk.domain.answer.MentionMark;
 import com.agentlab.repodesk.domain.answer.Question;
+import com.agentlab.repodesk.domain.answer.SlackMarkup;
 import com.agentlab.repodesk.domain.channel.IncomingMessage;
 import com.agentlab.repodesk.domain.channel.MessageRef;
 
 import java.util.Objects;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 import org.jspecify.annotations.Nullable;
 import org.mapstruct.Mapper;
@@ -17,7 +17,6 @@ import org.mapstruct.Mapping;
 @Mapper
 public interface MessageEventMapper {
 
-  Pattern USER_MENTION = Pattern.compile("<@([A-Z0-9]+)(?:\\|[^>]*)?>");
   Set<String> WRITTEN_BY_PEOPLE = Set.of("file_share", "thread_broadcast", "me_message");
 
   @Mapping(target = "message", source = "event")
@@ -34,14 +33,7 @@ public interface MessageEventMapper {
 
   default Question toQuestion(@Nullable String text, @Nullable String user) {
     return Question.of(
-        USER_MENTION
-            .matcher(Objects.requireNonNullElse(text, ""))
-            .replaceAll(match -> MentionMark.of(match.group(1)))
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
-            .replace("&amp;", "&")
-            .strip(),
-        user);
+        SlackMarkup.plain(Objects.requireNonNullElse(text, ""), MentionMark::of), user);
   }
 
   default boolean direct(MessageEvent event) {

@@ -10,7 +10,11 @@ public record IncomingMessage(
     boolean edited,
     boolean direct) {
 
-  public boolean isNewFromAPersonInAChannel() {
-    return !fromBot && !notice && !edited && !direct;
+  public boolean isForTheAgent() {
+    return !fromBot && !edited && !direct;
+  }
+
+  public boolean isToBeScreened() {
+    return isForTheAgent() && !notice && !question.isEmpty();
   }
 }

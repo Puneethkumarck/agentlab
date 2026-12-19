@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -15,23 +16,21 @@ import org.springframework.stereotype.Component;
 public class MessageHandler {
 
   private final SlackChannel channel;
-  private final Optional<Screener> screener;
   private final QuestionReplier replier;
+  private final @Nullable Screener screener;
 
   public Optional<AnswerRun> handle(IncomingMessage incoming) {
-    return screener
-        .filter(_ -> incoming.isNewFromAPersonInAChannel() && !incoming.question().isEmpty())
-        .filter(_ -> !incoming.question().mentions(channel.agentId()))
-        .flatMap(screening -> handle(incoming, screening));
-  }
-
-  private Optional<AnswerRun> handle(IncomingMessage incoming, Screener screening) {
+    if (screener == null
+        || !incoming.isToBeScreened()
+        || incoming.question().mentions(channel.agentId())) {
+      return Optional.empty();
+    }
     var message = incoming.message();
     var question =
         message.isReply()
             ? incoming.question().inThread(channel.threadBefore(message))
             : incoming.question();
-    var decision = screening.screen(question);
+    var decision = screener.screen(question);
     log.info(
         "Screened channel={} message={} decision={}",
         message.channel(),

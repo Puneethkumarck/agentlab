@@ -71,7 +71,8 @@ public class JevScreenerAdapter implements Screener {
             .lowCardinalityKeyValue("agentlab.agent", "repodesk")
             .lowCardinalityKeyValue(DECISION, UNDECIDED)
             .highCardinalityKeyValue("agentlab.run.id", id.toString())
-            .highCardinalityKeyValue("agentlab.run.prompts", question.prompt());
+            .highCardinalityKeyValue("agentlab.run.prompts", question.prompt())
+            .highCardinalityKeyValue("gen_ai.request.model", properties.screening().model());
     try {
       return Objects.requireNonNull(observation.observe(() -> screen(id, asked, observation)));
     } catch (RuntimeException failure) {
@@ -87,7 +88,7 @@ public class JevScreenerAdapter implements Screener {
             properties.thread().maxChars(),
             text -> text.toString().length());
     var decision =
-        passesGuards(id, excerpt.question())
+        passesGuards(id, excerpt.question() + "\n" + asked.withoutMentions())
             ? ask(excerpt, observation)
             : free(ScreeningDecision.IGNORE, observation);
     observation.lowCardinalityKeyValue(DECISION, ScreeningQuestion.option(decision));

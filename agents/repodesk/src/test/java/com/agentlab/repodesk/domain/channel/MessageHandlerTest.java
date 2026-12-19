@@ -17,7 +17,6 @@ import com.agentlab.repodesk.domain.exceptions.ScreeningFailedException;
 import com.agentlab.repodesk.domain.exceptions.SlackClientException;
 
 import java.util.List;
-import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,7 +47,7 @@ class MessageHandlerTest {
 
   @BeforeEach
   void setUp() {
-    handler = new MessageHandler(channel, Optional.of(screener), replier);
+    handler = new MessageHandler(channel, replier, screener);
   }
 
   @Test
@@ -142,7 +141,7 @@ class MessageHandlerTest {
   @Test
   void shouldDoNothingWithoutAScreener() {
     // given
-    var mentionsOnly = new MessageHandler(channel, Optional.empty(), replier);
+    var mentionsOnly = new MessageHandler(channel, replier, null);
 
     // when
     var replied = mentionsOnly.handle(ASKED);
