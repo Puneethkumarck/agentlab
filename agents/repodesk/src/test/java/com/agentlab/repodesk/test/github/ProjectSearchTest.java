@@ -7,9 +7,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 class ProjectSearchTest {
 
@@ -18,7 +18,7 @@ class ProjectSearchTest {
           Map.ofEntries(
               Map.entry("number", 1),
               Map.entry("title", "Choose a provider"),
-              Map.entry("body", "Two offers are in."),
+              Map.entry("body", "Two offers are in. One bug."),
               Map.entry("state", "open"),
               Map.entry("user", Map.of("login", "sam-lee")),
               Map.entry("labels", List.of("ready-for-human", "bug")),
@@ -64,6 +64,13 @@ class ProjectSearchTest {
         "offer refund | ''",
         "refund | 2",
         "providers offers | 1",
+        "refund -provider | ''",
+        "provider NOT offers | 2",
+        "provider NOT \"two offers\" | 2",
+        "provider NOT label:bug | 2",
+        "provider AND offers | 1",
+        "is:OPEN | 1",
+        "bugs | 1",
         "is:open | 1",
         "state:closed | 2",
         "is:issue | 2 1",
@@ -117,12 +124,30 @@ class ProjectSearchTest {
     assertThat(found.getFirst()).containsEntry("number", first);
   }
 
+  @Test
+  void shouldRefuseAnOrderItDoesNotSupport() {
+    // given
+    var arguments = Map.<String, Object>of("query", "provider", "sort", "comments");
+
+    // when/then
+    assertThatThrownBy(() -> issues.find(ITEMS, arguments))
+        .isInstanceOf(UnknownQualifierException.class)
+        .hasMessage("failed to search: \"sort:comments\" is not supported");
+  }
+
   @ParameterizedTest
-  @ValueSource(strings = {"mentions:sam-lee", "is:locked", "no:project"})
-  void shouldRefuseAQualifierItDoesNotKnow(String query) {
+  @CsvSource({
+    "mentions:sam-lee, mentions",
+    "is:locked, is:locked",
+    "no:project, no:project",
+    "author:@me, author:@me",
+    "updated:>@today-7d, >@today-7d",
+    "offers OR refunds, OR"
+  })
+  void shouldRefuseWhatItDoesNotSupport(String query, String named) {
     // when/then
     assertThatThrownBy(() -> issues.find(ITEMS, Map.of("query", query)))
         .isInstanceOf(UnknownQualifierException.class)
-        .hasMessageContaining("does not know");
+        .hasMessage("failed to search: \"" + named + "\" is not supported");
   }
 }

@@ -15,8 +15,9 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.FileTime;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -125,7 +126,7 @@ public record FrozenCopy(RepositoryCopy copy, Instant takenAt) {
 
   private void add(ZipOutputStream zip, String name, byte[] bytes) throws IOException {
     var entry = new ZipEntry(name);
-    entry.setLastModifiedTime(FileTime.from(takenAt));
+    entry.setTimeLocal(LocalDateTime.ofInstant(takenAt, ZoneOffset.UTC));
     zip.putNextEntry(entry);
     zip.write(bytes);
     zip.closeEntry();

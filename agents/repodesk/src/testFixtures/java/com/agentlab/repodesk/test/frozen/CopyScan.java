@@ -25,6 +25,7 @@ public final class CopyScan {
   private static final Map<String, Pattern> MORE_RULES =
       new TreeMap<>(
           Map.of(
+              "slack webhook", Pattern.compile("hooks\\.slack\\.com/(?:services|workflows)/\\S+"),
               "github token", Pattern.compile("\\bgithub_pat_[A-Za-z0-9_]{20,}"),
               "slack token", Pattern.compile("\\bxapp-[A-Za-z0-9-]{10,}"),
               "nvidia key", Pattern.compile("\\bnvapi-[A-Za-z0-9_-]{8,}"),
@@ -38,7 +39,10 @@ public final class CopyScan {
         madeUpValues.stream()
             .sorted(Comparator.comparingInt(String::length).reversed())
             .map(value ->
-                Pattern.compile("(?<![A-Za-z0-9_-])" + Pattern.quote(value) + "(?![A-Za-z0-9_-])"))
+                Pattern.compile(
+                    "(?<![A-Za-z0-9_-])"
+                        + Pattern.quote(value)
+                        + "(?![A-Za-z0-9_-]|\\.[A-Za-z0-9])"))
             .toList();
   }
 

@@ -22,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
@@ -83,27 +84,12 @@ final class GitHubReader implements AutoCloseable {
   }
 
   Index index() {
+    var issues = issues();
+    var pullRequests = pullRequests();
+    pullRequests.addAll(missedBySearch(numbers(issues), numbers(pullRequests)));
     return new Index(
-        issues(),
-        pages(page -> {
-          var answer =
-              item(
-                  "search_pull_requests",
-                  Map.of(
-                      "query",
-                      "is:pr",
-                      "page",
-                      page,
-                      "perPage",
-                      PAGE,
-                      "sort",
-                      "created",
-                      "order",
-                      "desc",
-                      "fields",
-                      List.of("number", "updated_at", "comments")));
-          return listIn(answer, "items");
-        }),
+        issues,
+        pullRequests,
         pages(page -> {
           var answer =
               item(
@@ -113,10 +99,31 @@ final class GitHubReader implements AutoCloseable {
         }));
   }
 
+  private List<Map<String, Object>> pullRequests() {
+    return pages(page -> {
+      var answer =
+          item(
+              "search_pull_requests",
+              Map.of(
+                  "query",
+                  "is:pr",
+                  "page",
+                  page,
+                  "perPage",
+                  PAGE,
+                  "sort",
+                  "created",
+                  "order",
+                  "desc",
+                  "fields",
+                  List.of("number", "updated_at", "comments")));
+      return listIn(answer, "items");
+    });
+  }
+
   ProjectData project(Index index) {
     var issueNumbers = numbers(index.issues());
-    var pullNumbers = new ArrayList<>(numbers(index.pullRequests()));
-    pullNumbers.addAll(missedBySearch(issueNumbers, pullNumbers));
+    var pullNumbers = numbers(index.pullRequests());
     var commented = new ArrayList<>(pullNumbers);
     index.issues().stream()
         .filter(issue -> !Objects.equals(issue.get("comments"), 0))
@@ -170,7 +177,8 @@ final class GitHubReader implements AutoCloseable {
     return issues;
   }
 
-  private List<Long> missedBySearch(Collection<Long> issues, Collection<Long> pullRequests) {
+  private List<Map<String, Object>> missedBySearch(
+      Collection<Long> issues, Collection<Long> pullRequests) {
     var newest =
         LongStream.concat(
                 issues.stream().mapToLong(Long::longValue),
@@ -180,8 +188,22 @@ final class GitHubReader implements AutoCloseable {
     return LongStream.rangeClosed(1, newest + NEWER_NUMBERS)
         .boxed()
         .filter(number -> !issues.contains(number) && !pullRequests.contains(number))
-        .filter(number -> !isError(call("pull_request_read", pullRequestCall(number))))
+        .flatMap(number -> pullRequestIfAny(number).stream())
         .toList();
+  }
+
+  private Optional<Map<String, Object>> pullRequestIfAny(long number) {
+    var result = call("pull_request_read", pullRequestCall(number));
+    var text = text(result);
+    if (!isError(result)) {
+      var pull = JSON.readValue(text, ITEM);
+      return Optional.of(Map.of("number", number, "updated_at", pull.get("updated_at")));
+    }
+    if (text.contains("404 Not Found")) {
+      return Optional.empty();
+    }
+    throw new CopyFailedException(
+        "GitHub answered pull_request_read for number " + number + " with an error: " + text);
   }
 
   private Map<String, Object> pullRequest(long number) {
@@ -235,7 +257,11 @@ final class GitHubReader implements AutoCloseable {
             "get_job_logs", Map.of("job_id", job, "return_content", true, "tail_lines", LOG_LINES));
     var text = text(result);
     if (!isError(result)) {
-      return Objects.toString(JSON.readValue(text, ITEM).get("logs_content"), "");
+      var log = JSON.readValue(text, ITEM);
+      if (log.get("original_length") instanceof Number lines && lines.intValue() > LOG_LINES) {
+        throw new CopyFailedException("the log of job " + job + " is longer than is read");
+      }
+      return Objects.toString(log.get("logs_content"), "");
     }
     if (NO_LOG.matcher(text).find()) {
       return "";

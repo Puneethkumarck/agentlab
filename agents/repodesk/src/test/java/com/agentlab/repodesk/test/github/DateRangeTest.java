@@ -20,6 +20,7 @@ class DateRangeTest {
     "2026-12-17..2026-12-18, false",
     "*..2026-12-19, true",
     "2026-12-20..*, false",
+    "2026-12, true",
     ">=2026-12-19T18:00:00Z, false"
   })
   void shouldHoldATimeByTheDayOrMomentOfTheRange(String range, boolean expected) {

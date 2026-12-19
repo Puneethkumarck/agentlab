@@ -35,7 +35,10 @@ class CodeSearchTest {
         "StopRules language:java | src/runner/Other.java,src/StopRules.java",
         "steps extension:yml | src/run/application.yml",
         "steps filename:application.yml | src/run/application.yml",
+        "steps filename:APP | src/run/application.yml",
         "StopRules -path:src/runner | src/StopRules.java",
+        "StopRules -steps | src/StopRules.java",
+        "StopRules NOT steps in:file | src/StopRules.java",
         "repo:acme/shop StopRules -\"max steps\" | src/StopRules.java",
         "repo:acme/other StopRules | ''"
       })
@@ -68,11 +71,16 @@ class CodeSearchTest {
   }
 
   @ParameterizedTest
-  @CsvSource({"symbol:StopRules, symbol", "language:cobol x, language:cobol"})
+  @CsvSource({
+    "symbol:StopRules, symbol",
+    "language:cobol x, language:cobol",
+    "StopRules in:path, in:path",
+    "StopRules OR steps, OR"
+  })
   void shouldRefuseAQualifierItDoesNotKnow(String query, String named) {
     // when/then
     assertThatThrownBy(() -> search.find(FILES, query))
         .isInstanceOf(UnknownQualifierException.class)
-        .hasMessageContaining(named);
+        .hasMessage("failed to search: \"" + named + "\" is not supported");
   }
 }

@@ -115,7 +115,7 @@ class FrozenCopyCommandIntegrationTest {
     // when/then
     assertThatThrownBy(command::take)
         .isInstanceOf(CopyFailedException.class)
-        .hasMessage("an issue changed while GitHub was read; run it again");
+        .hasMessage("issue 99 changed while GitHub was read; run it again");
     assertThat(evals.resolve("frozen-copy/copy.json")).hasContent(earlier);
   }
 
@@ -130,6 +130,19 @@ class FrozenCopyCommandIntegrationTest {
         .hasMessageContaining("issue_read")
         .hasMessageContaining("no such thing");
     assertThat(evals.resolve("frozen-copy")).doesNotExist();
+  }
+
+  @Test
+  void shouldNotTakeAFailedReadForAMissingPullRequest() {
+    // given
+    gitHub.refuseOnce("pull_request_read", "403 API rate limit exceeded");
+
+    // when/then
+    assertThatThrownBy(command::take)
+        .isInstanceOf(CopyFailedException.class)
+        .hasMessage(
+            "GitHub answered pull_request_read for number 1 with an error: 403 API rate limit"
+                + " exceeded");
   }
 
   @Test

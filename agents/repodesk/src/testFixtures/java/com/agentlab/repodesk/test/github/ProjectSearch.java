@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
@@ -29,7 +30,12 @@ final class ProjectSearch {
   }
 
   private static Comparator<Map<String, Object>> order(Map<String, Object> arguments) {
-    var field = "updated".equals(arguments.get("sort")) ? "updated_at" : "created_at";
+    var field =
+        switch (Objects.toString(arguments.get("sort"), "created")) {
+          case "created" -> "created_at";
+          case "updated" -> "updated_at";
+          default -> throw new UnknownQualifierException("sort:" + arguments.get("sort"));
+        };
     var oldestFirst =
         Comparator.comparing((Map<String, Object> item) -> text(item, field))
             .thenComparingLong(item -> ((Number) item.get("number")).longValue());
@@ -57,10 +63,13 @@ final class ProjectSearch {
 
   private boolean fits(Map<String, Object> item, Qualifier qualifier) {
     var value = qualifier.value();
+    if ("@me".equals(value)) {
+      throw new UnknownQualifierException(qualifier.name() + ":@me");
+    }
     return switch (qualifier.name()) {
       case "repo" -> value.equalsIgnoreCase(repository);
       case "in" -> true;
-      case "is", "type" -> is(item, value);
+      case "is", "type" -> is(item, value.toLowerCase(Locale.ROOT));
       case "state" -> value.equalsIgnoreCase(text(item, "state"));
       case "label" ->
           List.of(value.split(",")).stream().anyMatch(label -> holds(item, "labels", label));

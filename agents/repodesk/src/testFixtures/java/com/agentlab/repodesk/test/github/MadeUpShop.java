@@ -48,7 +48,7 @@ public final class MadeUpShop {
         comments(read("comments.json", ITEMS_BY_ID)),
         pullRequests.stream()
             .collect(toMap(pull -> pull.get("number").toString(), pull -> changedFiles())),
-        Map.of(),
+        reviews(read("reviews.json", ITEMS_BY_ID)),
         read("runs.json", ITEMS).stream().map(MadeUpShop::run).toList(),
         jobs(read("jobs.json", ITEMS_BY_ID)),
         logs());
@@ -95,6 +95,23 @@ public final class MadeUpShop {
                 })
                 .toList()));
     return comments;
+  }
+
+  private static Map<String, List<Map<String, Object>>> reviews(
+      Map<String, List<Map<String, Object>>> saved) {
+    var reviews = new LinkedHashMap<String, List<Map<String, Object>>>();
+    saved.forEach((number, all) ->
+        reviews.put(
+            number,
+            all.stream()
+                .map(review -> {
+                  Map<String, Object> full = new LinkedHashMap<>(review);
+                  full.put("user", person(review.get("user")));
+                  full.put("html_url", ADDRESS + "pull/" + number + "#pullrequestreview-1");
+                  return full;
+                })
+                .toList()));
+    return reviews;
   }
 
   private static Map<String, Object> run(Map<String, Object> saved) {

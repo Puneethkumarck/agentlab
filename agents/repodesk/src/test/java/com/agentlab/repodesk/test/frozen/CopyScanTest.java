@@ -30,6 +30,8 @@ class CopyScanTest {
         "made.up@corvid-press.com or kim@acme-mail.com | email",
         "xmade.up@corvid-press.com | email",
         "kim@example.com.acme-mail.com | email",
+        "made.up@corvid-press.com.acme-mail.com | email",
+        "https://hooks.slack.com/services/T1/B1/abcdefgh | slack webhook",
         "ghp_abcdefghij0123456789abcd | secret",
         "github_pat_11ABCDEFG0abcdefghijkl | github token",
         "xapp-1-A0123-456-abcdef | slack token",

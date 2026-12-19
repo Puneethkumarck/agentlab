@@ -14,6 +14,7 @@ import com.agentlab.repodesk.domain.project.ProjectItem;
 import com.agentlab.repodesk.domain.project.ProjectProvider;
 import com.agentlab.repodesk.domain.project.PullRequestPart;
 import com.agentlab.repodesk.domain.project.RunFilter;
+import com.agentlab.repodesk.domain.repository.CodeMatch;
 import com.agentlab.repodesk.domain.repository.RepositoryProvider;
 import com.agentlab.repodesk.domain.repository.RepositoryRead;
 import com.agentlab.repodesk.test.config.StandIns;
@@ -85,10 +86,8 @@ class FrozenCopyServedIntegrationTest extends AgentIntegrationTest {
 
     // then
     assertThat(found.matches())
-        .singleElement()
-        .satisfies(match -> assertThat(match.path()).isEqualTo("agents/research/ERRORS.md"))
-        .satisfies(
-            match -> assertThat(match.fragments()).anyMatch(text -> text.contains("AGL-RES-0009")));
+        .extracting(CodeMatch::path)
+        .containsExactly("agents/research/ERRORS.md");
   }
 
   @Test

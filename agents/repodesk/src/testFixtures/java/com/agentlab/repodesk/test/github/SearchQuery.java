@@ -10,7 +10,8 @@ import java.util.regex.Pattern;
 record SearchQuery(List<Phrase> phrases, List<Qualifier> qualifiers) {
 
   private static final Pattern PART =
-      Pattern.compile("(-?)([A-Za-z-]+):(?:\"([^\"]*)\"|(\\S+))|(-?)\"([^\"]+)\"|(\\S+)");
+      Pattern.compile(
+          "(-?)([A-Za-z-]+):(?:\"([^\"]*)\"|(\\S+))|(-?)\"([^\"]+)\"|(-(?=\\w))?(\\S+)");
 
   private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}_]+");
 
@@ -37,22 +38,32 @@ record SearchQuery(List<Phrase> phrases, List<Qualifier> qualifiers) {
   }
 
   static SearchQuery ofProse(String query) {
-    return of(query, word -> word.replaceFirst("(?i)(?<=[a-z]{3}[^s\\W_])s$", "") + "s?");
+    return of(query, word -> word.replaceFirst("(?i)(?<=[a-z]{2}[^s\\W_])s$", "") + "s?");
   }
 
   private static SearchQuery of(String query, UnaryOperator<String> forms) {
     var phrases = new ArrayList<Phrase>();
     var qualifiers = new ArrayList<Qualifier>();
     var part = PART.matcher(query);
+    var excludeNext = false;
     while (part.find()) {
+      if ("OR".equals(part.group(8))) {
+        throw new UnknownQualifierException("OR");
+      }
+      if ("AND".equals(part.group(8)) || "NOT".equals(part.group(8))) {
+        excludeNext = "NOT".equals(part.group(8));
+        continue;
+      }
       if (part.group(2) != null) {
         var value = part.group(3) == null ? part.group(4) : part.group(3);
-        qualifiers.add(new Qualifier(part.group(2), value, !part.group(1).isEmpty()));
+        qualifiers.add(
+            new Qualifier(part.group(2), value, excludeNext || !part.group(1).isEmpty()));
       } else if (part.group(6) != null) {
-        phrases.add(Phrase.of(part.group(6), !part.group(5).isEmpty(), forms));
-      } else if (part.group(7).matches(".*[\\p{L}\\p{N}_].*")) {
-        phrases.add(Phrase.of(part.group(7), false, forms));
+        phrases.add(Phrase.of(part.group(6), excludeNext || !part.group(5).isEmpty(), forms));
+      } else if (part.group(8).matches(".*[\\p{L}\\p{N}_].*")) {
+        phrases.add(Phrase.of(part.group(8), excludeNext || part.group(7) != null, forms));
       }
+      excludeNext = false;
     }
     return new SearchQuery(phrases, qualifiers);
   }

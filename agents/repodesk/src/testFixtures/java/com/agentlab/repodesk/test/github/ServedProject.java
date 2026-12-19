@@ -112,7 +112,12 @@ final class ServedProject {
             .filter(issue -> text(issue, "updated_at").compareTo(since) >= 0)
             .sorted(order(arguments))
             .toList();
-    var from = Integer.parseInt(arguments.getOrDefault("after", "0").toString());
+    var after = arguments.getOrDefault("after", "0").toString();
+    if (!after.matches("\\d{1,6}")) {
+      return McpResults.error(
+          "failed to list issues: `" + after + "` does not appear to be a valid cursor.");
+    }
+    var from = Math.min(found.size(), Integer.parseInt(after));
     var to = Math.min(found.size(), from + McpResults.number(arguments, "perPage", 30));
     return McpResults.json(
         Map.of(

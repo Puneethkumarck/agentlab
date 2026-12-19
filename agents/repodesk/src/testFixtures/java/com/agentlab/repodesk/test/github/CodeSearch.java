@@ -48,9 +48,14 @@ final class CodeSearch {
     var name = path.substring(path.lastIndexOf('/') + 1);
     return switch (qualifier.name()) {
       case "repo" -> value.equalsIgnoreCase(repository);
-      case "in" -> true;
+      case "in" -> {
+        if (!"file".equals(value)) {
+          throw new UnknownQualifierException("in:" + value);
+        }
+        yield true;
+      }
       case "path" -> (path + "/").startsWith(value.replaceAll("^/|/$", "") + "/");
-      case "filename" -> name.equalsIgnoreCase(value);
+      case "filename" -> name.toLowerCase(Locale.ROOT).contains(value.toLowerCase(Locale.ROOT));
       case "extension" -> name.endsWith("." + value);
       case "language" -> {
         var endings = ENDINGS.get(value.toLowerCase(Locale.ROOT));

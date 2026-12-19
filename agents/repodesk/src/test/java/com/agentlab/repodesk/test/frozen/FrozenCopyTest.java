@@ -8,6 +8,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class FrozenCopyTest {
 
@@ -37,15 +39,30 @@ class FrozenCopyTest {
     assertThat(about).isEqualTo(SAVED.about());
   }
 
+  @ParameterizedTest
+  @CsvSource({
+    "agents/repodesk/evals/README.md, true",
+    "agents/repodesk/src/test/java/com/agentlab/repodesk/test/frozen/CopyScanTest.java, true",
+    "openspec/changes/archive/2026-12-19-repodesk-frozen-copy/specs/a/spec.md, true",
+    "openspec/specs/repodesk-frozen-copy/spec.md, true",
+    "agents/repodesk/README.md, false",
+    "agents/research/evals/results.md, false"
+  })
+  void shouldLeaveOutWhatTellsTheAgentAboutTheCopy(String path, boolean expected) {
+    // when
+    var leftOut = FrozenCopyCommand.isLeftOut(path);
+
+    // then
+    assertThat(leftOut).isEqualTo(expected);
+  }
+
   @Test
   void shouldLeaveOutTheFolderWithTheExpectedAnswers() {
     // when
     var paths = SAVED.copy().files().keySet();
 
     // then
-    assertThat(paths)
-        .contains("AGENTS.md")
-        .noneMatch(path -> path.startsWith(FrozenCopyCommand.LEFT_OUT));
+    assertThat(paths).contains("AGENTS.md").noneMatch(FrozenCopyCommand::isLeftOut);
   }
 
   @Test

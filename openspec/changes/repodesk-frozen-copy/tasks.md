@@ -17,4 +17,4 @@
 
 - [x] 3.1 Take the copy; compare some searches and reads with GitHub
 - [x] 3.2 Tests over the saved copy: every tool and method, the scan, the invented issue
-- [x] 3.3 README; a comment on #141 with the cases that moved
+- [x] 3.3 READMEs; a comment on #141 with the cases that moved
