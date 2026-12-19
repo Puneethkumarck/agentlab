@@ -67,7 +67,7 @@ A reply cut off at the output token limit SHALL be treated as invalid without be
 - **THEN** the stage is stopped with `MODEL_REFUSED` after one request
 
 ### Requirement: A stage call is an ordinary model call of its run
-Each model call of a stage, the repair included, SHALL count as a step of the run, pass the run budget and the output guard, and fall back to the fallback model like any other call. When the run stops, the stage SHALL end with the run's outcome, not as invalid. A model outage SHALL be thrown as `ModelUnavailableException`. Stages of one run are separate conversations: the payload record SHALL hold each stage's own messages, and a later stage's repair SHALL keep the fallback model's thinking.
+Each model call of a stage, the repair included, SHALL count as a step of the run, and pass the run budget and the output guard. A stage on the primary model SHALL fall back to the fallback model like any other call; a stage on the screening model SHALL NOT. When the run stops, the stage SHALL end with the run's outcome, not as invalid. A model outage SHALL be thrown as `ModelUnavailableException`. Stages of one run are separate conversations: the payload record SHALL hold each stage's own messages, and a later stage's repair SHALL keep the fallback model's thinking.
 
 #### Scenario: Repair is a step
 - **WHEN** a stage needs its repair
