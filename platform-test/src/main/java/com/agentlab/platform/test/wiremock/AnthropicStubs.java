@@ -41,7 +41,25 @@ public final class AnthropicStubs {
   }
 
   public void replay(ModelRecording recording) {
-    stubConversation(recording.bodies().toArray(String[]::new));
+    if (recording.requests().isEmpty()) {
+      stubConversation(recording.bodies().toArray(String[]::new));
+    } else {
+      server.stubFor(post(urlPathEqualTo(MESSAGES_PATH)).willReturn(StageReplies.of(recording)));
+    }
+  }
+
+  public void failOnUnrecordedRequests() {
+    var unrecorded =
+        server.getAllServeEvents().stream()
+            .map(event -> event.getResponse().getHeaders())
+            .filter(headers ->
+                headers != null && headers.getHeader(StageReplies.UNRECORDED).isPresent())
+            .map(headers -> headers.getHeader(StageReplies.UNRECORDED).firstValue())
+            .toList()
+            .reversed();
+    if (!unrecorded.isEmpty()) {
+      throw new AssertionError(String.join(System.lineSeparator(), unrecorded));
+    }
   }
 
   public void stubSlowConversation(Duration delay, String... responseBodies) {

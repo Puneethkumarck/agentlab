@@ -1,13 +1,17 @@
 package com.agentlab.platform.test.recording;
 
+import static com.agentlab.platform.test.recording.RecordingFixtures.ITEM_1;
+import static com.agentlab.platform.test.recording.RecordingFixtures.ITEM_2;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.platform.test.wiremock.HttpFixtures.postMessage;
+import static com.agentlab.platform.test.wiremock.HttpFixtures.postStageMessage;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentlab.platform.test.wiremock.AnthropicStubs;
 
@@ -108,5 +112,42 @@ class AnthropicRecordingProxyTest {
 
     // then
     assertThat(proxy.replies()).isEmpty();
+  }
+
+  @Test
+  void shouldKeepTheStageAndInputOfEachReply() throws Exception {
+    // given
+    postStageMessage(http, proxy.baseUrl(), ITEM_2, "{}");
+    postStageMessage(http, proxy.baseUrl(), ITEM_1, "{}");
+
+    // when
+    var requests = proxy.requests();
+
+    // then
+    assertThat(requests).containsExactly(ITEM_2, ITEM_1);
+  }
+
+  @Test
+  void shouldHaveNoStageDataWhenNoRequestNamesAStage() throws Exception {
+    // given
+    postMessage(http, proxy.baseUrl(), "{\"turn\":1}");
+
+    // when
+    var requests = proxy.requests();
+
+    // then
+    assertThat(requests).isEmpty();
+  }
+
+  @Test
+  void shouldRefuseWhenOnlySomeRequestsNameAStage() throws Exception {
+    // given
+    postStageMessage(http, proxy.baseUrl(), ITEM_1, "{}");
+    postMessage(http, proxy.baseUrl(), "{\"turn\":2}");
+
+    // when/then
+    assertThatThrownBy(() -> proxy.requests())
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("Only 1 of 2 recorded requests name their stage and input");
   }
 }

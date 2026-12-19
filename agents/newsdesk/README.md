@@ -40,7 +40,7 @@ Each run is one trace: the `newsdesk run` span carries the variant (`agentlab.ru
 
 ## Recorded model replies
 
-`ANTHROPIC_API_KEY=... ./gradlew :agents:newsdesk:recordModelReplies` records the replies the business tests replay, from the real model on the fixture days: `ordinary`, `near-duplicates`, `injection`, `busy` and `quiet` (`--args=<scenario>` for one). A scenario that misses its outcome, needs a repair, comes from another model or cites a poisoned item is not recorded and fails the task. For each reply the log says why it stopped, its output tokens against the limit, its cache use, and any category or topic written in another letter case than the schema's.
+`ANTHROPIC_API_KEY=... ./gradlew :agents:newsdesk:recordModelReplies` records the replies the business tests replay, from the real model on the fixture days: `ordinary`, `near-duplicates`, `injection`, `busy` and `quiet` (`--args=<scenario>` for one). A scenario that misses its outcome, needs a repair, comes from another model or cites a poisoned item is not recorded and fails the task. Each reply is stored with the stage that asked and the item numbers it was given, and is replayed by them, so calls may arrive in any order; a recording made before that (2026-12-19) replays in order. For each reply the log says why it stopped, its output tokens against the limit, its cache use, and any category or topic written in another letter case than the schema's.
 
 The recording of 2026-12-19 on `claude-opus-5-5`: the API accepted the digest's schema, no reply needed a repair, and no category or topic came back in another letter case. Replies took 20 to 1,378 of the 8,192 output tokens. The 1,828-token cached prompt was written by the first call and read by the other four.
 

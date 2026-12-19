@@ -1,6 +1,9 @@
 package com.agentlab.platform.test.recording;
 
+import static com.agentlab.platform.test.recording.RecordingFixtures.ITEM_1;
+import static com.agentlab.platform.test.recording.RecordingFixtures.ITEM_2;
 import static com.agentlab.platform.test.recording.RecordingFixtures.reply;
+import static com.agentlab.platform.test.recording.RecordingFixtures.votes;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,7 +39,8 @@ class ModelRecordingsTest {
     // then
     assertThat(recording)
         .isEqualTo(
-            new ModelRecording("weather", "Weather?", "claude-opus-5-5", RECORDED_AT, replies));
+            new ModelRecording(
+                "weather", "Weather?", "claude-opus-5-5", RECORDED_AT, List.of(), replies));
   }
 
   @Test
@@ -119,6 +123,44 @@ class ModelRecordingsTest {
                 "Weather?",
                 "claude-opus-5-5",
                 RECORDED_AT,
+                List.of(),
                 List.of(reply(endTurn("Done.")))));
+  }
+
+  @Test
+  void shouldReadBackTheStageDataBesideEachReply() {
+    // given
+    var recording = votes(ITEM_1, ITEM_2);
+
+    // when
+    ModelRecordings.write(dir, recording);
+
+    // then
+    assertThat(ModelRecordings.load(dir.resolve("votes.json"))).isEqualTo(recording);
+  }
+
+  @Test
+  void shouldWriteNoStageDataWhenThereIsNone() throws IOException {
+    // given
+    var recording = ModelRecordings.resource("two-steps");
+
+    // when
+    ModelRecordings.write(dir, recording);
+
+    // then
+    assertThat(JSON.readTree(Files.readString(dir.resolve("two-steps.json"))).has("requests"))
+        .isFalse();
+  }
+
+  @Test
+  void shouldRefuseStageDataForOnlySomeReplies() {
+    // given
+    var replies = List.of(reply(endTurn("one")), reply(endTurn("two")));
+
+    // when/then
+    assertThatThrownBy(
+            () -> ModelRecording.of("votes", "Which?", RECORDED_AT, List.of(ITEM_1), replies))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Recording votes: 1 stage requests for 2 replies");
   }
 }

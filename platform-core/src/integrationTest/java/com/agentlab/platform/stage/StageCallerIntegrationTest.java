@@ -7,6 +7,9 @@ import static com.agentlab.platform.stage.StageFixtures.MISSING_FREE;
 import static com.agentlab.platform.stage.StageFixtures.VALID;
 import static com.agentlab.platform.stage.StageFixtures.WITHOUT_FREE;
 import static com.agentlab.platform.stage.StageFixtures.berths;
+import static com.agentlab.platform.stage.StageFixtures.callAtOnce;
+import static com.agentlab.platform.stage.StageFixtures.free;
+import static com.agentlab.platform.stage.StageFixtures.recordingOfBerths;
 import static com.agentlab.platform.stage.StageFixtures.runOfSteps;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.cutOff;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.emptyReply;
@@ -20,6 +23,7 @@ import com.agentlab.platform.advisor.ModelUnavailableException;
 import com.agentlab.platform.run.ModelCall;
 import com.agentlab.platform.run.RunOutcome;
 
+import com.anthropic.errors.BadRequestException;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
@@ -244,5 +248,45 @@ class StageCallerIntegrationTest extends StageIntegrationTest {
     assertThat(anthropic.messageRequestsFor(FALLBACK_MODEL)).hasSize(1);
     assertThat(anthropic.messageHeaders("X-Stage")).hasSize(5).containsOnly("berths");
     assertThat(anthropic.messageHeaders("X-Stage-Input")).hasSize(5).containsOnly("items=1,2");
+  }
+
+  @Test
+  void shouldReplayARecordingByTheStageAndInputOfEachCall() {
+    // given
+    var item1 = StageInput.items(List.of(1));
+    var item2 = StageInput.items(List.of(2));
+    var edited = List.<Message>of(new UserMessage("A prompt edited since the recording."));
+    anthropic.replay(recordingOfBerths(item1, item2));
+    var second = stages.call(runOfSteps(5), edited, item2, berths());
+
+    // when
+    var first = stages.call(runOfSteps(5), edited, item1, berths());
+
+    // then
+    assertThat(List.of(first, second)).isEqualTo(List.of(free(1), free(2)));
+  }
+
+  @Test
+  void shouldReplayEachVoteOnceWhenIdenticalCallsRunAtOnce() {
+    // given
+    anthropic.replay(recordingOfBerths(INPUT, INPUT, INPUT));
+
+    // when
+    var votes = callAtOnce(stages, 3);
+
+    // then
+    assertThat(votes).containsExactlyInAnyOrder(free(1), free(2), free(3));
+  }
+
+  @Test
+  void shouldNeitherRetryNorFallBackOnAnUnrecordedCall() {
+    // given
+    anthropic.replay(recordingOfBerths(StageInput.items(List.of(1))));
+
+    // when/then
+    assertThatThrownBy(() -> stages.call(runOfSteps(5), MESSAGES, INPUT, berths()))
+        .isInstanceOf(BadRequestException.class)
+        .hasMessageContaining("No recorded reply for stage berths, input items=1,2, occurrence 1");
+    assertThat(anthropic.messageRequests()).hasSize(1);
   }
 }

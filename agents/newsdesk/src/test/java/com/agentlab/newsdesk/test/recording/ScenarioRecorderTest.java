@@ -11,6 +11,7 @@ import com.agentlab.newsdesk.domain.digest.DigestRun;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.test.recording.ModelRecording;
 import com.agentlab.platform.test.recording.ModelRecordings;
+import com.agentlab.platform.test.recording.StageRequest;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -26,7 +27,9 @@ class ScenarioRecorderTest {
   private static final LocalDate TODAY = LocalDate.parse("2026-12-19");
   private static final RecordedRun NOT_FOUND =
       new RecordedRun(
-          new DigestRun.NotFound(RunId.random()), List.of(reply(endTurn(NOTHING_IN_SCOPE))));
+          new DigestRun.NotFound(RunId.random()),
+          List.of(new StageRequest("digest", "items=1,2")),
+          List.of(reply(endTurn(NOTHING_IN_SCOPE))));
 
   @TempDir private Path directory;
 
@@ -39,7 +42,9 @@ class ScenarioRecorderTest {
     // then
     assertThat(problems).isEmpty();
     assertThat(ModelRecordings.load(directory.resolve("quiet.json")))
-        .isEqualTo(ModelRecording.of("quiet", QUIET.question(), TODAY, NOT_FOUND.replies()));
+        .isEqualTo(
+            ModelRecording.of(
+                "quiet", QUIET.question(), TODAY, NOT_FOUND.requests(), NOT_FOUND.replies()));
   }
 
   @Test

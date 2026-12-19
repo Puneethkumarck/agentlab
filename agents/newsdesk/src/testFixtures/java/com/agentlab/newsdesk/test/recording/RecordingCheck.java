@@ -27,6 +27,9 @@ public final class RecordingCheck {
     if (recorded.replies().size() != 1) {
       problems.add("expected 1 reply, got %d".formatted(recorded.replies().size()));
     }
+    if (recorded.requests().size() != recorded.replies().size()) {
+      problems.add("a request names no stage and input");
+    }
     recorded.replies().stream()
         .map(reply -> reply.path("model").asString(""))
         .filter(model -> !pinnedModel.equals(model))

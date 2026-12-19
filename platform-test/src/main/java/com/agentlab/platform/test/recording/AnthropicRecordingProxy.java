@@ -47,19 +47,33 @@ public final class AnthropicRecordingProxy implements AutoCloseable {
   }
 
   public List<JsonNode> replies() {
-    var events =
-        server.getAllServeEvents().stream()
-            .filter(event -> MESSAGES_PATH.equals(event.getRequest().getUrl().split("\\?", 2)[0]))
-            .filter(event -> event.getResponse().getStatus() == OK)
-            .sorted(Comparator.comparing(event -> event.getRequest().getLoggedDate()))
-            .toList();
     var replies = new ArrayList<JsonNode>();
-    for (var event : events) {
+    for (var event : answered()) {
       var reply = (ObjectNode) JSON.readTree(body(event));
       reply.put("id", RECORDED_ID + (replies.size() + 1));
       replies.add(reply);
     }
     return List.copyOf(replies);
+  }
+
+  public List<StageRequest> requests() {
+    var requests =
+        answered().stream()
+            .map(ServeEvent::getRequest)
+            .filter(request ->
+                request.containsHeader(StageRequest.STAGE_HEADER)
+                    && request.containsHeader(StageRequest.INPUT_HEADER))
+            .map(request ->
+                new StageRequest(
+                    request.getHeader(StageRequest.STAGE_HEADER),
+                    request.getHeader(StageRequest.INPUT_HEADER)))
+            .toList();
+    if (!requests.isEmpty() && requests.size() != answered().size()) {
+      throw new IllegalStateException(
+          "Only %d of %d recorded requests name their stage and input"
+              .formatted(requests.size(), answered().size()));
+    }
+    return requests;
   }
 
   public void reset() {
@@ -69,6 +83,14 @@ public final class AnthropicRecordingProxy implements AutoCloseable {
   @Override
   public void close() {
     server.stop();
+  }
+
+  private List<ServeEvent> answered() {
+    return server.getAllServeEvents().stream()
+        .filter(event -> MESSAGES_PATH.equals(event.getRequest().getUrl().split("\\?", 2)[0]))
+        .filter(event -> event.getResponse().getStatus() == OK)
+        .sorted(Comparator.comparing(event -> event.getRequest().getLoggedDate()))
+        .toList();
   }
 
   private static String body(ServeEvent event) {

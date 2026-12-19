@@ -77,7 +77,7 @@ public final class RecordModelReplies {
       throw new IllegalStateException("Not a complete fixture day: " + scenario.date());
     }
     var run = engine.digest(complete.day(), Variant.BASELINE);
-    var recorded = new RecordedRun(run, proxy.replies());
+    var recorded = new RecordedRun(run, proxy.requests(), proxy.replies());
     recorded
         .replies()
         .forEach(reply ->

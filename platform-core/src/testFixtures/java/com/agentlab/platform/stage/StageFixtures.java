@@ -1,6 +1,7 @@
 package com.agentlab.platform.stage;
 
 import static com.agentlab.platform.run.RunFixtures.workflow;
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.platform.advisor.GuardAdvisor;
@@ -12,13 +13,20 @@ import com.agentlab.platform.run.RunBudget;
 import com.agentlab.platform.run.RunContext;
 import com.agentlab.platform.stage.Berths.Cargo;
 import com.agentlab.platform.stage.Berths.Ship;
+import com.agentlab.platform.test.recording.ModelRecording;
+import com.agentlab.platform.test.recording.StageRequest;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import lombok.NoArgsConstructor;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
+import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.IntStream;
 
 import org.springframework.ai.anthropic.AnthropicChatOptions;
 import org.springframework.ai.chat.client.ChatClient;
@@ -31,6 +39,8 @@ import org.springframework.ai.chat.prompt.ChatOptions;
 @NoArgsConstructor(access = PRIVATE)
 public final class StageFixtures {
 
+  private static final JsonMapper JSON = JsonMapper.builder().build();
+
   public static final String VALID =
       "{\"ships\":[{\"name\":\"Alba\",\"cargo\":\"GRAIN\"}],\"free\":2}";
   public static final Berths BERTHS = new Berths(List.of(new Ship("Alba", Cargo.GRAIN)), 2, null);
@@ -42,6 +52,31 @@ public final class StageFixtures {
       List.of(new SystemMessage("You list berths."), new UserMessage("Who is in the harbour?"));
 
   public static final StageInput INPUT = StageInput.items(List.of(1, 2));
+
+  public static ModelRecording recordingOfBerths(StageInput... inputs) {
+    return ModelRecording.of(
+        "berths",
+        "Who is in the harbour?",
+        LocalDate.parse("2026-12-19"),
+        Arrays.stream(inputs).map(input -> new StageRequest("berths", input.toString())).toList(),
+        IntStream.rangeClosed(1, inputs.length)
+            .mapToObj(free -> JSON.readTree(endTurn("{\"ships\":[],\"free\":%d}".formatted(free))))
+            .toList());
+  }
+
+  public static StageReply<Berths> free(int berths) {
+    return new StageReply.Valid<>(new Berths(List.of(), berths, null));
+  }
+
+  public static List<StageReply<Berths>> callAtOnce(StageCaller stages, int times) {
+    var run = runOfSteps(times);
+    var calls =
+        IntStream.range(0, times)
+            .mapToObj(call ->
+                CompletableFuture.supplyAsync(() -> stages.call(run, MESSAGES, INPUT, berths())))
+            .toList();
+    return calls.stream().map(CompletableFuture::join).toList();
+  }
 
   public static StageOutput<Berths> berths() {
     return StageOutput.of("berths", Berths.class, StageFixtures::problems);
