@@ -55,7 +55,17 @@ final class GitHubToolDefinitions {
               + " specific workflow or workflow run",
           "list workflow runs, or the jobs of one run",
           "'list_workflow_jobs' and 'list_workflow_run_artifacts' methods",
-          "'list_workflow_jobs' method");
+          "'list_workflow_jobs' method",
+          "Search issues using natural-language semantic matching. Best for conceptual or"
+              + " paraphrased queries (e.g. \"login fails after password reset\"). Already scoped to"
+              + " is:issue. Filter by planning status with the status: qualifier, for example"
+              + " status:\"In progress\". Statuses: Draft, Backlog, Todo, In progress, In review,"
+              + " Done, Not planned, Duplicate.",
+          "Search for issues using GitHub issues search syntax, already scoped to is:issue. An"
+              + " issue is found when it holds every word, so use one or two words.",
+          "The search query, as natural language. When the user gives alternative wordings,"
+              + " include them as plain words rather than joining them with OR.",
+          "Search query using GitHub issues search syntax");
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   static ToolDefinition of(String serverTool) {

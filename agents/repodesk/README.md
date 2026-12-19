@@ -98,6 +98,8 @@ Docker compose runs GitHub's official server ([ADR-0003](docs/adr/0003-github-th
 
 The model sees a copy of the nine definitions, `src/main/resources/github-tools/v2.4.1.json`, less the parameters our code sets and the methods we do not offer. `actions_get` is left out: listing the jobs of a run by its ID tells the same, and that tool also hands out temporary download addresses. For a new server version, save the `name`, `description` and `inputSchema` of the nine tools from its `tools/list` under the new version, change `SERVER_VERSION` in `GitHubToolDefinitions` and the image in `compose.yaml` together, and compare the results with what `StandInGitHub` gives. A test fails while the versions differ.
 
+Issues are searched through `search_pull_requests`, with `is:issue -is:pr` in front of the query, because `search_issues` finds almost nothing by words ([report](../../docs/upstream/github-mcp-server-semantic-issue-search.md)). That rests on how version 2.4.1 is written, so search for a word you know is in an issue when you change the version.
+
 ## Tests
 
 Business tests start the whole agent against `StandInSlack` (`src/testFixtures`), which sends events over a real WebSocket and keeps one ordered log of what the agent acknowledged, reacted to and posted. `StandInGitHub` is GitHub's MCP server over a small made-up shop (`src/testFixtures/tiny-repository`, with its issues, pull requests and CI runs in `tiny-project`), in the shapes version 2.4.1 gave on 2026-12-19. Model replies are scripted; recorded ones come with #154. The build removes the Slack and GitHub tokens from every test's environment, so no test reaches the real ones.

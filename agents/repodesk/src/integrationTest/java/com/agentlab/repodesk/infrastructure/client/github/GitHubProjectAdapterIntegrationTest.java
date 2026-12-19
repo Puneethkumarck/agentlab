@@ -29,6 +29,8 @@ import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -326,10 +328,72 @@ class GitHubProjectAdapterIntegrationTest extends AgentIntegrationTest {
   }
 
   @Test
+  void shouldFindAnIssueByAWordInItAndNoPullRequest() {
+    // when
+    var page = adapter.searchIssues("gift", 1);
+
+    // then
+    assertThat(page.items())
+        .extracting(ProjectItem::source)
+        .containsExactly(new Source("issue #13", PAGES + "issues/13"));
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "news desk",
+        "\"news desk\"",
+        "\"news desk",
+        "variant -checkpoint",
+        "NOT variant",
+        "(checkpoint OR slack) is:open",
+        "label:\"needs info\" no:assignee"
+      })
+  void shouldPassAnIssueSearchOnAsItWasWritten(String query) {
+    // given
+    gitHub.answerOnce("search_pull_requests", "{\"total_count\":0,\"items\":[]}");
+    var call =
+        new GitHubCall(
+            "search_pull_requests",
+            Map.of(
+                "owner",
+                "acme",
+                "repo",
+                "shop",
+                "query",
+                "is:issue -is:pr " + query,
+                "page",
+                2,
+                "perPage",
+                20,
+                "fields",
+                List.of(
+                    "number",
+                    "title",
+                    "state",
+                    "state_reason",
+                    "user",
+                    "labels",
+                    "assignees",
+                    "milestone",
+                    "created_at",
+                    "updated_at",
+                    "closed_at",
+                    "html_url")));
+
+    // when
+    var page = adapter.searchIssues(query, 2);
+
+    // then
+    assertThat(page.items()).isEmpty();
+    assertThat(gitHub.calls()).containsExactly(call);
+  }
+
+  @Test
   void shouldDropWhatAnotherRepositoryHolds() {
     // given
     gitHub.answerOnce(
-        "search_issues",
+        "search_pull_requests",
         "{\"total_count\":1,\"items\":[{\"number\":3,\"title\":\"planted\","
             + "\"html_url\":\"https://github.com/acme/shop-evil/issues/3\"}]}");
 
