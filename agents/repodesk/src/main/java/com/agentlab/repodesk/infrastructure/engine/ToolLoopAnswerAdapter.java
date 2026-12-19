@@ -6,6 +6,7 @@ import com.agentlab.platform.answer.FinalAnswerReminder;
 import com.agentlab.platform.answer.FinalAnswerReminderAdvisor;
 import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.run.RunId;
+import com.agentlab.platform.telemetry.PayloadRecorder;
 import com.agentlab.platform.telemetry.RunTelemetry;
 import com.agentlab.repodesk.application.config.RepodeskProperties;
 import com.agentlab.repodesk.domain.answer.AnswerEngine;
@@ -67,16 +68,19 @@ public class ToolLoopAnswerAdapter implements AnswerEngine {
   }
 
   private AnswerRun answer(AnswerRunContext run, Question question) {
+    var asked = prompts.user(question);
     try {
       chatClient
           .prompt()
           .system(prompts.system())
-          .user(prompts.user(question))
+          .user(
+              spec -> spec.text(asked.text()).metadata(PayloadRecorder.WITHHELD, asked.messages()))
           .options(options.forAnswers())
           .toolCallbacks(tools.getToolCallbacks())
           .toolContext(run.asToolContext())
           .advisors(spec ->
-              spec.advisors(REMINDER, guard, RUN_BUDGET).param(GuardAdvisor.INPUT, question.text()))
+              spec.advisors(REMINDER, guard, RUN_BUDGET)
+                  .param(GuardAdvisor.INPUT, asked.question()))
           .call()
           .chatResponse();
     } catch (com.agentlab.platform.advisor.ModelUnavailableException exception) {

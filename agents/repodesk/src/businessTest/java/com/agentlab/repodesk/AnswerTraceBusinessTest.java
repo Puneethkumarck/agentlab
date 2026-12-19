@@ -9,6 +9,8 @@ import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.threadMessa
 import static io.opentelemetry.api.common.AttributeKey.stringKey;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.opentelemetry.sdk.logs.SdkLoggerProvider;
+import io.opentelemetry.sdk.testing.exporter.InMemoryLogRecordExporter;
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
 import io.opentelemetry.sdk.trace.SdkTracerProvider;
 import io.opentelemetry.sdk.trace.data.SpanData;
@@ -32,15 +34,24 @@ class AnswerTraceBusinessTest extends SlackBusinessTest {
     InMemorySpanExporter inMemorySpanExporter() {
       return InMemorySpanExporter.create();
     }
+
+    @Bean
+    InMemoryLogRecordExporter inMemoryLogRecordExporter() {
+      return InMemoryLogRecordExporter.create();
+    }
   }
 
   @Autowired private InMemorySpanExporter spans;
   @Autowired private SdkTracerProvider tracerProvider;
+  @Autowired private InMemoryLogRecordExporter records;
+  @Autowired private SdkLoggerProvider loggerProvider;
 
   @BeforeEach
   void clearSpans() {
     tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
     spans.reset();
+    loggerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    records.reset();
   }
 
   @Test
@@ -103,6 +114,15 @@ class AnswerTraceBusinessTest extends SlackBusinessTest {
     assertThat(finished)
         .allSatisfy(span ->
             assertThat(span.getAttributes().toString())
+                .doesNotContain("The earlier words", "U0ANNA001"));
+    loggerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    assertThat(records.getFinishedLogRecordItems())
+        .extracting(record -> record.getBodyValue().asString())
+        .filteredOn(body -> body.contains("<question>"))
+        .hasSize(2)
+        .allSatisfy(body ->
+            assertThat(body)
+                .contains("[not recorded]", "Now person ")
                 .doesNotContain("The earlier words", "U0ANNA001"));
   }
 }

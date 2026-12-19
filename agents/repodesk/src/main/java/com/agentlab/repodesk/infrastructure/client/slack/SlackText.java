@@ -2,6 +2,7 @@ package com.agentlab.repodesk.infrastructure.client.slack;
 
 import static lombok.AccessLevel.PRIVATE;
 
+import com.agentlab.repodesk.domain.answer.MentionMark;
 import com.agentlab.repodesk.domain.answer.Source;
 import com.agentlab.repodesk.domain.channel.Reply;
 
@@ -41,7 +42,7 @@ final class SlackText {
   private static String plain(String target, @Nullable String label, String agentId) {
     var rest = target.substring(1);
     return switch (target.charAt(0)) {
-      case '@' -> rest.equals(agentId) ? "@you" : target;
+      case '@' -> rest.equals(agentId) ? "@you" : MentionMark.of(rest);
       case '#' -> "#" + Objects.requireNonNullElse(label, "channel");
       case '!' -> Objects.requireNonNullElse(label, "@" + rest);
       default -> label == null ? target : label + " (" + target + ")";

@@ -1,7 +1,9 @@
 package com.agentlab.repodesk;
 
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answers;
+import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.findsNothing;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.readsFile;
+import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.uses;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.MESSAGE;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.OTHER_MESSAGE;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.PARENT;
@@ -13,6 +15,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 import com.agentlab.repodesk.test.slack.StandInSlack;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -35,7 +38,8 @@ class ThreadBusinessTest extends SlackBusinessTest {
         arguments(
             (Runnable) () -> slack.refuseOnce(StandInSlack.READ_THREAD, "missing_scope"),
             "AGL-RPD-0201"),
-        arguments((Runnable) () -> slack.failOnce(StandInSlack.READ_THREAD, 500), "AGL-RPD-0202"));
+        arguments((Runnable) () -> slack.failOnce(StandInSlack.READ_THREAD, 500), "AGL-RPD-0202"),
+        arguments((Runnable) () -> slack.drop(StandInSlack.READ_THREAD), "AGL-RPD-0202"));
   }
 
   @Test
@@ -54,7 +58,7 @@ class ThreadBusinessTest extends SlackBusinessTest {
         answers("Then the customer is told why.", "The record says so.", 1));
 
     // when
-    var reply = replyInThread(MESSAGE, BEN, "and if it refuses?");
+    var reply = replyInThread(MESSAGE, BEN, "and if it refuses, as <@U0ANNA001> asks?");
 
     // then
     assertThat(reply).startsWith("Then the customer is told why.");
@@ -78,7 +82,7 @@ class ThreadBusinessTest extends SlackBusinessTest {
 
             Now person 2 asks.
             """,
-            "<question>\nand if it refuses?\n</question>")
+            "<question>\nand if it refuses, as @person 1 asks?\n</question>")
         .doesNotContain(ANNA, BEN, StandInSlack.AGENT_USER, "Written after");
   }
 
@@ -87,7 +91,11 @@ class ThreadBusinessTest extends SlackBusinessTest {
     // given
     slack.putThread(PARENT, List.of(threadMessage(PARENT, ANNA, "The first wording")));
     var first = replyInThread(MESSAGE, ANNA, "and now?");
-    slack.putThread(PARENT, List.of(threadMessage(PARENT, ANNA, "The second wording")));
+    slack.putThread(
+        PARENT,
+        List.of(
+            threadMessage(PARENT, ANNA, "The second wording"),
+            threadMessage("1766141001.000001", BEN, "A new message")));
 
     // when
     var second = replyInThread(OTHER_MESSAGE, BEN, "and now?");
@@ -95,7 +103,9 @@ class ThreadBusinessTest extends SlackBusinessTest {
     // then
     assertThat(List.of(first, second)).containsExactly(REPLY, REPLY);
     assertThat(userMessage(0)).contains("The first wording");
-    assertThat(userMessage(1)).contains("The second wording").doesNotContain("The first wording");
+    assertThat(userMessage(1))
+        .contains("The second wording", "A new message")
+        .doesNotContain("The first wording");
     assertThat(
             output
                 .getOut()
@@ -126,7 +136,7 @@ class ThreadBusinessTest extends SlackBusinessTest {
     assertThat(reply).isEqualTo(REPLY);
     assertThat(userMessage(0))
         .contains("How it began", "Message 1499")
-        .containsPattern("</message>\n\\[4\\d\\d messages are left out here]\n<message")
+        .containsPattern("</message>\n\\[left out here: 4\\d\\d]\n<message")
         .doesNotContain("Message 1000");
     assertThat(userMessage(0).length()).isLessThan(7_000);
   }
@@ -201,5 +211,47 @@ class ThreadBusinessTest extends SlackBusinessTest {
     assertThat(reply).isEqualTo(NO_ANSWER);
     assertThat(anthropic.messageRequests()).isEmpty();
     assertThat(output.getAll()).contains(code);
+  }
+
+  @Test
+  void shouldTellTheModelThatALongMessageIsShortened() {
+    // given
+    slack.putThread(PARENT, List.of(threadMessage(PARENT, ANNA, "&lt;".repeat(5_000))));
+
+    // when
+    var reply = replyInThread(MESSAGE, BEN, "and now?");
+
+    // then
+    assertThat(reply).isEqualTo(REPLY);
+    assertThat(userMessage(0))
+        .contains(
+            "<message name=\"person 1, cut: the first 350 of 5000 characters\">\n"
+                + "&lt;".repeat(350)
+                + "\n</message>");
+  }
+
+  @Test
+  void shouldGiveEachQuestionItsOwnBudget() {
+    // given
+    slack.putThread(PARENT, List.of(threadMessage(PARENT, ANNA, "Hello")));
+    anthropic.stubConversation(
+        Stream.of(1, 2)
+            .flatMap(question ->
+                Stream.concat(
+                    IntStream.range(0, 6)
+                        .mapToObj(step ->
+                            uses("github_search_code", Map.of("query", "word" + question + step))),
+                    Stream.of(findsNothing("part " + question))))
+            .toArray(String[]::new));
+    var first = replyInThread(MESSAGE, ANNA, "and now?");
+
+    // when
+    var second = replyInThread(OTHER_MESSAGE, ANNA, "and then?");
+
+    // then
+    assertThat(List.of(first, second))
+        .containsExactly(
+            "I could not find this in acme/shop: part 1",
+            "I could not find this in acme/shop: part 2");
   }
 }

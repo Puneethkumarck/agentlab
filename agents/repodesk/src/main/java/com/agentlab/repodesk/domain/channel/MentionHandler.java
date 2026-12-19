@@ -47,7 +47,7 @@ public class MentionHandler {
   private AnswerRun answer(MessageRef message, Question question) {
     try {
       return engine.answer(
-          message.isReply() ? question.inThread(channel.messagesBefore(message)) : question);
+          message.isReply() ? question.inThread(channel.threadBefore(message)) : question);
     } catch (RuntimeException failure) {
       try {
         post(message, writer.noAnswer());

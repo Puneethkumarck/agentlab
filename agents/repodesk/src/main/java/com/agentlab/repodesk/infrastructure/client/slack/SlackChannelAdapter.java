@@ -1,5 +1,6 @@
 package com.agentlab.repodesk.infrastructure.client.slack;
 
+import com.agentlab.repodesk.domain.answer.SlackThread;
 import com.agentlab.repodesk.domain.answer.ThreadMessage;
 import com.agentlab.repodesk.domain.answer.Writer;
 import com.agentlab.repodesk.domain.channel.MessageRef;
@@ -42,7 +43,7 @@ public class SlackChannelAdapter implements SlackChannel {
   }
 
   @Override
-  public List<ThreadMessage> messagesBefore(MessageRef message) {
+  public SlackThread threadBefore(MessageRef message) {
     var agent = send("auth.test", "", () -> slack.authTest(request -> request));
     var earlier = new TreeMap<String, ThreadMessage>();
     var cursor = "";
@@ -54,7 +55,7 @@ public class SlackChannelAdapter implements SlackChannel {
       var next = page.getResponseMetadata();
       cursor = next == null ? "" : Objects.requireNonNullElse(next.getNextCursor(), "");
     } while (!cursor.isEmpty());
-    return List.copyOf(earlier.values());
+    return new SlackThread(agent.getUserId(), List.copyOf(earlier.values()));
   }
 
   private ConversationsRepliesResponse page(MessageRef message, String cursor) {

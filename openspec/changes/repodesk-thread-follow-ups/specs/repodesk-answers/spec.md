@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: A follow-up is understood from its thread
-A question asked inside a thread SHALL reach the model with the messages written before it in that thread, whoever wrote them. The thread SHALL be read from Slack again for each question, and no text from it SHALL be stored, logged or traced. Each question SHALL be its own run with its own budget and trace.
+A question asked inside a thread SHALL reach the model with the messages written before it in that thread, whoever wrote them. The thread SHALL be read from Slack again for each question, and no message of it SHALL be stored, logged, traced or put in the recorded history of a run. Each question SHALL be its own run with its own budget and trace.
 
 #### Scenario: Follow-up
 - **WHEN** someone asks "and if it refuses?" in a thread
@@ -32,7 +32,7 @@ A question asked inside a thread SHALL reach the model with the messages written
 - **THEN** the thread gets the fixed reply of a run without an answer, the ⏳ goes away, no model is called, and the log holds an error code
 
 ### Requirement: Thread messages are untrusted and name their writers
-Each thread message SHALL be fenced as untrusted data. People SHALL be told apart by numbers, the agent's own replies marked as its own, and other bots marked as apps. No Slack user ID SHALL reach the model. The prompt SHALL tell the model to use the thread only to understand the question, and an answer SHALL rest on what was read in the same run.
+Each thread message SHALL be fenced as untrusted data. People SHALL be told apart by numbers, the agent's own replies marked as its own, and other bots marked as apps. No ID of a writer or of a person a message or the question mentions SHALL reach the model; a mentioned person SHALL carry the same number as in the thread. The prompt SHALL tell the model to use the thread only to understand the question, and to look every fact up again. Code SHALL accept only sources and links that were read in the same run.
 
 #### Scenario: Writers
 - **WHEN** a thread holds messages of two people, the agent and another bot

@@ -47,7 +47,7 @@ Until messages are recorded (#152), an event Slack sends twice gets two replies.
 | `repodesk.repository` | `REPODESK_REPOSITORY`, or AgentLab | The one repository it reads, on `main` |
 | `repodesk.old-plans` | `openspec/changes/archive` | Files below this folder are old plans |
 | `repodesk.run.max-steps`, `.token-budget`, `.timeout` | `10`, `200000`, `120s` | The limits of one run |
-| `repodesk.thread.max-chars` | `6000` | The size of the earlier messages sent with a question asked in a thread |
+| `repodesk.thread.max-chars` | `6000` | The size of the earlier messages sent with a question asked in a thread; at least `1000` |
 | `repodesk.evals.workflow`, `.job` | `eval.yml`, `eval scores` | The job whose log ends with the latest eval's scores |
 | `repodesk.tools.result-max-chars` | `10000` | The size of one tool result |
 | `repodesk.tools.search-page-size` | `10` | Files in one page of search results |
@@ -62,7 +62,7 @@ Until messages are recorded (#152), an event Slack sends twice gets two replies.
 
 ## How a question is answered
 
-1. For a question in a thread, `SlackChannelAdapter` reads the messages before it from Slack, each time anew. `ThreadExcerpt` numbers the people, marks the agent's own replies as `you`, and cuts a long thread to its first message and the newest ones. Nothing of it is stored or logged, and no Slack ID goes to the model. When the thread cannot be read, the question gets the fixed reply: an answer without it would be a guess.
+1. For a question in a thread, `SlackChannelAdapter` reads the messages before it from Slack, each time anew. `ThreadExcerpt` numbers the people, marks the agent's own replies as `you`, and cuts a long thread to its first message and the newest ones. Its messages are not stored or logged, and the recorded history of a run holds a note in their place. The IDs of people do not go to the model. When the thread cannot be read, the question gets the fixed reply: an answer without it would be a guess.
 2. `ToolLoopAnswerAdapter` runs the platform's tool loop on `claude-opus-5-5`, with the run's budget, the input and output guards and one trace. The run in the trace holds the cost, the steps and the paths of the sources (`agentlab.run.sources`).
 3. The model has nine of GitHub's tools and `final_answer`, ten in all, the most the standards allow. `RepositoryLookup` checks the calls for files and code, `ProjectLookup` those for issues, pull requests and CI runs. They refuse another repository, ref or commit, and methods we do not offer. `GitHubMcpAdapter` and `GitHubProjectAdapter` then build the real call for the configured repository.
 4. Each file or folder read gets a source number, and so does each issue, pull request, CI run or job in a result. Code search results have none: they are leads, from an index that may be some commits behind.

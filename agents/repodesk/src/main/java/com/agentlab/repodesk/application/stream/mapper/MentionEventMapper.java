@@ -1,6 +1,7 @@
 package com.agentlab.repodesk.application.stream.mapper;
 
 import com.agentlab.repodesk.application.stream.MentionEvent;
+import com.agentlab.repodesk.domain.answer.MentionMark;
 import com.agentlab.repodesk.domain.answer.Question;
 import com.agentlab.repodesk.domain.channel.Mention;
 import com.agentlab.repodesk.domain.channel.MessageRef;
@@ -15,7 +16,7 @@ import org.mapstruct.Mapping;
 @Mapper
 public interface MentionEventMapper {
 
-  Pattern USER_MENTION = Pattern.compile("<@[A-Z0-9]+(?:\\|[^>]*)?>");
+  Pattern USER_MENTION = Pattern.compile("<@([A-Z0-9]+)(?:\\|[^>]*)?>");
 
   @Mapping(target = "message", source = "event")
   @Mapping(target = "question", expression = "java(toQuestion(event.text(), event.user()))")
@@ -32,7 +33,7 @@ public interface MentionEventMapper {
     return Question.of(
         USER_MENTION
             .matcher(Objects.requireNonNullElse(text, ""))
-            .replaceAll("")
+            .replaceAll(match -> MentionMark.of(match.group(1)))
             .replace("&lt;", "<")
             .replace("&gt;", ">")
             .replace("&amp;", "&")

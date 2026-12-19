@@ -131,10 +131,10 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
             threadMessage("1.21", ANNA, "later")));
 
     // when
-    var messages = adapter.messagesBefore(new MessageRef("C1", "1.20", "1.1"));
+    var thread = adapter.threadBefore(new MessageRef("C1", "1.20", "1.1"));
 
     // then
-    assertThat(messages)
+    assertThat(thread.messages())
         .containsExactly(
             new ThreadMessage(Writer.person(ANNA), "@you see this (https://x.test/a?b&c)"),
             new ThreadMessage(Writer.AGENT, "It is https://x.test"),
@@ -153,11 +153,11 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
             .toList());
 
     // when
-    var messages = adapter.messagesBefore(new MessageRef("C1", "1.2", "1.1"));
+    var thread = adapter.threadBefore(new MessageRef("C1", "1.2", "1.1"));
 
     // then
     assertThat(slack.threadPagesRead()).isEqualTo(3);
-    assertThat(messages)
+    assertThat(thread.messages())
         .hasSize(450)
         .endsWith(new ThreadMessage(Writer.person(ANNA), "Message 1449"));
   }
@@ -170,8 +170,21 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
     slack.refuseOnce(method, "missing_scope");
 
     // when/then
-    assertThatThrownBy(() -> adapter.messagesBefore(MESSAGE))
+    assertThatThrownBy(() -> adapter.threadBefore(MESSAGE))
         .isInstanceOf(SlackClientException.class)
         .hasMessage("Slack refused " + method + ": missing_scope");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {StandInSlack.READ_THREAD, StandInSlack.WHO_AM_I})
+  void shouldFailWhenSlackDropsTheConnection(String method) {
+    // given
+    slack.putThread("1.1", List.of());
+    slack.drop(method);
+
+    // when/then
+    assertThatThrownBy(() -> adapter.threadBefore(MESSAGE))
+        .isInstanceOf(SlackServerException.class)
+        .hasMessage("Slack is unavailable for " + method);
   }
 }

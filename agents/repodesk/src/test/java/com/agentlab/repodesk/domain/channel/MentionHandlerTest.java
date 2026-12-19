@@ -10,8 +10,10 @@ import static org.mockito.Mockito.inOrder;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.repodesk.domain.answer.AnswerEngine;
 import com.agentlab.repodesk.domain.answer.AnswerRun;
+import com.agentlab.repodesk.domain.answer.MentionMark;
 import com.agentlab.repodesk.domain.answer.OldPlans;
 import com.agentlab.repodesk.domain.answer.Question;
+import com.agentlab.repodesk.domain.answer.SlackThread;
 import com.agentlab.repodesk.domain.answer.ThreadMessage;
 import com.agentlab.repodesk.domain.answer.Writer;
 import com.agentlab.repodesk.domain.exceptions.SlackClientException;
@@ -91,7 +93,8 @@ class MentionHandlerTest {
   @Test
   void shouldAskForAQuestionWhenThereIsNone() {
     // given
-    var mention = new Mention(MESSAGE, Question.of(" ", "U1"), false, false, false);
+    var mention =
+        new Mention(MESSAGE, Question.of(MentionMark.of("U9") + " ", "U1"), false, false, false);
 
     // when
     var run = handler.handle(mention);
@@ -157,8 +160,9 @@ class MentionHandlerTest {
   void shouldAnswerAReplyWithTheMessagesBeforeIt() {
     // given
     var reply = new MessageRef("C1", "1766142000.000100", "1766141000.000001");
-    var earlier = List.of(new ThreadMessage(Writer.person("U2"), "The limit is 40."));
-    given(channel.messagesBefore(reply)).willReturn(earlier);
+    var earlier =
+        new SlackThread("U9", List.of(new ThreadMessage(Writer.person("U2"), "The limit is 40.")));
+    given(channel.threadBefore(reply)).willReturn(earlier);
     given(engine.answer(new Question("Where is the limit?", "U1", earlier))).willReturn(NOT_FOUND);
 
     // when
@@ -172,7 +176,7 @@ class MentionHandlerTest {
   void shouldReplyWithoutARunWhenTheThreadCannotBeRead() {
     // given
     var reply = new MessageRef("C1", "1766142000.000100", "1766141000.000001");
-    willThrow(REFUSED).given(channel).messagesBefore(reply);
+    willThrow(REFUSED).given(channel).threadBefore(reply);
 
     // when/then
     assertThatThrownBy(() -> handler.handle(new Mention(reply, QUESTION, false, false, false)))

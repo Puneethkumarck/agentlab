@@ -18,9 +18,11 @@ None.
 ### Modified Capabilities
 
 - `repodesk-answers`: what the model gets beside a question asked in a thread.
+- `run-observability`: an agent can keep a part of a message out of the recorded history.
 
 ## Impact
 
-- `agents/repodesk` only: the Slack port and adapter (`conversations.replies`, `auth.test`), the question, the prompts, one setting, the stand-in Slack, README and ERRORS.md.
+- `platform-core`: `PayloadRecorder` leaves out what an agent marks as withheld. Other agents are unchanged.
+- `agents/repodesk`: the Slack port and adapter (`conversations.replies`, `auth.test`), the question, the prompts, one setting, the stand-in Slack, README and ERRORS.md.
 - The Slack app needs `channels:history` and `groups:history`. The owner's app has both.
-- No new dependency and no platform change. Screening (#149) reuses the thread.
+- No new dependency. Screening (#149) reuses the thread.

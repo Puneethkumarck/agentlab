@@ -12,6 +12,8 @@
 
 - [x] 3.1 Prompts `repodesk-system` v3, `repodesk-question` v3 and `repodesk-thread` v1, filled in one pass; setting `repodesk.thread.max-chars`
 
+- [x] 3.2 `PayloadRecorder` leaves out text marked as withheld
+
 ## 4. The whole path
 
 - [x] 4.1 Business tests for the scenarios of the delta, traces and logs included

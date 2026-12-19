@@ -3,6 +3,7 @@ package com.agentlab.repodesk.application.stream.mapper;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.repodesk.application.stream.MentionEvent;
+import com.agentlab.repodesk.domain.answer.MentionMark;
 import com.agentlab.repodesk.domain.answer.Question;
 import com.agentlab.repodesk.domain.channel.Mention;
 import com.agentlab.repodesk.domain.channel.MessageRef;
@@ -24,7 +25,11 @@ class MentionEventMapperTest {
     var event = new MentionEvent("C1", null, "U2", "<@U1> why?", "1.2", "1.1", null, null, null);
     var expected =
         new Mention(
-            new MessageRef("C1", "1.2", "1.1"), Question.of("why?", "U2"), false, false, false);
+            new MessageRef("C1", "1.2", "1.1"),
+            Question.of(MentionMark.of("U1") + " why?", "U2"),
+            false,
+            false,
+            false);
 
     // when
     var mention = mapper.toDomain(event);
@@ -59,6 +64,6 @@ class MentionEventMapperTest {
     var mapped = mapper.toQuestion(text, "U2");
 
     // then
-    assertThat(mapped).isEqualTo(Question.of(question, "U2"));
+    assertThat(mapped.withoutMentions()).isEqualTo(question);
   }
 }

@@ -52,16 +52,38 @@ class AnswerPrompts {
             "EVAL_JOB", properties.evals().job()));
   }
 
-  String user(Question question) {
+  QuestionPrompt user(Question question) {
+    var thread = question.thread();
+    if (thread == null) {
+      return user(question.withoutMentions(), "", "");
+    }
+    var excerpt =
+        ThreadExcerpt.of(
+            question,
+            thread,
+            properties.thread().maxChars(),
+            text -> Fence.escape(text.toString()).length());
+    var messages = messages(excerpt);
+    var introduced =
+        filled(
+            THREAD_PROMPT,
+            properties.prompt().threadVersion(),
+            Map.of("MESSAGES", messages, "ASKER", excerpt.asker()));
+    return user(excerpt.question(), introduced + "\n", messages);
+  }
+
+  private QuestionPrompt user(String question, String thread, String messages) {
     var now = clock.instant();
-    return filled(
-        QUESTION_PROMPT,
-        properties.prompt().questionVersion(),
-        Map.of(
-            "NOW", NOW.format(now),
-            "YESTERDAY", DAY.format(now.minus(1, ChronoUnit.DAYS)),
-            "THREAD", thread(question),
-            "QUESTION", Fence.escape(question.text())));
+    var text =
+        filled(
+            QUESTION_PROMPT,
+            properties.prompt().questionVersion(),
+            Map.of(
+                "NOW", NOW.format(now),
+                "YESTERDAY", DAY.format(now.minus(1, ChronoUnit.DAYS)),
+                "THREAD", thread,
+                "QUESTION", Fence.escape(question)));
+    return new QuestionPrompt(text, messages, question);
   }
 
   String versions() {
@@ -73,27 +95,15 @@ class AnswerPrompts {
             THREAD_PROMPT, versions.threadVersion());
   }
 
-  private String thread(Question question) {
-    if (question.thread().isEmpty()) {
-      return "";
-    }
-    var excerpt =
-        ThreadExcerpt.of(
-            question,
-            properties.thread().maxChars(),
-            text -> Fence.escape(text.toString()).length());
+  private static String messages(ThreadExcerpt excerpt) {
     var messages =
         excerpt.lines().stream()
             .map(AnswerPrompts::message)
             .collect(Collectors.toCollection(ArrayList::new));
     if (excerpt.leftOut() > 0) {
-      messages.add(1, "[%d messages are left out here]".formatted(excerpt.leftOut()));
+      messages.add(1, "[left out here: %d]".formatted(excerpt.leftOut()));
     }
-    return filled(
-            THREAD_PROMPT,
-            properties.prompt().threadVersion(),
-            Map.of("MESSAGES", String.join("\n", messages), "ASKER", excerpt.asker()))
-        + "\n";
+    return String.join("\n", messages);
   }
 
   private static String message(ThreadExcerpt.Line line) {
