@@ -5,11 +5,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-class SlackTokensUnsetTest {
+class TokensUnsetTest {
 
   @ParameterizedTest
-  @ValueSource(strings = {"SLACK_APP_TOKEN", "SLACK_BOT_TOKEN"})
-  void shouldNotSeeASlackTokenInTheTestEnvironment(String token) {
+  @ValueSource(strings = {"GITHUB_READ_TOKEN", "SLACK_APP_TOKEN", "SLACK_BOT_TOKEN"})
+  void shouldNotSeeARealTokenInTheTestEnvironment(String token) {
     // when
     var value = System.getenv(token);
 

@@ -1,0 +1,36 @@
+package com.agentlab.repodesk.domain.answer;
+
+import com.agentlab.platform.run.RunId;
+import com.agentlab.platform.run.RunOutcome;
+
+import java.util.List;
+
+public sealed interface AnswerRun {
+
+  RunId runId();
+
+  RunOutcome outcome();
+
+  static AnswerRun answered(RunId runId, FinalAnswer answer, List<Source> read) {
+    var cited = answer.sources().stream().distinct().map(number -> read.get(number - 1)).toList();
+    return new Answered(runId, new Answer(answer.plain(), answer.details(), cited));
+  }
+
+  record Answered(RunId runId, Answer answer) implements AnswerRun {
+
+    @Override
+    public RunOutcome outcome() {
+      return RunOutcome.ANSWERED;
+    }
+  }
+
+  record NotFound(RunId runId, String missingPart) implements AnswerRun {
+
+    @Override
+    public RunOutcome outcome() {
+      return RunOutcome.NOT_FOUND;
+    }
+  }
+
+  record Stopped(RunId runId, RunOutcome outcome) implements AnswerRun {}
+}

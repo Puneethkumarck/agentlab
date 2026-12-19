@@ -2,7 +2,9 @@ package com.agentlab.repodesk.application.stream;
 
 import com.agentlab.repodesk.application.controller.ErrorCodes;
 import com.agentlab.repodesk.application.stream.mapper.MentionEventMapper;
+import com.agentlab.repodesk.domain.answer.AnswerRun;
 import com.agentlab.repodesk.domain.channel.MentionHandler;
+import com.agentlab.repodesk.domain.exceptions.ModelUnavailableException;
 import com.agentlab.repodesk.domain.exceptions.SlackClientException;
 import com.agentlab.repodesk.domain.exceptions.SlackServerException;
 
@@ -36,14 +38,24 @@ public class AppMentionListener {
     try {
       var event = payload.getAsJsonObject().getAsJsonObject("event");
       if (APP_MENTION.equals(event.get("type").getAsString())) {
-        handler.handle(mapper.toDomain(GSON.fromJson(event, MentionEvent.class)));
+        handler
+            .handle(mapper.toDomain(GSON.fromJson(event, MentionEvent.class)))
+            .ifPresent(AppMentionListener::logUnanswered);
       }
     } catch (SlackClientException failure) {
       log.error("{} No reply posted", ErrorCodes.SLACK_REFUSED, failure);
     } catch (SlackServerException failure) {
       log.error("{} No reply posted", ErrorCodes.SLACK_UNAVAILABLE, failure);
+    } catch (ModelUnavailableException failure) {
+      log.error("{} No answer", ErrorCodes.MODEL_UNAVAILABLE, failure);
     } catch (RuntimeException failure) {
       log.error("{} Slack event not handled", ErrorCodes.INTERNAL_ERROR, failure);
     }
+  }
+
+  private static void logUnanswered(AnswerRun run) {
+    ErrorCodes.CODES
+        .of(run.outcome())
+        .ifPresent(code -> log.warn("{} Run {} ended {}", code, run.runId(), run.outcome()));
   }
 }

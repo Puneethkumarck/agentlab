@@ -21,7 +21,7 @@ A mention gets a fixed reply today. People want their question about the code or
 
 ### Modified Capabilities
 
-None. A mention still gets ⏳, one reply in its thread and the ⏳ removed, as `repodesk-slack-mentions` says.
+- `local-stack`: the stack also runs GitHub's MCP server, which cannot have a health check, and the team Slack agent gets the model key, the GitHub token, the server's address and the repository.
 
 ## Impact
 

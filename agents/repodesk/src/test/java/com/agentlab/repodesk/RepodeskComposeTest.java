@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Test;
 class RepodeskComposeTest {
 
   private static final YAMLMapper YAML = new YAMLMapper();
-  private static final JsonNode SERVICE =
-      YAML.readTree(Path.of("../../compose.yaml").toFile()).at("/services/repodesk");
+  private static final JsonNode COMPOSE = YAML.readTree(Path.of("../../compose.yaml").toFile());
+  private static final JsonNode SERVICE = COMPOSE.at("/services/repodesk");
 
   @Test
   void shouldCheckHealthThroughTheReadinessProbe() {
@@ -36,10 +36,14 @@ class RepodeskComposeTest {
   }
 
   @Test
-  void shouldHoldOnlyTheSlackTokensAndTheOtlpSettings() {
+  void shouldHoldOnlyItsKeysTheServersAddressAndTheOtlpSettings() {
     // given
     var expected =
         Map.of(
+            "ANTHROPIC_API_KEY", "${ANTHROPIC_API_KEY:-}",
+            "GITHUB_READ_TOKEN", "${GITHUB_READ_TOKEN:-}",
+            "GITHUB_MCP_URL", "http://github-mcp:8082",
+            "REPODESK_REPOSITORY", "${REPODESK_REPOSITORY:-Puneethkumarck/agentlab}",
             "SLACK_APP_TOKEN", "${SLACK_APP_TOKEN:-}",
             "SLACK_BOT_TOKEN", "${SLACK_BOT_TOKEN:-}",
             "AGENTLAB_OTLP_ENABLED", "true",
@@ -71,6 +75,24 @@ class RepodeskComposeTest {
 
     // then
     assertThat(dependsOn).isEqualTo(expected);
+  }
+
+  @Test
+  void shouldRunGitHubsServerPinnedReadOnlyWithTwoToolsAndNoTokenOrPort() {
+    // given
+    var expected =
+        Map.of(
+            "image",
+            "ghcr.io/github/github-mcp-server:v2.4.1"
+                + "@sha256:7eae7f2c66ead4304e5695676cdcb17469fbf3eaa557c1fcb664adb934af7bf6",
+            "command",
+            List.of("http", "--read-only", "--tools", "get_file_contents,search_code"));
+
+    // when
+    var server = YAML.convertValue(COMPOSE.at("/services/github-mcp"), Map.class);
+
+    // then
+    assertThat(server).isEqualTo(expected);
   }
 
   @Test

@@ -1,11 +1,53 @@
 spring:
   application:
     name: repodesk
-  autoconfigure:
-    # No model is called yet, and the platform's model set-up needs model IDs and prices (#142).
-    exclude: com.agentlab.platform.model.AgentModelAutoConfiguration
+  ai:
+    tools:
+      resolution:
+        # An unknown tool name reaches platform-core's UnknownToolResolver, which answers with
+        # AGL-RPD-0106 and the tools RepositoryTools registers.
+        fallback:
+          enabled: true
+
+# Model access comes from platform-core (AgentModelAutoConfiguration, model-defaults.yml). Only
+# Anthropic's IDs are set: another CHAT_MODEL fails at startup.
+agentlab:
+  model:
+    ids:
+      anthropic: claude-opus-5-5
+    fallback-ids:
+      anthropic: claude-sonnet-5-5
+    # USD per million tokens (platform.claude.com/docs/en/about-claude/pricing).
+    prices:
+      "[claude-opus-5-5]": { input: 4, output: 20, cache-read: 0.20, cache-write: 5 }
+      "[claude-sonnet-5-5]": { input: 2, output: 10, cache-read: 0.10, cache-write: 2.50 }
+
+repodesk:
+  # The one repository the agent may read, on its main branch.
+  repository: ${REPODESK_REPOSITORY:Puneethkumarck/agentlab}
+  # Files below this folder are old plans: an answer that rests only on them says so.
+  old-plans: openspec/changes/archive
+  prompt:
+    system-version: v1
+    question-version: v1
+  tools:
+    # Each result is sent again on every later step: the token budget divided by 45 (README.md).
+    result-max-chars: 12000
+    search-page-size: 10
+  run:
+    max-steps: 10
+    token-budget: 200000
+    timeout: 120s
 
 application:
+  clients:
+    github:
+      # GitHub's MCP server (compose service github-mcp), which takes the token from each request.
+      url: ${GITHUB_MCP_URL:http://localhost:8090}
+      # A token that can only read the one repository. See README.md.
+      token: ${GITHUB_READ_TOKEN:}
+      connect-timeout: 2s
+      read-timeout: 10s
   slack:
     api-url: https://slack.com/api/
     # An app-level token (xapp-) with connections:write, and the bot token (xoxb-). See README.md.
@@ -23,3 +65,5 @@ logging:
   level:
     # At debug the Slack client logs every message people write.
     com.slack.api: info
+    # At debug the MCP client logs every tool call and result.
+    io.modelcontextprotocol: warn

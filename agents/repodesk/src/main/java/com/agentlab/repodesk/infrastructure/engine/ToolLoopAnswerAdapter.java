@@ -1,0 +1,94 @@
+package com.agentlab.repodesk.infrastructure.engine;
+
+import com.agentlab.platform.advisor.GuardAdvisor;
+import com.agentlab.platform.advisor.RunBudgetAdvisor;
+import com.agentlab.platform.answer.FinalAnswerReminder;
+import com.agentlab.platform.answer.FinalAnswerReminderAdvisor;
+import com.agentlab.platform.audit.AuditLog;
+import com.agentlab.platform.run.RunId;
+import com.agentlab.platform.telemetry.RunTelemetry;
+import com.agentlab.repodesk.application.config.RepodeskProperties;
+import com.agentlab.repodesk.domain.answer.AnswerEngine;
+import com.agentlab.repodesk.domain.answer.AnswerRun;
+import com.agentlab.repodesk.domain.answer.AnswerValidator;
+import com.agentlab.repodesk.domain.answer.Question;
+import com.agentlab.repodesk.domain.answer.Source;
+import com.agentlab.repodesk.domain.exceptions.ModelServerException;
+import com.agentlab.repodesk.domain.exceptions.ModelUnavailableException;
+
+import com.anthropic.errors.AnthropicException;
+import io.micrometer.observation.ObservationRegistry;
+import lombok.RequiredArgsConstructor;
+
+import java.util.stream.Collectors;
+
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.stereotype.Component;
+
+@Component
+@RequiredArgsConstructor
+public class ToolLoopAnswerAdapter implements AnswerEngine {
+
+  private static final String SOURCES = "agentlab.run.sources";
+  private static final FinalAnswerReminderAdvisor REMINDER =
+      new FinalAnswerReminderAdvisor(new FinalAnswerReminder(RepodeskToolErrors.FINAL_ANSWER));
+  private static final RunBudgetAdvisor RUN_BUDGET = new RunBudgetAdvisor();
+
+  private final ChatClient chatClient;
+  private final AnswerPrompts prompts;
+  private final ModelOptionsFactory options;
+  private final RepositoryTools tools;
+  private final AnswerValidator validator;
+  private final RepodeskProperties properties;
+  private final GuardAdvisor guard;
+  private final AuditLog audit;
+  private final RunTelemetry telemetry;
+  private final ObservationRegistry observations;
+
+  @Override
+  public AnswerRun answer(Question question) {
+    var run = AnswerRunContext.start(RunId.random(), properties.run().budget(), audit, validator);
+    var span = telemetry.start(run.id(), options.modelId());
+    var outcome = RunTelemetry.ERROR;
+    try {
+      var result = answer(run, question);
+      outcome = result.outcome().name();
+      return result;
+    } catch (RuntimeException failure) {
+      span.fail(failure);
+      throw failure;
+    } finally {
+      traceSources(run);
+      span.finish(run.platform(), outcome, prompts.versions());
+    }
+  }
+
+  private AnswerRun answer(AnswerRunContext run, Question question) {
+    try {
+      chatClient
+          .prompt()
+          .system(prompts.system())
+          .user(prompts.user(question))
+          .options(options.forAnswers())
+          .toolCallbacks(tools.getToolCallbacks())
+          .toolContext(run.asToolContext())
+          .advisors(spec ->
+              spec.advisors(REMINDER, guard, RUN_BUDGET).param(GuardAdvisor.INPUT, question.text()))
+          .call()
+          .chatResponse();
+    } catch (com.agentlab.platform.advisor.ModelUnavailableException exception) {
+      throw ModelUnavailableException.forRun(run.id(), exception);
+    } catch (AnthropicException exception) {
+      throw ModelServerException.forRun(run.id(), exception);
+    }
+    return run.outcome();
+  }
+
+  private void traceSources(AnswerRunContext run) {
+    var observation = observations.getCurrentObservation();
+    if (observation != null) {
+      observation.highCardinalityKeyValue(
+          SOURCES, run.sources().all().stream().map(Source::path).collect(Collectors.joining(",")));
+    }
+  }
+}

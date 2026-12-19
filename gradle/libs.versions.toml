@@ -59,6 +59,8 @@ jspecify = { module = "org.jspecify:jspecify" }
 spring-ai-client-chat = { module = "org.springframework.ai:spring-ai-client-chat" }
 spring-ai-retry = { module = "org.springframework.ai:spring-ai-retry" }
 spring-ai-model = { module = "org.springframework.ai:spring-ai-model" }
+# The MCP Java SDK, in the version the Spring AI BOM uses.
+spring-ai-mcp = { module = "org.springframework.ai:spring-ai-mcp" }
 spring-ai-starter-anthropic = { module = "org.springframework.ai:spring-ai-starter-model-anthropic" }
 spring-ai-starter-ollama = { module = "org.springframework.ai:spring-ai-starter-model-ollama" }
 spring-ai-starter-openai = { module = "org.springframework.ai:spring-ai-starter-model-openai" }

@@ -6,5 +6,5 @@ public interface SlackChannel {
 
   void clearWorking(MessageRef message);
 
-  void reply(MessageRef message, String text);
+  void reply(MessageRef message, Reply reply);
 }
