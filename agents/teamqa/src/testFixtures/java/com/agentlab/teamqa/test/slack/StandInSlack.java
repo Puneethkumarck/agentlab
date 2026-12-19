@@ -1,0 +1,239 @@
+package com.agentlab.teamqa.test.slack;
+
+import static com.github.tomakehurst.wiremock.client.WireMock.ok;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
+import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
+import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.awaitility.Awaitility.await;
+
+import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
+import com.github.tomakehurst.wiremock.extension.ResponseDefinitionTransformerV2;
+import com.github.tomakehurst.wiremock.http.Request;
+import com.github.tomakehurst.wiremock.http.ResponseDefinition;
+import com.github.tomakehurst.wiremock.stubbing.ServeEvent;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.net.URLDecoder;
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
+
+public final class StandInSlack implements AutoCloseable {
+
+  public static final String APP_TOKEN = "xapp-1-stand-in-app-token";
+  public static final String BOT_TOKEN = "xoxb-stand-in-bot-token";
+  public static final String OPEN_CONNECTION = "apps.connections.open";
+  public static final String ADD_REACTION = "reactions.add";
+  public static final String REMOVE_REACTION = "reactions.remove";
+  public static final String POST_MESSAGE = "chat.postMessage";
+
+  private static final String API = "/api/";
+  private static final String OK = "{\"ok\":true}";
+  private static final Duration PATIENCE = Duration.ofSeconds(15);
+  private static final JsonMapper JSON = JsonMapper.builder().build();
+
+  private final List<SlackAction> actions = new CopyOnWriteArrayList<>();
+  private final Map<String, Refusal> refusals = new ConcurrentHashMap<>();
+  private final Map<String, CountDownLatch> heldThreads = new ConcurrentHashMap<>();
+  private final AtomicInteger envelopes = new AtomicInteger();
+  private final SlackSocketServer socket = new SlackSocketServer(this::acknowledged);
+  private final WireMockServer api =
+      new WireMockServer(options().dynamicPort().bindAddress("127.0.0.1").extensions(new WebApi()));
+
+  private record Refusal(int status, String body) {}
+
+  private final class WebApi implements ResponseDefinitionTransformerV2 {
+
+    @Override
+    public String getName() {
+      return "slack-web-api";
+    }
+
+    @Override
+    public ResponseDefinition transform(ServeEvent event) {
+      var reply = answer(event.getRequest());
+      return new ResponseDefinitionBuilder()
+          .withStatus(reply.status())
+          .withHeader("Content-Type", "application/json; charset=utf-8")
+          .withBody(reply.body())
+          .build();
+    }
+  }
+
+  private StandInSlack() {}
+
+  public static StandInSlack start() {
+    var slack = new StandInSlack();
+    slack.api.stubFor(post(urlPathMatching(API + ".*")).willReturn(ok()));
+    slack.api.start();
+    slack.socket.start();
+    return slack;
+  }
+
+  public String apiUrl() {
+    return "http://127.0.0.1:" + api.port() + API;
+  }
+
+  public String send(String eventJson) {
+    await().atMost(PATIENCE).until(() -> !socket.open().isEmpty());
+    var envelopeId = "envelope-" + envelopes.incrementAndGet();
+    socket
+        .open()
+        .getLast()
+        .send(
+            """
+            {"type":"events_api","envelope_id":"%s","accepts_response_payload":false,
+             "payload":{"type":"event_callback","event":%s}}
+            """
+                .formatted(envelopeId, eventJson));
+    return envelopeId;
+  }
+
+  public void askToReconnect() {
+    await().atMost(PATIENCE).until(() -> !socket.open().isEmpty());
+    socket
+        .open()
+        .getLast()
+        .send("{\"type\":\"disconnect\",\"reason\":\"refresh_requested\",\"debug_info\":{}}");
+  }
+
+  public void closeSocket() {
+    await().atMost(PATIENCE).until(() -> !socket.open().isEmpty());
+    socket.open().forEach(connection -> connection.closeConnection(1006, "gone"));
+  }
+
+  public void refuseOnce(String method, String error) {
+    refusals.put(method, new Refusal(200, "{\"ok\":false,\"error\":\"" + error + "\"}"));
+  }
+
+  public void giveDeadSocketOnce() {
+    refusals.put(OPEN_CONNECTION, new Refusal(200, "{\"ok\":true,\"url\":\"ws://127.0.0.1:1/\"}"));
+  }
+
+  public void failOnce(String method, int status) {
+    refusals.put(method, new Refusal(status, "{\"ok\":false,\"error\":\"internal_error\"}"));
+  }
+
+  public void holdReplyTo(String message) {
+    heldThreads.put(message, new CountDownLatch(1));
+  }
+
+  public int connectionsOpened() {
+    return socket.opened();
+  }
+
+  public void awaitConnectionsOpened(int count) {
+    await()
+        .atMost(PATIENCE)
+        .until(() -> socket.opened() >= count && refusals.isEmpty() && socket.open().size() == 1);
+  }
+
+  public void awaitUsed() {
+    await().atMost(PATIENCE).until(refusals::isEmpty);
+  }
+
+  public void awaitAction(SlackAction action) {
+    await().atMost(PATIENCE).until(() -> actions.contains(action));
+  }
+
+  public List<SlackAction> actions() {
+    return List.copyOf(actions);
+  }
+
+  public void reset() {
+    heldThreads.forEach(this::finish);
+    heldThreads.clear();
+    refusals.clear();
+    actions.clear();
+  }
+
+  @Override
+  public void close() {
+    api.stop();
+    try {
+      socket.stop(0);
+    } catch (InterruptedException interrupted) {
+      Thread.currentThread().interrupt();
+    }
+  }
+
+  private void finish(String message, CountDownLatch held) {
+    held.countDown();
+    await()
+        .atMost(PATIENCE)
+        .until(() ->
+            actions.stream()
+                .anyMatch(action ->
+                    action.kind() == SlackAction.Kind.UNREACTED
+                        && action.target().equals(message)));
+  }
+
+  private void acknowledged(String message) {
+    actions.add(SlackAction.acknowledged(JSON.readTree(message).get("envelope_id").asString()));
+  }
+
+  private Refusal answer(Request request) {
+    var method = request.getUrl().substring(API.length());
+    var token = OPEN_CONNECTION.equals(method) ? APP_TOKEN : BOT_TOKEN;
+    return ("Bearer " + token).equals(request.getHeader("Authorization"))
+        ? reply(method, form(request.getBodyAsString()))
+        : new Refusal(200, "{\"ok\":false,\"error\":\"invalid_auth\"}");
+  }
+
+  private Refusal reply(String method, Map<String, String> form) {
+    var refusal = refusals.remove(method);
+    if (refusal != null) {
+      return refusal;
+    }
+    switch (method) {
+      case OPEN_CONNECTION -> {
+        return new Refusal(200, "{\"ok\":true,\"url\":\"" + socket.url() + "\"}");
+      }
+      case ADD_REACTION ->
+          actions.add(
+              SlackAction.reacted(form.get("channel"), form.get("timestamp"), form.get("name")));
+      case REMOVE_REACTION ->
+          actions.add(
+              SlackAction.unreacted(form.get("channel"), form.get("timestamp"), form.get("name")));
+      case POST_MESSAGE -> {
+        hold(form.get("thread_ts"));
+        actions.add(
+            SlackAction.replied(form.get("channel"), form.get("thread_ts"), form.get("text")));
+      }
+      default -> {
+        return new Refusal(200, "{\"ok\":false,\"error\":\"unknown_method\"}");
+      }
+    }
+    return new Refusal(200, OK);
+  }
+
+  private void hold(String thread) {
+    var latch = heldThreads.get(thread);
+    if (latch == null) {
+      return;
+    }
+    try {
+      latch.await();
+    } catch (InterruptedException interrupted) {
+      Thread.currentThread().interrupt();
+    }
+  }
+
+  private static Map<String, String> form(String body) {
+    return Arrays.stream(body.split("&"))
+        .map(field -> field.split("=", 2))
+        .filter(field -> field.length == 2)
+        .collect(
+            Collectors.toMap(
+                field -> URLDecoder.decode(field[0], UTF_8),
+                field -> URLDecoder.decode(field[1], UTF_8)));
+  }
+}

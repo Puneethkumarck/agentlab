@@ -1,0 +1,93 @@
+# teamqa-slack-mentions Specification
+
+## Purpose
+
+How the team Slack agent receives messages over Socket Mode, which of them it takes up, and what people see in the channel.
+
+## Requirements
+
+### Requirement: A mention gets one reply in its thread
+When a person mentions the agent in a channel, the agent SHALL add ⏳ to the message, post one reply in its thread, and then remove the ⏳. A mention inside a thread SHALL be answered in that thread. A reaction Slack refuses SHALL NOT stop the reply.
+
+#### Scenario: Mention in a channel
+- **WHEN** a person mentions the agent in a channel
+- **THEN** the message gets ⏳, then one reply in its thread, and then the ⏳ is gone
+
+#### Scenario: Mention inside a thread
+- **WHEN** a person mentions the agent in a reply
+- **THEN** the agent's reply is in the same thread, under the parent message
+
+#### Scenario: Reaction refused
+- **WHEN** Slack refuses the ⏳
+- **THEN** the reply is still posted
+
+#### Scenario: Reply refused
+- **WHEN** Slack refuses the reply
+- **THEN** the failure is logged with its code, and the next mention is answered
+
+### Requirement: Events are acknowledged before the work starts
+The agent SHALL acknowledge every event before it does anything in the channel, and work on one message SHALL NOT delay another.
+
+#### Scenario: Order
+- **WHEN** a mention arrives
+- **THEN** its acknowledgement reaches Slack before the ⏳
+
+#### Scenario: Slow reply
+- **WHEN** the reply to one mention is still being posted and a second mention arrives
+- **THEN** the second is acknowledged and answered first
+
+### Requirement: Other messages get nothing
+A message without a mention, a direct message (a group one included), an edited message and a message from a bot, the agent included, SHALL be acknowledged and get no reaction and no reply. A mention Slack delivers both as a mention and as a message SHALL get one reply.
+
+#### Scenario: Ignored messages
+- **WHEN** one of these messages arrives
+- **THEN** nothing appears in the channel
+
+#### Scenario: One mention as two events
+- **WHEN** Slack sends a mention as `app_mention` and as `message`
+- **THEN** the agent replies once
+
+### Requirement: The agent reconnects
+When Slack asks for a new connection or closes the socket, the agent SHALL connect again and answer mentions sent after that. A failed attempt SHALL be logged with its code and repeated, however Slack refuses it. Slack being away at start SHALL NOT stop the agent from starting.
+
+#### Scenario: Slack refreshes the connection
+- **WHEN** Slack sends `disconnect`
+- **THEN** the agent opens a new connection, and the next mention is answered
+
+#### Scenario: Socket closed without notice
+- **WHEN** the socket closes
+- **THEN** the agent opens a new connection, and the next mention is answered
+
+#### Scenario: New socket fails
+- **WHEN** Slack accepts the request for a connection but the new socket cannot be opened
+- **THEN** the failure is logged with its code, and the agent tries again
+
+#### Scenario: Slack away at start
+- **WHEN** the agent starts with both tokens while Slack cannot be reached
+- **THEN** it reports ready and keeps trying
+
+#### Scenario: Reconnect refused
+- **WHEN** the socket closes and Slack refuses the next attempt to open a connection
+- **THEN** the agent tries again, and the next mention is answered
+
+### Requirement: Tokens come from the environment and stay out of the logs
+The app-level and bot tokens SHALL come from `SLACK_APP_TOKEN` and `SLACK_BOT_TOKEN`. No log line SHALL hold a token, at debug level too. Without both tokens the agent SHALL start, report ready, and log that it is not connected. With only one it SHALL fail at startup, naming the missing one. No test SHALL see the real tokens.
+
+#### Scenario: Debug logging
+- **WHEN** the agent logs at debug level through a refused call and an answered mention
+- **THEN** neither token is in the output
+
+#### Scenario: No tokens
+- **WHEN** the agent starts without tokens
+- **THEN** it reports ready and opens no connection
+
+#### Scenario: One token
+- **WHEN** only one token is set
+- **THEN** startup fails with a message that names the other variable and shows no token
+
+### Requirement: Error codes
+The agent's error codes SHALL start with `AGL-TMQ` and be listed in the module's `ERRORS.md`.
+
+#### Scenario: Codes documented
+- **WHEN** the module's error codes are compared with `ERRORS.md`
+- **THEN** both hold the same codes

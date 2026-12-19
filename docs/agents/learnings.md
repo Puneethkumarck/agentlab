@@ -127,3 +127,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### Spring AI's `FunctionToolCallback` lets bad arguments escape the tool loop
 
 #137, 2026-12-19, check pending: #159. `FunctionToolCallback` converts arguments outside its error handling, so a model's malformed call fails the run with an `IllegalStateException` instead of becoming a tool error; `@Tool` methods are fine. Agent 1's `final_answer` answered 500 for it although its spec promised a repair, and the unit test for that case passed because it mocked the `ToolCallingManager`. Use a `@Tool` method or the platform's `FinalAnswerCallback`, and test a tool's failure path through the real manager. Report: `docs/upstream/spring-ai-function-tool-arguments-escape.md`.
+
+### Slack's Java SDK: do the reconnecting yourself, and switch its statistics off
+
+#138, 2026-12-19. The SDK's session monitor ends silently after one `ok: false` from `apps.connections.open`, and its `connect` calls return before the handshake, so a failed socket is not reported. `SlackSocket` in the team Slack agent does the connecting instead and counts a connection as open at Slack's `hello`; keep new socket code on that path. With `statsEnabled` on (the default) the SDK also sends `auth.test` before other calls. Not a check because it is about how to use one library in one module. Report: `docs/upstream/slack-sdk-socket-mode-reconnect-stops.md`.

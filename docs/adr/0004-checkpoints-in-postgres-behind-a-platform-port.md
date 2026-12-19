@@ -16,5 +16,5 @@ Flyway creates and changes the table, from numbered SQL files kept in `platform-
 ## Consequences
 
 - A client retry can arrive while the first run is still going, so only one run at a time may hold a request key; the second gets a typed error, not a parallel run. The hold is a lease, renewed at each checkpoint write, so a crashed run's key frees itself and a run that lost its lease can no longer write.
-- Agent 2 brings the repo's first datasource; the plan's pgvector store for agents 3 and 4 (ADR-0001, "Postgres with pgvector") joins the same Postgres.
+- Agent 2 brings the repo's first datasource; the plan's pgvector store for agents 4 and 5 (ADR-0001, "Postgres with pgvector") joins the same Postgres.
 - Tests run Postgres through Testcontainers, which `platform-test` already declares.

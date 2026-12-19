@@ -1,6 +1,6 @@
 # Departures from the base Engineering Standards
 
-The base Engineering Standards were written for crypto-swap's payment services. AgentLab is twelve agent services built by one person to learn and publish, with no end users, no events between services and a model behind every use case. So it keeps most of those standards and departs from them in the places below. The Agent Engineering Standards' "How the base standards apply" table points here. A departure that later grows into a real debate gets its own ADR, which supersedes its section here.
+The base Engineering Standards were written for crypto-swap's payment services. AgentLab is thirteen agent services built by one person to learn and publish, with no end users, no events between services and a model behind every use case. So it keeps most of those standards and departs from them in the places below. The Agent Engineering Standards' "How the base standards apply" table points here. A departure that later grows into a real debate gets its own ADR, which supersedes its section here.
 
 ## No end-user authentication
 
@@ -20,7 +20,7 @@ Each agent is one Gradle module under `agents/`. No other service calls an agent
 
 ## Version catalog, no Sentry
 
-Versions live in `gradle/libs.versions.toml` instead of `gradle.properties`, because twelve modules share them. Errors go to the OpenTelemetry traces and Grafana (AG-O1), so there is no Sentry.
+Versions live in `gradle/libs.versions.toml` instead of `gradle.properties`, because thirteen modules share them. Errors go to the OpenTelemetry traces and Grafana (AG-O1), so there is no Sentry.
 
 ## WireMock with dynamic ports and recorded model responses
 
