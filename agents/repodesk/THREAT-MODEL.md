@@ -17,7 +17,7 @@ Agent 3 answers a team's questions in Slack from one GitHub repository. Anyone w
 | Private data | **Yes** | The repository, which may be private, and the thread. |
 | Outbound channel | **Limited** | The only way out is one reply in the thread where it was asked. |
 
-Holding the first two, the agent must not get a free way out. So tool calls go to GitHub's read tools alone, links go only to what the run read, and Slack makes no links or previews of its own.
+Holding the first two, the agent must not get a free way out. So tool calls go to GitHub's read tools alone, links go only to what the run read, and Slack makes no links or previews of its own. [ADR-0005](docs/adr/0005-one-reply-in-the-same-thread-is-the-only-way-out.md) records why that is enough.
 
 ## Threats and controls
 
