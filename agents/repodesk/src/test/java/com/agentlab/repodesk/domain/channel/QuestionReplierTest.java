@@ -20,6 +20,7 @@ import com.agentlab.repodesk.domain.exceptions.SlackClientException;
 import com.agentlab.repodesk.domain.repository.RepositoryName;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -173,5 +174,64 @@ class QuestionReplierTest {
     // then
     assertThat(run).isEqualTo(NOT_FOUND);
     then(channel).should(never()).threadBefore(reply);
+  }
+
+  @Test
+  void shouldReadAndAnswerAnOfferedMessage() {
+    // given
+    given(channel.question(MESSAGE)).willReturn(Optional.of(QUESTION));
+    given(engine.answer(QUESTION)).willReturn(NOT_FOUND);
+
+    // when
+    var run = replier.replyToOffered(MESSAGE);
+
+    // then
+    assertThat(run).contains(NOT_FOUND);
+    var order = inOrder(channel);
+    then(channel).should(order).showWorking(MESSAGE);
+    then(channel).should(order).question(MESSAGE);
+    then(channel).should(order).reply(MESSAGE, NOT_FOUND_REPLY);
+    then(channel).should(order).clearWorking(MESSAGE);
+  }
+
+  @Test
+  void shouldNotReplyToAnOfferedMessageThatIsGone() {
+    // given
+    given(channel.question(MESSAGE)).willReturn(Optional.empty());
+
+    // when
+    var run = replier.replyToOffered(MESSAGE);
+
+    // then
+    assertThat(run).isEmpty();
+    then(channel).should().clearWorking(MESSAGE);
+    then(channel).should(never()).reply(MESSAGE, NOT_FOUND_REPLY);
+    then(engine).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldReplyWhyWhenAnOfferedMessageCannotBeRead() {
+    // given
+    willThrow(REFUSED).given(channel).question(MESSAGE);
+
+    // when/then
+    assertThatThrownBy(() -> replier.replyToOffered(MESSAGE)).isSameAs(REFUSED);
+    then(channel).should().reply(MESSAGE, Reply.of(ReplyWriter.THREAD_UNREAD));
+    then(channel).should().clearWorking(MESSAGE);
+    then(engine).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldNotReplyToAnOfferedMessageLeftWithoutAQuestion() {
+    // given
+    given(channel.question(MESSAGE)).willReturn(Optional.of(Question.of(" ", "U1")));
+
+    // when
+    var run = replier.replyToOffered(MESSAGE);
+
+    // then
+    assertThat(run).isEmpty();
+    then(channel).should().clearWorking(MESSAGE);
+    then(engine).shouldHaveNoInteractions();
   }
 }

@@ -2,7 +2,7 @@
 
 Answers a team's questions in Slack from its GitHub repository. Its words are in [CONTEXT.md](CONTEXT.md), its decisions in [docs/adr](docs/adr), its error codes in [ERRORS.md](ERRORS.md) and its [threat model](THREAT-MODEL.md).
 
-It answers from code, documents, issues, pull requests and CI runs: the message gets ⏳, then one answer in its thread with links to the sources, and the ⏳ goes. A message that mentions it is always answered. Every other message is screened: the agent answers when it is a question the repository can answer, and otherwise stays silent. A question asked in a thread is understood from the messages before it. Until #147 and #150 to #153 are in, keep it in a private test channel.
+It answers from code, documents, issues, pull requests and CI runs: the message gets ⏳, then one answer in its thread with links to the sources, and the ⏳ goes. A message that mentions it is always answered. Every other message is screened: the agent answers when it is a question the repository can answer. When it is not sure, it adds 👀 and looks the question up only if someone adds 👀 too. Otherwise it stays silent. A question asked in a thread is understood from the messages before it. Until #147 and #151 to #153 are in, keep it in a private test channel.
 
 **Every message people write in its channels leaves Slack.** To screen a message, the agent sends its text and the earlier messages of its thread to TypeSafe. To answer one, it sends them to Anthropic. See [Screening](#screening).
 
@@ -34,8 +34,8 @@ The TypeSafe key comes from [console.typesafe.ai/keys](https://console.typesafe.
 | --- | --- |
 | Socket Mode | on |
 | App-level token scope | `connections:write` |
-| Bot token scopes | `app_mentions:read`, `channels:history`, `groups:history`, `channels:read`, `groups:read`, `chat:write`, `reactions:write` |
-| Bot events | `app_mention`, `message.channels`, `message.groups`, `member_joined_channel` |
+| Bot token scopes | `app_mentions:read`, `channels:history`, `groups:history`, `channels:read`, `groups:read`, `chat:write`, `reactions:read`, `reactions:write` |
+| Bot events | `app_mention`, `message.channels`, `message.groups`, `reaction_added`, `member_joined_channel` |
 
 ## How a message is handled
 
@@ -43,7 +43,8 @@ The TypeSafe key comes from [console.typesafe.ai/keys](https://console.typesafe.
 2. `SlackEventListener` works on each event in a thread of its own, so a slow reply holds up no other message.
 3. `MentionHandler` leaves out mentions from bots, in edited messages and in direct messages, group ones included. For the rest, `QuestionReplier` adds the ⏳, has the question answered, replies and removes the ⏳ through `SlackChannelAdapter`. A mention without a question is asked for one.
 4. `MessageHandler` takes the `message` events. It leaves out the same messages, and also those without text, Slack's own notices (a subtype it does not know) and messages that mention the agent, which arrive as `app_mention` too. The rest is screened, and `QuestionReplier` answers when the decision is to answer.
-5. `JoinHandler` posts one line when the agent joins a channel: which repository it answers from, and that it reads every message. Messages from before are never read, except those of a thread in which someone writes later.
+5. `OfferHandler` adds 👀 when the decision is to offer, and takes the `reaction_added` events. When anyone but the agent adds 👀 to that message, it reads the message again from Slack, as it stands then, and `QuestionReplier` answers it, once. See [Offers](#offers).
+6. `JoinHandler` posts one line when the agent joins a channel: which repository it answers from, that it reads every message, and what its 👀 means. Without a TypeSafe key the line asks for mentions instead. Messages from before are never read, except those of a thread in which someone writes later.
 
 Slack closes a connection every few hours. The agent opens a new one when Slack asks for it, and closes the old one once Slack has greeted the new. It also checks every 5 seconds that the connection is still there. A failed attempt is repeated after 10 seconds, for as long as the agent runs.
 
@@ -57,6 +58,7 @@ Until messages are recorded (#152), an event Slack sends twice gets two replies.
 | `repodesk.thread.max-chars` | `6000` | The size of the earlier messages sent with a question asked in a thread; at least `1000` |
 | `repodesk.screening.model` | `jev-1.16.0` | The decision model that screens, pinned to a version |
 | `repodesk.screening.input-price` | `0.042` | Its list price in USD per million input tokens; output is free |
+| `repodesk.offer.lifetime` | `24h` | How long an offer can be accepted |
 | `repodesk.evals.workflow`, `.job` | `eval.yml`, `eval scores` | The job whose log ends with the latest eval's scores |
 | `repodesk.tools.result-max-chars` | `10000` | The size of one tool result |
 | `repodesk.tools.search-page-size` | `10` | Files in one page of search results |
@@ -77,13 +79,22 @@ Until messages are recorded (#152), an event Slack sends twice gets two replies.
 
 `JevScreenerAdapter` asks Jev, TypeSafe's decision model, one question with three options: `answer`, `offer` or `ignore`. Jev writes no text; it returns the option and a probability for each. The question is the prompt `repodesk-screening`, the same for every message. The message and its thread are sent apart from it, as the content to judge, cut to `repodesk.thread.max-chars`, with people as numbers instead of their Slack IDs.
 
-- **`offer` means silence** until #150 adds the 👀.
+- **`offer` adds 👀** and no text. See [Offers](#offers).
 - **Before Jev, code looks for secrets, personal data and known attack phrases.** A message that holds one is ignored and not sent, because the answer would be refused anyway. The earlier messages of its thread are not checked.
 - **A failure ends in silence**, after at most three tries and about nine seconds, with `AGL-RPD-0204` in the log. Whoever needs an answer can mention the agent.
 - **Cost:** a short message is about 500 tokens with the question, so a thousand messages cost about two cents. Each screening is a trace of its own, `repodesk screening`, with `agentlab.screening.decision`, `.cost_usd` and `.answer_probability`. It is not part of the cost of the run that answers.
 - **Privacy:** TypeSafe says it does not train on requests. How long a standard account's requests are kept is not on the pages we read (2026-12-19).
 
 How well it decides is measured in #151.
+
+## Offers
+
+- **Anyone can accept**, with the same emoji, for 24 hours after the offer. Another emoji, or 👀 on a message without an offer, does nothing.
+- **One answer per offer**, however many people add 👀. Taking the 👀 away changes nothing.
+- **No text is kept.** The agent remembers the IDs of the message and when the offer ends. A message deleted since gets no reply.
+- **A restart forgets open offers** until they are stored (#152). The 👀 stays on the message, and accepting it does nothing.
+- **Another app that adds 👀 accepts too.** Slack's event does not say whether the user is a bot.
+- **After the acceptance every failure gets a reply**, as for a mention.
 
 ## When something fails
 

@@ -40,7 +40,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
@@ -94,11 +93,9 @@ class ScreeningBusinessTest extends SlackBusinessTest {
             unreacted(CHANNEL, MESSAGE, WORKING));
   }
 
-  @ParameterizedTest
-  @ValueSource(strings = {"ignore", "offer"})
-  void shouldStaySilentOnAnyOtherDecision(String decision) {
+  @Test
+  void shouldStaySilentWhenTheMessageIsNotForIt() {
     // given
-    jev.decides(decision);
     var envelope = slack.send(question(MESSAGE, "Good morning!"));
 
     // when
@@ -251,7 +248,8 @@ class ScreeningBusinessTest extends SlackBusinessTest {
             CHANNEL,
             "Hi! I answer questions from the GitHub repository acme/shop. I read every message in"
                 + " this channel to see whether it is a question for me; mention me to be sure of"
-                + " an answer.");
+                + " an answer. When I am not sure, I add 👀 to the message: add 👀 too, and I will"
+                + " answer it.");
     var envelope = slack.send(joined(AGENT_USER));
 
     // when

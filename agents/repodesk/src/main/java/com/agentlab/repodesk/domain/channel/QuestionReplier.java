@@ -9,7 +9,9 @@ import com.agentlab.repodesk.domain.exceptions.SlackServerException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import org.springframework.stereotype.Component;
 
@@ -29,7 +31,27 @@ public class QuestionReplier {
 
   public AnswerRun reply(MessageRef message, Question question) {
     react(message, channel::showWorking);
-    var run = answer(message, question);
+    return answer(message, question);
+  }
+
+  public Optional<AnswerRun> replyToOffered(MessageRef message) {
+    react(message, channel::showWorking);
+    var question =
+        orReplyWhy(message, () -> channel.question(message)).filter(asked -> !asked.isEmpty());
+    if (question.isEmpty()) {
+      react(message, channel::clearWorking);
+    }
+    return question.map(asked -> answer(message, asked));
+  }
+
+  private AnswerRun answer(MessageRef message, Question question) {
+    var unread = message.isReply() && question.thread() == null;
+    var run =
+        orReplyWhy(
+            message,
+            () ->
+                engine.answer(
+                    unread ? question.inThread(channel.threadBefore(message)) : question));
     post(message, writer.write(run));
     log.info(
         "Replied channel={} message={} run={} outcome={}",
@@ -40,10 +62,9 @@ public class QuestionReplier {
     return run;
   }
 
-  private AnswerRun answer(MessageRef message, Question question) {
+  private <T> T orReplyWhy(MessageRef message, Supplier<T> work) {
     try {
-      var unread = message.isReply() && question.thread() == null;
-      return engine.answer(unread ? question.inThread(channel.threadBefore(message)) : question);
+      return work.get();
     } catch (RuntimeException failure) {
       try {
         post(message, writer.write(failure));

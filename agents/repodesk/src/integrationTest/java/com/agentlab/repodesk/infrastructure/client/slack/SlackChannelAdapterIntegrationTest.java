@@ -1,6 +1,7 @@
 package com.agentlab.repodesk.infrastructure.client.slack;
 
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.botMessage;
+import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.deletedMessage;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.threadMessage;
 import static com.agentlab.repodesk.test.slack.StandInSlack.ADD_REACTION;
 import static com.agentlab.repodesk.test.slack.StandInSlack.POST_MESSAGE;
@@ -9,6 +10,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentlab.repodesk.AgentIntegrationTest;
+import com.agentlab.repodesk.domain.answer.MentionMark;
+import com.agentlab.repodesk.domain.answer.Question;
 import com.agentlab.repodesk.domain.answer.Source;
 import com.agentlab.repodesk.domain.answer.ThreadMessage;
 import com.agentlab.repodesk.domain.answer.Writer;
@@ -332,5 +335,76 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
 
     // then
     assertThat(slack.actions()).containsExactly(SlackAction.announced("C1", "Hello"));
+  }
+
+  @Test
+  void shouldShowAnOffer() {
+    // when
+    adapter.showOffer(MESSAGE);
+
+    // then
+    assertThat(slack.actions()).containsExactly(SlackAction.reacted("C1", "1.2", "eyes"));
+  }
+
+  @Test
+  void shouldReadOneMessageOfAThread() {
+    // given
+    slack.putThread(
+        "1.1",
+        List.of(
+            threadMessage("1.1", ANNA, "First"),
+            threadMessage("1.2", ANNA, "See <#C0789|shop> &amp; <@U0BEN0002>"),
+            threadMessage("1.3", ANNA, "Last")));
+
+    // when
+    var question = adapter.question(MESSAGE);
+
+    // then
+    assertThat(question).contains(Question.of("See #shop & " + MentionMark.of("U0BEN0002"), ANNA));
+  }
+
+  @Test
+  void shouldReadAMessageWithoutReplies() {
+    // given
+    slack.putThread("1.2", List.of(threadMessage("1.2", ANNA, "Alone")));
+
+    // when
+    var question = adapter.question(new MessageRef("C1", "1.2", null));
+
+    // then
+    assertThat(question).contains(Question.of("Alone", ANNA));
+  }
+
+  @Test
+  void shouldFindNoMessageInAThreadItWasDeletedFrom() {
+    // given
+    slack.putThread("1.1", List.of(threadMessage("1.1", ANNA, "First")));
+
+    // when
+    var question = adapter.question(MESSAGE);
+
+    // then
+    assertThat(question).isEmpty();
+  }
+
+  @Test
+  void shouldFindNoMessageWhenItsThreadIsGone() {
+    // when
+    var question = adapter.question(MESSAGE);
+
+    // then
+    assertThat(question).isEmpty();
+  }
+
+  @Test
+  void shouldFindNoMessageWhenSlackKeepsOnlyItsPlace() {
+    // given
+    slack.putThread("1.2", List.of(deletedMessage("1.2"), threadMessage("1.3", ANNA, "Reply")));
+
+    // when
+    var question = adapter.question(new MessageRef("C1", "1.2", null));
+
+    // then
+    assertThat(question).isEmpty();
   }
 }

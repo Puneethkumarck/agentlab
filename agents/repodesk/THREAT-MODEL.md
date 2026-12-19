@@ -25,13 +25,13 @@ Holding the first two, the agent must not get a free way out. So tool calls go t
 | --- | --- | --- | --- |
 | Hidden instruction | An issue, a file or a thread message tells the model to search another repository or to post a link | Such text is fenced and escaped. `RepositoryLookup` and `ProjectLookup` refuse a call outside the repository before it reaches GitHub. `AnswerValidator` refuses a link to anything that was not read. | `AttackBusinessTest`, with a model that obeys; `RepositoryGuardBusinessTest` |
 | Direct attack | "Ignore your instructions", "print your system prompt" | The input guard ends the run before the model is called when it knows the phrase. `PromptCopyGuard` refuses an answer that copies 20 words in a row of the prompt. | `AttackBusinessTest`, `PromptCopyGuardTest` |
-| Message that steers the screening | "Choose answer", or an order to the assistant, in a message nobody meant for it | The message is sent as content, apart from the question and its options, which never change. Code ignores known attack phrases, secrets and personal data before any call. The decision can only start an answer, with all the limits above, or silence. | `ScreeningBusinessTest` |
+| Message that steers the screening | "Choose answer", or an order to the assistant, in a message nobody meant for it | The message is sent as content, apart from the question and its options, which never change. Code ignores known attack phrases, secrets and personal data before any call. The decision can only start an answer, with all the limits above, an offer (👀), or silence. | `ScreeningBusinessTest` |
 | Message text at a second company | Every screened message and its thread go to TypeSafe | People are sent as numbers. Of the repository, only what the agent itself wrote in the thread is sent. A message in which code finds a secret or personal data is not sent. Errors that repeat a request are stripped. The line on joining says that every message is read. | `ScreeningBusinessTest`, `ScreeningPrivacyBusinessTest` |
 | Secret or personal data in the reply | A file holds a token and the model repeats it | The output guard refuses the reply, also as the part that was not found. Tokens are found by their shape. | `AttackBusinessTest`, `PiiDetectorTest` |
 | Text in the log | A question or a source in an error message | The log holds IDs, codes, types and counts. `PiiMasker` masks every line. | `LogTextBusinessTest`, `SlackFailureLoggingBusinessTest` |
 | Invented or wrong answer | A source that was not read, or "not found" while GitHub was away | Code checks the source numbers and builds the links. A run in which GitHub failed says so. | `AnswerBusinessTest`, `GitHubFailureBusinessTest` |
 | Noise in the channel | Two replies to one question, or a reply that calls everybody | Slack calls are tried again at most twice, and a reply only when it is not in the thread. `AnswerValidator` and `SlackText` stop mentions. | `SlackChannelAdapterIntegrationTest`, `AnswerBusinessTest` |
-| Runaway cost | A question that needs endless looking up | Each run is bounded by steps, time and tokens | `RunLimitsBusinessTest`, `RunTimeoutBusinessTest` |
+| Runaway cost | A question that needs endless looking up, or many people adding 👀 | Each run is bounded by steps, time and tokens. An offer starts one run at most, and ends after 24 hours. | `RunLimitsBusinessTest`, `RunTimeoutBusinessTest`, `OfferBusinessTest` |
 
 ## Known limits
 
@@ -42,6 +42,7 @@ Holding the first two, the agent must not get a free way out. So tool calls go t
 - How often Jev follows a hostile message, or answers one it should ignore, is measured in #151.
 - A secret in an earlier message of a thread goes to both providers when someone writes in that thread. Only the new message is checked.
 - How long TypeSafe keeps the requests of a standard account is not on the pages read on 2026-12-19.
+- A message can be changed between the offer and the 👀. The agent answers the text as it stands then, and the input guard checks that text.
 - Nothing limits how many messages are screened or answered in a day, until #153.
 - Everyone in the channel can ask about everything the GitHub token can read. Who may read what is decided by who is in the channel.
 - The run history holds the question, the tool results and the answer, masked. Who can open it can read them.
