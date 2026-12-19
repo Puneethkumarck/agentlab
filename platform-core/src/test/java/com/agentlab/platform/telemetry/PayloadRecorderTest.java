@@ -23,6 +23,7 @@ import io.opentelemetry.sdk.testing.exporter.InMemoryLogRecordExporter;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
@@ -199,5 +200,63 @@ class PayloadRecorderTest {
     // then
     assertThat(exporter.getFinishedLogRecordItems()).isEmpty();
     assertThat(context.getAllKeyValues()).isEmpty();
+  }
+
+  @Test
+  void shouldLeaveOutTextAnAgentWithholds() {
+    // given
+    var question =
+        UserMessage.builder()
+            .text("Earlier: what people wrote. Now: and then?")
+            .metadata(Map.of(PayloadRecorder.WITHHELD, "what people wrote"))
+            .build();
+
+    // when
+    recorder.map(traced(chat(run, List.of(question), "reply")));
+
+    // then
+    assertThat(onlyRecord(exporter).getBodyValue().asString())
+        .contains("Earlier: [not recorded]. Now: and then?")
+        .doesNotContain("what people wrote");
+  }
+
+  @Test
+  void shouldRecordOnlyTheNoteWhenTheWithheldTextIsNotFound() {
+    // given
+    var question =
+        UserMessage.builder()
+            .text("Earlier: what people  wrote. Now: and then?")
+            .metadata(Map.of(PayloadRecorder.WITHHELD, "what people wrote"))
+            .build();
+
+    // when
+    recorder.map(traced(chat(run, List.of(question), "reply")));
+
+    // then
+    assertThat(
+            JSON.readTree(onlyRecord(exporter).getBodyValue().asString())
+                .at("/messages/0/text")
+                .asString())
+        .isEqualTo("[not recorded]");
+  }
+
+  @Test
+  void shouldRecordTheWholeMessageWhenNothingIsWithheld() {
+    // given
+    var question =
+        UserMessage.builder()
+            .text("and then?")
+            .metadata(Map.of(PayloadRecorder.WITHHELD, ""))
+            .build();
+
+    // when
+    recorder.map(traced(chat(run, List.of(question), "reply")));
+
+    // then
+    assertThat(
+            JSON.readTree(onlyRecord(exporter).getBodyValue().asString())
+                .at("/messages/0/text")
+                .asString())
+        .isEqualTo("and then?");
   }
 }

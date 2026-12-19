@@ -1,8 +1,22 @@
 package com.agentlab.repodesk.domain.answer;
 
-public record Question(String text) {
+import org.jspecify.annotations.Nullable;
+
+public record Question(String text, @Nullable String askedBy, @Nullable SlackThread thread) {
+
+  public static Question of(String text, @Nullable String askedBy) {
+    return new Question(text, askedBy, null);
+  }
+
+  public Question inThread(SlackThread earlier) {
+    return new Question(text, askedBy, earlier);
+  }
+
+  public String withoutMentions() {
+    return MentionMark.replaced(text, _ -> "").strip();
+  }
 
   public boolean isEmpty() {
-    return text.isBlank();
+    return withoutMentions().isBlank();
   }
 }

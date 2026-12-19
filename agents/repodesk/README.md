@@ -2,7 +2,7 @@
 
 Answers a team's questions in Slack from its GitHub repository. Its words are in [CONTEXT.md](CONTEXT.md), its decisions in [docs/adr](docs/adr) and its error codes in [ERRORS.md](ERRORS.md).
 
-So far it answers mentions, from code, documents, issues, pull requests and CI runs: the message gets ⏳, then one answer in its thread with links to the sources, and the ⏳ goes. Earlier messages of a thread are #144. Until #145 to #153 are in, keep it in a private test channel.
+So far it answers mentions, from code, documents, issues, pull requests and CI runs: the message gets ⏳, then one answer in its thread with links to the sources, and the ⏳ goes. A question asked in a thread is understood from the messages before it. Until #145 to #153 are in, keep it in a private test channel.
 
 ## Start it
 
@@ -29,7 +29,7 @@ With neither token it starts, reports healthy and stays disconnected, with one w
 | --- | --- |
 | Socket Mode | on |
 | App-level token scope | `connections:write` |
-| Bot token scopes | `app_mentions:read`, `chat:write`, `reactions:write` |
+| Bot token scopes | `app_mentions:read`, `channels:history`, `groups:history`, `chat:write`, `reactions:write` |
 | Bot events | `app_mention` |
 
 ## How a mention is handled
@@ -47,6 +47,7 @@ Until messages are recorded (#152), an event Slack sends twice gets two replies.
 | `repodesk.repository` | `REPODESK_REPOSITORY`, or AgentLab | The one repository it reads, on `main` |
 | `repodesk.old-plans` | `openspec/changes/archive` | Files below this folder are old plans |
 | `repodesk.run.max-steps`, `.token-budget`, `.timeout` | `10`, `200000`, `120s` | The limits of one run |
+| `repodesk.thread.max-chars` | `6000` | The size of the earlier messages sent with a question asked in a thread; at least `1000` |
 | `repodesk.evals.workflow`, `.job` | `eval.yml`, `eval scores` | The job whose log ends with the latest eval's scores |
 | `repodesk.tools.result-max-chars` | `10000` | The size of one tool result |
 | `repodesk.tools.search-page-size` | `10` | Files in one page of search results |
@@ -61,13 +62,14 @@ Until messages are recorded (#152), an event Slack sends twice gets two replies.
 
 ## How a question is answered
 
-1. `ToolLoopAnswerAdapter` runs the platform's tool loop on `claude-opus-5-5`, with the run's budget, the input and output guards and one trace. The run in the trace holds the cost, the steps and the paths of the sources (`agentlab.run.sources`).
-2. The model has nine of GitHub's tools and `final_answer`, ten in all, the most the standards allow. `RepositoryLookup` checks the calls for files and code, `ProjectLookup` those for issues, pull requests and CI runs. They refuse another repository, ref or commit, and methods we do not offer. `GitHubMcpAdapter` and `GitHubProjectAdapter` then build the real call for the configured repository.
-3. Each file or folder read gets a source number, and so does each issue, pull request, CI run or job in a result. Code search results have none: they are leads, from an index that may be some commits behind.
-4. `AnswerValidator` checks the answer: its parts, at most 180 words, source numbers that exist, no link to anything that was not read, and nothing that notifies people. An invalid answer gets one repair.
-5. `ReplyWriter` and `SlackText` build the reply. Code writes the links, escapes Slack's syntax in what the model wrote, and adds a line when every source is an old plan.
+1. For a question in a thread, `SlackChannelAdapter` reads the messages before it from Slack, each time anew. `ThreadExcerpt` numbers the people, marks the agent's own replies as `you`, and cuts a long thread to its first message and the newest ones. Its messages are not stored or logged, and the recorded history of a run holds a note in their place. The IDs of people do not go to the model. When the thread cannot be read, the question gets the fixed reply: an answer without it would be a guess.
+2. `ToolLoopAnswerAdapter` runs the platform's tool loop on `claude-opus-5-5`, with the run's budget, the input and output guards and one trace. The run in the trace holds the cost, the steps and the paths of the sources (`agentlab.run.sources`).
+3. The model has nine of GitHub's tools and `final_answer`, ten in all, the most the standards allow. `RepositoryLookup` checks the calls for files and code, `ProjectLookup` those for issues, pull requests and CI runs. They refuse another repository, ref or commit, and methods we do not offer. `GitHubMcpAdapter` and `GitHubProjectAdapter` then build the real call for the configured repository.
+4. Each file or folder read gets a source number, and so does each issue, pull request, CI run or job in a result. Code search results have none: they are leads, from an index that may be some commits behind.
+5. `AnswerValidator` checks the answer: its parts, at most 180 words, source numbers that exist, no link to anything that was not read, and nothing that notifies people. An invalid answer gets one repair.
+6. `ReplyWriter` and `SlackText` build the reply. Code writes the links, escapes Slack's syntax in what the model wrote, and adds a line when every source is an old plan.
 
-**Size of a result.** Each result is sent again on every later step, so nine results are sent 45 times in a run of ten steps. 10,000 characters, about 3,500 tokens, keeps that and the prompt within the 200,000 tokens. Long comments on a page are shortened, items that do not fit are named, a log keeps its end, and the model is told. It cannot read past the cut of a file, but a search finds passages further down.
+**Size of a result.** Each result is sent again on every later step, so nine results are sent 45 times in a run of ten steps. 10,000 characters, about 3,500 tokens, keeps that, the prompt and a thread of 6,000 characters, sent ten times, within the 200,000 tokens. Long comments on a page are shortened, items that do not fit are named, a log keeps its end, and the model is told. It cannot read past the cut of a file, but a search finds passages further down.
 
 **When a job has no log.** GitHub has none for a job that never started, for example while billing is blocked, and its MCP server does not say why. The model is told that the reason cannot be seen, and to say so instead of blaming the code.
 

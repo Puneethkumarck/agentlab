@@ -32,8 +32,12 @@ repodesk:
     workflow: eval.yml
     job: eval scores
   prompt:
-    system-version: v2
-    question-version: v2
+    system-version: v3
+    question-version: v3
+    thread-version: v1
+  thread:
+    # The earlier messages of a thread, sent with the question on every step.
+    max-chars: 6000
   tools:
     # Each result is sent again on every later step: the token budget divided by 45 (README.md).
     result-max-chars: 10000

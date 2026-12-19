@@ -4,8 +4,10 @@ import static com.agentlab.platform.test.wiremock.AnthropicStubs.MESSAGES_PATH;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.findsNothing;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.CHANNEL;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.MESSAGE;
+import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.PARENT;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.WORKING;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.mention;
+import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.mentionInThread;
 import static com.agentlab.repodesk.test.slack.SlackAction.unreacted;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
@@ -81,10 +83,31 @@ abstract class SlackBusinessTest {
   }
 
   protected String replyTo(String question) {
-    slack.send(mention(MESSAGE, question));
-    slack.awaitAction(unreacted(CHANNEL, MESSAGE, WORKING));
+    return replyTo(MESSAGE, MESSAGE, mention(MESSAGE, question));
+  }
+
+  protected String replyInThread(String message, String user, String question) {
+    return replyTo(message, PARENT, mentionInThread(message, PARENT, user, question));
+  }
+
+  protected String userMessage(int request) {
+    return anthropic
+        .messageRequests()
+        .get(request)
+        .get("messages")
+        .get(0)
+        .get("content")
+        .asString();
+  }
+
+  private String replyTo(String message, String thread, String event) {
+    var before = slack.actions().size();
+    slack.send(event);
+    slack.awaitAction(unreacted(CHANNEL, message, WORKING));
     return slack.actions().stream()
+        .skip(before)
         .filter(action -> action.kind() == SlackAction.Kind.REPLIED)
+        .filter(action -> action.target().equals(thread))
         .map(SlackAction::value)
         .reduce((one, two) -> one + "\n--- another reply ---\n" + two)
         .orElse("");

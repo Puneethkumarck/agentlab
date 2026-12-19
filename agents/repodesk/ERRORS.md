@@ -15,8 +15,8 @@ The agent has no API of its own, so these codes appear in its log, not in a resp
 | <a id="agl-rpd-0010"></a>AGL-RPD-0010 | Guard tripped: the question or the answer held an injection marker, personal data or a secret, or a guard failed. The audit log names the guard. |
 | <a id="agl-rpd-0011"></a>AGL-RPD-0011 | Model refused: the model declined the question. The run is not repeated on the fallback model. |
 | <a id="agl-rpd-0200"></a>AGL-RPD-0200 | Not connected to Slack: Slack refused to open a connection (for example `invalid_auth` for a wrong app-level token), or the socket failed or stayed silent for `application.slack.open-timeout` (10 s). The agent tries again after `application.slack.retry-delay` (10 s) for as long as it runs. |
-| <a id="agl-rpd-0201"></a>AGL-RPD-0201 | Slack refused the reply; the log names the reason, for example `is_archived`. The message keeps its ⏳ and has no reply. |
-| <a id="agl-rpd-0202"></a>AGL-RPD-0202 | Slack did not answer, or answered with a server error, when the reply was posted. The message keeps its ⏳ and has no reply. |
+| <a id="agl-rpd-0201"></a>AGL-RPD-0201 | Slack refused a call; the log names the method and the reason. When it refused the reply (for example `is_archived`), the message keeps its ⏳ and has no reply. When it refused to show the thread (for example `missing_scope`), the question gets the fixed reply. |
+| <a id="agl-rpd-0202"></a>AGL-RPD-0202 | Slack did not answer a call, or answered with a server error. For the reply, the message keeps its ⏳ and has no reply; for the thread, the question gets the fixed reply. |
 
 Codes 0001 to 0011 belong to one run and are logged with its ID. In all of them but 0005 the thread gets one fixed reply.
 

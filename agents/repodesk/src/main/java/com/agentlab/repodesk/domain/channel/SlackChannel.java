@@ -1,6 +1,10 @@
 package com.agentlab.repodesk.domain.channel;
 
+import com.agentlab.repodesk.domain.answer.SlackThread;
+
 public interface SlackChannel {
+
+  SlackThread threadBefore(MessageRef message);
 
   void showWorking(MessageRef message);
 

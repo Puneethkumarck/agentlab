@@ -144,6 +144,10 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 
 #143, 2026-12-19. The first draft cut a page of 30 items to the 8 that fit, while `next` pointed past all 30, so an answer could leave out issues without a word; a test had even pinned it. Make pages small enough to fit, shorten long texts instead of dropping items, and name what is left out (`ShownPage` in the team Slack agent). Not a check because only the meaning of a result shows what is out of reach.
 
+### What goes into a prompt is stored: the recorded history exports every message
+
+#144, 2026-12-19. `PayloadRecorder` writes each model call's messages to a log record (ADR-0002), and Docker exports those to Loki. A test of span attributes and console output does not see it, so "nothing is stored" looked proven while a Slack thread was kept. Put text that must not be stored under `PayloadRecorder.WITHHELD` in the message's metadata, and assert on an `InMemoryLogRecordExporter`, as `AnswerTraceBusinessTest` in the team Slack agent does. Not a check because only the issue says which text may be kept.
+
 ### GitHub's MCP server: a word search for issues comes back empty although the word is there
 
 #146, 2026-12-19. `search_issues` in 2.4.1 uses GitHub's semantic search, which found none of the 15 issues that hold `variant`; the same word in quotes gets the normal search and finds them all. Until #173 does this in the adapter, do not trust an empty issue search. It went unnoticed through #143 because the stand-in finds every word: send the same calls to the stand-in and the real server once, side by side, when a stand-in changes. Not a check because it needs the real GitHub. Report: `docs/upstream/github-mcp-server-semantic-issue-search.md`.

@@ -2,13 +2,20 @@ package com.agentlab.repodesk;
 
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answers;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.readsFile;
+import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.MESSAGE;
+import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.OTHER_MESSAGE;
+import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.PARENT;
+import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.threadMessage;
 import static io.opentelemetry.api.common.AttributeKey.stringKey;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.opentelemetry.sdk.logs.SdkLoggerProvider;
+import io.opentelemetry.sdk.testing.exporter.InMemoryLogRecordExporter;
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
 import io.opentelemetry.sdk.trace.SdkTracerProvider;
 import io.opentelemetry.sdk.trace.data.SpanData;
 
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -27,15 +34,24 @@ class AnswerTraceBusinessTest extends SlackBusinessTest {
     InMemorySpanExporter inMemorySpanExporter() {
       return InMemorySpanExporter.create();
     }
+
+    @Bean
+    InMemoryLogRecordExporter inMemoryLogRecordExporter() {
+      return InMemoryLogRecordExporter.create();
+    }
   }
 
   @Autowired private InMemorySpanExporter spans;
   @Autowired private SdkTracerProvider tracerProvider;
+  @Autowired private InMemoryLogRecordExporter records;
+  @Autowired private SdkLoggerProvider loggerProvider;
 
   @BeforeEach
   void clearSpans() {
     tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
     spans.reset();
+    loggerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    records.reset();
   }
 
   @Test
@@ -75,5 +91,38 @@ class AnswerTraceBusinessTest extends SlackBusinessTest {
         .allSatisfy(span ->
             assertThat(span.getAttributes().toString())
                 .doesNotContain("approves refunds", "By a person"));
+  }
+
+  @Test
+  void shouldTraceEachQuestionOfAThreadOnItsOwnAndNoneOfItsText() {
+    // given
+    slack.putThread(PARENT, List.of(threadMessage(PARENT, "U0ANNA001", "The earlier words")));
+    var first = replyInThread(MESSAGE, "U0ANNA001", "and now?");
+
+    // when
+    var second = replyInThread(OTHER_MESSAGE, "U0BEN0002", "and then?");
+
+    // then
+    assertThat(List.of(first, second)).containsExactly(REPLY, REPLY);
+    tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    var finished = spans.getFinishedSpanItems();
+    assertThat(finished)
+        .filteredOn(span -> span.getName().equals("repodesk run"))
+        .extracting(SpanData::getTraceId)
+        .hasSize(2)
+        .doesNotHaveDuplicates();
+    assertThat(finished)
+        .allSatisfy(span ->
+            assertThat(span.getAttributes().toString())
+                .doesNotContain("The earlier words", "U0ANNA001"));
+    loggerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    assertThat(records.getFinishedLogRecordItems())
+        .extracting(record -> record.getBodyValue().asString())
+        .filteredOn(body -> body.contains("<question>"))
+        .hasSize(2)
+        .allSatisfy(body ->
+            assertThat(body)
+                .contains("[not recorded]", "Now person ")
+                .doesNotContain("The earlier words", "U0ANNA001"));
   }
 }

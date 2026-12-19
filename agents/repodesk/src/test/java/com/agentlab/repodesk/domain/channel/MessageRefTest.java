@@ -19,4 +19,17 @@ class MessageRefTest {
     // then
     assertThat(thread).isEqualTo(expected);
   }
+
+  @ParameterizedTest
+  @CsvSource({"1.1, true", "1.2, false", ", false"})
+  void shouldBeAReplyOnlyUnderAnotherMessage(String parent, boolean expected) {
+    // given
+    var message = new MessageRef("C1", "1.2", parent);
+
+    // when
+    var reply = message.isReply();
+
+    // then
+    assertThat(reply).isEqualTo(expected);
+  }
 }
