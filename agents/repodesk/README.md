@@ -85,7 +85,7 @@ Until messages are recorded (#152), an event Slack sends twice gets two replies.
 - **Cost:** a short message is about 500 tokens with the question, so a thousand messages cost about two cents. Each screening is a trace of its own, `repodesk screening`, with `agentlab.screening.decision`, `.cost_usd` and `.answer_probability`. It is not part of the cost of the run that answers.
 - **Privacy:** TypeSafe says it does not train on requests. How long a standard account's requests are kept is not on the pages we read (2026-12-19).
 
-How well it decides is measured in #151.
+How well it decides is measured in #151. [ADR-0006](docs/adr/0006-messages-are-screened-by-jev-without-a-fallback.md) records why it is Jev, and why there is no fallback.
 
 ## Offers
 
