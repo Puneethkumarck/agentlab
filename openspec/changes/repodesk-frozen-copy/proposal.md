@@ -22,5 +22,5 @@ None. The agent itself does not change.
 ## Impact
 
 - `agents/repodesk`: `testFixtures` (stand-in, command), a `frozenCopy` Gradle task, `evals/` with the copy, README. `Makefile` gets one target.
-- About 4 MB in the repository for a copy.
+- About 2.4 MB in the repository for a copy.
 - No production code, no platform code, no paid call.

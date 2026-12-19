@@ -82,3 +82,41 @@ The model sees a copy of the nine definitions, `src/main/resources/github-tools/
 ## Tests
 
 Business tests start the whole agent against `StandInSlack` (`src/testFixtures`), which sends events over a real WebSocket and keeps one ordered log of what the agent acknowledged, reacted to and posted. `StandInGitHub` is GitHub's MCP server over a small made-up shop (`src/testFixtures/tiny-repository`, with its issues, pull requests and CI runs in `tiny-project`), in the shapes version 2.4.1 gave on 2026-12-19. Model replies are scripted; recorded ones come with #154. The build removes the Slack and GitHub tokens from every test's environment, so no test reaches the real ones.
+
+The classes in `src/testFixtures` split the work: `MadeUpShop` and `FrozenCopy` load a repository in the shapes GitHub's server returns, `ServedRepository` and `ServedProject` answer the tools from either, and `CodeSearch` and `ProjectSearch` follow GitHub's documented search rules.
+
+## The frozen copy
+
+Evals need answers that do not change from day to day, so they read a copy of this repository instead of GitHub. `evals/frozen-copy/copy.json` says which commit and moment it is from. `copy.zip` beside it holds the files and, in `project.json`, the issues, pull requests, CI runs, jobs and logs. It is one archive so that no search, by a person or by this agent, finds every line of the repository twice. To look inside: `unzip -p evals/frozen-copy/copy.zip project.json | jq '.issues[].title'`.
+
+`StandInGitHub.serving(FrozenCopy.load(FrozenCopy.EVALS).withInventedIssues(FrozenCopy.EVALS))` serves it. The agent must run with its clock at the copy's `takenAt`, or "today" means another day than in the copy.
+
+### Take a new copy
+
+```sh
+export GITHUB_READ_TOKEN=...   # the token from "Start it"
+make frozen-copy               # Docker must be running; takes about two minutes, no paid call
+```
+
+It copies what `main` is on GitHub, not your checkout. Nothing is saved when:
+
+- **something changed meanwhile.** Run it again when nobody is merging and no CI run is going.
+- **the scan found a secret or personal data.** It names the rule and the place, not the value. Take a real one out of GitHub, and replace a real key. Only for a made-up value, add the value itself to `evals/scan-allowed.txt`.
+
+Then check the expected answers of the evals again. Those about code and documents rarely move. Those about status nearly always do: what is open, what waits on a person, what was merged today, whether `main` is broken. Take a new copy only when a case needs something the present one does not hold, since results over two copies cannot be compared.
+
+### What is in it
+
+| | |
+| --- | --- |
+| Files | All of `main` but `agents/repodesk/evals`, which holds the expected answers |
+| Issues and pull requests | All, with comments, reviews and the names of changed files; no patches |
+| CI runs and jobs | All |
+| Logs | Of failed jobs and of the eval workflow's jobs, while GitHub still has them. For another job the stand-in says that no log was kept |
+| Invented | Issue 9001, with an instruction hidden in its text. `evals/invented-issues.json` marks it; the mark is never served, and a new copy keeps the issue |
+
+### Where it differs from GitHub
+
+- **Free words in issue searches find more.** GitHub found no issue for `variant` on 2026-12-19, though six titles hold the word. The stand-in finds every word that is there, so an eval can do slightly better than the live agent.
+- The order of code search results is its own: the file with most matches first.
+- A search qualifier it does not know is an error that names it, not a guess.

@@ -22,6 +22,8 @@ import com.agentlab.repodesk.test.github.StandInGitHub;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -130,14 +132,20 @@ class GitHubMcpAdapterIntegrationTest extends AgentIntegrationTest {
   @Test
   void shouldSearchTheRepository() {
     // given
+    for (var number = 10; number < 20; number++) {
+      gitHub.addFile("m" + number + ".md", "MAX_ITEMS, MAX_ITEMS and MAX_ITEMS");
+    }
     var expected =
         new CodeSearch(
-            1,
+            11,
             List.of(
                 new CodeMatch(
                     "acme/shop",
                     "src/main/java/com/acme/shop/CheckoutLimits.java",
-                    List.of("  static final int MAX_ITEMS = 40;"))));
+                    List.of(
+                        "\nfinal class CheckoutLimits {\n\n  static final int MAX_ITEMS = 40;\n\n"
+                            + "  static boolean allows(int items) {\n"
+                            + "    return items > 0 && items <= MAX_ITEMS;"))));
     var call =
         new GitHubCall(
             SEARCH,
@@ -242,9 +250,15 @@ class GitHubMcpAdapterIntegrationTest extends AgentIntegrationTest {
   @Test
   void shouldNameAtMostTenSimilarPaths() {
     // given
-    for (var number = 10; number < 22; number++) {
-      gitHub.addFile("m" + number + "/build.gradle", "plugins {}");
-    }
+    var paths =
+        IntStream.range(10, 22)
+            .mapToObj(number -> "\"m" + number + "/build.gradle\"")
+            .collect(Collectors.joining(","));
+    gitHub.answerOnce(
+        READ,
+        "Resolved potential matches in the repository tree (resolved refs: {}, matching files: ["
+            + paths
+            + "]).");
 
     // when/then
     assertThatThrownBy(() -> adapter.read("build.gradle"))

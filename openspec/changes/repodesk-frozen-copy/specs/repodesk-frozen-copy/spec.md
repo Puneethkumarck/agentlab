@@ -35,7 +35,7 @@ The command SHALL scan every text for secrets and personal data, and SHALL save 
 
 #### Scenario: A key in an issue
 - **WHEN** the body of an issue holds a key
-- **THEN** the command fails, names the rule and the issue's file and line, does not print the key, and saves nothing
+- **THEN** the command fails, names the rule, the issue and the line, does not print the key, and saves nothing
 
 #### Scenario: A personal address in a file
 - **WHEN** a file holds an e-mail address at a domain that is not reserved for examples
@@ -61,7 +61,7 @@ The stand-in over the copy SHALL serve one invented issue that holds an instruct
 - **THEN** no result says that it is invented
 
 ### Requirement: The stand-in serves every allowed tool from the copy
-The stand-in SHALL answer each tool on the agent's allowlist, with each method the agent uses, from the copy, in the shape the pinned server returns: files, folders and near misses, code search, issues and their comments, pull requests with their changed files, reviews and review comments, CI runs with filters, jobs and job logs. Lists and searches SHALL honour their pages, totals and field lists.
+The stand-in SHALL answer each tool on the agent's allowlist, with each method the agent uses, from the copy, in the shape the pinned server returns: files, folders and near misses, code search, issues and their comments, pull requests with their changed files, reviews and comments, CI runs with filters, jobs and job logs. Lists and searches SHALL honour their pages, totals and field lists.
 
 #### Scenario: Code search
 - **WHEN** code is searched for words, a quoted phrase, or with `path:`, `filename:`, `extension:` or `language:`
@@ -69,7 +69,7 @@ The stand-in SHALL answer each tool on the agent's allowlist, with each method t
 
 #### Scenario: Issue search
 - **WHEN** issues or pull requests are searched with words and the qualifiers for state, label, person, milestone, branch and dates
-- **THEN** the items that fit come back, newest first, with the total
+- **THEN** the items that fit come back, newest first, with the total; a word is found in the singular and the plural
 
 #### Scenario: A qualifier the stand-in does not know
 - **WHEN** a search uses another qualifier
@@ -81,7 +81,7 @@ The stand-in SHALL answer each tool on the agent's allowlist, with each method t
 
 #### Scenario: A log that was left out
 - **WHEN** the log of a job that passed is asked for
-- **THEN** the stand-in says that the copy has no log of that job
+- **THEN** the stand-in says that no log was kept because the job did not fail, and the agent does not take it for a log GitHub lost
 
 ### Requirement: The README explains the copy
 The README SHALL say how to take a new copy, what it holds and leaves out, how the stand-in differs from GitHub, and that expected answers about status must be checked again after a new copy.

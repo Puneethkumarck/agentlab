@@ -1,0 +1,36 @@
+# Values the scan of the frozen copy passes over, one a line: each is made up, published as a test
+# value, or belongs to a program. Never add a real person's data or a real key; take it out of
+# GitHub instead.
+
+# The address of Claude's commits
+noreply@anthropic.com
+
+# Keys and tokens of this repository's tests
+xapp-1-stand-in-app-token
+xoxb-stand-in-bot-token
+sk-ant-api03-AbCdEfGh123456
+sk-proj1234567890abcdefghij
+AKIAIOSFODNN7EXAMPLE
+ghp_abcdefghijklmnopqrstuvwxyz0123
+Bearer abcdefghijklmnop.qrstuv
+api_key=abc123secret
+password: hunter2
+token=abc123
+
+# People, cards and accounts of this repository's tests
+jane.doe+news@example.co.uk
++351 21 123 4567
++1-202-555-0143
+(202) 555-0143
+4111 1111 1111 1111
+4111-1111-1111-1111
+4111111111111111
+5555555555554444
+3782 822463 10005
+DE89 3704 0044 0532 0130 00
+GB82WEST12345698765432
+123-45-6789
+
+# A Java annotation after a diff's sign, in the log of CI job 154737996168
+-@org.springframework.test.context.TestPropertySource
++@org.springframework.test.context.TestPropertySource
