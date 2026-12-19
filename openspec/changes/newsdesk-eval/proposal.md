@@ -23,5 +23,5 @@ The news desk can build a digest, but nothing says whether it is a good one. #96
 
 ## Impact
 
-- `platform-eval` (dataset format, answer graders, rerun, test fixtures), `agents/research` (imports only), `agents/newsdesk` (eval source set, test fixtures, fixture days' labels, README), `docs/agents/harness.md`.
+- `platform-eval` (dataset format, answer graders, rerun, test fixtures), `agents/research` (imports; a run whose calls failed now lists the models it asked), `agents/newsdesk` (eval source set, test fixtures, fixture days' labels, README), `docs/agents/harness.md`.
 - One paid run of the baseline on the fixture days, under the issue's $3 cap.

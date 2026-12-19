@@ -1,4 +1,4 @@
-package com.agentlab.research.test.eval;
+package com.agentlab.platform.eval.test.support;
 
 import static lombok.AccessLevel.PRIVATE;
 
@@ -24,11 +24,14 @@ import org.springframework.ai.chat.model.ChatModel;
 public final class JudgeFactory {
 
   private static final String ANTHROPIC = "anthropic";
-  private static final String PROMPT_ID = "groundedness-judge";
   private static final String REPAIR_ID = "groundedness-judge-repair";
+  private static final String REPAIR_VERSION = "v1";
 
   public static Optional<Judge> groundedness(
-      @Nullable JudgeSettings settings, AgentModelProperties model, ChatModel chatModel) {
+      String promptId,
+      @Nullable JudgeSettings settings,
+      AgentModelProperties model,
+      ChatModel chatModel) {
     if (settings == null || !ANTHROPIC.equals(model.providerKey())) {
       return Optional.empty();
     }
@@ -47,8 +50,8 @@ public final class JudgeFactory {
             chatModel,
             options(settings, model),
             prices,
-            registry.load(PROMPT_ID, version),
-            registry.load(REPAIR_ID, version)));
+            registry.load(promptId, version),
+            registry.load(REPAIR_ID, REPAIR_VERSION)));
   }
 
   public static AnthropicChatOptions options(JudgeSettings settings, AgentModelProperties model) {

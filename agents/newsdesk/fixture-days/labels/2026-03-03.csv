@@ -1,0 +1,6 @@
+﻿"number","feed","title","teaser","link","in scope","category"
+"1","settlements","Report on stablecoin redemption","How fast issuers paid holders back last year.","https://settlements.example/stablecoin-redemption","y","market"
+"2","ledger","Corvid Dollar gets a debit card","Holders can spend the stablecoin at any Orrin terminal.","https://ledger.example/corvid-card","y","technology"
+"3","authority","Warning on payments made by software agents","Firms must be able to show who approved a payment.","https://authority.example/agent-payment-warning","y","regulation"
+"4","ledger","Halden Exchange raises trading fees","The new table starts in April.","https://ledger.example/halden-fees","n",""
+"5","authority","Minutes of the February board","The board met twice.","https://authority.example/board-minutes","n",""

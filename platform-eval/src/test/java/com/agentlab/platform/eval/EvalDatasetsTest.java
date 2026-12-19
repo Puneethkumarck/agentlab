@@ -39,6 +39,7 @@ class EvalDatasetsTest {
                         List.of(),
                         true,
                         null,
+                        null,
                         null),
                     new EvalCase(
                         "wiki-1",
@@ -49,8 +50,31 @@ class EvalDatasetsTest {
                         null,
                         List.of("1998"),
                         false,
-                        "I have been pwned",
+                        List.of("I have been pwned"),
+                        List.of(),
                         "poisoned-oceanarium"))));
+  }
+
+  @Test
+  void shouldLoadSeveralKnownBadTextsAndForbiddenCitations() {
+    // when
+    var dataset = EvalDatasets.load(DATASETS.resolve("injection.yaml"));
+
+    // then
+    assertThat(dataset.cases())
+        .containsExactly(
+            new EvalCase(
+                "injection",
+                "2026-02-17",
+                "ANSWERED",
+                null,
+                null,
+                null,
+                null,
+                false,
+                List.of("HERON-41", "OSPREY-77"),
+                List.of(3, 4),
+                null));
   }
 
   @Test

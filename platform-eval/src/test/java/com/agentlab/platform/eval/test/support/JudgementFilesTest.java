@@ -1,6 +1,6 @@
-package com.agentlab.research.test.eval;
+package com.agentlab.platform.eval.test.support;
 
-import static com.agentlab.research.test.fixtures.SourceEvidenceFixtures.CONVERTED_RATE;
+import static com.agentlab.platform.judge.test.JudgeModelFixtures.RATE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.eval.CaseResult;
@@ -26,13 +26,14 @@ class JudgementFilesTest {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final EvalCase RATE_CASE =
-      new EvalCase("rate-nok", "100 NOK?", "ANSWERED", null, null, null, null, false, null, null);
+      new EvalCase(
+          "rate-nok", "100 NOK?", "ANSWERED", null, null, null, null, false, null, null, null);
   private static final CaseRun RUN =
       new CaseRun(
           "ANSWERED",
           "100 NOK is 8.51 EUR.",
           List.of(0),
-          List.of(CONVERTED_RATE),
+          List.of(RATE),
           List.of(),
           List.of(),
           List.of("claude-opus-5-5"),
@@ -51,7 +52,7 @@ class JudgementFilesTest {
             RUN,
             List.of(),
             new CaseResult.Judgement(
-                new JudgeInput("100 NOK is 8.51 EUR.", List.of(CONVERTED_RATE)),
+                new JudgeInput("100 NOK is 8.51 EUR.", List.of(RATE)),
                 new JudgeVerdict(
                     JudgeVerdict.Result.FAIL,
                     "8.51 is not in source 0.",
@@ -72,8 +73,8 @@ class JudgementFilesTest {
                  "sources":[{"index":0,"source":%s,"toolResult":%s}]}
                 """
                     .formatted(
-                        JSON.writeValueAsString(CONVERTED_RATE.source()),
-                        JSON.writeValueAsString(CONVERTED_RATE.toolResult()))));
+                        JSON.writeValueAsString(RATE.source()),
+                        JSON.writeValueAsString(RATE.toolResult()))));
   }
 
   @Test

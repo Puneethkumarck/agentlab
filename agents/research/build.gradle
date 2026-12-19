@@ -28,12 +28,12 @@ dependencies {
   integrationTestImplementation libs.micrometer.registry.otlp
   integrationTestImplementation libs.awaitility
   testImplementation project(':platform-eval')
-  testImplementation testFixtures(project(':platform-eval'))
   testFixturesApi project(':platform-test')
   testFixturesImplementation project(':platform-core')
   testFixturesImplementation libs.jackson.yaml
   testFixturesApi testFixtures(project(':platform-core'))
   testFixturesApi project(':platform-eval')
+  testFixturesApi testFixtures(project(':platform-eval'))
   testFixturesApi libs.spring.boot.starter.webmvc.test
 }
 

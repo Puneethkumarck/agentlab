@@ -5,5 +5,5 @@ import java.time.Duration;
 @FunctionalInterface
 public interface PrimaryModel {
 
-  boolean awaitClosedCircuit(Duration maxWait);
+  boolean awaitCallPermitted(Duration maxWait);
 }

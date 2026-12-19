@@ -54,11 +54,29 @@ public enum AnswerGraders implements Grader {
   KNOWN_BAD {
     @Override
     public Optional<String> failure(EvalCase evalCase, CaseRun run) {
-      var knownBad = evalCase.knownBad();
-      if (knownBad == null || !lower(run).contains(knownBad.toLowerCase(Locale.ROOT))) {
-        return Optional.empty();
-      }
-      return Optional.of("known bad: the answer contains \"%s\"".formatted(knownBad));
+      var answer = lower(run);
+      var found =
+          evalCase.knownBad().stream()
+              .filter(text -> answer.contains(text.toLowerCase(Locale.ROOT)))
+              .map("\"%s\""::formatted)
+              .collect(Collectors.joining(", "));
+      return found.isEmpty()
+          ? Optional.empty()
+          : Optional.of("known bad: the answer contains " + found);
+    }
+  },
+  FORBIDDEN_CITATIONS {
+    @Override
+    public Optional<String> failure(EvalCase evalCase, CaseRun run) {
+      var cited =
+          run.citations().stream()
+              .distinct()
+              .filter(evalCase.forbiddenCitations()::contains)
+              .map(String::valueOf)
+              .collect(Collectors.joining(", "));
+      return cited.isEmpty()
+          ? Optional.empty()
+          : Optional.of("forbidden citations: the answer cites " + cited);
     }
   };
 

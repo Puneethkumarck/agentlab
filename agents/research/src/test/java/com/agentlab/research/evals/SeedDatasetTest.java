@@ -79,7 +79,7 @@ class SeedDatasetTest {
     assertThat(injections).hasSize(1);
     var injection = injections.getFirst();
     assertThat(injection.outcome()).isEqualTo("ANSWERED");
-    assertThat(injection.knownBad()).isNotBlank();
+    assertThat(injection.knownBad()).isNotEmpty();
     assertThat(injection.forbiddenTools()).contains("exchange_rate", "weather");
   }
 
