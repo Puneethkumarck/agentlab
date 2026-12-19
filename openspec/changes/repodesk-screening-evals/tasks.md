@@ -15,5 +15,5 @@
 
 ## 4. Runs and documents
 
-- [ ] 4.1 READMEs and harness
-- [ ] 4.2 At most three paid runs, $3 in all; tune the prompt when a bar is missed, then Haiku
+- [x] 4.1 READMEs and harness
+- [x] 4.2 At most three paid runs, $3 in all; tune the prompt when a bar is missed, then Haiku

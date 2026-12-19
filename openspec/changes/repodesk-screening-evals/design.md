@@ -11,3 +11,7 @@
 
 - Claude drafted the messages and their labels. The owner may correct them; scoring again is free.
 - A prompt tuned on these messages scores better on them than on others.
+
+## The paid run
+
+One run, about $0.0013. Jev met every bar with prompt v1, so the prompt was not tuned, and Haiku was neither built nor run. Two of the three runs were not used.
