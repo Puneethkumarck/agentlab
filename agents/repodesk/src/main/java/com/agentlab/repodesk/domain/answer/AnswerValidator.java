@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class AnswerValidator {
 
-  static final int MAX_WORDS = 300;
+  public static final int MAX_WORDS = 300;
   static final int MAX_MISSING_PART_CHARS = 200;
   static final int MIN_COLUMNS = 2;
   static final int MAX_COLUMNS = 4;

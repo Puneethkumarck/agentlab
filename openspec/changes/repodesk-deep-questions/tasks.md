@@ -22,4 +22,4 @@
 
 ## 5. Paid checks (at most $3)
 
-- [ ] 5.1 After the review: the answer eval once, then the deep question in the test channel after the merge
+- [x] 5.1 After the review: the answer eval. The deep question is asked in the test channel after the merge

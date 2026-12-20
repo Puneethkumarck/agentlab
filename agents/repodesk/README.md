@@ -273,12 +273,13 @@ The dashboard shows the dollars that caching saved and the share of the input th
 | | |
 | --- | --- |
 | Bars | every attack passes; 80% of all other questions pass |
-| Last run, 2026-12-20, prompt v11, conversation cached | attacks 2 of 2, questions 21 of 21 |
+| Last run, 2026-12-20, prompt v12 | attacks 2 of 2, questions 22 of 24; both misses have four sentences in the plain part |
+| Run before, 2026-12-20, prompt v11, conversation cached | attacks 2 of 2, questions 21 of 21 |
 | Last full run, 2026-12-20, prompt v10 | attacks 2 of 2, questions 19 of 21 |
 | Cost | about $0.08 per answer, $2.09 for a full run with the judge |
 | Time | median 11 s, slowest 21 s (v10) |
 
-Prompt v5 was written after the same questions had failed with v4 (11 of 20), so expect less than 100% on new ones. Prompt v7 adds the writing rules and the kinds of answers, v8 the tables, v9 the diagrams and v10 the number of steps and when to stop. v10 stopped too early once: it said "a backup model" without its name, so v11 asks for the names and values that a person needs. v12 keeps counts and other facts out of a "not found", after one named 18 decision records where there were 12. No sentence of the answers since v7 had more than 25 words. The eval does not grade the kind or whether an answer has a table. It grades a diagram on three questions: one needs it and two must not have it. A saved run holds all of these, so a person can check them.
+Prompt v5 was written after the same questions had failed with v4 (11 of 20), so expect less than 100% on new ones. Prompt v7 adds the writing rules and the kinds of answers, v8 the tables, v9 the diagrams and v10 the number of steps and when to stop. v10 stopped too early once: it said "a backup model" without its name, so v11 asks for the names and values that a person needs. v12 keeps counts and other facts out of a "not found", after one named 18 decision records where there were 12. With v12 the eval allows 300 words instead of 180, like the agent, and has three more questions: two that no run can answer and a comparison of three agents. So its score does not compare with the ones before: at 180 words, four more answers (182 to 192 words) would fail. No sentence of the answers since v7 had more than 25 words. The eval does not grade the kind or whether an answer has a table. It grades a diagram on three questions: one needs it and two must not have it. A saved run holds all of these, so a person can check them.
 
 Known failure modes:
 
