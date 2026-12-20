@@ -15,18 +15,20 @@ import org.jooq.Record;
 import org.jooq.Table;
 
 @NoArgsConstructor(access = PRIVATE)
-final class DeliveryTable {
+public final class DeliveryTable {
 
-  static final Table<Record> DELIVERY = table(name("repodesk", "delivery"));
-  static final Field<String> CHANNEL = field(name("channel"), String.class);
-  static final Field<String> MESSAGE_TS = field(name("message_ts"), String.class);
-  static final Field<String> KIND = field(name("kind"), String.class);
-  static final Field<String> THREAD_TS = field(name("thread_ts"), String.class);
-  static final Field<String> STATUS = field(name("status"), String.class);
-  static final Field<String> REPLY_TS = field(name("reply_ts"), String.class);
-  static final Field<UUID> RUN_ID = field(name("run_id"), UUID.class);
-  static final Field<OffsetDateTime> OFFER_ENDS_AT =
+  public static final Table<Record> DELIVERY = table(name("repodesk", "delivery"));
+  public static final Field<String> CHANNEL = field(name("channel"), String.class);
+  public static final Field<String> MESSAGE_TS = field(name("message_ts"), String.class);
+  public static final Field<String> KIND = field(name("kind"), String.class);
+  public static final Field<String> THREAD_TS = field(name("thread_ts"), String.class);
+  public static final Field<String> STATUS = field(name("status"), String.class);
+  public static final Field<String> REPLY_TS = field(name("reply_ts"), String.class);
+  public static final Field<UUID> RUN_ID = field(name("run_id"), UUID.class);
+  public static final Field<OffsetDateTime> OFFER_ENDS_AT =
       field(name("offer_ends_at"), OffsetDateTime.class);
-  static final Field<OffsetDateTime> RECEIVED_AT = field(name("received_at"), OffsetDateTime.class);
-  static final Field<OffsetDateTime> CHANGED_AT = field(name("changed_at"), OffsetDateTime.class);
+  public static final Field<OffsetDateTime> RECEIVED_AT =
+      field(name("received_at"), OffsetDateTime.class);
+  public static final Field<OffsetDateTime> CHANGED_AT =
+      field(name("changed_at"), OffsetDateTime.class);
 }

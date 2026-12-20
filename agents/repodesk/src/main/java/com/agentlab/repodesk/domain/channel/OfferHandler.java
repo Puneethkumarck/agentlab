@@ -1,6 +1,7 @@
 package com.agentlab.repodesk.domain.channel;
 
 import com.agentlab.repodesk.domain.exceptions.SlackClientException;
+import com.agentlab.repodesk.domain.spending.DailyCap;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,6 +18,7 @@ public class OfferHandler {
   private final SlackChannel channel;
   private final DeliveryRepository deliveries;
   private final DeliveryRecorder recorder;
+  private final DailyCap cap;
 
   public void offer(Delivery delivery) {
     var message = delivery.message();
@@ -31,6 +33,9 @@ public class OfferHandler {
 
   public Optional<Delivery> accept(Reaction reaction) {
     if (!reaction.isOffer() || reaction.user().equals(channel.agentId())) {
+      return Optional.empty();
+    }
+    if (cap.reachedOn().isPresent()) {
       return Optional.empty();
     }
     var accepted = deliveries.takeOffer(reaction.channel(), reaction.message());

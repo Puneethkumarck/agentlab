@@ -33,6 +33,7 @@ final class EvalAgent {
             "--server.port=0",
             "--management.otlp.metrics.export.enabled=false",
             "--spring.ai.model.chat=anthropic",
+            "--repodesk.spending.daily-cap=1000",
             "--repodesk.repository=" + gitHub.repository(),
             "--application.clients.github.url=" + gitHub.url(),
             "--application.clients.github.token=" + StandInGitHub.TOKEN,

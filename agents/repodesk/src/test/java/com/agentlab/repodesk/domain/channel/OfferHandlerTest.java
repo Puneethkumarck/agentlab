@@ -9,7 +9,9 @@ import static org.mockito.Mockito.inOrder;
 
 import com.agentlab.repodesk.domain.exceptions.SlackClientException;
 import com.agentlab.repodesk.domain.exceptions.SlackServerException;
+import com.agentlab.repodesk.domain.spending.DailyCap;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -31,6 +33,7 @@ class OfferHandlerTest {
   @Mock private SlackChannel channel;
   @Mock private DeliveryRepository deliveries;
   @Mock private DeliveryRecorder recorder;
+  @Mock private DailyCap cap;
   @InjectMocks private OfferHandler handler;
 
   @Test
@@ -117,5 +120,19 @@ class OfferHandlerTest {
     assertThat(accepted).isEmpty();
     then(deliveries).shouldHaveNoInteractions();
     then(channel).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldKeepTheOfferOpenWhenTheCapIsReached() {
+    // given
+    given(channel.agentId()).willReturn(AGENT);
+    given(cap.reachedOn()).willReturn(Optional.of(LocalDate.EPOCH));
+
+    // when
+    var accepted = handler.accept(new Reaction("C1", TIMESTAMP, "U1", "eyes"));
+
+    // then
+    assertThat(accepted).isEmpty();
+    then(deliveries).shouldHaveNoInteractions();
   }
 }

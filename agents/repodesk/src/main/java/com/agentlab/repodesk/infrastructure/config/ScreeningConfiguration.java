@@ -5,6 +5,7 @@ import com.agentlab.platform.prompt.PromptRegistry;
 import com.agentlab.repodesk.application.config.RepodeskProperties;
 import com.agentlab.repodesk.application.config.TypeSafeProperties;
 import com.agentlab.repodesk.domain.channel.Screener;
+import com.agentlab.repodesk.domain.spending.DailyCap;
 import com.agentlab.repodesk.infrastructure.client.typesafe.JevScreenerAdapter;
 
 import io.micrometer.observation.ObservationRegistry;
@@ -70,8 +71,9 @@ public class ScreeningConfiguration {
       Guardrails guardrails,
       ObservationRegistry observations,
       PromptRegistry prompts,
-      RepodeskProperties properties) {
-    return new JevScreenerAdapter(jev, guardrails, observations, prompts, properties);
+      RepodeskProperties properties,
+      DailyCap cap) {
+    return new JevScreenerAdapter(jev, guardrails, observations, prompts, properties, cap);
   }
 
   private static SystemOneApi api(TypeSafeProperties properties) {

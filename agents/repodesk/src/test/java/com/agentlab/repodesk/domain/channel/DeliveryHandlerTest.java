@@ -42,6 +42,7 @@ class DeliveryHandlerTest {
   @Mock private MentionHandler mentions;
   @Mock private MessageHandler messages;
   @Mock private QuestionReplier replier;
+  @Mock private CapNotice cap;
   @Mock private Screener screener;
 
   private DeliveryHandler handler;
@@ -56,7 +57,7 @@ class DeliveryHandlerTest {
   @BeforeEach
   void setUp() {
     handler =
-        new DeliveryHandler(deliveries, recorder, gate, mentions, messages, replier, screener);
+        new DeliveryHandler(deliveries, recorder, gate, mentions, messages, replier, cap, screener);
   }
 
   @Test
@@ -101,7 +102,7 @@ class DeliveryHandlerTest {
   void shouldSaveAMessageAsIgnoredWhenNothingIsScreened() {
     // given
     var mentionsOnly =
-        new DeliveryHandler(deliveries, recorder, gate, mentions, messages, replier, null);
+        new DeliveryHandler(deliveries, recorder, gate, mentions, messages, replier, cap, null);
     var ignored = new Delivery(MESSAGE, DeliveryKind.MESSAGE, DeliveryStatus.IGNORED);
     given(deliveries.save(ignored)).willReturn(true);
 
@@ -145,5 +146,31 @@ class DeliveryHandlerTest {
     assertThatThrownBy(() -> handler.answerOffered(MENTION))
         .isInstanceOf(AgentStoppingException.class);
     then(recorder).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldNotAnswerAMentionTheCapHoldsBack() {
+    // given
+    given(cap.holdsBack(MENTION)).willReturn(true);
+
+    // when
+    var run = handler.handle(MENTION, QUESTION);
+
+    // then
+    assertThat(run).isEmpty();
+    then(mentions).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldNotAnswerAPickedUpQuestionTheCapHoldsBack() {
+    // given
+    given(cap.holdsBackSilently(SCREENED)).willReturn(true);
+
+    // when
+    var run = handler.answer(SCREENED, QUESTION);
+
+    // then
+    assertThat(run).isEmpty();
+    then(replier).shouldHaveNoInteractions();
   }
 }

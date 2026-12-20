@@ -31,6 +31,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
+import org.jooq.DSLContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -267,5 +268,39 @@ class RestartBusinessTest {
 
     // then
     assertThat(slack.actions()).filteredOn(ANSWER::equals).hasSize(replies);
+  }
+
+  @Test
+  void shouldHoldBackAPickedUpQuestionOnceTheCapIsReached() {
+    // given
+    anthropic.stubSlowConversation(LONG, findsNothing("too late"));
+    slack.send(mention(MESSAGE, ASKED));
+    anthropic.awaitRequests(1);
+    agent
+        .context()
+        .getBean(DSLContext.class)
+        .execute("INSERT INTO repodesk.spending VALUES ('2026-03-05', 5)");
+    agent.close();
+    agent = StartedAgent.start(database, slack, gitHub, clock);
+    slack.awaitAction(DONE);
+    agent.close();
+    agent = StartedAgent.start(database, slack, gitHub, clock);
+    slack.awaitAction(acknowledged(slack.send(mention(OTHER_MESSAGE, ASKED))));
+    slack.awaitAction(acknowledged(slack.send(question("1766142070.000300", ASKED))));
+
+    // when
+    agent.work().awaitDone(2);
+
+    // then
+    assertThat(slack.actions())
+        .filteredOn(action -> action.kind() == SlackAction.Kind.REPLIED)
+        .containsExactly(
+            replied(
+                CHANNEL,
+                MESSAGE,
+                "I have spent what I may spend in one day, so I read and answer nothing more until"
+                    + " 00:00 UTC. Please ask again then."));
+    assertThat(anthropic.messageRequests()).hasSize(1);
+    assertThat(jev.requests()).isEmpty();
   }
 }

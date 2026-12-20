@@ -42,6 +42,10 @@ public class ReplyWriter {
   static final String OLD_PLAN =
       "This comes only from an old plan. The code may have changed since.";
 
+  static final String CAP_REACHED =
+      "I have spent what I may spend in one day, so I read and answer nothing more until 00:00 UTC."
+          + " Please ask again then.";
+
   private final RepositoryName repository;
   private final OldPlans oldPlans;
 
@@ -70,6 +74,10 @@ public class ReplyWriter {
 
   public Reply askForAQuestion() {
     return Reply.of("Ask me something about the code or the docs of " + repository + ".");
+  }
+
+  public Reply capReached() {
+    return Reply.of(CAP_REACHED);
   }
 
   public Reply introduce() {

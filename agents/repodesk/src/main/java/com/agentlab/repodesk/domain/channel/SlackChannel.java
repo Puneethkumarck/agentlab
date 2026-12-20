@@ -24,5 +24,7 @@ public interface SlackChannel {
 
   List<String> ownRepliesAfter(MessageRef message);
 
+  String link(String channel, String thread, String reply);
+
   void announce(String channel, Reply line);
 }

@@ -27,9 +27,13 @@ import com.agentlab.repodesk.test.typesafe.JevStubs;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 
 import org.jooq.DSLContext;
+import org.jooq.impl.DSL;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -122,12 +126,20 @@ abstract class SlackBusinessTest {
     gitHub.reset();
     clock.reset();
     work.reset();
-    sql.execute("DELETE FROM repodesk.delivery");
+    sql.execute(
+        "TRUNCATE repodesk.delivery, repodesk.spending, repodesk.cap_notice, repodesk.feedback");
     modelCircuitBreaker.reset();
     SharedWireMock.server().resetAll();
     SharedWireMock.server()
         .stubFor(post(MESSAGES_PATH).willReturn(okJson(findsNothing("the answer"))));
     jev.decides("ignore");
+  }
+
+  protected void alreadySpent(String usd) {
+    sql.execute(
+        "INSERT INTO repodesk.spending VALUES ({0}, {1}) ON CONFLICT (day) DO UPDATE SET usd = {1}",
+        DSL.val(LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC)),
+        DSL.val(new BigDecimal(usd)));
   }
 
   protected String replyTo(String question) {

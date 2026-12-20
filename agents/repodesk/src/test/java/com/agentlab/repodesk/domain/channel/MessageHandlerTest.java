@@ -15,8 +15,11 @@ import com.agentlab.repodesk.domain.answer.ThreadMessage;
 import com.agentlab.repodesk.domain.answer.Writer;
 import com.agentlab.repodesk.domain.exceptions.ScreeningFailedException;
 import com.agentlab.repodesk.domain.exceptions.SlackClientException;
+import com.agentlab.repodesk.domain.spending.DailyCap;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,12 +47,14 @@ class MessageHandlerTest {
   @Mock private QuestionReplier replier;
   @Mock private OfferHandler offers;
   @Mock private DeliveryRecorder recorder;
+  @Mock private DailyCap cap;
+  @Mock private CapNotice notice;
 
   private MessageHandler handler;
 
   @BeforeEach
   void setUp() {
-    handler = new MessageHandler(channel, replier, offers, recorder, screener);
+    handler = new MessageHandler(channel, replier, offers, recorder, cap, notice, screener);
   }
 
   @Test
@@ -159,7 +164,7 @@ class MessageHandlerTest {
   @Test
   void shouldDoNothingWithoutAScreener() {
     // given
-    var mentionsOnly = new MessageHandler(channel, replier, offers, recorder, null);
+    var mentionsOnly = new MessageHandler(channel, replier, offers, recorder, cap, notice, null);
 
     // when
     var replied = mentionsOnly.handle(ASKED, QUESTION);
@@ -168,6 +173,36 @@ class MessageHandlerTest {
     assertThat(replied).isEmpty();
     then(recorder).should().finish(ASKED, DeliveryEnd.ignored());
     then(channel).shouldHaveNoInteractions();
+    then(replier).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldNeitherScreenNorTellWhenTheCapIsReached() {
+    // given
+    given(cap.reachedOn()).willReturn(Optional.of(LocalDate.EPOCH));
+
+    // when
+    var replied = handler.handle(ASKED, QUESTION);
+
+    // then
+    assertThat(replied).isEmpty();
+    then(recorder).should().finish(ASKED, DeliveryEnd.ignored());
+    then(screener).shouldHaveNoInteractions();
+    then(notice).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldNotAnswerWhenTheScreeningReachedTheCap() {
+    // given
+    given(channel.agentId()).willReturn(AGENT);
+    given(screener.screen(QUESTION)).willReturn(ScreeningDecision.ANSWER);
+    given(notice.holdsBack(ASKED)).willReturn(true);
+
+    // when
+    var replied = handler.handle(ASKED, QUESTION);
+
+    // then
+    assertThat(replied).isEmpty();
     then(replier).shouldHaveNoInteractions();
   }
 }

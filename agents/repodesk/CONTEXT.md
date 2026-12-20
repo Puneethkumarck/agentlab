@@ -17,7 +17,7 @@ A message the agent takes as asking it for something the repository can answer, 
 _Avoid_: query, prompt, request
 
 **Screening**:
-The decision, made for every message a person writes in a channel, whether to answer it, make an offer or ignore it. A message that mentions the agent is always answered and is not screened.
+The decision, made for every message a person writes in a channel, whether to answer it, make an offer or ignore it. A message that mentions the agent is not screened: it is answered, as long as the daily cap allows.
 _Avoid_: triage (a label on our issues), filter, routing
 
 **Offer**:
