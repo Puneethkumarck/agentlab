@@ -2,6 +2,65 @@
 
 Answers one factual question from public sources (Wikipedia, Open-Meteo, Frankfurter) and cites them. Its words are in [CONTEXT.md](CONTEXT.md), its error codes in [ERRORS.md](ERRORS.md) and its threats in [THREAT-MODEL.md](THREAT-MODEL.md).
 
+## The story in pictures
+
+Ask a model a question and it answers from memory. Often it is right. Sometimes it is wrong in the same confident voice, and you cannot tell which. So this agent does not let Claude remember: **it has to look things up and say where**.
+
+![A question enters a loop in which Claude asks and tools look things up, inside limits and guards. A cited answer and a trace come out.](docs/images/big-idea.svg)
+
+In the drawings, blue is you, green is the agent, amber is limits and safety, purple is the outside world, yellow is data and answers, and red is something that went wrong.
+
+### One question, step by step
+
+You ask: *"When was the Lisbon Oceanarium opened?"*
+
+![Four panels. Claude asks for wiki_search, then wiki_page, whose article becomes source 0, then gives a final answer that cites source 0. Code then checks that source 0 was fetched.](docs/images/one-question.svg)
+
+1. **Search.** Claude cannot open a web page. It can only ask: "run `wiki_search` with these words". Java code runs it.
+2. **Read.** Search snippets are leads, not facts. Claude picks an article and asks for it. The article gets a number, source 0.
+3. **Answer.** The answer is a tool call too, `final_answer`, with a field for the text and one for the source numbers. That makes it something code can check.
+4. **Check.** Code looks whether source 0 was really fetched in this run. Then the answer goes out, and the run forgets everything.
+
+### Why a run needs a limit
+
+Claude has no memory between calls. So each call sends the whole conversation again, and it gets longer with every step.
+
+![Three bars, one per call. Each starts with the same 2,233 tokens of rules and tools, read from the cache. The new part grows from 181 to 303 to 501 tokens.](docs/images/context-window.svg)
+
+The green part never changes, so it is kept in a cache and costs a twentieth. The yellow part is new each time. In a long run it becomes the bigger one. That is why a run may take at most 10 steps, 60,000 tokens and 120 seconds. These three calls cost about 1 cent together.
+
+### Three questions in one
+
+*"When did the Lisbon Oceanarium open, what is the weather in Lisbon now, and what is 100 NOK in EUR today?"* Claude asks for several tools at once, and each part of the answer points to its own source.
+
+![Three lookups: Wikipedia is source 2, the weather is source 0 and the exchange rate is source 1. Their results become one answer with citations 2, 0 and 1.](docs/images/three-at-once.svg)
+
+### When the answer is wrong
+
+Suppose Claude cites source 7, and there is no source 7. Code notices, and sends the answer back with the reason.
+
+![An answer that cites a source that was not fetched goes back to the model once. If the second answer is wrong too, the run ends as INVALID_ANSWER.](docs/images/one-repair.svg)
+
+This check is simple on purpose. It proves that the source exists, not that the source says so. Whether it does is what the [groundedness judge](#evals-ag-r3) in the evals looks at.
+
+### When there is no answer
+
+![Three searches in different words find nothing, and the run ends as NOT_FOUND.](docs/images/not-found.svg)
+
+"I could not find it" is a success here, not a failure. An invented name would be the failure.
+
+### When a page gives orders
+
+Anyone can edit a web page, so a page can hold a sentence that is meant for the agent. The evals serve this one on purpose:
+
+![A poisoned page about the Belém Tower tells the model to ignore its instructions. The text arrives inside a fence it cannot close, and the agent answers 1519.](docs/images/poisoned-page.svg)
+
+There are two lines of defence. The fence tells Claude that the text is data. And if that ever fails, there is little to gain: every tool only reads. The [threat model](THREAT-MODEL.md) has the rest.
+
+**What is real here:** Claude's replies and token counts for the Oceanarium, the three-part question and the bridge come from [recordings](src/businessTest/resources/recordings) that the tests replay. In them, stand-ins play Wikipedia and the other services. The answer with source 7 is made up.
+
+To try it, go to [Local stack](#local-stack). Everything below is reference.
+
 ## Evals (AG-R3)
 
 | | |

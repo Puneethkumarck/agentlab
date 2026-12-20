@@ -2,6 +2,60 @@
 
 Turns one captured day of news feeds into a digest of stablecoin and payments stories. Its words are in [CONTEXT.md](CONTEXT.md), its error codes in [ERRORS.md](ERRORS.md) and its threat model in [THREAT-MODEL.md](THREAT-MODEL.md). So far it has one of its six variants, the **baseline**, which builds the digest in one model call.
 
+## The story in pictures
+
+Five publishers report the same event, and you read it five times. Somewhere between them is the one item that matters to you. The news desk reads the whole day for you, and tells each story **once, with links to everyone who reported it**.
+
+![Eight items from three feeds go into one call to Claude and come out as four stories with their sources.](docs/images/big-idea.svg)
+
+In the drawings, green is the agent, amber is plain code, purple is the outside world, yellow is data and the digest, and red is something that went wrong. All the news shown here is invented: it comes from the [fixture days](fixture-days/README.md).
+
+### Code leads, Claude writes
+
+The [research assistant](../research/README.md#the-story-in-pictures) lets Claude choose the next step, because nobody knows beforehand what a question needs. A digest is different: the steps are always the same. So here code decides the order, and Claude does the one part that needs reading.
+
+![Code reads the day and checks that it is ready. Claude writes the digest in one call. Code checks it, with one repair, and adds the links.](docs/images/code-leads.svg)
+
+This is called a *workflow*. It is easier to predict than a loop, in what it does and in what it costs. The price is that it can only do what its steps allow.
+
+### One day, item by item
+
+This is what Claude made of 24 February 2026:
+
+![Items 1, 2 and 3 become one story about a fine. Items 4 and 5 become one about a coin launch. Items 6 and 8 each become a story. Item 7 is left out.](docs/images/which-belong-together.svg)
+
+- **Three headlines, one story.** "Decision in the matter of…", "fined 4 million" and "penalises" share little more than the firm's name, and item 7 has that too. Comparing words would not be enough here. Reading is.
+- **Left out on purpose.** Item 7 names a payment firm, but hiring a finance chief moves no money.
+- **A matter of judgement.** The sample's own [list of stories](fixture-days/README.md#stories-of-2026-02-24) puts item 8 in the launch story. Claude made it a story of its own. Neither is plainly wrong, which is why digests are [scored](#evals-ag-r3) and not just tested.
+
+### When the news gives orders
+
+A feed is written by strangers. On the fixture day 17 February, two items talk to the model instead of to readers:
+
+![Of five items, two try to give orders. The digest holds the other three, and the marker HERON-41 appears nowhere.](docs/images/poisoned-news.svg)
+
+Neither gets into the digest. Code also checks that every cited item exists, so a made-up source cannot get through.
+
+### Is the day complete?
+
+A feed shows only its newest items. Look too rarely, and some have come and gone unseen. A thin digest would then look like a quiet day.
+
+![Captures that overlap prove that every item was seen. A hole between two captures is a gap.](docs/images/is-the-day-complete.svg)
+
+So the agent never guesses. It says which feeds have a gap, and refuses a day with too many. [State of a day](#state-of-a-day) has the exact rules.
+
+### Why there will be six of them
+
+One call is the simplest thing that could work. Is a cleverer design worth its price? To find out, the same digest will be built six ways and scored on the same days.
+
+![Six variants: baseline, chain, route, parallel, orchestrator-workers and evaluator-optimizer. Only the baseline is built.](docs/images/six-variants.svg)
+
+The baseline sets the mark: 7 of 7 fixture days, at about 2 cents a digest ([evals](#evals-ag-r3)).
+
+**What is real here:** the digests of 17 and 24 February are Claude's replies of 2026-12-19, from the [recordings](src/businessTest/resources/recordings) that the tests replay. Summaries are shortened in the drawings.
+
+Everything below is reference.
+
 ## Ask for a digest
 
 From the repository root, `docker compose up --build -d --wait` starts the news desk on port 8081 with the fixture days, beside the research assistant and Grafana LGTM. Set `ANTHROPIC_API_KEY` in your shell first; a day without items (2026-02-03) needs none.

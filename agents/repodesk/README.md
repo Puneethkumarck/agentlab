@@ -6,6 +6,66 @@ It answers from code, documents, issues, pull requests and CI runs: the message 
 
 **Every message people write in its channels leaves Slack.** To screen a message, the agent sends its text and the earlier messages of its thread to TypeSafe. To answer one, it sends them to Anthropic. See [Screening](#screening).
 
+## The story in pictures
+
+Someone asks in Slack: "How many items fit in one order?" The answer is in the code. But whoever asks may not read code, and whoever reads code is busy. This agent looks it up and replies **in the same thread, in plain words, with links to the proof**.
+
+![A Slack thread. The reply says that one order can hold 40 items at most, names the file and the setting, and links its sources.](docs/images/big-idea.svg)
+
+In the drawings, blue is people, green is the agent, amber is limits and safety, purple is the outside world, yellow is an answer, and red is something that went wrong.
+
+### First: is this message for me?
+
+An assistant that jumps into every chat is soon thrown out. So before any work, a small decision model, Jev, judges each message.
+
+![A question gets an answer. An unclear message gets eyes as an offer. A chat about lunch gets silence.](docs/images/three-reactions.svg)
+
+The middle way is the polite one. When the agent is not sure, it adds 👀 and waits. If anyone adds 👀 too, it answers. Jev writes no text and costs about 3 cents for a thousand messages, so it can look at everything.
+
+### Then: look it up, step by step
+
+![Five steps: search for the words, search for MAX_ITEMS, read CheckoutLimits.java and the README, look for a reason in the docs, and answer with sources 2 and 3.](docs/images/one-question.svg)
+
+1. **A guess at the words.** It does not know the code yet, so it searches for what a person would say.
+2. **A better guess.** It tries the name that a Java constant would have, and looks at the top folder.
+3. **Read, not skim.** It opens the file itself. `MAX_ITEMS = 40`.
+4. **Ask the next question.** A number makes people ask "why 40?", so it looks for a reason in the docs.
+5. **Say what is missing.** There is none, and the answer says so instead of making one up.
+
+It can only read: code, documents, issues, pull requests and CI runs of one repository.
+
+### What if it stops halfway?
+
+Programs get restarted in the middle of things. Nobody should lose an answer, or get it twice.
+
+![The message ID is saved before Slack is told. After a stop the agent starts over, or finds the reply it had already posted.](docs/images/never-twice.svg)
+
+The trick is the order: save first, then tell Slack "got it". [What it records](#what-it-records) lists the rare cases that remain.
+
+### Where do my words go?
+
+![The message goes to TypeSafe to be judged and to Anthropic to be answered. Postgres keeps only IDs, states and cost.](docs/images/where-text-goes.svg)
+
+A message that mentions the agent skips TypeSafe. The check for secrets covers the new message, not the older ones in its thread. See [Screening](#screening).
+
+### What does it cost?
+
+An answer costs some cents, and a busy channel asks a lot. So there is a fixed end to it:
+
+![A bar of spending: 5.91 of 20 dollars. At the cap there is one notice per channel, then silence until midnight UTC.](docs/images/daily-cap.svg)
+
+### A real day
+
+This is its part of the dashboard, after a day of development and testing (2026-12-20):
+
+![Grafana: Slack connected, 5.91 dollars spent today, 30% of the daily cap, nothing unfinished, p95 wait of 1.3 minutes, and charts of screened messages, screening time, wait and pictures.](docs/images/dashboard.png)
+
+Read it from left to right. It is connected, it has used 30% of its daily cap, and nothing is unfinished. Half of the people got their answer within about 15 seconds lately, but the slowest waited more than a minute. The root README follows [one of these runs](../../README.md#follow-one-red-number) into its trace.
+
+**What is real here:** the question, the five steps, the answer and the two decisions by Jev are from the [recordings](src/businessTest/resources/recordings) that the tests replay. They read a [made-up shop](src/testFixtures/tiny-repository/README.md) instead of a real repository. The answer is shortened in the drawing.
+
+Everything below is reference.
+
 ## Start it
 
 1. Create a Slack app with the settings below and invite it to a test channel (`/invite @<the app>`).
