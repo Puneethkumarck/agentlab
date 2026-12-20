@@ -34,7 +34,8 @@ management:
         "[gen_ai.client.operation]": true
         "[spring.ai.tool]": true
       maximum-expected-value:
-        "[agentlab.run]": 5m
+        # AgentObjectiveProperties allows no longer objective: a percentile never exceeds the buckets.
+        "[agentlab.run]": 10m
         "[gen_ai.client.operation]": 5m
   tracing:
     # The trace is the run's history (AG-C1): every run is kept.

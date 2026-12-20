@@ -9,11 +9,15 @@ The local stack SHALL show one dashboard for every agent, chosen by a variable w
 
 #### Scenario: What it shows
 - **WHEN** an agent is chosen
-- **THEN** the dashboard shows its runs and outcomes, success and p95 time against its objectives, p50, p95 and p99 of its runs, p95 of model calls and tools, cost and tokens, tool errors, fallbacks, the circuit breaker, guard trips, feedback, the JVM, the database pool, counts of logged warnings and errors, and the latest runs with their traces
+- **THEN** the dashboard shows its runs and outcomes, success and p95 time against its objectives, p50, p95 and p99 of its runs, model calls and tools, cost and tokens, tool errors, fallbacks, the circuit breaker, guard trips, feedback, the JVM, the database pool, counts of logged warnings and errors, and the latest runs with their traces
 
 #### Scenario: Metrics exist
 - **WHEN** the queries of the dashboard and of the alert rules are read
 - **THEN** every metric they name is on the list of metrics that the agents export
+
+#### Scenario: Counts are exact
+- **WHEN** 45 runs were exported in a time range
+- **THEN** the dashboard shows 45, and its bars add up to 45
 
 #### Scenario: No text of messages
 - **WHEN** the queries of the dashboard are read
@@ -27,7 +31,7 @@ Grafana SHALL load the dashboard and the alert rules from files of this reposito
 - **THEN** Grafana LGTM mounts the dashboard folder, the provider file and the alert file read-only, and each mounted path exists in the repository
 
 ### Requirement: Alerts
-Grafana SHALL hold alert rules for: tool errors above 5% in an hour, at least three guard trips in 15 minutes, success and p95 time outside the agent's objective, cost per run of an hour above twice that of the week, spending at 80% and at 100% of the daily cap, an open circuit breaker, a lost Slack connection, an agent that stopped sending metrics, and errors in the log. A rule without data SHALL NOT fire.
+Grafana SHALL hold alert rules for: tool errors above 5% in an hour (at least two, rejected final answers left out), at least three guard trips in 15 minutes, success and p95 time of six hours outside the agent's objective (from five runs on), cost per run of an hour above twice that of the week (from three runs on), spending at 80% and at 100% of the daily cap, an open circuit breaker, a lost Slack connection, an agent that stopped sending metrics, and errors in the log. A rule without data SHALL NOT fire.
 
 #### Scenario: Rules declared
 - **WHEN** the alert file is read

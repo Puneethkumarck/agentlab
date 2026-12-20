@@ -181,7 +181,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "round(sum by (agent) (increase(agentlab_runs_total[$__range])))",
+          "expr": "round(sum by (agent) (increase(agentlab_runs_total[$__range] anchored)))",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -193,7 +193,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(sum by (agent) (increase(agentlab_runs_total{outcome=~\"ANSWERED|NOT_FOUND\"}[$__range])) or sum by (agent) (increase(agentlab_runs_total[$__range])) * 0) / (sum by (agent) (increase(agentlab_runs_total[$__range])) > 0)",
+          "expr": "(sum by (agent) (increase(agentlab_runs_total{outcome=~\"ANSWERED|NOT_FOUND\"}[$__range] anchored)) or sum by (agent) (increase(agentlab_runs_total[$__range] anchored)) * 0) / (sum by (agent) (increase(agentlab_runs_total[$__range] anchored)) > 0)",
           "legendFormat": "",
           "refId": "B",
           "instant": true,
@@ -217,7 +217,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (agent, le) (increase(agentlab_run_milliseconds_bucket[$__range])))",
+          "expr": "histogram_quantile(0.95, sum by (agent, le) (increase(agentlab_run_milliseconds_bucket[$__range] anchored))) >= 0",
           "legendFormat": "",
           "refId": "D",
           "instant": true,
@@ -241,7 +241,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (agent) (increase(agentlab_run_cost_usd_sum[$__range]))",
+          "expr": "sum by (agent) (increase(agentlab_run_cost_usd_sum[$__range] anchored))",
           "legendFormat": "",
           "refId": "F",
           "instant": true,
@@ -253,7 +253,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "round(sum by (agent) (increase(logback_events_total{agent!=\"\",level=\"error\"}[$__range])))",
+          "expr": "round(sum by (agent) (increase(logback_events_total{agent!=\"\",level=\"error\"}[$__range] anchored)))",
           "legendFormat": "",
           "refId": "G",
           "instant": true,
@@ -398,7 +398,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "round(sum(increase(agentlab_runs_total{agent=\"$agent\"}[$__range]))) or vector(0)",
+          "expr": "round(sum(increase(agentlab_runs_total{agent=\"$agent\"}[$__range] anchored))) or vector(0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -411,7 +411,7 @@
       "id": 6,
       "title": "Succeeded",
       "type": "stat",
-      "description": "Share of runs that ended answered or not found. Red below 90%, orange below 95%.",
+      "description": "Share of runs that ended answered or not found. The table above shows the objective.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -429,16 +429,8 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "red",
+                "color": "text",
                 "value": null
-              },
-              {
-                "color": "orange",
-                "value": 0.9
-              },
-              {
-                "color": "green",
-                "value": 0.95
               }
             ]
           },
@@ -469,7 +461,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(sum(increase(agentlab_runs_total{agent=\"$agent\",outcome=~\"ANSWERED|NOT_FOUND\"}[$__range])) or vector(0)) / sum(increase(agentlab_runs_total{agent=\"$agent\"}[$__range]))",
+          "expr": "(sum(increase(agentlab_runs_total{agent=\"$agent\",outcome=~\"ANSWERED|NOT_FOUND\"}[$__range] anchored)) or vector(0)) / (sum(increase(agentlab_runs_total{agent=\"$agent\"}[$__range] anchored)) > 0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -532,7 +524,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (increase(agentlab_run_milliseconds_bucket{agent=\"$agent\"}[$__range])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (increase(agentlab_run_milliseconds_bucket{agent=\"$agent\"}[$__range] anchored))) >= 0",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -595,7 +587,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(agentlab_run_cost_usd_sum{agent=\"$agent\"}[$__range])) or vector(0)",
+          "expr": "sum(increase(agentlab_run_cost_usd_sum{agent=\"$agent\"}[$__range] anchored)) or vector(0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -658,7 +650,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(agentlab_run_cost_usd_sum{agent=\"$agent\"}[$__range])) / sum(increase(agentlab_run_cost_usd_count{agent=\"$agent\"}[$__range]))",
+          "expr": "sum(increase(agentlab_run_cost_usd_sum{agent=\"$agent\"}[$__range] anchored)) / (sum(increase(agentlab_run_cost_usd_count{agent=\"$agent\"}[$__range] anchored)) > 0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -725,7 +717,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "round(sum(increase(logback_events_total{agent=\"$agent\",level=\"error\"}[$__range]))) or vector(0)",
+          "expr": "round(sum(increase(logback_events_total{agent=\"$agent\",level=\"error\"}[$__range] anchored))) or vector(0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -953,7 +945,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "round(sum by (outcome) (increase(agentlab_runs_total{agent=\"$agent\"}[$__interval])))",
+          "expr": "round(sum by (outcome) (increase(agentlab_runs_total{agent=\"$agent\"}[$__interval] anchored)))",
           "legendFormat": "{{outcome}}",
           "refId": "A",
           "instant": false,
@@ -1044,7 +1036,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(sum(increase(agentlab_runs_total{agent=\"$agent\",outcome=~\"ANSWERED|NOT_FOUND\"}[6h])) or vector(0)) / sum(increase(agentlab_runs_total{agent=\"$agent\"}[6h]))",
+          "expr": "(sum(increase(agentlab_runs_total{agent=\"$agent\",outcome=~\"ANSWERED|NOT_FOUND\"}[6h] anchored)) or vector(0)) / (sum(increase(agentlab_runs_total{agent=\"$agent\"}[6h] anchored)) > 0)",
           "legendFormat": "last 6 hours",
           "refId": "A",
           "instant": false,
@@ -1271,7 +1263,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "round(sum by (outcome) (increase(agentlab_runs_total{agent=\"$agent\",outcome!~\"ANSWERED|NOT_FOUND\"}[$__interval])))",
+          "expr": "round(sum by (outcome) (increase(agentlab_runs_total{agent=\"$agent\",outcome!~\"ANSWERED|NOT_FOUND\"}[$__interval] anchored)))",
           "legendFormat": "{{outcome}}",
           "refId": "A",
           "instant": false,
@@ -1285,7 +1277,7 @@
       "id": 15,
       "title": "Tool error rate",
       "type": "timeseries",
-      "description": "Share of calls of the last hour whose result was an error. The alert is at 5% over all tools. Tool \"unknown\" is a name that the model made up.",
+      "description": "Share of calls of the last hour whose result was an error. The alert is at 5% over all tools. Final answers sent back are under Quality. Tool \"unknown\" is a name that the model made up.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1335,7 +1327,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(sum by (tool) (increase(agentlab_tool_calls_total{agent=\"$agent\",result=\"error\"}[1h])) or sum by (tool) (increase(agentlab_tool_calls_total{agent=\"$agent\"}[1h])) * 0) / (sum by (tool) (increase(agentlab_tool_calls_total{agent=\"$agent\"}[1h])) > 0)",
+          "expr": "(sum by (tool) (increase(agentlab_tool_calls_total{agent=\"$agent\",tool!=\"final_answer\",result=\"error\"}[1h] anchored)) or sum by (tool) (increase(agentlab_tool_calls_total{agent=\"$agent\",tool!=\"final_answer\"}[1h] anchored)) * 0) / (sum by (tool) (increase(agentlab_tool_calls_total{agent=\"$agent\",tool!=\"final_answer\"}[1h] anchored)) > 0)",
           "legendFormat": "{{tool}}",
           "refId": "A",
           "instant": false,
@@ -1399,7 +1391,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "round(sum by (model) (increase(agentlab_model_fallbacks_total{agent=\"$agent\"}[$__interval])))",
+          "expr": "round(sum by (model) (increase(agentlab_model_fallbacks_total{agent=\"$agent\"}[$__interval] anchored)))",
           "legendFormat": "to {{model}}",
           "refId": "A",
           "instant": false,
@@ -1669,7 +1661,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.5, sum by (le) (increase(agentlab_run_milliseconds_bucket{agent=\"$agent\"}[1h])))",
+          "expr": "histogram_quantile(0.5, sum by (le) (increase(agentlab_run_milliseconds_bucket{agent=\"$agent\"}[1h] anchored))) >= 0",
           "legendFormat": "p50",
           "refId": "A",
           "instant": false,
@@ -1681,7 +1673,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (increase(agentlab_run_milliseconds_bucket{agent=\"$agent\"}[1h])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (increase(agentlab_run_milliseconds_bucket{agent=\"$agent\"}[1h] anchored))) >= 0",
           "legendFormat": "p95",
           "refId": "B",
           "instant": false,
@@ -1693,7 +1685,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le) (increase(agentlab_run_milliseconds_bucket{agent=\"$agent\"}[1h])))",
+          "expr": "histogram_quantile(0.99, sum by (le) (increase(agentlab_run_milliseconds_bucket{agent=\"$agent\"}[1h] anchored))) >= 0",
           "legendFormat": "p99",
           "refId": "C",
           "instant": false,
@@ -1716,7 +1708,7 @@
     },
     {
       "id": 20,
-      "title": "Model call time, p95",
+      "title": "Model call time",
       "type": "timeseries",
       "description": "Calls of the last hour, by model.",
       "datasource": {
@@ -1768,9 +1760,33 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, gen_ai_request_model) (increase(gen_ai_client_operation_milliseconds_bucket{agent=\"$agent\"}[1h])))",
-          "legendFormat": "{{gen_ai_request_model}}",
+          "expr": "histogram_quantile(0.5, sum by (le, gen_ai_request_model) (increase(gen_ai_client_operation_milliseconds_bucket{agent=\"$agent\"}[1h] anchored))) >= 0",
+          "legendFormat": "{{gen_ai_request_model}} p50",
           "refId": "A",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, gen_ai_request_model) (increase(gen_ai_client_operation_milliseconds_bucket{agent=\"$agent\"}[1h] anchored))) >= 0",
+          "legendFormat": "{{gen_ai_request_model}} p95",
+          "refId": "B",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le, gen_ai_request_model) (increase(gen_ai_client_operation_milliseconds_bucket{agent=\"$agent\"}[1h] anchored))) >= 0",
+          "legendFormat": "{{gen_ai_request_model}} p99",
+          "refId": "C",
           "instant": false,
           "range": true,
           "format": "time_series"
@@ -1779,9 +1795,9 @@
     },
     {
       "id": 21,
-      "title": "Tool time, p95",
-      "type": "timeseries",
-      "description": "Calls of the last hour, by tool.",
+      "title": "Tool time",
+      "type": "table",
+      "description": "Calls in the chosen time range, by tool.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1795,6 +1811,110 @@
       "fieldConfig": {
         "defaults": {
           "unit": "ms",
+          "noValue": "no calls"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le, spring_ai_tool_definition_name) (increase(spring_ai_tool_milliseconds_bucket{agent=\"$agent\"}[$__range] anchored))) >= 0",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, spring_ai_tool_definition_name) (increase(spring_ai_tool_milliseconds_bucket{agent=\"$agent\"}[$__range] anchored))) >= 0",
+          "legendFormat": "",
+          "refId": "B",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le, spring_ai_tool_definition_name) (increase(spring_ai_tool_milliseconds_bucket{agent=\"$agent\"}[$__range] anchored))) >= 0",
+          "legendFormat": "",
+          "refId": "C",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "spring_ai_tool_definition_name",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true
+            },
+            "renameByName": {
+              "spring_ai_tool_definition_name": "Tool",
+              "Value #A": "p50",
+              "Value #B": "p95",
+              "Value #C": "p99"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "type": "row",
+      "title": "Cost and tokens",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 38
+      },
+      "panels": []
+    },
+    {
+      "id": 23,
+      "title": "Cost per hour",
+      "type": "timeseries",
+      "description": "Cost of the runs that ended in the hour before.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 0,
+        "y": 39
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
           "min": 0,
           "color": {
             "mode": "palette-classic"
@@ -1831,91 +1951,14 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, spring_ai_tool_definition_name) (increase(spring_ai_tool_milliseconds_bucket{agent=\"$agent\"}[1h])))",
-          "legendFormat": "{{spring_ai_tool_definition_name}}",
+          "expr": "sum(increase(agentlab_run_cost_usd_sum{agent=\"$agent\"}[1h] anchored))",
+          "legendFormat": "last hour",
           "refId": "A",
           "instant": false,
           "range": true,
           "format": "time_series"
         }
       ]
-    },
-    {
-      "id": 22,
-      "type": "row",
-      "title": "Cost and tokens",
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 38
-      },
-      "panels": []
-    },
-    {
-      "id": 23,
-      "title": "Cost",
-      "type": "timeseries",
-      "description": "US dollars per bar.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 6,
-        "x": 0,
-        "y": 39
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "currencyUSD",
-          "min": 0,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "bars",
-            "fillOpacity": 70,
-            "lineWidth": 1,
-            "showPoints": "never",
-            "pointSize": 5,
-            "spanNulls": false,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(increase(agentlab_run_cost_usd_sum{agent=\"$agent\"}[$__interval]))",
-          "legendFormat": "cost of runs",
-          "refId": "A",
-          "instant": false,
-          "range": true,
-          "format": "time_series"
-        }
-      ],
-      "interval": "5m"
     },
     {
       "id": 24,
@@ -1971,7 +2014,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(agentlab_run_cost_usd_sum{agent=\"$agent\"}[6h])) / sum(increase(agentlab_run_cost_usd_count{agent=\"$agent\"}[6h]))",
+          "expr": "sum(increase(agentlab_run_cost_usd_sum{agent=\"$agent\"}[6h] anchored)) / (sum(increase(agentlab_run_cost_usd_count{agent=\"$agent\"}[6h] anchored)) > 0)",
           "legendFormat": "cost per run",
           "refId": "A",
           "instant": false,
@@ -2035,7 +2078,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (kind) (increase(agentlab_run_tokens_sum{agent=\"$agent\"}[$__interval]))",
+          "expr": "sum by (kind) (increase(agentlab_run_tokens_sum{agent=\"$agent\"}[$__interval] anchored))",
           "legendFormat": "{{kind}}",
           "refId": "A",
           "instant": false,
@@ -2100,7 +2143,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(agentlab_run_tokens_sum{agent=\"$agent\",kind=\"cache_read\"}[6h])) / sum(increase(agentlab_run_tokens_sum{agent=\"$agent\",kind=~\"input|cache_read|cache_write\"}[6h]))",
+          "expr": "sum(increase(agentlab_run_tokens_sum{agent=\"$agent\",kind=\"cache_read\"}[6h] anchored)) / (sum(increase(agentlab_run_tokens_sum{agent=\"$agent\",kind=~\"input|cache_read|cache_write\"}[6h] anchored)) > 0)",
           "legendFormat": "read from the cache",
           "refId": "A",
           "instant": false,
@@ -2133,7 +2176,7 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
+        "w": 6,
         "x": 0,
         "y": 48
       },
@@ -2152,7 +2195,7 @@
           "color": {
             "mode": "thresholds"
           },
-          "noValue": "0%",
+          "noValue": "no runs",
           "decimals": 0
         },
         "overrides": []
@@ -2176,7 +2219,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(agentlab_runs_total{agent=\"$agent\",outcome=\"NOT_FOUND\"}[$__range])) / sum(increase(agentlab_runs_total{agent=\"$agent\"}[$__range]))",
+          "expr": "sum(increase(agentlab_runs_total{agent=\"$agent\",outcome=\"NOT_FOUND\"}[$__range] anchored)) / (sum(increase(agentlab_runs_total{agent=\"$agent\"}[$__range] anchored)) > 0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -2187,136 +2230,6 @@
     },
     {
       "id": 29,
-      "title": "👍 on answers",
-      "type": "stat",
-      "description": "All thumbs up there are now, not only in the chosen time range.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 4,
-        "y": 48
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "text",
-                "value": null
-              }
-            ]
-          },
-          "color": {
-            "mode": "thresholds"
-          },
-          "noValue": "–",
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "value",
-        "justifyMode": "center"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max(agentlab_feedback{agent=\"$agent\",thumb=\"up\"})",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true,
-          "range": false,
-          "format": "time_series"
-        }
-      ]
-    },
-    {
-      "id": 30,
-      "title": "👎 on answers",
-      "type": "stat",
-      "description": "All thumbs down there are now. make disliked lists the answers.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 8,
-        "y": 48
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "text",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 1
-              }
-            ]
-          },
-          "color": {
-            "mode": "thresholds"
-          },
-          "noValue": "–",
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "value",
-        "justifyMode": "center"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max(agentlab_feedback{agent=\"$agent\",thumb=\"down\"})",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true,
-          "range": false,
-          "format": "time_series"
-        }
-      ]
-    },
-    {
-      "id": 31,
       "title": "Final answers sent back",
       "type": "stat",
       "description": "Share of final answers that our checks refused, for example for a source that does not exist.",
@@ -2326,8 +2239,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 12,
+        "w": 6,
+        "x": 6,
         "y": 48
       },
       "fieldConfig": {
@@ -2345,7 +2258,7 @@
           "color": {
             "mode": "thresholds"
           },
-          "noValue": "0%",
+          "noValue": "no runs",
           "decimals": 0
         },
         "overrides": []
@@ -2369,7 +2282,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(agentlab_tool_calls_total{agent=\"$agent\",tool=\"final_answer\",result=\"error\"}[$__range])) / sum(increase(agentlab_tool_calls_total{agent=\"$agent\",tool=\"final_answer\"}[$__range]))",
+          "expr": "sum(increase(agentlab_tool_calls_total{agent=\"$agent\",tool=\"final_answer\",result=\"error\"}[$__range] anchored)) / (sum(increase(agentlab_tool_calls_total{agent=\"$agent\",tool=\"final_answer\"}[$__range] anchored)) > 0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -2379,7 +2292,7 @@
       ]
     },
     {
-      "id": 32,
+      "id": 30,
       "title": "Steps per run",
       "type": "stat",
       "description": "Average number of model calls in one run.",
@@ -2389,8 +2302,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 16,
+        "w": 6,
+        "x": 12,
         "y": 48
       },
       "fieldConfig": {
@@ -2432,7 +2345,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(agentlab_run_steps_sum{agent=\"$agent\"}[$__range])) / sum(increase(agentlab_run_steps_count{agent=\"$agent\"}[$__range]))",
+          "expr": "sum(increase(agentlab_run_steps_sum{agent=\"$agent\"}[$__range] anchored)) / (sum(increase(agentlab_run_steps_count{agent=\"$agent\"}[$__range] anchored)) > 0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -2442,7 +2355,7 @@
       ]
     },
     {
-      "id": 33,
+      "id": 31,
       "title": "Guard trips",
       "type": "stat",
       "description": "Times a guard refused something or failed.",
@@ -2452,8 +2365,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 20,
+        "w": 6,
+        "x": 18,
         "y": 48
       },
       "fieldConfig": {
@@ -2499,7 +2412,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "round(sum(increase(agentlab_guard_trips_total{agent=\"$agent\"}[$__range]))) or vector(0)",
+          "expr": "round(sum(increase(agentlab_guard_trips_total{agent=\"$agent\"}[$__range] anchored))) or vector(0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -2509,7 +2422,7 @@
       ]
     },
     {
-      "id": 34,
+      "id": 32,
       "title": "Guard trips by guard",
       "type": "timeseries",
       "description": "What was refused, where in the run, and whether the guard itself failed.",
@@ -2563,7 +2476,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "round(sum by (guard, stage, verdict) (increase(agentlab_guard_trips_total{agent=\"$agent\"}[$__interval])))",
+          "expr": "round(sum by (guard, stage, verdict) (increase(agentlab_guard_trips_total{agent=\"$agent\"}[$__interval] anchored)))",
           "legendFormat": "{{guard}} {{stage}} {{verdict}}",
           "refId": "A",
           "instant": false,
@@ -2574,7 +2487,7 @@
       "interval": "5m"
     },
     {
-      "id": 35,
+      "id": 33,
       "title": "Tool calls",
       "type": "timeseries",
       "description": "Which tools the model uses.",
@@ -2628,7 +2541,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "round(sum by (tool) (increase(agentlab_tool_calls_total{agent=\"$agent\"}[$__interval])))",
+          "expr": "round(sum by (tool) (increase(agentlab_tool_calls_total{agent=\"$agent\"}[$__interval] anchored)))",
           "legendFormat": "{{tool}}",
           "refId": "A",
           "instant": false,
@@ -2639,7 +2552,7 @@
       "interval": "5m"
     },
     {
-      "id": 36,
+      "id": 34,
       "type": "row",
       "title": "Team Slack agent (only repodesk)",
       "collapsed": false,
@@ -2652,7 +2565,7 @@
       "panels": []
     },
     {
-      "id": 37,
+      "id": 35,
       "title": "Slack",
       "type": "stat",
       "description": "The last check of the connection.",
@@ -2662,7 +2575,7 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
+        "w": 3,
         "x": 0,
         "y": 61
       },
@@ -2735,7 +2648,7 @@
       ]
     },
     {
-      "id": 38,
+      "id": 36,
       "title": "Spent today (UTC)",
       "type": "stat",
       "description": "Answers and screenings, from the database.",
@@ -2745,8 +2658,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 4,
+        "w": 3,
+        "x": 3,
         "y": 61
       },
       "fieldConfig": {
@@ -2798,8 +2711,8 @@
       ]
     },
     {
-      "id": 39,
-      "title": "Share of the daily cap",
+      "id": 37,
+      "title": "Daily cap used",
       "type": "stat",
       "description": "At 100% the agent stops answering until midnight UTC.",
       "datasource": {
@@ -2808,8 +2721,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 8,
+        "w": 3,
+        "x": 6,
         "y": 61
       },
       "fieldConfig": {
@@ -2869,8 +2782,8 @@
       ]
     },
     {
-      "id": 40,
-      "title": "Messages not finished",
+      "id": 38,
+      "title": "Unfinished",
       "type": "stat",
       "description": "Received or being worked on. A number that stays means something hangs.",
       "datasource": {
@@ -2879,8 +2792,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 12,
+        "w": 3,
+        "x": 9,
         "y": 61
       },
       "fieldConfig": {
@@ -2932,8 +2845,8 @@
       ]
     },
     {
-      "id": 41,
-      "title": "Wait for an answer, p95",
+      "id": 39,
+      "title": "Wait, p95",
       "type": "stat",
       "description": "From the message to the posted answer, by Slack's clock.",
       "datasource": {
@@ -2942,8 +2855,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 16,
+        "w": 3,
+        "x": 12,
         "y": 61
       },
       "fieldConfig": {
@@ -2985,7 +2898,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (increase(agentlab_answer_wait_milliseconds_bucket{agent=\"repodesk\"}[$__range])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (increase(agentlab_answer_wait_milliseconds_bucket{agent=\"repodesk\"}[$__range] anchored))) >= 0",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -2995,8 +2908,8 @@
       ]
     },
     {
-      "id": 42,
-      "title": "Pictures that failed",
+      "id": 40,
+      "title": "Failed pictures",
       "type": "stat",
       "description": "The answer was posted, but its picture was not.",
       "datasource": {
@@ -3005,8 +2918,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 20,
+        "w": 3,
+        "x": 15,
         "y": 61
       },
       "fieldConfig": {
@@ -3052,7 +2965,137 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "round(sum(increase(agentlab_pictures_total{agent=\"repodesk\",result=\"failed\"}[$__range]))) or vector(0)",
+          "expr": "round(sum(increase(agentlab_pictures_total{agent=\"repodesk\",result=\"failed\"}[$__range] anchored))) or vector(0)",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "title": "👍 on answers",
+      "type": "stat",
+      "description": "All thumbs up there are now, not only in the chosen time range.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 18,
+        "y": 61
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "–",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(agentlab_feedback{agent=\"repodesk\",thumb=\"up\"})",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "title": "👎 on answers",
+      "type": "stat",
+      "description": "All thumbs down there are now. make disliked lists the answers.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 21,
+        "y": 61
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "–",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(agentlab_feedback{agent=\"repodesk\",thumb=\"down\"})",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -3072,7 +3115,7 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 8,
+        "w": 6,
         "x": 0,
         "y": 65
       },
@@ -3162,7 +3205,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "round(sum by (agentlab_screening_decision) (increase(agentlab_screening_milliseconds_count{agent=\"repodesk\"}[$__interval])))",
+          "expr": "round(sum by (agentlab_screening_decision) (increase(agentlab_screening_milliseconds_count{agent=\"repodesk\"}[$__interval] anchored)))",
           "legendFormat": "{{agentlab_screening_decision}}",
           "refId": "A",
           "instant": false,
@@ -3183,8 +3226,8 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 8,
-        "x": 8,
+        "w": 6,
+        "x": 6,
         "y": 65
       },
       "fieldConfig": {
@@ -3272,7 +3315,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.5, sum by (le) (increase(agentlab_screening_milliseconds_bucket{agent=\"repodesk\"}[1h])))",
+          "expr": "histogram_quantile(0.5, sum by (le) (increase(agentlab_screening_milliseconds_bucket{agent=\"repodesk\"}[1h] anchored))) >= 0",
           "legendFormat": "p50",
           "refId": "A",
           "instant": false,
@@ -3284,7 +3327,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (increase(agentlab_screening_milliseconds_bucket{agent=\"repodesk\"}[1h])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (increase(agentlab_screening_milliseconds_bucket{agent=\"repodesk\"}[1h] anchored))) >= 0",
           "legendFormat": "p95",
           "refId": "B",
           "instant": false,
@@ -3304,8 +3347,8 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 8,
-        "x": 16,
+        "w": 6,
+        "x": 12,
         "y": 65
       },
       "fieldConfig": {
@@ -3393,7 +3436,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.5, sum by (le) (increase(agentlab_answer_wait_milliseconds_bucket{agent=\"repodesk\"}[1h])))",
+          "expr": "histogram_quantile(0.5, sum by (le) (increase(agentlab_answer_wait_milliseconds_bucket{agent=\"repodesk\"}[1h] anchored))) >= 0",
           "legendFormat": "p50",
           "refId": "A",
           "instant": false,
@@ -3405,7 +3448,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (increase(agentlab_answer_wait_milliseconds_bucket{agent=\"repodesk\"}[1h])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (increase(agentlab_answer_wait_milliseconds_bucket{agent=\"repodesk\"}[1h] anchored))) >= 0",
           "legendFormat": "p95",
           "refId": "B",
           "instant": false,
@@ -3417,7 +3460,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le) (increase(agentlab_answer_wait_milliseconds_bucket{agent=\"repodesk\"}[1h])))",
+          "expr": "histogram_quantile(0.99, sum by (le) (increase(agentlab_answer_wait_milliseconds_bucket{agent=\"repodesk\"}[1h] anchored))) >= 0",
           "legendFormat": "p99",
           "refId": "C",
           "instant": false,
@@ -3428,6 +3471,102 @@
     },
     {
       "id": 46,
+      "title": "Pictures",
+      "type": "timeseries",
+      "description": "Pictures posted after an answer, and those that failed.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 18,
+        "y": 65
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "posted"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (result) (increase(agentlab_pictures_total{agent=\"repodesk\"}[$__interval] anchored))",
+          "legendFormat": "{{result}}",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "interval": "5m"
+    },
+    {
+      "id": 47,
       "type": "row",
       "title": "Runtime",
       "collapsed": false,
@@ -3440,7 +3579,7 @@
       "panels": []
     },
     {
-      "id": 47,
+      "id": 48,
       "title": "Heap",
       "type": "timeseries",
       "description": "Memory for objects.",
@@ -3515,7 +3654,7 @@
       ]
     },
     {
-      "id": 48,
+      "id": 49,
       "title": "CPU",
       "type": "timeseries",
       "description": "Share of all cores.",
@@ -3590,7 +3729,7 @@
       ]
     },
     {
-      "id": 49,
+      "id": 50,
       "title": "Garbage collection",
       "type": "timeseries",
       "description": "Share of the time that the agent stood still.",
@@ -3653,7 +3792,7 @@
       ]
     },
     {
-      "id": 50,
+      "id": 51,
       "title": "Threads",
       "type": "timeseries",
       "description": "Platform threads.",
@@ -3728,7 +3867,7 @@
       ]
     },
     {
-      "id": 51,
+      "id": 52,
       "title": "Database connections",
       "type": "timeseries",
       "description": "Only agents with a database. Waiting above 0 for long means too few connections.",
@@ -3856,7 +3995,7 @@
       ]
     },
     {
-      "id": 52,
+      "id": 53,
       "title": "Warnings and errors in the log",
       "type": "timeseries",
       "description": "Counts only. The lines are in docker compose logs.",
@@ -3941,7 +4080,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "round(sum by (level) (increase(logback_events_total{agent=\"$agent\",level=~\"warn|error\"}[$__interval])))",
+          "expr": "round(sum by (level) (increase(logback_events_total{agent=\"$agent\",level=~\"warn|error\"}[$__interval] anchored)))",
           "legendFormat": "{{level}}",
           "refId": "A",
           "instant": false,
@@ -3952,7 +4091,7 @@
       "interval": "5m"
     },
     {
-      "id": 53,
+      "id": 54,
       "title": "Time since the last start",
       "type": "timeseries",
       "description": "A fall to zero is a restart.",
@@ -4015,7 +4154,7 @@
       ]
     },
     {
-      "id": 54,
+      "id": 55,
       "type": "row",
       "title": "Latest runs",
       "collapsed": false,
@@ -4028,7 +4167,7 @@
       "panels": []
     },
     {
-      "id": 55,
+      "id": 56,
       "title": "Runs, newest first",
       "type": "table",
       "description": "One line for each run, with a link to its trace. No text of messages.",
@@ -4061,7 +4200,7 @@
           "tableType": "spans",
           "limit": 50,
           "spss": 1,
-          "query": "{resource.service.name=\"$agent\" && name=\"$agent run\"} | select(span.agentlab.run.outcome, span.agentlab.run.steps, span.agentlab.run.cost_usd, span.gen_ai.request.model)"
+          "query": "{resource.service.name=\"$agent\" && name=\"$agent run\"} | select(span.agentlab.run.outcome, span.agentlab.run.steps, span.agentlab.run.cost_usd, span.gen_ai.request.model) with (most_recent=true)"
         }
       ],
       "transformations": [

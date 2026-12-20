@@ -37,7 +37,9 @@ public class DiagramPoster {
           message.channel(),
           message.timestamp(),
           reason(failure));
-      telemetry.picture(false);
+      if (!gate.isClosed()) {
+        telemetry.picture(false);
+      }
     }
   }
 

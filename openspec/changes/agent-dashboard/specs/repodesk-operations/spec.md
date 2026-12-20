@@ -23,7 +23,7 @@ With Slack tokens, the agent SHALL report 1 while its last check found the conne
 - **THEN** there is no such gauge
 
 ### Requirement: The wait for an answer is a metric
-The agent SHALL record the time from the message to the posted answer of a run, with buckets. An offer that somebody accepted SHALL NOT be recorded.
+The agent SHALL record the time from the message to the posted answer of a run, with buckets. An offer that somebody accepted SHALL NOT be recorded, also when the agent restarts before it answers.
 
 #### Scenario: Answered
 - **WHEN** an answer is posted 12 seconds after the message

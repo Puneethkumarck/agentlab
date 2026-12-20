@@ -10,6 +10,7 @@ public record AgentObjectiveProperties(@Nullable Double success, @Nullable Durat
 
   static final double DEFAULT_SUCCESS = 0.95;
   static final Duration DEFAULT_P95 = Duration.ofMinutes(1);
+  static final Duration LONGEST = Duration.ofMinutes(10);
 
   public AgentObjectiveProperties {
     success = success == null ? DEFAULT_SUCCESS : success;
@@ -18,8 +19,9 @@ public record AgentObjectiveProperties(@Nullable Double success, @Nullable Durat
       throw new IllegalArgumentException(
           "agentlab.objective.success must be above 0 and at most 1: " + success);
     }
-    if (p95.isNegative() || p95.isZero()) {
-      throw new IllegalArgumentException("agentlab.objective.p95 must be positive: " + p95);
+    if (!p95.isPositive() || p95.compareTo(LONGEST) >= 0) {
+      throw new IllegalArgumentException(
+          "agentlab.objective.p95 must be positive and below " + LONGEST + ": " + p95);
     }
   }
 }

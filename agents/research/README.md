@@ -130,18 +130,18 @@ The data is in the volume `lgtm`, so it is still there after `docker compose dow
 | Overview, Reliability | Do runs succeed? If not, why? |
 | Speed | How long do runs, model calls and tools take? |
 | Cost and tokens | What does it cost, and does the cache work? |
-| Quality and safety | Are answers found and liked? Do guards refuse a lot? |
-| Team Slack agent | Is it connected, what is spent today, how long do people wait? |
+| Quality and safety | Are answers found? Are final answers sent back? Do guards refuse a lot? |
+| Team Slack agent | Is it connected, what is spent today, how long do people wait, do they like the answers? |
 | Runtime | Memory, CPU, database connections, errors in the log |
 | Latest runs | Which run was it? Each line links to its trace |
 
-Percentiles are estimates from buckets. With few runs a day, choose a longer time range.
+Counts are exact, percentiles are estimates from buckets. With few runs a day, choose a longer time range.
 
 **Alerts.** Eleven rules watch success, p95 time, tool errors, guard trips, cost per run, spending at 80% and 100% of the daily cap, the circuit breaker, the Slack connection, errors in the log, and an agent that stopped sending. They show on the dashboard and under **Alerting**, and are sent nowhere else.
 
 **Objectives.** A run should succeed (end `ANSWERED` or `NOT_FOUND`) in 95% of cases and take at most 60 seconds at p95. An agent sets its own with `agentlab.objective.success` and `agentlab.objective.p95` in its `application.yml`; the dashboard and the alerts follow.
 
-**To change it**, edit `observability/grafana/dashboards/agents.json` or `observability/grafana/provisioning/alerts.yaml`. Grafana reads the dashboard again within seconds and the alerts at its next start. A mistake in the alert file stops Grafana from starting, so try it first. Changes made in the browser are not kept.
+**To change it**, edit `observability/grafana/dashboards/agents.json` or `observability/grafana/provisioning/alerts.yaml`. Grafana reads the dashboard again within seconds and the alerts at its next start. A mistake in the alert file stops Grafana from starting, so try it first. Count with `increase(x[5m] anchored)`: plain `increase` loses events between two bars. Changes made in the browser are not kept.
 
 ### Stop it
 

@@ -39,6 +39,11 @@ public class QuestionReplier {
     return answer(delivery, question, posted -> telemetry.answered(delivery.message(), posted));
   }
 
+  public AnswerRun replyAfterRestart(Delivery delivery, Question question) {
+    showWorking(delivery);
+    return answer(delivery, question, _ -> {});
+  }
+
   public Optional<AnswerRun> replyAsItStands(Delivery delivery) {
     showWorking(delivery);
     var message = delivery.message();

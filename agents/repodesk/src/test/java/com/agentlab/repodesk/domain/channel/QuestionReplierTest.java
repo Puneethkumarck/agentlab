@@ -407,4 +407,18 @@ class QuestionReplierTest {
     assertThatThrownBy(() -> replier.reply(MENTION, QUESTION)).isSameAs(BROKEN);
     then(telemetry).shouldHaveNoInteractions();
   }
+
+  @Test
+  void shouldNotReportTheWaitAfterARestart() {
+    // given
+    given(engine.answer(QUESTION)).willReturn(NOT_FOUND);
+
+    // when
+    var run = replier.replyAfterRestart(OFFERED, QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(NOT_FOUND);
+    then(channel).should().reply(MESSAGE, NOT_FOUND_REPLY);
+    then(telemetry).shouldHaveNoInteractions();
+  }
 }

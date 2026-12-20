@@ -10,6 +10,7 @@ import com.agentlab.platform.run.RunId;
 import com.agentlab.repodesk.domain.answer.Answer;
 import com.agentlab.repodesk.domain.answer.AnswerKind;
 import com.agentlab.repodesk.domain.answer.AnswerRun;
+import com.agentlab.repodesk.domain.exceptions.AgentStoppingException;
 import com.agentlab.repodesk.domain.exceptions.SlackClientException;
 
 import java.util.List;
@@ -95,5 +96,19 @@ class DiagramPosterTest {
     // then
     then(channel).should().addPicture(MESSAGE, PNG, DIAGRAM.asText());
     then(telemetry).should().picture(true);
+  }
+
+  @Test
+  void shouldNotCountAPictureAsFailedWhenTheAgentStops() {
+    // given
+    willThrow(AgentStoppingException.now()).given(gate).requireOpen();
+    given(gate.isClosed()).willReturn(true);
+
+    // when
+    poster.follow(MESSAGE, WITH_DIAGRAM);
+
+    // then
+    then(channel).shouldHaveNoInteractions();
+    then(telemetry).shouldHaveNoInteractions();
   }
 }

@@ -132,8 +132,9 @@ services:
       - 127.0.0.1:3000:3000
     environment:
       # A counter's first event is its first sample, and increase() sees only changes. The feature
-      # adds the zero at the counter's start time.
-      PROMETHEUS_EXTRA_ARGS: --enable-feature=created-timestamp-zero-ingestion --storage.tsdb.retention.time=90d
+      # adds the zero at the counter's start time. The second one is for `increase(x[5m] anchored)`,
+      # which counts exactly; without it events between two bars are lost and few events are guessed.
+      PROMETHEUS_EXTRA_ARGS: --enable-feature=created-timestamp-zero-ingestion,promql-extended-range-selectors --storage.tsdb.retention.time=90d
     volumes:
       - lgtm:/data
       - ./observability/grafana/dashboards:/etc/agentlab/dashboards:ro

@@ -32,6 +32,8 @@ class AgentDashboardTest {
       YAML.readTree(GRAFANA.resolve("provisioning/alerts.yaml").toFile()).at("/groups/0/rules");
   private static final String LABELS_AND_FUNCTIONS =
       "\\{[^}]*}|\\[[^]]*]|\\b(by|on) \\([^)]*\\)|histogram_quantile|last_over_time";
+  private static final Pattern ESTIMATED_INCREASE =
+      Pattern.compile("increase\\([^\\[]*\\[[^]]*]\\)");
   private static final Pattern METRIC = Pattern.compile("[a-z0-9]+(_[a-z0-9]+)+");
   private static final Pattern METER = Pattern.compile("\"(agentlab(?:\\.[a-z0-9]+)+)\"");
   private static final String UNIT_AND_KIND = "(_usd|_milliseconds)?(_total|_bucket|_sum|_count)?";
@@ -68,7 +70,21 @@ class AgentDashboardTest {
     // then
     assertThat(named)
         .hasSizeGreaterThan(30)
-        .allMatch(name -> exported.contains(name) || name.matches(own));
+        .allMatch(exported::contains)
+        .allMatch(name -> !name.startsWith("agentlab_") || name.matches(own));
+  }
+
+  @Test
+  void shouldCountExactly() {
+    // given
+    var expressions = new HashSet<>(DASHBOARD.findValuesAsString("expr"));
+    expressions.addAll(RULES.findValuesAsString("expr"));
+
+    // when
+    var estimated = expressions.stream().filter(ESTIMATED_INCREASE.asPredicate());
+
+    // then
+    assertThat(estimated).isEmpty();
   }
 
   @Test
@@ -153,6 +169,6 @@ class AgentDashboardTest {
             Map.of(
                 "PROMETHEUS_EXTRA_ARGS",
                 "--enable-feature=created-timestamp-zero-ingestion"
-                    + " --storage.tsdb.retention.time=90d"));
+                    + ",promql-extended-range-selectors --storage.tsdb.retention.time=90d"));
   }
 }

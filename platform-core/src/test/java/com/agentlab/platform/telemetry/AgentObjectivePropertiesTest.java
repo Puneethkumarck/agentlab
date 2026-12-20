@@ -31,11 +31,12 @@ class AgentObjectivePropertiesTest {
         .withMessageContaining("agentlab.objective.success");
   }
 
-  @Test
-  void shouldRefuseATimeThatIsNotPositive() {
+  @ParameterizedTest
+  @ValueSource(strings = {"PT0S", "PT-1S", "PT10M"})
+  void shouldRefuseATimeOutsideTheBuckets(Duration p95) {
     // when/then
     assertThatIllegalArgumentException()
-        .isThrownBy(() -> new AgentObjectiveProperties(0.95, Duration.ZERO))
+        .isThrownBy(() -> new AgentObjectiveProperties(0.95, p95))
         .withMessageContaining("agentlab.objective.p95");
   }
 }
