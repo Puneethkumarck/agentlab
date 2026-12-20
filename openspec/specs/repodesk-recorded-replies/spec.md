@@ -26,7 +26,7 @@ The agent SHALL have a key-gated `recordModelReplies` task that records with the
 - **THEN** the task fails and lists the scenarios
 
 ### Requirement: Only a run that ended as expected is recorded
-The recorder SHALL write nothing for a scenario, SHALL keep its earlier recording, SHALL say why and SHALL fail the task, unless the run had the expected outcome, words, source and screening decision, with every reply from the pinned models and no repair. The other scenarios SHALL still be recorded.
+The recorder SHALL write nothing for a scenario, SHALL keep its earlier recording, SHALL say why and SHALL fail the task, unless the run had the expected outcome, words, source and screening decision, with every reply from the pinned models and no repair. The question without an answer MAY need the one repair, because the model often names the missing part at too great a length first. The other scenarios SHALL still be recorded.
 
 #### Scenario: Wrong outcome
 - **WHEN** the question without an answer gets an answer
@@ -37,7 +37,7 @@ The recorder SHALL write nothing for a scenario, SHALL keep its earlier recordin
 - **THEN** nothing is written and the reason names both decisions
 
 #### Scenario: Repair needed
-- **WHEN** the model needed a second final answer
+- **WHEN** the model needed a second final answer for a question that has an answer
 - **THEN** nothing is written and the reason says so
 
 ### Requirement: Recorded replies are replayed without an edit

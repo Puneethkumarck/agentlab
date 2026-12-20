@@ -63,15 +63,15 @@ public record RecordingCheck(String answerModel, String screeningModel) {
   }
 
   private static Stream<String> finalAnswers(RecordedScenario scenario, List<JsonNode> replies) {
-    var expected = scenario.isAnswered() ? 1 : 0;
+    var allowed = scenario.finalAnswers();
     var given =
         replies.stream()
             .flatMap(reply -> reply.path("content").valueStream())
             .filter(block -> "final_answer".equals(block.path("name").asString("")))
             .count();
-    return given == expected
+    return allowed.contains(given)
         ? Stream.empty()
-        : Stream.of("expected %d final answers, so no repair, got %d".formatted(expected, given));
+        : Stream.of("final answers: expected one of %s, got %d".formatted(allowed, given));
   }
 
   private static Stream<String> withoutATool(List<JsonNode> replies) {

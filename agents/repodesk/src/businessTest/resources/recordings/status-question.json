@@ -1,0 +1,165 @@
+{
+  "scenario" : "status-question",
+  "question" : "Is main broken?",
+  "model" : "claude-opus-5-5",
+  "recordedAt" : "2026-12-20",
+  "replies" : [ {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_1",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "tool_use",
+      "id" : "toolu_01AVSvUQWfk4DSsSUdHCgBeQ",
+      "name" : "github_actions_list",
+      "input" : {
+        "method" : "list_workflow_runs",
+        "workflow_runs_filter" : {
+          "branch" : "main"
+        }
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 159,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 4985,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 94,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_2",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "tool_use",
+      "id" : "toolu_01UkSfLp8Z59mA3SUjubuGWT",
+      "name" : "github_get_job_logs",
+      "input" : {
+        "run_id" : 503
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 803,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 4985,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 54,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_3",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "CAQS7gUKEAgkGAI4AUIIdGhpbmtpbmcSDKi2XKRbW3nKlgRS9xoMYnxNH1jr4tj5J/8uIjASnPfK6P0aBroJgHF4QUA3I0OUXwxEI4rlKoFeNh2MZjhVAcc/gug/GZQ/FnoQxKIqiwVuoobNoQi0+7XIvJnK8tCio8/901PfZg3d7bNBf7b+FUntTL0GVZpDH0JKGuruZtVESMBS0bL4YN5Ivi1202+QI7Jl/CeOLDs74LdyLCGQBgweWjLQgEoexn597TvVXXp1EHVnKVJE8i6lKUaxvmNfgxRZ7YExAFvUzjUxJF38BJLFbLkeygo8WZrX1NWZwuVzwKHKM1zKkkzhFVoMRvsXkG6Q/k+RwwkUSC1NdmncP8m1B7/RPyuLrX7sQ4OoTI4V7b/NWe6AmbYLwKw668dOeHR7qjXKRx11ydkHCETT3AsjXuHNHvSkMmxHPEd2p0sOMRUUDhNeuosHmO+cXSvEFf8wZk/yuuHuC8VBaJQpfJCtUrYrFNmthBo6tFkfs7IOv9bLuF9QxhgHQ7XU2wcePGqO94MmQe5lv023rfhvS/WgvXRhzHYWm4r4+Pa/y1fYbaixyM9ZU48HltX0yS1Hn2OOaMGsVzhTMOhF11bBEN7oBQ5Sbmt2f8n8LBIoxxJ8/U6yIkqgltxkKLV9J5qovt3xfQkHslMgGrC39gh/g89BAu8fOMik94DsMgs/lA2tvPBhfkIAvTnvxWLlJcSALzMwAFPHACT88YqDcYodtCPtE9BuTIz50nzRoMgZSs+A3p1g3MQ4FiWLxFwVpdHC0R7CeZv+vuzjMLGZbaRCrUo7Xd5RLId4G3xCtGE0a/0+3DrVcBwoH0VMRsM74bKY5xWMKKcMGfBYyQl51GNgwWqfkt4u42KE9T79NfBKPG3jKitYhE8y4PDoz/G6eNpS6usAgJ5WGoGfQOnJdjHEl8d3GWKsAQxKxwYw2gb5J4wPTWG2X0KtNNpacguwTQNKRdlwQn91pPplxJ4YAQ=="
+    }, {
+      "type" : "tool_use",
+      "id" : "toolu_01WQWRyp2iEjscKztkGuxztF",
+      "name" : "github_actions_list",
+      "input" : {
+        "method" : "list_workflow_jobs",
+        "resource_id" : "503"
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 962,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 4985,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 120,
+      "output_tokens_details" : {
+        "thinking_tokens" : 37
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_4",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "tool_use",
+      "id" : "toolu_01RjpycySKsvEhdbi4LSpAjz",
+      "name" : "final_answer",
+      "input" : {
+        "plain" : "Probably yes: the newest check run on main failed yesterday (2026-03-04, 11:31 UTC). The last check that passed ran earlier that day at 10:01 UTC, and only one check has failed since then. GitHub gave no log for the failure, so the reason can't be seen from here.",
+        "details" : "Workflow `check`: run 503 (\"Explain why refunds are made by hand (#22)\", a push) failed in job `make fast`. No step is marked as failed and there is no log. The last success was run 501 (\"Raise the item limit to 40 (#21)\"). Runs 501 and 503 both list the same commit, `1f0c3e5`, so the failure may not come from a code change, but this can't be confirmed without a log. The scheduled `eval` workflow (run 504) passed today at 03:17 UTC, but it is a different workflow, not the check.",
+        "sources" : [ 2, 3, 4, 1 ]
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 1191,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 4985,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 375,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  } ]
+}

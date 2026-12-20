@@ -59,7 +59,7 @@ class RecordingCheckTest {
     var problems = check.problems(CODE_QUESTION, run);
 
     // then
-    assertThat(problems).containsExactly("expected 1 final answers, so no repair, got 2");
+    assertThat(problems).containsExactly("final answers: expected one of [1], got 2");
   }
 
   @Test
@@ -96,7 +96,7 @@ class RecordingCheckTest {
         .containsExactly(
             "screening: expected [answer], got [offer]",
             "expected 1 reply in the thread, got []",
-            "expected 1 final answers, so no repair, got 0");
+            "final answers: expected one of [1], got 0");
   }
 
   @Test
@@ -129,7 +129,7 @@ class RecordingCheckTest {
     assertThat(problems)
         .hasSize(2)
         .anyMatch(problem -> problem.startsWith("expected nothing in Slack, got "))
-        .contains("expected 0 final answers, so no repair, got 1");
+        .contains("final answers: expected one of [0], got 1");
   }
 
   @Test
@@ -175,5 +175,21 @@ class RecordingCheckTest {
 
     // then
     assertThat(problems).containsExactly("it holds \"req_\", which may identify the account");
+  }
+
+  @Test
+  void shouldAcceptOneRepairWhenNothingWasFound() {
+    // given
+    var run =
+        new RecordedRun(
+            List.of(replied(NOT_FOUND, "I could not find this in acme/shop: a warranty")),
+            List.of(finalAnswer(), finalAnswer()),
+            List.of());
+
+    // when
+    var problems = check.problems(NOT_FOUND, run);
+
+    // then
+    assertThat(problems).isEmpty();
   }
 }
