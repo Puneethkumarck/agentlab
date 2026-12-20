@@ -10,6 +10,8 @@ import org.jspecify.annotations.Nullable;
 
 public sealed interface AnswerRun {
 
+  int MAX_PLAIN_SENTENCES = 3;
+
   RunId runId();
 
   RunOutcome outcome();
@@ -17,10 +19,12 @@ public sealed interface AnswerRun {
   static AnswerRun answered(RunId runId, FinalAnswer answer, List<Source> read) {
     var cited = answer.sources().stream().distinct().map(number -> read.get(number - 1)).toList();
     var kind = Objects.requireNonNull(answer.kind(), "a valid answer has a kind");
+    var end = Sentences.endOf(MAX_PLAIN_SENTENCES, answer.plain());
+    var plain = answer.plain().substring(0, end);
+    var rest = answer.plain().substring(end).strip();
+    var details = rest.isEmpty() ? answer.details() : rest + "\n\n" + answer.details();
     return new Answered(
-        runId,
-        new Answer(
-            kind, answer.plain(), answer.details(), answer.table(), answer.diagram(), cited));
+        runId, new Answer(kind, plain, details, answer.table(), answer.diagram(), cited));
   }
 
   record Answered(RunId runId, Answer answer) implements AnswerRun {

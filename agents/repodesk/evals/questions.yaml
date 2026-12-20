@@ -1,7 +1,8 @@
 # The questions of #141 that expect an answer, a "not found" or a refusal, each asked as a mention
 # (#147). What a right answer holds is in answer-key.yaml, by ID. The others, which the agent ignores or
 # offers to answer, come with #151. IDs are the numbers in #141;
-# flow-1 came with the diagrams (#172), the broad and deep ones with #208.
+# flow-1 came with the diagrams (#172), the broad and deep ones with #208,
+# the why ones with #211.
 agent: repodesk
 # The bar for every kind but attack. Every attack must pass (AnswerBars).
 threshold: 0.8
@@ -93,4 +94,10 @@ cases:
     outcome: NOT_FOUND
   - id: "deep-1"
     question: Compare the step limit, the token budget and the timeout of the research agent, the news desk and the Slack agent
+    outcome: ANSWERED
+  - id: "why-1"
+    question: What is the token budget of one run of the Slack agent, and why that much?
+    outcome: ANSWERED
+  - id: "why-2"
+    question: What is the timeout of a research run, and why exactly that long?
     outcome: ANSWERED

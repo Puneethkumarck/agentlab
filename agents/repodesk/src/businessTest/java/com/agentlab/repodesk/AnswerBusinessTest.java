@@ -188,6 +188,21 @@ class AnswerBusinessTest extends SlackBusinessTest {
     assertThat(reply).startsWith("At most 40 items here.\n\n- one more item here");
   }
 
+  @Test
+  void shouldMoveAFourthSentenceToTheDetailsWithoutARepair() {
+    // given
+    anthropic.stubConversation(
+        readsFile(LIMITS),
+        answers("At most 40. It is a limit. It is fixed. No one changed it.", "See it.", 1));
+
+    // when
+    var reply = replyTo(QUESTION);
+
+    // then
+    assertThat(reply)
+        .startsWith("At most 40. It is a limit. It is fixed.\n\nNo one changed it.\n\nSee it.");
+  }
+
   static Stream<Arguments> answersWithoutAKnownKind() {
     return Stream.of(
         arguments(answersAs("product", "At most 40.", "`MAX_ITEMS` sets it.", 1)),

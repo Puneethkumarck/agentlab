@@ -275,3 +275,23 @@ answers:
       - agents/research/src/main/resources/application.yml
       - agents/newsdesk/src/main/resources/application.yml
       - agents/repodesk/src/main/resources/application.yml
+  # The reason is in #131 (the tool descriptions go out on every step) and in the README (so do the results).
+  "why-1":
+    kind: code
+    outcomes: [ANSWERED]
+    facts: ["200[,. ]?000", "descriptions|(sent|sends|send|goes|go|repeat\\w*|again)[^.]{0,60}(every|each|later) (later )?(step|call)|(every|each|later) (later )?(step|call)[^.]{0,60}(sent|sends|send|again|repeat)"]
+    sources: ["issue #131", agents/repodesk/README.md]
+  # No file, issue or pull request of the copy says why it is 120 seconds.
+  "why-2":
+    kind: code
+    outcomes: [ANSWERED]
+    facts: ["\\b120\\b|\\b(2|two) minutes", "\\b(no|not|never|nothing|none|nowhere)\\b[^.]{0,80}(reason|record|explain|why|say|state)|(reason|why)[^.]{0,80}\\b(not|no|never|none|nowhere)\\b"]
+    sources:
+      - agents/research/README.md
+      - agents/research/src/main/resources/application.yml
+      - agents/research/ERRORS.md
+      - openspec/specs/research-api/spec.md
+      - openspec/specs/run-budget/spec.md
+      - platform-core/src/main/java/com/agentlab/platform/run/RunBudget.java
+      - "issue #1"
+      - "issue #8"

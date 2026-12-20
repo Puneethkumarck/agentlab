@@ -69,6 +69,23 @@ class SentencesTest {
 
   @ParameterizedTest
   @CsvSource(
+      value = {
+        "One. Two. Three.|One. Two. Three.",
+        "One. Two. Three. Four.|One. Two. Three.",
+        "See `a. B.` here. Two in results.md. Three! Four.|See `a. B.` here. Two in results.md. Three!",
+        "''|''"
+      },
+      delimiter = '|')
+  void shouldFindTheEndOfTheThirdSentence(String text, String firstThree) {
+    // when
+    var end = Sentences.endOf(3, text);
+
+    // then
+    assertThat(text.substring(0, end)).isEqualTo(firstThree);
+  }
+
+  @ParameterizedTest
+  @CsvSource(
       value = {"one two three|3", "one - two|2", "the `a b c` value|3", "holds.\u00a0It|2", "''|0"},
       delimiter = '|')
   void shouldCountWords(String text, int expected) {

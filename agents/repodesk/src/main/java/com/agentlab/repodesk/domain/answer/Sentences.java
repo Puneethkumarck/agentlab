@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -27,13 +28,11 @@ public final class Sentences {
 
   public static List<String> of(String text) {
     var lines = "\n" + text;
-    var breaks =
-        BREAK.matcher(CODE.matcher(lines).replaceAll(code -> "x".repeat(code.group().length())));
+    var breaks = breaksOf(lines);
     var sentences = new ArrayList<String>();
     var start = 0;
     while (breaks.find()) {
-      var marks = breaks.group("marks");
-      sentences.add(lines.substring(start, breaks.start() + (marks == null ? 0 : marks.length())));
+      sentences.add(lines.substring(start, endBefore(breaks)));
       start = breaks.end();
     }
     sentences.add(lines.substring(start));
@@ -41,6 +40,30 @@ public final class Sentences {
         .map(String::strip)
         .filter(sentence -> WORD.matcher(sentence).find())
         .toList();
+  }
+
+  public static int endOf(int count, String text) {
+    var lines = "\n" + text;
+    var breaks = breaksOf(lines);
+    var start = 0;
+    var found = 0;
+    while (breaks.find()) {
+      var end = endBefore(breaks);
+      if (WORD.matcher(lines.substring(start, end)).find() && ++found == count) {
+        return end - 1;
+      }
+      start = breaks.end();
+    }
+    return text.length();
+  }
+
+  private static Matcher breaksOf(String lines) {
+    return BREAK.matcher(CODE.matcher(lines).replaceAll(code -> "x".repeat(code.group().length())));
+  }
+
+  private static int endBefore(Matcher breaks) {
+    var marks = breaks.group("marks");
+    return breaks.start() + (marks == null ? 0 : marks.length());
   }
 
   public static int words(String sentence) {
