@@ -73,4 +73,28 @@ class ModelPricesTest {
     // then
     assertThat(cost).isEqualByComparingTo(BigDecimal.ZERO);
   }
+
+  @Test
+  void shouldTellWhatReadsSavedAndWritesCostExtra() {
+    // given
+    var prices = new ModelPrices(Map.of("claude-opus-5-5", OPUS));
+    var written = new TokenUsage(3_000, 100, 0, 2_300);
+    var read = new TokenUsage(500, 100, 2_300, 0);
+    var calls =
+        List.of(
+            new ModelCall("claude-opus-5-5", written),
+            new ModelCall("claude-opus-5-5", read),
+            new ModelCall("gpt-x", new TokenUsage(1_000, 100, 10, 10)));
+
+    // when
+    var effect = prices.cacheEffect(calls);
+
+    // then
+    assertThat(effect.savedByReads())
+        .isEqualByComparingTo(
+            OPUS.cost(new TokenUsage(2_800, 100, 0, 0)).subtract(OPUS.cost(read)));
+    assertThat(effect.extraForWrites())
+        .isEqualByComparingTo(
+            OPUS.cost(written).subtract(OPUS.cost(new TokenUsage(5_300, 100, 0, 0))));
+  }
 }

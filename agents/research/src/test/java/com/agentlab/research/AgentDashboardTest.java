@@ -104,6 +104,25 @@ class AgentDashboardTest {
   }
 
   @Test
+  void shouldShowWhatTheCacheSavesInDollars() {
+    // when
+    var panel =
+        DASHBOARD
+            .get("panels")
+            .valueStream()
+            .filter(p -> "Saved by caching".equals(p.get("title").asString()));
+
+    // then
+    assertThat(panel)
+        .singleElement()
+        .satisfies(found -> {
+          assertThat(found.at("/fieldConfig/defaults/unit").asString()).isEqualTo("currencyUSD");
+          assertThat(found.at("/targets/0/expr").asString())
+              .containsSubsequence("agentlab_run_cache_saved", " - ", "agentlab_run_cache_extra");
+        });
+  }
+
+  @Test
   void shouldEndTheToolErrorRateAtOneHundredPercent() {
     // when
     var panel =

@@ -157,7 +157,7 @@ groups:
           summary: >-
             Guards of {{ $$labels.agent }} refused at least 3 things in 15 minutes. Somebody may be trying to trick the agent. Look at the agentlab.audit lines in its log.
           __dashboardUid__: agentlab-agents
-          __panelId__: "32"
+          __panelId__: "34"
       - uid: agentlab-cost
         title: Runs cost much more than usual
         condition: B
@@ -187,7 +187,7 @@ groups:
           summary: >-
             A run of {{ $$labels.agent }} in the last hour cost on average more than twice as much as in the last week. Look at steps and at the share read from the cache.
           __dashboardUid__: agentlab-agents
-          __panelId__: "24"
+          __panelId__: "26"
       - uid: agentlab-spending-80
         title: 80% of the daily cap is spent
         condition: B
@@ -217,7 +217,7 @@ groups:
           summary: >-
             {{ $$labels.agent }} has spent 80% of its daily cap. At 100% it stops answering until midnight UTC.
           __dashboardUid__: agentlab-agents
-          __panelId__: "37"
+          __panelId__: "39"
       - uid: agentlab-spending-100
         title: The daily cap is reached
         condition: B
@@ -247,7 +247,7 @@ groups:
           summary: >-
             {{ $$labels.agent }} has reached its daily cap and answers nothing until midnight UTC. The cap is the setting repodesk.spending.daily-cap.
           __dashboardUid__: agentlab-agents
-          __panelId__: "37"
+          __panelId__: "39"
       - uid: agentlab-breaker
         title: The first model is not trusted
         condition: B
@@ -307,7 +307,7 @@ groups:
           summary: >-
             {{ $$labels.agent }} has had no connection to Slack for 3 minutes, so it sees no questions. Look for "Not connected to Slack" in its log.
           __dashboardUid__: agentlab-agents
-          __panelId__: "35"
+          __panelId__: "37"
       - uid: agentlab-log-errors
         title: Errors in the log
         condition: B
@@ -337,4 +337,4 @@ groups:
           summary: >-
             {{ $$labels.agent }} logged an error in the last 15 minutes. Read it with docker compose logs {{ $$labels.agent }}.
           __dashboardUid__: agentlab-agents
-          __panelId__: "53"
+          __panelId__: "55"

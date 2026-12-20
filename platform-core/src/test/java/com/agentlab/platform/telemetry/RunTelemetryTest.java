@@ -101,6 +101,12 @@ class RunTelemetryTest {
         .isEqualTo(2_300);
     assertThat(meters.get("agentlab.run.cost").summary().totalAmount())
         .isEqualTo(cost.doubleValue());
+    assertThat(meters.get("agentlab.run.cache.saved").summary().totalAmount())
+        .isEqualTo(
+            OPUS_PRICE.cacheEffect(new TokenUsage(0, 0, 2_300, 0)).savedByReads().doubleValue());
+    assertThat(meters.get("agentlab.run.cache.extra").summary().totalAmount())
+        .isEqualTo(
+            OPUS_PRICE.cacheEffect(new TokenUsage(0, 0, 0, 2_300)).extraForWrites().doubleValue());
     assertThat(meters.get("agentlab.run.duration").timer().count()).isEqualTo(1);
     assertThat(meters.get("agentlab.run.duration").timer().takeSnapshot().percentileValues())
         .extracting(value -> value.percentile())
