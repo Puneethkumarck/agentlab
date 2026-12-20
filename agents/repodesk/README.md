@@ -2,7 +2,7 @@
 
 Answers a team's questions in Slack from its GitHub repository. Its words are in [CONTEXT.md](CONTEXT.md), its decisions in [docs/adr](docs/adr), its error codes in [ERRORS.md](ERRORS.md) and its [threat model](THREAT-MODEL.md).
 
-It answers from code, documents, issues, pull requests and CI runs: the message gets ⏳, then one answer in its thread with links to the sources, and the ⏳ goes. A message that mentions it is answered without a screening. Every other message is screened: the agent answers when it is a question the repository can answer. When it is not sure, it adds 👀 and looks the question up only if someone adds 👀 too. Otherwise it stays silent. A question asked in a thread is understood from the messages before it. It stops for the day once it has spent $5 ([Daily cap](#daily-cap)). Until the bars of #154 are met, keep it in a private test channel.
+It answers from code, documents, issues, pull requests and CI runs: the message gets ⏳, then one answer in its thread with links to the sources, and the ⏳ goes. A message that mentions it is answered without a screening. Every other message is screened: the agent answers when it is a question the repository can answer. When it is not sure, it adds 👀 and looks the question up only if someone adds 👀 too. Otherwise it stays silent. A question asked in a thread is understood from the messages before it. It stops for the day once it has spent $5 ([Daily cap](#daily-cap)). Keep it in a private test channel until the [go-live checklist](docs/go-live.md) is done.
 
 **Every message people write in its channels leaves Slack.** To screen a message, the agent sends its text and the earlier messages of its thread to TypeSafe. To answer one, it sends them to Anthropic. See [Screening](#screening).
 
@@ -200,9 +200,19 @@ Issues are searched through `search_pull_requests`, with `is:issue -is:pr` in fr
 
 ## Tests
 
-Business tests start the whole agent against `StandInSlack` (`src/testFixtures`), which sends events over a real WebSocket and keeps one ordered log of what the agent acknowledged, reacted to and posted. `StandInGitHub` is GitHub's MCP server over a small made-up shop (`src/testFixtures/tiny-repository`, with its issues, pull requests and CI runs in `tiny-project`), in the shapes version 2.4.1 gave on 2026-12-19. `JevStubs` plays TypeSafe. Model replies are scripted; recorded ones come with #154. The build removes the Slack and GitHub tokens and the TypeSafe key from every test's environment, so no test reaches the real ones. `SharedPostgres` (`platform-test`) starts one Postgres container for a test run and gives each agent in it a database of its own, so the integration tests, the business tests and both evals need Docker. `make check` tells Testcontainers which Docker the `docker` command uses; with `./gradlew` alone, set `DOCKER_HOST` when it finds none.
+Business tests start the whole agent against `StandInSlack` (`src/testFixtures`), which sends events over a real WebSocket and keeps one ordered log of what the agent acknowledged, reacted to and posted. `StandInGitHub` is GitHub's MCP server over a small made-up shop (`src/testFixtures/tiny-repository`, with its issues, pull requests and CI runs in `tiny-project`), in the shapes version 2.4.1 gave on 2026-12-19. `JevStubs` plays TypeSafe. Model replies are scripted, and recorded ones for the normal paths come on top ([Recorded model replies](#recorded-model-replies)). The build removes the Slack and GitHub tokens and the TypeSafe key from every test's environment, so no test reaches the real ones. `SharedPostgres` (`platform-test`) starts one Postgres container for a test run and gives each agent in it a database of its own, so the integration tests, the business tests and both evals need Docker. `make check` tells Testcontainers which Docker the `docker` command uses; with `./gradlew` alone, set `DOCKER_HOST` when it finds none.
 
 The classes in `src/testFixtures` split the work: `MadeUpShop` and `FrozenCopy` load a repository in the shapes GitHub's server returns, `ServedRepository` and `ServedProject` answer the tools from either, and `CodeSearch` and `ProjectSearch` follow GitHub's documented search rules.
+
+### Recorded model replies
+
+```sh
+ANTHROPIC_API_KEY=... TYPESAFE_API_KEY=... ./gradlew :agents:repodesk:recordModelReplies   # paid, the owner's
+```
+
+This asks the real models the six questions of `RecordedScenario` about the made-up shop, with stand-ins for Slack and GitHub, and saves what they answered in `src/businessTest/resources/recordings`. `--args=<scenario>` records one. `RecordedReplyBusinessTest` replays every recorded scenario through the whole agent. Until the files are committed it has nothing to run, and a set with a file missing fails `RecordingsTest`.
+
+A run that does not end as the scenario says is not saved, its earlier recording stays, and the task fails with the reason. Record again after a change of model, of a prompt, of the made-up shop or of a scenario. Offers are not recorded: Jev's decision on them is not steady enough (`evals/screening-results.md`).
 
 ## Evals
 

@@ -35,7 +35,9 @@ public final class AnthropicRecordingProxy implements AutoCloseable {
   }
 
   public static AnthropicRecordingProxy to(String apiBaseUrl) {
-    var server = new WireMockServer(options().dynamicPort());
+    var server =
+        new WireMockServer(
+            options().dynamicPort().bindAddress("127.0.0.1").preserveUserAgentProxyHeader(true));
     server.start();
     server.stubFor(
         post(urlPathEqualTo(MESSAGES_PATH)).willReturn(aResponse().proxiedFrom(apiBaseUrl)));
