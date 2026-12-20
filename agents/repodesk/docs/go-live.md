@@ -6,7 +6,7 @@ This page holds no answers to the live questions on purpose: the agent reads thi
 
 ## 1. Record the model replies
 
-Six short conversations with the real models about the made-up shop. It reaches neither Slack nor GitHub. Expect 10 to 20 calls to Claude and 2 to Jev, well under a dollar; the agent's daily cap stops it near $20.
+Six short conversations with the real models about the made-up shop. It reaches neither Slack nor GitHub. Expect 10 to 20 calls to Claude and 2 to Jev, well under a dollar; a daily cap of its own stops it near $5.
 
 ```sh
 docker info > /dev/null && echo "Docker runs"
