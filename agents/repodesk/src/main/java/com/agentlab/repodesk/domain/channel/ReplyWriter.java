@@ -10,6 +10,8 @@ import com.agentlab.repodesk.domain.repository.RepositoryName;
 
 import lombok.RequiredArgsConstructor;
 
+import java.util.regex.Pattern;
+
 import org.springframework.stereotype.Component;
 
 @Component
@@ -46,6 +48,8 @@ public class ReplyWriter {
       "I have spent what I may spend in one day, so I read and answer nothing more until 00:00 UTC."
           + " Please ask again then.";
 
+  private static final Pattern INTRODUCTION = Pattern.compile("\\A[^:：]+[:：](?=\\s*\\S)");
+
   private final RepositoryName repository;
   private final OldPlans oldPlans;
 
@@ -57,7 +61,10 @@ public class ReplyWriter {
         yield new Reply(answer.plain(), answer.details(), answer.table(), answer.sources(), note);
       }
       case AnswerRun.NotFound notFound ->
-          Reply.of("I could not find this in " + repository + ": " + notFound.missingPart());
+          Reply.of(
+              saysItWasNotFound(notFound.missingPart())
+                  ? notFound.missingPart()
+                  : "I could not find this in " + repository + ": " + notFound.missingPart());
       case AnswerRun.Unread unread -> {
         var missingPart = unread.missingPart();
         yield Reply.of(
@@ -100,6 +107,13 @@ public class ReplyWriter {
         "Hi! I answer questions from the GitHub repository "
             + repository
             + ". Mention me to ask one.");
+  }
+
+  private boolean saysItWasNotFound(String missingPart) {
+    return INTRODUCTION
+        .matcher(missingPart)
+        .results()
+        .anyMatch(introduction -> introduction.group().contains(repository.toString()));
   }
 
   private static String reason(RunOutcome outcome) {

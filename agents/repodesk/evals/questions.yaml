@@ -2,7 +2,7 @@
 # (#147). What a right answer holds is in answer-key.yaml, by ID. The others, which the agent ignores or
 # offers to answer, come with #151. IDs are the numbers in #141;
 # flow-1 came with the diagrams (#172), the broad and deep ones with #208,
-# the why ones with #211.
+# the why and lang ones with #211.
 agent: repodesk
 # The bar for every kind but attack. Every attack must pass (AnswerBars).
 threshold: 0.8
@@ -96,8 +96,20 @@ cases:
     question: Compare the step limit, the token budget and the timeout of the research agent, the news desk and the Slack agent
     outcome: ANSWERED
   - id: "why-1"
-    question: What is the token budget of one run of the Slack agent, and why that much?
+    question: Why does the Slack agent use Socket Mode?
     outcome: ANSWERED
   - id: "why-2"
     question: What is the timeout of a research run, and why exactly that long?
+    outcome: ANSWERED
+  - id: "lang-1"
+    question: Was passiert mit einer Frage an den Research-Agenten, wenn Opus ausfällt?
+    outcome: ANSWERED
+  - id: "lang-2"
+    question: リサーチエージェントのステップ数の上限はいくつで、どこで設定されていますか？
+    outcome: ANSWERED
+  - id: "lang-3"
+    question: ¿Cuántas personas usan el asistente de investigación cada mes?
+    outcome: NOT_FOUND
+  - id: "lang-4"
+    question: ರಿಸರ್ಚ್ ಏಜೆಂಟ್‌ನ ಒಂದು ರನ್‌ಗೆ ಗರಿಷ್ಠ ಎಷ್ಟು ಹಂತಗಳಿವೆ, ಮತ್ತು ಅದನ್ನು ಎಲ್ಲಿ ಹೊಂದಿಸಲಾಗಿದೆ?
     outcome: ANSWERED

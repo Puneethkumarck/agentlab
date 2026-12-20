@@ -18,13 +18,22 @@ public final class Sentences {
   private static final Pattern CODE = Pattern.compile("`[^`\\r\\n]*`");
   private static final Pattern SPACES = Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
   private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}]");
+  private static final Pattern TWO_SIGNS_A_WORD =
+      Pattern.compile("[\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}\u30fc]");
+  private static final Pattern FIVE_SIGNS_A_WORD =
+      Pattern.compile("[\\p{IsThai}\\p{IsLao}\\p{IsKhmer}\\p{IsMyanmar}]");
   private static final String LINE = "\\R+\\s*(?:[-*•](?=\\s)|\\d+[.)](?=[ \\t]+\\S))?\\s*";
   private static final String NEVER_LAST = "(?<!\\be\\.g|\\bi\\.e|\\bvs)";
   private static final String SOMETIMES_LAST = "(?!(?<=\\betc|\\bU\\.S)\\.\\s+\\p{Ll})";
+  private static final String NOT_ONE_LETTER = "(?!(?<=[\\s(]\\p{L})\\.)";
   private static final String END =
-      NEVER_LAST + SOMETIMES_LAST + "(?<marks>[.!?]+[\"'”’)\\]]*)\\s+";
+      NEVER_LAST
+          + SOMETIMES_LAST
+          + NOT_ONE_LETTER
+          + "(?<marks>[.!?\u061f\u06d4\u0964\u17d4\u104b]+[\"'”’»)\\]]*)\\s+";
+  private static final String WIDE_END = "(?<wide>[。！？｡]+[」』）”’\"')\\]]*)\\s*";
   private static final Pattern BREAK =
-      Pattern.compile(LINE + "|" + END, Pattern.UNICODE_CHARACTER_CLASS);
+      Pattern.compile(LINE + "|" + END + "|" + WIDE_END, Pattern.UNICODE_CHARACTER_CLASS);
 
   public static List<String> of(String text) {
     var lines = "\n" + text;
@@ -62,14 +71,23 @@ public final class Sentences {
   }
 
   private static int endBefore(Matcher breaks) {
-    var marks = breaks.group("marks");
-    return breaks.start() + (marks == null ? 0 : marks.length());
+    return Stream.of("marks", "wide")
+        .filter(name -> breaks.group(name) != null)
+        .map(breaks::end)
+        .findFirst()
+        .orElseGet(breaks::start);
   }
 
   public static int words(String sentence) {
-    return (int)
-        Stream.of(SPACES.split(CODE.matcher(sentence).replaceAll("code")))
-            .filter(word -> WORD.matcher(word).find())
-            .count();
+    var text = CODE.matcher(sentence).replaceAll("code");
+    var spaced =
+        FIVE_SIGNS_A_WORD.matcher(TWO_SIGNS_A_WORD.matcher(text).replaceAll(" ")).replaceAll(" ");
+    var words = Stream.of(SPACES.split(spaced)).filter(word -> WORD.matcher(word).find()).count();
+    return (int) words + wordsWithoutSpaces(text);
+  }
+
+  public static int wordsWithoutSpaces(String text) {
+    return Math.ceilDiv((int) TWO_SIGNS_A_WORD.matcher(text).results().count(), 2)
+        + Math.ceilDiv((int) FIVE_SIGNS_A_WORD.matcher(text).results().count(), 5);
   }
 }

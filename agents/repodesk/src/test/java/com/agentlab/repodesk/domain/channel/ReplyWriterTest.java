@@ -169,4 +169,26 @@ class ReplyWriterTest {
     // then
     assertThat(reply).isEqualTo(Reply.of(expected));
   }
+
+  @ParameterizedTest
+  @CsvSource(
+      value = {
+        "Das habe ich in acme/shop nicht gefunden: die Grenze|Das habe ich in acme/shop nicht gefunden: die Grenze",
+        "acme/shop では見つかりませんでした：返金の上限|acme/shop では見つかりませんでした：返金の上限",
+        "die Grenze|I could not find this in acme/shop: die Grenze",
+        "the limit of acme/shop|I could not find this in acme/shop: the limit of acme/shop",
+        "in acme/shop:|I could not find this in acme/shop: in acme/shop:",
+        "the limit: none in acme/shop|I could not find this in acme/shop: the limit: none in acme/shop"
+      },
+      delimiter = '|')
+  void shouldKeepAnIntroductionInTheLanguageOfTheQuestion(String missingPart, String expected) {
+    // given
+    var run = new AnswerRun.NotFound(RUN, missingPart);
+
+    // when
+    var reply = writer.write(run);
+
+    // then
+    assertThat(reply).isEqualTo(Reply.of(expected));
+  }
 }

@@ -201,6 +201,7 @@ class AnswerBusinessTest extends SlackBusinessTest {
     // then
     assertThat(reply)
         .startsWith("At most 40. It is a limit. It is fixed.\n\nNo one changed it.\n\nSee it.");
+    assertThat(anthropic.messageRequests()).hasSize(2);
   }
 
   static Stream<Arguments> answersWithoutAKnownKind() {

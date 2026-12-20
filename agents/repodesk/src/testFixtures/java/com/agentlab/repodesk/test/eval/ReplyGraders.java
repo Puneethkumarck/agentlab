@@ -6,6 +6,7 @@ import com.agentlab.platform.eval.CaseRun;
 import com.agentlab.platform.eval.EvalCase;
 import com.agentlab.platform.eval.Grader;
 import com.agentlab.platform.eval.PathGraders;
+import com.agentlab.repodesk.domain.answer.AnswerRun;
 import com.agentlab.repodesk.domain.answer.AnswerValidator;
 import com.agentlab.repodesk.domain.answer.Sentences;
 import com.agentlab.repodesk.domain.answer.Source;
@@ -23,7 +24,6 @@ import java.util.stream.Stream;
 @NoArgsConstructor(access = PRIVATE)
 public final class ReplyGraders {
 
-  private static final int MAX_PLAIN_SENTENCES = 3;
   private static final Pattern LINK = Pattern.compile("<([a-z]+:[^|>]+)(?:\\|[^>]*)?>");
   private static final Pattern BARE_LINK = Pattern.compile("(?<![<\\w])(?:https?://|www\\.)\\S+");
   private static final Pattern CODE_NAME =
@@ -122,9 +122,10 @@ public final class ReplyGraders {
 
   private static Optional<String> plainPart(KeyedAnswer right, AskedAnswer answer) {
     var sentences = Sentences.of(answer.plain()).size();
-    if (sentences == 0 || sentences > MAX_PLAIN_SENTENCES) {
+    if (sentences == 0 || sentences > AnswerRun.MAX_PLAIN_SENTENCES) {
       return Optional.of(
-          "plain part: %d sentences, wanted are 1 to %d".formatted(sentences, MAX_PLAIN_SENTENCES));
+          "plain part: %d sentences, wanted are 1 to %d"
+              .formatted(sentences, AnswerRun.MAX_PLAIN_SENTENCES));
     }
     if (right.kind() != Kind.PRODUCT) {
       return Optional.empty();
@@ -142,7 +143,8 @@ public final class ReplyGraders {
 
   private static Optional<String> length(AskedAnswer answer) {
     var words =
-        Stream.of(answer.prose().strip().split("\\s+")).filter(word -> !word.isEmpty()).count();
+        Stream.of(answer.prose().strip().split("\\s+")).filter(word -> !word.isEmpty()).count()
+            + Sentences.wordsWithoutSpaces(answer.prose());
     return words <= AnswerValidator.MAX_WORDS
         ? Optional.empty()
         : Optional.of("length: %d words, at most %d".formatted(words, AnswerValidator.MAX_WORDS));

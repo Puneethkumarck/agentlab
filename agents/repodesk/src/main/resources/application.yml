@@ -56,7 +56,7 @@ repodesk:
     question-version: v3
     thread-version: v1
     finish-version: v1
-    screening-version: v3
+    screening-version: v4
   thread:
     # The earlier messages of a thread, sent with the question on every step.
     max-chars: 6000

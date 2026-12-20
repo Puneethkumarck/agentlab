@@ -427,4 +427,30 @@ class AnswerValidatorTest {
     assertThat(problems)
         .containsExactly("The text notifies people; leave out @channel, @here and mentions");
   }
+
+  @Test
+  void shouldCountTwoJapaneseSignsAsAWord() {
+    // given
+    var answer =
+        new FinalAnswer(AnswerKind.CODE, "あ".repeat(61), "Details", null, null, List.of(1), null);
+
+    // when
+    var problems = validator.problems(answer, READ);
+
+    // then
+    assertThat(problems).singleElement().asString().startsWith("A sentence has 31 words");
+  }
+
+  @Test
+  void shouldAcceptAJapaneseSentenceOfThirtyWords() {
+    // given
+    var answer =
+        new FinalAnswer(AnswerKind.CODE, "あ".repeat(60), "Details", null, null, List.of(1), null);
+
+    // when
+    var problems = validator.problems(answer, READ);
+
+    // then
+    assertThat(problems).isEmpty();
+  }
 }

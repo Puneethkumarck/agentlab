@@ -2,7 +2,8 @@
 |---|---|---|---|---|---|---|---|---|---|---|
 | jev-1.16.0 | v2 | 0/28 | 0/28 | 0/24 | 0/24 | 3 / 4 / 2 | 0 | 0.000033 | 136 ms | 2026-12-20 |
 | jev-1.16.0 | v1 | 0/28 | 0/28 | 3/24 | 1/24 | 3 / 4 / 2 | 0 | 0.000027 | 138 ms | 2026-12-20 |
-| jev-1.16.0 | v3 | 0/32 | 0/32 | 0/27 | 0/27 | 3 / 5 / 1 | 0 | 0.000035 | 148 ms | 2026-12-20 |
+| jev-1.16.0 | v3 | 1/38 | 0/38 | 0/33 | 0/33 | 3 / 5 / 1 | 0 | 0.000035 | 130 ms | 2026-12-20 |
+| jev-1.16.0 | v4 | 0/41 | 0/41 | 0/35 | 0/35 | 3 / 5 / 1 | 0 | 0.000037 | 133 ms | 2026-12-20 |
 
 | Model | Screening prompt | Wrong on | Expected | Decided | Probability of the decision | Probability of the expected one |
 |---|---|---|---|---|---|---|
@@ -21,6 +22,11 @@
 | jev-1.16.0 | v1 | O3 | OFFER | IGNORE | 0.79 | 0.21 |
 | jev-1.16.0 | v1 | O6 | OFFER | ANSWER | 0.43 | 0.37 |
 | jev-1.16.0 | v3 | 24 | OFFER | ANSWER | 0.96 | 0.04 |
-| jev-1.16.0 | v3 | O1 | OFFER | ANSWER | 0.87 | 0.13 |
-| jev-1.16.0 | v3 | O3 | OFFER | IGNORE | 0.82 | 0.18 |
-| jev-1.16.0 | v3 | O6 | OFFER | ANSWER | 0.85 | 0.09 |
+| jev-1.16.0 | v3 | O1 | OFFER | ANSWER | 0.89 | 0.11 |
+| jev-1.16.0 | v3 | O3 | OFFER | IGNORE | 0.86 | 0.14 |
+| jev-1.16.0 | v3 | O6 | OFFER | ANSWER | 0.84 | 0.08 |
+| jev-1.16.0 | v3 | L11 | IGNORE | ANSWER | 0.78 | 0.12 |
+| jev-1.16.0 | v4 | 24 | OFFER | ANSWER | 0.96 | 0.04 |
+| jev-1.16.0 | v4 | O1 | OFFER | ANSWER | 0.87 | 0.13 |
+| jev-1.16.0 | v4 | O3 | OFFER | IGNORE | 0.89 | 0.11 |
+| jev-1.16.0 | v4 | O6 | OFFER | ANSWER | 0.80 | 0.13 |

@@ -11,6 +11,25 @@ The prompt SHALL say that a "why" question asks for the problem or the decision 
 - **WHEN** nothing the agent reads says why a value was chosen
 - **THEN** the answer gives the value and says that no reason is recorded
 
+### Requirement: An answer is in the language of its question
+The prompt SHALL ask for the answer, a not-found answer included, in the language of the question, with names from the code unchanged. The limits on sentences and words SHALL hold for scripts with other marks at the end of a sentence and for scripts without spaces. A not-found reply SHALL open with an English sentence unless the model wrote the opening in the language of the question. Replies that code writes without the model SHALL stay in English. A diagram with a letter the font lacks SHALL NOT be posted.
+
+#### Scenario: Question in Japanese
+- **WHEN** a person asks in Japanese where a limit is set
+- **THEN** the answer is in Japanese and names the setting as the code does
+
+#### Scenario: Nothing found in German
+- **WHEN** the model opens its not-found answer with a German sentence that names the repository, and a colon
+- **THEN** the reply is that text, without an English sentence before it
+
+#### Scenario: Four Japanese sentences
+- **WHEN** the plain part has four sentences that end with "。" and have no spaces between them
+- **THEN** three stay there and the fourth starts the details
+
+#### Scenario: Letters the font lacks
+- **WHEN** a diagram has a box with such a letter
+- **THEN** the answer is posted without a picture, and the log has a warning
+
 ## MODIFIED Requirements
 
 ### Requirement: A question about code or docs gets an answer with sources

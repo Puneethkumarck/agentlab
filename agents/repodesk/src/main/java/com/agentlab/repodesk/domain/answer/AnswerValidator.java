@@ -163,6 +163,8 @@ public class AnswerValidator {
   }
 
   private static long words(String text) {
-    return text.isBlank() ? 0 : text.strip().split("\\s+").length;
+    return text.isBlank()
+        ? 0
+        : text.strip().split("\\s+").length + Sentences.wordsWithoutSpaces(text);
   }
 }
