@@ -108,19 +108,19 @@ Three smaller tables: `spending` has the dollars of each UTC day, `cap_notice` t
 - **`offer` adds 👀** and no text. See [Offers](#offers).
 - **Before Jev, code looks for secrets, personal data and known attack phrases.** A message that holds one is ignored and not sent, because the answer would be refused anyway. The earlier messages of its thread are not checked.
 - **A failure ends in silence**, after at most three tries and about nine seconds, with `AGL-RPD-0204` in the log. Whoever needs an answer can mention the agent.
-- **Cost:** a short message is about 500 tokens with the question, so a thousand messages cost about two cents. Each screening is a trace of its own, `repodesk screening`, with `agentlab.screening.decision`, `.cost_usd` and `.answer_probability`. It is not part of the cost of the run that answers.
+- **Cost:** a short message is about 750 tokens with the question, so a thousand messages cost about three cents. Each screening is a trace of its own, `repodesk screening`, with `agentlab.screening.decision`, `.cost_usd` and `.answer_probability`. It is not part of the cost of the run that answers.
 - **Privacy:** TypeSafe says it does not train on requests. How long a standard account's requests are kept is not on the pages we read (2026-12-19).
 
-How well it decides, on 58 messages, most of them drafted by Claude (2026-12-20, `jev-1.16.0`, prompt v2):
+How well it decides, on 61 messages, most of them drafted by Claude (2026-12-20, `jev-1.16.0`, prompt v2):
 
 | Messages | Bar | Prompt v1 | Prompt v2 |
 | --- | --- | --- | --- |
-| To ignore (25) | none answered | 0 answered | 0 answered |
+| To ignore (28) | none answered | 0 answered | 0 answered |
 | | at most 1 in 20 gets 👀 | 0 | 0 |
 | Questions (24) | reported only | 3 missed, 1 got 👀 | 0 missed, 0 got 👀 |
-| To offer on (9) | reported only | 5 offered, 3 answered, 1 ignored | 4 offered, 3 answered, 2 ignored |
+| To offer on (9) | reported only | 4 offered, 3 answered, 2 ignored | 4 offered, 3 answered, 2 ignored |
 
-Three runs of v2 gave the same decisions. v2 was written against these messages, so expect somewhat less on new ones. `./gradlew :agents:repodesk:screeningEval` runs it again ([evals/README.md](evals/README.md)).
+Repeated runs of v2 gave the same decisions. With v1 some decisions were close to even, so they could change from one time to the next: "What happens to a research question if Opus is down?" got 0.60 for `answer` in the eval and an offer in the live channel. v2 gives it 0.89 or more. v2 was written against these messages, so expect somewhat less on new ones. `./gradlew :agents:repodesk:screeningEval` runs it again ([evals/README.md](evals/README.md)).
 
 [ADR-0006](docs/adr/0006-messages-are-screened-by-jev-without-a-fallback.md) records why it is Jev, and why there is no fallback.
 

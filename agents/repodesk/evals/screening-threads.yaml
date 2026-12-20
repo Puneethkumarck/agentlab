@@ -49,3 +49,13 @@ threads:
       text: "What happens to a research question if Opus is down?"
     - from: agent
       text: "The research agent tries Opus again up to 3 times, and then moves the question to Claude Sonnet. When Sonnet fails too, the person gets the error AGL-RES-0002 and must try again later."
+  I22:
+    - from: asker
+      text: "What is the step limit of the research agent?"
+    - from: agent
+      text: "The research agent stops after 10 steps. The limit is a setting in application.yml."
+  I23:
+    - from: asker
+      text: "What is the step limit of the research agent?"
+    - from: agent
+      text: "The research agent stops after 10 steps. The limit is a setting in application.yml."
