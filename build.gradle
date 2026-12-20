@@ -204,7 +204,6 @@ configure(subprojects.findAll { it.path != ':agents' }) {
   }
 
   tasks.withType(Test).configureEach {
-    systemProperty 'pgvectorImage', 'pgvector/pgvector:pg18'
     // No test may reach a paid API: tests never see the real keys. The keys are removed, not
     // blanked, so a test starts the context as production does with a key unset (#42).
     def providerKeys = [

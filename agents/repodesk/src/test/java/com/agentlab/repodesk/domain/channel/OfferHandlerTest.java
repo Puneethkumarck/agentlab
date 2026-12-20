@@ -7,8 +7,6 @@ import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.inOrder;
 
-import com.agentlab.platform.run.RunId;
-import com.agentlab.repodesk.domain.answer.AnswerRun;
 import com.agentlab.repodesk.domain.exceptions.SlackClientException;
 import com.agentlab.repodesk.domain.exceptions.SlackServerException;
 
@@ -27,21 +25,24 @@ class OfferHandlerTest {
   private static final String TIMESTAMP = "1766142000.000100";
   private static final MessageRef MESSAGE = new MessageRef("C1", TIMESTAMP, "1766141000.000001");
 
+  private static final Delivery ASKED =
+      new Delivery(MESSAGE, DeliveryKind.MESSAGE, DeliveryStatus.RECEIVED);
+
   @Mock private SlackChannel channel;
-  @Mock private Offers offers;
-  @Mock private QuestionReplier replier;
+  @Mock private DeliveryRepository deliveries;
+  @Mock private DeliveryRecorder recorder;
   @InjectMocks private OfferHandler handler;
 
   @Test
   void shouldOpenTheOfferBeforeItIsShown() {
     // when
-    handler.offer(MESSAGE);
+    handler.offer(ASKED);
 
     // then
-    var order = inOrder(offers, channel);
-    then(offers).should(order).open(MESSAGE);
+    var order = inOrder(deliveries, channel);
+    then(deliveries).should(order).offer(ASKED);
     then(channel).should(order).showOffer(MESSAGE);
-    then(offers).shouldHaveNoMoreInteractions();
+    then(deliveries).shouldHaveNoMoreInteractions();
   }
 
   @Test
@@ -51,8 +52,8 @@ class OfferHandlerTest {
     willThrow(refused).given(channel).showOffer(MESSAGE);
 
     // when/then
-    assertThatThrownBy(() -> handler.offer(MESSAGE)).isSameAs(refused);
-    then(offers).should().take("C1", TIMESTAMP);
+    assertThatThrownBy(() -> handler.offer(ASKED)).isSameAs(refused);
+    then(recorder).should().finish(ASKED, DeliveryEnd.ignored());
   }
 
   @Test
@@ -62,38 +63,36 @@ class OfferHandlerTest {
     willThrow(unavailable).given(channel).showOffer(MESSAGE);
 
     // when/then
-    assertThatThrownBy(() -> handler.offer(MESSAGE)).isSameAs(unavailable);
-    then(offers).should().open(MESSAGE);
-    then(offers).shouldHaveNoMoreInteractions();
+    assertThatThrownBy(() -> handler.offer(ASKED)).isSameAs(unavailable);
+    then(deliveries).should().offer(ASKED);
+    then(deliveries).shouldHaveNoMoreInteractions();
   }
 
   @Test
-  void shouldReplyWhenAPersonAcceptsAnOffer() {
+  void shouldTakeTheOfferAPersonAccepts() {
     // given
-    var run = new AnswerRun.NotFound(RunId.random(), "the limit");
+    var taken = new Delivery(MESSAGE, DeliveryKind.MESSAGE, DeliveryStatus.WORKING);
     given(channel.agentId()).willReturn(AGENT);
-    given(offers.take("C1", TIMESTAMP)).willReturn(Optional.of(MESSAGE));
-    given(replier.replyToOffered(MESSAGE)).willReturn(Optional.of(run));
+    given(deliveries.takeOffer("C1", TIMESTAMP)).willReturn(Optional.of(taken));
 
     // when
-    var replied = handler.accept(new Reaction("C1", TIMESTAMP, "U1", "eyes"));
+    var accepted = handler.accept(new Reaction("C1", TIMESTAMP, "U1", "eyes"));
 
     // then
-    assertThat(replied).contains(run);
+    assertThat(accepted).contains(taken);
   }
 
   @Test
   void shouldDoNothingWithoutAnOpenOffer() {
     // given
     given(channel.agentId()).willReturn(AGENT);
-    given(offers.take("C1", TIMESTAMP)).willReturn(Optional.empty());
+    given(deliveries.takeOffer("C1", TIMESTAMP)).willReturn(Optional.empty());
 
     // when
-    var replied = handler.accept(new Reaction("C1", TIMESTAMP, "U1", "eyes"));
+    var accepted = handler.accept(new Reaction("C1", TIMESTAMP, "U1", "eyes"));
 
     // then
-    assertThat(replied).isEmpty();
-    then(replier).shouldHaveNoInteractions();
+    assertThat(accepted).isEmpty();
   }
 
   @Test
@@ -102,21 +101,21 @@ class OfferHandlerTest {
     given(channel.agentId()).willReturn(AGENT);
 
     // when
-    var replied = handler.accept(new Reaction("C1", TIMESTAMP, AGENT, "eyes"));
+    var accepted = handler.accept(new Reaction("C1", TIMESTAMP, AGENT, "eyes"));
 
     // then
-    assertThat(replied).isEmpty();
-    then(offers).shouldHaveNoInteractions();
+    assertThat(accepted).isEmpty();
+    then(deliveries).shouldHaveNoInteractions();
   }
 
   @Test
   void shouldIgnoreOtherEmojis() {
     // when
-    var replied = handler.accept(new Reaction("C1", TIMESTAMP, "U1", "thumbsup"));
+    var accepted = handler.accept(new Reaction("C1", TIMESTAMP, "U1", "thumbsup"));
 
     // then
-    assertThat(replied).isEmpty();
-    then(offers).shouldHaveNoInteractions();
+    assertThat(accepted).isEmpty();
+    then(deliveries).shouldHaveNoInteractions();
     then(channel).shouldHaveNoInteractions();
   }
 }

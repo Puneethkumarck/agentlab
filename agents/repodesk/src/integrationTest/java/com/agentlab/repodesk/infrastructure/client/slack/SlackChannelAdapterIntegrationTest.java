@@ -4,7 +4,9 @@ import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.botMessage;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.deletedMessage;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.threadMessage;
 import static com.agentlab.repodesk.test.slack.StandInSlack.ADD_REACTION;
+import static com.agentlab.repodesk.test.slack.StandInSlack.AGENT_USER;
 import static com.agentlab.repodesk.test.slack.StandInSlack.POST_MESSAGE;
+import static com.agentlab.repodesk.test.slack.StandInSlack.READ_THREAD;
 import static com.agentlab.repodesk.test.slack.StandInSlack.REMOVE_REACTION;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -153,6 +155,49 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
 
     // then
     assertThat(slack.actions()).containsExactly(SlackAction.replied("C1", "1.1", "Hello"));
+  }
+
+  @Test
+  void shouldNameTheReplyItFoundInPlaceOfALostAnswer() {
+    // given
+    slack.loseAnswerOnce(POST_MESSAGE);
+
+    // when
+    var posted = adapter.reply(MESSAGE, Reply.of("Hello"));
+
+    // then
+    assertThat(adapter.ownRepliesAfter(MESSAGE)).containsExactly(posted);
+  }
+
+  @Test
+  void shouldFindOnlyItsOwnRepliesAfterTheMessage() {
+    // given
+    slack.putThread(
+        "1.1",
+        List.of(
+            threadMessage("1.1", ANNA, "Is main broken?"),
+            threadMessage("1.15", AGENT_USER, "An earlier answer"),
+            threadMessage("1.2", ANNA, "And now?"),
+            threadMessage("1.3", ANNA, "Thanks"),
+            threadMessage("1.4", AGENT_USER, "No.")));
+
+    // when
+    var replies = adapter.ownRepliesAfter(MESSAGE);
+
+    // then
+    assertThat(replies).containsExactly("1.4");
+  }
+
+  @Test
+  void shouldFindNoReplyInAThreadThatIsGone() {
+    // given
+    slack.refuseOnce(READ_THREAD, "thread_not_found");
+
+    // when
+    var replies = adapter.ownRepliesAfter(MESSAGE);
+
+    // then
+    assertThat(replies).isEmpty();
   }
 
   @Test

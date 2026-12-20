@@ -63,6 +63,7 @@ public final class StandInSlack implements AutoCloseable {
   private final Map<String, List<String>> posted = new ConcurrentHashMap<>();
   private final Map<String, CountDownLatch> heldThreads = new ConcurrentHashMap<>();
   private final Map<String, List<String>> threads = new ConcurrentHashMap<>();
+  private final Set<String> waiting = ConcurrentHashMap.newKeySet();
   private final AtomicInteger threadPages = new AtomicInteger();
   private final AtomicInteger envelopes = new AtomicInteger();
   private final AtomicInteger sent = new AtomicInteger();
@@ -144,6 +145,17 @@ public final class StandInSlack implements AutoCloseable {
     return envelopeId;
   }
 
+  public void sendUntilAcknowledged(String eventJson) {
+    var tries = new CopyOnWriteArrayList<SlackAction>();
+    await()
+        .atMost(PATIENCE)
+        .pollInterval(Duration.ofMillis(500))
+        .until(() -> {
+          tries.add(SlackAction.acknowledged(send(eventJson)));
+          return tries.stream().anyMatch(actions::contains);
+        });
+  }
+
   public int eventsSent() {
     return sent.get();
   }
@@ -206,6 +218,10 @@ public final class StandInSlack implements AutoCloseable {
     heldThreads.put(message, new CountDownLatch(1));
   }
 
+  public void finishReplyTo(String message) {
+    finish(message, heldThreads.get(message));
+  }
+
   public void holdSocketUntilNextCall() {
     nextCall.set(new CountDownLatch(1));
   }
@@ -228,6 +244,14 @@ public final class StandInSlack implements AutoCloseable {
     await().atMost(PATIENCE).until(() -> actions.contains(action));
   }
 
+  public void awaitActions(SlackAction action, int count) {
+    await().atMost(PATIENCE).until(() -> actions.stream().filter(action::equals).count() >= count);
+  }
+
+  public void awaitHeld(String message) {
+    await().atMost(PATIENCE).until(() -> waiting.contains(message));
+  }
+
   public List<SlackAction> actions() {
     return List.copyOf(actions);
   }
@@ -235,6 +259,7 @@ public final class StandInSlack implements AutoCloseable {
   public void reset() {
     heldThreads.forEach(this::finish);
     heldThreads.clear();
+    waiting.clear();
     refusals.clear();
     dropped.clear();
     lost.clear();
@@ -310,10 +335,12 @@ public final class StandInSlack implements AutoCloseable {
         }
         var thread = form.getOrDefault("thread_ts", "");
         hold(thread);
+        var timestamp = "1766142999.%06d".formatted(replies.incrementAndGet());
         posted
             .computeIfAbsent(thread, _ -> new CopyOnWriteArrayList<>())
-            .add(ownMessage(form.get("text")));
+            .add(ownMessage(timestamp, form.get("text")));
         called(SlackAction.replied(form.get("channel"), thread, form.get("text")));
+        return new Refusal(200, "{\"ok\":true,\"ts\":\"" + timestamp + "\"}");
       }
       default -> {
         return new Refusal(200, "{\"ok\":false,\"error\":\"unknown_method\"}");
@@ -355,7 +382,7 @@ public final class StandInSlack implements AutoCloseable {
         || (inclusive && (time.equals(oldest) || time.equals(latest)));
   }
 
-  private String ownMessage(String text) {
+  private String ownMessage(String timestamp, String text) {
     return JSON.writeValueAsString(
         Map.of(
             "type",
@@ -365,7 +392,7 @@ public final class StandInSlack implements AutoCloseable {
             "text",
             text.replace("\u23f3", ":hourglass_flowing_sand:"),
             "ts",
-            "1766142999.%06d".formatted(replies.incrementAndGet())));
+            timestamp));
   }
 
   private void holdSocket() {
@@ -387,6 +414,7 @@ public final class StandInSlack implements AutoCloseable {
     if (latch == null) {
       return;
     }
+    waiting.add(thread);
     try {
       latch.await();
     } catch (InterruptedException interrupted) {

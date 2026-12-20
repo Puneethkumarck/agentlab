@@ -1,6 +1,7 @@
 package com.agentlab.repodesk.domain.channel;
 
 import com.agentlab.repodesk.domain.answer.AnswerRun;
+import com.agentlab.repodesk.domain.answer.Question;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,19 +19,19 @@ public class MessageHandler {
   private final SlackChannel channel;
   private final QuestionReplier replier;
   private final OfferHandler offers;
+  private final DeliveryRecorder recorder;
   private final @Nullable Screener screener;
 
-  public Optional<AnswerRun> handle(IncomingMessage incoming) {
-    if (screener == null
-        || !incoming.isToBeScreened()
-        || incoming.question().mentions(channel.agentId())) {
+  public Optional<AnswerRun> handle(Delivery delivery, Question asked) {
+    if (screener == null || asked.mentions(channel.agentId())) {
+      recorder.finish(delivery, DeliveryEnd.ignored());
       return Optional.empty();
     }
-    var message = incoming.message();
+    var message = delivery.message();
     var question =
-        message.isReply()
-            ? incoming.question().inThread(channel.threadBefore(message))
-            : incoming.question();
+        message.isReply() && asked.thread() == null
+            ? asked.inThread(channel.threadBefore(message))
+            : asked;
     var decision = screener.screen(question);
     log.info(
         "Screened channel={} message={} decision={}",
@@ -38,12 +39,15 @@ public class MessageHandler {
         message.timestamp(),
         decision);
     return switch (decision) {
-      case ANSWER -> Optional.of(replier.reply(message, question));
+      case ANSWER -> Optional.of(replier.reply(delivery, question));
       case OFFER -> {
-        offers.offer(message);
+        offers.offer(delivery);
         yield Optional.empty();
       }
-      case IGNORE -> Optional.empty();
+      case IGNORE -> {
+        recorder.finish(delivery, DeliveryEnd.ignored());
+        yield Optional.empty();
+      }
     };
   }
 }

@@ -51,6 +51,10 @@ public final class JevStubs {
         request().willReturn(decision(option).withFixedDelay(Math.toIntExact(delay.toMillis()))));
   }
 
+  public void holdsBack(Duration delay) {
+    decidesSlowly("ignore", delay);
+  }
+
   public void fails(int status) {
     server.stubFor(request().willReturn(failure(status)));
   }

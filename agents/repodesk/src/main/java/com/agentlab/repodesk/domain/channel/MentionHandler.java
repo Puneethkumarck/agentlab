@@ -1,6 +1,7 @@
 package com.agentlab.repodesk.domain.channel;
 
 import com.agentlab.repodesk.domain.answer.AnswerRun;
+import com.agentlab.repodesk.domain.answer.Question;
 
 import lombok.RequiredArgsConstructor;
 
@@ -14,14 +15,11 @@ public class MentionHandler {
 
   private final QuestionReplier replier;
 
-  public Optional<AnswerRun> handle(IncomingMessage mention) {
-    if (!mention.isForTheAgent()) {
+  public Optional<AnswerRun> handle(Delivery mention, Question question) {
+    if (question.isEmpty()) {
+      replier.askForAQuestion(mention);
       return Optional.empty();
     }
-    if (mention.question().isEmpty()) {
-      replier.askForAQuestion(mention.message());
-      return Optional.empty();
-    }
-    return Optional.of(replier.reply(mention.message(), mention.question()));
+    return Optional.of(replier.reply(mention, question));
   }
 }

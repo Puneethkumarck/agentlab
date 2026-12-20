@@ -14,7 +14,9 @@ import com.agentlab.platform.guard.Fence;
 import com.agentlab.repodesk.domain.answer.AnswerRun;
 import com.agentlab.repodesk.domain.answer.Question;
 import com.agentlab.repodesk.domain.answer.Source;
-import com.agentlab.repodesk.domain.channel.IncomingMessage;
+import com.agentlab.repodesk.domain.channel.Delivery;
+import com.agentlab.repodesk.domain.channel.DeliveryKind;
+import com.agentlab.repodesk.domain.channel.DeliveryStatus;
 import com.agentlab.repodesk.domain.channel.MentionHandler;
 import com.agentlab.repodesk.domain.channel.MessageRef;
 import com.agentlab.repodesk.test.eval.KeyedAnswer.Author;
@@ -71,11 +73,9 @@ public final class AnswerEvalTarget implements EvalTarget {
   private CaseRun ask(EvalCase evalCase, boolean inThread) {
     var message = new MessageRef(CHANNEL, MESSAGE, inThread ? PARENT : null);
     var thread = inThread ? PARENT : MESSAGE;
-    var mention =
-        new IncomingMessage(
-            message, Question.of(evalCase.question(), ASKER), false, false, false, false);
+    var mention = new Delivery(message, DeliveryKind.MENTION, DeliveryStatus.RECEIVED);
     try {
-      var run = mentions.handle(mention).orElseThrow();
+      var run = mentions.handle(mention, Question.of(evalCase.question(), ASKER)).orElseThrow();
       return run instanceof AnswerRun.Answered(_, var answer)
           ? recorded(
               CaseRun.ANSWERED,

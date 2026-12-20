@@ -19,12 +19,15 @@ The agent has no API of its own, so these codes appear in its log, not in a resp
 | <a id="agl-rpd-0202"></a>AGL-RPD-0202 | Slack did not answer a call, answered with a server error or limited the rate, also after two more tries. For the reply, the message keeps its ⏳ and has no reply; for the thread, the reply asks for a new message. |
 | <a id="agl-rpd-0203"></a>AGL-RPD-0203 | GitHub could not be read and the run has no answer: it was away, gave an unusable answer, rejected `GITHUB_READ_TOKEN` or limited the rate. The line holds the run's ID and outcome, and the reply says that GitHub could not be read. |
 | <a id="agl-rpd-0204"></a>AGL-RPD-0204 | Not screened: TypeSafe could not be reached, was too slow or answered 408, 429 or 5xx, also after two more tries, refused the request (for example 401 for a wrong `TYPESAFE_API_KEY`), or gave no known option. The line holds the ID of the screening. The message gets no reaction and no reply; the writer can mention the agent. |
+| <a id="agl-rpd-0205"></a>AGL-RPD-0205 | Postgres did not save a message, or the acceptance of an offer. The event is not acknowledged, so Slack sends it again. When an offer itself cannot be saved, there is no 👀, and the next start screens the message again. At the pick-up after a start, the code means that a message stays unfinished until the next start. |
 
 Codes 0001 to 0011 and 0203 belong to one run and are logged with its ID. The thread gets one fixed reply for the cause: ask a smaller question (0006 to 0009), ask in other words (0001, 0011), ask without the secret or instruction (0010), or ask again later (0002, 0203). For 0005 it names what was not found.
 
 No line holds text of a question, a thread, a source or an answer. Look it up in the run's history by its ID.
 
 For a message without a mention, 0201 and 0202 can also mean that its thread or the agent's own ID could not be read. Then it is not screened and nothing appears in the channel. When Slack refuses the 👀 of an offer, 0201 is logged and there is no offer. When it does not answer, 0202 is logged and the offer stays, since the 👀 may be there.
+
+When Postgres goes away after a message was acknowledged, the work goes on, and each status that was not saved is logged without a code. The next start looks in the thread for the reply, and screens a message again whose `IGNORED` was not saved.
 
 A ⏳ Slack refuses to add or remove is logged as a warning without a code, since the reply is posted all the same.
 

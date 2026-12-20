@@ -1,6 +1,5 @@
 package com.agentlab.repodesk.domain.channel;
 
-import com.agentlab.repodesk.domain.answer.AnswerRun;
 import com.agentlab.repodesk.domain.exceptions.SlackClientException;
 
 import lombok.RequiredArgsConstructor;
@@ -16,28 +15,27 @@ import org.springframework.stereotype.Component;
 public class OfferHandler {
 
   private final SlackChannel channel;
-  private final Offers offers;
-  private final QuestionReplier replier;
+  private final DeliveryRepository deliveries;
+  private final DeliveryRecorder recorder;
 
-  public void offer(MessageRef message) {
-    offers.open(message);
+  public void offer(Delivery delivery) {
+    var message = delivery.message();
+    deliveries.offer(delivery);
     try {
       channel.showOffer(message);
     } catch (SlackClientException failure) {
-      offers.take(message.channel(), message.timestamp());
+      recorder.finish(delivery, DeliveryEnd.ignored());
       throw failure;
     }
   }
 
-  public Optional<AnswerRun> accept(Reaction reaction) {
+  public Optional<Delivery> accept(Reaction reaction) {
     if (!reaction.isOffer() || reaction.user().equals(channel.agentId())) {
       return Optional.empty();
     }
-    return offers
-        .take(reaction.channel(), reaction.message())
-        .flatMap(message -> {
-          log.info("Offer accepted channel={} message={}", message.channel(), message.timestamp());
-          return replier.replyToOffered(message);
-        });
+    var accepted = deliveries.takeOffer(reaction.channel(), reaction.message());
+    accepted.ifPresent(offer ->
+        log.info("Offer accepted channel={} message={}", reaction.channel(), reaction.message()));
+    return accepted;
   }
 }

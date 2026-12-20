@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import org.springframework.stereotype.Component;
@@ -23,36 +24,50 @@ public class QuestionReplier {
   private final SlackChannel channel;
   private final AnswerEngine engine;
   private final ReplyWriter writer;
+  private final DeliveryRecorder recorder;
+  private final WorkGate gate;
 
-  public void askForAQuestion(MessageRef message) {
-    react(message, channel::showWorking);
-    post(message, writer.askForAQuestion());
+  public void askForAQuestion(Delivery delivery) {
+    showWorking(delivery);
+    post(delivery, writer.askForAQuestion(), DeliveryEnd::replied);
   }
 
-  public AnswerRun reply(MessageRef message, Question question) {
-    react(message, channel::showWorking);
-    return answer(message, question);
+  public AnswerRun reply(Delivery delivery, Question question) {
+    showWorking(delivery);
+    return answer(delivery, question);
   }
 
-  public Optional<AnswerRun> replyToOffered(MessageRef message) {
-    react(message, channel::showWorking);
-    var question =
-        orReplyWhy(message, () -> channel.question(message)).filter(asked -> !asked.isEmpty());
-    if (question.isEmpty()) {
-      react(message, channel::clearWorking);
+  public Optional<AnswerRun> replyAsItStands(Delivery delivery) {
+    showWorking(delivery);
+    var message = delivery.message();
+    var asked =
+        orReplyWhy(delivery, () -> channel.question(message)).filter(text -> !text.isEmpty());
+    if (asked.isEmpty()) {
+      recorder.finish(delivery, DeliveryEnd.ignored());
+      showDone(message);
     }
-    return question.map(asked -> answer(message, asked));
+    return asked.map(text -> answer(delivery, text));
   }
 
-  private AnswerRun answer(MessageRef message, Question question) {
+  public void showDone(MessageRef message) {
+    react(message, channel::clearWorking);
+  }
+
+  private void showWorking(Delivery delivery) {
+    recorder.working(delivery);
+    react(delivery.message(), channel::showWorking);
+  }
+
+  private AnswerRun answer(Delivery delivery, Question question) {
+    var message = delivery.message();
     var unread = message.isReply() && question.thread() == null;
     var run =
         orReplyWhy(
-            message,
+            delivery,
             () ->
                 engine.answer(
                     unread ? question.inThread(channel.threadBefore(message)) : question));
-    post(message, writer.write(run));
+    post(delivery, writer.write(run), reply -> DeliveryEnd.answered(reply, run.runId()));
     log.info(
         "Replied channel={} message={} run={} outcome={}",
         message.channel(),
@@ -62,12 +77,12 @@ public class QuestionReplier {
     return run;
   }
 
-  private <T> T orReplyWhy(MessageRef message, Supplier<T> work) {
+  private <T> T orReplyWhy(Delivery delivery, Supplier<T> work) {
     try {
       return work.get();
     } catch (RuntimeException failure) {
       try {
-        post(message, writer.write(failure));
+        post(delivery, writer.write(failure), DeliveryEnd::failed);
       } catch (SlackClientException | SlackServerException unposted) {
         failure.addSuppressed(unposted);
       }
@@ -75,9 +90,11 @@ public class QuestionReplier {
     }
   }
 
-  private void post(MessageRef message, Reply reply) {
-    channel.reply(message, reply);
-    react(message, channel::clearWorking);
+  private void post(Delivery delivery, Reply reply, Function<String, DeliveryEnd> end) {
+    gate.requireOpen();
+    var posted = channel.reply(delivery.message(), reply);
+    recorder.finish(delivery, end.apply(posted));
+    showDone(delivery.message());
   }
 
   private void react(MessageRef message, Consumer<MessageRef> reaction) {
