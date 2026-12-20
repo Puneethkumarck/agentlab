@@ -191,3 +191,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### Grafana and Prometheus in the local stack: try the files in a throwaway container, with events you counted yourself
 
 #202, 2026-12-20. One mistake in a provisioned alert file (`__dashboardUid__` without `__panelId__`) stops Grafana from starting at all, and no test of the file's content shows it. Plain `increase()` is an estimate: a counter's first event is lost, events between two bars are lost, and two events can count as three. The stack's Prometheus has two features switched on against that, and queries use `increase(x[5m] anchored)`. After a change to `observability/` or the image, start the `lgtm` service under another project name and ports, push a known number of events over OTLP, and compare. Not a check because it needs the container; `AgentDashboardTest` covers the names, the mounts and plain `increase`.
+
+### An advisor inside the tool loop only ever adds to the conversation, and what it adds stays
+
+#204, 2026-12-20. An advisor added a user message to one request and left it out of the next. All tests and a paid eval passed. Yet on Claude Opus 5.5 a changed history makes the thinking after it invalid, which "might or might not" return a 400, and it breaks a cache of the conversation and records the whole history again. Keep what an advisor adds in the `RunContext` and repeat it at the same place, as `FinishNoticeAdvisor` does. Not a general check because each advisor needs its own two-request test; #205 adds the one for the final-answer reminder.
