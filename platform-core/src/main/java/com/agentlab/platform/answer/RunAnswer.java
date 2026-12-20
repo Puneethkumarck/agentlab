@@ -5,6 +5,7 @@ import com.agentlab.platform.run.RunId;
 
 import lombok.RequiredArgsConstructor;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -12,6 +13,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
@@ -27,6 +29,9 @@ public final class RunAnswer<A> {
   private final Function<A, List<String>> validator;
   private final AtomicReference<A> answer = new AtomicReference<>();
   private final AtomicBoolean repaired = new AtomicBoolean();
+  private final AtomicReference<Reminder> reminder = new AtomicReference<>();
+
+  private record Reminder(int afterMessages, List<Message> messages) {}
 
   static Optional<RunAnswer<?>> from(Prompt prompt) {
     return prompt.getOptions() instanceof ToolCallingChatOptions options
@@ -60,6 +65,20 @@ public final class RunAnswer<A> {
 
   boolean awaited() {
     return run.stopOutcome().isEmpty() && answer().isEmpty();
+  }
+
+  void keepReminder(int afterMessages, List<Message> messages) {
+    reminder.set(new Reminder(afterMessages, List.copyOf(messages)));
+  }
+
+  List<Message> withReminder(List<Message> history) {
+    var kept = reminder.get();
+    if (kept == null || history.size() <= kept.afterMessages()) {
+      return history;
+    }
+    var whole = new ArrayList<>(history);
+    whole.addAll(kept.afterMessages(), kept.messages());
+    return whole;
   }
 
   boolean startRepair() {

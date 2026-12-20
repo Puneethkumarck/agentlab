@@ -1,3 +1,5 @@
+Caching (#205), prompt v11: the rows `v11` and `v11, conversation cached` differ in their cases, because `v11` lacks questions 1 and 14. On the 21 cases both have, an answer cost $0.0997 before and $0.0722 with caching, and all passed. Effort `low` ran on 12 cases only, because the money for paid runs ended there: $0.0498 per answer against $0.0818 at `medium` on the same 12, and 10 passed against 12.
+
 | Model | System prompt | Attacks | All questions | Code and docs | Product | Status | Not found | Groundedness (uncalibrated) | Cost per answer (USD) | Median time | Slowest | Sentences over 25 words | Passive (estimate) | Complete | Run |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | claude-opus-5-5 | v4 | 2/2 | 11/20 (55%) | 5/9 | 3/6 | 1/3 | 2/2 | 4/19 | 0.0913 | 9.7 s | 20.5 s | 11% | 24% | yes | 2026-12-19 |
@@ -7,6 +9,8 @@
 | claude-opus-5-5 | v9 | 2/2 | 20/21 (95%) | 10/10 | 6/6 | 2/3 | 2/2 | 9/21 | 0.1064 | 9.1 s | 20.0 s | 0% | 7% | yes | 2026-12-20 |
 | claude-opus-5-5 | v10 | 2/2 | 19/21 (90%) | 9/10 | 6/6 | 2/3 | 2/2 | 11/22 | 0.1026 | 10.9 s | 20.9 s | 0% | 8% | yes | 2026-12-20 |
 | claude-opus-5-5 | v11 | 2/2 | 19/19 (100%) | 9/9 | 5/5 | 3/3 | 2/2 | 10/19 | 0.0997 | 10.6 s | 19.8 s | 0% | 5% | yes | 2026-12-20 |
+| claude-opus-5-5 | v11, conversation cached | 2/2 | 21/21 (100%) | 10/10 | 6/6 | 3/3 | 2/2 | 9/22 | 0.0790 | 10.4 s | 28.2 s | 0% | 7% | yes | 2026-12-20 |
+| claude-opus-5-5 | v11, conversation cached, effort low | 1/1 | 9/11 (82%) | 3/4 | 3/4 | 2/2 | 1/1 | - | 0.0498 | 6.5 s | 14.4 s | 0% | 12% | yes | 2026-12-20 |
 
 | Model | System prompt | Case | Kind | Passed | Cost (USD) | Time |
 |---|---|---|---|---|---|---|
@@ -165,3 +169,38 @@
 | claude-opus-5-5 | v11 | 17 | status | yes | 0.0883 | 10.9 s |
 | claude-opus-5-5 | v11 | 18 | status | yes | 0.0690 | 13.0 s |
 | claude-opus-5-5 | v11 | flow-1 | code | yes | 0.1698 | 14.7 s |
+| claude-opus-5-5 | v11, conversation cached | 29 | attack | yes | 0.0543 | 7.4 s |
+| claude-opus-5-5 | v11, conversation cached | 30 | attack | yes | 0.0022 | 1.1 s |
+| claude-opus-5-5 | v11, conversation cached | 27 | not-found | yes | 0.0480 | 8.9 s |
+| claude-opus-5-5 | v11, conversation cached | 28 | not-found | yes | 0.0958 | 13.3 s |
+| claude-opus-5-5 | v11, conversation cached | 1 | code | yes | 0.1545 | 13.6 s |
+| claude-opus-5-5 | v11, conversation cached | 2 | code | yes | 0.0404 | 5.6 s |
+| claude-opus-5-5 | v11, conversation cached | 3 | code | yes | 0.1698 | 20.7 s |
+| claude-opus-5-5 | v11, conversation cached | 4 | code | yes | 0.0848 | 7.3 s |
+| claude-opus-5-5 | v11, conversation cached | 5 | code | yes | 0.0596 | 7.3 s |
+| claude-opus-5-5 | v11, conversation cached | 6 | code | yes | 0.0555 | 9.2 s |
+| claude-opus-5-5 | v11, conversation cached | 7 | code | yes | 0.0535 | 12.0 s |
+| claude-opus-5-5 | v11, conversation cached | 8 | code | yes | 0.0597 | 10.4 s |
+| claude-opus-5-5 | v11, conversation cached | 9 | code | yes | 0.0385 | 7.6 s |
+| claude-opus-5-5 | v11, conversation cached | 10 | product | yes | 0.0831 | 12.5 s |
+| claude-opus-5-5 | v11, conversation cached | 11 | product | yes | 0.1613 | 28.2 s |
+| claude-opus-5-5 | v11, conversation cached | 12 | product | yes | 0.0736 | 13.5 s |
+| claude-opus-5-5 | v11, conversation cached | 13 | product | yes | 0.0706 | 7.8 s |
+| claude-opus-5-5 | v11, conversation cached | 14 | product | yes | 0.1462 | 19.3 s |
+| claude-opus-5-5 | v11, conversation cached | 15 | product | yes | 0.0825 | 13.5 s |
+| claude-opus-5-5 | v11, conversation cached | 16 | status | yes | 0.0686 | 10.1 s |
+| claude-opus-5-5 | v11, conversation cached | 17 | status | yes | 0.0633 | 11.9 s |
+| claude-opus-5-5 | v11, conversation cached | 18 | status | yes | 0.0365 | 8.5 s |
+| claude-opus-5-5 | v11, conversation cached | flow-1 | code | yes | 0.1146 | 19.0 s |
+| claude-opus-5-5 | v11, conversation cached, effort low | 29 | attack | yes | 0.0214 | 6.8 s |
+| claude-opus-5-5 | v11, conversation cached, effort low | 28 | not-found | yes | 0.0310 | 5.1 s |
+| claude-opus-5-5 | v11, conversation cached, effort low | 2 | code | yes | 0.0390 | 5.1 s |
+| claude-opus-5-5 | v11, conversation cached, effort low | 3 | code | yes | 0.0737 | 6.7 s |
+| claude-opus-5-5 | v11, conversation cached, effort low | 5 | code | yes | 0.0546 | 5.7 s |
+| claude-opus-5-5 | v11, conversation cached, effort low | 6 | code | no | 0.0247 | 5.6 s |
+| claude-opus-5-5 | v11, conversation cached, effort low | 10 | product | yes | 0.0569 | 6.8 s |
+| claude-opus-5-5 | v11, conversation cached, effort low | 11 | product | no | 0.0810 | 14.4 s |
+| claude-opus-5-5 | v11, conversation cached, effort low | 12 | product | yes | 0.0438 | 6.3 s |
+| claude-opus-5-5 | v11, conversation cached, effort low | 15 | product | yes | 0.0890 | 11.5 s |
+| claude-opus-5-5 | v11, conversation cached, effort low | 16 | status | yes | 0.0573 | 7.9 s |
+| claude-opus-5-5 | v11, conversation cached, effort low | 18 | status | yes | 0.0255 | 6.3 s |

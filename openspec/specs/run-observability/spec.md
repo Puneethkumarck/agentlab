@@ -172,3 +172,14 @@ When the model calls a tool that does not exist, the platform SHALL record the c
 #### Scenario: Unknown tool
 - **WHEN** the model calls `teleport`, which does not exist
 - **THEN** the tool-call counter and the tool timer show an error or a call for `unknown`, and no metric has the label `teleport`
+
+### Requirement: What the cache saves and costs
+Each finished run SHALL record two metrics in US dollars, from the prices of the models it called: `agentlab.run.cache.saved`, what its tokens read from the cache cost less than fresh input, and `agentlab.run.cache.extra`, what its tokens written to the cache cost more than fresh input.
+
+#### Scenario: Run with cached tokens
+- **WHEN** a run ends that read tokens from the cache and wrote some
+- **THEN** both metrics count that run, each with its own tokens
+
+#### Scenario: Run without a cache
+- **WHEN** no call of a run reports cached tokens
+- **THEN** both metrics count that run with 0

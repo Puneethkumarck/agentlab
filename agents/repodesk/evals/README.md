@@ -18,6 +18,8 @@ Code decides a case. It checks the outcome, that something was looked up, the fa
 
 Results go to `results.md`: one row per model and system prompt version, then one row per case. The next run of the same pair replaces its rows. What was asked, looked up and answered is in `build/eval-runs/<run>`, which is not committed.
 
+The rows do not name the settings of a run. To compare two settings on one prompt version, change `systemPrompt` in the saved run's `run.json`, for example to `v11, conversation cached`, and grade it again: its rows then stand next to the others. A Spring setting comes from the environment, such as `AGENTLAB_MODEL_EFFORT=low`.
+
 **When a right answer fails** because a pattern in the key does not know its wording, widen the pattern and grade the saved run again. Do not change what counts as right to make a case pass.
 
 # Evals of the screening

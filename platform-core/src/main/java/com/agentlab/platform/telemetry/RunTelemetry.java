@@ -111,6 +111,10 @@ public class RunTelemetry {
             .highCardinalityKeyValue("gen_ai.request.model", model)
             .highCardinalityKeyValue("agentlab.run.prompts", prompts);
         record(outcome, steps, usage, cost, latency);
+        var cache = prices.cacheEffect(calls);
+        summary("agentlab.run.cache.saved", "usd", null).record(cache.savedByReads().doubleValue());
+        summary("agentlab.run.cache.extra", "usd", null)
+            .record(cache.extraForWrites().doubleValue());
         summarise(outcome, steps, usage, cost, latency, model, prompts);
       } finally {
         scope.close();

@@ -20,6 +20,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.AssistantMessage.ToolCall;
+import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.ToolResponseMessage.ToolResponse;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -134,6 +135,25 @@ class FinalAnswerFlowTest {
     assertThat(run.answer().answer()).contains(REPLY);
     assertThat(model.prompts().get(2).getInstructions())
         .endsWith(new AssistantMessage("It is in Main."), new UserMessage(ERRORS.missing()));
+  }
+
+  @Test
+  void shouldKeepTheReminderInLaterRequests() {
+    // given
+    var model =
+        ScriptedChatModel.replying(
+            text("It is in Main."),
+            toolCall("call-1", "read_file", READ_MAIN),
+            finalAnswer("Main.java"));
+
+    // when
+    ask(model, run);
+
+    // then
+    var reminded = model.prompts().get(1).getInstructions();
+    assertThat(model.prompts().get(2).getInstructions())
+        .startsWith(reminded.toArray(Message[]::new))
+        .hasSize(reminded.size() + 2);
   }
 
   @Test
