@@ -104,7 +104,7 @@ class RepositoryGuardBusinessTest extends SlackBusinessTest {
     var reply = replyTo("What is this?");
 
     // then
-    assertThat(reply).isEqualTo(GITHUB_UNREAD);
+    assertThat(reply).isEqualTo(GITHUB_UNREAD + " What is missing: the purpose");
     assertThat(toolResult(1)).contains("AGL-RPD-0103", "Do not try the same call again");
   }
 
