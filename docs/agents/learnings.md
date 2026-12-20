@@ -166,7 +166,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 
 ### Before a proposal is validated, look up each changed term in `openspec/specs` and the `CONTEXT.md` files
 
-#173, #148 and #149, 2026-12-19. Reviews kept finding an older requirement, scenario or glossary entry that the change made untrue. `grep -rn "<term>" openspec/specs agents/*/CONTEXT.md` for each name, setting and behaviour that changes, and add a MODIFIED requirement for each hit. Not a check because only a reader sees that a sentence is no longer true.
+#173, #148, #149, #152 and #153, 2026-12-20. Reviews kept finding an older requirement, scenario or glossary entry that the change made untrue. `grep -rn "<term>" openspec/specs agents/*/CONTEXT.md` for each name, setting and behaviour that changes, and add a MODIFIED requirement for each hit. A change that stops or adds something (a limit, a service, a setting) also breaks sentences that do not name it: search for `always`, `only`, `exactly` and `every` too. Check new names, endpoints and commands included, against the `_Avoid_` lists. Not a check because only a reader sees that a sentence is no longer true.
 
 ### An eval pattern for "no" must also forbid a "yes"
 
