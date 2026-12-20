@@ -22,7 +22,7 @@ The agent SHALL save the ID of every message event, the kind of the event includ
 - **THEN** it is acknowledged and nothing more appears
 
 ### Requirement: Nothing is acknowledged that was not saved
-When Postgres cannot save the message or the acceptance of an offer, the agent SHALL NOT acknowledge the event and SHALL log `AGL-RPD-0205`. An acceptance that cannot be saved because Slack does not tell the agent its own ID SHALL NOT be acknowledged either. The next event SHALL be handled once Postgres is back.
+When Postgres cannot save the message or the acceptance of an offer, or a 👍 or 👎, the agent SHALL NOT acknowledge the event and SHALL log `AGL-RPD-0205`. An acceptance that cannot be saved because Slack does not tell the agent its own ID SHALL NOT be acknowledged either. The next event SHALL be handled once Postgres is back.
 
 #### Scenario: Postgres down
 - **WHEN** a mention arrives while Postgres is down
@@ -37,7 +37,7 @@ When Postgres cannot save the message or the acceptance of an offer, the agent S
 - **THEN** the reply is posted all the same, and the log says that the status was not saved
 
 ### Requirement: Unfinished work is picked up at the next start
-When the agent starts, it SHALL pick up every message that was received or in progress when it stopped, once it is connected to Slack. A mention and a question in progress SHALL be answered, and a message not yet screened SHALL be screened. The text SHALL be read again from Slack. Stopping the agent SHALL NOT post a reply about a failure, nor count as one.
+When the agent starts, it SHALL pick up every message that was received or in progress when it stopped, once it is connected to Slack. A mention and a question in progress SHALL be answered, and a message not yet screened SHALL be screened, as far as the daily cap allows (`repodesk-daily-cap`). The text SHALL be read again from Slack. Stopping the agent SHALL NOT post a reply about a failure, nor count as one.
 
 #### Scenario: Stopped in the middle of a question
 - **WHEN** the agent stops while the model works on a mention, and starts again
@@ -75,11 +75,11 @@ Before it answers a message it picked up, the agent SHALL look in the thread for
 - **THEN** nothing is posted, and the next start tries again
 
 ### Requirement: No text is stored
-The table SHALL hold Slack's IDs, the kind, the status, the run's ID and times, and nothing else. No message, reply or failure text SHALL reach Postgres.
+The agent's tables SHALL hold Slack's IDs, kinds, statuses, run IDs, times and amounts of money, and nothing else. The ID of a person SHALL be held only for a 👍 or 👎 that person added (`repodesk-feedback`). No message, reply or failure text SHALL reach Postgres.
 
 #### Scenario: Contents of the table
 - **WHEN** a question was answered, one failed, one was offered and one was ignored
-- **THEN** no column of any row holds words of the messages or the replies
+- **THEN** no column of any table holds words of the messages or the replies
 
 ### Requirement: The database belongs to the agent that needs it
 Flyway SHALL create the table from the module's own location, in a schema and with a history table of its own. Access SHALL use jOOQ. An agent without a database SHALL start without one. `docker compose` SHALL start Postgres with the team Slack agent and keep its data when the containers are replaced.
