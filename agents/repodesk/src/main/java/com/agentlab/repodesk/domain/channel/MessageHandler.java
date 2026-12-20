@@ -28,7 +28,10 @@ public class MessageHandler {
       return Optional.empty();
     }
     var message = delivery.message();
-    var question = message.isReply() ? asked.inThread(channel.threadBefore(message)) : asked;
+    var question =
+        message.isReply() && asked.thread() == null
+            ? asked.inThread(channel.threadBefore(message))
+            : asked;
     var decision = screener.screen(question);
     log.info(
         "Screened channel={} message={} decision={}",

@@ -40,9 +40,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class DeliveryRepositoryAdapter implements DeliveryRepository {
 
-  private static final Condition UNFINISHED =
-      STATUS.in(DeliveryStatus.RECEIVED.name(), DeliveryStatus.WORKING.name());
-
   private final DSLContext database;
   private final Clock clock;
   private final RepodeskProperties properties;
@@ -73,7 +70,7 @@ public class DeliveryRepositoryAdapter implements DeliveryRepository {
             .update(DELIVERY)
             .set(STATUS, DeliveryStatus.WORKING.name())
             .set(CHANGED_AT, now())
-            .where(is(delivery).and(UNFINISHED))
+            .where(is(delivery).and(canBecome(DeliveryStatus.WORKING)))
             .execute());
   }
 
@@ -87,7 +84,7 @@ public class DeliveryRepositoryAdapter implements DeliveryRepository {
             .set(REPLY_TS, end.reply())
             .set(RUN_ID, run == null ? null : run.value())
             .set(CHANGED_AT, now())
-            .where(is(delivery).and(UNFINISHED))
+            .where(is(delivery).and(canBecome(end.status())))
             .execute());
   }
 
@@ -100,7 +97,7 @@ public class DeliveryRepositoryAdapter implements DeliveryRepository {
             .set(STATUS, DeliveryStatus.OFFERED.name())
             .set(OFFER_ENDS_AT, now.plus(properties.offer().lifetime()))
             .set(CHANGED_AT, now)
-            .where(is(delivery).and(UNFINISHED))
+            .where(is(delivery).and(canBecome(DeliveryStatus.OFFERED)))
             .execute());
   }
 
@@ -126,7 +123,7 @@ public class DeliveryRepositoryAdapter implements DeliveryRepository {
         database
             .select(CHANNEL, MESSAGE_TS, THREAD_TS, KIND, STATUS)
             .from(DELIVERY)
-            .where(UNFINISHED)
+            .where(statusIn(DeliveryStatus.unfinished()))
             .orderBy(MESSAGE_TS, KIND)
             .fetch(DeliveryRepositoryAdapter::toDomain));
   }
@@ -144,6 +141,14 @@ public class DeliveryRepositoryAdapter implements DeliveryRepository {
 
   private OffsetDateTime now() {
     return OffsetDateTime.now(clock);
+  }
+
+  private static Condition canBecome(DeliveryStatus next) {
+    return statusIn(next.previous());
+  }
+
+  private static Condition statusIn(Set<DeliveryStatus> statuses) {
+    return STATUS.in(statuses.stream().map(DeliveryStatus::name).toList());
   }
 
   private static Condition is(Delivery delivery) {

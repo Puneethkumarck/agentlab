@@ -16,6 +16,7 @@ public class OfferHandler {
 
   private final SlackChannel channel;
   private final DeliveryRepository deliveries;
+  private final DeliveryRecorder recorder;
 
   public void offer(Delivery delivery) {
     var message = delivery.message();
@@ -23,7 +24,7 @@ public class OfferHandler {
     try {
       channel.showOffer(message);
     } catch (SlackClientException failure) {
-      deliveries.takeOffer(message.channel(), message.timestamp());
+      recorder.finish(delivery, DeliveryEnd.ignored());
       throw failure;
     }
   }

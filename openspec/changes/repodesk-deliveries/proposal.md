@@ -23,6 +23,7 @@ Slack sends an event again when it was not acknowledged, and never again once it
 
 - `repodesk-slack-mentions`: an event is recorded before it is acknowledged.
 - `repodesk-screening`: an offer survives a restart.
+- `local-stack`: the stack has a Postgres, and the team Slack agent waits for it.
 
 ## Impact
 

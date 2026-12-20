@@ -3,13 +3,17 @@ spring:
     name: repodesk
   datasource:
     # An event waits for its ID to be saved before it is acknowledged, so the waits are short.
-    url: jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:agentlab}?connectTimeout=2&socketTimeout=5
+    url: jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:agentlab}
     username: ${DATABASE_USERNAME:agentlab}
     password: ${DATABASE_PASSWORD:agentlab}
     hikari:
       # Milliseconds.
       connection-timeout: 2000
-      maximum-pool-size: 5
+      maximum-pool-size: ${DATABASE_POOL_SIZE:5}
+      data-source-properties:
+        # Seconds.
+        connectTimeout: 2
+        socketTimeout: 5
   flyway:
     # A schema and history of its own: other agents may use the same database.
     locations: classpath:db/repodesk

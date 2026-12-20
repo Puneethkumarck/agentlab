@@ -32,7 +32,7 @@ Holding the first two, the agent must not get a free way out. So tool calls go t
 | Text in the database | A message, a reply or an error kept in Postgres | The table has columns for IDs, a status and times only. | `DeliveryBusinessTest` |
 | Invented or wrong answer | A source that was not read, or "not found" while GitHub was away | Code checks the source numbers and builds the links. A run in which GitHub failed says so. | `AnswerBusinessTest`, `GitHubFailureBusinessTest` |
 | Noise in the channel | Two replies to one question, or a reply that calls everybody | Slack calls are tried again at most twice, and a reply only when it is not in the thread. A message's ID is saved before it is acknowledged, so a second delivery stops, also after a restart. `AnswerValidator` and `SlackText` stop mentions. | `SlackChannelAdapterIntegrationTest`, `AnswerBusinessTest`, `DeliveryBusinessTest`, `RestartBusinessTest` |
-| Runaway cost | A question that needs endless looking up, or many people adding 👀 | Each run is bounded by steps, time and tokens. An offer starts one run at most, and ends after 24 hours. | `RunLimitsBusinessTest`, `RunTimeoutBusinessTest`, `OfferBusinessTest` |
+| Runaway cost | A question that needs endless looking up, or many people adding 👀 | Each run is bounded by steps, time and tokens. An offer starts one run, or one more after a stop in the middle of it, and ends after 24 hours. | `RunLimitsBusinessTest`, `RunTimeoutBusinessTest`, `OfferBusinessTest` |
 
 ## Known limits
 
@@ -47,5 +47,6 @@ Holding the first two, the agent must not get a free way out. So tool calls go t
 - Nothing limits how many messages are screened or answered in a day, until #153.
 - Everyone in the channel can ask about everything the GitHub token can read. Who may read what is decided by who is in the channel.
 - The run history holds the question, the tool results and the answer, masked. Who can open it can read them.
+- A question that stops the program is picked up at every start, and paid for each time. Nothing starts the agent again by itself.
 - Two questions in progress in one thread at a crash, with one reply posted and not recorded: the older one counts as answered.
 - The password of the local Postgres is in `compose.yaml`, and its port is open on this machine only. The table holds IDs of channels and messages, no text and no IDs of people.

@@ -142,7 +142,8 @@ class DeliveryHandlerTest {
     gate.close();
 
     // when/then
-    assertThatThrownBy(() -> handler.answer(MENTION)).isInstanceOf(AgentStoppingException.class);
+    assertThatThrownBy(() -> handler.answerOffered(MENTION))
+        .isInstanceOf(AgentStoppingException.class);
     then(recorder).shouldHaveNoInteractions();
   }
 }

@@ -75,11 +75,12 @@ class PickUpHandlerTest {
   }
 
   @ParameterizedTest
-  @CsvSource({"MENTION, RECEIVED", "MENTION, WORKING", "MESSAGE, WORKING"})
-  void shouldAnswerAMentionAndAQuestionInProgress(DeliveryKind kind, DeliveryStatus status) {
+  @CsvSource({"MENTION, RECEIVED", "MENTION, WORKING", "MESSAGE, RECEIVED"})
+  void shouldHandleAMentionAndAnUnscreenedMessageAsNew(DeliveryKind kind, DeliveryStatus status) {
     // given
     var delivery = new Delivery(MESSAGE, kind, status);
-    given(handler.answer(delivery)).willReturn(Optional.of(RUN));
+    given(channel.question(MESSAGE)).willReturn(Optional.of(QUESTION));
+    given(handler.handle(delivery, QUESTION)).willReturn(Optional.of(RUN));
 
     // when
     var run = pickUps.resume(delivery);
@@ -89,16 +90,33 @@ class PickUpHandlerTest {
   }
 
   @Test
-  void shouldScreenAMessageThatWasNotScreened() {
+  void shouldAnswerAMessageInProgressWithoutScreeningItAgain() {
     // given
+    var delivery = new Delivery(MESSAGE, DeliveryKind.MESSAGE, DeliveryStatus.WORKING);
     given(channel.question(MESSAGE)).willReturn(Optional.of(QUESTION));
-    given(handler.handle(UNSCREENED, QUESTION)).willReturn(Optional.of(RUN));
+    given(handler.answer(delivery, QUESTION)).willReturn(Optional.of(RUN));
 
     // when
-    var run = pickUps.resume(UNSCREENED);
+    var run = pickUps.resume(delivery);
 
     // then
     assertThat(run).contains(RUN);
+  }
+
+  @Test
+  void shouldLeaveAQuestionWhoseThreadItCannotReadForTheNextStart() {
+    // given
+    var reply = new MessageRef("C1", "1766142000.000100", "1766141000.000001");
+    var refused = SlackClientException.refused("conversations.replies", "missing_scope");
+    given(channel.question(reply)).willReturn(Optional.of(QUESTION));
+    given(channel.threadBefore(reply)).willThrow(refused);
+
+    // when/then
+    assertThatThrownBy(
+            () -> pickUps.resume(new Delivery(reply, DeliveryKind.MENTION, DeliveryStatus.WORKING)))
+        .isSameAs(refused);
+    then(handler).shouldHaveNoInteractions();
+    then(recorder).shouldHaveNoInteractions();
   }
 
   @Test

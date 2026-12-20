@@ -41,8 +41,8 @@ The TypeSafe key comes from [console.typesafe.ai/keys](https://console.typesafe.
 
 1. `SlackSocket` keeps a Socket Mode connection open. For a message, `DeliveryHandler` first saves its Slack ID in Postgres. Then `SlackConnection` acknowledges the event, so Slack does not send it again. A message whose ID is already there is acknowledged and left. When the ID cannot be saved, the event is not acknowledged, and Slack sends it again. See [What it records](#what-it-records).
 2. `SlackEventListener` works on each event in a thread of its own, so a slow reply holds up no other message.
-3. `MentionHandler` leaves out mentions from bots, in edited messages and in direct messages, group ones included. For the rest, `QuestionReplier` adds the ⏳, has the question answered, replies and removes the ⏳ through `SlackChannelAdapter`. A mention without a question is asked for one.
-4. `MessageHandler` takes the `message` events. It leaves out the same messages, and also those without text, Slack's own notices (a subtype it does not know) and messages that mention the agent, which arrive as `app_mention` too. The rest is screened, and `QuestionReplier` answers when the decision is to answer.
+3. `DeliveryHandler` leaves out messages from bots, edited messages and direct ones, group ones included. Without a mention it also leaves out those without text and Slack's own notices (a subtype it does not know). `MentionHandler` takes the mentions: `QuestionReplier` adds the ⏳, has the question answered, replies and removes the ⏳ through `SlackChannelAdapter`. A mention without a question is asked for one.
+4. `MessageHandler` takes the `message` events. It leaves out messages that mention the agent, which arrive as `app_mention` too. The rest is screened, and `QuestionReplier` answers when the decision is to answer.
 5. `OfferHandler` adds 👀 when the decision is to offer, and takes the `reaction_added` events. When anyone but the agent adds 👀 to that message, it reads the message again from Slack, as it stands then, and `QuestionReplier` answers it, once. See [Offers](#offers).
 6. `JoinHandler` posts one line when the agent joins a channel: which repository it answers from, that it reads every message, and what its 👀 means. Without a TypeSafe key the line asks for mentions instead. Messages from before are never read, except those of a thread in which someone writes later.
 
@@ -55,7 +55,7 @@ One table in Postgres, `repodesk.delivery`, has a row for each message event: th
 | Status | Meaning |
 | --- | --- |
 | `RECEIVED` | Saved, and not yet screened or answered |
-| `IGNORED` | Not for the agent, by code or by the screening, or deleted since |
+| `IGNORED` | Not for the agent, by code or by the screening, or deleted since, or Slack refused the 👀 |
 | `OFFERED` | The agent added 👀 and waits for someone to do the same |
 | `WORKING` | The answer is being looked up |
 | `ANSWERED` | The reply is posted, also one that says it found nothing |
@@ -65,7 +65,9 @@ When the agent starts, `PickUpHandler` takes what is still `RECEIVED` or `WORKIN
 
 - **Run one agent per database.** Two at once would pick up each other's work.
 - **Two questions in one thread**, both in progress at a crash right after one reply: the older one counts as answered, which may be the wrong one.
-- **When Postgres goes away during the work**, the reply is posted all the same. The next start finds it in the thread.
+- **A new question in the same thread**, answered in the moment the agent looks there after a start: its reply can count for the unfinished question.
+- **When Postgres goes away during the work**, the reply is posted all the same. The next start finds it in the thread. A message the agent had decided to ignore is screened again then, however old it is.
+- **When Slack does not show the message or its thread** at a pick-up, nothing is posted and the next start tries again.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
@@ -76,7 +78,7 @@ When the agent starts, `PickUpHandler` takes what is still `RECEIVED` or `WORKIN
 | `repodesk.screening.model` | `jev-1.16.0` | The decision model that screens, pinned to a version |
 | `repodesk.screening.input-price` | `0.042` | Its list price in USD per million input tokens; output is free |
 | `repodesk.offer.lifetime` | `24h` | How long an offer can be accepted |
-| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | `localhost`, `5432`, `agentlab`, `agentlab`, `agentlab` | Its Postgres; Flyway creates the schema `repodesk` in it |
+| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `DATABASE_POOL_SIZE` | `localhost`, `5432`, `agentlab`, `agentlab`, `agentlab`, `5` | Its Postgres; Flyway creates the schema `repodesk` in it |
 | `repodesk.evals.workflow`, `.job` | `eval.yml`, `eval scores` | The job whose log ends with the latest eval's scores |
 | `repodesk.tools.result-max-chars` | `10000` | The size of one tool result |
 | `repodesk.tools.search-page-size` | `10` | Files in one page of search results |

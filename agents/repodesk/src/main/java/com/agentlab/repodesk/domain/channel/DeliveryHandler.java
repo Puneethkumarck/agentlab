@@ -48,7 +48,11 @@ public class DeliveryHandler {
             });
   }
 
-  public Optional<AnswerRun> answer(Delivery delivery) {
+  public Optional<AnswerRun> answer(Delivery delivery, Question question) {
+    return recordingFailure(delivery, () -> Optional.of(replier.reply(delivery, question)));
+  }
+
+  public Optional<AnswerRun> answerOffered(Delivery delivery) {
     return recordingFailure(delivery, () -> replier.replyAsItStands(delivery));
   }
 

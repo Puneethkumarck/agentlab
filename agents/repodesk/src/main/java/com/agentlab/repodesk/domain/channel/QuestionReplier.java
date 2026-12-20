@@ -1,7 +1,5 @@
 package com.agentlab.repodesk.domain.channel;
 
-import static com.agentlab.repodesk.domain.channel.DeliveryKind.MENTION;
-
 import com.agentlab.repodesk.domain.answer.AnswerEngine;
 import com.agentlab.repodesk.domain.answer.AnswerRun;
 import com.agentlab.repodesk.domain.answer.Question;
@@ -42,12 +40,8 @@ public class QuestionReplier {
   public Optional<AnswerRun> replyAsItStands(Delivery delivery) {
     showWorking(delivery);
     var message = delivery.message();
-    var question = orReplyWhy(delivery, () -> channel.question(message));
-    if (question.isPresent() && question.get().isEmpty() && delivery.kind() == MENTION) {
-      post(delivery, writer.askForAQuestion(), DeliveryEnd::replied);
-      return Optional.empty();
-    }
-    var asked = question.filter(text -> !text.isEmpty());
+    var asked =
+        orReplyWhy(delivery, () -> channel.question(message)).filter(text -> !text.isEmpty());
     if (asked.isEmpty()) {
       recorder.finish(delivery, DeliveryEnd.ignored());
       showDone(message);

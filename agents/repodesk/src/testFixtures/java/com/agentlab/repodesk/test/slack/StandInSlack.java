@@ -146,13 +146,13 @@ public final class StandInSlack implements AutoCloseable {
   }
 
   public void sendUntilAcknowledged(String eventJson) {
+    var tries = new CopyOnWriteArrayList<SlackAction>();
     await()
         .atMost(PATIENCE)
         .pollInterval(Duration.ofMillis(500))
         .until(() -> {
-          var envelope = send(eventJson);
-          await().pollDelay(Duration.ofMillis(300)).until(() -> true);
-          return actions.contains(SlackAction.acknowledged(envelope));
+          tries.add(SlackAction.acknowledged(send(eventJson)));
+          return tries.stream().anyMatch(actions::contains);
         });
   }
 

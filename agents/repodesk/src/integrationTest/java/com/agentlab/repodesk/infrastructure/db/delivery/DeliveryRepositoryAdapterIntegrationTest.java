@@ -6,13 +6,16 @@ import static com.agentlab.repodesk.domain.channel.DeliveryStatus.IGNORED;
 import static com.agentlab.repodesk.domain.channel.DeliveryStatus.RECEIVED;
 import static com.agentlab.repodesk.domain.channel.DeliveryStatus.WORKING;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentlab.platform.run.RunId;
 import com.agentlab.repodesk.AgentIntegrationTest;
+import com.agentlab.repodesk.application.config.RepodeskProperties;
 import com.agentlab.repodesk.domain.channel.Delivery;
 import com.agentlab.repodesk.domain.channel.DeliveryEnd;
 import com.agentlab.repodesk.domain.channel.DeliveryRepository;
 import com.agentlab.repodesk.domain.channel.MessageRef;
+import com.agentlab.repodesk.domain.exceptions.DatabaseUnavailableException;
 import com.agentlab.repodesk.test.config.MovableClock;
 
 import java.time.Duration;
@@ -23,15 +26,21 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.jooq.DSLContext;
+import org.jooq.SQLDialect;
+import org.jooq.impl.DSL;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 @Import(DeliveryRepositoryAdapterIntegrationTest.MovedByHand.class)
 class DeliveryRepositoryAdapterIntegrationTest extends AgentIntegrationTest {
@@ -40,6 +49,14 @@ class DeliveryRepositoryAdapterIntegrationTest extends AgentIntegrationTest {
   private static final Delivery ASKED = new Delivery(REF, MESSAGE, RECEIVED);
   private static final Delivery TAKEN = new Delivery(REF, MESSAGE, WORKING);
   private static final Duration A_DAY = Duration.ofHours(24);
+
+  static Stream<DeliveryEnd> ends() {
+    return Stream.of(
+        DeliveryEnd.ignored(),
+        DeliveryEnd.failed(),
+        DeliveryEnd.failed("1.5"),
+        DeliveryEnd.replied("1.5"));
+  }
 
   @TestConfiguration
   static class MovedByHand {
@@ -52,6 +69,7 @@ class DeliveryRepositoryAdapterIntegrationTest extends AgentIntegrationTest {
 
   @Autowired private MovableClock clock;
   @Autowired private DeliveryRepository deliveries;
+  @Autowired private RepodeskProperties properties;
   @Autowired private DSLContext sql;
 
   @BeforeEach
@@ -203,5 +221,44 @@ class DeliveryRepositoryAdapterIntegrationTest extends AgentIntegrationTest {
 
     // then
     assertThat(taken).isEmpty();
+  }
+
+  @ParameterizedTest
+  @MethodSource("ends")
+  void shouldNotPickUpWhatIsFinished(DeliveryEnd end) {
+    // given
+    deliveries.save(ASKED);
+    deliveries.finish(ASKED, end);
+
+    // when
+    var unfinished = deliveries.unfinished();
+
+    // then
+    assertThat(unfinished).isEmpty();
+  }
+
+  @Test
+  void shouldWithdrawAnOffer() {
+    // given
+    deliveries.save(ASKED);
+    deliveries.offer(ASKED);
+
+    // when
+    deliveries.finish(ASKED, DeliveryEnd.ignored());
+
+    // then
+    assertThat(deliveries.takeOffer("C1", "1.2")).isEmpty();
+    assertThat(deliveries.unfinished()).isEmpty();
+  }
+
+  @Test
+  void shouldSayThatTheDatabaseIsAway() {
+    // given
+    var nowhere = new DriverManagerDataSource("jdbc:postgresql://127.0.0.1:1/nowhere");
+    var away =
+        new DeliveryRepositoryAdapter(DSL.using(nowhere, SQLDialect.POSTGRES), clock, properties);
+
+    // when/then
+    assertThatThrownBy(() -> away.save(ASKED)).isInstanceOf(DatabaseUnavailableException.class);
   }
 }

@@ -20,7 +20,7 @@ The agent SHALL save the ID of every message event, the kind of the event includ
 - **THEN** it is acknowledged and nothing more appears
 
 ### Requirement: Nothing is acknowledged that was not saved
-When Postgres cannot save the message or the acceptance of an offer, the agent SHALL NOT acknowledge the event and SHALL log `AGL-RPD-0205`. The next event SHALL be handled once Postgres is back.
+When Postgres cannot save the message or the acceptance of an offer, the agent SHALL NOT acknowledge the event and SHALL log `AGL-RPD-0205`. An acceptance that cannot be saved because Slack does not tell the agent its own ID SHALL NOT be acknowledged either. The next event SHALL be handled once Postgres is back.
 
 #### Scenario: Postgres down
 - **WHEN** a mention arrives while Postgres is down
@@ -69,7 +69,7 @@ Before it answers a message it picked up, the agent SHALL look in the thread for
 - **THEN** the picked-up question is answered
 
 #### Scenario: Thread unread
-- **WHEN** Slack does not show the thread at the pick-up
+- **WHEN** Slack does not show the message or its thread at the pick-up
 - **THEN** nothing is posted, and the next start tries again
 
 ### Requirement: No text is stored

@@ -25,11 +25,15 @@ A message that code drops (a bot, an edit, a direct message, no text, no screeni
 | `answered` | after the reply, with its timestamp and the run's ID | left alone |
 | `failed` | the work ended in a failure, with the timestamp of the reply that said so, if any | left alone |
 
-Accepting an offer is one `UPDATE … WHERE status = 'offered' AND offer_ends_at >= now RETURNING`, made before the 👀 event is acknowledged. Only one of many at once gets the row. `failed` is written only over `received` or `working`, so an offer whose 👀 got no answer from Slack stays open.
+Accepting an offer is one `UPDATE … WHERE status = 'offered' AND offer_ends_at >= now RETURNING`, made before the 👀 event is acknowledged. Only one of many at once gets the row. Which status may follow which is one table in `DeliveryStatus`, and every update is limited to the rows it allows. `failed` may follow `received` or `working` only, so an offer whose 👀 got no answer from Slack stays open. One whose 👀 Slack refused becomes `ignored` in one step.
+
+Whose 👀 it is must be known before the offer is taken. The agent asks Slack for its own ID once. When Slack does not say, the event is not acknowledged and comes again.
 
 ### Finding a reply that was posted and not recorded
 
-A second run writes other words, so the words cannot show whether a question was answered. The timestamp of each reply is saved with its row. Before a pick-up, the agent reads the thread after the question: a message of its own that no row holds is the reply that was not recorded. It is recorded then, and the question is not answered again. Pick-ups look one after the other, oldest first, so one found reply counts for one question.
+A second run writes other words, so the words cannot show whether a question was answered. The timestamp of each reply is saved with its row. Before a pick-up, the agent reads the thread after the question: a message of its own that no row holds is the reply that was not recorded. It is recorded then, and the question is not answered again. A new question in the same thread, answered between a start and the look, can lose its reply to the unfinished one in the same way. Both are in the README.
+
+Pick-ups look one after the other, oldest first, so one found reply counts for one question.
 
 Slack's message metadata would name the question in the reply itself. Slack's pages disagree about the token and the scope it needs, and a post it refuses would lose every reply. Not used.
 

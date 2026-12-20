@@ -1,7 +1,6 @@
 package com.agentlab.repodesk.domain.channel;
 
 import com.agentlab.repodesk.domain.answer.AnswerRun;
-import com.agentlab.repodesk.domain.answer.Question;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,13 +45,19 @@ public class PickUpHandler {
         message.channel(),
         message.timestamp(),
         delivery.status());
-    if (delivery.status() == DeliveryStatus.WORKING || delivery.kind() == DeliveryKind.MENTION) {
-      return handler.answer(delivery);
-    }
-    var question = channel.question(message).filter(asked -> !asked.isEmpty());
-    if (question.isEmpty()) {
+    var asked =
+        channel
+            .question(message)
+            .filter(text -> !text.isEmpty() || delivery.kind() == DeliveryKind.MENTION);
+    if (asked.isEmpty()) {
       recorder.finish(delivery, DeliveryEnd.ignored());
+      replier.showDone(message);
+      return Optional.empty();
     }
-    return question.flatMap((Question asked) -> handler.handle(delivery, asked));
+    var question =
+        message.isReply() ? asked.get().inThread(channel.threadBefore(message)) : asked.get();
+    return delivery.kind() == DeliveryKind.MESSAGE && delivery.status() == DeliveryStatus.WORKING
+        ? handler.answer(delivery, question)
+        : handler.handle(delivery, question);
   }
 }

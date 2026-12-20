@@ -30,6 +30,7 @@ class OfferHandlerTest {
 
   @Mock private SlackChannel channel;
   @Mock private DeliveryRepository deliveries;
+  @Mock private DeliveryRecorder recorder;
   @InjectMocks private OfferHandler handler;
 
   @Test
@@ -52,7 +53,7 @@ class OfferHandlerTest {
 
     // when/then
     assertThatThrownBy(() -> handler.offer(ASKED)).isSameAs(refused);
-    then(deliveries).should().takeOffer("C1", TIMESTAMP);
+    then(recorder).should().finish(ASKED, DeliveryEnd.ignored());
   }
 
   @Test

@@ -68,6 +68,7 @@ tasks.withType(Test).configureEach {
     'DATABASE_HOST',
     'DATABASE_PORT',
     'DATABASE_NAME',
+    'DATABASE_POOL_SIZE',
     'DATABASE_USERNAME',
     'DATABASE_PASSWORD'
   ])

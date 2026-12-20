@@ -96,7 +96,8 @@ public class SlackEventListener {
               .toDomain(GSON.fromJson(event, ReactionEvent.class))
               .flatMap(offers::accept)
               .<Runnable>map(offer ->
-                  () -> deliveries.answer(offer).ifPresent(SlackEventListener::logUnanswered))
+                  () ->
+                      deliveries.answerOffered(offer).ifPresent(SlackEventListener::logUnanswered))
               .orElse(NOTHING);
       case "member_joined_channel" -> {
         var channel = event.get("channel").getAsString();
@@ -122,7 +123,7 @@ public class SlackEventListener {
   private boolean isToBeResumed(Delivery delivery) {
     try {
       return !pickUps.isAlreadyAnswered(delivery);
-    } catch (DatabaseUnavailableException | SlackClientException | SlackServerException failure) {
+    } catch (RuntimeException failure) {
       logFailure(failure);
       return false;
     }

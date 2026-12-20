@@ -25,7 +25,7 @@ The emoji reaction the agent adds to a message when it is not sure the message i
 _Avoid_: suggestion, prompt, confirmation
 
 **Delivery**:
-The agent's record of one message event from Slack: its IDs and how far the work on it got, never its text. A second delivery of the same message changes nothing.
+The agent's record of one message event from Slack: its IDs and how far the work on it got, never its text. When Slack sends the same message again, the record is there already and nothing more happens.
 _Avoid_: message (Slack's, with its text), event, job
 
 **Answer**:

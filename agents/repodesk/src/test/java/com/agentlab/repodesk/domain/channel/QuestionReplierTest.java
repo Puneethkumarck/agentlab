@@ -297,26 +297,9 @@ class QuestionReplierTest {
     given(channel.question(MESSAGE)).willReturn(Optional.empty());
 
     // when
-    replier.replyAsItStands(MENTION);
+    replier.replyAsItStands(OFFERED);
 
     // then
-    then(recorder).should().finish(MENTION, DeliveryEnd.ignored());
-  }
-
-  @Test
-  void shouldAskForAQuestionWhenAPickedUpMentionHasNone() {
-    // given
-    given(channel.question(MESSAGE)).willReturn(Optional.of(Question.of(" ", "U1")));
-    given(
-            channel.reply(
-                MESSAGE, Reply.of("Ask me something about the code or the docs of acme/shop.")))
-        .willReturn(POSTED);
-
-    // when
-    var run = replier.replyAsItStands(MENTION);
-
-    // then
-    assertThat(run).isEmpty();
-    then(recorder).should().finish(MENTION, DeliveryEnd.replied(POSTED));
+    then(recorder).should().finish(OFFERED, DeliveryEnd.ignored());
   }
 }

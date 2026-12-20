@@ -18,8 +18,10 @@ import com.agentlab.repodesk.domain.channel.JoinHandler;
 import com.agentlab.repodesk.domain.channel.MessageRef;
 import com.agentlab.repodesk.domain.channel.OfferHandler;
 import com.agentlab.repodesk.domain.channel.PickUpHandler;
+import com.agentlab.repodesk.domain.channel.Reaction;
 import com.agentlab.repodesk.domain.channel.WorkGate;
 import com.agentlab.repodesk.domain.exceptions.DatabaseUnavailableException;
+import com.agentlab.repodesk.domain.exceptions.SlackClientException;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -44,6 +46,15 @@ class SlackEventListenerTest {
           "{\"event\":{\"type\":\"app_mention\",\"channel\":\"C1\",\"ts\":\"1.2\"}}");
   private static final MessageEvent EVENT =
       new MessageEvent("C1", null, null, null, "1.2", null, null, null, null);
+  private static final JsonElement REACTION =
+      JsonParser.parseString(
+          """
+          {"event":{"type":"reaction_added","user":"U1","reaction":"eyes",
+           "item":{"type":"message","channel":"C1","ts":"1.2"}}}
+          """);
+  private static final ReactionEvent REACTED =
+      new ReactionEvent("U1", "eyes", new ReactionEvent.Item("message", "C1", "1.2"));
+  private static final Reaction EYES = new Reaction("C1", "1.2", "U1", "eyes");
   private static final Question QUESTION = Question.of("Where is the limit?", "U1");
   private static final MessageRef MESSAGE = new MessageRef("C1", "1.2", null);
   private static final IncomingMessage ASKED =
@@ -159,5 +170,51 @@ class SlackEventListenerTest {
     // then
     then(pickUps).should().resume(RECEIVED);
     then(pickUps).shouldHaveNoMoreInteractions();
+  }
+
+  @Test
+  void shouldNotAcknowledgeAnAcceptanceItCouldNotSave() {
+    // given
+    given(reactions.toDomain(REACTED)).willReturn(Optional.of(EYES));
+    given(offers.accept(EYES))
+        .willThrow(DatabaseUnavailableException.of(new IllegalStateException("away")));
+
+    // when
+    listener.accept(REACTION, acknowledge);
+
+    // then
+    then(acknowledge).shouldHaveNoInteractions();
+    then(slackWork).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldNotAcknowledgeAnAcceptanceWhileItDoesNotKnowItsOwnId() {
+    // given
+    given(reactions.toDomain(REACTED)).willReturn(Optional.of(EYES));
+    given(offers.accept(EYES)).willThrow(SlackClientException.refused("auth.test", "invalid_auth"));
+
+    // when
+    listener.accept(REACTION, acknowledge);
+
+    // then
+    then(acknowledge).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldGoOnWithTheOthersWhenOneCannotBeLookedAt() {
+    // given
+    var broken = new Delivery(MESSAGE, DeliveryKind.MESSAGE, DeliveryStatus.WORKING);
+    given(pickUps.isAlreadyAnswered(broken)).willThrow(new IllegalStateException("broken"));
+    given(pickUps.isAlreadyAnswered(RECEIVED)).willReturn(false);
+    listener.pickUp(List.of(broken, RECEIVED));
+    then(slackWork).should().execute(work.capture());
+    work.getValue().run();
+    then(slackWork).should(times(2)).execute(work.capture());
+
+    // when
+    work.getValue().run();
+
+    // then
+    then(pickUps).should().resume(RECEIVED);
   }
 }
