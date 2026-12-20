@@ -62,15 +62,15 @@ public class ReplyWriter {
       }
       case AnswerRun.NotFound notFound ->
           Reply.of(
-              saysItWasNotFound(notFound.missingPart())
-                  ? notFound.missingPart()
-                  : "I could not find this in " + repository + ": " + notFound.missingPart());
+              withoutIntroduction(notFound.missingPart()).equals(notFound.missingPart())
+                  ? "I could not find this in " + repository + ": " + notFound.missingPart()
+                  : notFound.missingPart());
       case AnswerRun.Unread unread -> {
         var missingPart = unread.missingPart();
         yield Reply.of(
             missingPart == null
                 ? GITHUB_UNREAD
-                : GITHUB_UNREAD + " What is missing: " + missingPart);
+                : GITHUB_UNREAD + " What is missing: " + withoutIntroduction(missingPart));
       }
       case AnswerRun.Stopped stopped -> Reply.of(reason(stopped.outcome()));
     };
@@ -109,11 +109,11 @@ public class ReplyWriter {
             + ". Mention me to ask one.");
   }
 
-  private boolean saysItWasNotFound(String missingPart) {
-    return INTRODUCTION
-        .matcher(missingPart)
-        .results()
-        .anyMatch(introduction -> introduction.group().contains(repository.toString()));
+  private String withoutIntroduction(String missingPart) {
+    var introduction = INTRODUCTION.matcher(missingPart);
+    return introduction.find() && introduction.group().contains(repository.toString())
+        ? missingPart.substring(introduction.end()).strip()
+        : missingPart;
   }
 
   private static String reason(RunOutcome outcome) {

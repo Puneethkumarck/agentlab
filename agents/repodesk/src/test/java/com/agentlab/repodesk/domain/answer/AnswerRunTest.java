@@ -19,6 +19,7 @@ class AnswerRunTest {
   @CsvSource({
     "One. Two. Three., One. Two. Three., Details.",
     "One. Two. Three. Four `a. B`. Five., One. Two. Three., 'Four `a. B`. Five.\n\nDetails.'",
+    "One. Two. Three. 🙂, One. Two. Three. 🙂, Details.",
     "'One:\n- two\n- three\n- four', 'One:\n- two\n- three', '- four\n\nDetails.'"
   })
   void shouldMoveWhatFollowsTheThirdSentenceToTheDetails(

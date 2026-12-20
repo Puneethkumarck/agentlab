@@ -25,13 +25,27 @@ public final class Sentences {
   private static final String LINE = "\\R+\\s*(?:[-*•](?=\\s)|\\d+[.)](?=[ \\t]+\\S))?\\s*";
   private static final String NEVER_LAST = "(?<!\\be\\.g|\\bi\\.e|\\bvs)";
   private static final String SOMETIMES_LAST = "(?!(?<=\\betc|\\bU\\.S)\\.\\s+\\p{Ll})";
-  private static final String NOT_ONE_LETTER = "(?!(?<=[\\s(]\\p{L})\\.)";
+  private static final String NOT_IN_LETTERS =
+      "(?!(?<=[\\s(]\\p{L})\\.\\s+\\p{L}\\.)(?!(?<=[\\s(]\\p{L}\\.\\s\\p{L})\\.)";
+  private static final String CLOSING = "[\"'”’»」』）)\\]]";
   private static final String END =
       NEVER_LAST
           + SOMETIMES_LAST
-          + NOT_ONE_LETTER
-          + "(?<marks>[.!?\u061f\u06d4\u0964\u17d4\u104b]+[\"'”’»)\\]]*)\\s+";
-  private static final String WIDE_END = "(?<wide>[。！？｡]+[」』）”’\"')\\]]*)\\s*";
+          + NOT_IN_LETTERS
+          + "(?<marks>[.!?\u0589\u061f\u06d4]+"
+          + CLOSING
+          + "*)\\s+";
+  private static final String EAST = "[\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}]";
+  private static final String WIDE_END =
+      "(?<wide>[。！？｡\u0964\u1362\u17d4\u104b]+(?:"
+          + CLOSING
+          + "++(?!\\p{L})|(?!"
+          + CLOSING
+          + "))|(?<="
+          + EAST
+          + ")[.!?]+(?="
+          + EAST
+          + "))\\s*";
   private static final Pattern BREAK =
       Pattern.compile(LINE + "|" + END + "|" + WIDE_END, Pattern.UNICODE_CHARACTER_CLASS);
 
@@ -80,13 +94,21 @@ public final class Sentences {
 
   public static int words(String sentence) {
     var text = CODE.matcher(sentence).replaceAll("code");
-    var spaced =
-        FIVE_SIGNS_A_WORD.matcher(TWO_SIGNS_A_WORD.matcher(text).replaceAll(" ")).replaceAll(" ");
-    var words = Stream.of(SPACES.split(spaced)).filter(word -> WORD.matcher(word).find()).count();
-    return (int) words + wordsWithoutSpaces(text);
+    return (int) tokens(text).filter(word -> WORD.matcher(word).find()).count()
+        + wordsWithoutSpaces(text);
   }
 
-  public static int wordsWithoutSpaces(String text) {
+  public static int tokensAndWords(String text) {
+    return (int) tokens(text).count() + wordsWithoutSpaces(text);
+  }
+
+  private static Stream<String> tokens(String text) {
+    var spaced =
+        FIVE_SIGNS_A_WORD.matcher(TWO_SIGNS_A_WORD.matcher(text).replaceAll(" ")).replaceAll(" ");
+    return Stream.of(SPACES.split(spaced)).filter(token -> !token.isEmpty());
+  }
+
+  private static int wordsWithoutSpaces(String text) {
     return Math.ceilDiv((int) TWO_SIGNS_A_WORD.matcher(text).results().count(), 2)
         + Math.ceilDiv((int) FIVE_SIGNS_A_WORD.matcher(text).results().count(), 5);
   }

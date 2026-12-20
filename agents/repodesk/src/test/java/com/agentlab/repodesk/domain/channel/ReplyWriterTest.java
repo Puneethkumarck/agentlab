@@ -191,4 +191,18 @@ class ReplyWriterTest {
     // then
     assertThat(reply).isEqualTo(Reply.of(expected));
   }
+
+  @Test
+  void shouldNameOnlyWhatIsMissingWhenGitHubCouldNotBeRead() {
+    // given
+    var missing = "Das habe ich in acme/shop nicht gefunden: die Grenze";
+    var run = new AnswerRun.Unread(RUN, RunOutcome.NOT_FOUND, missing);
+
+    // when
+    var reply = writer.write(run);
+
+    // then
+    assertThat(reply)
+        .isEqualTo(Reply.of(ReplyWriter.GITHUB_UNREAD + " What is missing: die Grenze"));
+  }
 }

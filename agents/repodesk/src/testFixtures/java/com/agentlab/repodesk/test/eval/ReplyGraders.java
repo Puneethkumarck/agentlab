@@ -19,7 +19,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class ReplyGraders {
@@ -142,9 +141,7 @@ public final class ReplyGraders {
   }
 
   private static Optional<String> length(AskedAnswer answer) {
-    var words =
-        Stream.of(answer.prose().strip().split("\\s+")).filter(word -> !word.isEmpty()).count()
-            + Sentences.wordsWithoutSpaces(answer.prose());
+    var words = Sentences.tokensAndWords(answer.prose());
     return words <= AnswerValidator.MAX_WORDS
         ? Optional.empty()
         : Optional.of("length: %d words, at most %d".formatted(words, AnswerValidator.MAX_WORDS));
