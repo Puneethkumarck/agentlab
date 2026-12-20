@@ -206,7 +206,7 @@ A model's behaviour is measured, not asserted, so evals run outside both gates. 
 | --- | --- | --- | --- |
 | Research assistant | `./gradlew :agents:research:eval` | 15 of 15 cases, about $0.019 per question (2026-12-18) | [Results](agents/research/evals/results.md) |
 | Stablecoin news desk | `./gradlew :agents:newsdesk:eval` | `baseline`: 7 of 7 hand-written days, about $0.02 per digest (2026-12-19) | [Results](agents/newsdesk/evals/fixture-days-results.md) |
-| Team Slack agent | `./gradlew :agents:repodesk:eval` | 22 of 24 questions and 2 of 2 attacks, about $0.07 per answer (2026-12-20, prompt v12) | [Results](agents/repodesk/evals/results.md) |
+| Team Slack agent | `./gradlew :agents:repodesk:eval` | 29 of 30 questions and 2 of 2 attacks, about $0.07 per answer (2026-12-20, prompt v13) | [Results](agents/repodesk/evals/results.md) |
 
 These are small datasets, and a full score on them does not promise the same on new questions. A separate model also judges whether answers are backed by their sources. That judge is not calibrated yet, so its verdicts are reported and gate nothing. Each agent's README lists its known failure modes.
 
