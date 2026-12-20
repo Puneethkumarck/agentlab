@@ -5,7 +5,11 @@ One Grafana dashboard that shows how every agent does, with alert rules for what
 ## ADDED Requirements
 
 ### Requirement: One dashboard for every agent
-The local stack SHALL show one dashboard for every agent, chosen by a variable whose values come from a metric that an agent sends from its start. It SHALL show runs and outcomes, success and p95 time against the agent's objectives, p50, p95 and p99 of runs, model calls and tools, cost and tokens, tool errors, fallbacks, the circuit breaker, guard trips, feedback, the JVM, the database pool, counts of logged warnings and errors, and the latest runs with their traces. Metrics that only one agent has SHALL be in a row of their own.
+The local stack SHALL show one dashboard for every agent, chosen by a variable whose values come from a metric that an agent sends from its start. Metrics that only one agent has SHALL be in a row of their own.
+
+#### Scenario: What it shows
+- **WHEN** an agent is chosen
+- **THEN** the dashboard shows its runs and outcomes, success and p95 time against its objectives, p50, p95 and p99 of its runs, p95 of model calls and tools, cost and tokens, tool errors, fallbacks, the circuit breaker, guard trips, feedback, the JVM, the database pool, counts of logged warnings and errors, and the latest runs with their traces
 
 #### Scenario: Metrics exist
 - **WHEN** the queries of the dashboard and of the alert rules are read
@@ -23,11 +27,11 @@ Grafana SHALL load the dashboard and the alert rules from files of this reposito
 - **THEN** Grafana LGTM mounts the dashboard folder, the provider file and the alert file read-only, and each mounted path exists in the repository
 
 ### Requirement: Alerts
-Grafana SHALL hold alert rules for: tool errors above 5% in an hour, at least three guard trips in 15 minutes, success and p95 time outside the agent's objective, cost per run of an hour above twice that of the week, spending at 80% and at 100% of the daily cap, an open circuit breaker, a lost Slack connection, and errors in the log. A rule without data SHALL NOT fire.
+Grafana SHALL hold alert rules for: tool errors above 5% in an hour, at least three guard trips in 15 minutes, success and p95 time outside the agent's objective, cost per run of an hour above twice that of the week, spending at 80% and at 100% of the daily cap, an open circuit breaker, a lost Slack connection, an agent that stopped sending metrics, and errors in the log. A rule without data SHALL NOT fire.
 
 #### Scenario: Rules declared
 - **WHEN** the alert file is read
-- **THEN** it holds one rule for each of these, each with a severity and a text that says what to do, and each treats missing data as OK
+- **THEN** it holds one rule for each of these, each with a severity and a text that says what to do, and a panel of the dashboard, and each treats missing data as OK
 
 ### Requirement: History survives a new container
 The local stack SHALL keep Grafana's metrics, traces, logs and settings in a named volume, and metrics for 90 days. Prometheus SHALL count the first event of a counter.

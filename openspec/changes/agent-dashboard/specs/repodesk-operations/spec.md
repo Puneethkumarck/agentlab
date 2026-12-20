@@ -14,9 +14,9 @@ The agent SHALL report what it spent today (UTC) and its daily cap, in US dollar
 ### Requirement: The Slack connection is a metric
 With Slack tokens, the agent SHALL report 1 while its last check found the connection working and 0 otherwise. Without tokens it SHALL report nothing.
 
-#### Scenario: Connected and stopped
-- **WHEN** the agent connects and is then stopped
-- **THEN** the gauge shows 1 and then 0
+#### Scenario: Connected and lost
+- **WHEN** the agent is connected, loses the connection and connects again
+- **THEN** the gauge shows 1, 0 and 1
 
 #### Scenario: No tokens
 - **WHEN** the agent starts without Slack tokens

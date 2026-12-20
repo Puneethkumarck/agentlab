@@ -1,0 +1,158 @@
+package com.agentlab.research;
+
+import static java.util.stream.Collectors.joining;
+import static java.util.stream.Collectors.toSet;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.dataformat.yaml.YAMLMapper;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
+
+import org.junit.jupiter.api.Test;
+
+class AgentDashboardTest {
+
+  private static final Path ROOT = Path.of("../..");
+  private static final Path GRAFANA = ROOT.resolve("observability/grafana");
+  private static final YAMLMapper YAML = new YAMLMapper();
+  private static final JsonNode LGTM =
+      YAML.readTree(ROOT.resolve("compose.yaml").toFile()).at("/services/lgtm");
+  private static final JsonNode DASHBOARD =
+      JsonMapper.shared().readTree(GRAFANA.resolve("dashboards/agents.json").toFile());
+  private static final JsonNode RULES =
+      YAML.readTree(GRAFANA.resolve("provisioning/alerts.yaml").toFile()).at("/groups/0/rules");
+  private static final String LABELS_AND_FUNCTIONS =
+      "\\{[^}]*}|\\[[^]]*]|\\b(by|on) \\([^)]*\\)|histogram_quantile|last_over_time";
+  private static final Pattern METRIC = Pattern.compile("[a-z0-9]+(_[a-z0-9]+)+");
+  private static final Pattern METER = Pattern.compile("\"(agentlab(?:\\.[a-z0-9]+)+)\"");
+  private static final String UNIT_AND_KIND = "(_usd|_milliseconds)?(_total|_bucket|_sum|_count)?";
+
+  @Test
+  void shouldNameOnlyMetricsThatTheAgentsExport() throws IOException {
+    // given
+    var expressions = new HashSet<>(DASHBOARD.findValuesAsString("expr"));
+    expressions.addAll(RULES.findValuesAsString("expr"));
+    var exported = Files.readAllLines(Path.of("src/test/resources/exported-metrics.txt"));
+    var sources = new StringBuilder();
+    for (var module : List.of("platform-core", "agents/repodesk")) {
+      try (var files = Files.walk(ROOT.resolve(module).resolve("src/main/java"))) {
+        for (var file : files.filter(Files::isRegularFile).toList()) {
+          sources.append(Files.readString(file));
+        }
+      }
+    }
+    var own =
+        METER
+            .matcher(sources)
+            .results()
+            .map(meter -> meter.group(1).replace('.', '_'))
+            .collect(joining("|", "(", ")" + UNIT_AND_KIND));
+
+    // when
+    var named =
+        expressions.stream()
+            .map(expression -> expression.replaceAll(LABELS_AND_FUNCTIONS, ""))
+            .flatMap(expression -> METRIC.matcher(expression).results())
+            .map(MatchResult::group)
+            .collect(toSet());
+
+    // then
+    assertThat(named)
+        .hasSizeGreaterThan(30)
+        .allMatch(name -> exported.contains(name) || name.matches(own));
+  }
+
+  @Test
+  void shouldReadNoLogRecords() {
+    // when
+    var sources =
+        DASHBOARD.findValues("datasource").stream()
+            .map(source -> source.path("uid").asString())
+            .collect(toSet());
+
+    // then
+    assertThat(sources).containsExactlyInAnyOrder("prometheus", "tempo");
+  }
+
+  @Test
+  void shouldHaveARuleForEverythingThatNeedsAPerson() {
+    // when
+    var rules = RULES.findValuesAsString("uid");
+
+    // then
+    assertThat(rules)
+        .containsExactlyInAnyOrder(
+            "agentlab-silent",
+            "agentlab-success",
+            "agentlab-p95",
+            "agentlab-tool-errors",
+            "agentlab-guard-trips",
+            "agentlab-cost",
+            "agentlab-spending-80",
+            "agentlab-spending-100",
+            "agentlab-breaker",
+            "agentlab-slack",
+            "agentlab-log-errors");
+  }
+
+  @Test
+  void shouldPointEachRuleToAPanelAndStayQuietWithoutData() {
+    // given
+    var panels = DASHBOARD.get("panels").findValuesAsString("id");
+
+    // when
+    var rules = RULES.valueStream();
+
+    // then
+    assertThat(rules)
+        .allSatisfy(rule -> {
+          assertThat(rule.get("noDataState").asString()).isEqualTo("OK");
+          assertThat(rule.at("/labels/severity").asString()).isIn("warning", "critical");
+          assertThat(rule.at("/annotations/summary").asString()).isNotBlank();
+          assertThat(rule.at("/annotations/__dashboardUid__").asString())
+              .isEqualTo(DASHBOARD.get("uid").asString());
+          assertThat(panels).contains(rule.at("/annotations/__panelId__").asString());
+        });
+  }
+
+  @Test
+  void shouldMountFilesThatExistAndKeepTheDataInAVolume() {
+    // when
+    var mounts = LGTM.get("volumes").valueStream().map(JsonNode::asString).toList();
+
+    // then
+    assertThat(mounts)
+        .containsExactly(
+            "lgtm:/data",
+            "./observability/grafana/dashboards:/etc/agentlab/dashboards:ro",
+            "./observability/grafana/provisioning/dashboards.yaml"
+                + ":/otel-lgtm/grafana/conf/provisioning/dashboards/agentlab.yaml:ro",
+            "./observability/grafana/provisioning/alerts.yaml"
+                + ":/otel-lgtm/grafana/conf/provisioning/alerting/agentlab.yaml:ro");
+    assertThat(mounts.stream().skip(1).map(mount -> ROOT.resolve(mount.split(":")[0])))
+        .allMatch(Files::exists);
+  }
+
+  @Test
+  void shouldKeepMetricsFor90DaysAndCountTheFirstEvent() {
+    // when
+    var environment = YAML.convertValue(LGTM.get("environment"), Map.class);
+
+    // then
+    assertThat(environment)
+        .isEqualTo(
+            Map.of(
+                "PROMETHEUS_EXTRA_ARGS",
+                "--enable-feature=created-timestamp-zero-ingestion"
+                    + " --storage.tsdb.retention.time=90d"));
+  }
+}

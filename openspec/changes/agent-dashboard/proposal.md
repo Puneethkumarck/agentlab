@@ -4,7 +4,7 @@ Every agent sends its telemetry to the local Grafana, but nobody can see at a gl
 
 ## What Changes
 
-- One Grafana dashboard for every agent and ten alert rules, as files that Grafana loads at its start.
+- One Grafana dashboard for every agent and eleven alert rules, as files that Grafana loads at its start.
 - The platform exports buckets for runs, model calls, tools and screenings, and gives each agent its objectives as metrics.
 - The platform leaves health checks out of traces and request metrics.
 - A tool name that the model made up no longer becomes a metric label.

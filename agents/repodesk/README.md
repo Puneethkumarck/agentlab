@@ -156,9 +156,23 @@ Anyone can add 👍 or 👎 to an answer, in any skin tone, and take it away aga
 make disliked
 ```
 
-This lists the answers with a 👎, newest first: when, how many, a link to the thread and a link to the trace. The owner decides which become eval cases. It asks the running agent (`/actuator/disliked`), at `http://localhost:8082`, the port of the compose service, or at `REPODESK_URL` (`http://localhost:8080` for `bootRun`). Grafana in the local stack forgets its traces when its container is replaced, and then the second link finds nothing.
+This lists the answers with a 👎, newest first: when, how many, a link to the thread and a link to the trace. The owner decides which become eval cases. It asks the running agent (`/actuator/disliked`), at `http://localhost:8082`, the port of the compose service, or at `REPODESK_URL` (`http://localhost:8080` for `bootRun`). Grafana in the local stack keeps traces for a limited time, and after that the second link finds nothing.
 
 `bootRun` listens on every network interface, so others on your network can open the list too. The compose service listens on this machine only.
+
+## How it does
+
+The dashboard at `http://localhost:3000/d/agentlab-agents` shows its runs, cost, speed, alerts and the latest traces ([how to read it](../research/README.md#the-dashboard)). These metrics are its own, and none holds text or an ID:
+
+| Metric | Shows |
+| --- | --- |
+| `agentlab.spending.today`, `.cap` | US dollars spent this UTC day, and the daily cap |
+| `agentlab.slack.connected` | 1 while the last check found Slack connected; missing without tokens |
+| `agentlab.answer.wait` | From the message to the posted answer, without accepted offers |
+| `agentlab.deliveries.unfinished` | Messages received or being worked on |
+| `agentlab.pictures` | Pictures by `result`: `posted` or `failed` |
+| `agentlab.screening` | Screenings by decision, and their time |
+| `agentlab.feedback` | 👍 and 👎 there are now |
 
 ## When something fails
 
