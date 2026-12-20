@@ -26,6 +26,8 @@ ROLES = {
     "plain": ("#ffffff", "#3a4248"),
 }
 ICONS = {
+    "jar": "M16 6H44V14H16ZM18 14Q8 20 8 30V48Q8 56 16 56H44Q52 56 52 48V30Q52 20 42 14Z",
+    "moon": "M38 6Q16 10 16 32Q16 52 40 54Q10 64 6 34Q6 8 38 6Z",
     "eyes": "M27 30A11 17 0 1 1 5 30A11 17 0 1 1 27 30ZM55 30A11 17 0 1 1 33 30A11 17 0 1 1 55 30ZM18 34V40M46 34V40",
     "database": "M8 14Q8 6 30 6Q52 6 52 14V46Q52 54 30 54Q8 54 8 46ZM8 14Q8 22 30 22Q52 22 52 14M8 30Q8 38 30 38Q52 38 52 30",
     "bolt": "M34 4L12 34H27L22 56L48 24H32Z",
@@ -58,10 +60,25 @@ class Figure:
     def __init__(self, path, width, height, label):
         self.path, self.label, self.width, self.height = path, label, width, height
         self.glyphs = {}
+        self.hatches = {}
         self.parts, self.rand = [], random.Random(path)
 
     def add(self, markup):
         self.parts.append(markup)
+
+    def hatch(self, role):
+        self.hatches[role] = (
+            f'<pattern id="h-{role}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-40)">'
+            f'<path d="M0 0V7" stroke="{ROLES[role][1]}" stroke-width="1.2" opacity=".35"/></pattern>')
+        return f"h-{role}"
+
+    def shade(self, x, y, w, h, role, radius=12):
+        self.add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{radius}" fill="url(#{self.hatch(role)})"/>')
+
+    def fits(self, text, size, width):
+        widest = max(self.measure(line, size) for line in text.split("\n"))
+        if widest > width:
+            raise ValueError(f"{self.path}: {text!r} is {widest:.0f} wide, {width:.0f} available")
 
     def jitter(self, amount=1.3):
         return self.rand.uniform(-amount, amount)
@@ -96,9 +113,10 @@ class Figure:
         fill, line = ROLES[role]
         body = ICONS[name]
         filled = name not in ("star", "check", "cross", "code")
+        hatch = f'<path d="{body}" fill="url(#{self.hatch(role)})" stroke="none"/>' if filled else ""
         self.add(f'<g transform="translate({x} {y}) scale({scale})" stroke="{line}" stroke-linecap="round" '
                  f'stroke-linejoin="round"><path d="{body}" fill="{fill if filled else "none"}" '
-                 f'stroke-width="{2.6 if filled else 4}"/><path d="{body}" fill="none" stroke-width="1" opacity=".5" '
+                 f'stroke-width="{2.6 if filled else 4}"/>{hatch}<path d="{body}" fill="none" stroke-width="1" opacity=".5" '
                  f'transform="translate(.8 -.6)"/></g>')
 
     @staticmethod
@@ -139,8 +157,62 @@ class Figure:
         head = [(x1 - 12 * math.cos(angle + s), y1 - 12 * math.sin(angle + s)) for s in (0.45, -0.45)]
         self.stroke([head[0], (x1, y1), head[1]], colour, 2.2)
 
+    def robot(self, x, y, scale=1.0, mood="happy"):
+        """About 80 wide and 110 high at scale 1."""
+        line, at = ROLES["agent"][1], lambda px, py: (x + px * scale, y + py * scale)
+        self.stroke([at(40, 2), at(40, 14)], line, 2.4)
+        self.box(x + 8 * scale, y + 14 * scale, 64 * scale, 46 * scale, "agent", radius=12 * scale)
+        self.shade(x + 8 * scale, y + 14 * scale, 64 * scale, 46 * scale, "agent", 12 * scale)
+        self.box(x + 18 * scale, y + 64 * scale, 44 * scale, 30 * scale, "agent", radius=8 * scale)
+        for px in (28, 52):
+            self.stroke([at(px, 94), at(px, 108)], line, 2.4)
+            if mood == "asleep":
+                self.stroke([at(px - 5, 34), at(px, 37), at(px + 5, 34)], INK, 2)
+            else:
+                cx, cy = at(px, 33)
+                self.add(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{3.6 * scale:.1f}" fill="{INK}"/>')
+        mouth = {"happy": [(30, 45), (35, 50), (45, 50), (50, 45)], "sad": [(30, 51), (35, 46), (45, 46), (50, 51)]}
+        self.stroke([at(*point) for point in mouth.get(mood, [(32, 48), (48, 48)])], INK, 2)
+        arms = {"happy": ((6, 60), (74, 60)), "sad": ((8, 92), (72, 92))}.get(mood, ((4, 82), (76, 82)))
+        self.stroke([at(18, 72), at(*arms[0])], line, 2.4)
+        self.stroke([at(62, 72), at(*arms[1])], line, 2.4)
+
+    def person(self, x, y, scale=1.0, role="you"):
+        """About 60 wide and 100 high at scale 1."""
+        fill, line = ROLES[role]
+        body = "M6 98Q4 52 30 52Q56 52 54 98Z"
+        self.add(f'<g transform="translate({x} {y}) scale({scale})"><path d="{body}" fill="{fill}" stroke="{line}" '
+                 f'stroke-width="2.4" stroke-linejoin="round"/><path d="{body}" fill="url(#{self.hatch(role)})"/></g>')
+        self.circle(x + 30 * scale, y + 26 * scale, 20 * scale, role)
+        for px in (23, 37):
+            self.add(f'<circle cx="{x + px * scale:.1f}" cy="{y + 24 * scale:.1f}" r="{2.4 * scale:.1f}" fill="{INK}"/>')
+        self.stroke([(x + px * scale, y + py * scale) for px, py in ((23, 33), (30, 37), (37, 33))], INK, 1.8)
+
+    def say(self, x, y, w, h, text, tail, role="plain", size=19):
+        """A speech bubble; tail is the point the bubble speaks from."""
+        fill, line = ROLES[role]
+        self.fits(text, size, w - 12)
+        self.box(x, y, w, h, role, radius=14)
+        tx, ty = tail
+        if ty > y + h:
+            base = [(min(max(tx - 8, x + 16), x + w - 34), y + h - 1), (min(max(tx + 10, x + 34), x + w - 16), y + h - 1)]
+        else:
+            side = x if tx < x else x + w
+            middle = min(max(ty, y + 16), y + h - 16)
+            base = [(side, middle - 8), (side, middle + 8)]
+        (ax, ay), (bx, by) = base
+        self.add(f'<path d="M{ax} {ay}L{tx} {ty}L{bx} {by}Z" fill="{fill}" stroke="{fill}" stroke-width="3"/>')
+        self.stroke([base[0], tail, base[1]], line, 2.2)
+        lines = text.count("\n") + 1
+        self.text(x + w / 2, y + h / 2 + size * 0.34 - (lines - 1) * size * 0.59, text, size)
+
+    def paper(self, x, y, w, h, text, role="plain", size=18):
+        self.fits(text, size, w - 10)
+        self.labelled(x, y, w, h, text, role, size)
+
     def save(self):
         defs = "".join(f'<path id="{name}" d="{path}"/>' for name, path in self.glyphs.values())
+        defs += "".join(self.hatches.values())
         target = ROOT / f"{self.path}.svg"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(
@@ -148,3 +220,24 @@ class Figure:
             f'aria-label="{self.label}"><defs>{defs}</defs>'
             f'<rect width="{self.width}" height="{self.height}" rx="16" fill="{PAPER}"/>'
             + "".join(self.parts) + "</svg>\n", encoding="utf-8")
+
+
+PANEL_WIDTH, PANEL_HEIGHT, GAP = 312, 292, 16
+
+
+def strip(path, label, *panels):
+    """A comic strip, three panels to a row. A panel is (caption, draw); draw gets the figure and the
+    panel's top left corner, and has 312 by 210 to draw in."""
+    rows = (len(panels) + 2) // 3
+    figure = Figure(path, 1000, rows * (PANEL_HEIGHT + GAP) + GAP, label)
+    for number, (caption, draw) in enumerate(panels, 1):
+        x = GAP + (number - 1) % 3 * (PANEL_WIDTH + GAP)
+        y = GAP + (number - 1) // 3 * (PANEL_HEIGHT + GAP)
+        figure.box(x, y, PANEL_WIDTH, PANEL_HEIGHT)
+        draw(figure, x, y)
+        figure.circle(x + 22, y + 22, 14)
+        figure.text(x + 22, y + 28, str(number), 18)
+        figure.fits(caption, 21, PANEL_WIDTH - 14)
+        lines = caption.count("\n") + 1
+        figure.text(x + PANEL_WIDTH / 2, y + (250 if lines == 1 else 240), caption, 21)
+    figure.save()

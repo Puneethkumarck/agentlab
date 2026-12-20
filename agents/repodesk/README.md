@@ -2,69 +2,50 @@
 
 Answers a team's questions in Slack from its GitHub repository. Its words are in [CONTEXT.md](CONTEXT.md), its decisions in [docs/adr](docs/adr), its error codes in [ERRORS.md](ERRORS.md) and its [threat model](THREAT-MODEL.md).
 
-It answers from code, documents, issues, pull requests and CI runs: the message gets ⏳, then one answer in its thread with links to the sources, and the ⏳ goes. A message that mentions it is answered without a screening. Every other message is screened: the agent answers when it is a question the repository can answer. When it is not sure, it adds 👀 and looks the question up only if someone adds 👀 too. Otherwise it stays silent. A question asked in a thread is understood from the messages before it. It stops for the day once it has spent $20 ([Daily cap](#daily-cap)). Keep it in a private test channel until the [go-live checklist](docs/go-live.md) is done.
-
-**Every message people write in its channels leaves Slack.** To screen a message, the agent sends its text and the earlier messages of its thread to TypeSafe. To answer one, it sends them to Anthropic. See [Screening](#screening).
+**Every message people write in its channels leaves Slack.** To screen a message, the agent sends its text and the earlier messages of its thread to TypeSafe. To answer one, it sends them to Anthropic. See [Screening](#screening). Keep it in a private test channel until the [go-live checklist](docs/go-live.md) is done.
 
 ## The story in pictures
 
-Someone asks in Slack: "How many items fit in one order?" The answer is in the code. But whoever asks may not read code, and whoever reads code is busy. This agent looks it up and replies **in the same thread, in plain words, with links to the proof**.
+> **In one line:** ask in Slack, and get one answer in the thread, in plain words, with links to the proof.
 
-![A Slack thread. The reply says that one order can hold 40 items at most, names the file and the setting, and links its sources.](docs/images/big-idea.svg)
+### One question
 
-In the drawings, blue is people, green is the agent, amber is limits and safety, purple is the outside world, yellow is an answer, and red is something that went wrong.
+![Six panels. Someone asks in Slack how many items fit in one order. The agent marks the message with an hourglass. It opens CheckoutLimits.java and finds MAX_ITEMS = 40. It looks for a reason and finds none. Code checks its sources. It replies once: 40 at most, no reason given, two links.](docs/images/one-question.svg)
 
-### First: is this message for me?
+### When it speaks, and when it does not
 
-An assistant that jumps into every chat is soon thrown out. So before any work, a small decision model, Jev, judges each message.
+![Three panels. A question gets an answer. When the agent is not sure it adds eyes, and answers if you add eyes too. A message about lunch gets nothing.](docs/images/when-it-speaks.svg)
 
-![A question gets an answer. An unclear message gets eyes as an offer. A chat about lunch gets silence.](docs/images/three-reactions.svg)
+### The power goes out
 
-The middle way is the polite one. When the agent is not sure, it adds 👀 and waits. If anyone adds 👀 too, it answers. Jev writes no text and costs about 3 cents for a thousand messages, so it can look at everything.
+![Three panels. The agent saves the ID of a message before it tells Slack "got it". Then it is stopped. After the restart it looks for its own reply: if it is there, done; if not, it starts over.](docs/images/it-forgets-nothing.svg)
 
-### Then: look it up, step by step
+### Where your words go
 
-![Five steps: search for the words, search for MAX_ITEMS, read CheckoutLimits.java and the README, look for a reason in the docs, and answer with sources 2 and 3.](docs/images/one-question.svg)
+![Three panels. A password or an attack is stopped at the door. Other messages go to Jev at TypeSafe, and those it answers to Claude at Anthropic. The database keeps IDs and cost, not text.](docs/images/where-words-go.svg)
 
-1. **A guess at the words.** It does not know the code yet, so it searches for what a person would say.
-2. **A better guess.** It tries the name that a Java constant would have, and looks at the top folder.
-3. **Read, not skim.** It opens the file itself. `MAX_ITEMS = 40`.
-4. **Ask the next question.** A number makes people ask "why 40?", so it looks for a reason in the docs.
-5. **Say what is missing.** There is none, and the answer says so instead of making one up.
+### The purse
 
-It can only read: code, documents, issues, pull requests and CI runs of one repository.
-
-### What if it stops halfway?
-
-Programs get restarted in the middle of things. Nobody should lose an answer, or get it twice.
-
-![The message ID is saved before Slack is told. After a stop the agent starts over, or finds the reply it had already posted.](docs/images/never-twice.svg)
-
-The trick is the order: save first, then tell Slack "got it". [What it records](#what-it-records) lists the rare cases that remain.
-
-### Where do my words go?
-
-![The message goes to TypeSafe to be judged and to Anthropic to be answered. Postgres keeps only IDs, states and cost.](docs/images/where-text-goes.svg)
-
-A message that mentions the agent skips TypeSafe. The check for secrets covers the new message, not the older ones in its thread. See [Screening](#screening).
-
-### What does it cost?
-
-An answer costs some cents, and a busy channel asks a lot. So there is a fixed end to it:
-
-![A bar of spending: 5.91 of 20 dollars. At the cap there is one notice per channel, then silence until midnight UTC.](docs/images/daily-cap.svg)
+![Three panels. Each answer costs some cents. At 20 dollars the agent says so once in a channel and stops. It sleeps until 00:00 UTC.](docs/images/the-purse.svg)
 
 ### A real day
 
-This is its part of the dashboard, after a day of development and testing (2026-12-20):
-
 ![Grafana: Slack connected, 5.91 dollars spent today, 30% of the daily cap, nothing unfinished, p95 wait of 1.3 minutes, and charts of screened messages, screening time, wait and pictures.](docs/images/dashboard.png)
 
-Read it from left to right. It is connected, it has used 30% of its daily cap, and nothing is unfinished. Half of the people got their answer within about 15 seconds lately, but the slowest waited more than a minute. The root README follows [one of these runs](../../README.md#follow-one-red-number) into its trace.
+Its row on the dashboard, 2026-12-20. [Follow one run into its trace](../../README.md#follow-one-red-number).
 
-**What is real here:** the question, the five steps, the answer and the two decisions by Jev are from the [recordings](src/businessTest/resources/recordings) that the tests replay. They read a [made-up shop](src/testFixtures/tiny-repository/README.md) instead of a real repository. The answer is shortened in the drawing.
+<details>
+<summary>What is real in these pictures</summary>
 
-Everything below is reference.
+The question, the look-ups, the answer and the decision about lunch come from [recordings](src/businessTest/resources/recordings) that the tests replay, on a [made-up shop](src/testFixtures/tiny-repository/README.md). The answer is shortened. The ID 42 and the password are made up. A message that mentions the agent goes to Claude without Jev, and the check at the door covers the new message, not the older ones in its thread.
+
+</details>
+
+**Next:** [start it](#start-it), or read what it does with [messages](#screening) and [money](#daily-cap). Everything below is reference.
+
+## What it does
+
+It answers from code, documents, issues, pull requests and CI runs: the message gets ⏳, then one answer in its thread with links to the sources, and the ⏳ goes. A message that mentions it is answered without a screening. Every other message is screened: the agent answers when it is a question the repository can answer. When it is not sure, it adds 👀 and looks the question up only if someone adds 👀 too. Otherwise it stays silent. A question asked in a thread is understood from the messages before it. It stops for the day once it has spent $20 ([Daily cap](#daily-cap)).
 
 ## Start it
 

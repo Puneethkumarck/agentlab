@@ -1,6 +1,6 @@
 """The figures of the root README."""
 
-from sketch import INK, MUTED, ROLES, Figure
+from sketch import INK, MUTED, ROLES, Figure, strip
 
 
 def safety_rails():
@@ -239,4 +239,33 @@ def hexagon():
     f.save()
 
 
-FIGURES = (whole_picture, safety_rails, outcomes, one_trace, checks, hexagon, three_agents, road)
+def why():
+    def loop(f, x, y):
+        f.robot(x + 22, y + 84, 1.05)
+        f.icon("book", x + 200, y + 92, 1.4, "outside")
+        f.arrow((x + 112, y + 118), (x + 192, y + 118))
+        f.arrow((x + 192, y + 150), (x + 112, y + 150))
+        f.text(x + 152, y + 106, "asks", 20)
+        f.text(x + 152, y + 178, "reads", 20)
+
+    def alone(f, x, y):
+        f.robot(x + 112, y + 82, 1.05, "sad")
+        f.icon("coin", x + 30, y + 50, 0.9, "data")
+        f.text(x + 58, y + 130, "spends", 20, colour=ROLES["fail"][1])
+        f.icon("hourglass", x + 232, y + 50, 0.9, "safety")
+        f.text(x + 258, y + 130, "never stops", 20, colour=ROLES["fail"][1])
+        f.say(x + 78, y + 22, 156, 40, "obey me, robot!", (x + 150, y + 80), "fail", 20)
+
+    def leash(f, x, y):
+        f.box(x + 24, y + 36, 264, 170, "safety", "9 7")
+        f.robot(x + 44, y + 78)
+        for i, (icon, name) in enumerate((("shield", "guards"), ("hourglass", "limits"), ("chart", "a trace"))):
+            f.icon(icon, x + 158, y + 50 + i * 50, 0.62, "safety")
+            f.text(x + 206, y + 76 + i * 50, name, 21, "start")
+
+    strip("docs/images/why-a-platform", "Why agents need a platform: a loop left alone spends, never stops and obeys strangers",
+          ("An agent is a loop:\nask, read, ask again.", loop), ("Left alone, a loop can\nget into trouble.", alone),
+          ("So AgentLab builds the\nleash, once, for all agents.", leash))
+
+
+FIGURES = (why, whole_picture, safety_rails, outcomes, one_trace, checks, hexagon, three_agents, road)
