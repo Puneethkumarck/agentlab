@@ -2,11 +2,15 @@ package com.agentlab.repodesk.test.config;
 
 import static lombok.AccessLevel.PRIVATE;
 
+import com.agentlab.platform.test.postgres.TestDatabase;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.repodesk.test.github.StandInGitHub;
 import com.agentlab.repodesk.test.slack.StandInSlack;
 
 import lombok.NoArgsConstructor;
+
+import java.util.function.Function;
+import java.util.stream.Stream;
 
 import org.springframework.test.context.DynamicPropertyRegistry;
 
@@ -30,6 +34,16 @@ public final class StandIns {
     registry.add("application.clients.typesafe.url", SharedWireMock::baseUrl);
     registry.add("application.clients.typesafe.read-timeout", () -> "300ms");
     registry.add("application.clients.typesafe.retry-delay", () -> "1ms");
+  }
+
+  public static void registerDatabase(DynamicPropertyRegistry registry, TestDatabase database) {
+    database.settings().forEach((name, value) -> registry.add(name, () -> value));
+  }
+
+  public static String[] arguments(TestDatabase database, String... more) {
+    return Stream.of(Stream.of("--server.port=0"), database.arguments(), Stream.of(more))
+        .flatMap(Function.identity())
+        .toArray(String[]::new);
   }
 
   public static void registerModel(DynamicPropertyRegistry registry) {

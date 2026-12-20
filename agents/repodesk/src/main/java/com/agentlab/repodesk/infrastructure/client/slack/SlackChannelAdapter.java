@@ -20,6 +20,7 @@ import com.slack.api.methods.response.conversations.ConversationsRepliesResponse
 import com.slack.api.model.Message;
 import lombok.RequiredArgsConstructor;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -80,29 +81,46 @@ public class SlackChannelAdapter implements SlackChannel {
     return new SlackThread(agent.getUserId(), List.copyOf(earlier.values()));
   }
 
-  private boolean isPosted(MessageRef message, String reply) {
+  @Override
+  public List<String> ownRepliesAfter(MessageRef message) {
+    return calls.retried(() -> ownMessagesAfter(message, NO_THREAD)).stream()
+        .map(Message::getTs)
+        .sorted()
+        .toList();
+  }
+
+  private Optional<String> posted(MessageRef message, String reply) {
+    var agentId = agentId();
+    var expected = SlackText.comparable(SlackText.plain(reply, agentId));
+    return ownMessagesAfter(message, "").stream()
+        .filter(found ->
+            SlackText.comparable(
+                    SlackText.plain(Objects.requireNonNullElse(found.getText(), ""), agentId))
+                .equals(expected))
+        .map(Message::getTs)
+        .findFirst();
+  }
+
+  private List<Message> ownMessagesAfter(MessageRef message, String harmless) {
     var agent = calls.once("auth.test", "", () -> slack.authTest(request -> request));
-    var expected = SlackText.comparable(SlackText.plain(reply, agent.getUserId()));
+    var own = new ArrayList<Message>();
     var cursor = "";
     do {
       var from = cursor;
       var page =
           calls.once(
               READ_THREAD,
-              "",
+              harmless,
               () ->
                   slack.conversationsReplies(
                       request -> page(request, message, from).oldest(message.timestamp())));
-      if (page.getMessages().stream()
+      Optional.ofNullable(page.getMessages()).orElse(List.of()).stream()
           .filter(found -> found.getTs().compareTo(message.timestamp()) > 0)
-          .map(found -> toDomain(found, agent))
-          .filter(found -> found.writer().equals(Writer.AGENT))
-          .anyMatch(found -> SlackText.comparable(found.text()).equals(expected))) {
-        return true;
-      }
+          .filter(found -> writer(found, agent).equals(Writer.AGENT))
+          .forEach(own::add);
       cursor = next(page);
     } while (!cursor.isEmpty());
-    return false;
+    return own;
   }
 
   private static ConversationsRepliesRequestBuilder page(
@@ -186,21 +204,17 @@ public class SlackChannelAdapter implements SlackChannel {
   }
 
   @Override
-  public void reply(MessageRef message, Reply reply) {
+  public String reply(MessageRef message, Reply reply) {
     var text = SlackText.of(reply);
     var attempts = new AtomicInteger();
     try {
-      calls.retried(() -> {
-        if (attempts.getAndIncrement() > 0 && isPosted(message, text)) {
-          return true;
-        }
-        post(message, text);
-        return true;
+      return calls.retried(() -> {
+        var earlier =
+            attempts.getAndIncrement() > 0 ? posted(message, text) : Optional.<String>empty();
+        return earlier.orElseGet(() -> post(message, text));
       });
     } catch (SlackServerException failure) {
-      if (!isPosted(message, text)) {
-        throw failure;
-      }
+      return posted(message, text).orElseThrow(() -> failure);
     }
   }
 
@@ -212,13 +226,15 @@ public class SlackChannelAdapter implements SlackChannel {
         () -> slack.chatPostMessage(request -> message(request, channel, SlackText.of(line))));
   }
 
-  private void post(MessageRef message, String text) {
-    calls.once(
-        "chat.postMessage",
-        "",
-        () ->
-            slack.chatPostMessage(
-                request -> message(request, message.channel(), text).threadTs(message.thread())));
+  private String post(MessageRef message, String text) {
+    return calls
+        .once(
+            "chat.postMessage",
+            "",
+            () ->
+                slack.chatPostMessage(request ->
+                    message(request, message.channel(), text).threadTs(message.thread())))
+        .getTs();
   }
 
   private static ChatPostMessageRequestBuilder message(

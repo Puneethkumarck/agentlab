@@ -53,7 +53,10 @@ final class SlackConnection extends SocketModeClientJavaWSImpl {
   }
 
   private void receive(EventsApiEnvelope envelope, SlackEventListener listener) {
-    sendSocketModeResponse(AckResponse.builder().envelopeId(envelope.getEnvelopeId()).build());
-    listener.accept(envelope.getPayload());
+    listener.accept(
+        envelope.getPayload(),
+        () ->
+            sendSocketModeResponse(
+                AckResponse.builder().envelopeId(envelope.getEnvelopeId()).build()));
   }
 }

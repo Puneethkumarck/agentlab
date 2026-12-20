@@ -24,6 +24,10 @@ _Avoid_: triage (a label on our issues), filter, routing
 The emoji reaction the agent adds to a message when it is not sure the message is a question for it. It looks the answer up only if someone adds the same reaction within 24 hours.
 _Avoid_: suggestion, prompt, confirmation
 
+**Delivery**:
+The agent's record of one message event from Slack: its IDs and how far the work on it got, never its text. A second delivery of the same message changes nothing.
+_Avoid_: message (Slack's, with its text), event, job
+
 **Answer**:
 The agent's one reply in the thread to a question: a short part in plain words that anyone in the thread can follow, then the details, then links to its sources. When the sources cannot answer, it is a plain "not found".
 _Avoid_: response, report (a research term), digest (a news desk term)

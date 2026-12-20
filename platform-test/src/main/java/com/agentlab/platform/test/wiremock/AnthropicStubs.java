@@ -8,6 +8,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
+import static org.awaitility.Awaitility.await;
 
 import com.agentlab.platform.test.recording.ModelRecording;
 
@@ -27,6 +28,7 @@ public final class AnthropicStubs {
   public static final String MESSAGES_PATH = "/v1/messages";
 
   private static final String SCENARIO = "anthropic-conversation";
+  private static final Duration PATIENCE = Duration.ofSeconds(15);
   private static final int FALLBACK_PRIORITY = 10;
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -121,6 +123,10 @@ public final class AnthropicStubs {
     return server.findAll(postRequestedFor(urlPathEqualTo(MESSAGES_PATH))).stream()
         .map(request -> JSON.readTree(request.getBodyAsString()))
         .toList();
+  }
+
+  public void awaitRequests(int count) {
+    await().atMost(PATIENCE).until(() -> messageRequests().size() >= count);
   }
 
   public List<String> messageHeaders(String name) {

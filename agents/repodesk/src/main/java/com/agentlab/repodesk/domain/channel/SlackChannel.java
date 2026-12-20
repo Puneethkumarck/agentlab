@@ -3,6 +3,7 @@ package com.agentlab.repodesk.domain.channel;
 import com.agentlab.repodesk.domain.answer.Question;
 import com.agentlab.repodesk.domain.answer.SlackThread;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface SlackChannel {
@@ -19,7 +20,9 @@ public interface SlackChannel {
 
   void clearWorking(MessageRef message);
 
-  void reply(MessageRef message, Reply reply);
+  String reply(MessageRef message, Reply reply);
+
+  List<String> ownRepliesAfter(MessageRef message);
 
   void announce(String channel, Reply line);
 }

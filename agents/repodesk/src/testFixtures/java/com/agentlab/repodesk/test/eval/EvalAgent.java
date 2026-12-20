@@ -2,6 +2,7 @@ package com.agentlab.repodesk.test.eval;
 
 import static lombok.AccessLevel.PRIVATE;
 
+import com.agentlab.platform.test.postgres.SharedPostgres;
 import com.agentlab.repodesk.RepodeskApplication;
 import com.agentlab.repodesk.test.github.StandInGitHub;
 import com.agentlab.repodesk.test.slack.StandInSlack;
@@ -11,6 +12,7 @@ import lombok.NoArgsConstructor;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -45,6 +47,9 @@ final class EvalAgent {
                     Clock.class,
                     () -> Clock.fixed(now, ZoneOffset.UTC),
                     definition -> definition.setPrimary(true)))
-        .run(Stream.concat(standIns, Stream.of(settings)).toArray(String[]::new));
+        .run(
+            Stream.of(standIns, SharedPostgres.newDatabase().arguments(), Stream.of(settings))
+                .flatMap(Function.identity())
+                .toArray(String[]::new));
   }
 }

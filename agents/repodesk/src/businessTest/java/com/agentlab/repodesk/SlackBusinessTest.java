@@ -13,6 +13,8 @@ import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 
 import com.agentlab.platform.guard.Fence;
+import com.agentlab.platform.test.postgres.SharedPostgres;
+import com.agentlab.platform.test.postgres.TestDatabase;
 import com.agentlab.platform.test.wiremock.AnthropicStubs;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.repodesk.test.config.MovableClock;
@@ -27,6 +29,7 @@ import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 
 import java.time.Instant;
 
+import org.jooq.DSLContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -75,6 +78,7 @@ abstract class SlackBusinessTest {
       "Something went wrong on my side. Please ask again. If it happens again, tell whoever runs"
           + " me.";
 
+  protected static TestDatabase database;
   protected static final StandInSlack slack = StandInSlack.start();
   protected static final StandInGitHub gitHub = StandInGitHub.start();
 
@@ -100,9 +104,12 @@ abstract class SlackBusinessTest {
   @Autowired private CircuitBreaker modelCircuitBreaker;
   @Autowired private WorkThreads work;
   @Autowired protected MovableClock clock;
+  @Autowired protected DSLContext sql;
 
   @DynamicPropertySource
   static void standIns(DynamicPropertyRegistry registry) {
+    database = SharedPostgres.newDatabase();
+    StandIns.registerDatabase(registry, database);
     StandIns.registerSlack(registry, slack);
     StandIns.registerGitHub(registry, gitHub);
     StandIns.registerModel(registry);
@@ -115,6 +122,7 @@ abstract class SlackBusinessTest {
     gitHub.reset();
     clock.reset();
     work.reset();
+    sql.execute("DELETE FROM repodesk.delivery");
     modelCircuitBreaker.reset();
     SharedWireMock.server().resetAll();
     SharedWireMock.server()

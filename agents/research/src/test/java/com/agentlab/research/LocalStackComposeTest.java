@@ -27,13 +27,14 @@ class LocalStackComposeTest {
       Pattern.compile("(?i)^\\s*FROM\\s+\\S+\\s+AS\\s+(\\S+)");
 
   @Test
-  void shouldRunExactlyTheAgentsGitHubsServerAndLgtm() {
+  void shouldRunExactlyTheAgentsPostgresGitHubsServerAndLgtm() {
     // when
     var services = SERVICES.propertyNames();
 
     // then
     assertThat(services)
-        .containsExactlyInAnyOrder("research", "newsdesk", "repodesk", "github-mcp", "lgtm");
+        .containsExactlyInAnyOrder(
+            "research", "newsdesk", "repodesk", "postgres", "github-mcp", "lgtm");
   }
 
   @Test

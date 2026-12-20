@@ -2,7 +2,7 @@
 
 Answers a team's questions in Slack from its GitHub repository. Its words are in [CONTEXT.md](CONTEXT.md), its decisions in [docs/adr](docs/adr), its error codes in [ERRORS.md](ERRORS.md) and its [threat model](THREAT-MODEL.md).
 
-It answers from code, documents, issues, pull requests and CI runs: the message gets ⏳, then one answer in its thread with links to the sources, and the ⏳ goes. A message that mentions it is always answered. Every other message is screened: the agent answers when it is a question the repository can answer. When it is not sure, it adds 👀 and looks the question up only if someone adds 👀 too. Otherwise it stays silent. A question asked in a thread is understood from the messages before it. Until #147 and #151 to #153 are in, keep it in a private test channel.
+It answers from code, documents, issues, pull requests and CI runs: the message gets ⏳, then one answer in its thread with links to the sources, and the ⏳ goes. A message that mentions it is always answered. Every other message is screened: the agent answers when it is a question the repository can answer. When it is not sure, it adds 👀 and looks the question up only if someone adds 👀 too. Otherwise it stays silent. A question asked in a thread is understood from the messages before it. Until #153 is in, keep it in a private test channel.
 
 **Every message people write in its channels leaves Slack.** To screen a message, the agent sends its text and the earlier messages of its thread to TypeSafe. To answer one, it sends them to Anthropic. See [Screening](#screening).
 
@@ -21,10 +21,10 @@ It answers from code, documents, issues, pull requests and CI runs: the message 
    export REPODESK_REPOSITORY=owner/name   # optional; AgentLab itself by default
    ```
 
-4. From the repository root, `docker compose up --build -d --wait` starts it beside the other agents, with GitHub's MCP server. `./gradlew :agents:repodesk:bootRun` runs it alone and needs that server at `GITHUB_MCP_URL` (default `http://localhost:8090`).
+4. From the repository root, `docker compose up --build -d --wait` starts it beside the other agents, with GitHub's MCP server and Postgres. `./gradlew :agents:repodesk:bootRun` runs it alone and needs that server at `GITHUB_MCP_URL` (default `http://localhost:8090`) and a Postgres: `docker compose up -d --wait postgres` starts one where the agent looks for it.
 5. Mention it in the channel, or just ask. `docker compose logs repodesk` shows `AGL-RPD-0200` when it cannot connect.
 
-With neither token it starts, reports healthy and stays disconnected, with one warning in the log. With only one it does not start. Without `TYPESAFE_API_KEY` it answers mentions only, with another warning.
+Without Postgres it does not start. With neither token it starts, reports healthy and stays disconnected, with one warning in the log. With only one it does not start. Without `TYPESAFE_API_KEY` it answers mentions only, with another warning.
 
 The TypeSafe key comes from [console.typesafe.ai/keys](https://console.typesafe.ai/keys). Read their [legal page](https://docs.typesafe.ai/legal.md) before you use it in a channel where people talk about anything private.
 
@@ -39,7 +39,7 @@ The TypeSafe key comes from [console.typesafe.ai/keys](https://console.typesafe.
 
 ## How a message is handled
 
-1. `SlackSocket` keeps a Socket Mode connection open. `SlackConnection` acknowledges each event before anything else, so Slack does not send it again.
+1. `SlackSocket` keeps a Socket Mode connection open. For a message, `DeliveryHandler` first saves its Slack ID in Postgres. Then `SlackConnection` acknowledges the event, so Slack does not send it again. A message whose ID is already there is acknowledged and left. When the ID cannot be saved, the event is not acknowledged, and Slack sends it again. See [What it records](#what-it-records).
 2. `SlackEventListener` works on each event in a thread of its own, so a slow reply holds up no other message.
 3. `MentionHandler` leaves out mentions from bots, in edited messages and in direct messages, group ones included. For the rest, `QuestionReplier` adds the ⏳, has the question answered, replies and removes the ⏳ through `SlackChannelAdapter`. A mention without a question is asked for one.
 4. `MessageHandler` takes the `message` events. It leaves out the same messages, and also those without text, Slack's own notices (a subtype it does not know) and messages that mention the agent, which arrive as `app_mention` too. The rest is screened, and `QuestionReplier` answers when the decision is to answer.
@@ -48,7 +48,24 @@ The TypeSafe key comes from [console.typesafe.ai/keys](https://console.typesafe.
 
 Slack closes a connection every few hours. The agent opens a new one when Slack asks for it, and closes the old one once Slack has greeted the new. It also checks every 5 seconds that the connection is still there. A failed attempt is repeated after 10 seconds, for as long as the agent runs.
 
-Until messages are recorded (#152), an event Slack sends twice gets two replies.
+## What it records
+
+One table in Postgres, `repodesk.delivery`, has a row for each message event: the IDs of the channel, the message and its thread, whether it was a mention, a status, the ID of the reply, the run's ID and times. It never holds text ([ADR-0002](docs/adr/0002-slack-deliveries-in-a-postgres-table.md)). Rows are not deleted.
+
+| Status | Meaning |
+| --- | --- |
+| `RECEIVED` | Saved, and not yet screened or answered |
+| `IGNORED` | Not for the agent, by code or by the screening, or deleted since |
+| `OFFERED` | The agent added 👀 and waits for someone to do the same |
+| `WORKING` | The answer is being looked up |
+| `ANSWERED` | The reply is posted, also one that says it found nothing |
+| `FAILED` | The work ended in a failure; the thread may have a reply that says so |
+
+When the agent starts, `PickUpHandler` takes what is still `RECEIVED` or `WORKING`, once Slack is connected. It first looks in the thread for a reply of its own that no row holds: then the agent stopped between posting and saving, and nothing is posted again. Otherwise the question starts over, with its text read from Slack, and its first attempt is paid for twice.
+
+- **Run one agent per database.** Two at once would pick up each other's work.
+- **Two questions in one thread**, both in progress at a crash right after one reply: the older one counts as answered, which may be the wrong one.
+- **When Postgres goes away during the work**, the reply is posted all the same. The next start finds it in the thread.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
@@ -59,6 +76,7 @@ Until messages are recorded (#152), an event Slack sends twice gets two replies.
 | `repodesk.screening.model` | `jev-1.16.0` | The decision model that screens, pinned to a version |
 | `repodesk.screening.input-price` | `0.042` | Its list price in USD per million input tokens; output is free |
 | `repodesk.offer.lifetime` | `24h` | How long an offer can be accepted |
+| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | `localhost`, `5432`, `agentlab`, `agentlab`, `agentlab` | Its Postgres; Flyway creates the schema `repodesk` in it |
 | `repodesk.evals.workflow`, `.job` | `eval.yml`, `eval scores` | The job whose log ends with the latest eval's scores |
 | `repodesk.tools.result-max-chars` | `10000` | The size of one tool result |
 | `repodesk.tools.search-page-size` | `10` | Files in one page of search results |
@@ -103,7 +121,7 @@ In its five wrong decisions it gave the option it chose a probability of 0.59 to
 - **Anyone can accept**, with the same emoji, for 24 hours after the offer. Another emoji, or 👀 on a message without an offer, does nothing.
 - **One answer per offer**, however many people add 👀. Taking the 👀 away changes nothing.
 - **No text is kept.** The agent remembers the IDs of the message and when the offer ends. A message deleted since gets no reply.
-- **A restart forgets open offers** until they are stored (#152). The 👀 stays on the message, and accepting it does nothing.
+- **An open offer survives a restart**, and still ends after 24 hours. A 👀 added while the agent is away counts only if Slack sends it later.
 - **Another app that adds 👀 accepts too.** Slack's event does not say whether the user is a bot.
 - **After the acceptance every failure gets a reply**, as for a mention.
 
@@ -147,7 +165,7 @@ Issues are searched through `search_pull_requests`, with `is:issue -is:pr` in fr
 
 ## Tests
 
-Business tests start the whole agent against `StandInSlack` (`src/testFixtures`), which sends events over a real WebSocket and keeps one ordered log of what the agent acknowledged, reacted to and posted. `StandInGitHub` is GitHub's MCP server over a small made-up shop (`src/testFixtures/tiny-repository`, with its issues, pull requests and CI runs in `tiny-project`), in the shapes version 2.4.1 gave on 2026-12-19. `JevStubs` plays TypeSafe. Model replies are scripted; recorded ones come with #154. The build removes the Slack and GitHub tokens and the TypeSafe key from every test's environment, so no test reaches the real ones.
+Business tests start the whole agent against `StandInSlack` (`src/testFixtures`), which sends events over a real WebSocket and keeps one ordered log of what the agent acknowledged, reacted to and posted. `StandInGitHub` is GitHub's MCP server over a small made-up shop (`src/testFixtures/tiny-repository`, with its issues, pull requests and CI runs in `tiny-project`), in the shapes version 2.4.1 gave on 2026-12-19. `JevStubs` plays TypeSafe. Model replies are scripted; recorded ones come with #154. The build removes the Slack and GitHub tokens and the TypeSafe key from every test's environment, so no test reaches the real ones. `SharedPostgres` (`platform-test`) starts one Postgres container for a test run and gives each agent in it a database of its own, so the integration tests, the business tests and both evals need Docker. `make check` tells Testcontainers which Docker the `docker` command uses; with `./gradlew` alone, set `DOCKER_HOST` when it finds none.
 
 The classes in `src/testFixtures` split the work: `MadeUpShop` and `FrozenCopy` load a repository in the shapes GitHub's server returns, `ServedRepository` and `ServedProject` answer the tools from either, and `CodeSearch` and `ProjectSearch` follow GitHub's documented search rules.
 

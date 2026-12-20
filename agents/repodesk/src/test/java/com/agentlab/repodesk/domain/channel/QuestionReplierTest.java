@@ -16,6 +16,7 @@ import com.agentlab.repodesk.domain.answer.Question;
 import com.agentlab.repodesk.domain.answer.SlackThread;
 import com.agentlab.repodesk.domain.answer.ThreadMessage;
 import com.agentlab.repodesk.domain.answer.Writer;
+import com.agentlab.repodesk.domain.exceptions.AgentStoppingException;
 import com.agentlab.repodesk.domain.exceptions.SlackClientException;
 import com.agentlab.repodesk.domain.repository.RepositoryName;
 
@@ -32,6 +33,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class QuestionReplierTest {
 
   private static final MessageRef MESSAGE = new MessageRef("C1", "1766142000.000100", null);
+  private static final Delivery MENTION =
+      new Delivery(MESSAGE, DeliveryKind.MENTION, DeliveryStatus.RECEIVED);
+  private static final Delivery OFFERED =
+      new Delivery(MESSAGE, DeliveryKind.MESSAGE, DeliveryStatus.WORKING);
+  private static final String POSTED = "1766142030.000300";
   private static final Question QUESTION = Question.of("Where is the limit?", "U1");
   private static final AnswerRun NOT_FOUND = new AnswerRun.NotFound(RunId.random(), "the limit");
   private static final Reply NOT_FOUND_REPLY =
@@ -42,13 +48,16 @@ class QuestionReplierTest {
 
   @Mock private SlackChannel channel;
   @Mock private AnswerEngine engine;
+  @Mock private DeliveryRecorder recorder;
+
+  private final WorkGate gate = new WorkGate();
 
   private QuestionReplier replier;
 
   @BeforeEach
   void setUp() {
     var writer = new ReplyWriter(new RepositoryName("acme", "shop"), new OldPlans("plans/old"));
-    replier = new QuestionReplier(channel, engine, writer);
+    replier = new QuestionReplier(channel, engine, writer, recorder, gate);
   }
 
   @Test
@@ -57,7 +66,7 @@ class QuestionReplierTest {
     given(engine.answer(QUESTION)).willReturn(NOT_FOUND);
 
     // when
-    var run = replier.reply(MESSAGE, QUESTION);
+    var run = replier.reply(MENTION, QUESTION);
 
     // then
     assertThat(run).isEqualTo(NOT_FOUND);
@@ -75,7 +84,7 @@ class QuestionReplierTest {
     willThrow(REFUSED).given(channel).showWorking(MESSAGE);
 
     // when
-    var run = replier.reply(MESSAGE, QUESTION);
+    var run = replier.reply(MENTION, QUESTION);
 
     // then
     assertThat(run).isEqualTo(NOT_FOUND);
@@ -89,7 +98,7 @@ class QuestionReplierTest {
     willThrow(REFUSED).given(channel).reply(MESSAGE, NOT_FOUND_REPLY);
 
     // when/then
-    assertThatThrownBy(() -> replier.reply(MESSAGE, QUESTION)).isSameAs(REFUSED);
+    assertThatThrownBy(() -> replier.reply(MENTION, QUESTION)).isSameAs(REFUSED);
     then(channel).should().showWorking(MESSAGE);
     then(channel).shouldHaveNoMoreInteractions();
   }
@@ -100,7 +109,7 @@ class QuestionReplierTest {
     given(engine.answer(QUESTION)).willThrow(BROKEN);
 
     // when/then
-    assertThatThrownBy(() -> replier.reply(MESSAGE, QUESTION)).isSameAs(BROKEN);
+    assertThatThrownBy(() -> replier.reply(MENTION, QUESTION)).isSameAs(BROKEN);
     then(channel).should().reply(MESSAGE, Reply.of(ReplyWriter.BROKEN));
     then(channel).should().clearWorking(MESSAGE);
   }
@@ -112,7 +121,7 @@ class QuestionReplierTest {
     willThrow(REFUSED).given(channel).reply(MESSAGE, Reply.of(ReplyWriter.BROKEN));
 
     // when/then
-    assertThatThrownBy(() -> replier.reply(MESSAGE, QUESTION))
+    assertThatThrownBy(() -> replier.reply(MENTION, QUESTION))
         .isSameAs(BROKEN)
         .hasSuppressedException(REFUSED);
   }
@@ -121,13 +130,14 @@ class QuestionReplierTest {
   void shouldAnswerAReplyWithTheMessagesBeforeIt() {
     // given
     var reply = new MessageRef("C1", "1766142000.000100", "1766141000.000001");
+    var inThread = new Delivery(reply, DeliveryKind.MENTION, DeliveryStatus.RECEIVED);
     var earlier =
         new SlackThread("U9", List.of(new ThreadMessage(Writer.person("U2"), "The limit is 40.")));
     given(channel.threadBefore(reply)).willReturn(earlier);
     given(engine.answer(new Question("Where is the limit?", "U1", earlier))).willReturn(NOT_FOUND);
 
     // when
-    var run = replier.reply(reply, QUESTION);
+    var run = replier.reply(inThread, QUESTION);
 
     // then
     assertThat(run).isEqualTo(NOT_FOUND);
@@ -137,10 +147,11 @@ class QuestionReplierTest {
   void shouldReplyWithoutARunWhenTheThreadCannotBeRead() {
     // given
     var reply = new MessageRef("C1", "1766142000.000100", "1766141000.000001");
+    var inThread = new Delivery(reply, DeliveryKind.MENTION, DeliveryStatus.RECEIVED);
     willThrow(REFUSED).given(channel).threadBefore(reply);
 
     // when/then
-    assertThatThrownBy(() -> replier.reply(reply, QUESTION)).isSameAs(REFUSED);
+    assertThatThrownBy(() -> replier.reply(inThread, QUESTION)).isSameAs(REFUSED);
     then(channel).should().reply(reply, Reply.of(ReplyWriter.THREAD_UNREAD));
     then(channel).should().clearWorking(reply);
     then(engine).shouldHaveNoInteractions();
@@ -149,7 +160,7 @@ class QuestionReplierTest {
   @Test
   void shouldAskForAQuestionWithoutARun() {
     // when
-    replier.askForAQuestion(MESSAGE);
+    replier.askForAQuestion(MENTION);
 
     // then
     var order = inOrder(channel);
@@ -165,11 +176,12 @@ class QuestionReplierTest {
   void shouldNotReadAThreadThatWasReadBefore() {
     // given
     var reply = new MessageRef("C1", "1766142000.000100", "1766141000.000001");
+    var inThread = new Delivery(reply, DeliveryKind.MENTION, DeliveryStatus.RECEIVED);
     var asked = QUESTION.inThread(new SlackThread("U9", List.of()));
     given(engine.answer(asked)).willReturn(NOT_FOUND);
 
     // when
-    var run = replier.reply(reply, asked);
+    var run = replier.reply(inThread, asked);
 
     // then
     assertThat(run).isEqualTo(NOT_FOUND);
@@ -183,7 +195,7 @@ class QuestionReplierTest {
     given(engine.answer(QUESTION)).willReturn(NOT_FOUND);
 
     // when
-    var run = replier.replyToOffered(MESSAGE);
+    var run = replier.replyAsItStands(OFFERED);
 
     // then
     assertThat(run).contains(NOT_FOUND);
@@ -200,7 +212,7 @@ class QuestionReplierTest {
     given(channel.question(MESSAGE)).willReturn(Optional.empty());
 
     // when
-    var run = replier.replyToOffered(MESSAGE);
+    var run = replier.replyAsItStands(OFFERED);
 
     // then
     assertThat(run).isEmpty();
@@ -215,7 +227,7 @@ class QuestionReplierTest {
     willThrow(REFUSED).given(channel).question(MESSAGE);
 
     // when/then
-    assertThatThrownBy(() -> replier.replyToOffered(MESSAGE)).isSameAs(REFUSED);
+    assertThatThrownBy(() -> replier.replyAsItStands(OFFERED)).isSameAs(REFUSED);
     then(channel).should().reply(MESSAGE, Reply.of(ReplyWriter.THREAD_UNREAD));
     then(channel).should().clearWorking(MESSAGE);
     then(engine).shouldHaveNoInteractions();
@@ -227,11 +239,84 @@ class QuestionReplierTest {
     given(channel.question(MESSAGE)).willReturn(Optional.of(Question.of(" ", "U1")));
 
     // when
-    var run = replier.replyToOffered(MESSAGE);
+    var run = replier.replyAsItStands(OFFERED);
 
     // then
     assertThat(run).isEmpty();
     then(channel).should().clearWorking(MESSAGE);
     then(engine).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldRecordTheReplyBeforeItClearsTheWorkingMark() {
+    // given
+    given(engine.answer(QUESTION)).willReturn(NOT_FOUND);
+    given(channel.reply(MESSAGE, NOT_FOUND_REPLY)).willReturn(POSTED);
+
+    // when
+    replier.reply(MENTION, QUESTION);
+
+    // then
+    var order = inOrder(recorder, channel);
+    then(recorder).should(order).working(MENTION);
+    then(channel).should(order).showWorking(MESSAGE);
+    then(channel).should(order).reply(MESSAGE, NOT_FOUND_REPLY);
+    then(recorder).should(order).finish(MENTION, DeliveryEnd.answered(POSTED, NOT_FOUND.runId()));
+    then(channel).should(order).clearWorking(MESSAGE);
+  }
+
+  @Test
+  void shouldRecordAFailedRunWithTheReplyThatSaysSo() {
+    // given
+    given(engine.answer(QUESTION)).willThrow(BROKEN);
+    given(channel.reply(MESSAGE, Reply.of(ReplyWriter.BROKEN))).willReturn(POSTED);
+
+    // when/then
+    assertThatThrownBy(() -> replier.reply(MENTION, QUESTION)).isSameAs(BROKEN);
+    then(recorder).should().finish(MENTION, DeliveryEnd.failed(POSTED));
+  }
+
+  @Test
+  void shouldNotReplyOnceTheAgentIsStopping() {
+    // given
+    given(engine.answer(QUESTION)).willThrow(BROKEN);
+    gate.close();
+
+    // when/then
+    assertThatThrownBy(() -> replier.reply(MENTION, QUESTION))
+        .isInstanceOf(AgentStoppingException.class);
+    then(channel).should().showWorking(MESSAGE);
+    then(channel).shouldHaveNoMoreInteractions();
+    then(recorder).should().working(MENTION);
+    then(recorder).shouldHaveNoMoreInteractions();
+  }
+
+  @Test
+  void shouldIgnoreAMessageThatIsGone() {
+    // given
+    given(channel.question(MESSAGE)).willReturn(Optional.empty());
+
+    // when
+    replier.replyAsItStands(MENTION);
+
+    // then
+    then(recorder).should().finish(MENTION, DeliveryEnd.ignored());
+  }
+
+  @Test
+  void shouldAskForAQuestionWhenAPickedUpMentionHasNone() {
+    // given
+    given(channel.question(MESSAGE)).willReturn(Optional.of(Question.of(" ", "U1")));
+    given(
+            channel.reply(
+                MESSAGE, Reply.of("Ask me something about the code or the docs of acme/shop.")))
+        .willReturn(POSTED);
+
+    // when
+    var run = replier.replyAsItStands(MENTION);
+
+    // then
+    assertThat(run).isEmpty();
+    then(recorder).should().finish(MENTION, DeliveryEnd.replied(POSTED));
   }
 }

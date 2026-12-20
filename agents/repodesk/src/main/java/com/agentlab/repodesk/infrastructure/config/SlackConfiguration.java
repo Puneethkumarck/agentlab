@@ -38,7 +38,7 @@ public class SlackConfiguration {
     return slack.methods(properties.botToken());
   }
 
-  @Bean
+  @Bean(destroyMethod = "shutdownNow")
   ExecutorService slackWork() {
     return Executors.newVirtualThreadPerTaskExecutor();
   }
