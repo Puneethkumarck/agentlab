@@ -13,5 +13,5 @@
 ## 3. Documents and paid runs
 
 - [x] 3.1 Glossary and README
-- [ ] 3.2 The answer eval on v8, after the review; results in `results.md` and the README
-- [ ] 3.3 Record the model replies again when the committed ones no longer fit
+- [x] 3.2 The answer eval on v8, after the review; results in `results.md` and the README
+- [x] 3.3 Record the model replies again when the committed ones no longer fit: they still fit, so nothing was recorded
