@@ -171,3 +171,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### An eval pattern for "no" must also forbid a "yes"
 
 #147, 2026-12-19. A fact such as `\bno\b|\bnot\b` also matches "Yes, it runs on every pull request, not only at night", so a wrong answer passes. Where the right answer is no, forbid a reply that opens with "yes", and try each new key on a wrong answer as well as on a right one. Not a check because only the author of a key knows which way its answer goes.
+
+### Testcontainers does not follow the docker context: start its tests through `make`, or set `DOCKER_HOST`
+
+#152, 2026-12-20. `docker` commands work while every Testcontainers test fails with "Could not find a valid Docker environment", because Testcontainers reads `DOCKER_HOST`, `~/.testcontainers.properties` and `/var/run/docker.sock`, which on the owner's Mac point at a stopped Docker Desktop. The Makefile takes the address from the docker context; with `./gradlew` alone (single test classes, the team Slack agent's evals) set `DOCKER_HOST=$(docker context inspect -f '{{.Endpoints.docker.Host}}')` first. Do not edit the file in the home folder. Not a check because it depends on the machine.
