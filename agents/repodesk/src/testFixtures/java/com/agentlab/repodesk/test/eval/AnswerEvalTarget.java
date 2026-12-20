@@ -84,6 +84,7 @@ public final class AnswerEvalTarget implements EvalTarget {
                   answer.plain(),
                   answer.details(),
                   answer.table(),
+                  answer.diagram(),
                   answer.sources(),
                   posted(thread)))
           : recorded(run.outcome().name(), AskedAnswer.unanswered(posted(thread)));

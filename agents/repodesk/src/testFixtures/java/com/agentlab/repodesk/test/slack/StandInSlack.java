@@ -42,12 +42,17 @@ public final class StandInSlack implements AutoCloseable {
   public static final String REMOVE_REACTION = "reactions.remove";
   public static final String POST_MESSAGE = "chat.postMessage";
 
+  public static final String GET_UPLOAD_PLACE = "files.getUploadURLExternal";
+  public static final String COMPLETE_UPLOAD = "files.completeUploadExternal";
+  public static final String UPLOAD = "upload";
+
   public static final String READ_THREAD = "conversations.replies";
   public static final String WHO_AM_I = "auth.test";
   public static final String AGENT_USER = "U0LAN0Z89";
   public static final String AGENT_BOT = "B0AGENT01";
 
   private static final String API = "/api/";
+  private static final String FILE = "F0PICTURE";
   private static final String OK = "{\"ok\":true}";
   private static final String FAILED = "{\"ok\":false,\"error\":\"internal_error\"}";
   private static final Map<String, String> NO_LINKS_OF_ITS_OWN =
@@ -56,6 +61,8 @@ public final class StandInSlack implements AutoCloseable {
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final List<SlackAction> actions = new CopyOnWriteArrayList<>();
+  private final List<byte[]> pictures = new CopyOnWriteArrayList<>();
+  private final AtomicReference<String> description = new AtomicReference<>("");
   private final List<String> blocks = new CopyOnWriteArrayList<>();
   private final Map<String, Refusal> refusals = new ConcurrentHashMap<>();
   private final Set<String> dropped = ConcurrentHashMap.newKeySet();
@@ -265,12 +272,17 @@ public final class StandInSlack implements AutoCloseable {
     return List.copyOf(actions);
   }
 
+  public List<byte[]> pictures() {
+    return List.copyOf(pictures);
+  }
+
   public List<String> blocks() {
     return List.copyOf(blocks);
   }
 
   public void reset() {
     blocks.clear();
+    pictures.clear();
     heldThreads.forEach(this::finish);
     heldThreads.clear();
     waiting.clear();
@@ -314,10 +326,33 @@ public final class StandInSlack implements AutoCloseable {
 
   private Refusal answer(Request request) {
     var method = request.getUrl().substring(API.length());
+    if (method.equals(UPLOAD)) {
+      return uploaded(request);
+    }
     var token = OPEN_CONNECTION.equals(method) ? APP_TOKEN : BOT_TOKEN;
     return ("Bearer " + token).equals(request.getHeader("Authorization"))
         ? reply(method, form(request.getBodyAsString()))
         : new Refusal(200, "{\"ok\":false,\"error\":\"invalid_auth\"}");
+  }
+
+  private Refusal uploaded(Request request) {
+    var refusal = refusals.remove(UPLOAD);
+    if (refusal != null) {
+      return refusal;
+    }
+    pictures.add(request.getBody());
+    return new Refusal(200, "OK");
+  }
+
+  private Refusal complete(Map<String, String> form) {
+    var file = JSON.readTree(form.get("files")).get(0).get("id").asString();
+    if (pictures.isEmpty() || !FILE.equals(file)) {
+      return new Refusal(200, "{\"ok\":false,\"error\":\"file_not_found\"}");
+    }
+    called(
+        SlackAction.pictured(
+            form.get("channel_id"), form.getOrDefault("thread_ts", ""), description.get()));
+    return new Refusal(200, OK);
   }
 
   private Refusal reply(String method, Map<String, String> form) {
@@ -341,6 +376,16 @@ public final class StandInSlack implements AutoCloseable {
       }
       case READ_THREAD -> {
         return threadPage(form);
+      }
+      case GET_UPLOAD_PLACE -> {
+        description.set(form.getOrDefault("alt_txt", ""));
+        return new Refusal(
+            200,
+            "{\"ok\":true,\"upload_url\":\"%s\",\"file_id\":\"%s\"}"
+                .formatted(apiUrl() + UPLOAD, FILE));
+      }
+      case COMPLETE_UPLOAD -> {
+        return complete(form);
       }
       case ADD_REACTION ->
           called(SlackAction.reacted(form.get("channel"), form.get("timestamp"), form.get("name")));

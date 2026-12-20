@@ -16,6 +16,7 @@ import com.agentlab.repodesk.domain.exceptions.SlackServerException;
 import com.slack.api.methods.MethodsClient;
 import com.slack.api.methods.request.chat.ChatPostMessageRequest.ChatPostMessageRequestBuilder;
 import com.slack.api.methods.request.conversations.ConversationsRepliesRequest.ConversationsRepliesRequestBuilder;
+import com.slack.api.methods.request.files.FilesCompleteUploadExternalRequest.FileDetails;
 import com.slack.api.methods.response.auth.AuthTestResponse;
 import com.slack.api.methods.response.conversations.ConversationsRepliesResponse;
 import com.slack.api.model.Message;
@@ -41,6 +42,9 @@ public class SlackChannelAdapter implements SlackChannel {
 
   static final String WORKING = "hourglass_flowing_sand";
   private static final String READ_THREAD = "conversations.replies";
+  private static final String GET_UPLOAD_PLACE = "files.getUploadURLExternal";
+  private static final String PICTURE = "diagram.png";
+  private static final String TITLE = "Diagram";
   private static final int PAGE_SIZE = 200;
   private static final String NO_TEXT = "(a message without text)";
   private static final String ALREADY_THERE = "already_reacted";
@@ -223,6 +227,28 @@ public class SlackChannelAdapter implements SlackChannel {
     } catch (SlackServerException failure) {
       return posted(message, text).orElseThrow(() -> failure);
     }
+  }
+
+  @Override
+  public void addPicture(MessageRef message, byte[] png, String description) {
+    var place =
+        calls.once(
+            GET_UPLOAD_PLACE,
+            "",
+            () ->
+                slack.filesGetUploadURLExternal(
+                    request -> request.filename(PICTURE).length(png.length).altTxt(description)));
+    calls.upload(place.getUploadUrl(), png);
+    calls.once(
+        "files.completeUploadExternal",
+        "",
+        () ->
+            slack.filesCompleteUploadExternal(request ->
+                request
+                    .files(
+                        List.of(FileDetails.builder().id(place.getFileId()).title(TITLE).build()))
+                    .channelId(message.channel())
+                    .threadTs(message.thread())));
   }
 
   @Override

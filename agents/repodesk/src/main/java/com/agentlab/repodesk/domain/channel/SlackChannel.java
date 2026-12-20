@@ -22,6 +22,8 @@ public interface SlackChannel {
 
   String reply(MessageRef message, Reply reply);
 
+  void addPicture(MessageRef message, byte[] png, String description);
+
   List<String> ownRepliesAfter(MessageRef message);
 
   String link(String channel, String thread, String reply);

@@ -9,4 +9,5 @@ public record Answer(
     String plain,
     String details,
     @Nullable AnswerTable table,
+    @Nullable Diagram diagram,
     List<Source> sources) {}

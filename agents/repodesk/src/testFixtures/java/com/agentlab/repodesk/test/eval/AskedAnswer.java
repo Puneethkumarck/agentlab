@@ -3,6 +3,7 @@ package com.agentlab.repodesk.test.eval;
 import com.agentlab.platform.eval.CaseRun;
 import com.agentlab.repodesk.domain.answer.AnswerKind;
 import com.agentlab.repodesk.domain.answer.AnswerTable;
+import com.agentlab.repodesk.domain.answer.Diagram;
 import com.agentlab.repodesk.domain.answer.Source;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -18,6 +19,7 @@ public record AskedAnswer(
     String plain,
     String details,
     @Nullable AnswerTable table,
+    @Nullable Diagram diagram,
     List<Source> sources,
     String reply) {
 
@@ -28,7 +30,7 @@ public record AskedAnswer(
   }
 
   public static AskedAnswer unanswered(String reply) {
-    return new AskedAnswer(null, "", "", null, List.of(), reply);
+    return new AskedAnswer(null, "", "", null, null, List.of(), reply);
   }
 
   public static AskedAnswer of(CaseRun run) {
@@ -49,6 +51,10 @@ public record AskedAnswer(
 
   String text() {
     return table == null ? prose() : prose() + "\n" + table.asText();
+  }
+
+  String textAndDiagram() {
+    return diagram == null ? text() : text() + "\nDiagram: " + diagram.asText();
   }
 
   String textAndSources() {

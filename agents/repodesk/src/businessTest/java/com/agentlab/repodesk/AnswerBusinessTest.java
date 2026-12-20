@@ -2,16 +2,20 @@ package com.agentlab.repodesk;
 
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answers;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answersAs;
+import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answersWithDiagram;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answersWithTable;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.findsNothing;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.readsFile;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.searches;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.uses;
+import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.CHANNEL;
+import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.MESSAGE;
 import static com.agentlab.repodesk.test.github.StandInGitHub.BLOB;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.agentlab.repodesk.test.github.GitHubCall;
+import com.agentlab.repodesk.test.slack.SlackAction;
 import com.agentlab.repodesk.test.slack.StandInSlack;
 
 import java.util.List;
@@ -230,6 +234,55 @@ class AnswerBusinessTest extends SlackBusinessTest {
     // then
     assertThat(reply).contains("- Issue: #1; Waits for: a decision");
     assertThat(slack.blocks()).containsExactly("");
+  }
+
+  @Test
+  void shouldAddAPictureOfAFlowToTheThread() {
+    // given
+    anthropic.stubConversation(
+        readsFile("README.md"), answersWithDiagram("A person decides.", "Refund", "Person"));
+
+    // when
+    var reply = replyTo("How do refunds work?");
+
+    // then
+    assertThat(reply).startsWith("A person decides.\n\nA person approves each one.");
+    slack.awaitAction(SlackAction.pictured(CHANNEL, MESSAGE, "Refund to Person: waits for"));
+    assertThat(slack.pictures())
+        .singleElement()
+        .satisfies(png -> assertThat(png).startsWith((byte) 0x89, 'P', 'N', 'G'));
+  }
+
+  @Test
+  void shouldRepairAnArrowToABoxThatDoesNotExist() {
+    // given
+    anthropic.stubConversation(
+        readsFile("README.md"),
+        answersWithDiagram("A person decides.", "Refund", "Nobody"),
+        answersWithDiagram("A person decides.", "Refund", "Person"));
+
+    // when
+    var reply = replyTo("How do refunds work?");
+
+    // then
+    assertThat(reply).startsWith("A person decides.");
+    assertThat(toolResult(2)).contains("AGL-RPD-0108", "which does not exist");
+  }
+
+  @Test
+  void shouldAnswerWithoutAPictureWhenSlackRefusesTheUpload() {
+    // given
+    anthropic.stubConversation(
+        readsFile("README.md"), answersWithDiagram("A person decides.", "Refund", "Person"));
+    slack.refuseOnce(StandInSlack.GET_UPLOAD_PLACE, "missing_scope");
+
+    // when
+    var reply = replyTo("How do refunds work?");
+
+    // then
+    assertThat(reply).startsWith("A person decides.");
+    slack.awaitUsed();
+    assertThat(slack.pictures()).isEmpty();
   }
 
   @Test

@@ -44,7 +44,12 @@ public class AnswerValidator {
         checkTable(table, problems);
       }
       var cells = table == null ? "" : String.join("\n", table.cells());
-      checkText(answer.plain() + "\n" + answer.details() + "\n" + cells, read, problems);
+      var diagram = answer.diagram();
+      if (diagram != null) {
+        problems.addAll(DiagramValidator.problems(diagram));
+      }
+      var words = diagram == null ? "" : String.join("\n", diagram.words());
+      checkText(String.join("\n", answer.plain(), answer.details(), cells, words), read, problems);
     } else {
       checkNotFound(answer, missingPart, problems);
       checkText(missingPart, read, problems);
@@ -128,7 +133,8 @@ public class AnswerValidator {
     if (!answer.plain().isBlank()
         || !answer.details().isBlank()
         || !answer.sources().isEmpty()
-        || answer.table() != null) {
+        || answer.table() != null
+        || answer.diagram() != null) {
       problems.add("A not-found answer holds only the missing part");
     }
     if (missingPart.length() > MAX_MISSING_PART_CHARS) {

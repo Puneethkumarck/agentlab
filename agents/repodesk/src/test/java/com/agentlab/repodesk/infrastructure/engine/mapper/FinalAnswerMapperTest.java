@@ -5,8 +5,12 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.agentlab.repodesk.domain.answer.AnswerKind;
 import com.agentlab.repodesk.domain.answer.AnswerTable;
+import com.agentlab.repodesk.domain.answer.Diagram;
+import com.agentlab.repodesk.domain.answer.Diagram.Arrow;
 import com.agentlab.repodesk.domain.answer.FinalAnswer;
 import com.agentlab.repodesk.infrastructure.engine.FinalAnswerArguments;
+import com.agentlab.repodesk.infrastructure.engine.FinalAnswerArguments.ArrowArguments;
+import com.agentlab.repodesk.infrastructure.engine.FinalAnswerArguments.DiagramArguments;
 import com.agentlab.repodesk.infrastructure.engine.FinalAnswerArguments.TableArguments;
 
 import java.util.Arrays;
@@ -47,28 +51,55 @@ class FinalAnswerMapperTest {
     assertThat(table).isEqualTo(expected);
   }
 
+  static Stream<Arguments> diagrams() {
+    return Stream.of(
+        arguments(null, null),
+        arguments(new DiagramArguments(null, null), null),
+        arguments(new DiagramArguments(List.of(), List.of()), null),
+        arguments(
+            new DiagramArguments(
+                List.of("A", "`B`"), Arrays.asList(new ArrowArguments("A", "B", null), null)),
+            new Diagram(
+                List.of("A", "B"), List.of(new Arrow("A", "B", ""), new Arrow("", "", "")))),
+        arguments(
+            new DiagramArguments(null, List.of(new ArrowArguments("A", "B", "x"))),
+            new Diagram(List.of(), List.of(new Arrow("A", "B", "x")))));
+  }
+
+  @ParameterizedTest
+  @MethodSource("diagrams")
+  void shouldReadADiagramWithWhateverIsMissing(DiagramArguments given, Diagram expected) {
+    // when
+    var diagram = mapper.toDomain(given);
+
+    // then
+    assertThat(diagram).isEqualTo(expected);
+  }
+
   @Test
   void shouldReadAnAnswer() {
     // given
-    var arguments = new FinalAnswerArguments("code", "Plain", "Details", null, List.of(1), null);
+    var arguments =
+        new FinalAnswerArguments("code", "Plain", "Details", null, null, List.of(1), null);
 
     // when
     var answer = mapper.toDomain(arguments);
 
     // then
     assertThat(answer)
-        .isEqualTo(new FinalAnswer(AnswerKind.CODE, "Plain", "Details", null, List.of(1), null));
+        .isEqualTo(
+            new FinalAnswer(AnswerKind.CODE, "Plain", "Details", null, null, List.of(1), null));
   }
 
   @Test
   void shouldReadAnswerWithoutAnyField() {
     // given
-    var arguments = new FinalAnswerArguments("product", null, null, null, null, null);
+    var arguments = new FinalAnswerArguments("product", null, null, null, null, null, null);
 
     // when
     var answer = mapper.toDomain(arguments);
 
     // then
-    assertThat(answer).isEqualTo(new FinalAnswer(null, "", "", null, List.of(), null));
+    assertThat(answer).isEqualTo(new FinalAnswer(null, "", "", null, null, List.of(), null));
   }
 }

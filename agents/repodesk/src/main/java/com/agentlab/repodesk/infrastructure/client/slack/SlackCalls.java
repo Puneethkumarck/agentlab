@@ -4,9 +4,13 @@ import com.agentlab.repodesk.application.config.SlackProperties;
 import com.agentlab.repodesk.domain.exceptions.SlackClientException;
 import com.agentlab.repodesk.domain.exceptions.SlackServerException;
 
+import com.slack.api.Slack;
 import com.slack.api.methods.SlackApiException;
 import com.slack.api.methods.SlackApiTextResponse;
 import lombok.RequiredArgsConstructor;
+import okhttp3.MediaType;
+import okhttp3.Request;
+import okhttp3.RequestBody;
 import okhttp3.Response;
 
 import java.io.IOException;
@@ -35,7 +39,10 @@ class SlackCalls {
   private static final Set<String> PASSING_ERRORS =
       Set.of("internal_error", "fatal_error", "service_unavailable", "ratelimited", "rate_limited");
 
+  private static final MediaType PNG = MediaType.get("image/png");
+
   private final SlackProperties properties;
+  private final Slack slack;
 
   @FunctionalInterface
   interface Call<T extends SlackApiTextResponse> {
@@ -71,6 +78,17 @@ class SlackCalls {
       throw SlackServerException.of(method, "HTTP " + response.code(), null);
     } catch (IOException failure) {
       throw SlackServerException.of(method, failure);
+    }
+  }
+
+  void upload(String address, byte[] png) {
+    var request = new Request.Builder().url(address).post(RequestBody.create(png, PNG)).build();
+    try (var response = slack.getHttpClient().getOkHttpClient().newCall(request).execute()) {
+      if (!response.isSuccessful()) {
+        throw SlackClientException.status("the upload", response.code());
+      }
+    } catch (IOException failure) {
+      throw SlackServerException.of("the upload", failure);
     }
   }
 

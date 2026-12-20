@@ -6,7 +6,8 @@ public record SlackAction(Kind kind, String channel, String target, String value
     ACKNOWLEDGED,
     REACTED,
     UNREACTED,
-    REPLIED
+    REPLIED,
+    PICTURED
   }
 
   public static SlackAction acknowledged(String envelopeId) {
@@ -19,6 +20,10 @@ public record SlackAction(Kind kind, String channel, String target, String value
 
   public static SlackAction unreacted(String channel, String message, String emoji) {
     return new SlackAction(Kind.UNREACTED, channel, message, emoji);
+  }
+
+  public static SlackAction pictured(String channel, String thread, String description) {
+    return new SlackAction(Kind.PICTURED, channel, thread, description);
   }
 
   public static SlackAction announced(String channel, String text) {

@@ -34,7 +34,7 @@ The TypeSafe key comes from [console.typesafe.ai/keys](https://console.typesafe.
 | --- | --- |
 | Socket Mode | on |
 | App-level token scope | `connections:write` |
-| Bot token scopes | `app_mentions:read`, `channels:history`, `groups:history`, `channels:read`, `groups:read`, `chat:write`, `reactions:read`, `reactions:write` |
+| Bot token scopes | `app_mentions:read`, `channels:history`, `groups:history`, `channels:read`, `groups:read`, `chat:write`, `files:write`, `reactions:read`, `reactions:write` |
 | Bot events | `app_mention`, `message.channels`, `message.groups`, `reaction_added`, `reaction_removed`, `member_joined_channel` |
 
 ## How a message is handled
@@ -197,13 +197,15 @@ When the kind is unclear, it is an explanation. What the person asks for wins: "
 
 **Tables.** When an answer gives the status of three or more things, or compares them, by the same fields, the model may add a table. It gives column names and rows of plain text, and `SlackBlocks` builds Slack's table from them. A table has 2 to 4 columns, 3 to 10 rows and at most 80 words and 1,000 characters, which do not count toward the 180 words of the text. Its cells get the same checks for links and mentions as the text. The message also holds everything as text, with one line per row, for notifications and screen readers. When Slack refuses the table, that text is posted instead, with a warning in the log.
 
+**Diagrams.** When an answer explains a flow, or how parts connect, the model may add a diagram: names of boxes, and arrows between them. `DiagramValidator` allows 2 to 8 boxes with names of at most 30 characters, and 1 to 10 arrows with labels of at most 20. `PngDiagramAdapter` draws it with Java's own graphics and loads nothing. Once the answer is posted and recorded, `DiagramPoster` uploads the PNG to the same thread, with a description for screen readers that names every arrow. It tries once. When that fails, the answer stays, and the log has one warning with Slack's reason, such as `missing_scope` when the app lacks `files:write` ([ADR-0007](docs/adr/0007-a-picture-follows-the-answer-in-the-same-thread.md)).
+
 **How an answer is written.** The prompt asks for the writing rules of ASD-STE100 Simplified Technical English, so that people who do not read code, or whose first language is not English, can follow it. It is the style of that standard, not certified STE: its dictionary of approved words is not used. Code checks one rule, the 25 words, in the plain part and the details. Text in backticks counts as one word, and each list item as a sentence (`Sentences`, which the evals use too). The prompt alone asks for the rest: at most 20 words in an instruction, the active voice, common words, and the same rules for what a not-found answer says is missing. Short sentences need more words for the same facts, so an answer of the same length holds fewer details.
 
 **Size of a result.** Each result is sent again on every later step, so nine results are sent 45 times in a run of ten steps. 10,000 characters, about 3,500 tokens, keeps that, the prompt and a thread of 6,000 characters, sent ten times, within the 200,000 tokens. Long comments on a page are shortened, items that do not fit are named, a log keeps its end, and the model is told. It cannot read past the cut of a file, but a search finds passages further down.
 
 **When a job has no log.** GitHub has none for a job that never started, for example while billing is blocked, and its MCP server does not say why. The model is told that the reason cannot be seen, and to say so instead of blaming the code.
 
-**What it can reach.** It holds private data, the repository, and reads text anyone may have written. It sends data out only as a reply in the thread where it was asked. Tool calls go to GitHub alone, links go only to what was read, Slack makes no links of its own (`parse: none`), and link previews are off.
+**What it can reach.** It holds private data, the repository, and reads text anyone may have written. It sends data out only as a reply, and a picture after it, in the thread where it was asked. Tool calls go to GitHub alone, links go only to what was read, Slack makes no links of its own (`parse: none`), and link previews are off.
 
 ### GitHub's MCP server
 

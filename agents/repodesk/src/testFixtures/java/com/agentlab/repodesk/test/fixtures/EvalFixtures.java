@@ -108,7 +108,13 @@ public final class EvalFixtures {
     return run(
         "ANSWERED",
         new AskedAnswer(
-            AnswerKind.STATUS, "Three wait.", "See the table.", table, List.of(source), reply),
+            AnswerKind.STATUS,
+            "Three wait.",
+            "See the table.",
+            table,
+            null,
+            List.of(source),
+            reply),
         1,
         LOOKUP);
   }
@@ -116,7 +122,7 @@ public final class EvalFixtures {
   public static CaseRun replied(String plain, String details, String reply, Source... sources) {
     return run(
         "ANSWERED",
-        new AskedAnswer(AnswerKind.CODE, plain, details, null, List.of(sources), reply),
+        new AskedAnswer(AnswerKind.CODE, plain, details, null, null, List.of(sources), reply),
         sources.length,
         LOOKUP);
   }
