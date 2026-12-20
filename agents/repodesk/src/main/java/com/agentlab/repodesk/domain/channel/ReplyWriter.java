@@ -54,7 +54,7 @@ public class ReplyWriter {
       case AnswerRun.Answered answered -> {
         var answer = answered.answer();
         var note = oldPlans.holdAll(answer.sources()) ? OLD_PLAN : "";
-        yield new Reply(answer.plain(), answer.details(), answer.sources(), note);
+        yield new Reply(answer.plain(), answer.details(), answer.table(), answer.sources(), note);
       }
       case AnswerRun.NotFound notFound ->
           Reply.of("I could not find this in " + repository + ": " + notFound.missingPart());

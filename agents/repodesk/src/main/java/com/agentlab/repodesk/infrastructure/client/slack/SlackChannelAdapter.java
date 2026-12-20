@@ -10,6 +10,7 @@ import com.agentlab.repodesk.domain.channel.MessageRef;
 import com.agentlab.repodesk.domain.channel.Reaction;
 import com.agentlab.repodesk.domain.channel.Reply;
 import com.agentlab.repodesk.domain.channel.SlackChannel;
+import com.agentlab.repodesk.domain.exceptions.SlackClientException;
 import com.agentlab.repodesk.domain.exceptions.SlackServerException;
 
 import com.slack.api.methods.MethodsClient;
@@ -18,7 +19,9 @@ import com.slack.api.methods.request.conversations.ConversationsRepliesRequest.C
 import com.slack.api.methods.response.auth.AuthTestResponse;
 import com.slack.api.methods.response.conversations.ConversationsRepliesResponse;
 import com.slack.api.model.Message;
+import com.slack.api.model.block.LayoutBlock;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,8 +31,10 @@ import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class SlackChannelAdapter implements SlackChannel {
@@ -207,12 +212,13 @@ public class SlackChannelAdapter implements SlackChannel {
   @Override
   public String reply(MessageRef message, Reply reply) {
     var text = SlackText.of(reply);
+    var blocks = SlackBlocks.of(reply);
     var attempts = new AtomicInteger();
     try {
       return calls.retried(() -> {
         var earlier =
             attempts.getAndIncrement() > 0 ? posted(message, text) : Optional.<String>empty();
-        return earlier.orElseGet(() -> post(message, text));
+        return earlier.orElseGet(() -> post(message, text, blocks));
       });
     } catch (SlackServerException failure) {
       return posted(message, text).orElseThrow(() -> failure);
@@ -243,14 +249,28 @@ public class SlackChannelAdapter implements SlackChannel {
         () -> slack.chatPostMessage(request -> message(request, channel, SlackText.of(line))));
   }
 
-  private String post(MessageRef message, String text) {
+  private String post(MessageRef message, String text, List<LayoutBlock> blocks) {
+    if (blocks.isEmpty()) {
+      return send(message, text, null);
+    }
+    try {
+      return send(message, text, blocks);
+    } catch (SlackClientException refused) {
+      log.warn("The answer is posted without its table: {}", refused.getMessage());
+      return send(message, text, null);
+    }
+  }
+
+  private String send(MessageRef message, String text, @Nullable List<LayoutBlock> blocks) {
     return calls
         .once(
             "chat.postMessage",
             "",
             () ->
                 slack.chatPostMessage(request ->
-                    message(request, message.channel(), text).threadTs(message.thread())))
+                    message(request, message.channel(), text)
+                        .blocks(blocks)
+                        .threadTs(message.thread())))
         .getTs();
   }
 

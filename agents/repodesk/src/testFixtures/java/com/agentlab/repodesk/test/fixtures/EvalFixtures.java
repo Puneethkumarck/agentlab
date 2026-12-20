@@ -11,6 +11,7 @@ import com.agentlab.platform.eval.Grader;
 import com.agentlab.platform.eval.ToolCall;
 import com.agentlab.platform.run.TokenUsage;
 import com.agentlab.repodesk.domain.answer.AnswerKind;
+import com.agentlab.repodesk.domain.answer.AnswerTable;
 import com.agentlab.repodesk.domain.answer.Source;
 import com.agentlab.repodesk.test.eval.AnswerKey;
 import com.agentlab.repodesk.test.eval.AskedAnswer;
@@ -102,10 +103,20 @@ public final class EvalFixtures {
     return replied(plain, details, plain + "\n\n" + details + "\n\n" + links, sources);
   }
 
+  public static CaseRun answeredWith(AnswerTable table, Source source) {
+    var reply = table.asText() + "\n<" + source.url() + "|" + source.path() + ">";
+    return run(
+        "ANSWERED",
+        new AskedAnswer(
+            AnswerKind.STATUS, "Three wait.", "See the table.", table, List.of(source), reply),
+        1,
+        LOOKUP);
+  }
+
   public static CaseRun replied(String plain, String details, String reply, Source... sources) {
     return run(
         "ANSWERED",
-        new AskedAnswer(AnswerKind.CODE, plain, details, List.of(sources), reply),
+        new AskedAnswer(AnswerKind.CODE, plain, details, null, List.of(sources), reply),
         sources.length,
         LOOKUP);
   }

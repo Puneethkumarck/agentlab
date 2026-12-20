@@ -1,6 +1,8 @@
 package com.agentlab.repodesk.domain.channel;
 
+import static com.agentlab.repodesk.test.fixtures.AnswerFixtures.TABLE;
 import static com.agentlab.repodesk.test.fixtures.AnswerFixtures.answer;
+import static com.agentlab.repodesk.test.fixtures.AnswerFixtures.answerWith;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
@@ -38,7 +40,20 @@ class ReplyWriterTest {
   void shouldGiveThePartsAndTheCitedSourcesInOrderAndOnce() {
     // given
     var run = AnswerRun.answered(RUN, answer(2, 1, 2), List.of(README, NEAR, OLD));
-    var expected = new Reply("Plain", "Details", List.of(NEAR, README), "");
+    var expected = new Reply("Plain", "Details", null, List.of(NEAR, README), "");
+
+    // when
+    var reply = writer.write(run);
+
+    // then
+    assertThat(reply).isEqualTo(expected);
+  }
+
+  @Test
+  void shouldPassTheTableOn() {
+    // given
+    var run = AnswerRun.answered(RUN, answerWith(TABLE), List.of(README));
+    var expected = new Reply("Plain", "Details", TABLE, List.of(README), "");
 
     // when
     var reply = writer.write(run);
@@ -51,7 +66,7 @@ class ReplyWriterTest {
   void shouldSayThatAnAnswerRestsOnlyOnAnOldPlan() {
     // given
     var run = AnswerRun.answered(RUN, answer(1), List.of(OLD));
-    var expected = new Reply("Plain", "Details", List.of(OLD), ReplyWriter.OLD_PLAN);
+    var expected = new Reply("Plain", "Details", null, List.of(OLD), ReplyWriter.OLD_PLAN);
 
     // when
     var reply = writer.write(run);

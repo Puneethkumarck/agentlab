@@ -2,6 +2,7 @@ package com.agentlab.repodesk;
 
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answers;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answersAs;
+import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answersWithTable;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.findsNothing;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.readsFile;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.searches;
@@ -11,6 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.agentlab.repodesk.test.github.GitHubCall;
+import com.agentlab.repodesk.test.slack.StandInSlack;
 
 import java.util.List;
 import java.util.Map;
@@ -22,6 +24,10 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class AnswerBusinessTest extends SlackBusinessTest {
+
+  private static final List<String> COLUMNS = List.of("Issue", "Waits for");
+  private static final List<List<String>> ROWS =
+      List.of(List.of("#1", "a decision"), List.of("#2", "a `review`"), List.of("#3", ""));
 
   private static final String LIMITS = "src/main/java/com/acme/shop/CheckoutLimits.java";
   private static final String GIFT_CARDS =
@@ -169,6 +175,61 @@ class AnswerBusinessTest extends SlackBusinessTest {
     // then
     assertThat(reply).startsWith("At most 40.\n\n");
     assertThat(toolResult(2)).contains("AGL-RPD-0108", "give status, problem, code or explanation");
+  }
+
+  @Test
+  void shouldShowSeveralThingsInATable() {
+    // given
+    anthropic.stubConversation(readsFile(LIMITS), answersWithTable(COLUMNS, ROWS, 1));
+
+    // when
+    var reply = replyTo("What waits on a person?");
+
+    // then
+    assertThat(reply)
+        .startsWith(
+            """
+            Three things wait.
+
+            The table shows each one.
+
+            - Issue: #1; Waits for: a decision
+            - Issue: #2; Waits for: a review
+            - Issue: #3; Waits for: -
+
+            *Sources*
+            """);
+    assertThat(slack.blocks()).singleElement().asString().contains("\"type\":\"table\"");
+  }
+
+  @Test
+  void shouldRepairATableThatIsTooSmall() {
+    // given
+    anthropic.stubConversation(
+        readsFile(LIMITS),
+        answersWithTable(COLUMNS, ROWS.subList(0, 2), 1),
+        answers("Two things wait.", "- #1 waits for a decision.\n- #2 waits for a review.", 1));
+
+    // when
+    var reply = replyTo("What waits on a person?");
+
+    // then
+    assertThat(reply).startsWith("Two things wait.\n\n- #1 waits");
+    assertThat(toolResult(2)).contains("AGL-RPD-0108", "The table has 2 rows; give 3 to 10");
+  }
+
+  @Test
+  void shouldPostTheAnswerAsTextWhenSlackRefusesTheTable() {
+    // given
+    anthropic.stubConversation(readsFile(LIMITS), answersWithTable(COLUMNS, ROWS, 1));
+    slack.refuseOnce(StandInSlack.POST_MESSAGE, "invalid_blocks");
+
+    // when
+    var reply = replyTo("What waits on a person?");
+
+    // then
+    assertThat(reply).contains("- Issue: #1; Waits for: a decision");
+    assertThat(slack.blocks()).containsExactly("");
   }
 
   @Test

@@ -36,6 +36,18 @@ public final class ModelReplyFixtures {
         Map.of("kind", kind, "plain", plain, "details", details, "sources", List.of(sources)));
   }
 
+  public static String answersWithTable(
+      List<String> columns, List<List<String>> rows, Integer... sources) {
+    return uses(
+        "final_answer",
+        Map.of(
+            "kind", "status",
+            "plain", "Three things wait.",
+            "details", "The table shows each one.",
+            "table", Map.of("columns", columns, "rows", rows),
+            "sources", List.of(sources)));
+  }
+
   public static String findsNothing(String missing) {
     return uses("final_answer", Map.of("notFound", missing));
   }

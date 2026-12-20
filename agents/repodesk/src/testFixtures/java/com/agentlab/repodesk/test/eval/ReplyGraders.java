@@ -140,7 +140,7 @@ public final class ReplyGraders {
 
   private static Optional<String> length(AskedAnswer answer) {
     var words =
-        Stream.of(answer.text().strip().split("\\s+")).filter(word -> !word.isEmpty()).count();
+        Stream.of(answer.prose().strip().split("\\s+")).filter(word -> !word.isEmpty()).count();
     return words <= MAX_WORDS
         ? Optional.empty()
         : Optional.of("length: %d words, at most %d".formatted(words, MAX_WORDS));
