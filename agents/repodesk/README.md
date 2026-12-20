@@ -210,9 +210,9 @@ The classes in `src/testFixtures` split the work: `MadeUpShop` and `FrozenCopy` 
 ANTHROPIC_API_KEY=... TYPESAFE_API_KEY=... ./gradlew :agents:repodesk:recordModelReplies   # paid, the owner's
 ```
 
-This asks the real models the six questions of `RecordedScenario` about the made-up shop, with stand-ins for Slack and GitHub, and saves what they answered in `src/businessTest/resources/recordings`. `--args=<scenario>` records one. `RecordedReplyBusinessTest` replays every recorded scenario through the whole agent. Until the files are committed it has nothing to run, and a set with a file missing fails `RecordingsTest`.
+This asks the real models the six questions of `RecordedScenario` about the made-up shop, with stand-ins for Slack and GitHub, and saves what they answered in `src/businessTest/resources/recordings`. `--args=<scenario>` records one. `RecordedReplyBusinessTest` replays every recorded scenario through the whole agent. A set with a file missing fails `RecordingsTest`.
 
-A run that does not end as the scenario says is not saved, its earlier recording stays, and the task fails with the reason. Record again after a change of model, of a prompt, of the made-up shop or of a scenario. Offers are not recorded: Jev's decision on them is not steady enough (`evals/screening-results.md`).
+A run that does not end as the scenario says is not saved, its earlier recording stays, and the task fails with the reason. The question without an answer may need one repair: the model mostly names the missing part in more than the 200 characters allowed, and shortens it when asked. Record again after a change of model, of a prompt, of the made-up shop or of a scenario. Offers are not recorded: Jev's decision on them is not steady enough (`evals/screening-results.md`).
 
 ## Evals
 

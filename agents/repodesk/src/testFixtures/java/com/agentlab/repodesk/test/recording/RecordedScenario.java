@@ -86,6 +86,14 @@ public enum RecordedScenario {
     return ending != Ending.SILENT;
   }
 
+  public List<Long> finalAnswers() {
+    return switch (ending) {
+      case ANSWERED -> List.of(1L);
+      case NOT_FOUND -> List.of(1L, 2L);
+      case SILENT -> List.of(0L);
+    };
+  }
+
   public String decision() {
     return isAnswered() ? "answer" : "ignore";
   }

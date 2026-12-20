@@ -1,0 +1,275 @@
+{
+  "scenario" : "screened-question",
+  "question" : "How many items fit in one order?",
+  "model" : "claude-opus-5-5",
+  "recordedAt" : "2026-12-20",
+  "replies" : [ {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_1",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "tool_use",
+      "id" : "toolu_01U9UhofBeEXUamnEBAFb2Fu",
+      "name" : "github_search_code",
+      "input" : {
+        "query" : "max items order"
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 162,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 4985,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 51,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_2",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "tool_use",
+      "id" : "toolu_01NXGrK9AnuQucDsEXgirNm7",
+      "name" : "github_get_file_contents",
+      "input" : {
+        "path" : "/"
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    }, {
+      "type" : "tool_use",
+      "id" : "toolu_01EZQkEzeJa1gthN69F7EFmF",
+      "name" : "github_search_code",
+      "input" : {
+        "query" : "items order limit"
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 250,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 4985,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 101,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_3",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "tool_use",
+      "id" : "toolu_0148ctVKAJSshCCmHMM1JmT8",
+      "name" : "github_get_file_contents",
+      "input" : {
+        "path" : "README.md"
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    }, {
+      "type" : "tool_use",
+      "id" : "toolu_01QcPqaT6YJHbDwMwnTYEwEn",
+      "name" : "github_get_file_contents",
+      "input" : {
+        "path" : "src/"
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    }, {
+      "type" : "tool_use",
+      "id" : "toolu_01P7teimoKrcKjPGLeoxpHqB",
+      "name" : "github_get_file_contents",
+      "input" : {
+        "path" : "docs/"
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 512,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 4985,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 155,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_4",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "tool_use",
+      "id" : "toolu_01NVRQAAfRRQPTWZBTr64ZBe",
+      "name" : "github_get_file_contents",
+      "input" : {
+        "path" : "src/main/java/com/acme/shop/CheckoutLimits.java"
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    }, {
+      "type" : "tool_use",
+      "id" : "toolu_01Ahdx5kMfDcYV9cmXrEi6Nv",
+      "name" : "github_get_file_contents",
+      "input" : {
+        "path" : "docs/adr/"
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 1003,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 4985,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 129,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_5",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "CAQSsQYKEAgkGAI4AUIIdGhpbmtpbmcSDFQ6X0mTw0nFCXvpcxoMnZn6nk1+1vcDk0ksIjCKA25eDZRrd8DkPrRRV20jm9XYZ7N5KkxbW/D/PHBL8Uc3Nct0RVBqLwK24BTJ2A8qzgWKEOxtsz2XgTsCdgPW5mUZOBAFY09/LPRv5ETINVrcl5NHsRxX6wZvIGEiVGXdrRub2z1Mr4CBUjWab+1I3gopVq5GCBRoCvUawdo3tETz9x2PBsne1sfbkGTGS9RJ0ogJtRWLlEAA0XiV+QHcCYvv+22/gHtz/OMzXtX+sZFQoC5EmdmCtQMJdXS2jM1fo+niAWQosg2Mv2FhPiMD2djnKhsP/duidVL+1VqiGnWwpyqAwDvgmPgGnevWutnn0+kvgglTxoJDj3rkanAaX5YFCxY7LcClsNj22h3Ma5saFWk92dJlc+fESnv8cfmztdHavIyIgX0fji6xOSAzWH2SMfRnj821pMnQKNo7UcUejF4aVVW/6Sww0Yc4TKaHZcxyfAgiGeQ2yvBcgCi8QZ4pYMIHiwiu00A1dcm/00hilCXzXZ6DnJ/rkSMrs6GKpL8YrLXzVBHGJrsLfID4pEonBuQonhCjgFJET2Jjlr/dJY2ndc7p/nt4ts6roaYPvKX4BJB6y9P8XrNOEBBhN8FJqQY6tCFkiVYcWSGqy3Fv9APCDG3pud2Dai9E6zXIOdy/fq7TG4WVA+2t07KteqEKZY4+cO23OPYJSwLE7zcICO94vDRsTyYllD1JybQIBfrApjTdp/9VHx41rssDVtuu62aeHzDz/n2vrye161/pN6DmYY6prJh8xP+BeJBygyi0haRwbajSRn9Y+TKKHBd63CcIsHS17OMdF7xfNE+bUQ0llRD4Zz+2EF0AkOgBKLEUcr5y3ZpAhJk6Lj4QlJwAmLBslMeo7F2AYvMHarYFYHh5dPkS7xqKnAo7JesFxh4M0qh2OH+dV/m2ae39xtIp/fXRTsHdW3hIGkBRQgd+iIWj6Oe6gMT+n9o8TX1WgvqbTuzhX34GBfxVf0ePCTQ1BByST5YeFAX+HxJudHnUZmtZW/nPQPrYNErle/bUGAE="
+    }, {
+      "type" : "tool_use",
+      "id" : "toolu_01KPs1UjyMiJKqQPnYtohGWd",
+      "name" : "github_search_pull_requests",
+      "input" : {
+        "query" : "MAX_ITEMS is:open"
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 1438,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 4985,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 106,
+      "output_tokens_details" : {
+        "thinking_tokens" : 41
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_6",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "tool_use",
+      "id" : "toolu_019ahEnzJHbsGJxcpdPPgiQX",
+      "name" : "final_answer",
+      "input" : {
+        "plain" : "One order can hold up to 40 items. Checkout accepts an order with anywhere from 1 to 40 items, so an empty order or one with 41 or more is turned away.",
+        "details" : "The limit is set in `src/main/java/com/acme/shop/CheckoutLimits.java` as `MAX_ITEMS = 40`. `allows(int items)` returns true when `items > 0 && items <= MAX_ITEMS`. The README says this file holds the checkout rules. No open pull request changes `MAX_ITEMS`.",
+        "sources" : [ 5, 2 ]
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 1586,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 4985,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 263,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  } ]
+}
