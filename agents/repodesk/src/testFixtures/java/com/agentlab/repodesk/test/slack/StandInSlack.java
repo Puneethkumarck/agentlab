@@ -179,7 +179,11 @@ public final class StandInSlack implements AutoCloseable {
   }
 
   public void refuseOnce(String method, String error) {
-    refusals.put(method, new Refusal(200, "{\"ok\":false,\"error\":\"" + error + "\"}"));
+    refuseTimes(method, error, 1);
+  }
+
+  public void refuseTimes(String method, String error, int times) {
+    refusals.put(method, new Refusal(200, "{\"ok\":false,\"error\":\"" + error + "\"}", times, ""));
   }
 
   public void giveDeadSocketOnce() {

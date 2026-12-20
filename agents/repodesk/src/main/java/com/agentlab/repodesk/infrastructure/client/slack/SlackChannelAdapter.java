@@ -256,8 +256,12 @@ public class SlackChannelAdapter implements SlackChannel {
     try {
       return send(message, text, blocks);
     } catch (SlackClientException refused) {
-      log.warn("The answer is posted without its table: {}", refused.getMessage());
-      return send(message, text, null);
+      if (!refused.isSaidBySlack()) {
+        throw refused;
+      }
+      var reply = send(message, text, null);
+      log.warn("The answer was posted without its table: {}", refused.getMessage());
+      return reply;
     }
   }
 

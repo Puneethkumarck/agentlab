@@ -148,6 +148,30 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
   }
 
   @Test
+  void shouldNameTheReasonWhenSlackRefusesTheTextToo() {
+    // given
+    slack.refuseTimes(POST_MESSAGE, "is_archived", 2);
+
+    // when/then
+    assertThatThrownBy(() -> adapter.reply(MESSAGE, WITH_TABLE))
+        .isInstanceOf(SlackClientException.class)
+        .hasMessage("Slack refused chat.postMessage: is_archived");
+    assertThat(slack.actions()).isEmpty();
+  }
+
+  @Test
+  void shouldNotPostTheTextWhenItWasNotSlackThatRefused() {
+    // given
+    slack.failOnce(POST_MESSAGE, 408);
+
+    // when/then
+    assertThatThrownBy(() -> adapter.reply(MESSAGE, WITH_TABLE))
+        .isInstanceOf(SlackClientException.class)
+        .hasMessage("Slack refused chat.postMessage: HTTP 408");
+    assertThat(slack.actions()).isEmpty();
+  }
+
+  @Test
   void shouldPostATableOnceWhenItCannotSeeWhetherItDid() {
     // given
     slack.loseAnswerOnce(POST_MESSAGE);
@@ -172,12 +196,16 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
     adapter.reply(MESSAGE, reply);
 
     // then
-    assertThat(JSON.readTree(slack.blocks().getFirst()).findValues("text"))
-        .filteredOn(text -> text.isObject())
-        .extracting(text -> text.get("text").asString())
-        .hasSizeGreaterThan(2)
+    var texts =
+        JSON.readTree(slack.blocks().getFirst()).findValues("text").stream()
+            .filter(text -> text.isObject())
+            .map(text -> text.get("text").asString())
+            .toList();
+    assertThat(texts)
+        .hasSize(3)
         .allSatisfy(text -> assertThat(text).hasSizeLessThanOrEqualTo(3000))
-        .anySatisfy(text -> assertThat(text).endsWith("|" + "a".repeat(80) + "40>"));
+        .startsWith("Plain\n\nDetails");
+    assertThat(String.join("\n", texts.subList(1, 3))).isEqualTo(SlackText.afterAnswer(reply));
   }
 
   @Test

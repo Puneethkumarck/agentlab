@@ -3,6 +3,7 @@ package com.agentlab.repodesk.domain.answer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -19,6 +20,7 @@ public class AnswerValidator {
   static final int MIN_ROWS = 3;
   static final int MAX_ROWS = 10;
   static final int MAX_TABLE_WORDS = 80;
+  static final int MAX_TABLE_CHARS = 1000;
 
   private static final int SHOWN_WORDS = 8;
 
@@ -98,6 +100,14 @@ public class AnswerValidator {
     }
     if (table.rows().stream().anyMatch(row -> row.size() != columns)) {
       problems.add("Each row of the table needs one cell for each column");
+    }
+    if (Set.copyOf(table.columns()).size() < columns || table.hasUnnamedColumn()) {
+      problems.add("Each column of the table needs a name of its own");
+    }
+    var chars = table.cells().stream().mapToInt(String::length).sum();
+    if (chars > MAX_TABLE_CHARS) {
+      problems.add(
+          "The table has %d characters; at most %d are allowed".formatted(chars, MAX_TABLE_CHARS));
     }
     var words = words(String.join(" ", table.cells()));
     if (words > MAX_TABLE_WORDS) {

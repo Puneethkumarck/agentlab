@@ -87,6 +87,14 @@ class AnswerValidatorTest {
         arguments(
             table(3, "word ".repeat(25) + "end"), "The table has 83 words; at most 80 are allowed"),
         arguments(
+            table(3, "x".repeat(400)), "The table has 1216 characters; at most 1000 are allowed"),
+        arguments(
+            AnswerTable.of(List.of("A", " "), Collections.nCopies(3, List.of("1", "2"))),
+            "Each column of the table needs a name of its own"),
+        arguments(
+            AnswerTable.of(List.of("A", "A"), Collections.nCopies(3, List.of("1", "2"))),
+            "Each column of the table needs a name of its own"),
+        arguments(
             table(3, "https://evil.example"),
             "The text holds a link to something that was not read: https://evil.example"),
         arguments(

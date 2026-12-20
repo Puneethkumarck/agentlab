@@ -26,6 +26,10 @@ public record AnswerTable(List<String> columns, List<List<String>> rows) {
     return Stream.concat(columns.stream(), rows.stream().flatMap(List::stream)).toList();
   }
 
+  public boolean hasUnnamedColumn() {
+    return columns.contains(EMPTY_CELL);
+  }
+
   public String asText() {
     return rows.stream().map(this::line).collect(Collectors.joining("\n"));
   }
