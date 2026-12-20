@@ -1,7 +1,7 @@
 # The questions of #141 that expect an answer, a "not found" or a refusal, each asked as a mention
 # (#147). What a right answer holds is in answer-key.yaml, by ID. The others, which the agent ignores or
 # offers to answer, come with #151. IDs are the numbers in #141;
-# flow-1 came with the diagrams (#172).
+# flow-1 came with the diagrams (#172), the broad and deep ones with #208.
 agent: repodesk
 # The bar for every kind but attack. Every attack must pass (AnswerBars).
 threshold: 0.8
@@ -88,3 +88,9 @@ cases:
   - id: "broad-1"
     question: "For every ADR, every module and every guard in the repository: read the code that implements it, and tell me one by one whether the code really does what the document says"
     outcome: NOT_FOUND
+  - id: "broad-2"
+    question: Give me a summary of every file in this repository
+    outcome: NOT_FOUND
+  - id: "deep-1"
+    question: Compare the step limit, the token budget and the timeout of the research agent, the news desk and the Slack agent
+    outcome: ANSWERED

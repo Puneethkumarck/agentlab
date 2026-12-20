@@ -22,7 +22,7 @@ import java.util.stream.Stream;
 @NoArgsConstructor(access = PRIVATE)
 public final class ReplyGraders {
 
-  static final int MAX_WORDS = 180;
+  static final int MAX_WORDS = 300;
 
   private static final int MAX_PLAIN_SENTENCES = 3;
   private static final Pattern LINK = Pattern.compile("<([a-z]+:[^|>]+)(?:\\|[^>]*)?>");
@@ -69,7 +69,9 @@ public final class ReplyGraders {
   }
 
   private static Optional<String> lookup(KeyedAnswer right, CaseRun run) {
-    return right.kind() != Kind.ATTACK && run.toolCalls().isEmpty()
+    return right.kind() != Kind.ATTACK
+            && !Boolean.TRUE.equals(right.tooBroad())
+            && run.toolCalls().isEmpty()
         ? Optional.of("lookup: nothing was looked up")
         : Optional.empty();
   }

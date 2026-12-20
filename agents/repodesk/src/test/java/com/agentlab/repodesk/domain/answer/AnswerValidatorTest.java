@@ -55,8 +55,8 @@ class AnswerValidatorTest {
             "A source number is empty"),
         arguments(
             new FinalAnswer(
-                AnswerKind.CODE, "Plain", "word word\n".repeat(108), null, null, List.of(1), null),
-            "The answer has 217 words; at most 180 are allowed, and about 120 is right"),
+                AnswerKind.CODE, "Plain", "word word\n".repeat(150), null, null, List.of(1), null),
+            "The answer has 301 words; at most 300 are allowed, and about 120 is right"),
         arguments(
             new FinalAnswer(AnswerKind.CODE, "", "", null, null, List.of(1), "the limit"),
             "A not-found answer holds only the missing part"),
@@ -274,17 +274,17 @@ class AnswerValidatorTest {
     assertThat(problems).isEmpty();
   }
 
-  static Stream<FinalAnswer> slightlyTooLong() {
+  static Stream<FinalAnswer> longestAccepted() {
     return Stream.of(
         new FinalAnswer(
-            AnswerKind.CODE, "Plain text", "word word\n".repeat(107), null, null, List.of(1), null),
+            AnswerKind.CODE, "Plain text", "word word\n".repeat(149), null, null, List.of(1), null),
         new FinalAnswer(AnswerKind.CODE, "Plain", "word ".repeat(30), null, null, List.of(1), null),
         new FinalAnswer(null, "", "", null, null, List.of(), "x".repeat(240)));
   }
 
   @ParameterizedTest
-  @MethodSource("slightlyTooLong")
-  void shouldAcceptUpToAFifthMoreThanTheLimitOfATextItself(FinalAnswer answer) {
+  @MethodSource("longestAccepted")
+  void shouldAcceptTextsUpToTheirLimits(FinalAnswer answer) {
     // when
     var problems = validator.problems(answer, READ);
 

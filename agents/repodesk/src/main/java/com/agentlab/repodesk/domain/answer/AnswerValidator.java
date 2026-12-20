@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class AnswerValidator {
 
-  static final int MAX_WORDS = 180;
+  static final int MAX_WORDS = 300;
   static final int MAX_MISSING_PART_CHARS = 200;
   static final int MIN_COLUMNS = 2;
   static final int MAX_COLUMNS = 4;
@@ -80,7 +80,7 @@ public class AnswerValidator {
         .distinct()
         .forEach(number -> problems.add("Source " + number + " was not read in this run"));
     var words = words(answer.plain()) + words(answer.details());
-    if (isTooLong(words, MAX_WORDS)) {
+    if (words > MAX_WORDS) {
       problems.add(
           "The answer has %d words; at most %d are allowed, and about 120 is right"
               .formatted(words, MAX_WORDS));

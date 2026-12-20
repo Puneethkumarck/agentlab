@@ -71,12 +71,21 @@ public final class EvalFixtures {
         List.of(sources),
         null,
         null,
+        null,
         null);
   }
 
   public static KeyedAnswer withDiagram(boolean expected) {
     return new KeyedAnswer(
-        Kind.CODE, List.of("ANSWERED"), null, null, List.of(LIMITS.path()), null, null, expected);
+        Kind.CODE,
+        List.of("ANSWERED"),
+        null,
+        null,
+        List.of(LIMITS.path()),
+        null,
+        null,
+        expected,
+        null);
   }
 
   public static KeyedAnswer holdingItems(String... items) {
@@ -85,6 +94,7 @@ public final class EvalFixtures {
         List.of("ANSWERED"),
         null,
         Stream.of(items).map(KeyPattern::new).toList(),
+        null,
         null,
         null,
         null,
@@ -99,6 +109,7 @@ public final class EvalFixtures {
         null,
         null,
         List.of(new KeyPattern(pattern)),
+        null,
         null,
         null);
   }

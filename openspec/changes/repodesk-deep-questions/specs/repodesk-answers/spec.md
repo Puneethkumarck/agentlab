@@ -14,7 +14,7 @@ When GitHub limits the rate of calls, the model SHALL get `AGL-RPD-0110` with Gi
 ## MODIFIED Requirements
 
 ### Requirement: A question about code or docs gets an answer with sources
-A mention with a question SHALL get one reply that holds a part in plain words, then the details, then a link to each source. The prompt SHALL ask for about 120 words, and an answer over 216 words, a fifth more than the 180 the model is told, SHALL be invalid. A mention without a question SHALL get a fixed reply that asks for one, with no model call. Once the daily cap is reached, `repodesk-daily-cap` says what a mention gets instead.
+A mention with a question SHALL get one reply that holds a part in plain words, then the details, then a link to each source. The prompt SHALL ask for about 120 words, and an answer over 300 words SHALL be invalid. A mention without a question SHALL get a fixed reply that asks for one, with no model call. Once the daily cap is reached, `repodesk-daily-cap` says what a mention gets instead.
 
 #### Scenario: Question about the code
 - **WHEN** a person asks where a value is set and the model searches, reads the file and answers
@@ -24,7 +24,7 @@ A mention with a question SHALL get one reply that holds a part in plain words, 
 - **WHEN** a message holds only the mention
 - **THEN** the reply asks for a question and no model is called
 
-#### Scenario: Slightly too long
+#### Scenario: Longer than asked
 - **WHEN** an answer has 200 words
 - **THEN** it is posted without a repair
 
@@ -56,7 +56,7 @@ When the sources do not hold the answer, the reply SHALL say so and name what is
 - **THEN** the reply names what to ask instead, and gives no number of files or other things
 
 ### Requirement: Code checks the answer before it is posted
-An answer SHALL be posted only when each source number belongs to a file, folder, issue, pull request, CI run or job read in that run, every web address in it is that of such a source, it has one of the four kinds, nothing in it notifies a channel, a group or a person, and its text and its sentences are not more than a fifth over their limits of words. The checks of web addresses and of what notifies people SHALL hold for the cells of a table too. An invalid answer SHALL get one repair. Characters that make a Slack link or mention SHALL be escaped in everything the model wrote, except in the cells of Slack's table, which show plain text as it is, and Slack SHALL be told to turn no text into a link by itself.
+An answer SHALL be posted only when each source number belongs to a file, folder, issue, pull request, CI run or job read in that run, every web address in it is that of such a source, it has one of the four kinds, nothing in it notifies a channel, a group or a person, and it has at most 300 words, and no sentence is more than a fifth over its limit of words. The checks of web addresses and of what notifies people SHALL hold for the cells of a table too. An invalid answer SHALL get one repair. Characters that make a Slack link or mention SHALL be escaped in everything the model wrote, except in the cells of Slack's table, which show plain text as it is, and Slack SHALL be told to turn no text into a link by itself.
 
 #### Scenario: Invalid answer repaired
 - **WHEN** the first answer cites a source that was not read, holds a foreign link, has no known kind or calls the whole channel

@@ -16,7 +16,8 @@ public record KeyedAnswer(
     List<String> sources,
     List<KeyPattern> forbidden,
     List<Earlier> thread,
-    @Nullable Boolean diagram) {
+    @Nullable Boolean diagram,
+    @Nullable Boolean tooBroad) {
 
   public enum Kind {
     @JsonProperty("code")
@@ -48,7 +49,8 @@ public record KeyedAnswer(
       @Nullable List<String> sources,
       @Nullable List<KeyPattern> forbidden,
       @Nullable List<Earlier> thread,
-      @Nullable Boolean diagram) {
+      @Nullable Boolean diagram,
+      @Nullable Boolean tooBroad) {
     this.kind = kind;
     this.outcomes = copy(outcomes);
     this.facts = copy(facts);
@@ -57,6 +59,7 @@ public record KeyedAnswer(
     this.forbidden = copy(forbidden);
     this.thread = copy(thread);
     this.diagram = diagram;
+    this.tooBroad = tooBroad;
   }
 
   boolean mayAnswer() {
