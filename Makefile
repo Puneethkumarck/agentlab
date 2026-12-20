@@ -1,4 +1,4 @@
-.PHONY: fmt fast check frozen-copy downvotes
+.PHONY: fmt fast check frozen-copy disliked
 
 fmt:
 	./gradlew spotlessApply
@@ -21,8 +21,8 @@ check:
 	$(DECOY_KEYS) ./gradlew check
 
 # Lists the team Slack agent's answers with a thumbs down; asks the running agent.
-downvotes:
-	@curl -fsS $${REPODESK_URL:-http://localhost:8082}/actuator/downvotes
+disliked:
+	@curl -fsS $${REPODESK_URL:-http://localhost:8082}/actuator/disliked
 
 # Saves this repository with its issues, pull requests and CI runs for the team Slack agent's evals
 # (agents/repodesk/README.md). It reads GitHub through the MCP server compose.yaml pins.

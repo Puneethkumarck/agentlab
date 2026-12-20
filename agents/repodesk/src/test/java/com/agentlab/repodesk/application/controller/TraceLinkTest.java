@@ -3,7 +3,7 @@ package com.agentlab.repodesk.application.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunId;
-import com.agentlab.repodesk.domain.feedback.Downvoted;
+import com.agentlab.repodesk.domain.feedback.Disliked;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -23,7 +23,7 @@ class TraceLinkTest {
   void shouldSearchForTheRunAroundItsTime() {
     // given
     var answer =
-        new Downvoted(
+        new Disliked(
             "C1",
             "1.2",
             "1.5",

@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.BDDMockito.willThrow;
 
 import com.agentlab.repodesk.domain.answer.OldPlans;
 import com.agentlab.repodesk.domain.exceptions.AgentStoppingException;
+import com.agentlab.repodesk.domain.exceptions.DatabaseUnavailableException;
 import com.agentlab.repodesk.domain.exceptions.SlackClientException;
 import com.agentlab.repodesk.domain.repository.RepositoryName;
 import com.agentlab.repodesk.domain.spending.DailyCap;
@@ -129,6 +131,51 @@ class CapNoticeTest {
     // when/then
     assertThatThrownBy(() -> notice.holdsBack(MENTION)).isInstanceOf(AgentStoppingException.class);
     then(channel).shouldHaveNoInteractions();
+    then(recorder).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldKeepTheFailureOfSlackWhenTheNoticeCannotBeGivenBack() {
+    // given
+    var refused = SlackClientException.refused("chat.postMessage", "is_archived");
+    given(cap.reachedOn()).willReturn(Optional.of(DAY));
+    given(notices.claim(DAY, MESSAGE)).willReturn(true);
+    given(channel.reply(MESSAGE, NOTICE)).willThrow(refused);
+    willThrow(DatabaseUnavailableException.of(new IllegalStateException("away")))
+        .given(notices)
+        .giveBack(DAY, MESSAGE);
+
+    // when/then
+    assertThatThrownBy(() -> notice.holdsBack(IN_PROGRESS)).isSameAs(refused);
+    then(replier).should().showDone(MESSAGE);
+  }
+
+  @Test
+  void shouldHoldBackWithoutUsingUpTheNotice() {
+    // given
+    given(cap.reachedOn()).willReturn(Optional.of(DAY));
+
+    // when
+    var heldBack = notice.holdsBackSilently(IN_PROGRESS);
+
+    // then
+    assertThat(heldBack).isTrue();
+    then(recorder).should().finish(IN_PROGRESS, DeliveryEnd.ignored());
+    then(replier).should().showDone(MESSAGE);
+    then(notices).shouldHaveNoInteractions();
+    then(channel).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldSilentlyHoldNothingBackBelowTheCap() {
+    // given
+    given(cap.reachedOn()).willReturn(Optional.empty());
+
+    // when
+    var heldBack = notice.holdsBackSilently(IN_PROGRESS);
+
+    // then
+    assertThat(heldBack).isFalse();
     then(recorder).shouldHaveNoInteractions();
   }
 }

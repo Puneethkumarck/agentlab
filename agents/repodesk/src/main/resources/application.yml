@@ -129,7 +129,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health, downvotes
+        include: health, disliked
 
 logging:
   level:

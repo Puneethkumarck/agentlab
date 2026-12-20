@@ -17,7 +17,7 @@
 - [x] 3.1 `Thumb`, `FeedbackRepository` with its jOOQ adapter, integration test first
 - [x] 3.2 The listener takes `reaction_added` and `reaction_removed`; saved before the acknowledgement
 - [x] 3.3 The gauge
-- [x] 3.4 The list: links, endpoint, `make downvotes`
+- [x] 3.4 The list: links, endpoint, `make disliked`
 - [x] 3.5 Business tests: saved, removed, delivered twice, not an answer, the list without text
 
 ## 4. Documents

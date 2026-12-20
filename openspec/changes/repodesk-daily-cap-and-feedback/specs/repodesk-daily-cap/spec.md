@@ -43,7 +43,7 @@ Once the day's total reaches the cap, $5 by default and a setting, the agent SHA
 - **THEN** the agent does not start
 
 ### Requirement: Each channel where someone asks gets one notice
-After the cap is reached, the first mention in a channel SHALL get one fixed reply in its thread that says that the agent stops until 00:00 UTC. Later mentions in that channel on that day SHALL get nothing. A message without a mention SHALL get no notice, unless the screening that took it for a question reached the cap. A notice Slack refuses SHALL NOT count as given. A restart SHALL NOT bring a second one.
+After the cap is reached, the first mention in a channel SHALL get one fixed reply in its thread that says that the agent stops until 00:00 UTC. Later mentions in that channel on that day SHALL get nothing. A message without a mention SHALL get no notice, unless the screening that took it for a question reached the cap. A mention without a question SHALL be treated like any other. A question without a mention that is picked up after a restart SHALL get no notice, and its ⏳ SHALL go. A notice Slack refuses SHALL NOT count as given. A restart SHALL NOT bring a second one.
 
 #### Scenario: Two mentions in one channel
 - **WHEN** two people mention the agent after the cap was reached

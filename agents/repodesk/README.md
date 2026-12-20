@@ -2,7 +2,7 @@
 
 Answers a team's questions in Slack from its GitHub repository. Its words are in [CONTEXT.md](CONTEXT.md), its decisions in [docs/adr](docs/adr), its error codes in [ERRORS.md](ERRORS.md) and its [threat model](THREAT-MODEL.md).
 
-It answers from code, documents, issues, pull requests and CI runs: the message gets ⏳, then one answer in its thread with links to the sources, and the ⏳ goes. A message that mentions it is always answered. Every other message is screened: the agent answers when it is a question the repository can answer. When it is not sure, it adds 👀 and looks the question up only if someone adds 👀 too. Otherwise it stays silent. A question asked in a thread is understood from the messages before it. It stops for the day once it has spent $5 ([Daily cap](#daily-cap)). Until the bars of #154 are met, keep it in a private test channel.
+It answers from code, documents, issues, pull requests and CI runs: the message gets ⏳, then one answer in its thread with links to the sources, and the ⏳ goes. A message that mentions it is answered without a screening. Every other message is screened: the agent answers when it is a question the repository can answer. When it is not sure, it adds 👀 and looks the question up only if someone adds 👀 too. Otherwise it stays silent. A question asked in a thread is understood from the messages before it. It stops for the day once it has spent $5 ([Daily cap](#daily-cap)). Until the bars of #154 are met, keep it in a private test channel.
 
 **Every message people write in its channels leaves Slack.** To screen a message, the agent sends its text and the earlier messages of its thread to TypeSafe. To answer one, it sends them to Anthropic. See [Screening](#screening).
 
@@ -43,8 +43,10 @@ The TypeSafe key comes from [console.typesafe.ai/keys](https://console.typesafe.
 2. `SlackEventListener` works on each event in a thread of its own, so a slow reply holds up no other message.
 3. `DeliveryHandler` leaves out messages from bots, edited messages and direct ones, group ones included. Without a mention it also leaves out those without text and Slack's own notices (a subtype it does not know). `MentionHandler` takes the mentions: `QuestionReplier` adds the ⏳, has the question answered, replies and removes the ⏳ through `SlackChannelAdapter`. A mention without a question is asked for one.
 4. `MessageHandler` takes the `message` events. It leaves out messages that mention the agent, which arrive as `app_mention` too. The rest is screened, and `QuestionReplier` answers when the decision is to answer.
-5. `OfferHandler` adds 👀 when the decision is to offer, and takes the `reaction_added` events. When anyone but the agent adds 👀 to that message, it reads the message again from Slack, as it stands then, and `QuestionReplier` answers it, once. See [Offers](#offers).
+5. `OfferHandler` adds 👀 when the decision is to offer, and takes the 👀 among the `reaction_added` events. When anyone but the agent adds 👀 to that message, it reads the message again from Slack, as it stands then, and `QuestionReplier` answers it, once. See [Offers](#offers).
 6. `JoinHandler` posts one line when the agent joins a channel: which repository it answers from, that it reads every message, and what its 👀 means. Without a TypeSafe key the line asks for mentions instead. Messages from before are never read, except those of a thread in which someone writes later.
+7. `FeedbackHandler` saves 👍 and 👎 on an answer, and removes them. See [Feedback](#feedback).
+8. `DailyCap` is asked before each screening and each answer, and `CapNotice` ends what it holds back. See [Daily cap](#daily-cap).
 
 Slack closes a connection every few hours. The agent opens a new one when Slack asks for it, and closes the old one once Slack has greeted the new. It also checks every 5 seconds that the connection is still there. A failed attempt is repeated after 10 seconds, for as long as the agent runs.
 
@@ -139,21 +141,22 @@ The agent adds up what its screenings and answers cost, per UTC day, and stops a
 - **A message without a mention gets nothing** and is not screened. If screening that message was what reached the cap, and it was a question, its writer gets the notice.
 - **An answer being written is finished**, so the day can end a little over the cap: by what the runs in progress still cost.
 - **A question picked up after a restart is under the cap**, because it is paid for again. So a question that stops the agent each time cannot run up a bill.
+- **A message without a mention that was being answered at a stop gets nothing** when it is picked up under the cap, and its ⏳ goes.
 - **👀 on an offer does nothing** that day. The offer stays open for the rest of its 24 hours.
 - **Nothing is made up for the next day.** Whoever asked has to ask again.
-- **The sum is ours, not the bill.** A call that failed or was cut off is not counted. TypeSafe charges half its list price until 2026-12-31, and we count the list price. While Postgres is away, the agent keeps its spending in memory; a stop before Postgres is back loses that part.
+- **The sum is ours, not the bill.** A call that failed or was cut off is not counted. TypeSafe charges half its list price until 2026-12-31, and we count the list price. While Postgres is away, the agent keeps its spending in memory; a stop before Postgres is back loses that part. When it goes away just after a start, before the day's total was read once, a question is answered as if nothing was spent yet. A mention held back while it is away gets no notice, and the next start takes it up again.
 
 To let it go on today, raise the setting and restart it. The evals set a cap of their own.
 
 ## Feedback
 
-Anyone can add 👍 or 👎 to an answer, in any skin tone, and take it away again. The agent saves it beside the answer's run and changes nothing in the channel. A thumb on another message, or on a reply without a run (a notice, or one found in the thread after a crash), is not saved. The gauge `agentlab.feedback`, tagged `thumb` with `up` or `down`, shows how many there are now.
+Anyone can add 👍 or 👎 to an answer, in any skin tone, and take it away again. The agent saves it beside the answer's run and changes nothing in the channel. Two 👍 of one person in two skin tones count as one, and removing either removes it. A thumb on another message, or on a reply without a run (a notice, or one found in the thread after a crash), is not saved. The gauge `agentlab.feedback`, tagged `thumb` with `up` or `down`, shows how many there are now.
 
 ```sh
-make downvotes
+make disliked
 ```
 
-This lists the answers with a 👎, newest first: when, how many, a link to the thread and a link to the trace. The owner decides which become eval cases. It asks the running agent (`/actuator/downvotes`), at `http://localhost:8082` or at `REPODESK_URL`. Grafana in the local stack forgets its traces when its container is replaced, and then the second link finds nothing.
+This lists the answers with a 👎, newest first: when, how many, a link to the thread and a link to the trace. The owner decides which become eval cases. It asks the running agent (`/actuator/disliked`), at `http://localhost:8082`, the port of the compose service, or at `REPODESK_URL` (`http://localhost:8080` for `bootRun`). Grafana in the local stack forgets its traces when its container is replaced, and then the second link finds nothing.
 
 `bootRun` listens on every network interface, so others on your network can open the list too. The compose service listens on this machine only.
 

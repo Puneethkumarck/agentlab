@@ -1,8 +1,16 @@
 package com.agentlab.repodesk.domain.feedback;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 
+import com.agentlab.platform.run.RunId;
 import com.agentlab.repodesk.domain.channel.Reaction;
+import com.agentlab.repodesk.domain.channel.SlackChannel;
+
+import java.time.Instant;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,6 +25,7 @@ class FeedbackHandlerTest {
   private static final Reaction PARTY = new Reaction("C1", "1.5", "U1", "tada");
 
   @Mock private FeedbackRepository feedback;
+  @Mock private SlackChannel slack;
   @InjectMocks private FeedbackHandler handler;
 
   @Test
@@ -53,5 +62,19 @@ class FeedbackHandlerTest {
 
     // then
     then(feedback).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldLinkToEachDislikedAnswer() {
+    // given
+    var answer = new Disliked("C1", "1.2", "1.5", RunId.random(), Instant.EPOCH, Instant.EPOCH, 1);
+    given(feedback.disliked()).willReturn(List.of(answer));
+    given(slack.link("C1", "1.2", "1.5")).willReturn("https://acme.slack.com/1");
+
+    // when
+    var links = handler.dislikedWithLinks();
+
+    // then
+    assertThat(links).containsOnly(entry(answer, "https://acme.slack.com/1"));
   }
 }

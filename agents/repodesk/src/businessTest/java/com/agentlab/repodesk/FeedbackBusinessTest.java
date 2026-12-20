@@ -11,24 +11,32 @@ import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.reactionRem
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.threadMessage;
 import static com.agentlab.repodesk.test.slack.SlackAction.acknowledged;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import com.agentlab.platform.test.postgres.SharedPostgres;
 
 import io.micrometer.core.instrument.MeterRegistry;
 
+import java.time.Duration;
 import java.util.List;
 
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.web.client.RestClient;
 
+@ExtendWith(OutputCaptureExtension.class)
 class FeedbackBusinessTest extends SlackBusinessTest {
 
   private static final String ANNA = "U0ANNA001";
   private static final String BEN = "U0BEN0002";
   private static final String THUMBS =
       "SELECT f.thumb || ' ' || (f.run_id = d.run_id)::text FROM repodesk.feedback f"
-          + " JOIN repodesk.delivery d ON d.reply_ts = f.reply_ts ORDER BY f.person";
+          + " LEFT JOIN repodesk.delivery d ON d.reply_ts = f.reply_ts ORDER BY f.person";
 
   @Autowired private MeterRegistry meters;
   @LocalServerPort private int port;
@@ -109,7 +117,7 @@ class FeedbackBusinessTest extends SlackBusinessTest {
     var list =
         RestClient.create("http://localhost:" + port)
             .get()
-            .uri("/actuator/downvotes")
+            .uri("/actuator/disliked")
             .retrieve()
             .body(String.class);
 
@@ -136,11 +144,59 @@ class FeedbackBusinessTest extends SlackBusinessTest {
     var list =
         RestClient.create("http://localhost:" + port)
             .get()
-            .uri("/actuator/downvotes")
+            .uri("/actuator/disliked")
             .retrieve()
             .body(String.class);
 
     // then
     assertThat(list).isEqualTo("No answer has a 👎.\n");
+  }
+
+  @Test
+  void shouldNotAcknowledgeAThumbWhileTheDatabaseIsAway(CapturedOutput output) {
+    // given
+    replyTo("Where is the limit?");
+    SharedPostgres.disconnect(database);
+    var lost = slack.send(reaction("-1", ANNA, slack.lastReply()));
+
+    // when
+    await()
+        .atMost(Duration.ofSeconds(15))
+        .until(() -> output.getAll().contains("AGL-RPD-0205 Postgres did not answer"));
+
+    // then
+    SharedPostgres.reconnect(database);
+    assertThat(slack.actions()).doesNotContain(acknowledged(lost));
+  }
+
+  @Test
+  void shouldKeepNoTextAndAPersonsIdOnlyForAThumb() {
+    // given
+    replyTo("Where is the zanzibar limit?");
+    slack.send(reaction("-1", ANNA, slack.lastReply()));
+    awaitHandled();
+    alreadySpent("5");
+    slack.send(mention(OTHER_MESSAGE, "And the other zanzibar?"));
+    awaitHandled();
+
+    // when
+    var rows =
+        sql.fetch(
+                """
+                SELECT 'delivery ' || d::text AS line FROM repodesk.delivery d
+                UNION ALL SELECT 'spending ' || s::text FROM repodesk.spending s
+                UNION ALL SELECT 'notice ' || n::text FROM repodesk.cap_notice n
+                UNION ALL SELECT 'feedback ' || f::text FROM repodesk.feedback f
+                """)
+            .getValues("line", String.class);
+
+    // then
+    assertThat(rows).hasSize(5).noneMatch(row -> row.contains("zanzibar"));
+    assertThat(rows)
+        .filteredOn(row -> row.contains("U0") || row.contains("U1"))
+        .singleElement()
+        .asString()
+        .startsWith("feedback (C123ABC456,")
+        .contains(ANNA);
   }
 }

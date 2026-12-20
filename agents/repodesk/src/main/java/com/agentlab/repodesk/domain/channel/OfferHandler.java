@@ -36,10 +36,6 @@ public class OfferHandler {
       return Optional.empty();
     }
     if (cap.reachedOn().isPresent()) {
-      log.info(
-          "Offer not taken, daily cap reached channel={} message={}",
-          reaction.channel(),
-          reaction.message());
       return Optional.empty();
     }
     var accepted = deliveries.takeOffer(reaction.channel(), reaction.message());

@@ -4,7 +4,7 @@ import com.agentlab.platform.run.RunId;
 
 import java.time.Instant;
 
-public record Downvoted(
+public record Disliked(
     String channel,
     String thread,
     String reply,

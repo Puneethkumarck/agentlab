@@ -29,6 +29,7 @@ public class DailyCap {
   private final BigDecimal usd;
   private final TreeMap<LocalDate, BigDecimal> unsaved = new TreeMap<>();
   private Total saved = new Total(LocalDate.EPOCH, BigDecimal.ZERO);
+  private LocalDate logged = LocalDate.EPOCH;
 
   public synchronized void spend(BigDecimal amount) {
     if (amount.signum() == 0) {
@@ -37,10 +38,7 @@ public class DailyCap {
     var today = today();
     unsaved.merge(today, amount, BigDecimal::add);
     save();
-    var total = total(today);
-    if (total.compareTo(usd) >= 0 && total.subtract(amount).compareTo(usd) < 0) {
-      log.warn("Daily cap reached day={} spentUsd={} capUsd={}", today, total, usd);
-    }
+    isReachedOn(today);
   }
 
   public synchronized Optional<LocalDate> reachedOn() {
@@ -51,14 +49,27 @@ public class DailyCap {
     } catch (DatabaseUnavailableException failure) {
       log.error("Spending not read day={}", today, failure);
     }
-    return total(today).compareTo(usd) >= 0 ? Optional.of(today) : Optional.empty();
+    return isReachedOn(today) ? Optional.of(today) : Optional.empty();
+  }
+
+  private boolean isReachedOn(LocalDate day) {
+    var total = total(day);
+    var reached = total.compareTo(usd) >= 0;
+    if (reached && !day.equals(logged)) {
+      log.warn("Daily cap reached day={} spentUsd={} capUsd={}", day, total, usd);
+      logged = day;
+    }
+    return reached;
   }
 
   private void save() {
     for (var day : List.copyOf(unsaved.keySet())) {
       try {
-        saved = new Total(day, spending.add(day, unsaved.get(day)));
+        var total = spending.add(day, unsaved.get(day));
         unsaved.remove(day);
+        if (!day.isBefore(saved.day())) {
+          saved = new Total(day, total);
+        }
       } catch (DatabaseUnavailableException failure) {
         log.error("Spending not saved day={} usd={}", day, unsaved.get(day), failure);
         return;

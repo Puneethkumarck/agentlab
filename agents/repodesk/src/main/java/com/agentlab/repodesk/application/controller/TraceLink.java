@@ -1,6 +1,6 @@
 package com.agentlab.repodesk.application.controller;
 
-import com.agentlab.repodesk.domain.feedback.Downvoted;
+import com.agentlab.repodesk.domain.feedback.Disliked;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -17,7 +17,7 @@ record TraceLink(String grafanaUrl) {
       "range":{"from":"%d","to":"%d"}}}\
       """;
 
-  String to(Downvoted answer) {
+  String to(Disliked answer) {
     var panes =
         PANES.formatted(
             answer.run(),

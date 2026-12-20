@@ -29,3 +29,18 @@ When the agent starts, it SHALL pick up every message that was received or in pr
 #### Scenario: Finished work
 - **WHEN** the agent starts and every message was answered, ignored or failed
 - **THEN** nothing is posted and no model is called
+
+### Requirement: Nothing is acknowledged that was not saved
+When Postgres cannot save the message or the acceptance of an offer, or a 👍 or 👎, the agent SHALL NOT acknowledge the event and SHALL log `AGL-RPD-0205`. An acceptance that cannot be saved because Slack does not tell the agent its own ID SHALL NOT be acknowledged either. The next event SHALL be handled once Postgres is back.
+
+#### Scenario: Postgres down
+- **WHEN** a mention arrives while Postgres is down
+- **THEN** it is not acknowledged, nothing appears in the channel, and the log holds the code
+
+#### Scenario: Postgres back
+- **WHEN** Slack sends that mention again after Postgres is back
+- **THEN** it is acknowledged and answered
+
+#### Scenario: Postgres goes away during the work
+- **WHEN** Postgres goes away after the acknowledgement
+- **THEN** the reply is posted all the same, and the log says that the status was not saved

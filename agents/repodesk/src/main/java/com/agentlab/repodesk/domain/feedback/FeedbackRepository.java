@@ -12,5 +12,5 @@ public interface FeedbackRepository {
 
   int count(Thumb thumb);
 
-  List<Downvoted> downvoted();
+  List<Disliked> disliked();
 }

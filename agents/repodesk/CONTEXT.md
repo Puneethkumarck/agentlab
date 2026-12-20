@@ -17,7 +17,7 @@ A message the agent takes as asking it for something the repository can answer, 
 _Avoid_: query, prompt, request
 
 **Screening**:
-The decision, made for every message a person writes in a channel, whether to answer it, make an offer or ignore it. A message that mentions the agent is always answered and is not screened.
+The decision, made for every message a person writes in a channel, whether to answer it, make an offer or ignore it. A message that mentions the agent is not screened: it is answered, as long as the daily cap allows.
 _Avoid_: triage (a label on our issues), filter, routing
 
 **Offer**:
@@ -37,7 +37,7 @@ One thing in the repository or its GitHub project that a run read: a file, a fol
 _Avoid_: document, reference, tool result
 
 **Daily cap**:
-The most the agent may spend on model calls in one UTC day, screening included. Once it is reached, the agent says so once in each channel where someone mentions it, then neither screens nor answers until the next day.
+The most the agent may spend on model calls in one UTC day, screening included. Once it is reached, the agent says so once in each channel where someone asks, then neither screens nor answers until the next day.
 _Avoid_: run budget (one run's limits), quota, rate limit
 
 **Feedback**:

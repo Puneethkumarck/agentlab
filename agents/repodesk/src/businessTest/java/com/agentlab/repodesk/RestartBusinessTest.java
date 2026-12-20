@@ -286,9 +286,10 @@ class RestartBusinessTest {
     agent.close();
     agent = StartedAgent.start(database, slack, gitHub, clock);
     slack.awaitAction(acknowledged(slack.send(mention(OTHER_MESSAGE, ASKED))));
+    slack.awaitAction(acknowledged(slack.send(question("1766142070.000300", ASKED))));
 
     // when
-    agent.work().awaitDone(1);
+    agent.work().awaitDone(2);
 
     // then
     assertThat(slack.actions())
@@ -300,5 +301,6 @@ class RestartBusinessTest {
                 "I have spent what I may spend in one day, so I read and answer nothing more until"
                     + " 00:00 UTC. Please ask again then."));
     assertThat(anthropic.messageRequests()).hasSize(1);
+    assertThat(jev.requests()).isEmpty();
   }
 }

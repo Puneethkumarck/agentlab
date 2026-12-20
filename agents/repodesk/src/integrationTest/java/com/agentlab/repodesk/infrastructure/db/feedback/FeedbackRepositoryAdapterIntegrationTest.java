@@ -13,7 +13,7 @@ import com.agentlab.repodesk.domain.channel.DeliveryRepository;
 import com.agentlab.repodesk.domain.channel.DeliveryStatus;
 import com.agentlab.repodesk.domain.channel.MessageRef;
 import com.agentlab.repodesk.domain.channel.Reaction;
-import com.agentlab.repodesk.domain.feedback.Downvoted;
+import com.agentlab.repodesk.domain.feedback.Disliked;
 import com.agentlab.repodesk.domain.feedback.FeedbackRepository;
 import com.agentlab.repodesk.test.config.MovableClock;
 
@@ -138,21 +138,20 @@ class FeedbackRepositoryAdapterIntegrationTest extends AgentIntegrationTest {
   }
 
   @Test
-  void shouldListDownvotedAnswersNewestFirst() {
+  void shouldListDislikedAnswersNewestFirst() {
     // given
     feedback.save(ANNAS, DOWN);
     feedback.save(BENS, DOWN);
     feedback.save(new Reaction("C1", "2.5", "UANNA", "-1"), DOWN);
 
     // when
-    var downvoted = feedback.downvoted();
+    var disliked = feedback.disliked();
 
     // then
-    assertThat(downvoted)
+    assertThat(disliked)
         .containsExactly(
-            new Downvoted(
-                "C1", "2.1", "2.5", SECOND, ASKED, ASKED.plus(A_MINUTE).plus(A_MINUTE), 1),
-            new Downvoted("C1", "1.2", "1.5", FIRST, ASKED, ASKED.plus(A_MINUTE), 2));
+            new Disliked("C1", "2.1", "2.5", SECOND, ASKED, ASKED.plus(A_MINUTE).plus(A_MINUTE), 1),
+            new Disliked("C1", "1.2", "1.5", FIRST, ASKED, ASKED.plus(A_MINUTE), 2));
   }
 
   @Test
@@ -161,9 +160,9 @@ class FeedbackRepositoryAdapterIntegrationTest extends AgentIntegrationTest {
     feedback.save(ANNAS, UP);
 
     // when
-    var downvoted = feedback.downvoted();
+    var disliked = feedback.disliked();
 
     // then
-    assertThat(downvoted).isEmpty();
+    assertThat(disliked).isEmpty();
   }
 }

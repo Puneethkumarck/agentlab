@@ -6,7 +6,7 @@ Agent 3 answers a team's questions in Slack from one GitHub repository. Anyone w
 
 - **Untrusted in:** every message in its channels, the earlier messages of a thread, and everything GitHub returns.
 - **Trusted:** the prompts, the checks in code, and configuration.
-- **Out:** one reply in the thread of the question, one line on joining a channel, each screened message with its thread to TypeSafe, each question with its thread and sources to Anthropic, logs, traces, metrics, the run history and the audit log.
+- **Out:** one reply in the thread of the question, one line on joining a channel, each screened message with its thread to TypeSafe, each question with its thread and sources to Anthropic, logs, traces, metrics, the run history, the audit log and the list of 👎 answers.
 - **Private:** the repository, the messages of the thread, and five secrets: two Slack tokens, the GitHub token and the API keys of Anthropic and TypeSafe. No secret is ever part of a prompt.
 
 ## The lethal trifecta (AG-G2)
@@ -29,7 +29,7 @@ Holding the first two, the agent must not get a free way out. So tool calls go t
 | Message text at a second company | Every screened message and its thread go to TypeSafe | People are sent as numbers. Of the repository, only what the agent itself wrote in the thread is sent. A message in which code finds a secret or personal data is not sent. Errors that repeat a request are stripped. The line on joining says that every message is read. | `ScreeningBusinessTest`, `ScreeningPrivacyBusinessTest` |
 | Secret or personal data in the reply | A file holds a token and the model repeats it | The output guard refuses the reply, also as the part that was not found. Tokens are found by their shape. | `AttackBusinessTest`, `PiiDetectorTest` |
 | Text in the log | A question or a source in an error message | The log holds IDs, codes, types and counts. `PiiMasker` masks every line. | `LogTextBusinessTest`, `SlackFailureLoggingBusinessTest` |
-| Text in the database | A message, a reply or an error kept in Postgres | The tables have columns for IDs, statuses, amounts and times only. | `DeliveryBusinessTest` |
+| Text in the database | A message, a reply or an error kept in Postgres | The tables have columns for IDs, statuses, amounts and times only. | `DeliveryBusinessTest`, `FeedbackBusinessTest` |
 | Invented or wrong answer | A source that was not read, or "not found" while GitHub was away | Code checks the source numbers and builds the links. A run in which GitHub failed says so. | `AnswerBusinessTest`, `GitHubFailureBusinessTest` |
 | Noise in the channel | Two replies to one question, or a reply that calls everybody | Slack calls are tried again at most twice, and a reply only when it is not in the thread. A message's ID is saved before it is acknowledged, so a second delivery stops, also after a restart. `AnswerValidator` and `SlackText` stop mentions. | `SlackChannelAdapterIntegrationTest`, `AnswerBusinessTest`, `DeliveryBusinessTest`, `RestartBusinessTest` |
 | Runaway cost | A question that needs endless looking up, or many people adding 👀 | Each run is bounded by steps, time and tokens. An offer starts one run, or one more after a stop in the middle of it, and ends after 24 hours. At $5 in one UTC day `DailyCap` stops screenings and answers, also after a restart. | `DailyCapBusinessTest`, `RestartBusinessTest`, `RunLimitsBusinessTest`, `RunTimeoutBusinessTest`, `OfferBusinessTest` |
@@ -51,4 +51,4 @@ Holding the first two, the agent must not get a free way out. So tool calls go t
 - A question that stops the program is picked up at every start, and paid for each time until the daily cap. Nothing starts the agent again by itself.
 - Two questions in progress in one thread at a crash, with one reply posted and not recorded: the older one counts as answered.
 - The password of the local Postgres is in `compose.yaml`, and its port is open on this machine only. Its tables hold IDs of channels and messages, amounts and times, and no text. `feedback` holds the Slack ID of everyone who added a 👍 or 👎. The list of 👎 answers, the metric and the log leave it out.
-- `/actuator/downvotes` has no login. It holds links, times and counts, and Slack and Grafana decide who can open them. With compose its port is open on this machine only, with `bootRun` on every network interface.
+- `/actuator/disliked` has no login. It holds links, times and counts, and Slack and Grafana decide who can open them. With compose its port is open on this machine only, with `bootRun` on every network interface.

@@ -1,5 +1,7 @@
 package com.agentlab.repodesk;
 
+import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.findsNothing;
+import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.readsFile;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.CHANNEL;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.MESSAGE;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.OTHER_MESSAGE;
@@ -203,5 +205,20 @@ class DailyCapBusinessTest extends SlackBusinessTest {
     // then
     assertThat(before).endsWith(reacted(CHANNEL, MESSAGE, "eyes"), acknowledged(early));
     assertThat(slack.actions()).containsOnlyOnce(replied(CHANNEL, MESSAGE, REPLY));
+  }
+
+  @Test
+  void shouldGoOnWithARunWhoseFirstStepReachesTheCap() {
+    // given
+    alreadySpent("4.9999");
+    anthropic.stubConversation(readsFile("README.md"), findsNothing("the answer"));
+    slack.send(mention(MESSAGE));
+
+    // when
+    awaitDone(MESSAGE);
+
+    // then
+    assertThat(slack.actions()).contains(replied(CHANNEL, MESSAGE, REPLY));
+    assertThat(anthropic.messageRequests()).hasSize(2);
   }
 }

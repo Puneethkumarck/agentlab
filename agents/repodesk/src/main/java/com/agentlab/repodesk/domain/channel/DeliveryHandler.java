@@ -44,7 +44,8 @@ public class DeliveryHandler {
         delivery,
         () ->
             switch (delivery.kind()) {
-              case MENTION -> underTheCap(delivery, () -> mentions.handle(delivery, question));
+              case MENTION ->
+                  cap.holdsBack(delivery) ? Optional.empty() : mentions.handle(delivery, question);
               case MESSAGE -> messages.handle(delivery, question);
             });
   }
@@ -52,15 +53,14 @@ public class DeliveryHandler {
   public Optional<AnswerRun> answer(Delivery delivery, Question question) {
     return recordingFailure(
         delivery,
-        () -> underTheCap(delivery, () -> Optional.of(replier.reply(delivery, question))));
+        () ->
+            cap.holdsBackSilently(delivery)
+                ? Optional.empty()
+                : Optional.of(replier.reply(delivery, question)));
   }
 
   public Optional<AnswerRun> answerOffered(Delivery delivery) {
     return recordingFailure(delivery, () -> replier.replyAsItStands(delivery));
-  }
-
-  private Optional<AnswerRun> underTheCap(Delivery delivery, Supplier<Optional<AnswerRun>> work) {
-    return cap.holdsBack(delivery) ? Optional.empty() : work.get();
   }
 
   private Optional<AnswerRun> recordingFailure(

@@ -17,7 +17,7 @@ import static org.jooq.impl.DSL.val;
 
 import com.agentlab.platform.run.RunId;
 import com.agentlab.repodesk.domain.channel.Reaction;
-import com.agentlab.repodesk.domain.feedback.Downvoted;
+import com.agentlab.repodesk.domain.feedback.Disliked;
 import com.agentlab.repodesk.domain.feedback.FeedbackRepository;
 import com.agentlab.repodesk.domain.feedback.Thumb;
 
@@ -95,7 +95,7 @@ public class FeedbackRepositoryAdapter implements FeedbackRepository {
   }
 
   @Override
-  public List<Downvoted> downvoted() {
+  public List<Disliked> disliked() {
     return typed(() ->
         database
             .select(
@@ -131,8 +131,8 @@ public class FeedbackRepositoryAdapter implements FeedbackRepository {
     return field(name(table.getName(), column.getName()), column.getDataType());
   }
 
-  private static Downvoted toDomain(Record row) {
-    return new Downvoted(
+  private static Disliked toDomain(Record row) {
+    return new Disliked(
         row.get(of(D, CHANNEL)),
         row.get(PARENT),
         row.get(of(D, REPLY_TS)),

@@ -165,4 +165,34 @@ class DailyCapTest {
     assertThat(output.getAll())
         .containsOnlyOnce("Daily cap reached day=2026-03-05 spentUsd=5 capUsd=5");
   }
+
+  @Test
+  void shouldKeepTodaysTotalWhenYesterdaysSpendingIsSavedLate() {
+    // given
+    given(spending.add(TODAY, ONE)).willThrow(AWAY).willThrow(AWAY).willReturn(ONE);
+    given(spending.spentOn(TOMORROW)).willReturn(FIVE).willThrow(AWAY);
+    cap.spend(ONE);
+    clock.advance(Duration.ofSeconds(1));
+    cap.reachedOn();
+
+    // when
+    var reached = cap.reachedOn();
+
+    // then
+    assertThat(reached).contains(TOMORROW);
+  }
+
+  @Test
+  void shouldLogACapThatWasReachedBeforeItStarted(CapturedOutput output) {
+    // given
+    given(spending.spentOn(TODAY)).willReturn(FIVE);
+    cap.reachedOn();
+
+    // when
+    cap.reachedOn();
+
+    // then
+    assertThat(output.getAll())
+        .containsOnlyOnce("Daily cap reached day=2026-03-05 spentUsd=5 capUsd=5");
+  }
 }

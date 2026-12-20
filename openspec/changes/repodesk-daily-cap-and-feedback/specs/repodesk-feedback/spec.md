@@ -35,7 +35,7 @@ The agent SHALL report how many 👍 and how many 👎 its answers have, as a ga
 - **THEN** the gauge shows one 👎
 
 ### Requirement: One command lists the answers with a 👎
-`make downvotes` SHALL list every answer that has a 👎, the newest first, with the time of the answer, the number of 👎, a link to the reply in its thread and a link to its trace. It SHALL hold no text of a message and no ID of a person.
+`make disliked` SHALL list every answer that has a 👎, the newest first, with the time of the answer, the number of 👎, a link to the reply in its thread and a link to its trace. It SHALL hold no text of a message and no ID of a person.
 
 #### Scenario: List
 - **WHEN** one answer has two 👎 and another has a 👍

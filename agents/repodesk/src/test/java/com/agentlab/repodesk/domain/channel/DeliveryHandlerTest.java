@@ -164,7 +164,7 @@ class DeliveryHandlerTest {
   @Test
   void shouldNotAnswerAPickedUpQuestionTheCapHoldsBack() {
     // given
-    given(cap.holdsBack(SCREENED)).willReturn(true);
+    given(cap.holdsBackSilently(SCREENED)).willReturn(true);
 
     // when
     var run = handler.answer(SCREENED, QUESTION);
