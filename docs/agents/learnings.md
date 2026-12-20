@@ -194,4 +194,8 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 
 ### An advisor inside the tool loop only ever adds to the conversation, and what it adds stays
 
-#204, 2026-12-20. An advisor added a user message to one request and left it out of the next. All tests and a paid eval passed. Yet on Claude Opus 5.5 a changed history makes the thinking after it invalid, which "might or might not" return a 400, and it breaks a cache of the conversation and records the whole history again. Keep what an advisor adds in the `RunContext` and repeat it at the same place, as `FinishNoticeAdvisor` does. Not a general check because each advisor needs its own two-request test; #205 adds the one for the final-answer reminder.
+#204, 2026-12-20. An advisor added a user message to one request and left it out of the next. All tests and a paid eval passed. Yet on Claude Opus 5.5 a changed history makes the thinking after it invalid, which "might or might not" return a 400, and it breaks a cache of the conversation and records the whole history again. Keep what an advisor adds in the `RunContext` and repeat it at the same place, as `FinishNoticeAdvisor` does. Not a general check because each advisor needs its own two-request test; `CachedConversationBusinessTest` holds both of ours.
+
+### A panel subtracts only metrics that were born together
+
+#205, 2026-12-20. "Cost without a cache" minus the existing cost looked right, but any time range that starts before the deploy holds the old metric without the new one, and the panel would have shown a loss. Record both sides of a difference as new metrics in the same place (`agentlab.run.cache.saved`, `agentlab.run.cache.extra`). Each must be zero or more: a `DistributionSummary` drops negative values without a word. Not a check because a query does not show when a metric began.
