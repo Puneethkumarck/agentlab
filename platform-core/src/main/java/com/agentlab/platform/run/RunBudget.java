@@ -9,7 +9,7 @@ public record RunBudget(int maxSteps, long tokenBudget, Duration timeout) {
   public static final Duration DEFAULT_TIMEOUT = Duration.ofMinutes(2);
 
   private static final int LAST_STEPS = 3;
-  private static final double NEARLY = 0.75;
+  private static final double GROWTH = 2;
 
   public RunBudget {
     if (maxSteps < 1) {
@@ -28,9 +28,25 @@ public record RunBudget(int maxSteps, long tokenBudget, Duration timeout) {
   }
 
   public boolean nearlyUsed(RunUsage usage) {
-    return usage.steps() > 0
-        && (maxSteps - usage.steps() <= LAST_STEPS
-            || usage.tokens() >= tokenBudget * NEARLY
-            || usage.elapsed().toNanos() >= timeout.toNanos() * NEARLY);
+    return usage.steps() > 0 && stepsThatFit(usage) <= LAST_STEPS;
+  }
+
+  public boolean fitsOneMoreStepOnly(RunUsage usage) {
+    return usage.steps() > 0 && stepsThatFit(usage) < 2;
+  }
+
+  private double stepsThatFit(RunUsage usage) {
+    var byTokens =
+        stepsThatFit(tokenBudget, usage.tokens(), GROWTH * usage.tokens() / usage.steps());
+    var byTime =
+        stepsThatFit(
+            timeout.toNanos(),
+            usage.elapsed().toNanos(),
+            (double) usage.elapsed().toNanos() / usage.steps());
+    return Math.min(maxSteps - usage.steps(), Math.min(byTokens, byTime));
+  }
+
+  private static double stepsThatFit(long limit, long used, double nextStep) {
+    return nextStep > 0 ? (limit - used) / nextStep : Double.MAX_VALUE;
   }
 }

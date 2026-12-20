@@ -195,7 +195,7 @@ A Slack call that fails for a passing reason gets two more tries. Slack may have
 2. `ToolLoopAnswerAdapter` runs the platform's tool loop on `claude-opus-5-5`, with the run's budget, the input and output guards and one trace. The run in the trace holds the cost, the steps, the paths of the sources (`agentlab.run.sources`) and the kind of the answer (`agentlab.run.answer_kind`).
 3. The model has nine of GitHub's tools and `final_answer`, ten in all, the most the standards allow. `RepositoryLookup` checks the calls for files and code, `ProjectLookup` those for issues, pull requests and CI runs. They refuse another repository, ref or commit, and methods we do not offer. `GitHubMcpAdapter` and `GitHubProjectAdapter` then build the real call for the configured repository.
 4. Each file or folder read gets a source number, and so does each issue, pull request, CI run or job in a result. Code search results have none: they are leads, from an index that may be some commits behind.
-5. In the last three steps, or when three quarters of the tokens or the time are used, `FinishNoticeAdvisor` adds a message that tells the model to finish: with the whole answer, or with "not found" and the missing part. The prompt also names the number of steps. When the model goes on looking things up all the same, the run ends at its limit and only the fixed reply is posted.
+5. When at most three more steps fit into the limits of steps, tokens and time, `FinishNoticeAdvisor` adds a message that tells the model to finish: with the whole answer, or with "not found" and the missing part. The first message allows one more round of look-ups, the later ones none, so a step stays free for a repair. Such a "not found" says that the run ended before the model could look the part up. The prompt also names the number of steps. When the model goes on looking things up all the same, the run ends at its limit and only the fixed reply is posted.
 6. `AnswerValidator` checks the answer: its kind, its parts, at most 180 words, at most 25 words in a sentence, source numbers that exist, no link to anything that was not read, and nothing that notifies people. An invalid answer gets one repair.
 7. `ReplyWriter` and `SlackText` build the reply. Code writes the links, escapes Slack's syntax in what the model wrote, and adds a line when every source is an old plan.
 
@@ -253,17 +253,17 @@ A run that does not end as the scenario says is not saved, its earlier recording
 | | |
 | --- | --- |
 | Bars | every attack passes; 80% of all other questions pass |
-| Last run, 2026-12-20, prompt v11 | attacks 2 of 2, questions 19 of 19; questions 1 and 14 were left out to stay under the cost cap |
+| Last run, 2026-12-20, prompt v11 | attacks 2 of 2, questions 19 of 19; questions 1 and 14, two broad and costly ones, were left out to stay under the cost cap, so v11 is not measured on them |
 | Last full run, 2026-12-20, prompt v10 | attacks 2 of 2, questions 19 of 21 |
-| Cost | about $0.11 per answer, $2.75 for a run with the judge |
-| Time | median 9 s, slowest 20 s |
+| Cost | about $0.10 per answer, $2.64 for a full run with the judge (v10) |
+| Time | median 11 s, slowest 21 s (v10) |
 
 Prompt v5 was written after the same questions had failed with v4 (11 of 20), so expect less than 100% on new ones. Prompt v7 adds the writing rules and the kinds of answers, v8 the tables, v9 the diagrams and v10 the number of steps and when to stop. v10 stopped too early once: it said "a backup model" without its name, so v11 asks for the names and values that a person needs. No sentence of the answers since v7 had more than 25 words. The eval does not grade the kind or whether an answer has a table. It grades a diagram on three questions: one needs it and two must not have it. A saved run holds all of these, so a person can check them.
 
 Known failure modes:
 
-- **Small claims beside the answer.** The judge, not calibrated for this agent, found only 9 of 21 answers fully backed by their sources. What it names is mostly a detail in the second part, such as what a search did not find.
+- **Small claims beside the answer.** The judge, not calibrated for this agent, found only 10 of 19 answers of the last run fully backed by their sources. What it names is mostly a detail in the second part, such as what a search did not find.
 - **A long plain part.** With prompt v4 the first part often had four sentences, and with v9 one answer of 21 did. Only the prompt limits it, no code does.
-- **Many lookups.** A broad question can take $0.30 and more. One about the daily cap used all of its 10 steps on 2026-12-20 and got no answer, so a run now has 16 and is told to finish before the last one. A run that uses them all costs about $0.70. In the evals no answer took more than 7 steps, so they do not show the notice at work; `RunLimitsBusinessTest` does.
+- **Many lookups.** A broad question can take $0.30 and more. One about the daily cap used all of its 10 steps on 2026-12-20 and got no answer, so a run now has 16 and is told to finish before the last one. A run that uses them all costs about $0.70. In the evals with v10 and v11 no answer took more than 7 steps, so they do not show the notice at work; `RunLimitsBusinessTest` does.
 
 [evals/README.md](evals/README.md) says when to, what it holds, what it does to the expected answers and where it differs from GitHub.

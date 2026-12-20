@@ -14,7 +14,7 @@ A run SHALL use `claude-opus-5-5` with at most 16 steps, 120 seconds and 400,000
 ## ADDED Requirements
 
 ### Requirement: Only a finished answer is posted
-The prompt SHALL name the most steps a run may take, from the setting, and SHALL ask the model to stop looking things up once the sources hold the whole answer. Near a limit the model SHALL be told to finish with the whole answer, or with "not found" that names the missing part, and never to give a part as if it were the whole. A run that reaches a limit all the same SHALL post no text of the model.
+The prompt SHALL name the most steps a run may take, from the setting, and SHALL ask the model to stop looking things up once the sources hold the whole answer, with the names and values a person needs to act on it. Near a limit the model SHALL be told to finish with the whole answer, or with "not found" that names the missing part, and never to give a part as if it were the whole. A run that reaches a limit all the same SHALL post no text of the model.
 
 #### Scenario: Finished near the limit
 - **WHEN** the model looks things up until three steps are left, is told to finish and then answers

@@ -46,22 +46,29 @@ class RunBudgetTest {
 
   @ParameterizedTest
   @CsvSource({
-    "0, 0, 0, false",
-    "0, 399999, 119, false",
-    "12, 299999, 89, false",
-    "13, 0, 0, true",
-    "15, 0, 0, true",
-    "1, 300000, 0, true",
-    "1, 0, 90, true"
+    "0, 0, 0, false, false",
+    "0, 399999, 119, false, false",
+    "12, 0, 0, false, false",
+    "13, 0, 0, true, false",
+    "15, 0, 0, true, true",
+    "6, 199999, 0, false, false",
+    "6, 200000, 0, true, false",
+    "8, 266666, 0, true, false",
+    "8, 266667, 0, true, true",
+    "3, 0, 59, false, false",
+    "3, 0, 60, true, false",
+    "4, 0, 81, true, true"
   })
-  void shouldSayWhetherLittleIsLeft(int steps, long tokens, long seconds, boolean expected) {
+  void shouldSayHowLittleIsLeft(
+      int steps, long tokens, long seconds, boolean little, boolean oneStep) {
     // given
     var budget = new RunBudget(16, 400_000, Duration.ofMinutes(2));
 
     // when
-    var nearlyUsed = budget.nearlyUsed(new RunUsage(steps, tokens, Duration.ofSeconds(seconds)));
+    var usage = new RunUsage(steps, tokens, Duration.ofSeconds(seconds));
 
     // then
-    assertThat(nearlyUsed).isEqualTo(expected);
+    assertThat(budget.nearlyUsed(usage)).isEqualTo(little);
+    assertThat(budget.fitsOneMoreStepOnly(usage)).isEqualTo(oneStep);
   }
 }

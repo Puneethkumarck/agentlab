@@ -1,6 +1,7 @@
 package com.agentlab.repodesk;
 
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.withUsage;
+import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answers;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.findsNothing;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.readsFile;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.searches;
@@ -48,8 +49,21 @@ class RunLimitsBusinessTest extends SlackBusinessTest {
             second -> assertThat(second).contains("Step 2 of 3. The run is nearly at its limit"),
             third ->
                 assertThat(third)
-                    .contains("Step 3 of 3, the last one. ")
-                    .doesNotContain("Step 2 of 3"));
+                    .containsSubsequence(
+                        "Step 2 of 3. ", "Step 3 of 3, the last one. Look nothing up any more"));
+  }
+
+  @Test
+  void shouldPostTheAnswerGivenInTheLastStep() {
+    // given
+    anthropic.stubConversation(
+        searches("one"), readsFile("README.md"), answers("It is a shop.", "It sells things.", 1));
+
+    // when
+    var reply = replyTo("What is this?");
+
+    // then
+    assertThat(reply).contains("It is a shop.");
   }
 
   @Test

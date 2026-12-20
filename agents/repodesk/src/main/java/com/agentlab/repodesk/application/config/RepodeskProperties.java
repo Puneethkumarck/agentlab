@@ -27,6 +27,7 @@ public record RepodeskProperties(
       String systemVersion,
       String questionVersion,
       String threadVersion,
+      String finishVersion,
       String screeningVersion) {}
 
   public record Screening(String model, BigDecimal inputPrice) {}
