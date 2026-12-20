@@ -21,6 +21,21 @@ management:
     # Every meter, the resilience4j ones included, is per agent (AG-O3).
     tags:
       agent: ${spring.application.name}
+    distribution:
+      # Buckets, so that Grafana can compute percentiles over any time. Each label value gets its
+      # own buckets, so steps, tokens and cost keep their sums and counts only.
+      percentiles-histogram:
+        "[agentlab.run]": true
+        "[agentlab.run.steps]": false
+        "[agentlab.run.tokens]": false
+        "[agentlab.run.cost]": false
+        "[agentlab.run.duration]": false
+        "[agentlab.screening]": true
+        "[gen_ai.client.operation]": true
+        "[spring.ai.tool]": true
+      maximum-expected-value:
+        "[agentlab.run]": 5m
+        "[gen_ai.client.operation]": 5m
   tracing:
     # The trace is the run's history (AG-C1): every run is kept.
     sampling:

@@ -27,6 +27,7 @@ public class QuestionReplier {
   private final DeliveryRecorder recorder;
   private final WorkGate gate;
   private final DiagramPoster diagrams;
+  private final ChannelTelemetry telemetry;
 
   public void askForAQuestion(Delivery delivery) {
     showWorking(delivery);
@@ -35,7 +36,7 @@ public class QuestionReplier {
 
   public AnswerRun reply(Delivery delivery, Question question) {
     showWorking(delivery);
-    return answer(delivery, question);
+    return answer(delivery, question, posted -> telemetry.answered(delivery.message(), posted));
   }
 
   public Optional<AnswerRun> replyAsItStands(Delivery delivery) {
@@ -47,7 +48,7 @@ public class QuestionReplier {
       recorder.finish(delivery, DeliveryEnd.ignored());
       showDone(message);
     }
-    return asked.map(text -> answer(delivery, text));
+    return asked.map(text -> answer(delivery, text, _ -> {}));
   }
 
   public void showDone(MessageRef message) {
@@ -59,7 +60,7 @@ public class QuestionReplier {
     react(delivery.message(), channel::showWorking);
   }
 
-  private AnswerRun answer(Delivery delivery, Question question) {
+  private AnswerRun answer(Delivery delivery, Question question, Consumer<String> whenPosted) {
     var message = delivery.message();
     var unread = message.isReply() && question.thread() == null;
     var run =
@@ -68,7 +69,9 @@ public class QuestionReplier {
             () ->
                 engine.answer(
                     unread ? question.inThread(channel.threadBefore(message)) : question));
-    post(delivery, writer.write(run), reply -> DeliveryEnd.answered(reply, run.runId()));
+    var posted =
+        post(delivery, writer.write(run), reply -> DeliveryEnd.answered(reply, run.runId()));
+    whenPosted.accept(posted);
     log.info(
         "Replied channel={} message={} run={} outcome={}",
         message.channel(),
@@ -92,11 +95,12 @@ public class QuestionReplier {
     }
   }
 
-  private void post(Delivery delivery, Reply reply, Function<String, DeliveryEnd> end) {
+  private String post(Delivery delivery, Reply reply, Function<String, DeliveryEnd> end) {
     gate.requireOpen();
     var posted = channel.reply(delivery.message(), reply);
     recorder.finish(delivery, end.apply(posted));
     showDone(delivery.message());
+    return posted;
   }
 
   private void react(MessageRef message, Consumer<MessageRef> reaction) {

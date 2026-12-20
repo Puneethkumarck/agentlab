@@ -40,6 +40,7 @@ public class SlackSocket implements SmartLifecycle {
 
   private List<Delivery> unfinished = List.of();
   private volatile boolean running;
+  private volatile boolean connected;
   private volatile @Nullable SlackConnection current;
 
   @Override
@@ -56,6 +57,7 @@ public class SlackSocket implements SmartLifecycle {
   @Override
   public void stop() {
     running = false;
+    connected = false;
     gate.close();
     connector.shutdownNow();
     close(current);
@@ -67,6 +69,10 @@ public class SlackSocket implements SmartLifecycle {
     return running;
   }
 
+  public boolean isConnected() {
+    return running && connected;
+  }
+
   private void checkIn(Duration delay) {
     if (running) {
       var _ = connector.schedule(this::keepConnected, delay.toMillis(), TimeUnit.MILLISECONDS);
@@ -75,7 +81,10 @@ public class SlackSocket implements SmartLifecycle {
 
   private void keepConnected() {
     var connection = current;
-    var connected = (connection != null && connection.verifyConnection()) || connect();
+    connected = connection != null && connection.verifyConnection();
+    if (!connected) {
+      connected = connect();
+    }
     checkIn(connected ? properties.checkInterval() : properties.retryDelay());
   }
 

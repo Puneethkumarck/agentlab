@@ -1,0 +1,25 @@
+package com.agentlab.platform.telemetry;
+
+import java.time.Duration;
+
+import org.jspecify.annotations.Nullable;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties("agentlab.objective")
+public record AgentObjectiveProperties(@Nullable Double success, @Nullable Duration p95) {
+
+  static final double DEFAULT_SUCCESS = 0.95;
+  static final Duration DEFAULT_P95 = Duration.ofMinutes(1);
+
+  public AgentObjectiveProperties {
+    success = success == null ? DEFAULT_SUCCESS : success;
+    p95 = p95 == null ? DEFAULT_P95 : p95;
+    if (success <= 0 || success > 1) {
+      throw new IllegalArgumentException(
+          "agentlab.objective.success must be above 0 and at most 1: " + success);
+    }
+    if (p95.isNegative() || p95.isZero()) {
+      throw new IllegalArgumentException("agentlab.objective.p95 must be positive: " + p95);
+    }
+  }
+}

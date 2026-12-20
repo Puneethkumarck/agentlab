@@ -18,6 +18,7 @@ public class DiagramPoster {
   private final SlackChannel channel;
   private final DiagramDrawer drawer;
   private final WorkGate gate;
+  private final ChannelTelemetry telemetry;
 
   public void follow(MessageRef message, AnswerRun run) {
     if (run instanceof AnswerRun.Answered(_, var answer) && answer.diagram() != null) {
@@ -29,12 +30,14 @@ public class DiagramPoster {
     try {
       gate.requireOpen();
       channel.addPicture(message, drawer.png(diagram), diagram.asText());
+      telemetry.picture(true);
     } catch (RuntimeException | LinkageError | InternalError failure) {
       log.warn(
           "The answer has no picture channel={} message={} reason={}",
           message.channel(),
           message.timestamp(),
           reason(failure));
+      telemetry.picture(false);
     }
   }
 

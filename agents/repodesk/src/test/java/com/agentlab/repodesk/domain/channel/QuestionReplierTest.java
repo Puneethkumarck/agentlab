@@ -62,6 +62,7 @@ class QuestionReplierTest {
   @Mock private AnswerEngine engine;
   @Mock private DiagramDrawer drawer;
   @Mock private DeliveryRecorder recorder;
+  @Mock private ChannelTelemetry telemetry;
 
   private final WorkGate gate = new WorkGate();
 
@@ -72,7 +73,13 @@ class QuestionReplierTest {
     var writer = new ReplyWriter(new RepositoryName("acme", "shop"), new OldPlans("plans/old"));
     replier =
         new QuestionReplier(
-            channel, engine, writer, recorder, gate, new DiagramPoster(channel, drawer, gate));
+            channel,
+            engine,
+            writer,
+            recorder,
+            gate,
+            new DiagramPoster(channel, drawer, gate, telemetry),
+            telemetry);
   }
 
   @Test
@@ -363,5 +370,41 @@ class QuestionReplierTest {
 
     // then
     then(recorder).should().finish(OFFERED, DeliveryEnd.ignored());
+  }
+
+  @Test
+  void shouldReportTheWaitOnceTheAnswerIsPosted() {
+    // given
+    given(engine.answer(QUESTION)).willReturn(NOT_FOUND);
+    given(channel.reply(MESSAGE, NOT_FOUND_REPLY)).willReturn(POSTED);
+
+    // when
+    replier.reply(MENTION, QUESTION);
+
+    // then
+    then(telemetry).should().answered(MESSAGE, POSTED);
+  }
+
+  @Test
+  void shouldNotReportTheWaitForAnAcceptedOffer() {
+    // given
+    given(channel.question(MESSAGE)).willReturn(Optional.of(QUESTION));
+    given(engine.answer(QUESTION)).willReturn(NOT_FOUND);
+
+    // when
+    replier.replyAsItStands(OFFERED);
+
+    // then
+    then(telemetry).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldNotReportTheWaitForARunThatFailed() {
+    // given
+    given(engine.answer(QUESTION)).willThrow(BROKEN);
+
+    // when/then
+    assertThatThrownBy(() -> replier.reply(MENTION, QUESTION)).isSameAs(BROKEN);
+    then(telemetry).shouldHaveNoInteractions();
   }
 }

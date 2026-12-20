@@ -39,6 +39,7 @@ class DiagramPosterTest {
   @Mock private SlackChannel channel;
   @Mock private DiagramDrawer drawer;
   @Mock private WorkGate gate;
+  @Mock private ChannelTelemetry telemetry;
   @InjectMocks private DiagramPoster poster;
 
   @Test
@@ -49,6 +50,7 @@ class DiagramPosterTest {
     // then
     then(channel).shouldHaveNoInteractions();
     then(drawer).shouldHaveNoInteractions();
+    then(telemetry).shouldHaveNoInteractions();
   }
 
   @Test
@@ -79,5 +81,19 @@ class DiagramPosterTest {
     assertThat(output)
         .contains("The answer has no picture channel=C1 message=1.1", "missing_scope")
         .doesNotContain("Opus", "works");
+    then(telemetry).should().picture(false);
+  }
+
+  @Test
+  void shouldReportAPostedPicture() {
+    // given
+    given(drawer.png(DIAGRAM)).willReturn(PNG);
+
+    // when
+    poster.follow(MESSAGE, WITH_DIAGRAM);
+
+    // then
+    then(channel).should().addPicture(MESSAGE, PNG, DIAGRAM.asText());
+    then(telemetry).should().picture(true);
   }
 }
