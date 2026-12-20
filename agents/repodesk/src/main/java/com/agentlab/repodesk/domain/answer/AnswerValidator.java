@@ -79,7 +79,7 @@ public class AnswerValidator {
         .filter(number -> number < 1 || number > read.size())
         .distinct()
         .forEach(number -> problems.add("Source " + number + " was not read in this run"));
-    var words = words(answer.plain()) + words(answer.details());
+    var words = Sentences.tokensAndWords(answer.plain() + "\n" + answer.details());
     if (words > MAX_WORDS) {
       problems.add(
           "The answer has %d words; at most %d are allowed, and about 120 is right"
@@ -115,7 +115,7 @@ public class AnswerValidator {
       problems.add(
           "The table has %d characters; at most %d are allowed".formatted(chars, MAX_TABLE_CHARS));
     }
-    var words = words(String.join(" ", table.cells()));
+    var words = Sentences.tokensAndWords(String.join(" ", table.cells()));
     if (words > MAX_TABLE_WORDS) {
       problems.add(
           "The table has %d words; at most %d are allowed".formatted(words, MAX_TABLE_WORDS));
@@ -160,9 +160,5 @@ public class AnswerValidator {
 
   private static boolean isTooLong(long length, int limit) {
     return length > limit * ACCEPTED;
-  }
-
-  private static long words(String text) {
-    return text.isBlank() ? 0 : text.strip().split("\\s+").length;
   }
 }

@@ -39,6 +39,12 @@ public class PngDiagramAdapter implements DiagramDrawer {
 
   @Override
   public byte[] png(Diagram diagram) {
+    diagram.words().stream()
+        .filter(word -> DiagramLayout.NAME_FONT.canDisplayUpTo(word) >= 0)
+        .findFirst()
+        .ifPresent(_ -> {
+          throw new UnsupportedOperationException("The font lacks a letter of the diagram");
+        });
     var layout = DiagramLayout.of(diagram);
     var image =
         new BufferedImage(

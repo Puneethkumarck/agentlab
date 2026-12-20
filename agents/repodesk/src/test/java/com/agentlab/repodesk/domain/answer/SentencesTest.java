@@ -25,6 +25,14 @@ class SentencesTest {
         arguments("It reads files, folders, etc.", " ", "It then stops."),
         arguments("It runs in the U.S.", " ", "It then stops."),
         arguments("It holds.", "\u00a0", "It stops."),
+        arguments("上限は16です。", "", "設定は `x` です。"),
+        arguments("「はい。」と言う。", "", "以上です。"),
+        arguments("यह दस है।", "", "यह यहाँ है।"),
+        arguments("上限は十です.", "", "設定はここです."),
+        arguments("Այո։", " ", "Ոչ։"),
+        arguments("Use plan B.", " ", "It is new."),
+        arguments("هل يعمل؟", " ", "نعم."),
+        arguments("यह चलता है।", " ", "यह रुकता है।"),
         arguments("It holds", "\n", "It stops"),
         arguments("One ` is open", "\n", "Another ` is open"));
   }
@@ -34,6 +42,7 @@ class SentencesTest {
       strings = {
         "See `a. B. c` for it.",
         "See results.md of the run.",
+        "Drei Dateien, z. B. README.md, gelten.",
         "See `results.md` of the run.",
         "Version 2.4.1 costs 0.05 USD.",
         "Some names, e.g. the last one, are long.",
@@ -69,7 +78,35 @@ class SentencesTest {
 
   @ParameterizedTest
   @CsvSource(
-      value = {"one two three|3", "one - two|2", "the `a b c` value|3", "holds.\u00a0It|2", "''|0"},
+      value = {
+        "One. Two. Three.|One. Two. Three.",
+        "One. Two. Three. Four.|One. Two. Three.",
+        "See `a. B.` here. Two in results.md. Three! Four.|See `a. B.` here. Two in results.md. Three!",
+        "''|''",
+        "一。二。三。四。|一。二。三。"
+      },
+      delimiter = '|')
+  void shouldFindTheEndOfTheThirdSentence(String text, String firstThree) {
+    // when
+    var end = Sentences.endOf(3, text);
+
+    // then
+    assertThat(text.substring(0, end)).isEqualTo(firstThree);
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      value = {
+        "one two three|3",
+        "one - two|2",
+        "the `a b c` value|3",
+        "holds.\u00a0It|2",
+        "上限は十六です|4",
+        "設定は `a b` です|4",
+        "กขคงจฉ|2",
+        "실행 한도는 열여섯|3",
+        "''|0"
+      },
       delimiter = '|')
   void shouldCountWords(String text, int expected) {
     // when

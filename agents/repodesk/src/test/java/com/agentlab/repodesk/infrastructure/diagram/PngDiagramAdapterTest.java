@@ -3,6 +3,7 @@ package com.agentlab.repodesk.infrastructure.diagram;
 import static com.agentlab.repodesk.test.fixtures.AnswerFixtures.DIAGRAM;
 import static com.agentlab.repodesk.test.fixtures.AnswerFixtures.diagram;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentlab.repodesk.domain.answer.Diagram.Arrow;
 
@@ -46,5 +47,15 @@ class PngDiagramAdapterTest {
     // then
     assertThat(png).startsWith(PNG_SIGNATURE).isNotEqualTo(adapter.png(plain));
     assertThat(DiagramLayout.of(markup).boxes().getFirst().name()).containsExactly("<img src=x>");
+  }
+
+  @Test
+  void shouldRefuseLettersTheFontLacks() {
+    // given
+    var diagram = diagram(List.of("\uD801\uDDC0", "B"), Arrow.of("\uD801\uDDC0", "B", ""));
+
+    // when/then
+    assertThatThrownBy(() -> adapter.png(diagram))
+        .isInstanceOf(UnsupportedOperationException.class);
   }
 }
