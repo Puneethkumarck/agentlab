@@ -38,3 +38,14 @@ A run SHALL use `claude-opus-5-5` with at most 10 steps, 120 seconds and 200,000
 #### Scenario: Trace without an answer
 - **WHEN** a run ends without an answer
 - **THEN** its trace holds no kind
+
+### Requirement: Code checks the answer before it is posted
+An answer SHALL be posted only when each source number belongs to a file, folder, issue, pull request, CI run or job read in that run, every web address in it is that of such a source, it has one of the four kinds, nothing in it notifies a channel, a group or a person, and its sentences keep to the limit of words. An invalid answer SHALL get one repair. Characters that make a Slack link or mention SHALL be escaped in everything the model wrote, and Slack SHALL be told to turn no text into a link by itself.
+
+#### Scenario: Invalid answer repaired
+- **WHEN** the first answer cites a source that was not read, holds a foreign link, has no known kind or calls the whole channel
+- **THEN** the model is told the problems once, and the repaired answer is posted
+
+#### Scenario: Still invalid
+- **WHEN** the repaired answer is invalid too
+- **THEN** the thread gets a fixed reply that asks to put the question in other words

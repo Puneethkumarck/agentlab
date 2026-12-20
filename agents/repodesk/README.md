@@ -238,7 +238,7 @@ A run that does not end as the scenario says is not saved, its earlier recording
 | Cost | about $0.11 per answer, $2.60 for a run with the judge |
 | Time | median 10 s, slowest 25 s |
 
-Prompt v5 was written after the same questions had failed with v4 (11 of 20), so expect less than 100% on new ones. The agent now uses v6, which adds the writing rules and is not measured yet (#170).
+Prompt v5 was written after the same questions had failed with v4 (11 of 20), so expect less than 100% on new ones. The agent now uses v7, which adds the writing rules and the kinds of answers.
 
 Known failure modes:
 

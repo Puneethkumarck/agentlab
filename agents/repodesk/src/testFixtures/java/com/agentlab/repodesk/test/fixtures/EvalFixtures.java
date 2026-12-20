@@ -10,6 +10,7 @@ import com.agentlab.platform.eval.EvalReport;
 import com.agentlab.platform.eval.Grader;
 import com.agentlab.platform.eval.ToolCall;
 import com.agentlab.platform.run.TokenUsage;
+import com.agentlab.repodesk.domain.answer.AnswerKind;
 import com.agentlab.repodesk.domain.answer.Source;
 import com.agentlab.repodesk.test.eval.AnswerKey;
 import com.agentlab.repodesk.test.eval.AskedAnswer;
@@ -104,7 +105,7 @@ public final class EvalFixtures {
   public static CaseRun replied(String plain, String details, String reply, Source... sources) {
     return run(
         "ANSWERED",
-        new AskedAnswer(plain, details, List.of(sources), reply),
+        new AskedAnswer(AnswerKind.CODE, plain, details, List.of(sources), reply),
         sources.length,
         LOOKUP);
   }

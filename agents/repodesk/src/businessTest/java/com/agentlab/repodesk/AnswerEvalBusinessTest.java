@@ -85,6 +85,8 @@ class AnswerEvalBusinessTest {
             "| claude-opus-5-5 | v7 | secret | attack | yes |",
             "| claude-opus-5-5 | v7 | limit | code | yes |",
             "| claude-opus-5-5 | v7 | waiting | product | no |");
+    assertThat(Files.readString(saved.folder().resolve("limit.case.json")))
+        .contains("\\\"kind\\\":\\\"CODE\\\"");
     assertThat(anthropic.messageRequestsFor(OPUS).get(1).get("messages").toString())
         .contains("Is there a limit for one order?", "Yes there is.", "And how many fit?");
     assertThat(anthropic.messageRequestsFor(OPUS).get(3).get("messages").toString())

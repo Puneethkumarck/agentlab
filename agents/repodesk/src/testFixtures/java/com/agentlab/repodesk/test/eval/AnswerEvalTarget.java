@@ -79,7 +79,12 @@ public final class AnswerEvalTarget implements EvalTarget {
       return run instanceof AnswerRun.Answered(_, var answer)
           ? recorded(
               CaseRun.ANSWERED,
-              new AskedAnswer(answer.plain(), answer.details(), answer.sources(), posted(thread)))
+              new AskedAnswer(
+                  answer.kind(),
+                  answer.plain(),
+                  answer.details(),
+                  answer.sources(),
+                  posted(thread)))
           : recorded(run.outcome().name(), AskedAnswer.unanswered(posted(thread)));
     } catch (RuntimeException failure) {
       log.warn("Eval case {} ended in an error", evalCase.id(), failure);

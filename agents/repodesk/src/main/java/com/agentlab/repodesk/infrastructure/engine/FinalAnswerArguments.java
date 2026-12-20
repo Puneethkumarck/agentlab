@@ -1,11 +1,13 @@
 package com.agentlab.repodesk.infrastructure.engine;
 
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 
 import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
+@JsonPropertyOrder({"kind", "plain", "details", "sources", "notFound"})
 public record FinalAnswerArguments(
     @JsonPropertyDescription(
             "What the question mainly asks for: status, problem, code or explanation")
