@@ -1,8 +1,8 @@
 # AgentLab
 
-**An AI agent is a loop: a model asks for something, code fetches it, the model reads it and asks again. AgentLab is about the leash around that loop.**
+**One platform, many AI agents.** Writing an agent that works once is easy. Running one that stays within its limits, shows what it did and can be trusted with strangers' text is the hard part. AgentLab solves that part once, and every agent stands on it.
 
-![A question enters a loop in which Claude asks and tools look things up. The loop sits inside limits and guards. A cited answer and a trace come out.](docs/images/big-idea.svg)
+![HTTP requests and Slack threads reach three agents. All three stand on platform-core, which provides run limits, guards, fallback, answer checks, prompts, cost and traces, and talks to Claude and Grafana. The agents read Wikipedia, weather, exchange rates, a news corpus and GitHub, and keep data in Postgres.](docs/images/whole-picture.svg)
 
 This is a monorepo of AI agents built to production standards with Java and Spring AI. Every agent runs within hard limits, cites what it read, treats fetched text as untrusted, leaves a trace of every run, and is measured by evals.
 
@@ -10,76 +10,49 @@ This is a monorepo of AI agents built to production standards with Java and Spri
 
 | Understand it | Use it | Work on it |
 | --- | --- | --- |
-| [Follow one question](#follow-one-question) | [Quick start](#quick-start) | [Development](#development) |
-| [The leash](#the-leash) | [Configuration](#configuration) | [Evals](#evals) |
-| [See a real run](#see-a-real-run) | [Observability](#observability) | [CI and dependency updates](#ci-and-dependency-updates) |
-| [Three agents, three shapes](#three-agents-three-shapes) | [Security](#security) | [Repository layout](#repository-layout) |
-| [The whole picture](#the-whole-picture) | [License](#license) | [Documentation](#documentation) · [Contributing](#contributing) |
+| [The agents](#the-agents) | [Quick start](#quick-start) | [Development](#development) |
+| [What the platform does](#what-the-platform-does) | [Configuration](#configuration) | [Evals](#evals) |
+| [See what happens](#see-what-happens) | [Observability settings](#observability) | [CI and dependency updates](#ci-and-dependency-updates) |
+| [Inside an agent](#inside-an-agent) | [Security](#security) | [Repository layout](#repository-layout) |
+| [How we know it works](#how-we-know-it-works) | [License](#license) | [Documentation](#documentation) · [Contributing](#contributing) |
 
-The colours mean the same in every drawing: blue is you, green is the agent, amber is limits and safety, purple is the outside world, yellow is an answer, and red is a refusal.
+The colours mean the same in every drawing: blue is people, green is the agent, amber is limits and safety, purple is the outside world, yellow is data and answers, and red is something that went wrong.
 
-## Follow one question
+## The agents
 
-You ask the research assistant: *"When was the Lisbon Oceanarium opened?"* Claude is not asked to remember the answer. It has to look it up.
-
-![Four panels. Claude asks for wiki_search, then wiki_page, whose article becomes source 0, then gives a final answer that cites source 0. Code then checks that source 0 was fetched.](docs/images/one-question.svg)
-
-- **Claude never fetches anything itself.** It asks for a tool by name, and Java code runs it.
-- **The answer is a tool call too.** `final_answer` has typed fields, so code can check it. A citation to a source that was not fetched is sent back once for repair.
-- **The run forgets everything afterwards.** The next question starts from nothing.
-
-These are Claude's real replies and token counts, from the [recording](agents/research/src/businessTest/resources/recordings/wikipedia.json) that the tests replay. In the tests, stand-ins play Wikipedia.
-
-## The leash
-
-Left alone, a loop can keep running, keep spending, or obey a web page that says "ignore your instructions". So in every agent, each call to Claude passes a guard, a budget and a fallback. The Slack agent adds a cost gate, because it has a daily spending cap; the others add up their cost per run.
-
-![Each model call passes four gates on its way to Claude: guard, budget, cost and fallback. The reply comes back through them. A refused request ends the run before Claude is called.](docs/images/safety-rails.svg)
-
-However a run ends, it ends in exactly one named way. Callers never have to guess what happened.
-
-![One run leads to three groups of outcomes. It did its job: ANSWERED, NOT_FOUND. It hit a limit: STEP_LIMIT, BUDGET_EXHAUSTED, TIMEOUT, STAGNATED. It was stopped: GUARD_TRIPPED, INVALID_ANSWER, MODEL_REFUSED.](docs/images/outcomes.svg)
-
-The words used here (run, step, outcome, guard trip) are defined in the [platform's glossary](platform-core/CONTEXT.md).
-
-## See a real run
-
-These are screenshots of the team Slack agent in the local Grafana, taken on 2026-12-20.
-
-![Grafana table of the latest runs with start time, cost, outcome, steps, model and duration.](docs/images/latest-runs.png)
-
-- **The first row is the leash at work.** A guard refused the message in 35.7 ms: 0 steps, $0.
-- **The third row is an ordinary answer.** It took 3 steps, 8.93 seconds and 2.5 cents.
-
-Open that third run, and you see the gates from the drawing above, nested around the call to Claude:
-
-<img src="docs/images/trace.png" width="760" alt="Grafana trace of one run of 8.93 seconds. The spans guard, run-budget, run-cost and model-fallback are nested around the call to claude-opus-5-5, followed by the tool call github_list_issues.">
-
-The strip at the top of the trace shows the loop itself: three calls to Claude, with a short tool call after each of the first two.
-
-## Three agents, three shapes
-
-The three agents built so far differ in one thing above all: who decides what happens next.
+Three agents exist so far. They differ in one thing above all: who decides what happens next. **Each one's README tells its own story in pictures**, with a real example from start to end.
 
 ![The research assistant loops over its tools until it can answer. The news desk turns a day of news into a checked digest. The Slack agent decides whether a message is for it, reads GitHub and replies in the thread.](docs/images/three-agents.svg)
 
-| # | Agent | What it does | Interface | State |
-| --- | --- | --- | --- | --- |
-| 1 | [Research assistant](agents/research/README.md) | Answers one factual question from Wikipedia, Open-Meteo and Frankfurter, with citations | `POST /v1/questions` | Built, with two interchangeable agent loops |
-| 2 | [Stablecoin news desk](agents/newsdesk/README.md) | Turns one captured day of news feeds into a digest of stablecoin and payments stories | `POST /v1/digests` | One of six planned variants built (`baseline`) |
-| 3 | [Team Slack agent](agents/repodesk/README.md) | Answers a team's questions in Slack threads from its GitHub repository, with links to the sources | Slack (Socket Mode) | Built; see its [go-live checklist](agents/repodesk/docs/go-live.md) before use |
+| # | Agent | What it does | Interface | State | In pictures |
+| --- | --- | --- | --- | --- | --- |
+| 1 | [Research assistant](agents/research/README.md) | Answers one factual question from Wikipedia, Open-Meteo and Frankfurter, with citations | `POST /v1/questions` | Built, with two interchangeable agent loops | [Its story](agents/research/README.md#the-story-in-pictures) |
+| 2 | [Stablecoin news desk](agents/newsdesk/README.md) | Turns one captured day of news feeds into a digest of stablecoin and payments stories | `POST /v1/digests` | One of six planned variants built (`baseline`) | [Its story](agents/newsdesk/README.md#the-story-in-pictures) |
+| 3 | [Team Slack agent](agents/repodesk/README.md) | Answers a team's questions in Slack threads from its GitHub repository, with links to the sources | Slack (Socket Mode) | Built; see its [go-live checklist](agents/repodesk/docs/go-live.md) before use | [Its story](agents/repodesk/README.md#the-story-in-pictures) |
 
 Ten more are planned. Each adds ideas that the ones before it do not have, such as retrieval, memory, subagents and human approval.
 
 ![A road with thirteen stops. 1 research assistant and 3 team Slack agent are built, 2 stablecoin news desk is partly built. Planned: 4 regulation RAG, 5 study coach, 6 deep research, 7 data analyst, 8 crypto MCP server, 9 investment committee, 10 KYC onboarding, 11 multimodal support, 12 issue-to-PR coder, 13 platform capstone.](docs/images/road.svg)
 
-## The whole picture
+## What the platform does
 
-Agents stay small because the leash is not theirs: it lives once, in `platform-core`.
+An agent is a loop: a model asks for something, code fetches it, the model reads it and asks again. Left alone, a loop can keep running, keep spending, or obey a web page that says "ignore your instructions". `platform-core` is the leash.
 
-![HTTP requests and Slack threads reach three agents. All three stand on platform-core, which provides run limits, guards, fallback, answer checks, prompts, cost and traces, and talks to Claude and Grafana. The agents read Wikipedia, weather, exchange rates, a news corpus and GitHub, and keep data in Postgres.](docs/images/whole-picture.svg)
+### Every call passes the same gates
 
-Each agent is one Spring Boot service and one Gradle module. Inside, it is hexagonal: `domain` holds the rules and ports and never imports Spring AI or a provider SDK, `application` holds entry points, and `infrastructure` holds adapters. Shared ArchUnit rules check this in every build.
+![Each model call passes four gates on its way to Claude: guard, budget, cost and fallback. The reply comes back through them. A refused request ends the run before Claude is called.](docs/images/safety-rails.svg)
+
+Each gate answers one question before Claude is called, and looks at the reply on its way back. In every agent there is a guard, a budget and a fallback. The Slack agent adds a cost gate, because it has a daily spending cap; the others add up their cost per run.
+
+### Every run ends in one named way
+
+Not "it failed", but how. The caller never has to guess, and the dashboard can count each way.
+
+![One run leads to three groups of outcomes. It did its job: ANSWERED, NOT_FOUND. It hit a limit: STEP_LIMIT, BUDGET_EXHAUSTED, TIMEOUT, STAGNATED. It was stopped: GUARD_TRIPPED, INVALID_ANSWER, MODEL_REFUSED.](docs/images/outcomes.svg)
+
+The words used here (run, step, outcome, guard trip) are defined in the [platform's glossary](platform-core/CONTEXT.md).
+
+### What an agent gets for free
 
 | `platform-core` gives every agent | What it does |
 | --- | --- |
@@ -89,6 +62,63 @@ Each agent is one Spring Boot service and one Gradle module. Inside, it is hexag
 | Guardrails | Input and output guards that fail closed, fences around untrusted text, and masking of personal data and secrets |
 | Versioned prompts | Prompts are files with a version, and each run records the versions it used |
 | Cost and telemetry | Tokens and US dollars per run, as traces, metrics and one summary log line |
+
+## See what happens
+
+You cannot step through a model with a debugger. The same question can take another path tomorrow. So every run writes down what it did, in four forms, and each answers another question.
+
+![One run leaves a trace, metrics, a summary line and payload records with personal data masked. Each answers its own question, from where the time went to what Claude read.](docs/images/one-trace.svg)
+
+### Start with the dashboard
+
+One dashboard compares all agents. These screenshots show the team Slack agent during four real hours of development (2026-12-20), not a showcase.
+
+![Grafana dashboard of the team Slack agent: 29 runs, 89.7% succeeded, p95 49 seconds, $3.50 in total, $0.121 per run, and one firing alert named Too few runs succeed.](docs/images/dashboard.png)
+
+89.7% of the runs succeeded, which is under the objective of 95%, so the alert fires. That is what it is for. *Runs by outcome* already says why: one step limit, one used-up budget and one guard trip.
+
+### Follow one red number
+
+Further down, the same dashboard lists the runs behind the numbers:
+
+![Grafana table of the latest runs with start time, cost, outcome, steps, model and duration.](docs/images/latest-runs.png)
+
+- **The first row is the guard trip.** The message was refused in 35.7 ms: 0 steps, $0. Claude never saw it.
+- **The third row is an ordinary answer.** It took 3 steps, 8.93 seconds and 2.5 cents.
+
+Click the third one, and its trace opens. The gates from the drawing are all there, nested around the call to Claude:
+
+<img src="docs/images/trace.png" width="760" alt="Grafana trace of one run of 8.93 seconds. The spans guard, run-budget, run-cost and model-fallback are nested around the call to claude-opus-5-5, followed by the tool call github_list_issues.">
+
+The strip at the top shows the loop itself: three calls to Claude, with a short tool call after each of the first two. Almost all the time goes to the model. The GitHub call shown took less than half a second.
+
+### Watch the money
+
+![Grafana: $6.30 saved by caching, 80% of input read from the cache, and charts of cost per hour, cost per run, tokens by kind and cache share.](docs/images/cost-and-tokens.png)
+
+Each step sends the whole conversation again, so most of what Claude reads, it has read before. Reading it from the cache costs a twentieth. On this day that saved $6.30, more than the $3.50 that was spent. As the share from the cache went up, the cost per run went down.
+
+### Watch the quality
+
+![Grafana: 14% not found, 26% of final answers sent back, 5.3 steps per run, 4 guard trips, and charts of guard trips and tool calls.](docs/images/quality-and-safety.png)
+
+A number here is a question, not a verdict. 26% of the final answers were sent back by the code checks, each costing one more step: is the prompt unclear, or is a rule too strict? The guards tripped four times, twice on a possible attack and twice on personal data.
+
+[Observability](#observability) has the alerts, the objectives and the settings.
+
+## Inside an agent
+
+Each agent is one Spring Boot service and one Gradle module, and all are built the same way, so knowing one means knowing the next.
+
+![The application layer with HTTP controllers and Slack events calls the domain. The infrastructure layer with Claude, GitHub, Postgres and Slack plugs into it. The domain holds the rules.](docs/images/inside-an-agent.svg)
+
+`domain` holds the rules and ports and never imports Spring AI or a provider SDK, `application` holds entry points, and `infrastructure` holds adapters. The point is practical: the rules can be tested in milliseconds without a model, and a model can be swapped without touching the rules. Shared ArchUnit rules check this in every build.
+
+## How we know it works
+
+![Three stages. make fast after every change and make check before every merge are free. Evals on the real model run when a prompt, model or tool changes, and cost money.](docs/images/checks.svg)
+
+Calling Claude in every test would be slow, costly and different each time. So its replies are recorded once and replayed: the tests are free and always the same. What they cannot say is whether the answers are good. For that, [evals](#evals) ask the real model, with a pass mark and a cost cap.
 
 ## Quick start
 
@@ -186,11 +216,7 @@ A pull request that changes a prompt, model or tool runs the eval and commits th
 
 Every run is one trace, with its model calls, tool calls, tokens, cost and outcome. The local stack sends traces, logs and metrics to Grafana over OTLP.
 
-The dashboard at `http://localhost:3000/d/agentlab-agents` compares the agents on success, speed, cost, quality and safety:
-
-![Grafana dashboard of the team Slack agent: 29 runs, 89.7% succeeded, p95 49 seconds, $3.50 in total, $0.121 per run, and one firing alert named Too few runs succeed.](docs/images/dashboard.png)
-
-These are four real hours of development (2026-12-20), not a showcase. 89.7% of the runs succeeded, which is under the objective of 95%, so the alert fires. That is what it is for.
+The dashboard is at `http://localhost:3000/d/agentlab-agents`. [See what happens](#see-what-happens) walks through it.
 
 - **Alerts:** the rules cover success rate, latency, errors, cost, the circuit breaker and silent agents. They show in Grafana and are sent nowhere else.
 - **Objectives:** by default, 95% of runs succeed and p95 stays within 60 seconds. An agent can set its own.
@@ -228,7 +254,7 @@ platform-eval/      eval runner, graders and groundedness judge
 platform-test/      ArchUnit rules, model stubs and recordings, shared Postgres
 observability/      Grafana dashboard and alert rules
 openspec/           specs of current behaviour, and past changes
-docs/               decisions, working rules, upstream reports and this page's images
+docs/               decisions, working rules, upstream reports and the drawings of the READMEs
 compose.yaml        the local stack
 ```
 
