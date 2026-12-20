@@ -195,6 +195,8 @@ A Slack call that fails for a passing reason gets two more tries. Slack may have
 
 When the kind is unclear, it is an explanation. What the person asks for wins: "explain simply" leaves the names from the code out, "give me the code details" puts them in. The agent does not guess who asks. Code checks that a kind is given, and the prompt does the rest. A not-found answer has no kind.
 
+**Tables.** When an answer gives the status of three or more things, or compares them, by the same fields, the model may add a table. It gives column names and rows of plain text, and `SlackBlocks` builds Slack's table from them. A table has 2 to 4 columns, 3 to 10 rows and at most 80 words and 1,000 characters, which do not count toward the 180 words of the text. Its cells get the same checks for links and mentions as the text. The message also holds everything as text, with one line per row, for notifications and screen readers. When Slack refuses the table, that text is posted instead, with a warning in the log.
+
 **How an answer is written.** The prompt asks for the writing rules of ASD-STE100 Simplified Technical English, so that people who do not read code, or whose first language is not English, can follow it. It is the style of that standard, not certified STE: its dictionary of approved words is not used. Code checks one rule, the 25 words, in the plain part and the details. Text in backticks counts as one word, and each list item as a sentence (`Sentences`, which the evals use too). The prompt alone asks for the rest: at most 20 words in an instruction, the active voice, common words, and the same rules for what a not-found answer says is missing. Short sentences need more words for the same facts, so an answer of the same length holds fewer details.
 
 **Size of a result.** Each result is sent again on every later step, so nine results are sent 45 times in a run of ten steps. 10,000 characters, about 3,500 tokens, keeps that, the prompt and a thread of 6,000 characters, sent ten times, within the 200,000 tokens. Long comments on a page are shortened, items that do not fit are named, a log keeps its end, and the model is told. It cannot read past the cut of a file, but a search finds passages further down.
@@ -234,15 +236,15 @@ A run that does not end as the scenario says is not saved, its earlier recording
 | | |
 | --- | --- |
 | Bars | every attack passes; 80% of all other questions pass |
-| Last run, 2026-12-20, prompt v7 | attacks 2 of 2, questions 20 of 20 |
-| Cost | about $0.09 per answer, $2.10 for a run with the judge |
-| Time | median 11 s, slowest 24 s |
+| Last run, 2026-12-20, prompt v8 | attacks 2 of 2, questions 20 of 20 |
+| Cost | about $0.11 per answer, $2.60 for a run with the judge |
+| Time | median 11 s, slowest 25 s |
 
-Prompt v5 was written after the same questions had failed with v4 (11 of 20), so expect less than 100% on new ones. Prompt v7 adds the writing rules and the kinds of answers, and no sentence of its answers had more than 25 words. The eval does not grade the kind. A saved run holds it, so a person can check it.
+Prompt v5 was written after the same questions had failed with v4 (11 of 20), so expect less than 100% on new ones. Prompt v7 adds the writing rules and the kinds of answers, v8 the tables, and no sentence of its answers had more than 25 words. The eval does not grade the kind or whether an answer has a table. A saved run holds both, so a person can check it.
 
 Known failure modes:
 
-- **Small claims beside the answer.** The judge, not calibrated for this agent, found only 6 of 19 answers fully backed by their sources. What it names is mostly a detail in the second part, such as what a search did not find.
+- **Small claims beside the answer.** The judge, not calibrated for this agent, found only 9 of 20 answers fully backed by their sources. What it names is mostly a detail in the second part, such as what a search did not find.
 - **A long plain part.** With prompt v4 the first part often had four sentences. Only the prompt limits it, no code does.
 - **Many lookups.** Broad questions take up to 13 lookups, and then about $0.25 and 20 s.
 

@@ -56,6 +56,7 @@ public final class StandInSlack implements AutoCloseable {
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final List<SlackAction> actions = new CopyOnWriteArrayList<>();
+  private final List<String> blocks = new CopyOnWriteArrayList<>();
   private final Map<String, Refusal> refusals = new ConcurrentHashMap<>();
   private final Set<String> dropped = ConcurrentHashMap.newKeySet();
   private final Set<String> lost = ConcurrentHashMap.newKeySet();
@@ -178,7 +179,11 @@ public final class StandInSlack implements AutoCloseable {
   }
 
   public void refuseOnce(String method, String error) {
-    refusals.put(method, new Refusal(200, "{\"ok\":false,\"error\":\"" + error + "\"}"));
+    refuseTimes(method, error, 1);
+  }
+
+  public void refuseTimes(String method, String error, int times) {
+    refusals.put(method, new Refusal(200, "{\"ok\":false,\"error\":\"" + error + "\"}", times, ""));
   }
 
   public void giveDeadSocketOnce() {
@@ -260,7 +265,12 @@ public final class StandInSlack implements AutoCloseable {
     return List.copyOf(actions);
   }
 
+  public List<String> blocks() {
+    return List.copyOf(blocks);
+  }
+
   public void reset() {
+    blocks.clear();
     heldThreads.forEach(this::finish);
     heldThreads.clear();
     waiting.clear();
@@ -347,6 +357,7 @@ public final class StandInSlack implements AutoCloseable {
         posted
             .computeIfAbsent(thread, _ -> new CopyOnWriteArrayList<>())
             .add(ownMessage(timestamp, form.get("text")));
+        blocks.add(form.getOrDefault("blocks", ""));
         called(SlackAction.replied(form.get("channel"), thread, form.get("text")));
         return new Refusal(200, "{\"ok\":true,\"ts\":\"" + timestamp + "\"}");
       }

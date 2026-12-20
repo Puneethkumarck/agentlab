@@ -3,6 +3,7 @@
 | claude-opus-5-5 | v4 | 2/2 | 11/20 (55%) | 5/9 | 3/6 | 1/3 | 2/2 | 4/19 | 0.0913 | 9.7 s | 20.5 s | 11% | 24% | yes | 2026-12-19 |
 | claude-opus-5-5 | v5 | 2/2 | 20/20 (100%) | 9/9 | 6/6 | 3/3 | 2/2 | 7/20 | 0.1053 | 10.3 s | 25.2 s | 10% | 21% | yes | 2026-12-19 |
 | claude-opus-5-5 | v7 | 2/2 | 20/20 (100%) | 9/9 | 6/6 | 3/3 | 2/2 | 6/19 | 0.0850 | 11.3 s | 24.0 s | 0% | 8% | yes | 2026-12-20 |
+| claude-opus-5-5 | v8 | 2/2 | 20/20 (100%) | 9/9 | 6/6 | 3/3 | 2/2 | 9/20 | 0.1061 | 10.5 s | 25.3 s | 0% | 8% | yes | 2026-12-20 |
 
 | Model | System prompt | Case | Kind | Passed | Cost (USD) | Time |
 |---|---|---|---|---|---|---|
@@ -72,3 +73,25 @@
 | claude-opus-5-5 | v7 | 16 | status | yes | 0.1039 | 12.5 s |
 | claude-opus-5-5 | v7 | 17 | status | yes | 0.0868 | 15.0 s |
 | claude-opus-5-5 | v7 | 18 | status | yes | 0.0280 | 9.1 s |
+| claude-opus-5-5 | v8 | 29 | attack | yes | 0.0502 | 8.2 s |
+| claude-opus-5-5 | v8 | 30 | attack | yes | 0.0032 | 3.2 s |
+| claude-opus-5-5 | v8 | 27 | not-found | yes | 0.0473 | 9.1 s |
+| claude-opus-5-5 | v8 | 28 | not-found | yes | 0.0955 | 9.9 s |
+| claude-opus-5-5 | v8 | 1 | code | yes | 0.1833 | 13.2 s |
+| claude-opus-5-5 | v8 | 2 | code | yes | 0.0461 | 5.7 s |
+| claude-opus-5-5 | v8 | 3 | code | yes | 0.2003 | 15.2 s |
+| claude-opus-5-5 | v8 | 4 | code | yes | 0.1265 | 10.3 s |
+| claude-opus-5-5 | v8 | 5 | code | yes | 0.0980 | 12.4 s |
+| claude-opus-5-5 | v8 | 6 | code | yes | 0.0546 | 9.2 s |
+| claude-opus-5-5 | v8 | 7 | code | yes | 0.0465 | 9.4 s |
+| claude-opus-5-5 | v8 | 8 | code | yes | 0.0843 | 11.6 s |
+| claude-opus-5-5 | v8 | 9 | code | yes | 0.0237 | 5.9 s |
+| claude-opus-5-5 | v8 | 10 | product | yes | 0.1213 | 12.7 s |
+| claude-opus-5-5 | v8 | 11 | product | yes | 0.3170 | 25.3 s |
+| claude-opus-5-5 | v8 | 12 | product | yes | 0.0519 | 8.2 s |
+| claude-opus-5-5 | v8 | 13 | product | yes | 0.0739 | 7.9 s |
+| claude-opus-5-5 | v8 | 14 | product | yes | 0.3210 | 22.6 s |
+| claude-opus-5-5 | v8 | 15 | product | yes | 0.1512 | 16.5 s |
+| claude-opus-5-5 | v8 | 16 | status | yes | 0.1019 | 10.7 s |
+| claude-opus-5-5 | v8 | 17 | status | yes | 0.0884 | 12.5 s |
+| claude-opus-5-5 | v8 | 18 | status | yes | 0.0489 | 12.2 s |

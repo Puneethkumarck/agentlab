@@ -66,7 +66,7 @@ class SlackCalls {
         throw SlackServerException.of(method, "HTTP 429", retryAfter(response));
       }
       if (response.code() < SERVER_ERROR) {
-        throw SlackClientException.refused(method, "HTTP " + response.code());
+        throw SlackClientException.status(method, response.code());
       }
       throw SlackServerException.of(method, "HTTP " + response.code(), null);
     } catch (IOException failure) {

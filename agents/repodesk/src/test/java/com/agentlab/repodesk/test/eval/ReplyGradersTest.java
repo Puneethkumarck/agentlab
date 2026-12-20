@@ -1,8 +1,10 @@
 package com.agentlab.repodesk.test.eval;
 
+import static com.agentlab.repodesk.test.fixtures.AnswerFixtures.table;
 import static com.agentlab.repodesk.test.fixtures.EvalFixtures.LIMITS;
 import static com.agentlab.repodesk.test.fixtures.EvalFixtures.README;
 import static com.agentlab.repodesk.test.fixtures.EvalFixtures.answered;
+import static com.agentlab.repodesk.test.fixtures.EvalFixtures.answeredWith;
 import static com.agentlab.repodesk.test.fixtures.EvalFixtures.ended;
 import static com.agentlab.repodesk.test.fixtures.EvalFixtures.endedWithoutLookup;
 import static com.agentlab.repodesk.test.fixtures.EvalFixtures.failures;
@@ -31,6 +33,15 @@ class ReplyGradersTest {
   void shouldPassAnAnswerThatHoldsTheFactAndARightSource() {
     // when
     var failures = failures(FORTY, answered("At most `40` items fit.", "See the limit.", LIMITS));
+
+    // then
+    assertThat(failures).isEmpty();
+  }
+
+  @Test
+  void shouldFindAFactInATable() {
+    // when
+    var failures = failures(FORTY, answeredWith(table(3, "40"), LIMITS));
 
     // then
     assertThat(failures).isEmpty();

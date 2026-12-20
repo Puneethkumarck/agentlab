@@ -32,7 +32,7 @@ public final class StyleGrader implements Grader {
     if (!run.answered()) {
       return Map.of();
     }
-    var sentences = Sentences.of(AskedAnswer.of(run).text());
+    var sentences = Sentences.of(AskedAnswer.of(run).prose());
     return Map.of(
         SENTENCES, (double) sentences.size(),
         LONG,

@@ -8,6 +8,7 @@ public record FinalAnswer(
     @Nullable AnswerKind kind,
     String plain,
     String details,
+    @Nullable AnswerTable table,
     List<Integer> sources,
     @Nullable String missingPart) {
 

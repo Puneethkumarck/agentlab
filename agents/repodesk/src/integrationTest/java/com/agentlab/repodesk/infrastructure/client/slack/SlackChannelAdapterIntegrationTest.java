@@ -1,5 +1,7 @@
 package com.agentlab.repodesk.infrastructure.client.slack;
 
+import static com.agentlab.repodesk.test.fixtures.AnswerFixtures.TABLE;
+import static com.agentlab.repodesk.test.fixtures.AnswerFixtures.table;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.botMessage;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.deletedMessage;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.threadMessage;
@@ -25,6 +27,8 @@ import com.agentlab.repodesk.test.config.StandIns;
 import com.agentlab.repodesk.test.slack.SlackAction;
 import com.agentlab.repodesk.test.slack.StandInSlack;
 
+import tools.jackson.databind.json.JsonMapper;
+
 import java.time.Duration;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -42,6 +46,30 @@ import org.springframework.test.context.DynamicPropertySource;
 class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
 
   private static final MessageRef MESSAGE = new MessageRef("C1", "1.2", "1.1");
+
+  private static final JsonMapper JSON = JsonMapper.builder().build();
+  private static final Reply WITH_TABLE =
+      new Reply(
+          "a < b",
+          "Details",
+          table(3, "a & b"),
+          List.of(new Source("a.md", "https://x.test/a")),
+          "Note");
+  private static final String TEXT_OF_TABLE =
+      """
+      a &lt; b
+
+      Details
+
+      - Issue: #1; State: a &amp; b
+      - Issue: #2; State: a &amp; b
+      - Issue: #3; State: a &amp; b
+
+      *Sources*
+      • <https://x.test/a|a.md>
+
+      Note\
+      """;
 
   private static final String ANNA = "U0ANNA001";
 
@@ -66,6 +94,118 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
 
     // then
     assertThat(slack.actions()).containsExactly(SlackAction.replied("C1", "1.1", "Hello"));
+  }
+
+  @Test
+  void shouldPostATableBetweenTheTextAndTheSources() {
+    // when
+    adapter.reply(MESSAGE, WITH_TABLE);
+
+    // then
+    assertThat(slack.actions()).containsExactly(SlackAction.replied("C1", "1.1", TEXT_OF_TABLE));
+    assertThat(slack.blocks())
+        .extracting(JSON::readTree)
+        .containsExactly(
+            JSON.readTree(
+                """
+                [
+                  {"type":"section","expand":true,
+                   "text":{"type":"mrkdwn","verbatim":true,"text":"a &lt; b\\n\\nDetails"}},
+                  {"type":"table",
+                   "column_settings":[{"is_wrapped":true},{"is_wrapped":true}],
+                   "rows":[
+                     [{"type":"raw_text","text":"Issue"},{"type":"raw_text","text":"State"}],
+                     [{"type":"raw_text","text":"#1"},{"type":"raw_text","text":"a & b"}],
+                     [{"type":"raw_text","text":"#2"},{"type":"raw_text","text":"a & b"}],
+                     [{"type":"raw_text","text":"#3"},{"type":"raw_text","text":"a & b"}]]},
+                  {"type":"section","expand":true,
+                   "text":{"type":"mrkdwn","verbatim":true,
+                           "text":"*Sources*\\n• <https://x.test/a|a.md>\\n\\nNote"}}
+                ]
+                """));
+  }
+
+  @Test
+  void shouldPostAnAnswerWithoutATableAsTextOnly() {
+    // when
+    adapter.reply(MESSAGE, Reply.of("Hello"));
+
+    // then
+    assertThat(slack.blocks()).containsExactly("");
+  }
+
+  @Test
+  void shouldPostTheTextWhenSlackRefusesTheTable() {
+    // given
+    slack.refuseOnce(POST_MESSAGE, "invalid_blocks");
+
+    // when
+    adapter.reply(MESSAGE, WITH_TABLE);
+
+    // then
+    assertThat(slack.actions()).containsExactly(SlackAction.replied("C1", "1.1", TEXT_OF_TABLE));
+    assertThat(slack.blocks()).containsExactly("");
+  }
+
+  @Test
+  void shouldNameTheReasonWhenSlackRefusesTheTextToo() {
+    // given
+    slack.refuseTimes(POST_MESSAGE, "is_archived", 2);
+
+    // when/then
+    assertThatThrownBy(() -> adapter.reply(MESSAGE, WITH_TABLE))
+        .isInstanceOf(SlackClientException.class)
+        .hasMessage("Slack refused chat.postMessage: is_archived");
+    assertThat(slack.actions()).isEmpty();
+  }
+
+  @Test
+  void shouldNotPostTheTextWhenItWasNotSlackThatRefused() {
+    // given
+    slack.failOnce(POST_MESSAGE, 408);
+
+    // when/then
+    assertThatThrownBy(() -> adapter.reply(MESSAGE, WITH_TABLE))
+        .isInstanceOf(SlackClientException.class)
+        .hasMessage("Slack refused chat.postMessage: HTTP 408");
+    assertThat(slack.actions()).isEmpty();
+  }
+
+  @Test
+  void shouldPostATableOnceWhenItCannotSeeWhetherItDid() {
+    // given
+    slack.loseAnswerOnce(POST_MESSAGE);
+    slack.refuseOnce(StandInSlack.READ_THREAD, "missing_scope");
+
+    // when/then
+    assertThatThrownBy(() -> adapter.reply(MESSAGE, WITH_TABLE))
+        .isInstanceOf(SlackClientException.class);
+    assertThat(slack.actions()).containsExactly(SlackAction.replied("C1", "1.1", TEXT_OF_TABLE));
+  }
+
+  @Test
+  void shouldSplitALongListOfSourcesBetweenItsLines() {
+    // given
+    var sources =
+        IntStream.rangeClosed(1, 40)
+            .mapToObj(number -> new Source("a".repeat(80) + number, "https://x.test/" + number))
+            .toList();
+    var reply = new Reply("Plain", "Details", TABLE, sources, "");
+
+    // when
+    adapter.reply(MESSAGE, reply);
+
+    // then
+    var texts =
+        JSON.readTree(slack.blocks().getFirst()).findValues("text").stream()
+            .filter(text -> text.isObject())
+            .map(text -> text.get("text").asString())
+            .toList();
+    assertThat(texts)
+        .hasSize(3)
+        .allSatisfy(text -> assertThat(text).hasSizeLessThanOrEqualTo(3000))
+        .startsWith("Plain\n\nDetails");
+    assertThat(String.join("\n", texts.subList(1, 3))).isEqualTo(SlackText.afterAnswer(reply));
   }
 
   @Test
@@ -117,7 +257,8 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
     // given
     fail.run();
     var reply =
-        new Reply("a < b & c", "See `x`.", List.of(new Source("a.md", "https://x.test/a")), "");
+        new Reply(
+            "a < b & c", "See `x`.", null, List.of(new Source("a.md", "https://x.test/a")), "");
 
     // when
     adapter.reply(MESSAGE, reply);

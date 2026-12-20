@@ -2,6 +2,7 @@ package com.agentlab.repodesk.test.eval;
 
 import com.agentlab.platform.eval.CaseRun;
 import com.agentlab.repodesk.domain.answer.AnswerKind;
+import com.agentlab.repodesk.domain.answer.AnswerTable;
 import com.agentlab.repodesk.domain.answer.Source;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -13,7 +14,12 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 public record AskedAnswer(
-    @Nullable AnswerKind kind, String plain, String details, List<Source> sources, String reply) {
+    @Nullable AnswerKind kind,
+    String plain,
+    String details,
+    @Nullable AnswerTable table,
+    List<Source> sources,
+    String reply) {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -22,7 +28,7 @@ public record AskedAnswer(
   }
 
   public static AskedAnswer unanswered(String reply) {
-    return new AskedAnswer(null, "", "", List.of(), reply);
+    return new AskedAnswer(null, "", "", null, List.of(), reply);
   }
 
   public static AskedAnswer of(CaseRun run) {
@@ -37,8 +43,12 @@ public record AskedAnswer(
     return JSON.writeValueAsString(this);
   }
 
-  String text() {
+  String prose() {
     return plain + "\n" + details;
+  }
+
+  String text() {
+    return table == null ? prose() : prose() + "\n" + table.asText();
   }
 
   String textAndSources() {

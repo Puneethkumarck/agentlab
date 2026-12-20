@@ -18,6 +18,7 @@ class SlackTextTest {
         new Reply(
             "Plain.",
             "Details.",
+            null,
             List.of(
                 new Source("", "https://github.com/acme/shop/tree/main"),
                 new Source("a&b.md", "https://github.com/acme/shop/blob/1/a&b.md")),
@@ -45,7 +46,7 @@ class SlackTextTest {
   @Test
   void shouldEscapeSlackSyntaxInWhatTheModelWrote() {
     // given
-    var reply = new Reply("<!channel> a && b", "<https://evil.example|docs>", List.of(), "");
+    var reply = new Reply("<!channel> a && b", "<https://evil.example|docs>", null, List.of(), "");
 
     // when
     var text = SlackText.of(reply);

@@ -20,10 +20,24 @@ final class SlackText {
   private static final Pattern NOT_A_WORD = Pattern.compile("[^\\p{L}\\p{N}]+");
 
   static String of(Reply reply) {
-    return Stream.of(
-            escaped(reply.plain()), escaped(reply.details()), sources(reply), escaped(reply.note()))
-        .filter(part -> !part.isBlank())
-        .collect(Collectors.joining("\n\n"));
+    return parts(answer(reply), table(reply), afterAnswer(reply));
+  }
+
+  static String answer(Reply reply) {
+    return parts(escaped(reply.plain()), escaped(reply.details()));
+  }
+
+  static String afterAnswer(Reply reply) {
+    return parts(sources(reply), escaped(reply.note()));
+  }
+
+  private static String table(Reply reply) {
+    var table = reply.table();
+    return table == null ? "" : escaped(table.asText());
+  }
+
+  private static String parts(String... parts) {
+    return Stream.of(parts).filter(part -> !part.isBlank()).collect(Collectors.joining("\n\n"));
   }
 
   static String plain(String text, String agentId) {

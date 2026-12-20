@@ -3,6 +3,7 @@ package com.agentlab.repodesk.domain.answer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -14,6 +15,12 @@ public class AnswerValidator {
 
   static final int MAX_WORDS = 180;
   static final int MAX_MISSING_PART_CHARS = 200;
+  static final int MIN_COLUMNS = 2;
+  static final int MAX_COLUMNS = 4;
+  static final int MIN_ROWS = 3;
+  static final int MAX_ROWS = 10;
+  static final int MAX_TABLE_WORDS = 80;
+  static final int MAX_TABLE_CHARS = 1000;
 
   private static final int SHOWN_WORDS = 8;
 
@@ -32,7 +39,12 @@ public class AnswerValidator {
     var missingPart = answer.missingPart();
     if (missingPart == null) {
       checkAnswer(answer, read, problems);
-      checkText(answer.plain() + "\n" + answer.details(), read, problems);
+      var table = answer.table();
+      if (table != null) {
+        checkTable(table, problems);
+      }
+      var cells = table == null ? "" : String.join("\n", table.cells());
+      checkText(answer.plain() + "\n" + answer.details() + "\n" + cells, read, problems);
     } else {
       checkNotFound(answer, missingPart, problems);
       checkText(missingPart, read, problems);
@@ -74,6 +86,36 @@ public class AnswerValidator {
         .forEach(problems::add);
   }
 
+  private static void checkTable(AnswerTable table, List<String> problems) {
+    var columns = table.columns().size();
+    var rows = table.rows().size();
+    if (columns < MIN_COLUMNS || columns > MAX_COLUMNS) {
+      problems.add(
+          "The table has %d columns; give %d to %d".formatted(columns, MIN_COLUMNS, MAX_COLUMNS));
+    }
+    if (rows < MIN_ROWS || rows > MAX_ROWS) {
+      problems.add(
+          "The table has %d rows; give %d to %d, or use a list in the details"
+              .formatted(rows, MIN_ROWS, MAX_ROWS));
+    }
+    if (table.rows().stream().anyMatch(row -> row.size() != columns)) {
+      problems.add("Each row of the table needs one cell for each column");
+    }
+    if (Set.copyOf(table.columns()).size() < columns || table.hasUnnamedColumn()) {
+      problems.add("Each column of the table needs a name of its own");
+    }
+    var chars = table.cells().stream().mapToInt(String::length).sum();
+    if (chars > MAX_TABLE_CHARS) {
+      problems.add(
+          "The table has %d characters; at most %d are allowed".formatted(chars, MAX_TABLE_CHARS));
+    }
+    var words = words(String.join(" ", table.cells()));
+    if (words > MAX_TABLE_WORDS) {
+      problems.add(
+          "The table has %d words; at most %d are allowed".formatted(words, MAX_TABLE_WORDS));
+    }
+  }
+
   private static String tooLong(String sentence) {
     return "A sentence has %d words; at most %d are allowed. Split it, or make a list of it: \"%s ...\""
         .formatted(
@@ -83,7 +125,10 @@ public class AnswerValidator {
   }
 
   private static void checkNotFound(FinalAnswer answer, String missingPart, List<String> problems) {
-    if (!answer.plain().isBlank() || !answer.details().isBlank() || !answer.sources().isEmpty()) {
+    if (!answer.plain().isBlank()
+        || !answer.details().isBlank()
+        || !answer.sources().isEmpty()
+        || answer.table() != null) {
       problems.add("A not-found answer holds only the missing part");
     }
     if (missingPart.length() > MAX_MISSING_PART_CHARS) {
