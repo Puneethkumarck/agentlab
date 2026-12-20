@@ -88,7 +88,7 @@ repodesk:
     lifetime: 24h
   spending:
     # USD per UTC day, screenings and answers together (README.md).
-    daily-cap: 5
+    daily-cap: 20
   feedback:
     # Where the list of answers with a thumbs down finds their traces.
     grafana-url: http://localhost:3000

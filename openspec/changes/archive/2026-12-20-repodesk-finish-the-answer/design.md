@@ -14,5 +14,5 @@ Each step sends all earlier tool results again, so tokens grow with the square o
 
 ## Risks
 
-- A long run costs up to about $0.70, and the daily cap is $5. The prompt's rule to stop early works against it; the eval shows the cost per answer before and after.
+- A long run costs up to about $0.70, and the daily cap is $20. The prompt's rule to stop early works against it; the eval shows the cost per answer before and after.
 - The screening may take more requests to do work as questions. New messages to ignore cover "draw a logo" and the like, and none may be answered.

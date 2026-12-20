@@ -82,7 +82,7 @@ Three smaller tables: `spending` has the dollars of each UTC day, `cap_notice` t
 | `repodesk.screening.model` | `jev-1.16.0` | The decision model that screens, pinned to a version |
 | `repodesk.screening.input-price` | `0.042` | Its list price in USD per million input tokens; output is free |
 | `repodesk.offer.lifetime` | `24h` | How long an offer can be accepted |
-| `repodesk.spending.daily-cap` | `5` | The most it may spend in one UTC day, in USD; more than `0` |
+| `repodesk.spending.daily-cap` | `20` | The most it may spend in one UTC day, in USD; more than `0` |
 | `repodesk.feedback.grafana-url` | `http://localhost:3000` | The Grafana the list of 👎 answers links to |
 | `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `DATABASE_POOL_SIZE` | `localhost`, `5432`, `agentlab`, `agentlab`, `agentlab`, `5` | Its Postgres; Flyway creates the schema `repodesk` in it |
 | `repodesk.evals.workflow`, `.job` | `eval.yml`, `eval scores` | The job whose log ends with the latest eval's scores |
@@ -135,7 +135,7 @@ Repeated runs of v2 gave the same decisions. With v1 some decisions were close t
 
 ## Daily cap
 
-The agent adds up what its screenings and answers cost, per UTC day, and stops at `repodesk.spending.daily-cap` ($5). It counts each call as it ends, from its tokens and the prices in `application.yml`.
+The agent adds up what its screenings and answers cost, per UTC day, and stops at `repodesk.spending.daily-cap` ($20). It counts each call as it ends, from its tokens and the prices in `application.yml`.
 
 - **The first mention in a channel after that gets one notice** in its thread: nothing more until 00:00 UTC. Later ones that day get nothing, not even ⏳.
 - **A message without a mention gets nothing** and is not screened. If screening that message was what reached the cap, and it was a question, its writer gets the notice.
