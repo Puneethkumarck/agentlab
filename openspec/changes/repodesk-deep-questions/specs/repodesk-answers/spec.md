@@ -82,7 +82,7 @@ A run SHALL use `claude-opus-5-5` with at most 16 steps, 120 seconds and 800,000
 - **THEN** its trace holds no kind
 
 ### Requirement: A GitHub failure is not told as "not found"
-When GitHub could not be read during a run, because it was away, gave an unusable answer, rejected the token or limited the rate, and the run ends without an answer, the reply SHALL say that GitHub could not be read and what to do next, and SHALL name the missing part when the model gave one, and the log SHALL hold `AGL-RPD-0203`. A refusal, a guard, and a run that used up its steps or its tokens come before it. It comes before the replies for time and for a run that repeats itself, since a failing GitHub causes both. A valid answer SHALL still be posted.
+When GitHub could not be read during a run, because it was away, gave an unusable answer, rejected the token or limited the rate, and the run ends without an answer, the reply SHALL say that GitHub could not be read and what to do next, and SHALL name the missing part when the model gave one, and the log SHALL hold `AGL-RPD-0203`. A refusal and a guard come before it. So do, when the run read at least one source, a limit of steps or tokens and a "not found" given after the model was told to finish. It comes before the replies for time and for a run that repeats itself, since a failing GitHub causes both. A valid answer SHALL still be posted.
 
 #### Scenario: GitHub away
 - **WHEN** GitHub does not answer and the model gives up
@@ -95,6 +95,14 @@ When GitHub could not be read during a run, because it was away, gave an unusabl
 #### Scenario: Limit after a failure
 - **WHEN** one call fails and the run then uses up its steps or tokens
 - **THEN** the reply is the one for a limit, which asks for a smaller question
+
+#### Scenario: Told to finish after a failure
+- **WHEN** a search is refused, the model is told to finish and names the missing part
+- **THEN** the reply is the "not found" with that part
+
+#### Scenario: Nothing could be read
+- **WHEN** every call is refused until the steps are used up
+- **THEN** the reply says that GitHub could not be read
 
 ### Requirement: An answer is written in simple sentences
 The prompt SHALL ask for the writing rules of ASD-STE100 Simplified Technical English in the plain part, the details and the missing part of a not-found answer: one idea in each sentence, at most 20 words in an instruction and 25 in another sentence, the active voice, common words, one word for one meaning, lists for three or more items that no table holds, and names from the code and the project as they are. An answer with a sentence of more than 30 words, a fifth over the 25, in its plain part or its details SHALL be invalid, and the model SHALL be told which sentences are too long. Text in backticks SHALL count as one word and SHALL NOT end a sentence, nor SHALL a dot inside a number, a version or a file name. Each list item SHALL count as a sentence of its own.

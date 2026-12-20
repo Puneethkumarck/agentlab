@@ -43,13 +43,56 @@ class RunLimitsBusinessTest extends SlackBusinessTest {
     // given
     gitHub.refuseOnce(StandInGitHub.SEARCH, "GitHub API rate limit exceeded. Retry after 35s.");
     anthropic.stubConversation(
-        searches("one"), searches("two"), searches("three"), searches("four"));
+        readsFile("README.md"), searches("one"), searches("two"), searches("three"));
 
     // when
     var reply = replyTo("What is this?");
 
     // then
     assertThat(reply).isEqualTo(LIMIT_REACHED);
+  }
+
+  @Test
+  void shouldAskForASmallerQuestionWhenTheTokensRunOutAfterARefusedSearch() {
+    // given
+    gitHub.refuseOnce(StandInGitHub.SEARCH, "GitHub API rate limit exceeded. Retry after 35s.");
+    anthropic.stubConversation(
+        withUsage(readsFile("README.md"), 200, 50),
+        withUsage(searches("one"), 200, 50),
+        withUsage(searches("two"), 900, 50));
+
+    // when
+    var reply = replyTo("What is this?");
+
+    // then
+    assertThat(reply).isEqualTo(LIMIT_REACHED);
+  }
+
+  @Test
+  void shouldNotBlameGitHubWhenTheModelWasToldToFinish() {
+    // given
+    gitHub.refuseOnce(StandInGitHub.SEARCH, "GitHub API rate limit exceeded. Retry after 35s.");
+    anthropic.stubConversation(readsFile("README.md"), searches("one"), findsNothing("the refund"));
+
+    // when
+    var reply = replyTo("What is this?");
+
+    // then
+    assertThat(reply).isEqualTo("I could not find this in acme/shop: the refund");
+  }
+
+  @Test
+  void shouldSayThatGitHubCouldNotBeReadWhenNothingWasRead() {
+    // given
+    gitHub.refuseOnce(StandInGitHub.SEARCH, "GET https://api.github.com/x: 401 Bad credentials []");
+    anthropic.stubConversation(
+        searches("one"), searches("two"), searches("three"), searches("four"));
+
+    // when
+    var reply = replyTo("What is this?");
+
+    // then
+    assertThat(reply).isEqualTo(GITHUB_UNREAD);
   }
 
   @Test

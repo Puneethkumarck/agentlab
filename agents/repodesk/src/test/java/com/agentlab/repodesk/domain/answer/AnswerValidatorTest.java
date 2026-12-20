@@ -277,7 +277,7 @@ class AnswerValidatorTest {
   static Stream<FinalAnswer> slightlyTooLong() {
     return Stream.of(
         new FinalAnswer(
-            AnswerKind.CODE, "Plain", "word word\n".repeat(107), null, null, List.of(1), null),
+            AnswerKind.CODE, "Plain text", "word word\n".repeat(107), null, null, List.of(1), null),
         new FinalAnswer(AnswerKind.CODE, "Plain", "word ".repeat(30), null, null, List.of(1), null),
         new FinalAnswer(null, "", "", null, null, List.of(), "x".repeat(240)));
   }

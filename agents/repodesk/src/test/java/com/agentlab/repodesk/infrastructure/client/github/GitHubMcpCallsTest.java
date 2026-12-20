@@ -6,6 +6,7 @@ import com.agentlab.repodesk.domain.exceptions.GitHubClientException;
 import com.agentlab.repodesk.domain.exceptions.GitHubRateLimitException;
 import com.agentlab.repodesk.domain.exceptions.GitHubServerException;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -45,6 +46,20 @@ class GitHubMcpCallsTest {
     assertThat(failure)
         .isInstanceOf(GitHubRateLimitException.class)
         .hasMessage("GitHub limits the rate of search_code: " + reason);
+  }
+
+  @Test
+  void shouldKeepTheWaitAtTheEndOfALongReason() {
+    // when
+    var failure =
+        GitHubMcpCalls.failed("search_code", "x".repeat(600) + " rate limit [rate reset in 35s]");
+
+    // then
+    assertThat(failure)
+        .hasMessage(
+            "GitHub limits the rate of search_code: "
+                + "x".repeat(469)
+                + " rate limit [rate reset in 35s]");
   }
 
   @ParameterizedTest

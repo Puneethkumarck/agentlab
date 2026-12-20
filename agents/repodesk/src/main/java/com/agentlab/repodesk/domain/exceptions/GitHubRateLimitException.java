@@ -1,7 +1,5 @@
 package com.agentlab.repodesk.domain.exceptions;
 
-import com.agentlab.repodesk.domain.repository.CappedText;
-
 public final class GitHubRateLimitException extends RuntimeException {
 
   private static final int MAX_REASON_CHARS = 500;
@@ -11,8 +9,7 @@ public final class GitHubRateLimitException extends RuntimeException {
   }
 
   public static GitHubRateLimitException of(String tool, String reason) {
-    return new GitHubRateLimitException(
-        "GitHub limits the rate of %s: %s"
-            .formatted(tool, CappedText.of(reason, MAX_REASON_CHARS).text()));
+    var end = reason.substring(Math.max(0, reason.length() - MAX_REASON_CHARS));
+    return new GitHubRateLimitException("GitHub limits the rate of %s: %s".formatted(tool, end));
   }
 }

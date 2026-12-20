@@ -24,4 +24,4 @@ None.
 
 ## Impact
 
-`platform-core` (`RunBudget`, `FinishNoticeAdvisor`; only `repodesk` uses the notice), `agents/repodesk` (validator, GitHub client, reply writer, prompt, settings, eval cases), README, ERRORS.md, CONTEXT.md. No ADR changes.
+`platform-core` (`RunBudget`, `FinishNoticeAdvisor`; only `repodesk` uses the notice), `agents/repodesk` (validator, GitHub client, reply writer, prompt, settings, eval cases), README, ERRORS.md. No ADR changes.

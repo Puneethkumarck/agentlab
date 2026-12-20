@@ -23,7 +23,7 @@ The agent has no API of its own, so these codes appear in its log, not in a resp
 
 Reaching the daily cap is no failure and has no code. It is one warning, `Daily cap reached`, with the day and the amount, and then one line for each question that was not answered.
 
-Codes 0001 to 0011 and 0203 belong to one run and are logged with its ID. The thread gets one fixed reply for the cause: ask a smaller question (0006 to 0009), ask in other words (0001, 0011), ask without the secret or instruction (0010), or ask again later (0002, 0203). For 0005 it names what was not found.
+Codes 0001 to 0011 and 0203 belong to one run and are logged with its ID. The thread gets one fixed reply for the cause: ask a smaller question (0006 to 0009), ask in other words (0001, 0011), ask without the secret or instruction (0010), or ask again later (0002, 0203). For 0005 it names what was not found, and for 0203 what is missing when the model said so.
 
 No line holds text of a question, a thread, a source or an answer. Look it up in the run's history by its ID.
 

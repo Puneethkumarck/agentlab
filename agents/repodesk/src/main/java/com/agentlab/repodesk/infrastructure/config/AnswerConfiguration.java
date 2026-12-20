@@ -57,8 +57,8 @@ public class AnswerConfiguration {
                   List.of(GitHubRateLimitException.class),
                   RepodeskToolErrors.RATE_LIMITED,
                   "Do not call this tool again before the time in the message has passed, or for a"
-                      + " minute when it names none. Read files you know, or list a folder,"
-                      + " instead."),
+                      + " minute when it names none. Go on with the other tools. After a search, that"
+                      + " means to read files you know or to list a folder."),
               new ToolErrorRule(
                   List.of(GitHubClientException.class),
                   CODES.sourceRejected(),

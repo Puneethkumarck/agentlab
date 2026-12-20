@@ -18,7 +18,7 @@
 ## 4. Settings, prompt and docs
 
 - [x] 4.1 Token budget 800,000, prompt v12, eval case `broad-1` with its key
-- [x] 4.2 README, ERRORS.md, CONTEXT.md, comments in `application.yml`
+- [x] 4.2 README, ERRORS.md, comments in `application.yml`
 
 ## 5. Paid checks (at most $3)
 

@@ -158,7 +158,7 @@ class AnswerBusinessTest extends SlackBusinessTest {
   }
 
   @Test
-  void shouldPostAnAnswerThatIsSlightlyTooLong() {
+  void shouldPostAnAnswerWithASlightlyLongSentence() {
     // given
     anthropic.stubConversation(
         readsFile(LIMITS),
@@ -172,6 +172,20 @@ class AnswerBusinessTest extends SlackBusinessTest {
 
     // then
     assertThat(reply).startsWith("At most 40 items.\n\nThe class also checks this and");
+  }
+
+  @Test
+  void shouldPostAnAnswerOfTwoHundredWords() {
+    // given
+    anthropic.stubConversation(
+        readsFile(LIMITS),
+        answers("At most 40 items here.", "- one more item here\n".repeat(39), 1));
+
+    // when
+    var reply = replyTo(QUESTION);
+
+    // then
+    assertThat(reply).startsWith("At most 40 items here.\n\n- one more item here");
   }
 
   static Stream<Arguments> answersWithoutAKnownKind() {
