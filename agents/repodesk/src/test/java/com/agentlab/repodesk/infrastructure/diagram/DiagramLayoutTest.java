@@ -34,6 +34,17 @@ class DiagramLayoutTest {
             Arrow.of("A", "B", ""),
             Arrow.of("B", "C", ""),
             Arrow.of("C", "A", "again")),
+        diagram(
+            List.of("Slack", "The delivery table in Postgres", "Screening", "Model"),
+            Arrow.of("Slack", "Model", "asks"),
+            Arrow.of("Screening", "Slack", "asks"),
+            Arrow.of("Screening", "The delivery table in Postgres", "asks"),
+            Arrow.of("Screening", "Model", "asks")),
+        Diagram.of(
+            names,
+            IntStream.range(1, 8)
+                .mapToObj(box -> Arrow.of(names.get(box), names.getFirst(), "y".repeat(20)))
+                .toList()),
         Diagram.of(
             names,
             IntStream.range(1, 8)
@@ -63,6 +74,23 @@ class DiagramLayoutTest {
         .hasSameSizeAs(diagram.arrows())
         .allMatch(line -> line.points().stream().allMatch(picture::contains))
         .allMatch(line -> line.label().isEmpty() || picture.contains(line.labelArea()));
+  }
+
+  @ParameterizedTest
+  @MethodSource("diagrams")
+  void shouldKeepLabelsOffBoxesAndOffEachOther(Diagram diagram) {
+    // when
+    var layout = DiagramLayout.of(diagram);
+
+    // then
+    var labels =
+        layout.lines().stream()
+            .filter(line -> !line.label().isEmpty())
+            .map(DiagramLayout.Line::labelArea)
+            .toList();
+    assertThat(labels)
+        .allMatch(label -> labels.stream().filter(label::intersects).count() == 1)
+        .allMatch(label -> layout.boxes().stream().noneMatch(box -> box.area().intersects(label)));
   }
 
   @ParameterizedTest

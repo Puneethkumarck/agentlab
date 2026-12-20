@@ -45,7 +45,7 @@ public record Diagram(List<String> boxes, List<Arrow> arrows) {
   }
 
   private static String tidy(@Nullable String text) {
-    var spaced = SPACES.matcher(Objects.requireNonNullElse(text, "")).replaceAll(" ");
-    return NOT_DRAWN.matcher(spaced).replaceAll("").strip();
+    var drawn = NOT_DRAWN.matcher(Objects.requireNonNullElse(text, "")).replaceAll(" ");
+    return SPACES.matcher(drawn).replaceAll(" ").strip();
   }
 }

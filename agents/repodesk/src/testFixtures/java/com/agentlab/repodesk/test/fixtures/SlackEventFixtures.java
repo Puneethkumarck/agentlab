@@ -112,6 +112,14 @@ public final class SlackEventFixtures {
         .formatted(timestamp, user, text);
   }
 
+  public static String pictureMessage(String timestamp, String user) {
+    return """
+    {"type":"message","user":"%2$s","text":"","ts":"%1$s","thread_ts":"1766141000.000001",
+     "files":[{"id":"F0PICTURE","name":"diagram.png"}]}
+    """
+        .formatted(timestamp, user);
+  }
+
   public static String botMessage(String timestamp, String bot, String text) {
     return """
     {"type":"message","subtype":"bot_message","bot_id":"%2$s","text":"%3$s","ts":"%1$s",

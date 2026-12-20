@@ -7,6 +7,8 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.awaitility.Awaitility.await;
 
+import com.agentlab.repodesk.test.fixtures.SlackEventFixtures;
+
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.extension.ResponseDefinitionTransformerV2;
@@ -349,9 +351,12 @@ public final class StandInSlack implements AutoCloseable {
     if (pictures.isEmpty() || !FILE.equals(file)) {
       return new Refusal(200, "{\"ok\":false,\"error\":\"file_not_found\"}");
     }
-    called(
-        SlackAction.pictured(
-            form.get("channel_id"), form.getOrDefault("thread_ts", ""), description.get()));
+    var thread = form.getOrDefault("thread_ts", "");
+    var timestamp = "1766142999.%06d".formatted(replies.incrementAndGet());
+    posted
+        .computeIfAbsent(thread, _ -> new CopyOnWriteArrayList<>())
+        .add(SlackEventFixtures.pictureMessage(timestamp, AGENT_USER));
+    called(SlackAction.pictured(form.get("channel_id"), thread, description.get()));
     return new Refusal(200, OK);
   }
 

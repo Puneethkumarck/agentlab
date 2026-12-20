@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.DoubleStream;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 record DiagramLayout(List<Box> boxes, List<Line> lines, int width, int height) {
 
@@ -25,12 +26,13 @@ record DiagramLayout(List<Box> boxes, List<Line> lines, int width, int height) {
   private static final double PADDING = 14;
   private static final double MARGIN = 24;
   private static final double SIDE_GAP = 36;
-  private static final double ROW_GAP = 74;
+  private static final double MIN_ROW_GAP = 74;
   private static final double STOP_WIDTH = 16;
   private static final double MAX_LINE_WIDTH = 150;
   private static final double LABEL_HEIGHT = 18;
   private static final double LABEL_PADDING = 4;
-  private static final double[] LABEL_PLACES = {0.5, 0.35, 0.65, 0.25, 0.75};
+  private static final double LABEL_STEP = 20;
+  private static final double LABEL_MARGIN = 7;
 
   record Box(List<String> name, Rectangle2D area) {}
 
@@ -46,26 +48,29 @@ record DiagramLayout(List<Box> boxes, List<Line> lines, int width, int height) {
             .max()
             .orElse(0);
     var areas = new HashMap<Integer, Rectangle2D>();
+    var gaps = new ArrayList<Rectangle2D>();
     var top = MARGIN;
     for (var row : rows.rows()) {
-      var height = row.stream().mapToDouble(stop -> size(stop, names).getHeight()).max().orElse(0);
+      var height = row.stream().mapToDouble(stop -> height(stop, names)).max().orElse(0);
       var left = MARGIN + (widest - width(row, names)) / 2;
       for (var stop : row) {
-        var size = size(stop, names);
-        var y = top + (height - size.getHeight()) / 2;
-        areas.put(stop, new Rectangle2D.Double(left, y, size.getWidth(), size.getHeight()));
-        left += size.getWidth() + SIDE_GAP;
+        var width = width(stop, names);
+        areas.put(stop, new Rectangle2D.Double(left, top, width, height));
+        left += width + SIDE_GAP;
       }
-      top += height + ROW_GAP;
+      top += height;
+      var gap = gap(row, rows.routes());
+      gaps.add(new Rectangle2D.Double(0, top, widest + 2 * MARGIN, gap));
+      top += gap;
     }
     var width = widest + 2 * MARGIN;
     return new DiagramLayout(
         IntStream.range(0, names.size())
             .mapToObj(box -> new Box(names.get(box), area(areas, box)))
             .toList(),
-        lines(rows.routes(), areas, width),
+        lines(rows, areas, gaps),
         (int) Math.ceil(width),
-        (int) Math.ceil(top - ROW_GAP + MARGIN));
+        (int) Math.ceil(gaps.getLast().getY() + MARGIN));
   }
 
   static double textWidth(String text, Font font) {
@@ -89,19 +94,29 @@ record DiagramLayout(List<Box> boxes, List<Line> lines, int width, int height) {
     return List.copyOf(lines);
   }
 
-  private static Rectangle2D size(int stop, List<List<String>> names) {
-    if (stop >= names.size()) {
-      return new Rectangle2D.Double(0, 0, STOP_WIDTH, 0);
-    }
-    var name = names.get(stop);
-    var text = name.stream().mapToDouble(line -> textWidth(line, NAME_FONT)).max().orElse(0);
-    return new Rectangle2D.Double(
-        0, 0, text + 2 * PADDING, name.size() * LINE_HEIGHT + 2 * PADDING);
+  private static double width(int stop, List<List<String>> names) {
+    return stop >= names.size()
+        ? STOP_WIDTH
+        : names.get(stop).stream().mapToDouble(line -> textWidth(line, NAME_FONT)).max().orElse(0)
+            + 2 * PADDING;
+  }
+
+  private static double height(int stop, List<List<String>> names) {
+    return stop >= names.size() ? 0 : names.get(stop).size() * LINE_HEIGHT + 2 * PADDING;
+  }
+
+  private static double gap(List<Integer> row, List<Route> routes) {
+    return Math.max(MIN_ROW_GAP, 2 * LABEL_MARGIN + LABEL_STEP * labelled(row, routes));
+  }
+
+  private static long labelled(List<Integer> row, List<Route> routes) {
+    return routes.stream()
+        .filter(route -> row.contains(route.first()) && !route.label().isEmpty())
+        .count();
   }
 
   private static double width(List<Integer> row, List<List<String>> names) {
-    return row.stream().mapToDouble(stop -> size(stop, names).getWidth()).sum()
-        + SIDE_GAP * (row.size() - 1);
+    return row.stream().mapToDouble(stop -> width(stop, names)).sum() + SIDE_GAP * (row.size() - 1);
   }
 
   private static Rectangle2D area(Map<Integer, Rectangle2D> areas, int stop) {
@@ -109,22 +124,30 @@ record DiagramLayout(List<Box> boxes, List<Line> lines, int width, int height) {
   }
 
   private static List<Line> lines(
-      List<Route> routes, Map<Integer, Rectangle2D> areas, double width) {
+      DiagramRows rows, Map<Integer, Rectangle2D> areas, List<Rectangle2D> gaps) {
     var lines = new ArrayList<Line>();
-    for (var route : routes) {
+    for (var route : rows.routes()) {
       var points = new ArrayList<Point2D>();
-      points.add(start(route, routes, areas));
+      points.add(start(route, rows.routes(), areas));
       route.stops().subList(1, route.stops().size() - 1).stream()
           .map(stop -> area(areas, stop))
-          .map(stop -> new Point2D.Double(stop.getCenterX(), stop.getCenterY()))
+          .flatMap(stop ->
+              Stream.of(
+                  new Point2D.Double(stop.getCenterX(), stop.getMinY()),
+                  new Point2D.Double(stop.getCenterX(), stop.getMaxY())))
           .forEach(points::add);
-      points.add(end(route, routes, areas));
+      points.add(end(route, rows.routes(), areas));
       var taken = lines.stream().map(Line::labelArea).toList();
+      var row =
+          IntStream.range(0, gaps.size())
+              .filter(index -> rows.rows().get(index).contains(route.first()))
+              .findFirst()
+              .orElseThrow();
       lines.add(
           new Line(
               route.upwards() ? points.reversed() : points,
               route.label(),
-              labelArea(route.label(), points, taken, width)));
+              labelArea(route.label(), points, taken, gaps.get(row))));
     }
     return List.copyOf(lines);
   }
@@ -157,29 +180,28 @@ record DiagramLayout(List<Box> boxes, List<Line> lines, int width, int height) {
   }
 
   private static Rectangle2D labelArea(
-      String label, List<Point2D> points, List<Rectangle2D> taken, double width) {
+      String label, List<Point2D> points, List<Rectangle2D> taken, Rectangle2D gap) {
     if (label.isEmpty()) {
       return new Rectangle2D.Double();
     }
     var from = points.getFirst();
     var to = points.get(1);
-    var labelWidth = labelWidth(label);
-    var places =
-        DoubleStream.of(LABEL_PLACES)
-            .mapToObj(place -> {
-              var x = from.getX() + place * (to.getX() - from.getX());
-              var y = from.getY() + place * (to.getY() - from.getY());
-              return (Rectangle2D)
-                  new Rectangle2D.Double(
-                      Math.clamp(x - labelWidth / 2, 0, width - labelWidth),
-                      y - LABEL_HEIGHT / 2,
-                      labelWidth,
-                      LABEL_HEIGHT);
-            })
-            .toList();
-    return places.stream()
+    var width = labelWidth(label);
+    var steps = (int) ((gap.getHeight() - 2 * LABEL_MARGIN) / LABEL_STEP);
+    var first = gap.getCenterY() - steps * LABEL_STEP / 2;
+    return IntStream.range(0, steps)
+        .boxed()
+        .sorted(Comparator.comparingInt(step -> Math.abs(2 * step - steps + 1)))
+        .map(step -> first + step * LABEL_STEP + (LABEL_STEP - LABEL_HEIGHT) / 2)
+        .map(y -> {
+          var along = (y + LABEL_HEIGHT / 2 - from.getY()) / gap.getHeight();
+          var x = from.getX() + along * (to.getX() - from.getX()) - width / 2;
+          return (Rectangle2D)
+              new Rectangle2D.Double(
+                  Math.clamp(x, 0, gap.getWidth() - width), y, width, LABEL_HEIGHT);
+        })
         .filter(place -> taken.stream().noneMatch(place::intersects))
         .findFirst()
-        .orElse(places.getFirst());
+        .orElseThrow();
   }
 }

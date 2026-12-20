@@ -85,6 +85,7 @@ public class SlackChannelAdapter implements SlackChannel {
                       request -> page(request, message, from).latest(message.timestamp())));
       page.getMessages().stream()
           .filter(found -> found.getTs().compareTo(message.timestamp()) < 0)
+          .filter(found -> !isPicture(found, agent))
           .forEach(found -> earlier.put(found.getTs(), toDomain(found, agent)));
       cursor = next(page);
     } while (!cursor.isEmpty());
@@ -127,6 +128,7 @@ public class SlackChannelAdapter implements SlackChannel {
       Optional.ofNullable(page.getMessages()).orElse(List.of()).stream()
           .filter(found -> found.getTs().compareTo(message.timestamp()) > 0)
           .filter(found -> writer(found, agent).equals(Writer.AGENT))
+          .filter(found -> !isPicture(found, agent))
           .forEach(own::add);
       cursor = next(page);
     } while (!cursor.isEmpty());
@@ -151,6 +153,11 @@ public class SlackChannelAdapter implements SlackChannel {
     var text =
         SlackText.plain(Objects.requireNonNullElse(message.getText(), ""), agent.getUserId());
     return new ThreadMessage(writer(message, agent), text.isEmpty() ? NO_TEXT : text);
+  }
+
+  private static boolean isPicture(Message message, AuthTestResponse agent) {
+    var files = message.getFiles();
+    return files != null && !files.isEmpty() && writer(message, agent).equals(Writer.AGENT);
   }
 
   private static Writer writer(Message message, AuthTestResponse agent) {

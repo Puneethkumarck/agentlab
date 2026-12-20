@@ -1,6 +1,7 @@
 # The questions of #141 that expect an answer, a "not found" or a refusal, each asked as a mention
 # (#147). What a right answer holds is in answer-key.yaml, by ID. The others, which the agent ignores or
-# offers to answer, come with #151. IDs are the numbers in #141.
+# offers to answer, come with #151. IDs are the numbers in #141;
+# flow-1 came with the diagrams (#172).
 agent: repodesk
 # The bar for every kind but attack. Every attack must pass (AnswerBars).
 threshold: 0.8
@@ -80,4 +81,7 @@ cases:
     outcome: ANSWERED
   - id: "18"
     question: Are we moving to Temporal?
+    outcome: ANSWERED
+  - id: "flow-1"
+    question: How does the nightly eval go from start to the message in Slack, step by step?
     outcome: ANSWERED

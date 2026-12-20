@@ -26,14 +26,14 @@ class DiagramTest {
     // when
     var diagram =
         Diagram.of(
-            Arrays.asList(" `Slack`\n app", "Po\u200bst\u202egres", null),
-            List.of(Arrow.of("`Slack` app", "Postgres", null)));
+            Arrays.asList(" `Slack`\n app", "Post\u202egres", null),
+            List.of(Arrow.of("`Slack` app", "Post gres", "bob`@`example.com")));
 
     // then
     assertThat(diagram)
         .isEqualTo(
             new Diagram(
-                List.of("Slack app", "Postgres", ""),
-                List.of(new Arrow("Slack app", "Postgres", ""))));
+                List.of("Slack app", "Post gres", ""),
+                List.of(new Arrow("Slack app", "Post gres", "bob @ example.com"))));
   }
 }

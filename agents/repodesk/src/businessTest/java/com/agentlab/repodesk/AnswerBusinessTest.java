@@ -247,7 +247,9 @@ class AnswerBusinessTest extends SlackBusinessTest {
 
     // then
     assertThat(reply).startsWith("A person decides.\n\nA person approves each one.");
-    slack.awaitAction(SlackAction.pictured(CHANNEL, MESSAGE, "Refund to Person: waits for"));
+    slack.awaitAction(
+        SlackAction.pictured(
+            CHANNEL, MESSAGE, "Refund to Person: waits for; Person to Payment: approves"));
     assertThat(slack.pictures())
         .singleElement()
         .satisfies(png -> assertThat(png).startsWith((byte) 0x89, 'P', 'N', 'G'));

@@ -16,3 +16,4 @@ The upload is tried once. ADR-0004 covers the reply only, and a lost picture cos
 
 - The Slack app needs the bot scope `files:write`. It lets the token upload files to each channel the agent is in. Without it, answers go on without pictures.
 - Everything else in ADR-0005 stays: a direct message, another channel, a write to GitHub or a fetched address still needs a new decision.
+- A picture is a message of the agent's own that no table records. So the search for a reply at a restart, and the thread the model reads, leave the agent's own messages with files out.

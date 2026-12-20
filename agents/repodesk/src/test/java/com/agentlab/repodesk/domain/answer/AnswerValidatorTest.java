@@ -159,7 +159,7 @@ class AnswerValidatorTest {
             diagram(List.of("A", "B"), Arrow.of("A", "B", "www.evil.example")),
             "The text holds a link to something that was not read: www.evil.example"),
         arguments(
-            diagram(List.of("A", "@`here`"), Arrow.of("A", "@here", "")),
+            diagram(List.of("A", "@here"), Arrow.of("A", "@here", "")),
             "The text notifies people; leave out @channel, @here and mentions"));
   }
 

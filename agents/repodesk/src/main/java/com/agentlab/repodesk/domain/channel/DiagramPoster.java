@@ -29,7 +29,7 @@ public class DiagramPoster {
     try {
       gate.requireOpen();
       channel.addPicture(message, drawer.png(diagram), diagram.asText());
-    } catch (RuntimeException failure) {
+    } catch (RuntimeException | LinkageError | InternalError failure) {
       log.warn(
           "The answer has no picture channel={} message={} reason={}",
           message.channel(),
@@ -38,7 +38,7 @@ public class DiagramPoster {
     }
   }
 
-  private static String reason(RuntimeException failure) {
+  private static String reason(Throwable failure) {
     return switch (failure) {
       case SlackClientException refused -> refused.getMessage();
       case SlackServerException unavailable -> unavailable.getMessage();

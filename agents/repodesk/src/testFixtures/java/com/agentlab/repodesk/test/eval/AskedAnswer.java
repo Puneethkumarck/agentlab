@@ -57,6 +57,10 @@ public record AskedAnswer(
     return diagram == null ? text() : text() + "\nDiagram: " + diagram.asText();
   }
 
+  String replyAndDiagram() {
+    return diagram == null ? reply : reply + "\n" + String.join("\n", diagram.words());
+  }
+
   String textAndSources() {
     return text() + "\n" + sources.stream().map(Source::path).collect(Collectors.joining("\n"));
   }
