@@ -7,6 +7,7 @@ import static com.agentlab.platform.telemetry.TelemetryFixtures.keyValues;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.agentlab.platform.run.ModelCall;
 import com.agentlab.platform.run.ModelPrice;
 import com.agentlab.platform.run.ModelPrices;
 import com.agentlab.platform.run.RunId;
@@ -140,6 +141,24 @@ class RunTelemetryTest {
     // then
     assertThat(keyValues(stopped.getFirst())).containsEntry("agentlab.run.variant", "baseline");
     assertThat(onlyJson(appender).get("variant").asString()).isEqualTo("baseline");
+  }
+
+  @Test
+  void shouldCountARunWithoutACacheWithZero() {
+    // given
+    var run = run(RUN_ID, nanos);
+    run.recordCall(new ModelCall(OPUS, new TokenUsage(3_000, 100, 0, 0)));
+    var span = telemetry.start(RUN_ID, OPUS);
+
+    // when
+    span.finish(run, "ANSWERED", "p");
+
+    // then
+    assertThat(List.of("agentlab.run.cache.saved", "agentlab.run.cache.extra"))
+        .allSatisfy(name -> {
+          assertThat(meters.get(name).summary().count()).isEqualTo(1);
+          assertThat(meters.get(name).summary().totalAmount()).isZero();
+        });
   }
 
   @Test

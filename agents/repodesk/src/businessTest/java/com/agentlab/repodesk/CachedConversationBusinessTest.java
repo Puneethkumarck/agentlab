@@ -37,6 +37,9 @@ class CachedConversationBusinessTest extends SlackBusinessTest {
             (next, earlier) ->
                 assertThat(ModelRequestFixtures.conversation(next))
                     .startsWith(ModelRequestFixtures.conversation(earlier).toArray(String[]::new)));
+    assertThat(requests)
+        .allSatisfy(
+            request -> assertThat(ModelRequestFixtures.marked(request)).hasSizeBetween(3, 4));
   }
 
   @Test
@@ -54,6 +57,9 @@ class CachedConversationBusinessTest extends SlackBusinessTest {
             first -> assertThat(first).containsExactly("tool", "system", "text"),
             second -> assertThat(second).containsExactly("tool", "system", "text", "tool_result"),
             third -> assertThat(third).containsExactly("tool", "system", "text", "tool_result"));
+    var last = anthropic.messageRequests().getLast();
+    assertThat(ModelRequestFixtures.markedToolResults(last))
+        .containsExactly(ModelRequestFixtures.toolResults(last).getLast());
   }
 
   @Test

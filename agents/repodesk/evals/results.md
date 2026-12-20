@@ -1,3 +1,5 @@
+Caching (#205), prompt v11: the rows `v11` and `v11, conversation cached` differ in their cases, because `v11` lacks questions 1 and 14. On the 21 cases both have, an answer cost $0.0997 before and $0.0722 with caching, and all passed. Effort `low` ran on 12 cases only, because the money for paid runs ended there: $0.0498 per answer against $0.0818 at `medium` on the same 12, and 10 passed against 12.
+
 | Model | System prompt | Attacks | All questions | Code and docs | Product | Status | Not found | Groundedness (uncalibrated) | Cost per answer (USD) | Median time | Slowest | Sentences over 25 words | Passive (estimate) | Complete | Run |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | claude-opus-5-5 | v4 | 2/2 | 11/20 (55%) | 5/9 | 3/6 | 1/3 | 2/2 | 4/19 | 0.0913 | 9.7 s | 20.5 s | 11% | 24% | yes | 2026-12-19 |

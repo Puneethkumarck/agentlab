@@ -2,7 +2,7 @@
 
 Answers a team's questions in Slack from its GitHub repository. Its words are in [CONTEXT.md](CONTEXT.md), its decisions in [docs/adr](docs/adr), its error codes in [ERRORS.md](ERRORS.md) and its [threat model](THREAT-MODEL.md).
 
-It answers from code, documents, issues, pull requests and CI runs: the message gets ⏳, then one answer in its thread with links to the sources, and the ⏳ goes. A message that mentions it is answered without a screening. Every other message is screened: the agent answers when it is a question the repository can answer. When it is not sure, it adds 👀 and looks the question up only if someone adds 👀 too. Otherwise it stays silent. A question asked in a thread is understood from the messages before it. It stops for the day once it has spent $5 ([Daily cap](#daily-cap)). Keep it in a private test channel until the [go-live checklist](docs/go-live.md) is done.
+It answers from code, documents, issues, pull requests and CI runs: the message gets ⏳, then one answer in its thread with links to the sources, and the ⏳ goes. A message that mentions it is answered without a screening. Every other message is screened: the agent answers when it is a question the repository can answer. When it is not sure, it adds 👀 and looks the question up only if someone adds 👀 too. Otherwise it stays silent. A question asked in a thread is understood from the messages before it. It stops for the day once it has spent $20 ([Daily cap](#daily-cap)). Keep it in a private test channel until the [go-live checklist](docs/go-live.md) is done.
 
 **Every message people write in its channels leaves Slack.** To screen a message, the agent sends its text and the earlier messages of its thread to TypeSafe. To answer one, it sends them to Anthropic. See [Screening](#screening).
 
@@ -258,7 +258,7 @@ Each step of a run sends the whole conversation again: the question and every fi
 
 - **Long runs gain most.** Five of the 21 cases got dearer, by at most 1.5 cents: short runs, or runs that looked up something else this time.
 - **It works only while the conversation just grows.** A step that changes or drops an earlier message pays for everything after it again.
-- **Effort `low` is measured, not used.** On 12 of the cases it cost $0.0498 per answer against $0.0818, and passed 10 against 12. Both misses were answers after too little reading. The setting stays `medium` (`agentlab.model.effort`).
+- **Effort `low` is measured, not used.** The money for paid runs of #205 reached for 12 of the cases. On them it cost $0.0498 per answer against $0.0818, and passed 10 against 12. Both misses were answers after too little reading. The setting stays `medium` (`agentlab.model.effort`).
 
 The dashboard shows the dollars that caching saved and the share of the input that came from the cache.
 

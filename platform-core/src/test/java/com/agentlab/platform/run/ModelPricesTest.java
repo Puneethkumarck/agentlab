@@ -90,11 +90,13 @@ class ModelPricesTest {
     var effect = prices.cacheEffect(calls);
 
     // then
-    assertThat(effect.savedByReads())
-        .isEqualByComparingTo(
-            OPUS.cost(new TokenUsage(2_800, 100, 0, 0)).subtract(OPUS.cost(read)));
-    assertThat(effect.extraForWrites())
-        .isEqualByComparingTo(
+    var expected =
+        new CacheEffect(
+            OPUS.cost(new TokenUsage(2_800, 100, 0, 0)).subtract(OPUS.cost(read)),
             OPUS.cost(written).subtract(OPUS.cost(new TokenUsage(5_300, 100, 0, 0))));
+    assertThat(effect)
+        .usingRecursiveComparison()
+        .withComparatorForType(BigDecimal::compareTo, BigDecimal.class)
+        .isEqualTo(expected);
   }
 }

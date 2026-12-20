@@ -41,6 +41,25 @@ public final class ModelRequestFixtures {
         .toList();
   }
 
+  public static List<String> toolResults(JsonNode request) {
+    return toolResultBlocks(request).map(block -> block.get("tool_use_id").asString()).toList();
+  }
+
+  public static List<String> markedToolResults(JsonNode request) {
+    return toolResultBlocks(request)
+        .filter(ModelRequestFixtures::isMarked)
+        .map(block -> block.get("tool_use_id").asString())
+        .toList();
+  }
+
+  private static Stream<JsonNode> toolResultBlocks(JsonNode request) {
+    return request
+        .get("messages")
+        .valueStream()
+        .flatMap(message -> blocks(message.get("content")))
+        .filter(block -> "tool_result".equals(block.path("type").asString("")));
+  }
+
   private static Stream<JsonNode> blocks(JsonNode content) {
     return content.isString() ? Stream.of(content) : content.valueStream();
   }
