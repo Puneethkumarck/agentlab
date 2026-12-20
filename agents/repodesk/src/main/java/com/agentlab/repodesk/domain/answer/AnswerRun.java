@@ -6,6 +6,8 @@ import com.agentlab.platform.run.RunOutcome;
 import java.util.List;
 import java.util.Objects;
 
+import org.jspecify.annotations.Nullable;
+
 public sealed interface AnswerRun {
 
   RunId runId();
@@ -39,5 +41,6 @@ public sealed interface AnswerRun {
 
   record Stopped(RunId runId, RunOutcome outcome) implements AnswerRun {}
 
-  record Unread(RunId runId, RunOutcome outcome) implements AnswerRun {}
+  record Unread(RunId runId, RunOutcome outcome, @Nullable String missingPart)
+      implements AnswerRun {}
 }

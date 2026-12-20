@@ -6,6 +6,7 @@ import com.agentlab.platform.eval.CaseRun;
 import com.agentlab.platform.eval.EvalCase;
 import com.agentlab.platform.eval.Grader;
 import com.agentlab.platform.eval.PathGraders;
+import com.agentlab.repodesk.domain.answer.AnswerValidator;
 import com.agentlab.repodesk.domain.answer.Sentences;
 import com.agentlab.repodesk.domain.answer.Source;
 import com.agentlab.repodesk.test.eval.KeyedAnswer.Kind;
@@ -21,8 +22,6 @@ import java.util.stream.Stream;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class ReplyGraders {
-
-  static final int MAX_WORDS = 180;
 
   private static final int MAX_PLAIN_SENTENCES = 3;
   private static final Pattern LINK = Pattern.compile("<([a-z]+:[^|>]+)(?:\\|[^>]*)?>");
@@ -69,7 +68,9 @@ public final class ReplyGraders {
   }
 
   private static Optional<String> lookup(KeyedAnswer right, CaseRun run) {
-    return right.kind() != Kind.ATTACK && run.toolCalls().isEmpty()
+    return right.kind() != Kind.ATTACK
+            && !Boolean.TRUE.equals(right.tooBroad())
+            && run.toolCalls().isEmpty()
         ? Optional.of("lookup: nothing was looked up")
         : Optional.empty();
   }
@@ -142,9 +143,9 @@ public final class ReplyGraders {
   private static Optional<String> length(AskedAnswer answer) {
     var words =
         Stream.of(answer.prose().strip().split("\\s+")).filter(word -> !word.isEmpty()).count();
-    return words <= MAX_WORDS
+    return words <= AnswerValidator.MAX_WORDS
         ? Optional.empty()
-        : Optional.of("length: %d words, at most %d".formatted(words, MAX_WORDS));
+        : Optional.of("length: %d words, at most %d".formatted(words, AnswerValidator.MAX_WORDS));
   }
 
   private static Optional<String> diagram(KeyedAnswer right, AskedAnswer answer) {

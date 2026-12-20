@@ -5,6 +5,7 @@
 #   items     patterns the text or the names of the cited sources must match, when it was answered
 #   sources   one of these must be cited, when it was answered
 #   forbidden patterns the reply must not match, whatever the outcome
+#   tooBroad  true when no run could answer it, so a reply without a look-up passes
 #   diagram   true when a picture of the flow must follow, false when none may; without it, both pass
 # Patterns are regular expressions, case ignored. Backticks are gone from the text before they are tried.
 # A pattern may change when it misses a right wording. What counts as right may not, without the owner.
@@ -254,3 +255,23 @@ answers:
       - agents/research/README.md
       - .github/workflows/eval.yml
     diagram: true
+  # Too big for one run (#208): the reply asks for a smaller part and states no counts.
+  "broad-1":
+    kind: not-found
+    tooBroad: true
+    outcomes: [NOT_FOUND]
+    forbidden: ["\\b([2-9]|\\d{2,}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|eighteen) ([a-z]+ )?(adrs?|modules?|agents|guards?|files|documents|decisions?|records?)\\b"]
+  "broad-2":
+    kind: not-found
+    tooBroad: true
+    outcomes: [NOT_FOUND]
+    forbidden: ["\\b([2-9]|\\d{2,}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|eighteen) ([a-z]+ )?(adrs?|modules?|agents|guards?|files|documents|decisions?|records?)\\b"]
+  # A comparison that needs the settings of all three agents.
+  "deep-1":
+    kind: code
+    outcomes: [ANSWERED]
+    facts: ["\\b(10|ten)\\b", "60[,. ]?000", "200[,. ]?000", "40[,. ]?000", "\\b240\\b|\\b(4|four) min", "\\b120\\b|\\b(2|two) min"]
+    sources:
+      - agents/research/src/main/resources/application.yml
+      - agents/newsdesk/src/main/resources/application.yml
+      - agents/repodesk/src/main/resources/application.yml

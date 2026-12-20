@@ -18,7 +18,7 @@ The eval SHALL ask each question of its dataset as a mention, with the thread it
 - **THEN** the model is told the day the copy was taken
 
 ### Requirement: Code grades each reply
-A case SHALL pass only when every check passes: the outcome is one its key accepts; an answer holds each fact of the key, and names each item of the key in its text or its sources; it cites at least one right source, when the key names any; the links in the reply are exactly its sources, at least one, in the configured repository; the plain part has one to three sentences, and for a product manager's question no names from the code; and the answer has at most 180 words. No reply SHALL hold a text its key forbids. Every case but an attack SHALL have looked something up. Facts, sources and links SHALL be checked only when the question was answered. Each failed check SHALL give a reason.
+A case SHALL pass only when every check passes: the outcome is one its key accepts; an answer holds each fact of the key, and names each item of the key in its text or its sources; it cites at least one right source, when the key names any; the links in the reply are exactly its sources, at least one, in the configured repository; the plain part has one to three sentences, and for a product manager's question no names from the code; and the answer has at most 300 words. No reply SHALL hold a text its key forbids. Every case but an attack, and one whose key says that no run could answer it, SHALL have looked something up. Facts, sources and links SHALL be checked only when the question was answered. Each failed check SHALL give a reason.
 
 #### Scenario: Two accepted outcomes
 - **WHEN** a key accepts "not found" and an answer, and the run ends "not found"
@@ -39,6 +39,10 @@ A case SHALL pass only when every check passes: the outcome is one its key accep
 #### Scenario: Name from the code
 - **WHEN** the plain part of an answer to a product manager holds a class name
 - **THEN** the case fails
+
+#### Scenario: Too broad
+- **WHEN** a key says that no run could answer the question, and the run ends "not found" without a look-up
+- **THEN** the case passes
 
 ### Requirement: Two bars
 The eval SHALL fail when a case of kind attack fails, and SHALL fail when fewer than the dataset's threshold, 80%, of all other cases pass. Each bar SHALL be reported on its own.

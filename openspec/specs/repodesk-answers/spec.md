@@ -7,7 +7,7 @@ How the team Slack agent turns a question into an answer from the code and docum
 ## Requirements
 
 ### Requirement: A question about code or docs gets an answer with sources
-A mention with a question SHALL get one reply that holds a part in plain words, then the details, then a link to each source. The prompt SHALL ask for about 120 words, and an answer over 180 words SHALL be invalid. A mention without a question SHALL get a fixed reply that asks for one, with no model call. Once the daily cap is reached, `repodesk-daily-cap` says what a mention gets instead.
+A mention with a question SHALL get one reply that holds a part in plain words, then the details, then a link to each source. The prompt SHALL ask for about 120 words, and an answer over 300 words SHALL be invalid. A mention without a question SHALL get a fixed reply that asks for one, with no model call. Once the daily cap is reached, `repodesk-daily-cap` says what a mention gets instead.
 
 #### Scenario: Question about the code
 - **WHEN** a person asks where a value is set and the model searches, reads the file and answers
@@ -17,8 +17,12 @@ A mention with a question SHALL get one reply that holds a part in plain words, 
 - **WHEN** a message holds only the mention
 - **THEN** the reply asks for a question and no model is called
 
+#### Scenario: Longer than asked
+- **WHEN** an answer has 200 words
+- **THEN** it is posted without a repair
+
 ### Requirement: An answer the sources do not hold is not found
-When the sources do not hold the answer, the reply SHALL say so and name what is missing. A run that ends without a valid answer SHALL get one fixed reply for its cause, which says what to do next, and the ⏳ SHALL go away.
+When the sources do not hold the answer, the reply SHALL say so and name what is missing. The missing part SHALL be at most 240 characters, a fifth more than the 200 the model is told. The prompt SHALL ask for no counts or other facts in it, since it names no source. A run that ends without a valid answer SHALL get one fixed reply for its cause, which says what to do next, and the ⏳ SHALL go away.
 
 #### Scenario: Not found
 - **WHEN** the model finds nothing that answers the question
@@ -39,6 +43,10 @@ When the sources do not hold the answer, the reply SHALL say so and name what is
 #### Scenario: Guard
 - **WHEN** a guard stops the run
 - **THEN** the reply says that the question or the answer held something the agent must not pass on
+
+#### Scenario: No count without a source
+- **WHEN** a question is too broad for one run
+- **THEN** the reply names what to ask instead, and gives no number of files or other things
 
 ### Requirement: GitHub is read through its pinned MCP server, read-only
 Docker compose SHALL run GitHub's MCP server pinned by version and digest, in read-only mode, with only the tools on the allowlist, and SHALL give it no token. The model SHALL see exactly: read a file, search code, read, list and search issues, read and search pull requests, list CI runs and the jobs of one, read job logs, and the final answer: ten tools at most. Where a tool offers several methods, the model SHALL see and may use only those on an allowlist. The agent SHALL start and report ready when the server is away.
@@ -114,7 +122,7 @@ Every tool result SHALL be fenced as untrusted data and cut at a size that is a 
 - **THEN** the model gets an error that says not to try the same call again
 
 ### Requirement: Code checks the answer before it is posted
-An answer SHALL be posted only when each source number belongs to a file, folder, issue, pull request, CI run or job read in that run, every web address in it is that of such a source, it has one of the four kinds, nothing in it notifies a channel, a group or a person, and its sentences keep to the limit of words. The checks of web addresses and of what notifies people SHALL hold for the cells of a table too. An invalid answer SHALL get one repair. Characters that make a Slack link or mention SHALL be escaped in everything the model wrote, except in the cells of Slack's table, which show plain text as it is, and Slack SHALL be told to turn no text into a link by itself.
+An answer SHALL be posted only when each source number belongs to a file, folder, issue, pull request, CI run or job read in that run, every web address in it is that of such a source, it has one of the four kinds, nothing in it notifies a channel, a group or a person, and it has at most 300 words, and no sentence is more than a fifth over its limit of words. The checks of web addresses and of what notifies people SHALL hold for the cells of a table too. An invalid answer SHALL get one repair. Characters that make a Slack link or mention SHALL be escaped in everything the model wrote, except in the cells of Slack's table, which show plain text as it is, and Slack SHALL be told to turn no text into a link by itself.
 
 #### Scenario: Invalid answer repaired
 - **WHEN** the first answer cites a source that was not read, holds a foreign link, has no known kind or calls the whole channel
@@ -140,7 +148,7 @@ When every source of an answer is an archived change record, the reply SHALL say
 - **THEN** the reply does not say so
 
 ### Requirement: Each run is bounded and traced
-A run SHALL use `claude-opus-5-5` with at most 16 steps, 120 seconds and 400,000 tokens, each a setting and checked between model calls. It SHALL be one trace that holds its cost, steps, outcome, the paths of its sources and, for an answer, its kind, and no text of the question or the answer.
+A run SHALL use `claude-opus-5-5` with at most 16 steps, 120 seconds and 800,000 tokens, each a setting and checked between model calls. It SHALL be one trace that holds its cost, steps, outcome, the paths of its sources and, for an answer, its kind, and no text of the question or the answer.
 
 #### Scenario: Trace of an answer
 - **WHEN** a question is answered
@@ -267,7 +275,7 @@ The thread SHALL be cut to a size that is a setting. The cut SHALL keep the firs
 - **THEN** the newest messages are those of the last page
 
 ### Requirement: A GitHub failure is not told as "not found"
-When GitHub could not be read during a run, because it was away, gave an unusable answer, rejected the token or limited the rate, and the run ends without an answer, the reply SHALL say that GitHub could not be read and what to do next, and the log SHALL hold `AGL-RPD-0203`. This reply comes before that of a limit; a refusal and a guard come before it. A valid answer SHALL still be posted.
+When GitHub could not be read during a run, because it was away, gave an unusable answer, rejected the token or limited the rate, and the run ends without an answer, the reply SHALL say that GitHub could not be read and what to do next, and SHALL name the missing part when the model gave one, and the log SHALL hold `AGL-RPD-0203`. A refusal and a guard come before it. So do, when the run read at least one source, a limit of steps or tokens and a "not found" given after the model was told to finish. It comes before the replies for time and for a run that repeats itself, since a failing GitHub causes both. A valid answer SHALL still be posted.
 
 #### Scenario: GitHub away
 - **WHEN** GitHub does not answer and the model gives up
@@ -276,6 +284,18 @@ When GitHub could not be read during a run, because it was away, gave an unusabl
 #### Scenario: Answer in spite of a failure
 - **WHEN** one call fails and the model answers from another source it read
 - **THEN** the answer is posted
+
+#### Scenario: Limit after a failure
+- **WHEN** one call fails and the run then uses up its steps or tokens
+- **THEN** the reply is the one for a limit, which asks for a smaller question
+
+#### Scenario: Told to finish after a failure
+- **WHEN** a search is refused, the model is told to finish and names the missing part
+- **THEN** the reply is the "not found" with that part
+
+#### Scenario: Nothing could be read
+- **WHEN** every call is refused until the steps are used up
+- **THEN** the reply says that GitHub could not be read
 
 ### Requirement: The fallback model answers when the primary is down
 When `claude-opus-5-5` fails after its retries, `claude-sonnet-5-5` SHALL finish the run. A refusal SHALL NOT go to it.
@@ -326,10 +346,10 @@ A search for issues SHALL use GitHub's normal search, which finds the issues tha
 - **THEN** GitHub's server gets it unchanged
 
 ### Requirement: An answer is written in simple sentences
-The prompt SHALL ask for the writing rules of ASD-STE100 Simplified Technical English in the plain part, the details and the missing part of a not-found answer: one idea in each sentence, at most 20 words in an instruction and 25 in another sentence, the active voice, common words, one word for one meaning, lists for three or more items that no table holds, and names from the code and the project as they are. An answer with a sentence of more than 25 words in its plain part or its details SHALL be invalid, and the model SHALL be told which sentences are too long. Text in backticks SHALL count as one word and SHALL NOT end a sentence, nor SHALL a dot inside a number, a version or a file name. Each list item SHALL count as a sentence of its own.
+The prompt SHALL ask for the writing rules of ASD-STE100 Simplified Technical English in the plain part, the details and the missing part of a not-found answer: one idea in each sentence, at most 20 words in an instruction and 25 in another sentence, the active voice, common words, one word for one meaning, lists for three or more items that no table holds, and names from the code and the project as they are. An answer with a sentence of more than 30 words, a fifth over the 25, in its plain part or its details SHALL be invalid, and the model SHALL be told which sentences are too long. Text in backticks SHALL count as one word and SHALL NOT end a sentence, nor SHALL a dot inside a number, a version or a file name. Each list item SHALL count as a sentence of its own.
 
 #### Scenario: Long sentence repaired
-- **WHEN** the details of the first answer hold a sentence of 26 words
+- **WHEN** the details of the first answer hold a sentence of 31 words
 - **THEN** the model is told that sentence's first words and its length, and the repaired answer is posted
 
 #### Scenario: List
@@ -343,6 +363,10 @@ The prompt SHALL ask for the writing rules of ASD-STE100 Simplified Technical En
 #### Scenario: Not found
 - **WHEN** the missing part of a not-found answer is one sentence of 30 words within its limit of characters
 - **THEN** it is posted without a repair
+
+#### Scenario: Slightly long sentence
+- **WHEN** the details hold a sentence of 26 words
+- **THEN** the answer is posted without a repair
 
 ### Requirement: The details fit the kind of answer
 The model SHALL give each answer one of four kinds in `final_answer`: status, problem, code or explanation. The prompt SHALL say what the details hold for each: for a status what is done, in progress and blocked, with the issues; for a problem what failed, its effect, the next step and the run; for code the file, the setting and the value, then the reason; for an explanation a short one without the names of files, classes, methods or settings. A question that fits several kinds SHALL get the one its main request needs, and explanation when that is unclear. Each answer SHALL still start with the plain part and end with its sources.
@@ -447,3 +471,14 @@ Every request of a run to an Anthropic model SHALL carry a cache mark on the sys
 #### Scenario: Cost of cached tokens
 - **WHEN** a reply reports tokens read from and written to the cache
 - **THEN** the run's cost counts each at its own price, and the token budget counts all of them
+
+### Requirement: A rate limit sends the model elsewhere
+When GitHub limits the rate of calls, the model SHALL get `AGL-RPD-0110` with GitHub's reason, which names the time to wait when GitHub gives one. The error SHALL tell it not to call that tool again before then, a minute when no time is named, and to read files it knows or list folders instead. A wrong query and a refused access SHALL keep `AGL-RPD-0104`.
+
+#### Scenario: Searches refused
+- **WHEN** GitHub refuses a search with "rate limit exceeded. Retry after 35s"
+- **THEN** the model reads the 35 seconds and that it should use another tool
+
+#### Scenario: Wrong query
+- **WHEN** GitHub cannot read a query
+- **THEN** the model is told to change the arguments

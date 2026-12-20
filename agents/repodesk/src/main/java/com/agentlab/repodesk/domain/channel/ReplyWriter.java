@@ -58,7 +58,13 @@ public class ReplyWriter {
       }
       case AnswerRun.NotFound notFound ->
           Reply.of("I could not find this in " + repository + ": " + notFound.missingPart());
-      case AnswerRun.Unread _ -> Reply.of(GITHUB_UNREAD);
+      case AnswerRun.Unread unread -> {
+        var missingPart = unread.missingPart();
+        yield Reply.of(
+            missingPart == null
+                ? GITHUB_UNREAD
+                : GITHUB_UNREAD + " What is missing: " + missingPart);
+      }
       case AnswerRun.Stopped stopped -> Reply.of(reason(stopped.outcome()));
     };
   }

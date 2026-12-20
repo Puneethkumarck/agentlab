@@ -25,35 +25,42 @@ class GitHubFailureBusinessTest extends SlackBusinessTest {
 
   static Stream<Arguments> failures() {
     return Stream.of(
-        arguments((Runnable) () -> gitHub.failCalls(3), findsNothing("the purpose")),
+        arguments(
+            (Runnable) () -> gitHub.failCalls(3),
+            findsNothing("the purpose"),
+            " What is missing: the purpose"),
         arguments(
             (Runnable)
                 () ->
                     gitHub.refuseOnce(
                         StandInGitHub.READ, "GET https://api.github.com/x: 403 API rate limit"),
-            findsNothing("the purpose")),
+            findsNothing("the purpose"),
+            " What is missing: the purpose"),
         arguments(
             (Runnable)
                 () ->
                     gitHub.refuseOnce(
                         StandInGitHub.READ, "GET https://api.github.com/x: 401 Bad credentials []"),
-            findsNothing("the purpose")),
+            findsNothing("the purpose"),
+            " What is missing: the purpose"),
         arguments(
             (Runnable)
                 () ->
                     gitHub.refuseOnce(
                         StandInGitHub.READ, "GET https://api.github.com/x: 503 Unavailable []"),
-            findsNothing("the purpose")),
+            findsNothing("the purpose"),
+            " What is missing: the purpose"),
         arguments(
             (Runnable) () -> gitHub.answerOnce(StandInGitHub.READ, "not JSON"),
-            findsNothing("the purpose")),
-        arguments((Runnable) () -> gitHub.failCalls(3), readsFile("README.md")));
+            findsNothing("the purpose"),
+            " What is missing: the purpose"),
+        arguments((Runnable) () -> gitHub.failCalls(3), readsFile("README.md"), ""));
   }
 
   @ParameterizedTest
   @MethodSource("failures")
   void shouldSayThatGitHubCouldNotBeReadInsteadOfNotFound(
-      Runnable fail, String lastReply, CapturedOutput output) {
+      Runnable fail, String lastReply, String missing, CapturedOutput output) {
     // given
     fail.run();
     anthropic.stubConversation(readsFile("README.md"), lastReply);
@@ -62,7 +69,7 @@ class GitHubFailureBusinessTest extends SlackBusinessTest {
     var reply = replyTo("What is this?");
 
     // then
-    assertThat(reply).isEqualTo(GITHUB_UNREAD);
+    assertThat(reply).isEqualTo(GITHUB_UNREAD + missing);
     assertThat(output.getAll()).contains("AGL-RPD-0203");
   }
 
@@ -78,6 +85,21 @@ class GitHubFailureBusinessTest extends SlackBusinessTest {
 
     // then
     assertThat(reply).startsWith("A shop.");
+  }
+
+  @Test
+  void shouldTellTheModelHowLongToLeaveALimitedTool() {
+    // given
+    gitHub.refuseOnce(StandInGitHub.SEARCH, "GitHub API rate limit exceeded. Retry after 35s.");
+    anthropic.stubConversation(
+        searches("shop"), readsFile("README.md"), answers("A shop.", "The README says so.", 1));
+
+    // when
+    replyTo("What is this?");
+
+    // then
+    assertThat(toolResult(1))
+        .contains("AGL-RPD-0110", "Retry after 35s", "Do not call this tool again before");
   }
 
   @Test

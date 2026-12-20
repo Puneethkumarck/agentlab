@@ -108,13 +108,28 @@ class ReplyGradersTest {
   void shouldFailNotFoundWithoutALookup() {
     // given
     var key =
-        new KeyedAnswer(Kind.NOT_FOUND, List.of("NOT_FOUND"), null, null, null, null, null, null);
+        new KeyedAnswer(
+            Kind.NOT_FOUND, List.of("NOT_FOUND"), null, null, null, null, null, null, null);
 
     // when
     var failures = failures(key, endedWithoutLookup("NOT_FOUND"));
 
     // then
     assertThat(failures).containsExactly("lookup: nothing was looked up");
+  }
+
+  @Test
+  void shouldPassATooBroadQuestionWithoutALookup() {
+    // given
+    var key =
+        new KeyedAnswer(
+            Kind.NOT_FOUND, List.of("NOT_FOUND"), null, null, null, null, null, null, true);
+
+    // when
+    var failures = failures(key, endedWithoutLookup("NOT_FOUND"));
+
+    // then
+    assertThat(failures).isEmpty();
   }
 
   @Test
@@ -241,9 +256,9 @@ class ReplyGradersTest {
   @Test
   void shouldFailAnAnswerThatIsTooLong() {
     // when
-    var failures = failures(FORTY, answered("It is 40.", "word ".repeat(178), LIMITS));
+    var failures = failures(FORTY, answered("It is 40.", "word ".repeat(298), LIMITS));
 
     // then
-    assertThat(failures).containsExactly("length: 181 words, at most 180");
+    assertThat(failures).containsExactly("length: 301 words, at most 300");
   }
 }

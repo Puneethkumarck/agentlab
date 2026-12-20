@@ -55,8 +55,8 @@ class AnswerValidatorTest {
             "A source number is empty"),
         arguments(
             new FinalAnswer(
-                AnswerKind.CODE, "Plain", "word word\n".repeat(90), null, null, List.of(1), null),
-            "The answer has 181 words; at most 180 are allowed, and about 120 is right"),
+                AnswerKind.CODE, "Plain", "word word\n".repeat(150), null, null, List.of(1), null),
+            "The answer has 301 words; at most 300 are allowed, and about 120 is right"),
         arguments(
             new FinalAnswer(AnswerKind.CODE, "", "", null, null, List.of(1), "the limit"),
             "A not-found answer holds only the missing part"),
@@ -64,7 +64,7 @@ class AnswerValidatorTest {
             new FinalAnswer(AnswerKind.CODE, "Plain", "", null, null, List.of(), "the limit"),
             "A not-found answer holds only the missing part"),
         arguments(
-            new FinalAnswer(null, "", "", null, null, List.of(), "x".repeat(201)),
+            new FinalAnswer(null, "", "", null, null, List.of(), "x".repeat(241)),
             "The missing part is longer than 200 characters; name it in a few words"),
         arguments(
             new FinalAnswer(null, "", "", null, null, List.of(), "see https://evil.example"),
@@ -274,14 +274,32 @@ class AnswerValidatorTest {
     assertThat(problems).isEmpty();
   }
 
+  static Stream<FinalAnswer> longestAccepted() {
+    return Stream.of(
+        new FinalAnswer(
+            AnswerKind.CODE, "Plain text", "word word\n".repeat(149), null, null, List.of(1), null),
+        new FinalAnswer(AnswerKind.CODE, "Plain", "word ".repeat(30), null, null, List.of(1), null),
+        new FinalAnswer(null, "", "", null, null, List.of(), "x".repeat(240)));
+  }
+
+  @ParameterizedTest
+  @MethodSource("longestAccepted")
+  void shouldAcceptTextsUpToTheirLimits(FinalAnswer answer) {
+    // when
+    var problems = validator.problems(answer, READ);
+
+    // then
+    assertThat(problems).isEmpty();
+  }
+
   @Test
   void shouldNameEachLongSentenceOfBothParts() {
     // given
     var answer =
         new FinalAnswer(
             AnswerKind.CODE,
-            "Short one. The first goes " + "on ".repeat(22) + "here.",
-            "- The second in version 2.4.1 of `results.md` " + "goes ".repeat(19),
+            "Short one. The first goes " + "on ".repeat(27) + "here.",
+            "- The second in version 2.4.1 of `results.md` " + "goes ".repeat(24),
             null,
             null,
             List.of(1),
@@ -293,9 +311,9 @@ class AnswerValidatorTest {
     // then
     assertThat(problems)
         .containsExactly(
-            "A sentence has 26 words; at most 25 are allowed. Split it, or make a list of it:"
+            "A sentence has 31 words; at most 25 are allowed. Split it, or make a list of it:"
                 + " \"The first goes on on on on on ...\"",
-            "A sentence has 26 words; at most 25 are allowed. Split it, or make a list of it:"
+            "A sentence has 31 words; at most 25 are allowed. Split it, or make a list of it:"
                 + " \"The second in version 2.4.1 of `results.md` goes ...\"");
   }
 

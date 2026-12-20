@@ -77,7 +77,7 @@ Three smaller tables: `spending` has the dollars of each UTC day, `cap_notice` t
 | --- | --- | --- |
 | `repodesk.repository` | `REPODESK_REPOSITORY`, or AgentLab | The one repository it reads, on `main` |
 | `repodesk.old-plans` | `openspec/changes/archive` | Files below this folder are old plans |
-| `repodesk.run.max-steps`, `.token-budget`, `.timeout` | `16`, `400000`, `120s` | The limits of one run |
+| `repodesk.run.max-steps`, `.token-budget`, `.timeout` | `16`, `800000`, `120s` | The limits of one run |
 | `repodesk.thread.max-chars` | `6000` | The size of the earlier messages sent with a question asked in a thread; at least `1000` |
 | `repodesk.screening.model` | `jev-1.16.0` | The decision model that screens, pinned to a version |
 | `repodesk.screening.input-price` | `0.042` | Its list price in USD per million input tokens; output is free |
@@ -183,9 +183,13 @@ Every failure of an answer the agent survives ends in one short reply that says 
 | Steps, time or tokens used up, or the same calls again | ask a smaller question, or name the place to look |
 | No answer with valid sources, or the model declined | ask in other words |
 | A guard found a secret, personal data or an instruction | ask without it |
-| GitHub was away, refused the token or limited the rate, and there is no answer | ask again in a few minutes |
+| GitHub was away, refused the token or limited the rate, and there is no answer | ask again in a few minutes; it names the missing part when the model did |
 | `claude-opus-5-5` and then `claude-sonnet-5-5` failed | ask again in a few minutes |
 | The thread cannot be read | ask in a new message |
+
+When a GitHub call failed on the way, a run that used up its steps or tokens still gets the reply for that, and a "not found" given after the model was told to finish stays one. Both hold only when something was read; otherwise GitHub is the cause. Time used up and repeated calls count as GitHub's fault after a failure, since its retries cause both.
+
+GitHub allows only about 10 code searches a minute. When it refuses one for that, the model gets an error of its own (`AGL-RPD-0110`) with the time to wait, and is told to read files it knows instead.
 
 A Slack call that fails for a passing reason gets two more tries. Slack may have posted a reply although the call failed, so before another try the agent looks for it in the thread. When it cannot look, it does not post again. The ⏳ then stays, and the log has the code.
 
@@ -195,8 +199,8 @@ A Slack call that fails for a passing reason gets two more tries. Slack may have
 2. `ToolLoopAnswerAdapter` runs the platform's tool loop on `claude-opus-5-5`, with the run's budget, the input and output guards and one trace. The run in the trace holds the cost, the steps, the paths of the sources (`agentlab.run.sources`) and the kind of the answer (`agentlab.run.answer_kind`).
 3. The model has nine of GitHub's tools and `final_answer`, ten in all, the most the standards allow. `RepositoryLookup` checks the calls for files and code, `ProjectLookup` those for issues, pull requests and CI runs. They refuse another repository, ref or commit, and methods we do not offer. `GitHubMcpAdapter` and `GitHubProjectAdapter` then build the real call for the configured repository.
 4. Each file or folder read gets a source number, and so does each issue, pull request, CI run or job in a result. Code search results have none: they are leads, from an index that may be some commits behind.
-5. When at most three more steps fit into the limits of steps, tokens and time, `FinishNoticeAdvisor` adds a message that tells the model to finish: with the whole answer, or with "not found" and the missing part. The first message allows one more round of look-ups, the later ones none, so a step stays free for a repair. Such a "not found" says that the run ended before the model could look the part up. The prompt also names the number of steps. When the model goes on looking things up all the same, the run ends at its limit and only the fixed reply is posted.
-6. `AnswerValidator` checks the answer: its kind, its parts, at most 180 words, at most 25 words in a sentence, source numbers that exist, no link to anything that was not read, and nothing that notifies people. An invalid answer gets one repair.
+5. When fewer than four more steps fit into the limits of steps, tokens and time, `FinishNoticeAdvisor` adds a message that tells the model to finish: with the whole answer, or with "not found" and the missing part. The first message allows one more round of look-ups when three steps fit, for the look-ups, the answer and one repair. A first message that comes later, and every further one, allows none. Such a "not found" says that the run ended before the model could look the part up. The prompt also names the number of steps. When the model goes on looking things up all the same, the run ends at its limit and only the fixed reply is posted.
+6. `AnswerValidator` checks the answer: its kind, its parts, at most 300 words (the prompt asks for about 120) and at most 25 in a sentence, source numbers that exist, no link to anything that was not read, and nothing that notifies people. An invalid answer gets one repair. A sentence of up to 30 words, and a missing part of up to 240 characters instead of 200, are accepted: a repair costs a step, and near the limit it can cost the answer.
 7. `ReplyWriter` and `SlackText` build the reply. Code writes the links, escapes Slack's syntax in what the model wrote, and adds a line when every source is an old plan.
 
 **What the details hold.** The model gives each answer one of four kinds, by what the question mainly asks for:
@@ -210,13 +214,13 @@ A Slack call that fails for a passing reason gets two more tries. Slack may have
 
 When the kind is unclear, it is an explanation. What the person asks for wins: "explain simply" leaves the names from the code out, "give me the code details" puts them in. The agent does not guess who asks. Code checks that a kind is given, and the prompt does the rest. A not-found answer has no kind.
 
-**Tables.** When an answer gives the status of three or more things, or compares them, by the same fields, the model may add a table. It gives column names and rows of plain text, and `SlackBlocks` builds Slack's table from them. A table has 2 to 4 columns, 3 to 10 rows and at most 80 words and 1,000 characters, which do not count toward the 180 words of the text. Its cells get the same checks for links and mentions as the text. The message also holds everything as text, with one line per row, for notifications and screen readers. When Slack refuses the table, that text is posted instead, with a warning in the log.
+**Tables.** When an answer gives the status of three or more things, or compares them, by the same fields, the model may add a table. It gives column names and rows of plain text, and `SlackBlocks` builds Slack's table from them. A table has 2 to 4 columns, 3 to 10 rows and at most 80 words and 1,000 characters, which do not count toward the 300 words of the text. Its cells get the same checks for links and mentions as the text. The message also holds everything as text, with one line per row, for notifications and screen readers. When Slack refuses the table, that text is posted instead, with a warning in the log.
 
 **Diagrams.** When an answer explains a flow, or how parts connect, the model may add a diagram: names of boxes, and arrows between them. `DiagramValidator` allows 2 to 8 boxes with names of at most 30 characters, and 1 to 10 arrows with labels of at most 20. `PngDiagramAdapter` draws it with Java's own graphics and loads nothing. Once the answer is posted and recorded, `DiagramPoster` uploads the PNG to the same thread, with a description for screen readers that names every arrow. It tries once. When that fails, the answer stays, and the log has one warning with Slack's reason, such as `missing_scope` when the app lacks `files:write` ([ADR-0007](docs/adr/0007-a-picture-follows-the-answer-in-the-same-thread.md)).
 
-**How an answer is written.** The prompt asks for the writing rules of ASD-STE100 Simplified Technical English, so that people who do not read code, or whose first language is not English, can follow it. It is the style of that standard, not certified STE: its dictionary of approved words is not used. Code checks one rule, the 25 words, in the plain part and the details. Text in backticks counts as one word, and each list item as a sentence (`Sentences`, which the evals use too). The prompt alone asks for the rest: at most 20 words in an instruction, the active voice, common words, and the same rules for what a not-found answer says is missing. Short sentences need more words for the same facts, so an answer of the same length holds fewer details.
+**How an answer is written.** The prompt asks for the writing rules of ASD-STE100 Simplified Technical English, so that people who do not read code, or whose first language is not English, can follow it. It is the style of that standard, not certified STE: its dictionary of approved words is not used. Code checks one rule, the length of a sentence, in the plain part and the details: the prompt asks for at most 25 words, and one of more than 30 is sent back. Text in backticks counts as one word, and each list item as a sentence (`Sentences`, which the evals use too). The prompt alone asks for the rest: at most 20 words in an instruction, the active voice, common words, and the same rules for what a not-found answer says is missing. Short sentences need more words for the same facts, so an answer of the same length holds fewer details.
 
-**Size of a result.** Each result is sent again on every later step, so the tokens of a run grow much faster than its steps: ten steps of a real question took 122,000. 10,000 characters are about 3,500 tokens. A run whose every result is that long is told to finish after about 13 of its 16 steps, by its tokens. Long comments on a page are shortened, items that do not fit are named, a log keeps its end, and the model is told. It cannot read past the cut of a file, but a search finds passages further down.
+**Size of a result.** Each result is sent again on every later step, so the tokens of a run grow much faster than its steps: ten steps of a real question took 122,000. 10,000 characters are about 3,500 tokens. With one such result in every step, 16 steps use about 530,000 of the 800,000 tokens. Several results in one step use more, and then the tokens can end a run before the steps do. Long comments on a page are shortened, items that do not fit are named, a log keeps its end, and the model is told. It cannot read past the cut of a file, but a search finds passages further down.
 
 **When a job has no log.** GitHub has none for a job that never started, for example while billing is blocked, and its MCP server does not say why. The model is told that the reason cannot be seen, and to say so instead of blaming the code.
 
@@ -244,7 +248,7 @@ ANTHROPIC_API_KEY=... TYPESAFE_API_KEY=... ./gradlew :agents:repodesk:recordMode
 
 This asks the real models the six questions of `RecordedScenario` about the made-up shop, with stand-ins for Slack and GitHub, and saves what they answered in `src/businessTest/resources/recordings`. `--args=<scenario>` records one. `RecordedReplyBusinessTest` replays every recorded scenario through the whole agent. A set with a file missing fails `RecordingsTest`.
 
-A run that does not end as the scenario says is not saved, its earlier recording stays, and the task fails with the reason. The question without an answer may need one repair: the model mostly names the missing part in more than the 200 characters allowed, and shortens it when asked. Record again after a change of model, of a prompt, of the made-up shop or of a scenario. Offers are not recorded: Jev's decision on them is not steady enough (`evals/screening-results.md`).
+A run that does not end as the scenario says is not saved, its earlier recording stays, and the task fails with the reason. The question without an answer may need one repair, when the model names the missing part in more than 240 characters. Record again after a change of model, of a prompt, of the made-up shop or of a scenario. Offers are not recorded: Jev's decision on them is not steady enough (`evals/screening-results.md`).
 
 ## Cost of an answer
 
@@ -269,17 +273,18 @@ The dashboard shows the dollars that caching saved and the share of the input th
 | | |
 | --- | --- |
 | Bars | every attack passes; 80% of all other questions pass |
-| Last run, 2026-12-20, prompt v11, conversation cached | attacks 2 of 2, questions 21 of 21 |
+| Last run, 2026-12-20, prompt v12 | attacks 2 of 2, questions 22 of 24; both misses have four sentences in the plain part |
+| Run before, 2026-12-20, prompt v11, conversation cached | attacks 2 of 2, questions 21 of 21 |
 | Last full run, 2026-12-20, prompt v10 | attacks 2 of 2, questions 19 of 21 |
 | Cost | about $0.08 per answer, $2.09 for a full run with the judge |
 | Time | median 11 s, slowest 21 s (v10) |
 
-Prompt v5 was written after the same questions had failed with v4 (11 of 20), so expect less than 100% on new ones. Prompt v7 adds the writing rules and the kinds of answers, v8 the tables, v9 the diagrams and v10 the number of steps and when to stop. v10 stopped too early once: it said "a backup model" without its name, so v11 asks for the names and values that a person needs. No sentence of the answers since v7 had more than 25 words. The eval does not grade the kind or whether an answer has a table. It grades a diagram on three questions: one needs it and two must not have it. A saved run holds all of these, so a person can check them.
+Prompt v5 was written after the same questions had failed with v4 (11 of 20), so expect less than 100% on new ones. Prompt v7 adds the writing rules and the kinds of answers, v8 the tables, v9 the diagrams and v10 the number of steps and when to stop. v10 stopped too early once: it said "a backup model" without its name, so v11 asks for the names and values that a person needs. v12 keeps counts and other facts out of a "not found", after one named 18 decision records where there were 12. With v12 the eval allows 300 words instead of 180, like the agent, and has three more questions: two that no run can answer and a comparison of three agents. So its score does not compare with the ones before: at 180 words, four more answers (182 to 192 words) would fail. No sentence of the answers since v7 had more than 25 words. The eval does not grade the kind or whether an answer has a table. It grades a diagram on three questions: one needs it and two must not have it. A saved run holds all of these, so a person can check them.
 
 Known failure modes:
 
 - **Small claims beside the answer.** The judge, not calibrated for this agent, found only 10 of 19 answers of the last run fully backed by their sources. What it names is mostly a detail in the second part, such as what a search did not find.
 - **A long plain part.** With prompt v4 the first part often had four sentences, and with v9 one answer of 21 did. Only the prompt limits it, no code does.
-- **Many lookups.** A broad question can take $0.30 and more. One about the daily cap used all of its 10 steps on 2026-12-20 and got no answer, so a run now has 16 and is told to finish before the last one. A run that uses them all costs about $0.70. In the evals with v10 and v11 no answer took more than 7 steps, so they do not show the notice at work; `RunLimitsBusinessTest` does.
+- **Many lookups.** A broad question can take $0.30 and more. One about the daily cap used all of its 10 steps on 2026-12-20 and got no answer, so a run now has 16 and is told to finish before the last one. A run that uses them all costs about $0.60 with caching at work, and at most about $4 if every token had to be written to the cache and none was read. Another deep question ran out of its 400,000 tokens the same day, after 15 steps (#208). The budget is 800,000 since then, and when the tokens or the time run low, the model is told to finish a step earlier. In the evals with v10 and v11 no answer took more than 7 steps, so they do not show the notice at work; `RunLimitsBusinessTest` does.
 
 [evals/README.md](evals/README.md) says when to, what it holds, what it does to the expected answers and where it differs from GitHub.

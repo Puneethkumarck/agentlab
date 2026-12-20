@@ -10,6 +10,7 @@ import com.agentlab.platform.tool.ToolErrorCodes;
 import com.agentlab.platform.tool.ToolErrorRule;
 import com.agentlab.platform.tool.ToolErrorRules;
 import com.agentlab.repodesk.domain.exceptions.GitHubClientException;
+import com.agentlab.repodesk.domain.exceptions.GitHubRateLimitException;
 import com.agentlab.repodesk.domain.exceptions.GitHubResponseException;
 import com.agentlab.repodesk.domain.exceptions.GitHubServerException;
 import com.agentlab.repodesk.domain.exceptions.InvalidToolArgumentException;
@@ -52,6 +53,12 @@ public class AnswerConfiguration {
                   List.of(GitHubServerException.class),
                   CODES.sourceUnavailable(),
                   "GitHub is down after retries. Do not try the same call again."),
+              new ToolErrorRule(
+                  List.of(GitHubRateLimitException.class),
+                  RepodeskToolErrors.RATE_LIMITED,
+                  "Do not call this tool again before the time in the message has passed, or for a"
+                      + " minute when it names none. Go on with the other tools. After a search, that"
+                      + " means to read files you know or to list a folder."),
               new ToolErrorRule(
                   List.of(GitHubClientException.class),
                   CODES.sourceRejected(),

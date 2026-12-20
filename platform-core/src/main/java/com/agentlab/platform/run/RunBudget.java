@@ -8,7 +8,7 @@ public record RunBudget(int maxSteps, long tokenBudget, Duration timeout) {
   public static final long DEFAULT_TOKEN_BUDGET = 60_000;
   public static final Duration DEFAULT_TIMEOUT = Duration.ofMinutes(2);
 
-  private static final int LAST_STEPS = 3;
+  private static final int LOOK_UP_ANSWER_AND_REPAIR = 3;
   private static final double GROWTH = 2;
 
   public RunBudget {
@@ -28,7 +28,11 @@ public record RunBudget(int maxSteps, long tokenBudget, Duration timeout) {
   }
 
   public boolean nearlyUsed(RunUsage usage) {
-    return usage.steps() > 0 && stepsThatFit(usage) <= LAST_STEPS;
+    return usage.steps() > 0 && stepsThatFit(usage) < LOOK_UP_ANSWER_AND_REPAIR + 1;
+  }
+
+  public boolean fitsALookUp(RunUsage usage) {
+    return stepsThatFit(usage) >= LOOK_UP_ANSWER_AND_REPAIR;
   }
 
   public boolean fitsOneMoreStepOnly(RunUsage usage) {

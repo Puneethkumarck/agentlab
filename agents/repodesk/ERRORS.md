@@ -9,7 +9,7 @@ The agent has no API of its own, so these codes appear in its log, not in a resp
 | <a id="agl-rpd-0004"></a>AGL-RPD-0004 | Any other failure while working on an event, such as a model request refused with a 4xx (a missing `ANTHROPIC_API_KEY`). A failed run gets a reply that says something went wrong; another failure may leave the message without one. |
 | <a id="agl-rpd-0005"></a>AGL-RPD-0005 | Not found: the sources do not hold the answer. The reply names what is missing. |
 | <a id="agl-rpd-0006"></a>AGL-RPD-0006 | Step limit: the run took `repodesk.run.max-steps` steps (16) without an answer, although the model was told to finish before that. |
-| <a id="agl-rpd-0007"></a>AGL-RPD-0007 | Budget exhausted: the run used `repodesk.run.token-budget` tokens (400,000). |
+| <a id="agl-rpd-0007"></a>AGL-RPD-0007 | Budget exhausted: the run used `repodesk.run.token-budget` tokens (800,000). |
 | <a id="agl-rpd-0008"></a>AGL-RPD-0008 | Timeout: the run reached `repodesk.run.timeout` (120 s), checked between model calls. |
 | <a id="agl-rpd-0009"></a>AGL-RPD-0009 | Stagnated: two steps in a row asked for the same tool calls. |
 | <a id="agl-rpd-0010"></a>AGL-RPD-0010 | Guard tripped: the question or the answer held an injection marker, personal data or a secret, or a guard failed. The audit log names the guard. |
@@ -23,7 +23,7 @@ The agent has no API of its own, so these codes appear in its log, not in a resp
 
 Reaching the daily cap is no failure and has no code. It is one warning, `Daily cap reached`, with the day and the amount, and then one line for each question that was not answered.
 
-Codes 0001 to 0011 and 0203 belong to one run and are logged with its ID. The thread gets one fixed reply for the cause: ask a smaller question (0006 to 0009), ask in other words (0001, 0011), ask without the secret or instruction (0010), or ask again later (0002, 0203). For 0005 it names what was not found.
+Codes 0001 to 0011 and 0203 belong to one run and are logged with its ID. The thread gets one fixed reply for the cause: ask a smaller question (0006 to 0009), ask in other words (0001, 0011), ask without the secret or instruction (0010), or ask again later (0002, 0203). For 0005 it names what was not found, and for 0203 what is missing when the model said so.
 
 No line holds text of a question, a thread, a source or an answer. Look it up in the run's history by its ID.
 
@@ -42,9 +42,10 @@ These codes go to the model as a tool's result, `{"error":{"code","message","fix
 | AGL-RPD-0101 | An argument is invalid: an empty query, a page below 1, a path with a `..` segment, a method that is not offered, a workflow that is not a file name or ID, a job that was not listed in the run, or arguments that do not fit the schema. |
 | AGL-RPD-0102 | Nothing on `main` at that path (the message names similar paths when GitHub gives some), or no such issue, pull request, workflow or CI run. |
 | AGL-RPD-0103 | GitHub's MCP server cannot be reached after two more tries, or GitHub itself answered it with a server error. |
-| AGL-RPD-0104 | GitHub refused the call: a query it cannot read, a rate limit, or a `GITHUB_READ_TOKEN` that is missing, wrong (`401 Bad credentials`) or lacks a permission (`403`). |
+| AGL-RPD-0104 | GitHub refused the call: a query it cannot read, or a `GITHUB_READ_TOKEN` that is missing, wrong (`401 Bad credentials`) or lacks a permission (`403`). |
 | AGL-RPD-0105 | GitHub's MCP server answered with something unusable. |
 | AGL-RPD-0106 | The model called a tool this agent does not offer. |
 | AGL-RPD-0107 | Any other tool failure; the message hides its detail. |
 | AGL-RPD-0108 | The final answer broke its rules, could not be read, or was missing; the message says which. Sent once per run. |
 | AGL-RPD-0109 | The call named another repository, another ref or a commit and never reached GitHub, or the issue it asked for has moved to another repository. |
+| AGL-RPD-0110 | GitHub limits the rate of calls, most often of code searches (10 a minute). The message names the time to wait when GitHub gives one. |

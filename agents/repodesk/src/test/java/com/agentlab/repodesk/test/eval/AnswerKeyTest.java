@@ -55,6 +55,7 @@ class AnswerKeyTest {
                     null,
                     null,
                     List.of(new Earlier(Author.AGENT, "Hello")),
+                    null,
                     null)));
   }
 

@@ -52,7 +52,7 @@ repodesk:
     workflow: eval.yml
     job: eval scores
   prompt:
-    system-version: v11
+    system-version: v12
     question-version: v3
     thread-version: v1
     finish-version: v1
@@ -72,10 +72,10 @@ repodesk:
     # Lines read from the end of a job's log, before the cut to result-max-chars.
     log-lines: 500
   run:
-    # In the last three steps, or when three quarters of the tokens or the time are used, the model
-    # is told to finish (README.md).
+    # The model is told to finish while a last round of look-ups, the answer and one correction still
+    # fit (README.md).
     max-steps: 16
-    token-budget: 400000
+    token-budget: 800000
     timeout: 120s
   screening:
     # TypeSafe's decision model decides which messages without a mention are questions (README.md).

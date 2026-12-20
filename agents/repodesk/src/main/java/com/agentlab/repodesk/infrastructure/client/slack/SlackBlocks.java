@@ -29,9 +29,9 @@ final class SlackBlocks {
       return List.of();
     }
     var blocks = new ArrayList<LayoutBlock>();
-    blocks.add(section(SlackText.answer(reply)));
+    blocks.addAll(sections(SlackText.answer(reply)));
     blocks.add(table(table));
-    sections(SlackText.afterAnswer(reply)).forEach(blocks::add);
+    blocks.addAll(sections(SlackText.afterAnswer(reply)));
     return List.copyOf(blocks);
   }
 
