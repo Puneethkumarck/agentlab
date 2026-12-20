@@ -11,4 +11,4 @@
 ## 3. Recordings and documents
 
 - [x] 3.1 README: how answers are written, what the check covers, and that v6 is not measured yet
-- [ ] 3.2 Record the model replies again, after the review
+- [x] 3.2 Record the model replies again, after the review
