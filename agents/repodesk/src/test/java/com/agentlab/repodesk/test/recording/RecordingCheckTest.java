@@ -1,5 +1,7 @@
 package com.agentlab.repodesk.test.recording;
 
+import static com.agentlab.platform.test.recording.RecordingFixtures.reply;
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.repodesk.test.fixtures.RecordingTestFixtures.JEV;
 import static com.agentlab.repodesk.test.fixtures.RecordingTestFixtures.OPUS;
 import static com.agentlab.repodesk.test.fixtures.RecordingTestFixtures.answered;
@@ -7,6 +9,7 @@ import static com.agentlab.repodesk.test.fixtures.RecordingTestFixtures.decision
 import static com.agentlab.repodesk.test.fixtures.RecordingTestFixtures.finalAnswer;
 import static com.agentlab.repodesk.test.fixtures.RecordingTestFixtures.replied;
 import static com.agentlab.repodesk.test.recording.RecordedScenario.CODE_QUESTION;
+import static com.agentlab.repodesk.test.recording.RecordedScenario.FOLLOW_UP;
 import static com.agentlab.repodesk.test.recording.RecordedScenario.NOT_FOUND;
 import static com.agentlab.repodesk.test.recording.RecordedScenario.SCREENED_CHAT;
 import static com.agentlab.repodesk.test.recording.RecordedScenario.SCREENED_QUESTION;
@@ -27,7 +30,7 @@ class RecordingCheckTest {
   @Test
   void shouldAcceptAnAnswerWithItsWordsAndItsSource() {
     // when
-    var problems = check.problems(CODE_QUESTION, answered(GOOD));
+    var problems = check.problems(CODE_QUESTION, answered(CODE_QUESTION, GOOD));
 
     // then
     assertThat(problems).isEmpty();
@@ -36,19 +39,21 @@ class RecordingCheckTest {
   @Test
   void shouldNameTheWordsThatAreMissing() {
     // when
-    var problems = check.problems(NOT_FOUND, answered("One point for each euro."));
+    var problems = check.problems(NOT_FOUND, answered(NOT_FOUND, "Two years."));
 
     // then
     assertThat(problems)
-        .containsExactly(
-            "no \"I could not find this in acme/shop:\" in the reply: One point for each euro.");
+        .containsExactly("no \"I could not find this in acme/shop:\" in the reply: Two years.");
   }
 
   @Test
   void shouldRefuseARunThatNeededItsRepair() {
     // given
     var run =
-        new RecordedRun(List.of(replied(GOOD)), List.of(finalAnswer(), finalAnswer()), List.of());
+        new RecordedRun(
+            List.of(replied(CODE_QUESTION, GOOD)),
+            List.of(finalAnswer(), finalAnswer()),
+            List.of());
 
     // when
     var problems = check.problems(CODE_QUESTION, run);
@@ -63,7 +68,9 @@ class RecordingCheckTest {
     var other = new RecordingCheck("claude-sonnet-5-5", "jev-2");
     var run =
         new RecordedRun(
-            List.of(replied(GOOD)), List.of(finalAnswer()), List.of(decision("answer")));
+            List.of(replied(SCREENED_QUESTION, GOOD)),
+            List.of(finalAnswer()),
+            List.of(decision("answer")));
 
     // when
     var problems = other.problems(SCREENED_QUESTION, run);
@@ -88,7 +95,7 @@ class RecordingCheckTest {
     assertThat(problems)
         .containsExactly(
             "screening: expected [answer], got [offer]",
-            "expected 1 reply in Slack, got []",
+            "expected 1 reply in the thread, got []",
             "expected 1 final answers, so no repair, got 0");
   }
 
@@ -111,7 +118,9 @@ class RecordingCheckTest {
     // given
     var run =
         new RecordedRun(
-            List.of(replied("Enjoy!")), List.of(finalAnswer()), List.of(decision("ignore")));
+            List.of(replied(SCREENED_CHAT, "Enjoy!")),
+            List.of(finalAnswer()),
+            List.of(decision("ignore")));
 
     // when
     var problems = check.problems(SCREENED_CHAT, run);
@@ -121,5 +130,50 @@ class RecordingCheckTest {
         .hasSize(2)
         .anyMatch(problem -> problem.startsWith("expected nothing in Slack, got "))
         .contains("expected 0 final answers, so no repair, got 1");
+  }
+
+  @Test
+  void shouldRefuseAnAnswerOutsideTheThread() {
+    // when
+    var problems = check.problems(FOLLOW_UP, answered(CODE_QUESTION, GOOD));
+
+    // then
+    assertThat(problems).containsExactly("expected 1 reply in the thread, got []");
+  }
+
+  @Test
+  void shouldRefuseARunThatHadToBeReminded() {
+    // given
+    var run =
+        new RecordedRun(
+            List.of(replied(CODE_QUESTION, GOOD)),
+            List.of(reply(endTurn("Let me see.")), finalAnswer()),
+            List.of());
+
+    // when
+    var problems = check.problems(CODE_QUESTION, run);
+
+    // then
+    assertThat(problems).containsExactly("a reply called no tool, its stop reason is end_turn");
+  }
+
+  @Test
+  void shouldRefuseAReplyThatMayIdentifyTheAccount() {
+    // given
+    var run =
+        new RecordedRun(
+            List.of(),
+            List.of(),
+            List.of(
+                reply(
+                    decision("ignore")
+                        .toString()
+                        .replace("jev-1.16.0\",", "jev-1.16.0\",\"trace\":\"req_12\","))));
+
+    // when
+    var problems = check.problems(SCREENED_CHAT, run);
+
+    // then
+    assertThat(problems).containsExactly("it holds \"req_\", which may identify the account");
   }
 }

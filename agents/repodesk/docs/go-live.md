@@ -11,8 +11,12 @@ Six short conversations with the real models about the made-up shop. It reaches 
 ```sh
 docker info > /dev/null && echo "Docker runs"
 git switch main && git pull && git switch -c test/154-recorded-replies
-ANTHROPIC_API_KEY=... TYPESAFE_API_KEY=... ./gradlew :agents:repodesk:recordModelReplies
+export ANTHROPIC_API_KEY=... TYPESAFE_API_KEY=...
+./gradlew :agents:repodesk:recordModelReplies --args=screened-chat   # one call to Jev, under a cent
+./gradlew :agents:repodesk:recordModelReplies
 ```
+
+The first command tries the way to Jev, which no test could. When it fails, stop there and put its `Not recorded` line in #154.
 
 - [ ] The task ends with `BUILD SUCCESSFUL`, and `agents/repodesk/src/businessTest/resources/recordings/` holds seven files.
 - [ ] `make check` passes. `RecordedReplyBusinessTest` now replays the six scenarios.
@@ -21,6 +25,7 @@ ANTHROPIC_API_KEY=... TYPESAFE_API_KEY=... ./gradlew :agents:repodesk:recordMode
 | When | Do |
 | --- | --- |
 | A line says `Not recorded <scenario>: <reason>` | Record that one again: `--args=<scenario>`. The others are saved. |
+| A line says `and none after it` | A run took over three minutes. Record the missing ones by name: `--args="not-found screened-question"`. |
 | The same scenario misses twice | Stop, and put the line in #154. The expectation may be wrong, not the model. |
 | The task says that it found no Docker | Set `DOCKER_HOST` to the address `docker context inspect` shows. |
 
@@ -33,10 +38,16 @@ ANTHROPIC_API_KEY=... TYPESAFE_API_KEY=... ./gradlew :agents:repodesk:recordMode
 ```sh
 git switch main && git pull
 docker compose up --build -d --wait
-docker compose logs repodesk | grep "Connected to Slack"
+sleep 15; docker compose logs repodesk | grep "Connected to Slack"
 ```
 
 - [ ] The log has `Connected to Slack`, no `AGL-RPD-0200`, and no `Only mentions are answered`.
+
+| When | Look at |
+| --- | --- |
+| `AGL-RPD-0200` | The reason behind it. `invalid_auth` is a wrong app token. |
+| `Only mentions are answered` | `TYPESAFE_API_KEY` was not set in the shell that ran `docker compose up` |
+| The container is not healthy | `docker compose logs repodesk postgres`; without Postgres it does not start |
 
 Keep the log open in a second terminal: `docker compose logs -f repodesk`.
 
@@ -55,6 +66,14 @@ In the private test channel. `@agent` stands for the app's name. Each answer mus
 - [ ] Each message got ⏳, then one reply in its thread, and the ⏳ went. If 4 got 👀 instead, add 👀 yourself: the answer must follow.
 - [ ] A message such as `lunch at half past twelve?` got nothing at all.
 - [ ] A 👎 on one answer shows up in `make disliked`, and is gone after you take it away. Its trace link opens the run in Grafana.†
+
+| When | Look at |
+| --- | --- |
+| No ⏳ at all | The log. No line for the message: the bot events, and whether the app is in the channel. `AGL-RPD-0205`: Postgres. |
+| ⏳ stays, no reply | `AGL-RPD-0201` or `0202`: Slack refused or did not answer |
+| A fixed reply such as "ask again in a few minutes" | The code in the log, in [ERRORS.md](../ERRORS.md) |
+| 4 gets nothing | `AGL-RPD-0204`: TypeSafe. No code: Jev took it for no question. Ask it again with a mention, and note the message in #154 as a case for the screening eval. |
+| A wrong answer or a dead link | Its trace in Grafana: what it looked up. Add a 👎, and note the question in #154. Two wrong answers out of five mean: do not go live. |
 
 ## 4. Three trials
 
@@ -78,6 +97,12 @@ If none comes, Slack gave up. Write that in #154: nothing is lost in the agent, 
 - [ ] The log has `Picked up` with the message's ID.
 - [ ] One answer comes, and the ⏳ goes.
 
+| When | Look at |
+| --- | --- |
+| No `Picked up` | The answer may have come before the stop: then the log has `Replied` first. Ask a longer question. |
+| Two answers | `SELECT * FROM repodesk.delivery ORDER BY received_at DESC LIMIT 3`, with the `psql` command below. Put the rows in #154, and do not go live. |
+| The ⏳ stays | The log after `Picked up`: the code says why |
+
 ### The daily cap †
 
 The agent reads the day's total from the database before each question, so add $5 to it instead of spending it:
@@ -95,6 +120,8 @@ docker compose exec postgres psql -U agentlab -d agentlab -c "
 - [ ] The first gets the notice that it has spent what it may spend in one day. The other two get nothing, not even ⏳.
 - [ ] The log has one `Daily cap reached`.
 
+When the first gets an answer instead, the total did not reach the cap: `SELECT * FROM repodesk.spending`. When it gets nothing, the channel had its notice today already: `SELECT * FROM repodesk.cap_notice`.
+
 Then take the $5 off again, and the notice, or the channel gets none if the real cap is reached today:
 
 ```sh
@@ -107,7 +134,7 @@ docker compose exec postgres psql -U agentlab -d agentlab -c "
 
 ## 5. The evals
 
-Both evals met their bars, on system prompt v5 and screening prompt v1: the answers on 2026-12-19, the screening on 2026-12-20. They count for the version that goes live as long as nothing the models see has changed since. This must print nothing:
+Both evals met their bars, on system prompt v5 and screening prompt v1: the answers on 2026-12-19, the screening on 2026-12-20. They count for the version that goes live as long as nothing the models see has changed since. The code around the models did change after the evals, in #152 and #153: saving, the daily cap and the thumbs. Neither changed what is sent to a model. The commands below show prompts, tools and limits, and must print nothing:
 
 ```sh
 git diff --stat 3e87444 HEAD -- agents/repodesk/src/main/resources/prompts agents/repodesk/src/main/resources/github-tools

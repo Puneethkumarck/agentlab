@@ -1,9 +1,7 @@
 package com.agentlab.repodesk;
 
-import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answers;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.findsNothing;
-import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.readsFile;
-import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.uses;
+import static com.agentlab.repodesk.test.fixtures.RecordingTestFixtures.scriptedReplies;
 import static com.agentlab.repodesk.test.recording.RecordedScenario.CODE_QUESTION;
 import static com.agentlab.repodesk.test.recording.RecordedScenario.NOT_FOUND;
 import static com.agentlab.repodesk.test.recording.RecordedScenario.SCREENED_CHAT;
@@ -25,7 +23,6 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,8 +34,6 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 @ExtendWith(OutputCaptureExtension.class)
 class ModelReplyRecorderBusinessTest {
 
-  private static final String LIMITS = "src/main/java/com/acme/shop/CheckoutLimits.java";
-  private static final String REFUNDS = "docs/adr/0001-refunds-by-hand.md";
   private static final LocalDate TODAY = LocalDate.parse("2026-12-20");
   private static final String CLAUDE_KEY = "--spring.ai.anthropic.api-key=test-key-not-real";
   private static final String JEV_KEY =
@@ -58,17 +53,9 @@ class ModelReplyRecorderBusinessTest {
   void shouldRecordTheRepliesOfBothModels() {
     // given
     anthropic.stubConversation(
-        readsFile(LIMITS),
-        answers("At most 40 items.", "`MAX_ITEMS` sets it.", 1),
-        uses(
-            "github_actions_list",
-            Map.of("method", "list_workflow_runs", "resource_id", "check.yml")),
-        answers("Yes, its last check failed.", "I cannot see why.", 1),
-        readsFile(REFUNDS),
-        answers("A wrong refund costs more than the wait.", "The record says so.", 1),
-        findsNothing("loyalty points"),
-        readsFile(LIMITS),
-        answers("At most 40 items.", "`MAX_ITEMS` sets it.", 1));
+        Arrays.stream(RecordedScenario.values())
+            .flatMap(scenario -> scriptedReplies(scenario).stream())
+            .toArray(String[]::new));
     jev.decidesAbout("items fit", "answer");
     jev.decidesAbout("lunch", "ignore");
     var files = new ScenarioFiles(directory);
@@ -105,7 +92,7 @@ class ModelReplyRecorderBusinessTest {
       throws IOException {
     // given
     var earlier = Files.writeString(directory.resolve("code-question.json"), "earlier");
-    anthropic.stubConversation(findsNothing("a limit"), findsNothing("loyalty points"));
+    anthropic.stubConversation(findsNothing("a limit"), findsNothing("a warranty"));
     var recorder =
         new ModelReplyRecorder(
             SharedWireMock.baseUrl(),

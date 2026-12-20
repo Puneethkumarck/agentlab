@@ -22,7 +22,9 @@ public final class JevRecordingProxy implements AutoCloseable {
   private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final int OK = 200;
 
-  private final WireMockServer server = new WireMockServer(options().dynamicPort());
+  private final WireMockServer server =
+      new WireMockServer(
+          options().dynamicPort().bindAddress("127.0.0.1").preserveUserAgentProxyHeader(true));
 
   public static JevRecordingProxy to(String typeSafe) {
     var proxy = new JevRecordingProxy();

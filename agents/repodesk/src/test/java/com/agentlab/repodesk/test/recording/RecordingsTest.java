@@ -2,12 +2,14 @@ package com.agentlab.repodesk.test.recording;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agentlab.platform.test.recording.ModelRecording;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
-import java.util.regex.Pattern;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -22,18 +24,23 @@ class RecordingsTest {
           .flatMap(scenario -> scenario.fileNames().stream())
           .sorted()
           .toList();
-  private static final Pattern ACCOUNT =
-      Pattern.compile(
-          "sk-ant-|x-api-key|authorization|organization|request.id|\\breq_[A-Za-z0-9]",
-          Pattern.CASE_INSENSITIVE);
 
   static Stream<String> committed() throws IOException {
     if (Files.notExists(DIRECTORY)) {
       return Stream.empty();
     }
     try (var files = Files.list(DIRECTORY)) {
-      return files.map(file -> file.getFileName().toString()).sorted().toList().stream();
+      return files
+          .map(file -> file.getFileName().toString())
+          .filter(file -> file.endsWith(".json"))
+          .sorted()
+          .toList()
+          .stream();
     }
+  }
+
+  static List<RecordedScenario> recorded() {
+    return ScenarioFiles.COMMITTED.recorded();
   }
 
   @Test
@@ -42,7 +49,7 @@ class RecordingsTest {
     var files = committed().toList();
 
     // then
-    assertThat(files).isIn(List.of(), ALL_FILES);
+    assertThat(files).containsExactlyElementsOf(files.isEmpty() ? List.of() : ALL_FILES);
   }
 
   @ParameterizedTest(allowZeroInvocations = true)
@@ -52,6 +59,21 @@ class RecordingsTest {
     var text = Files.readString(DIRECTORY.resolve(file));
 
     // then
-    assertThat(ACCOUNT.matcher(text).find()).isFalse();
+    assertThat(RecordingCheck.accountIn(text)).isEmpty();
+  }
+
+  @ParameterizedTest(allowZeroInvocations = true)
+  @MethodSource("recorded")
+  void shouldHoldTheScenariosMessage(RecordedScenario scenario) {
+    // given
+    var files = ScenarioFiles.COMMITTED;
+
+    // when
+    var recordings = Stream.of(files.answer(scenario), files.screening(scenario));
+
+    // then
+    assertThat(recordings.flatMap(Optional::stream))
+        .extracting(ModelRecording::question)
+        .containsOnly(scenario.text());
   }
 }

@@ -40,7 +40,7 @@ public enum RecordedScenario {
       List.of("docs/adr/0001-refunds-by-hand.md")),
   NOT_FOUND(
       "not-found",
-      "How many loyalty points does a customer get for one order?",
+      "How long is the warranty on what the shop sells?",
       Kind.MENTION,
       Ending.NOT_FOUND,
       List.of("I could not find this in acme/shop:")),
@@ -98,8 +98,12 @@ public enum RecordedScenario {
         .toList();
   }
 
+  public String thread() {
+    return kind == Kind.MENTION_IN_THREAD ? PARENT : message();
+  }
+
   public void sendTo(StandInSlack slack) {
-    var message = "1766142000.%06d".formatted(ordinal() + 1);
+    var message = message();
     slack.send(
         switch (kind) {
           case MENTION -> mention(message, text);
@@ -116,6 +120,10 @@ public enum RecordedScenario {
             yield mentionInThread(message, PARENT, BEN, text);
           }
         });
+  }
+
+  private String message() {
+    return "1766142000.%06d".formatted(ordinal() + 1);
   }
 
   String answerFile() {

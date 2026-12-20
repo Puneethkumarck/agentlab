@@ -5,15 +5,24 @@ import com.agentlab.repodesk.test.slack.SlackAction;
 import tools.jackson.databind.JsonNode;
 
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 public record RecordingCheck(String answerModel, String screeningModel) {
+
+  private static final Pattern ACCOUNT =
+      Pattern.compile(
+          "sk-ant-|x-api-key|anthropic-organization-id|request[-_]id|\\breq_|bearer ",
+          Pattern.CASE_INSENSITIVE);
 
   public List<String> problems(RecordedScenario scenario, RecordedRun run) {
     return Stream.of(
             screening(scenario, run.decisions()),
             posted(scenario, run.actions()),
             finalAnswers(scenario, run.replies()),
+            withoutATool(run.replies()),
+            account(run.replies()),
+            account(run.decisions()),
             otherModels(answerModel, run.replies()),
             otherModels(screeningModel, run.decisions()))
         .flatMap(problems -> problems)
@@ -43,13 +52,14 @@ public record RecordingCheck(String answerModel, String screeningModel) {
     var replies =
         shown.stream()
             .filter(action -> action.kind() == SlackAction.Kind.REPLIED)
+            .filter(action -> action.target().equals(scenario.thread()))
             .map(SlackAction::value)
             .toList();
     return replies.size() == 1
         ? scenario.expected().stream()
             .filter(words -> !replies.getFirst().contains(words))
             .map(words -> "no \"%s\" in the reply: %s".formatted(words, replies.getFirst()))
-        : Stream.of("expected 1 reply in Slack, got %s".formatted(replies));
+        : Stream.of("expected 1 reply in the thread, got %s".formatted(replies));
   }
 
   private static Stream<String> finalAnswers(RecordedScenario scenario, List<JsonNode> replies) {
@@ -62,6 +72,24 @@ public record RecordingCheck(String answerModel, String screeningModel) {
     return given == expected
         ? Stream.empty()
         : Stream.of("expected %d final answers, so no repair, got %d".formatted(expected, given));
+  }
+
+  private static Stream<String> withoutATool(List<JsonNode> replies) {
+    return replies.stream()
+        .map(reply -> reply.path("stop_reason").asString(""))
+        .filter(reason -> !"tool_use".equals(reason))
+        .map("a reply called no tool, its stop reason is %s"::formatted);
+  }
+
+  private static Stream<String> account(List<JsonNode> replies) {
+    return replies.stream().map(JsonNode::toString).flatMap(RecordingCheck::accountIn);
+  }
+
+  public static Stream<String> accountIn(String text) {
+    return ACCOUNT
+        .matcher(text)
+        .results()
+        .map(found -> "it holds \"%s\", which may identify the account".formatted(found.group()));
   }
 
   private static Stream<String> otherModels(String pinned, List<JsonNode> replies) {

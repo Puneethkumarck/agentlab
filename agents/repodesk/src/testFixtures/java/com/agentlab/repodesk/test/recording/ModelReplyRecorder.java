@@ -25,6 +25,7 @@ import java.util.stream.Stream;
 public final class ModelReplyRecorder {
 
   private static final Instant NOW = Instant.parse("2026-03-05T08:00:00Z");
+  private static final int PICK_UP_AT_THE_START = 1;
   private static final Duration LONGEST_RUN = Duration.ofMinutes(3);
 
   private final String anthropicApi;
@@ -46,12 +47,14 @@ public final class ModelReplyRecorder {
                 new WorkThreads(LONGEST_RUN),
                 Stream.concat(
                         Stream.of(
+                            "--AGENTLAB_OTLP_ENABLED=false",
                             "--spring.ai.model.chat=anthropic",
                             "--spring.ai.anthropic.base-url=" + claude.baseUrl(),
                             "--application.clients.typesafe.url=" + jev.baseUrl()),
                         Stream.of(settings))
                     .toArray(String[]::new))) {
       requireScreener(agent, scenarios);
+      agent.work().awaitDone(PICK_UP_AT_THE_START);
       return scenarios.stream()
           .filter(scenario -> {
             slack.reset();
@@ -82,8 +85,11 @@ public final class ModelReplyRecorder {
         return true;
       }
       log.warn("Not recorded {}: {}", scenario.id(), String.join(" | ", problems));
-    } catch (RuntimeException | AssertionError failure) {
-      log.warn("Not recorded {}", scenario.id(), failure);
+    } catch (RuntimeException failure) {
+      log.warn("Not recorded {}: {}", scenario.id(), failure.toString(), failure);
+    } catch (AssertionError stillRunning) {
+      log.warn("Not recorded {}, and none after it: {}", scenario.id(), stillRunning.getMessage());
+      throw stillRunning;
     }
     return false;
   }
