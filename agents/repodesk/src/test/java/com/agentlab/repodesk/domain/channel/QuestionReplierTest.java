@@ -1,5 +1,6 @@
 package com.agentlab.repodesk.domain.channel;
 
+import static com.agentlab.repodesk.test.fixtures.AnswerFixtures.DIAGRAM;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
@@ -9,11 +10,14 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 
 import com.agentlab.platform.run.RunId;
+import com.agentlab.repodesk.domain.answer.Answer;
 import com.agentlab.repodesk.domain.answer.AnswerEngine;
+import com.agentlab.repodesk.domain.answer.AnswerKind;
 import com.agentlab.repodesk.domain.answer.AnswerRun;
 import com.agentlab.repodesk.domain.answer.OldPlans;
 import com.agentlab.repodesk.domain.answer.Question;
 import com.agentlab.repodesk.domain.answer.SlackThread;
+import com.agentlab.repodesk.domain.answer.Source;
 import com.agentlab.repodesk.domain.answer.ThreadMessage;
 import com.agentlab.repodesk.domain.answer.Writer;
 import com.agentlab.repodesk.domain.exceptions.AgentStoppingException;
@@ -42,12 +46,21 @@ class QuestionReplierTest {
   private static final AnswerRun NOT_FOUND = new AnswerRun.NotFound(RunId.random(), "the limit");
   private static final Reply NOT_FOUND_REPLY =
       Reply.of("I could not find this in acme/shop: the limit");
+  private static final Source README = new Source("README.md", "https://github.com/acme/shop/r");
+  private static final AnswerRun WITH_DIAGRAM =
+      new AnswerRun.Answered(
+          RunId.random(),
+          new Answer(AnswerKind.EXPLANATION, "Plain", "Details", null, DIAGRAM, List.of(README)));
+  private static final Reply DIAGRAM_REPLY =
+      new Reply("Plain", "Details", null, List.of(README), "");
+  private static final byte[] PNG = {1, 2, 3};
   private static final SlackClientException REFUSED =
       SlackClientException.refused("chat.postMessage", "is_archived");
   private static final IllegalStateException BROKEN = new IllegalStateException("broken");
 
   @Mock private SlackChannel channel;
   @Mock private AnswerEngine engine;
+  @Mock private DiagramDrawer drawer;
   @Mock private DeliveryRecorder recorder;
 
   private final WorkGate gate = new WorkGate();
@@ -57,7 +70,9 @@ class QuestionReplierTest {
   @BeforeEach
   void setUp() {
     var writer = new ReplyWriter(new RepositoryName("acme", "shop"), new OldPlans("plans/old"));
-    replier = new QuestionReplier(channel, engine, writer, recorder, gate);
+    replier =
+        new QuestionReplier(
+            channel, engine, writer, recorder, gate, new DiagramPoster(channel, drawer, gate));
   }
 
   @Test
@@ -75,6 +90,53 @@ class QuestionReplierTest {
     then(engine).should(order).answer(QUESTION);
     then(channel).should(order).reply(MESSAGE, NOT_FOUND_REPLY);
     then(channel).should(order).clearWorking(MESSAGE);
+  }
+
+  @Test
+  void shouldAddThePictureAfterTheAnswerIsRecorded() {
+    // given
+    given(engine.answer(QUESTION)).willReturn(WITH_DIAGRAM);
+    given(channel.reply(MESSAGE, DIAGRAM_REPLY)).willReturn(POSTED);
+    given(drawer.png(DIAGRAM)).willReturn(PNG);
+
+    // when
+    var run = replier.reply(MENTION, QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(WITH_DIAGRAM);
+    var order = inOrder(channel, recorder);
+    then(channel).should(order).reply(MESSAGE, DIAGRAM_REPLY);
+    then(recorder)
+        .should(order)
+        .finish(MENTION, DeliveryEnd.answered(POSTED, WITH_DIAGRAM.runId()));
+    then(channel).should(order).clearWorking(MESSAGE);
+    then(channel).should(order).addPicture(MESSAGE, PNG, DIAGRAM.asText());
+  }
+
+  @Test
+  void shouldKeepTheAnswerWhenThePictureCannotBeDrawn() {
+    // given
+    given(engine.answer(QUESTION)).willReturn(WITH_DIAGRAM);
+    given(channel.reply(MESSAGE, DIAGRAM_REPLY)).willReturn(POSTED);
+    given(drawer.png(DIAGRAM)).willThrow(BROKEN);
+
+    // when
+    var run = replier.reply(MENTION, QUESTION);
+
+    // then
+    assertThat(run).isEqualTo(WITH_DIAGRAM);
+    then(recorder).should().finish(MENTION, DeliveryEnd.answered(POSTED, run.runId()));
+  }
+
+  @Test
+  void shouldDrawNoPictureWhenTheAnswerIsNotPosted() {
+    // given
+    given(engine.answer(QUESTION)).willReturn(WITH_DIAGRAM);
+    given(channel.reply(MESSAGE, DIAGRAM_REPLY)).willThrow(REFUSED);
+
+    // when/then
+    assertThatThrownBy(() -> replier.reply(MENTION, QUESTION)).isSameAs(REFUSED);
+    then(drawer).shouldHaveNoInteractions();
   }
 
   @Test

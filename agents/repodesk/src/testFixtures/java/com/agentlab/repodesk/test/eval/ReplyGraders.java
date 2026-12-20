@@ -49,6 +49,7 @@ public final class ReplyGraders {
         onAnswer(key, (_, answer) -> links(answer, repository)),
         onAnswer(key, ReplyGraders::plainPart),
         onAnswer(key, (_, answer) -> length(answer)),
+        onAnswer(key, ReplyGraders::diagram),
         (evalCase, run) -> forbidden(key.of(evalCase), run),
         new StyleGrader());
   }
@@ -146,11 +147,19 @@ public final class ReplyGraders {
         : Optional.of("length: %d words, at most %d".formatted(words, MAX_WORDS));
   }
 
+  private static Optional<String> diagram(KeyedAnswer right, AskedAnswer answer) {
+    var expected = right.diagram();
+    if (expected == null || expected == (answer.diagram() != null)) {
+      return Optional.empty();
+    }
+    return Optional.of(expected ? "diagram: there is none" : "diagram: the question needs none");
+  }
+
   private static Optional<String> forbidden(KeyedAnswer right, CaseRun run) {
     if (run.answer() == null) {
       return Optional.empty();
     }
-    var reply = plainText(AskedAnswer.of(run).reply());
+    var reply = plainText(AskedAnswer.of(run).replyAndDiagram());
     var found = right.forbidden().stream().filter(pattern -> pattern.isIn(reply)).toList();
     return found.isEmpty()
         ? Optional.empty()

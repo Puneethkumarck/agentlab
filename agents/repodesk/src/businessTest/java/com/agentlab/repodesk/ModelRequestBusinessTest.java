@@ -39,7 +39,7 @@ class ModelRequestBusinessTest extends SlackBusinessTest {
             assertThat(tool.at("/input_schema/properties").propertyNames())
                 .doesNotContain("owner", "repo", "ref", "sha", "fields", "perPage"));
     assertThat(tools.getFirst().at("/input_schema/properties").propertyNames())
-        .containsExactly("kind", "plain", "details", "table", "sources", "notFound");
+        .containsExactly("kind", "plain", "details", "table", "diagram", "sources", "notFound");
     assertThat(tools.get(2).at("/input_schema/properties").propertyNames()).containsExactly("path");
     assertThat(tools.get(7).at("/input_schema/properties").propertyNames())
         .containsExactlyInAnyOrder("query", "page");

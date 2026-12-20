@@ -18,6 +18,7 @@ record ReplyJudge(Judge judge) implements Judge {
 
   @Override
   public JudgeVerdict judge(JudgeInput input) {
-    return judge.judge(new JudgeInput(AskedAnswer.parse(input.answer()).text(), input.sources()));
+    return judge.judge(
+        new JudgeInput(AskedAnswer.parse(input.answer()).textAndDiagram(), input.sources()));
   }
 }

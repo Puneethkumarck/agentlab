@@ -26,6 +26,7 @@ public class QuestionReplier {
   private final ReplyWriter writer;
   private final DeliveryRecorder recorder;
   private final WorkGate gate;
+  private final DiagramPoster diagrams;
 
   public void askForAQuestion(Delivery delivery) {
     showWorking(delivery);
@@ -74,6 +75,7 @@ public class QuestionReplier {
         message.timestamp(),
         run.runId(),
         run.outcome());
+    diagrams.follow(message, run);
     return run;
   }
 

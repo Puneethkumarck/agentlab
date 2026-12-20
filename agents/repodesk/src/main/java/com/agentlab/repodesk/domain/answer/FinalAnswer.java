@@ -9,6 +9,7 @@ public record FinalAnswer(
     String plain,
     String details,
     @Nullable AnswerTable table,
+    @Nullable Diagram diagram,
     List<Integer> sources,
     @Nullable String missingPart) {
 

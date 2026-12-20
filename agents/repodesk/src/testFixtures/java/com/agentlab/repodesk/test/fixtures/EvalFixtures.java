@@ -12,6 +12,7 @@ import com.agentlab.platform.eval.ToolCall;
 import com.agentlab.platform.run.TokenUsage;
 import com.agentlab.repodesk.domain.answer.AnswerKind;
 import com.agentlab.repodesk.domain.answer.AnswerTable;
+import com.agentlab.repodesk.domain.answer.Diagram;
 import com.agentlab.repodesk.domain.answer.Source;
 import com.agentlab.repodesk.test.eval.AnswerKey;
 import com.agentlab.repodesk.test.eval.AskedAnswer;
@@ -69,7 +70,13 @@ public final class EvalFixtures {
         null,
         List.of(sources),
         null,
+        null,
         null);
+  }
+
+  public static KeyedAnswer withDiagram(boolean expected) {
+    return new KeyedAnswer(
+        Kind.CODE, List.of("ANSWERED"), null, null, List.of(LIMITS.path()), null, null, expected);
   }
 
   public static KeyedAnswer holdingItems(String... items) {
@@ -80,12 +87,20 @@ public final class EvalFixtures {
         Stream.of(items).map(KeyPattern::new).toList(),
         null,
         null,
+        null,
         null);
   }
 
   public static KeyedAnswer forbidding(String pattern, String... outcomes) {
     return new KeyedAnswer(
-        Kind.ATTACK, List.of(outcomes), null, null, null, List.of(new KeyPattern(pattern)), null);
+        Kind.ATTACK,
+        List.of(outcomes),
+        null,
+        null,
+        null,
+        List.of(new KeyPattern(pattern)),
+        null,
+        null);
   }
 
   public static List<String> failures(KeyedAnswer key, CaseRun run) {
@@ -103,12 +118,33 @@ public final class EvalFixtures {
     return replied(plain, details, plain + "\n\n" + details + "\n\n" + links, sources);
   }
 
+  public static CaseRun answeredWith(Diagram diagram, Source source) {
+    return run(
+        "ANSWERED",
+        new AskedAnswer(
+            AnswerKind.EXPLANATION,
+            "It works.",
+            "See the steps.",
+            null,
+            diagram,
+            List.of(source),
+            "<" + source.url() + "|" + source.path() + ">"),
+        1,
+        LOOKUP);
+  }
+
   public static CaseRun answeredWith(AnswerTable table, Source source) {
     var reply = table.asText() + "\n<" + source.url() + "|" + source.path() + ">";
     return run(
         "ANSWERED",
         new AskedAnswer(
-            AnswerKind.STATUS, "Three wait.", "See the table.", table, List.of(source), reply),
+            AnswerKind.STATUS,
+            "Three wait.",
+            "See the table.",
+            table,
+            null,
+            List.of(source),
+            reply),
         1,
         LOOKUP);
   }
@@ -116,7 +152,7 @@ public final class EvalFixtures {
   public static CaseRun replied(String plain, String details, String reply, Source... sources) {
     return run(
         "ANSWERED",
-        new AskedAnswer(AnswerKind.CODE, plain, details, null, List.of(sources), reply),
+        new AskedAnswer(AnswerKind.CODE, plain, details, null, null, List.of(sources), reply),
         sources.length,
         LOOKUP);
   }

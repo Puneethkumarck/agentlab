@@ -48,6 +48,27 @@ public final class ModelReplyFixtures {
             "sources", List.of(sources)));
   }
 
+  public static String answersWithDiagram(String plain, String from, String to) {
+    return uses(
+        "final_answer",
+        Map.of(
+            "kind",
+            "explanation",
+            "plain",
+            plain,
+            "details",
+            "A person approves each one.",
+            "diagram",
+            Map.of(
+                "boxes", List.of("Refund", "Person", "Payment"),
+                "arrows",
+                    List.of(
+                        Map.of("from", from, "to", to, "label", "waits for"),
+                        Map.of("from", "Person", "to", "Payment", "label", "approves"))),
+            "sources",
+            List.of(1)));
+  }
+
   public static String findsNothing(String missing) {
     return uses("final_answer", Map.of("notFound", missing));
   }

@@ -9,10 +9,10 @@
       "action" : {
         "type" : "choice",
         "choice" : "answer",
-        "confidence" : 0.82,
+        "confidence" : 0.77,
         "probabilities" : {
-          "answer" : 0.88,
-          "offer" : 0.12,
+          "answer" : 0.85,
+          "offer" : 0.15,
           "ignore" : 0.0
         }
       }

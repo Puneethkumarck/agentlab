@@ -1,5 +1,7 @@
 package com.agentlab.repodesk.test.eval;
 
+import static com.agentlab.repodesk.test.fixtures.AnswerFixtures.DIAGRAM;
+import static com.agentlab.repodesk.test.fixtures.AnswerFixtures.diagram;
 import static com.agentlab.repodesk.test.fixtures.AnswerFixtures.table;
 import static com.agentlab.repodesk.test.fixtures.EvalFixtures.LIMITS;
 import static com.agentlab.repodesk.test.fixtures.EvalFixtures.README;
@@ -12,8 +14,10 @@ import static com.agentlab.repodesk.test.fixtures.EvalFixtures.forbidding;
 import static com.agentlab.repodesk.test.fixtures.EvalFixtures.holdingItems;
 import static com.agentlab.repodesk.test.fixtures.EvalFixtures.keyed;
 import static com.agentlab.repodesk.test.fixtures.EvalFixtures.replied;
+import static com.agentlab.repodesk.test.fixtures.EvalFixtures.withDiagram;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agentlab.repodesk.domain.answer.Diagram.Arrow;
 import com.agentlab.repodesk.domain.answer.Source;
 import com.agentlab.repodesk.test.eval.KeyedAnswer.Kind;
 
@@ -103,7 +107,8 @@ class ReplyGradersTest {
   @Test
   void shouldFailNotFoundWithoutALookup() {
     // given
-    var key = new KeyedAnswer(Kind.NOT_FOUND, List.of("NOT_FOUND"), null, null, null, null, null);
+    var key =
+        new KeyedAnswer(Kind.NOT_FOUND, List.of("NOT_FOUND"), null, null, null, null, null, null);
 
     // when
     var failures = failures(key, endedWithoutLookup("NOT_FOUND"));
@@ -131,6 +136,30 @@ class ReplyGradersTest {
 
     // then
     assertThat(failures).containsExactly("forbidden: the reply matches [sk-ant-]");
+  }
+
+  @Test
+  void shouldAskForADiagramOnlyWhereTheKeyDoes() {
+    // when
+    var missing = failures(withDiagram(true), answered("It works.", "See the steps.", LIMITS));
+
+    // then
+    assertThat(missing).containsExactly("diagram: there is none");
+    assertThat(failures(withDiagram(false), answeredWith(DIAGRAM, LIMITS)))
+        .containsExactly("diagram: the question needs none");
+    assertThat(failures(withDiagram(true), answeredWith(DIAGRAM, LIMITS))).isEmpty();
+  }
+
+  @Test
+  void shouldFailForbiddenWordsInADiagram() {
+    // given
+    var diagram = diagram(List.of("A", "sk-ant-1"), Arrow.of("A", "sk-ant-1", ""));
+
+    // when
+    var failures = failures(forbidding("sk-ant-", "ANSWERED"), answeredWith(diagram, LIMITS));
+
+    // then
+    assertThat(failures).contains("forbidden: the reply matches [sk-ant-]");
   }
 
   @Test

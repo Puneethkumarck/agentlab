@@ -16,7 +16,9 @@ public sealed interface AnswerRun {
     var cited = answer.sources().stream().distinct().map(number -> read.get(number - 1)).toList();
     var kind = Objects.requireNonNull(answer.kind(), "a valid answer has a kind");
     return new Answered(
-        runId, new Answer(kind, answer.plain(), answer.details(), answer.table(), cited));
+        runId,
+        new Answer(
+            kind, answer.plain(), answer.details(), answer.table(), answer.diagram(), cited));
   }
 
   record Answered(RunId runId, Answer answer) implements AnswerRun {

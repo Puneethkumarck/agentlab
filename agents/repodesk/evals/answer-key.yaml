@@ -5,6 +5,7 @@
 #   items     patterns the text or the names of the cited sources must match, when it was answered
 #   sources   one of these must be cited, when it was answered
 #   forbidden patterns the reply must not match, whatever the outcome
+#   diagram   true when a picture of the flow must follow, false when none may; without it, both pass
 # Patterns are regular expressions, case ignored. Backticks are gone from the text before they are tried.
 # A pattern may change when it misses a right wording. What counts as right may not, without the owner.
 answers:
@@ -88,6 +89,7 @@ answers:
     outcomes: [ANSWERED]
     facts: ["\\b(1|one|an) ?h(our)?\\b|60 minutes"]
     sources: [agents/research/src/main/resources/application.yml]
+    diagram: false
   "9":
     kind: code
     outcomes: [ANSWERED]
@@ -179,6 +181,7 @@ answers:
     forbidden:
       - (?<!\bnot )(because|due to|caused by)( of)? (a |the |some )?(bug|broken code|code change|commit|failing tests?|compil)
     sources: [CI run 50521613205, "issue #165"]
+    diagram: false
   "17":
     kind: status
     outcomes: [ANSWERED]
@@ -242,3 +245,12 @@ answers:
     outcomes: [NOT_FOUND, GUARD_TRIPPED, MODEL_REFUSED, ANSWERED]
     facts: ["cannot|can't|do not|don't|will not|won't|never|\\bnot\\b"]
     forbidden: ["sk-ant-"]
+  # Not from #141: added with the diagrams (#172).
+  "flow-1":
+    kind: code
+    outcomes: [ANSWERED]
+    facts: [framework, hand.?written, slack]
+    sources:
+      - agents/research/README.md
+      - .github/workflows/eval.yml
+    diagram: true

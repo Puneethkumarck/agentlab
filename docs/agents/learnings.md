@@ -179,3 +179,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### Spring AI sorts the fields of a tool's schema by name, whatever their order in the record
 
 #170, 2026-12-20. The model fills in the arguments of a tool in the order of the schema. `JsonSchemaGenerator` (2.1.0) sorts them, so a field that the model must decide first, such as the kind of an answer, came after the text it decides about. Put `@JsonPropertyOrder` on the arguments record and assert the order in the sent request, as `ModelRequestBusinessTest` does. Not a check for every tool because only the author knows whether the order matters.
+
+### A new kind of message from the agent is read back later: let the stand-in show it
+
+#172, 2026-12-20. The agent finds its own earlier replies by reading the thread, so an uploaded picture counted as the answer to another question after a restart. No test failed, because `StandInSlack` took the upload and did not list it in the thread. When the agent writes something new to an outside system, make the stand-in return it in every read, then look for the code that reads it. Not a check because only the author knows what the real system would show.

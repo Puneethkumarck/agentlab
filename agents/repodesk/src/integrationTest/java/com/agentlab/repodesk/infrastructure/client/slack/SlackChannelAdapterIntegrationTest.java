@@ -4,14 +4,19 @@ import static com.agentlab.repodesk.test.fixtures.AnswerFixtures.TABLE;
 import static com.agentlab.repodesk.test.fixtures.AnswerFixtures.table;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.botMessage;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.deletedMessage;
+import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.pictureMessage;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.threadMessage;
 import static com.agentlab.repodesk.test.slack.StandInSlack.ADD_REACTION;
 import static com.agentlab.repodesk.test.slack.StandInSlack.AGENT_USER;
+import static com.agentlab.repodesk.test.slack.StandInSlack.COMPLETE_UPLOAD;
+import static com.agentlab.repodesk.test.slack.StandInSlack.GET_UPLOAD_PLACE;
 import static com.agentlab.repodesk.test.slack.StandInSlack.POST_MESSAGE;
 import static com.agentlab.repodesk.test.slack.StandInSlack.READ_THREAD;
 import static com.agentlab.repodesk.test.slack.StandInSlack.REMOVE_REACTION;
+import static com.agentlab.repodesk.test.slack.StandInSlack.UPLOAD;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.agentlab.repodesk.AgentIntegrationTest;
 import com.agentlab.repodesk.domain.answer.MentionMark;
@@ -37,6 +42,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -209,6 +215,42 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
   }
 
   @Test
+  void shouldUploadAPictureToTheThread() {
+    // when
+    adapter.addPicture(MESSAGE, new byte[] {1, 2, 3}, "A to B & C");
+
+    // then
+    assertThat(slack.actions()).containsExactly(SlackAction.pictured("C1", "1.1", "A to B & C"));
+    assertThat(slack.pictures()).containsExactly(new byte[] {1, 2, 3});
+    assertThat(adapter.ownRepliesAfter(MESSAGE)).isEmpty();
+  }
+
+  static Stream<Arguments> failedUploads() {
+    return Stream.of(
+        arguments(
+            (Runnable) () -> slack.refuseOnce(GET_UPLOAD_PLACE, "missing_scope"),
+            "Slack refused files.getUploadURLExternal: missing_scope"),
+        arguments(
+            (Runnable) () -> slack.failOnce(UPLOAD, 413), "Slack refused the upload: HTTP 413"),
+        arguments(
+            (Runnable) () -> slack.refuseOnce(COMPLETE_UPLOAD, "channel_not_found"),
+            "Slack refused files.completeUploadExternal: channel_not_found"));
+  }
+
+  @ParameterizedTest
+  @MethodSource("failedUploads")
+  void shouldTryAPictureOnce(Runnable fail, String reason) {
+    // given
+    fail.run();
+
+    // when/then
+    assertThatThrownBy(() -> adapter.addPicture(MESSAGE, new byte[] {1}, "A to B"))
+        .isInstanceOf(SlackClientException.class)
+        .hasMessage(reason);
+    assertThat(slack.actions()).isEmpty();
+  }
+
+  @Test
   void shouldTreatReactionThatIsAlreadyThereAsDone() {
     // given
     slack.refuseOnce(ADD_REACTION, "already_reacted");
@@ -327,6 +369,43 @@ class SlackChannelAdapterIntegrationTest extends AgentIntegrationTest {
 
     // then
     assertThat(replies).containsExactly("1.4");
+  }
+
+  @Test
+  void shouldNotTakeItsOwnPictureForAReply() {
+    // given
+    slack.putThread(
+        "1.1",
+        List.of(
+            threadMessage("1.1", ANNA, "Is main broken?"),
+            threadMessage("1.3", AGENT_USER, "No."),
+            pictureMessage("1.4", AGENT_USER)));
+
+    // when
+    var replies = adapter.ownRepliesAfter(MESSAGE);
+
+    // then
+    assertThat(replies).containsExactly("1.3");
+  }
+
+  @Test
+  void shouldLeaveOnlyItsOwnPicturesOutOfTheThread() {
+    // given
+    slack.putThread(
+        "1.1",
+        List.of(
+            threadMessage("1.1", ANNA, "How do refunds work?"),
+            pictureMessage("1.11", AGENT_USER),
+            pictureMessage("1.12", ANNA)));
+
+    // when
+    var thread = adapter.threadBefore(MESSAGE);
+
+    // then
+    assertThat(thread.messages())
+        .containsExactly(
+            new ThreadMessage(Writer.person(ANNA), "How do refunds work?"),
+            new ThreadMessage(Writer.person(ANNA), "(a message without text)"));
   }
 
   @Test

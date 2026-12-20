@@ -6,7 +6,7 @@ Agent 3 answers a team's questions in Slack from one GitHub repository. Anyone w
 
 - **Untrusted in:** every message in its channels, the earlier messages of a thread, and everything GitHub returns.
 - **Trusted:** the prompts, the checks in code, and configuration.
-- **Out:** one reply in the thread of the question, one line on joining a channel, each screened message with its thread to TypeSafe, each question with its thread and sources to Anthropic, logs, traces, metrics, the run history, the audit log and the list of 👎 answers.
+- **Out:** one reply in the thread of the question, one picture after it that code draws from checked names, one line on joining a channel, each screened message with its thread to TypeSafe, each question with its thread and sources to Anthropic, logs, traces, metrics, the run history, the audit log and the list of 👎 answers.
 - **Private:** the repository, the messages of the thread, and five secrets: two Slack tokens, the GitHub token and the API keys of Anthropic and TypeSafe. No secret is ever part of a prompt.
 
 ## The lethal trifecta (AG-G2)
@@ -15,7 +15,7 @@ Agent 3 answers a team's questions in Slack from one GitHub repository. Anyone w
 | --- | --- | --- |
 | Untrusted content | **Yes** | Messages, threads, issues, files, CI logs. |
 | Private data | **Yes** | The repository, which may be private, and the thread. |
-| Outbound channel | **Limited** | Text goes to people only as one reply in the thread where it was asked. It goes to the two model providers at fixed addresses, which no message can change. |
+| Outbound channel | **Limited** | Text goes to people only as one reply in the thread where it was asked, and as the names in one picture after it ([ADR-0007](docs/adr/0007-a-picture-follows-the-answer-in-the-same-thread.md)). It goes to the two model providers at fixed addresses, which no message can change. |
 
 Holding the first two, the agent must not get a free way out. So tool calls go to GitHub's read tools alone, links go only to what the run read, and Slack makes no links or previews of its own. [ADR-0005](docs/adr/0005-one-reply-in-the-same-thread-is-the-only-way-out.md) records why that is enough.
 
