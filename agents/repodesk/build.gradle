@@ -44,13 +44,15 @@ tasks.named('bootJar') {
   archiveFileName = 'repodesk.jar'
 }
 
-// RepodeskComposeTest, NightlyEvalTest and ErrorCodesDocumentedTest read files outside their source set.
+// RepodeskComposeTest, NightlyEvalTest, ErrorCodesDocumentedTest and RecordingsTest read files outside their source set.
 tasks.named('test') {
   inputs.files(
       rootProject.file('compose.yaml'),
       rootProject.file('.github/workflows/eval.yml'),
       file('Dockerfile'),
       file('ERRORS.md'))
+  // RecordingsTest scans the committed model recordings, once there are any.
+  inputs.files(fileTree('src/businessTest/resources/recordings'))
 }
 
 tasks.withType(Test).configureEach {
@@ -128,6 +130,11 @@ tasks.register('eval', JavaExec) {
     wanted as boolean
   }
 }
+
+// Recorded model replies (AG-X6): the scenarios of RecordedScenario, over the made-up shop. The
+// screened ones need TYPESAFE_API_KEY too.
+apply from: rootProject.file('platform-test/model-recordings.gradle')
+modelRecordings('com.agentlab.repodesk.evals.RecordModelReplies', sourceSets.eval.runtimeClasspath)
 
 // Scores the screening of evals/screening.yaml with the real Jev, or a saved run again
 // (evals/README.md).

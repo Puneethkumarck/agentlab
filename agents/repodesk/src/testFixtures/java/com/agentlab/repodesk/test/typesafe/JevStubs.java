@@ -10,6 +10,8 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
 import static org.awaitility.Awaitility.await;
 
+import com.agentlab.platform.test.recording.ModelRecording;
+
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.MappingBuilder;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
@@ -25,7 +27,7 @@ public final class JevStubs {
 
   public static final String API_KEY = "typesafe-stand-in-key";
 
-  private static final String PATH = "/v1/systemone";
+  public static final String PATH = "/v1/systemone";
   private static final String SCENARIO = "jev";
   private static final Duration PATIENCE = Duration.ofSeconds(15);
   private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -34,6 +36,10 @@ public final class JevStubs {
 
   public void decides(String option) {
     server.stubFor(request().willReturn(decision(option)));
+  }
+
+  public void replay(ModelRecording recording) {
+    server.stubFor(request().willReturn(okJson(recording.bodies().getFirst())));
   }
 
   public void decidesAbout(String text, String option) {

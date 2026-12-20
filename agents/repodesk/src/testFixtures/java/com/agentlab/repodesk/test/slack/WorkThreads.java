@@ -14,12 +14,21 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public final class WorkThreads extends AbstractExecutorService {
 
-  private static final Duration LONGEST = Duration.ofSeconds(20);
+  private static final Duration LONGEST_IN_A_TEST = Duration.ofSeconds(20);
 
+  private final Duration longest;
   private final AtomicInteger count = new AtomicInteger();
   private final List<Thread> started = new CopyOnWriteArrayList<>();
   private final AtomicBoolean atOnce = new AtomicBoolean();
   private final ExecutorService threads = Executors.newThreadPerTaskExecutor(this::newThread);
+
+  public WorkThreads() {
+    this(LONGEST_IN_A_TEST);
+  }
+
+  public WorkThreads(Duration longest) {
+    this.longest = longest;
+  }
 
   @Override
   public void execute(Runnable work) {
@@ -71,15 +80,15 @@ public final class WorkThreads extends AbstractExecutorService {
   }
 
   public void awaitDone(int events) {
-    await().atMost(LONGEST).until(() -> count.get() >= events);
+    await().atMost(longest).until(() -> count.get() >= events);
     awaitDone();
   }
 
   public void awaitDone() {
     for (var thread : started) {
       try {
-        if (!thread.join(LONGEST)) {
-          throw new AssertionError("Work on a message is still running after " + LONGEST);
+        if (!thread.join(longest)) {
+          throw new AssertionError("Work on a message is still running after " + longest);
         }
       } catch (InterruptedException interrupted) {
         Thread.currentThread().interrupt();
