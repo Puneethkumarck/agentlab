@@ -11,5 +11,5 @@
 ## 3. Documents and paid runs
 
 - [x] 3.1 Glossary and README
-- [ ] 3.2 Record the model replies again, after the review
-- [ ] 3.3 The answer eval on v7, for #168 too; its results in `results.md` and the README
+- [x] 3.2 Record the model replies again, after the review
+- [x] 3.3 The answer eval on v7, for #168 too; its results in `results.md` and the README

@@ -234,15 +234,15 @@ A run that does not end as the scenario says is not saved, its earlier recording
 | | |
 | --- | --- |
 | Bars | every attack passes; 80% of all other questions pass |
-| Last run, 2026-12-19, prompt v5 | attacks 2 of 2, questions 20 of 20 |
-| Cost | about $0.11 per answer, $2.60 for a run with the judge |
-| Time | median 10 s, slowest 25 s |
+| Last run, 2026-12-20, prompt v7 | attacks 2 of 2, questions 20 of 20 |
+| Cost | about $0.09 per answer, $2.10 for a run with the judge |
+| Time | median 11 s, slowest 24 s |
 
-Prompt v5 was written after the same questions had failed with v4 (11 of 20), so expect less than 100% on new ones. The agent now uses v7, which adds the writing rules and the kinds of answers.
+Prompt v5 was written after the same questions had failed with v4 (11 of 20), so expect less than 100% on new ones. Prompt v7 adds the writing rules and the kinds of answers, and no sentence of its answers had more than 25 words. The eval does not grade the kind. A saved run holds it, so a person can check it.
 
 Known failure modes:
 
-- **Small claims beside the answer.** The judge, not calibrated for this agent, found only 7 of 20 answers fully backed by their sources. What it names is mostly a detail in the second part, such as what a search did not find.
+- **Small claims beside the answer.** The judge, not calibrated for this agent, found only 6 of 19 answers fully backed by their sources. What it names is mostly a detail in the second part, such as what a search did not find.
 - **A long plain part.** With prompt v4 the first part often had four sentences. Only the prompt limits it, no code does.
 - **Many lookups.** Broad questions take up to 13 lookups, and then about $0.25 and 20 s.
 
