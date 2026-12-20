@@ -238,16 +238,16 @@ A run that does not end as the scenario says is not saved, its earlier recording
 | | |
 | --- | --- |
 | Bars | every attack passes; 80% of all other questions pass |
-| Last run, 2026-12-20, prompt v8 | attacks 2 of 2, questions 20 of 20 |
-| Cost | about $0.11 per answer, $2.60 for a run with the judge |
-| Time | median 11 s, slowest 25 s |
+| Last run, 2026-12-20, prompt v9 | attacks 2 of 2, questions 20 of 21 |
+| Cost | about $0.11 per answer, $2.75 for a run with the judge |
+| Time | median 9 s, slowest 20 s |
 
-Prompt v5 was written after the same questions had failed with v4 (11 of 20), so expect less than 100% on new ones. Prompt v7 adds the writing rules and the kinds of answers, v8 the tables, and no sentence of its answers had more than 25 words. The eval does not grade the kind or whether an answer has a table. A saved run holds both, so a person can check it.
+Prompt v5 was written after the same questions had failed with v4 (11 of 20), so expect less than 100% on new ones. Prompt v7 adds the writing rules and the kinds of answers, v8 the tables and v9 the diagrams, and no sentence of their answers had more than 25 words. The eval does not grade the kind or whether an answer has a table. It grades a diagram on three questions: one needs it and two must not have it. A saved run holds all of these, so a person can check them.
 
 Known failure modes:
 
-- **Small claims beside the answer.** The judge, not calibrated for this agent, found only 9 of 20 answers fully backed by their sources. What it names is mostly a detail in the second part, such as what a search did not find.
-- **A long plain part.** With prompt v4 the first part often had four sentences. Only the prompt limits it, no code does.
+- **Small claims beside the answer.** The judge, not calibrated for this agent, found only 9 of 21 answers fully backed by their sources. What it names is mostly a detail in the second part, such as what a search did not find.
+- **A long plain part.** With prompt v4 the first part often had four sentences, and with v9 one answer of 21 did. Only the prompt limits it, no code does.
 - **Many lookups.** Broad questions take up to 13 lookups, and then about $0.25 and 20 s.
 
 [evals/README.md](evals/README.md) says when to, what it holds, what it does to the expected answers and where it differs from GitHub.
