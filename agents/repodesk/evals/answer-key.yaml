@@ -106,7 +106,7 @@ answers:
       - digest
       - \b(10|ten)\b
       - cite|citation|source|link
-      - baseline|\bone (of|variant|version|way)
+      - baseline|\bone (of|variant|version|way)|only the first of
       - not (yet |been )*(built|implemented|done|ready|there|available)|planned|still open|yet to
     sources: [agents/newsdesk/README.md, "issue #93"]
   "11":

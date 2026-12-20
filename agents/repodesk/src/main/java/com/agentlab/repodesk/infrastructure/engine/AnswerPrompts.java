@@ -1,5 +1,6 @@
 package com.agentlab.repodesk.infrastructure.engine;
 
+import com.agentlab.platform.answer.FinishNoticeAdvisor;
 import com.agentlab.platform.guard.Fence;
 import com.agentlab.platform.prompt.PromptRegistry;
 import com.agentlab.repodesk.application.config.RepodeskProperties;
@@ -29,6 +30,8 @@ class AnswerPrompts {
   private static final String QUESTION_PROMPT = "repodesk-question";
 
   private static final String THREAD_PROMPT = "repodesk-thread";
+  private static final String FINISH_SOON_PROMPT = "repodesk-finish-soon";
+  private static final String FINISH_NOW_PROMPT = "repodesk-finish-now";
   private static final Pattern PLACEHOLDER = Pattern.compile("%([A-Z_]+)%");
 
   private static final DateTimeFormatter DAY =
@@ -46,6 +49,7 @@ class AnswerPrompts {
         SYSTEM_PROMPT,
         properties.prompt().systemVersion(),
         Map.of(
+            "MAX_STEPS", Integer.toString(properties.run().maxSteps()),
             "REPOSITORY", properties.repository(),
             "OLD_PLANS", properties.oldPlans(),
             "EVAL_WORKFLOW", properties.evals().workflow(),
@@ -86,13 +90,22 @@ class AnswerPrompts {
     return new QuestionPrompt(text, messages, question);
   }
 
+  FinishNoticeAdvisor finishNotice() {
+    var version = properties.prompt().finishVersion();
+    return new FinishNoticeAdvisor(
+        prompts.load(FINISH_SOON_PROMPT, version).text(),
+        prompts.load(FINISH_NOW_PROMPT, version).text());
+  }
+
   String versions() {
     var versions = properties.prompt();
-    return "%s@%s,%s@%s,%s@%s"
+    return "%s@%s,%s@%s,%s@%s,%s@%s,%s@%s"
         .formatted(
             SYSTEM_PROMPT, versions.systemVersion(),
             QUESTION_PROMPT, versions.questionVersion(),
-            THREAD_PROMPT, versions.threadVersion());
+            THREAD_PROMPT, versions.threadVersion(),
+            FINISH_SOON_PROMPT, versions.finishVersion(),
+            FINISH_NOW_PROMPT, versions.finishVersion());
   }
 
   private static String messages(ThreadExcerpt excerpt) {

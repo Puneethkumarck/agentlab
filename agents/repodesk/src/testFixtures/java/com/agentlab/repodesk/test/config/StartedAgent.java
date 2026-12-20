@@ -44,6 +44,7 @@ public record StartedAgent(ConfigurableApplicationContext context, WorkThreads w
             database,
             "--management.otlp.metrics.export.enabled=false",
             "--repodesk.repository=" + gitHub.repository(),
+            "--repodesk.spending.daily-cap=5",
             "--application.clients.github.url=" + gitHub.url(),
             "--application.clients.github.token=" + StandInGitHub.TOKEN,
             "--application.slack.api-url=" + slack.apiUrl(),

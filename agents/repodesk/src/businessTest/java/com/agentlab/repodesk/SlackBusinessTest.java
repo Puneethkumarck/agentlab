@@ -53,6 +53,7 @@ import org.springframework.test.context.DynamicPropertySource;
     properties = {
       "application.slack.check-interval=500ms",
       "application.slack.retry-delay=200ms",
+      "repodesk.spending.daily-cap=5",
       "application.clients.typesafe.api-key=" + JevStubs.API_KEY
     })
 abstract class SlackBusinessTest {

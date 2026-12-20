@@ -45,3 +45,14 @@ The local stack SHALL keep Grafana's metrics, traces, logs and settings in a nam
 #### Scenario: Compose file
 - **WHEN** the compose file is read
 - **THEN** Grafana LGTM's data folder is a named volume, and Prometheus gets the 90 days and the start-time feature
+
+### Requirement: A share of zero reads as zero
+A panel that shows a share of runs or of calls SHALL show 0% when there were runs or calls and none of the counted kind, and that there were none only when there were none. The axis of a chart of error shares SHALL end at 100%.
+
+#### Scenario: Runs, but none without an answer
+- **WHEN** three runs ended and none of them in "not found"
+- **THEN** the panel shows 0%
+
+#### Scenario: No errors
+- **WHEN** tools were called and none failed
+- **THEN** the axis of the tool error chart ends at 100%

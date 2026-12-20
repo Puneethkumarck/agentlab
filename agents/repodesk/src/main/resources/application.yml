@@ -52,15 +52,17 @@ repodesk:
     workflow: eval.yml
     job: eval scores
   prompt:
-    system-version: v9
+    system-version: v11
     question-version: v3
     thread-version: v1
-    screening-version: v2
+    finish-version: v1
+    screening-version: v3
   thread:
     # The earlier messages of a thread, sent with the question on every step.
     max-chars: 6000
   tools:
-    # Each result is sent again on every later step: the token budget divided by 45 (README.md).
+    # Each result is sent again on every later step, so its size decides how far the tokens go
+    # (README.md).
     result-max-chars: 10000
     search-page-size: 10
     # Issues, pull requests, runs, jobs or files in one page: so many fit into one result.
@@ -70,8 +72,10 @@ repodesk:
     # Lines read from the end of a job's log, before the cut to result-max-chars.
     log-lines: 500
   run:
-    max-steps: 10
-    token-budget: 200000
+    # In the last three steps, or when three quarters of the tokens or the time are used, the model
+    # is told to finish (README.md).
+    max-steps: 16
+    token-budget: 400000
     timeout: 120s
   screening:
     # TypeSafe's decision model decides which messages without a mention are questions (README.md).
@@ -84,7 +88,7 @@ repodesk:
     lifetime: 24h
   spending:
     # USD per UTC day, screenings and answers together (README.md).
-    daily-cap: 5
+    daily-cap: 20
   feedback:
     # Where the list of answers with a thumbs down finds their traces.
     grafana-url: http://localhost:3000

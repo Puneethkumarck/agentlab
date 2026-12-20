@@ -83,7 +83,7 @@ public class ToolLoopAnswerAdapter implements AnswerEngine {
           .toolCallbacks(tools.getToolCallbacks())
           .toolContext(run.asToolContext())
           .advisors(spec ->
-              spec.advisors(REMINDER, guard, RUN_BUDGET, cost)
+              spec.advisors(REMINDER, prompts.finishNotice(), guard, RUN_BUDGET, cost)
                   .param(GuardAdvisor.INPUT, asked.question()))
           .call()
           .chatResponse();

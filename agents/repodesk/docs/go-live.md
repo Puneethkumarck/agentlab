@@ -6,7 +6,7 @@ This page holds no answers to the live questions on purpose: the agent reads thi
 
 ## 1. Record the model replies
 
-Six short conversations with the real models about the made-up shop. It reaches neither Slack nor GitHub. Expect 10 to 20 calls to Claude and 2 to Jev, well under a dollar; the agent's daily cap stops it near $5.
+Six short conversations with the real models about the made-up shop. It reaches neither Slack nor GitHub. Expect 10 to 20 calls to Claude and 2 to Jev, well under a dollar; a daily cap of its own stops it near $5.
 
 ```sh
 docker info > /dev/null && echo "Docker runs"
@@ -105,12 +105,12 @@ If none comes, Slack gave up. Write that in #154: nothing is lost in the agent, 
 
 ### The daily cap †
 
-The agent reads the day's total from the database before each question, so add $5 to it instead of spending it:
+The agent reads the day's total from the database before each question, so add $20 to it instead of spending it:
 
 ```sh
 docker compose exec postgres psql -U agentlab -d agentlab -c "
-  INSERT INTO repodesk.spending VALUES ((now() AT TIME ZONE 'UTC')::date, 5)
-  ON CONFLICT (day) DO UPDATE SET usd = repodesk.spending.usd + 5"
+  INSERT INTO repodesk.spending VALUES ((now() AT TIME ZONE 'UTC')::date, 20)
+  ON CONFLICT (day) DO UPDATE SET usd = repodesk.spending.usd + 20"
 ```
 
 1. Write `@agent is main broken?`
@@ -122,11 +122,11 @@ docker compose exec postgres psql -U agentlab -d agentlab -c "
 
 When the first gets an answer instead, the total did not reach the cap: `SELECT * FROM repodesk.spending`. When it gets nothing, the channel had its notice today already: `SELECT * FROM repodesk.cap_notice`.
 
-Then take the $5 off again, and the notice, or the channel gets none if the real cap is reached today:
+Then take the $20 off again, and the notice, or the channel gets none if the real cap is reached today:
 
 ```sh
 docker compose exec postgres psql -U agentlab -d agentlab -c "
-  UPDATE repodesk.spending SET usd = usd - 5 WHERE day = (now() AT TIME ZONE 'UTC')::date" -c "
+  UPDATE repodesk.spending SET usd = usd - 20 WHERE day = (now() AT TIME ZONE 'UTC')::date" -c "
   DELETE FROM repodesk.cap_notice WHERE day = (now() AT TIME ZONE 'UTC')::date"
 ```
 
@@ -149,7 +149,7 @@ Inviting it has effects that a later removal does not undo:
 
 - **Everyone in the channel can learn what is in the repository**, also people without access to it on GitHub. Look at the member list first, guests included.
 - **Every message people write there goes to TypeSafe**, and questions with their threads go to Anthropic. Tell the channel before you invite it. The line the agent posts on joining says that it reads every message.
-- **One daily cap for all channels.** $5 is about 45 answers at the cost the evals measured.
+- **One daily cap for all channels.** $20 is about 200 answers at the cost the evals measured.
 
 Then `/invite @agent` in the channel.
 

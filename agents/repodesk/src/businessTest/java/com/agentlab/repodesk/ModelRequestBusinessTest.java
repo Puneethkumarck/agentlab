@@ -52,7 +52,7 @@ class ModelRequestBusinessTest extends SlackBusinessTest {
     assertThat(request.get("messages").toString())
         .contains("<question>\\nWhere is the limit? &lt;script&gt;\\n</question>");
     assertThat(request.get("system").toString())
-        .contains("acme/shop", "openspec/changes/archive")
-        .doesNotContain("%REPOSITORY%", "%OLD_PLANS%", "%EVAL_");
+        .contains("acme/shop", "openspec/changes/archive", "at most 16 steps")
+        .doesNotContain("%REPOSITORY%", "%OLD_PLANS%", "%EVAL_", "%MAX_STEPS%");
   }
 }

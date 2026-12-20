@@ -18,7 +18,7 @@ The agent SHALL add the cost of every screening and of every model call of an an
 - **THEN** that call is in the total
 
 ### Requirement: The agent stops at the cap
-Once the day's total reaches the cap, $5 by default and a setting, the agent SHALL neither screen nor start an answer until the next UTC day. An answer already being written SHALL be finished. Work picked up after a restart SHALL be under the cap too. Reaching the cap SHALL be logged once, with the day and the total.
+Once the day's total reaches the cap, $20 by default and a setting, the agent SHALL neither screen nor start an answer until the next UTC day. An answer already being written SHALL be finished. Work picked up after a restart SHALL be under the cap too. Reaching the cap SHALL be logged once, with the day and the total.
 
 #### Scenario: Cap reached
 - **WHEN** the cap is reached and people write messages with and without a mention
