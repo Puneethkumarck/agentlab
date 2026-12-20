@@ -4,6 +4,7 @@ import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.run.RunOutcome;
 
 import java.util.List;
+import java.util.Objects;
 
 public sealed interface AnswerRun {
 
@@ -13,7 +14,8 @@ public sealed interface AnswerRun {
 
   static AnswerRun answered(RunId runId, FinalAnswer answer, List<Source> read) {
     var cited = answer.sources().stream().distinct().map(number -> read.get(number - 1)).toList();
-    return new Answered(runId, new Answer(answer.plain(), answer.details(), cited));
+    var kind = Objects.requireNonNull(answer.kind(), "a valid answer has a kind");
+    return new Answered(runId, new Answer(kind, answer.plain(), answer.details(), cited));
   }
 
   record Answered(RunId runId, Answer answer) implements AnswerRun {

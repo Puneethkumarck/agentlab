@@ -7,9 +7,12 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 public record FinalAnswerArguments(
+    @JsonPropertyDescription(
+            "What the question mainly asks for: status, problem, code or explanation")
+        @Nullable String kind,
     @JsonPropertyDescription("The answer in one to three plain sentences anyone can follow")
         @Nullable String plain,
-    @JsonPropertyDescription("What a developer needs beside it: files, settings, values, reasons")
+    @JsonPropertyDescription("What fits the kind of the answer, beside the plain part")
         @Nullable String details,
     @JsonPropertyDescription("The source numbers, from tool results, that the answer rests on")
         @Nullable List<Integer> sources,

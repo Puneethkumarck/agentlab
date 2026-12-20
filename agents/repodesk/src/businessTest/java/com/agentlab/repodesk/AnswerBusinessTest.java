@@ -1,6 +1,7 @@
 package com.agentlab.repodesk;
 
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answers;
+import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answersAs;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.findsNothing;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.readsFile;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.searches;
@@ -135,6 +136,22 @@ class AnswerBusinessTest extends SlackBusinessTest {
         .startsWith("At most 40 items.\n\nThe class checks:\n- the number\n- the price\n\n");
     assertThat(toolResult(2))
         .contains("AGL-RPD-0108", "A sentence has 26 words", "The class also checks this and this");
+  }
+
+  @Test
+  void shouldRepairAnAnswerOfAnUnknownKind() {
+    // given
+    anthropic.stubConversation(
+        readsFile(LIMITS),
+        answersAs("product", "At most 40.", "`MAX_ITEMS` sets it.", 1),
+        answersAs("code", "At most 40.", "`MAX_ITEMS` sets it.", 1));
+
+    // when
+    var reply = replyTo(QUESTION);
+
+    // then
+    assertThat(reply).startsWith("At most 40.\n\n");
+    assertThat(toolResult(2)).contains("AGL-RPD-0108", "give status, problem, code or explanation");
   }
 
   @Test

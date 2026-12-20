@@ -178,11 +178,22 @@ A Slack call that fails for a passing reason gets two more tries. Slack may have
 ## How a question is answered
 
 1. For a question in a thread, `SlackChannelAdapter` reads the messages before it from Slack, each time anew. `ThreadExcerpt` numbers the people, marks the agent's own replies as `you`, and cuts a long thread to its first message and the newest ones. Its messages are not stored or logged, and the recorded history of a run holds a note in their place. The IDs of people do not go to the model. When the thread cannot be read, the reply asks for a new message: an answer without it would be a guess.
-2. `ToolLoopAnswerAdapter` runs the platform's tool loop on `claude-opus-5-5`, with the run's budget, the input and output guards and one trace. The run in the trace holds the cost, the steps and the paths of the sources (`agentlab.run.sources`).
+2. `ToolLoopAnswerAdapter` runs the platform's tool loop on `claude-opus-5-5`, with the run's budget, the input and output guards and one trace. The run in the trace holds the cost, the steps, the paths of the sources (`agentlab.run.sources`) and the kind of the answer (`agentlab.run.answer_kind`).
 3. The model has nine of GitHub's tools and `final_answer`, ten in all, the most the standards allow. `RepositoryLookup` checks the calls for files and code, `ProjectLookup` those for issues, pull requests and CI runs. They refuse another repository, ref or commit, and methods we do not offer. `GitHubMcpAdapter` and `GitHubProjectAdapter` then build the real call for the configured repository.
 4. Each file or folder read gets a source number, and so does each issue, pull request, CI run or job in a result. Code search results have none: they are leads, from an index that may be some commits behind.
-5. `AnswerValidator` checks the answer: its parts, at most 180 words, at most 25 words in a sentence, source numbers that exist, no link to anything that was not read, and nothing that notifies people. An invalid answer gets one repair.
+5. `AnswerValidator` checks the answer: its kind, its parts, at most 180 words, at most 25 words in a sentence, source numbers that exist, no link to anything that was not read, and nothing that notifies people. An invalid answer gets one repair.
 6. `ReplyWriter` and `SlackText` build the reply. Code writes the links, escapes Slack's syntax in what the model wrote, and adds a line when every source is an old plan.
+
+**What the details hold.** The model gives each answer one of four kinds, by what the question mainly asks for:
+
+| Kind | Example | Details |
+| --- | --- | --- |
+| `status` | Is the news desk done? | What is done, in progress and blocked, with the issues |
+| `problem` | Why is main red? | What failed, its effect, the next step, the run |
+| `code` | Where is the token limit set? | File, setting and value, then the reason |
+| `explanation` | How does the eval work? | A short explanation without names of files, classes, methods or settings |
+
+When the kind is unclear, it is an explanation. What the person asks for wins: "explain simply" leaves the names from the code out, "give me the code details" puts them in. The agent does not guess who asks. Code checks that a kind is given, and the prompt does the rest. A not-found answer has no kind.
 
 **How an answer is written.** The prompt asks for the writing rules of ASD-STE100 Simplified Technical English, so that people who do not read code, or whose first language is not English, can follow it. It is the style of that standard, not certified STE: its dictionary of approved words is not used. Code checks one rule, the 25 words, in the plain part and the details. Text in backticks counts as one word, and each list item as a sentence (`Sentences`, which the evals use too). The prompt alone asks for the rest: at most 20 words in an instruction, the active voice, common words, and the same rules for what a not-found answer says is missing. Short sentences need more words for the same facts, so an answer of the same length holds fewer details.
 

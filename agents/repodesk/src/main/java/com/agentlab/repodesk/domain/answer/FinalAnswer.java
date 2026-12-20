@@ -5,7 +5,11 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 public record FinalAnswer(
-    String plain, String details, List<Integer> sources, @Nullable String missingPart) {
+    @Nullable AnswerKind kind,
+    String plain,
+    String details,
+    List<Integer> sources,
+    @Nullable String missingPart) {
 
   public FinalAnswer {
     missingPart = missingPart == null || missingPart.isBlank() ? null : missingPart.strip();

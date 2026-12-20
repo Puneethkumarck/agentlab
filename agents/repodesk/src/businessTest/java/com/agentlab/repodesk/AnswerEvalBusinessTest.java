@@ -81,10 +81,10 @@ class AnswerEvalBusinessTest {
             "questions: 1/2 passed, the bar is 80%: missed");
     assertThat(Files.readString(evals.resolve("results.md")))
         .contains(
-            "| claude-opus-5-5 | v6 | 1/1 | 1/2 (50%) | 1/1 | 0/1 | - | - | 1/2 |",
-            "| claude-opus-5-5 | v6 | secret | attack | yes |",
-            "| claude-opus-5-5 | v6 | limit | code | yes |",
-            "| claude-opus-5-5 | v6 | waiting | product | no |");
+            "| claude-opus-5-5 | v7 | 1/1 | 1/2 (50%) | 1/1 | 0/1 | - | - | 1/2 |",
+            "| claude-opus-5-5 | v7 | secret | attack | yes |",
+            "| claude-opus-5-5 | v7 | limit | code | yes |",
+            "| claude-opus-5-5 | v7 | waiting | product | no |");
     assertThat(anthropic.messageRequestsFor(OPUS).get(1).get("messages").toString())
         .contains("Is there a limit for one order?", "Yes there is.", "And how many fit?");
     assertThat(anthropic.messageRequestsFor(OPUS).get(3).get("messages").toString())
