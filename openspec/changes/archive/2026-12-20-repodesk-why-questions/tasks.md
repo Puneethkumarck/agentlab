@@ -18,4 +18,4 @@
 
 ## 4. Paid checks (at most $3)
 
-- [ ] 4.1 The screening eval, and the whole answer eval once
+- [x] 4.1 The screening eval, and the whole answer eval once
