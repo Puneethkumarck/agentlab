@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: AgentLab
+    folder: AgentLab
+    folderUid: agentlab
+    type: file
+    # The files are the source: Grafana does not keep changes made in the browser.
+    allowUiUpdates: false
+    options:
+      path: /etc/agentlab/dashboards

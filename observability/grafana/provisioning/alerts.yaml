@@ -1,0 +1,340 @@
+apiVersion: 1
+
+# Every expression gives 1 for an agent that needs a person and 0 otherwise. The objectives are
+# settings of each agent (agentlab.objective). An agent without a metric raises no alert.
+groups:
+  - orgId: 1
+    name: agents
+    folder: AgentLab
+    interval: 1m
+    rules:
+      - uid: agentlab-silent
+        title: Agent sends nothing
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 21600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                (count by (agent) (last_over_time(agentlab_objective_success[1h])) unless count by (agent) (agentlab_objective_success)) > bool 0
+          - refId: B
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: >-
+            {{ $$labels.agent }} has sent no metrics for over 5 minutes. Look at docker compose ps. If it was stopped on purpose, the alert ends within an hour.
+          __dashboardUid__: agentlab-agents
+          __panelId__: "2"
+      - uid: agentlab-success
+        title: Too few runs succeed
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 21600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                ((sum by (agent) (increase(agentlab_runs_total{outcome=~"ANSWERED|NOT_FOUND"}[6h] anchored)) or sum by (agent) (increase(agentlab_runs_total[6h] anchored)) * 0) / sum by (agent) (increase(agentlab_runs_total[6h] anchored)) < bool on (agent) max by (agent) (agentlab_objective_success)) * on (agent) (sum by (agent) (increase(agentlab_runs_total[6h] anchored)) >= bool 5)
+          - refId: B
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: >-
+            Fewer runs of {{ $$labels.agent }} succeeded in the last 6 hours than its objective asks for. Look at Failures by type on the dashboard.
+          __dashboardUid__: agentlab-agents
+          __panelId__: "13"
+      - uid: agentlab-p95
+        title: Runs take too long
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 21600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                (histogram_quantile(0.95, sum by (agent, le) (increase(agentlab_run_milliseconds_bucket[6h] anchored))) > bool on (agent) max by (agent) (agentlab_objective_p95_milliseconds)) * on (agent) (sum by (agent) (increase(agentlab_runs_total[6h] anchored)) >= bool 5)
+          - refId: B
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: >-
+            The p95 time of {{ $$labels.agent }} over the last 6 hours is above its objective. Compare model call time and tool time on the dashboard.
+          __dashboardUid__: agentlab-agents
+          __panelId__: "19"
+      - uid: agentlab-tool-errors
+        title: Tools fail too often
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 21600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                (sum by (agent) (increase(agentlab_tool_calls_total{tool!="final_answer",result="error"}[1h] anchored)) / sum by (agent) (increase(agentlab_tool_calls_total{tool!="final_answer"}[1h] anchored)) > bool 0.05) * on (agent) (sum by (agent) (increase(agentlab_tool_calls_total{tool!="final_answer",result="error"}[1h] anchored)) >= bool 2)
+          - refId: B
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: >-
+            More than 5% of the tool calls of {{ $$labels.agent }} failed in the last hour. Tool error rate on the dashboard shows which tool.
+          __dashboardUid__: agentlab-agents
+          __panelId__: "15"
+      - uid: agentlab-guard-trips
+        title: Guards refuse a lot
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 21600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                sum by (agent) (increase(agentlab_guard_trips_total[15m] anchored)) >= bool 3
+          - refId: B
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels: { severity: warning }
+        annotations:
+          summary: >-
+            Guards of {{ $$labels.agent }} refused at least 3 things in 15 minutes. Somebody may be trying to trick the agent. Look at the agentlab.audit lines in its log.
+          __dashboardUid__: agentlab-agents
+          __panelId__: "32"
+      - uid: agentlab-cost
+        title: Runs cost much more than usual
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 604800, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                (sum by (agent) (increase(agentlab_run_cost_usd_sum[1h] anchored)) / sum by (agent) (increase(agentlab_run_cost_usd_count[1h] anchored)) > bool 2 * sum by (agent) (increase(agentlab_run_cost_usd_sum[7d] anchored)) / sum by (agent) (increase(agentlab_run_cost_usd_count[7d] anchored))) * on (agent) (sum by (agent) (increase(agentlab_run_cost_usd_count[1h] anchored)) >= bool 3)
+          - refId: B
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: >-
+            A run of {{ $$labels.agent }} in the last hour cost on average more than twice as much as in the last week. Look at steps and at the share read from the cache.
+          __dashboardUid__: agentlab-agents
+          __panelId__: "24"
+      - uid: agentlab-spending-80
+        title: 80% of the daily cap is spent
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 21600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                max by (agent) (agentlab_spending_today_usd) / max by (agent) (agentlab_spending_cap_usd) >= bool 0.8
+          - refId: B
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels: { severity: warning }
+        annotations:
+          summary: >-
+            {{ $$labels.agent }} has spent 80% of its daily cap. At 100% it stops answering until midnight UTC.
+          __dashboardUid__: agentlab-agents
+          __panelId__: "37"
+      - uid: agentlab-spending-100
+        title: The daily cap is reached
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 21600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                max by (agent) (agentlab_spending_today_usd) / max by (agent) (agentlab_spending_cap_usd) >= bool 1
+          - refId: B
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels: { severity: critical }
+        annotations:
+          summary: >-
+            {{ $$labels.agent }} has reached its daily cap and answers nothing until midnight UTC. The cap is the setting repodesk.spending.daily-cap.
+          __dashboardUid__: agentlab-agents
+          __panelId__: "37"
+      - uid: agentlab-breaker
+        title: The first model is not trusted
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 21600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                max by (agent) (resilience4j_circuitbreaker_state{name="model-primary",state=~"open|half_open|forced_open"}) > bool 0
+          - refId: B
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels: { severity: critical }
+        annotations:
+          summary: >-
+            The first model of {{ $$labels.agent }} failed so often that calls go to the second one, or only a few to the first as a trial. Look at the provider's status page.
+          __dashboardUid__: agentlab-agents
+          __panelId__: "17"
+      - uid: agentlab-slack
+        title: Not connected to Slack
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 21600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                min by (agent) (agentlab_slack_connected) < bool 1
+          - refId: B
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 3m
+        labels: { severity: critical }
+        annotations:
+          summary: >-
+            {{ $$labels.agent }} has had no connection to Slack for 3 minutes, so it sees no questions. Look for "Not connected to Slack" in its log.
+          __dashboardUid__: agentlab-agents
+          __panelId__: "35"
+      - uid: agentlab-log-errors
+        title: Errors in the log
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 21600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                sum by (agent) (increase(logback_events_total{level="error",agent!=""}[15m] anchored)) > bool 0
+          - refId: B
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels: { severity: warning }
+        annotations:
+          summary: >-
+            {{ $$labels.agent }} logged an error in the last 15 minutes. Read it with docker compose logs {{ $$labels.agent }}.
+          __dashboardUid__: agentlab-agents
+          __panelId__: "53"

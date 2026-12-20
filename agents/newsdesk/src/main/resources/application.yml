@@ -15,6 +15,9 @@ agentlab:
     prices:
       "[claude-opus-5-5]": { input: 4, output: 20, cache-read: 0.20, cache-write: 5 }
       "[claude-sonnet-5-5]": { input: 2, output: 10, cache-read: 0.10, cache-write: 2.50 }
+  objective:
+    # A digest reads a whole news day, so it takes longer than the platform's default of 60s.
+    p95: 180s
 
 newsdesk:
   prompts:

@@ -130,6 +130,17 @@ services:
     image: grafana/otel-lgtm:0.44.0@sha256:9fe7517699e00adb1573b52f5c6217813b1360090629e1f115e2d9f5721a53a2
     ports:
       - 127.0.0.1:3000:3000
+    environment:
+      # A counter's first event is its first sample, and increase() sees only changes. The feature
+      # adds the zero at the counter's start time. The second one is for `increase(x[5m] anchored)`,
+      # which counts exactly; without it events between two bars are lost and few events are guessed.
+      PROMETHEUS_EXTRA_ARGS: --enable-feature=created-timestamp-zero-ingestion,promql-extended-range-selectors --storage.tsdb.retention.time=90d
+    volumes:
+      - lgtm:/data
+      - ./observability/grafana/dashboards:/etc/agentlab/dashboards:ro
+      # Single files, beside the image's own.
+      - ./observability/grafana/provisioning/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/agentlab.yaml:ro
+      - ./observability/grafana/provisioning/alerts.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/agentlab.yaml:ro
     healthcheck:
       test: [CMD, /otel-lgtm/docker/healthcheck.sh]
       interval: 10s
@@ -139,3 +150,4 @@ services:
 
 volumes:
   postgres:
+  lgtm:

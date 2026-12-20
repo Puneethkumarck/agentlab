@@ -118,7 +118,30 @@ curl -s localhost:8080/v1/questions -H 'Content-Type: application/json' \
 3. The trace shows `http post /v1/questions` → `research run` → the `chat <model>` and `execute_tool <tool>` spans, with tokens and cost on the `research run` span (see Observability below).
 4. Each span's `agentlab.payload.ref` names its payload record in Loki: in **Explore** pick **Loki** and query `{service_name="research"} | agentlab_payload_id="<ref>"`, or every record of the run with `{service_name="research"} | trace_id="<trace ID>"`. Metrics are in the **Prometheus** data source.
 
-LGTM keeps no data across a restart of its container.
+The data is in the volume `lgtm`, so it is still there after `docker compose down` and `up`. Metrics are kept for 90 days. `docker compose down -v` deletes it, and the agents' tables too.
+
+### The dashboard
+
+`http://localhost:3000/d/agentlab-agents` shows how every agent does. The table at the top compares them; **Agent** at the top left picks the one for all rows below. Each panel explains itself behind its **i**.
+
+| Row | Answers |
+| --- | --- |
+| All agents | Who needs attention, and which alerts fire? |
+| Overview, Reliability | Do runs succeed? If not, why? |
+| Speed | How long do runs, model calls and tools take? |
+| Cost and tokens | What does it cost, and does the cache work? |
+| Quality and safety | Are answers found? Are final answers sent back? Do guards refuse a lot? |
+| Team Slack agent | Is it connected, what is spent today, how long do people wait, do they like the answers? |
+| Runtime | Memory, CPU, database connections, errors in the log |
+| Latest runs | Which run was it? Each line links to its trace |
+
+Counts are exact, percentiles are estimates from buckets. With few runs a day, choose a longer time range.
+
+**Alerts.** Eleven rules watch success, p95 time, tool errors, guard trips, cost per run, spending at 80% and 100% of the daily cap, the circuit breaker, the Slack connection, errors in the log, and an agent that stopped sending. They show on the dashboard and under **Alerting**, and are sent nowhere else.
+
+**Objectives.** A run should succeed (end `ANSWERED` or `NOT_FOUND`) in 95% of cases and take at most 60 seconds at p95. An agent sets its own with `agentlab.objective.success` and `agentlab.objective.p95` in its `application.yml`; the dashboard and the alerts follow.
+
+**To change it**, edit `observability/grafana/dashboards/agents.json` or `observability/grafana/provisioning/alerts.yaml`. Grafana reads the dashboard again within seconds and the alerts at its next start. A mistake in the alert file stops Grafana from starting, so try it first. Count with `increase(x[5m] anchored)`: plain `increase` loses events between two bars. Changes made in the browser are not kept.
 
 ### Stop it
 
@@ -133,10 +156,11 @@ Every run is one trace, sampled at 1.0, because the trace is the run's history (
 - **Spans.** `http post /v1/questions` → `research run` → `chat <model>` and `execute_tool <tool>`, with Spring AI's advisor spans in between on the framework loop. Chat spans carry the OpenTelemetry GenAI attributes: `gen_ai.usage.input_tokens`, `output_tokens`, `cache_read.input_tokens`, `cache_creation.input_tokens` and `gen_ai.response.finish_reasons`. The `research run` span adds `agentlab.run.outcome`, `agentlab.run.steps`, `agentlab.run.cost_usd`, the token totals, the last model that served the run, and `agentlab.run.prompts` (the prompt versions).
 - **Payloads** (ADR 0002). No span holds prompt or tool content. Each model call's new messages and reply, and each tool call's result, are written with PII masked as an OpenTelemetry log record (scope `agentlab.payload`) in the context of their span. The span references the record through `agentlab.payload.ref`, which matches the record's `agentlab.payload.id`, and gives its size in `agentlab.payload.bytes`. A run's first call records the whole prompt; later calls record only the messages added since.
 - **Summary line.** One JSON line per run on the `agentlab.run` logger (`"event":"run_summary"`), carrying outcome, steps, the four token counts, `costUsd`, `latencyMillis`, model and prompts. Runs that end in an error are summarised with outcome `error`.
-- **Metrics.** `agentlab.runs` (by outcome), `agentlab.run.steps`, `agentlab.run.tokens` (by kind), `agentlab.run.cost`, `agentlab.run.duration`, `agentlab.tool.calls` (by tool and result, error being a result with an AGL error code, a rejected `final_answer` included), `agentlab.guard.trips` (by guard, stage and verdict), `agentlab.model.fallbacks`, and resilience4j's `resilience4j.circuitbreaker.*` for `model-primary`. Every meter carries the tag `agent=research`.
+- **Metrics.** `agentlab.runs` (by outcome), `agentlab.run.steps`, `agentlab.run.tokens` (by kind), `agentlab.run.cost`, `agentlab.run.duration`, `agentlab.tool.calls` (by tool and result, error being a result with an AGL error code, a rejected `final_answer` included), `agentlab.guard.trips` (by guard, stage and verdict), `agentlab.model.fallbacks`, `agentlab.objective.success` and `.p95`, and resilience4j's `resilience4j.circuitbreaker.*` for `model-primary`. A tool name that the model made up is counted as `unknown`. Every meter carries the tag `agent=research`.
 - **Cost.** Each model call is priced at the model that served it (`agentlab.model.prices`), so a run that falls back mid-run is priced per model. A model with no price is counted at 0, with a warning in the log.
 
 | Variable | Default | Effect |
 |---|---|---|
+| `agentlab.telemetry.health-checks` (setting) | `false` | Also traces and measures requests to `/actuator/health` |
 | `AGENTLAB_OTLP_ENABLED` | `false` | Turns on OTLP export of traces, payload log records and metrics |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://localhost:4318` | OTLP/HTTP base URL; `/v1/traces`, `/v1/logs` and `/v1/metrics` are appended |

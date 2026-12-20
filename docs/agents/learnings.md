@@ -187,3 +187,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### A decision that passes the eval by a narrow margin fails in use: read the probability too
 
 #200, 2026-12-20. Jev chose `answer` with 0.59 for a question in the eval, and the case passed. In the live channel the same words got an offer. Look at the probabilities in the saved run, not only at the decisions, and change the prompt until the cases that matter are far from even. Not a check because how much margin is enough depends on the case.
+
+### Grafana and Prometheus in the local stack: try the files in a throwaway container, with events you counted yourself
+
+#202, 2026-12-20. One mistake in a provisioned alert file (`__dashboardUid__` without `__panelId__`) stops Grafana from starting at all, and no test of the file's content shows it. Plain `increase()` is an estimate: a counter's first event is lost, events between two bars are lost, and two events can count as three. The stack's Prometheus has two features switched on against that, and queries use `increase(x[5m] anchored)`. After a change to `observability/` or the image, start the `lgtm` service under another project name and ports, push a known number of events over OTLP, and compare. Not a check because it needs the container; `AgentDashboardTest` covers the names, the mounts and plain `increase`.

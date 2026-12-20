@@ -4,7 +4,6 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 
 import java.util.List;
-import java.util.regex.Pattern;
 
 import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -16,8 +15,6 @@ import org.springframework.ai.model.tool.ToolExecutionResult;
 import org.springframework.ai.tool.definition.ToolDefinition;
 
 public class MeteredToolCallingManager implements ToolCallingManager {
-
-  private static final Pattern ERROR_CODE = Pattern.compile("\"code\"\\s*:\\s*\"AGL-[A-Z]+-\\d+\"");
 
   private final ToolCallingManager delegate;
   private final String agent;
@@ -57,9 +54,11 @@ public class MeteredToolCallingManager implements ToolCallingManager {
                       "agent",
                       agent,
                       "tool",
-                      response.name(),
+                      ToolResults.isUnknownTool(response.responseData())
+                          ? ToolResults.UNKNOWN
+                          : response.name(),
                       "result",
-                      ERROR_CODE.matcher(response.responseData()).find() ? "error" : "success")
+                      ToolResults.isError(response.responseData()) ? "error" : "success")
                   .register(meters)
                   .increment());
     }

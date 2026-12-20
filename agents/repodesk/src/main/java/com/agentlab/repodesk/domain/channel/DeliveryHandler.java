@@ -56,7 +56,7 @@ public class DeliveryHandler {
         () ->
             cap.holdsBackSilently(delivery)
                 ? Optional.empty()
-                : Optional.of(replier.reply(delivery, question)));
+                : Optional.of(replier.replyAfterRestart(delivery, question)));
   }
 
   public Optional<AnswerRun> answerOffered(Delivery delivery) {

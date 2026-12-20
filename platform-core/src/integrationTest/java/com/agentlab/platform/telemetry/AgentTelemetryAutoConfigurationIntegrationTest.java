@@ -15,6 +15,7 @@ import io.opentelemetry.api.OpenTelemetry;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Nested;
@@ -58,6 +59,24 @@ class AgentTelemetryAutoConfigurationIntegrationTest extends TelemetryIntegratio
 
     // then
     assertThat(counter.getId().getTag("agent")).isEqualTo("test-agent");
+  }
+
+  @Test
+  void shouldShowTheObjectiveForSuccess() {
+    // when
+    var success = meters.get("agentlab.objective.success").gauge().value();
+
+    // then
+    assertThat(success).isEqualTo(0.95);
+  }
+
+  @Test
+  void shouldShowTheObjectiveForTime() {
+    // when
+    var p95 = meters.get("agentlab.objective.p95").timeGauge().value(TimeUnit.SECONDS);
+
+    // then
+    assertThat(p95).isEqualTo(60);
   }
 
   @Test
