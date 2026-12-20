@@ -14,4 +14,4 @@
 
 ## The paid run
 
-One run, about $0.0013. Jev met every bar with prompt v1, so the prompt was not tuned, and Haiku was neither built nor run. Two of the three runs were not used.
+Two runs, about $0.0013 each. Jev met every bar in both with prompt v1, so the prompt was not tuned, and Haiku was neither built nor run. The second run was needed because the first showed Jev the wrong writers in three threads; all 47 decisions were the same.

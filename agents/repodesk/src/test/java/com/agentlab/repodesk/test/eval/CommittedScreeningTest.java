@@ -18,12 +18,15 @@ class CommittedScreeningTest {
   private static final EvalDataset DATASET = EvalDatasets.load(EVALS.resolve("screening.yaml"));
 
   @Test
-  void shouldExpectOnlyKnownDecisions() {
+  void shouldHoldAboutFortyMessagesWithKnownDecisions() {
     // when
-    var expected = DATASET.cases().stream().map(EvalCase::outcome).distinct();
+    var expected = DATASET.cases().stream().map(EvalCase::outcome).toList();
 
     // then
-    assertThat(expected).extracting(ScreeningDecision::valueOf).hasSize(3);
+    assertThat(expected)
+        .hasSizeGreaterThanOrEqualTo(40)
+        .extracting(ScreeningDecision::valueOf)
+        .contains(ScreeningDecision.values());
   }
 
   @Test

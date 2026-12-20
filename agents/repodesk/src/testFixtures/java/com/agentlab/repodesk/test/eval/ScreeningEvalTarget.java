@@ -11,8 +11,8 @@ import com.agentlab.repodesk.domain.answer.SlackThread;
 import com.agentlab.repodesk.domain.answer.ThreadMessage;
 import com.agentlab.repodesk.domain.answer.Writer;
 import com.agentlab.repodesk.domain.channel.Screener;
-import com.agentlab.repodesk.test.eval.KeyedAnswer.Author;
-import com.agentlab.repodesk.test.eval.KeyedAnswer.Earlier;
+import com.agentlab.repodesk.domain.exceptions.ScreeningFailedException;
+import com.agentlab.repodesk.test.eval.EarlierMessages.Line;
 import com.agentlab.repodesk.test.slack.StandInSlack;
 
 import lombok.RequiredArgsConstructor;
@@ -33,7 +33,8 @@ final class ScreeningEvalTarget implements EvalTarget {
   static final String UNDECIDED = "UNDECIDED";
 
   private static final String WRITER = "U123ABC456";
-  private static final String OTHER_WRITER = "U456DEF789";
+  private static final String AGENT = "agent";
+  private static final String ASKER = "asker";
 
   private final Screener screener;
   private final RecordingDecisionModel recorder;
@@ -45,16 +46,19 @@ final class ScreeningEvalTarget implements EvalTarget {
     recorder.reset();
     var message = Question.of(evalCase.question(), WRITER);
     var earlier = threads.before(evalCase.id()).stream().map(ScreeningEvalTarget::message).toList();
+    var asked =
+        earlier.isEmpty()
+            ? message
+            : message.inThread(new SlackThread(StandInSlack.AGENT_USER, earlier));
+    return recorded(decision(evalCase, asked), recorder.last());
+  }
+
+  private String decision(EvalCase evalCase, Question asked) {
     try {
-      var decision =
-          screener.screen(
-              earlier.isEmpty()
-                  ? message
-                  : message.inThread(new SlackThread(StandInSlack.AGENT_USER, earlier)));
-      return recorded(decision.name(), recorder.last());
-    } catch (RuntimeException failure) {
+      return screener.screen(asked).name();
+    } catch (ScreeningFailedException failure) {
       log.warn("Screening case {} got no decision", evalCase.id(), failure);
-      return recorded(UNDECIDED, recorder.last());
+      return UNDECIDED;
     }
   }
 
@@ -86,9 +90,15 @@ final class ScreeningEvalTarget implements EvalTarget {
         : Objects.requireNonNullElse(response.getMetadata().getUsage().getPromptTokens(), 0);
   }
 
-  private static ThreadMessage message(Earlier earlier) {
-    return new ThreadMessage(
-        earlier.from() == Author.AGENT ? Writer.AGENT : Writer.person(OTHER_WRITER),
-        earlier.text());
+  private static ThreadMessage message(Line line) {
+    return new ThreadMessage(writer(line.from()), line.text());
+  }
+
+  private static Writer writer(String from) {
+    return switch (from) {
+      case AGENT -> Writer.AGENT;
+      case ASKER -> Writer.person(WRITER);
+      default -> Writer.person("U-" + from);
+    };
   }
 }

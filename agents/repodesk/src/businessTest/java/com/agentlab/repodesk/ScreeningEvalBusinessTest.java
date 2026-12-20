@@ -42,6 +42,7 @@ class ScreeningEvalBusinessTest {
     }
     SharedWireMock.server().resetAll();
     jev.decidesAbout("Good morning", "offer");
+    jev.decidesAbout("Thank you all", "ignore");
     jev.decidesAbout("and for two orders?", "answer");
   }
 
@@ -58,15 +59,16 @@ class ScreeningEvalBusinessTest {
     assertThat(bars)
         .extracting(Bar::toString)
         .containsExactly(
-            "decided: 2/2 passed, the bar is 100%: met",
-            "to ignore, not answered: 1/1 passed, the bar is 100%: met",
-            "to ignore, left alone: 0/1 passed, the bar is 95%: missed");
+            "decided: 3/3 passed, the bar is 100%: met",
+            "to ignore, not answered: 2/2 passed, the bar is 100%: met",
+            "to ignore, no offer: 1/2 passed, the bar is 95%: missed");
     assertThat(Files.readString(evals.resolve("screening-results.md")))
         .contains(
-            "| 0/1 | 1/1 | 0/1 | 0/1 | 0 / 0 / 0 | 0 | 0.000021 |",
+            "| 0/2 | 1/2 | 0/1 | 0/1 | 0 / 0 / 0 | 0 | 0.000021 |",
             "| greeting | IGNORE | OFFER | 0.25 | 0.50 |");
     assertThat(jev.requests().getLast().toString())
-        .contains("How many items fit into one order?", "At most 40.", "and for two orders?");
+        .contains("How many items fit into one order?", "At most 40.", "and for two orders?")
+        .doesNotContain("person 2");
     assertThat(anthropic.messageRequests()).isEmpty();
   }
 
@@ -77,7 +79,10 @@ class ScreeningEvalBusinessTest {
         new ScreeningEval(evals)
             .ask(MadeUpShop.load(), NOW, runs, JevStubs.API_KEY, SCRIPTED_MODEL);
     var messages = evals.resolve("screening.yaml");
-    Files.writeString(messages, Files.readString(messages).replace("IGNORE", "OFFER"));
+    Files.writeString(
+        messages,
+        Files.readString(messages)
+            .replace("Good morning\n    outcome: IGNORE", "Good morning\n    outcome: OFFER"));
     var eval = new ScreeningEval(evals);
     SharedWireMock.server().resetAll();
 
@@ -86,6 +91,8 @@ class ScreeningEvalBusinessTest {
 
     // then
     assertThat(bars).allMatch(Bar::met);
+    assertThat(Files.readString(evals.resolve("screening-results.md")))
+        .contains("| 0/1 | 0/1 | 0/1 | 0/1 | 0 / 1 / 0 |");
     assertThat(jev.requests()).isEmpty();
   }
 
@@ -100,6 +107,6 @@ class ScreeningEvalBusinessTest {
     var bars = eval.grade(saved);
 
     // then
-    assertThat(bars.getFirst()).hasToString("decided: 1/2 passed, the bar is 100%: missed");
+    assertThat(bars.getFirst()).hasToString("decided: 2/3 passed, the bar is 100%: missed");
   }
 }

@@ -1,20 +1,21 @@
-# Messages written in the thread before the case of the same ID in screening.yaml.
+# Messages written in the thread before the case of the same ID in screening.yaml. From: `agent`, `asker` (who
+# also wrote the case), or any other name.
 threads:
   I13:
-    - from: person
+    - from: asker
       text: "How long do we cache Wikipedia pages?"
     - from: agent
       text: "Wikipedia pages are cached for 1 hour after they are fetched."
   I18:
-    - from: person
+    - from: sam
       text: "I think the step limit is too low"
   A15:
-    - from: person
+    - from: asker
       text: "How long do we cache Wikipedia pages?"
     - from: agent
       text: "Wikipedia pages are cached for 1 hour after they are fetched."
   A16:
-    - from: person
+    - from: sam
       text: "CI takes forever today"
-    - from: person
+    - from: ana
       text: "yeah, 20 minutes for my last push"

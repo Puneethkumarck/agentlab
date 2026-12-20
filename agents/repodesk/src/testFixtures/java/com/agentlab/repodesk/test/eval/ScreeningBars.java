@@ -30,8 +30,8 @@ public final class ScreeningBars {
             toIgnore,
             1),
         new Bar(
-            "to ignore, left alone",
-            count(report, ScreeningDecision.IGNORE, ScreeningDecision.IGNORE),
+            "to ignore, no offer",
+            toIgnore - count(report, ScreeningDecision.IGNORE, ScreeningDecision.OFFER),
             toIgnore,
             threshold));
   }

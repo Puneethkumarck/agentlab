@@ -26,7 +26,7 @@ class ScreeningBarsTest {
         .containsExactly(
             "decided: 21/21 passed, the bar is 100%: met",
             "to ignore, not answered: 20/20 passed, the bar is 100%: met",
-            "to ignore, left alone: 19/20 passed, the bar is 95%: met");
+            "to ignore, no offer: 19/20 passed, the bar is 95%: met");
   }
 
   @Test
@@ -43,9 +43,10 @@ class ScreeningBarsTest {
   }
 
   @Test
-  void shouldMissTheBarWithOneAnswer() {
+  void shouldMissOnlyTheBarOfAnswersWithOneAnswerAndOneOffer() {
     // given
-    var report = screening(ignored(40), screened("1", "IGNORE", "ANSWER"));
+    var report =
+        screening(ignored(20), screened("1", "IGNORE", "ANSWER"), screened("2", "IGNORE", "OFFER"));
 
     // when
     var bars = ScreeningBars.of(report, 0.95);
@@ -55,7 +56,7 @@ class ScreeningBarsTest {
   }
 
   @Test
-  void shouldNotCountAFailedScreeningAsLeftAlone() {
+  void shouldMissABarWhenAScreeningFailed() {
     // given
     var report = screening(ignored(40), screened("1", "IGNORE", ScreeningEvalTarget.UNDECIDED));
 
@@ -64,5 +65,17 @@ class ScreeningBarsTest {
 
     // then
     assertThat(bars).extracting(Bar::met).containsExactly(false, true, true);
+  }
+
+  @Test
+  void shouldMissTheBarsWithoutAMessageToIgnore() {
+    // given
+    var report = screening(ignored(0), screened("1", "ANSWER", "ANSWER"));
+
+    // when
+    var bars = ScreeningBars.of(report, 0.95);
+
+    // then
+    assertThat(bars).extracting(Bar::met).containsExactly(true, false, false);
   }
 }

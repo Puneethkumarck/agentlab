@@ -1,7 +1,6 @@
 package com.agentlab.repodesk.test.eval;
 
 import com.agentlab.platform.eval.EvalDataset;
-import com.agentlab.repodesk.test.eval.KeyedAnswer.Earlier;
 
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.dataformat.yaml.YAMLMapper;
@@ -13,10 +12,12 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
-public record EarlierMessages(Map<String, List<Earlier>> threads) {
+public record EarlierMessages(Map<String, List<Line>> threads) {
 
   private static final YAMLMapper YAML =
       YAMLMapper.builder().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
+
+  public record Line(String from, String text) {}
 
   public EarlierMessages {
     threads = Map.copyOf(threads);
@@ -30,7 +31,7 @@ public record EarlierMessages(Map<String, List<Earlier>> threads) {
     }
   }
 
-  public List<Earlier> before(String id) {
+  public List<Line> before(String id) {
     return threads.getOrDefault(id, List.of());
   }
 
