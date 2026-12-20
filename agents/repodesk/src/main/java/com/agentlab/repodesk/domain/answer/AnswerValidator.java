@@ -22,6 +22,7 @@ public class AnswerValidator {
   static final int MAX_TABLE_WORDS = 80;
   static final int MAX_TABLE_CHARS = 1000;
 
+  private static final double ACCEPTED = 1.2;
   private static final int SHOWN_WORDS = 8;
 
   private static final Pattern LINK =
@@ -79,14 +80,14 @@ public class AnswerValidator {
         .distinct()
         .forEach(number -> problems.add("Source " + number + " was not read in this run"));
     var words = words(answer.plain()) + words(answer.details());
-    if (words > MAX_WORDS) {
+    if (isTooLong(words, MAX_WORDS)) {
       problems.add(
           "The answer has %d words; at most %d are allowed, and about 120 is right"
               .formatted(words, MAX_WORDS));
     }
     Stream.of(answer.plain(), answer.details())
         .flatMap(part -> Sentences.of(part).stream())
-        .filter(sentence -> Sentences.words(sentence) > Sentences.MAX_WORDS)
+        .filter(sentence -> isTooLong(Sentences.words(sentence), Sentences.MAX_WORDS))
         .map(AnswerValidator::tooLong)
         .forEach(problems::add);
   }
@@ -137,7 +138,7 @@ public class AnswerValidator {
         || answer.diagram() != null) {
       problems.add("A not-found answer holds only the missing part");
     }
-    if (missingPart.length() > MAX_MISSING_PART_CHARS) {
+    if (isTooLong(missingPart.length(), MAX_MISSING_PART_CHARS)) {
       problems.add(
           "The missing part is longer than %d characters; name it in a few words"
               .formatted(MAX_MISSING_PART_CHARS));
@@ -155,6 +156,10 @@ public class AnswerValidator {
     if (NOTIFIES.matcher(text).find()) {
       problems.add("The text notifies people; leave out @channel, @here and mentions");
     }
+  }
+
+  private static boolean isTooLong(long length, int limit) {
+    return length > limit * ACCEPTED;
   }
 
   private static long words(String text) {

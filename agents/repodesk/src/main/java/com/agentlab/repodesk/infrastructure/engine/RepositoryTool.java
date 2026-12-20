@@ -3,6 +3,7 @@ package com.agentlab.repodesk.infrastructure.engine;
 import static java.util.Locale.ROOT;
 
 import com.agentlab.repodesk.domain.exceptions.GitHubClientException;
+import com.agentlab.repodesk.domain.exceptions.GitHubRateLimitException;
 import com.agentlab.repodesk.domain.exceptions.GitHubResponseException;
 import com.agentlab.repodesk.domain.exceptions.GitHubServerException;
 import com.agentlab.repodesk.domain.exceptions.InvalidToolArgumentException;
@@ -59,7 +60,7 @@ final class RepositoryTool<A> implements ToolCallback {
 
   private static boolean isGitHubFailure(RuntimeException failure) {
     return switch (failure) {
-      case GitHubServerException _, GitHubResponseException _ -> true;
+      case GitHubServerException _, GitHubResponseException _, GitHubRateLimitException _ -> true;
       case GitHubClientException refused -> refused.isAccessDenied();
       default -> false;
     };

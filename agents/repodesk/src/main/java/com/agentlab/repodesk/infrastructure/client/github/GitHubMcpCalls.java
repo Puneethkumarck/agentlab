@@ -1,6 +1,7 @@
 package com.agentlab.repodesk.infrastructure.client.github;
 
 import com.agentlab.repodesk.domain.exceptions.GitHubClientException;
+import com.agentlab.repodesk.domain.exceptions.GitHubRateLimitException;
 import com.agentlab.repodesk.domain.exceptions.GitHubResponseException;
 import com.agentlab.repodesk.domain.exceptions.GitHubServerException;
 import com.agentlab.repodesk.domain.repository.RepositoryName;
@@ -34,8 +35,9 @@ import org.springframework.stereotype.Component;
 public class GitHubMcpCalls {
 
   private static final Pattern UNAVAILABLE = Pattern.compile(": 5\\d\\d ");
-  private static final Pattern ACCESS_DENIED =
-      Pattern.compile(": (?:401|403|429) |\\brate limit", Pattern.CASE_INSENSITIVE);
+  private static final Pattern RATE_LIMITED =
+      Pattern.compile(": 429 |\\brate limit", Pattern.CASE_INSENSITIVE);
+  private static final Pattern ACCESS_DENIED = Pattern.compile(": 40[13] ");
   private static final String BAD_TOKEN = "Bad Request. Status code:400";
 
   private final McpSyncClient client;
@@ -90,6 +92,9 @@ public class GitHubMcpCalls {
   static RuntimeException failed(String tool, String reason) {
     if (UNAVAILABLE.matcher(reason).find()) {
       return GitHubServerException.of(tool);
+    }
+    if (RATE_LIMITED.matcher(reason).find()) {
+      return GitHubRateLimitException.of(tool, reason);
     }
     return ACCESS_DENIED.matcher(reason).find()
         ? GitHubClientException.denied(tool, reason)

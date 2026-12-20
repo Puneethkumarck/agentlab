@@ -143,7 +143,7 @@ class AnswerBusinessTest extends SlackBusinessTest {
         readsFile(LIMITS),
         answers(
             "At most 40 items.",
-            "The class also checks " + "this and ".repeat(10) + "that too.",
+            "The class also checks " + "this and ".repeat(13) + "that too.",
             1),
         answers("At most 40 items.", "The class checks:\n- the number\n- the price", 1));
 
@@ -154,7 +154,24 @@ class AnswerBusinessTest extends SlackBusinessTest {
     assertThat(reply)
         .startsWith("At most 40 items.\n\nThe class checks:\n- the number\n- the price\n\n");
     assertThat(toolResult(2))
-        .contains("AGL-RPD-0108", "A sentence has 26 words", "The class also checks this and this");
+        .contains("AGL-RPD-0108", "A sentence has 32 words", "The class also checks this and this");
+  }
+
+  @Test
+  void shouldPostAnAnswerThatIsSlightlyTooLong() {
+    // given
+    anthropic.stubConversation(
+        readsFile(LIMITS),
+        answers(
+            "At most 40 items.",
+            "The class also checks " + "this and ".repeat(10) + "that too.",
+            1));
+
+    // when
+    var reply = replyTo(QUESTION);
+
+    // then
+    assertThat(reply).startsWith("At most 40 items.\n\nThe class also checks this and");
   }
 
   static Stream<Arguments> answersWithoutAKnownKind() {

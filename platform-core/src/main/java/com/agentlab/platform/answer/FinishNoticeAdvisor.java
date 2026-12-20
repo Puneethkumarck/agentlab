@@ -66,6 +66,7 @@ public class FinishNoticeAdvisor implements CallAdvisor {
     var position =
         String.format(
             Locale.ROOT, last ? LAST_STEP : STEP, run.usage().steps() + 1, run.budget().maxSteps());
-    return position + (last || !run.notices().isEmpty() ? laterNotice : firstNotice);
+    var lookUp = run.notices().isEmpty() && run.budget().fitsALookUp(run.usage());
+    return position + (lookUp ? firstNotice : laterNotice);
   }
 }

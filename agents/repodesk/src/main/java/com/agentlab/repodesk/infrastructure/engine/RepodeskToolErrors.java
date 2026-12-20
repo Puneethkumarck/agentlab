@@ -14,6 +14,7 @@ public final class RepodeskToolErrors {
   public static final ToolErrorCodes CODES = new ToolErrorCodes(ErrorPrefix.REPODESK);
   public static final String INVALID_FINAL_ANSWER = CODES.code(108);
   public static final String OUTSIDE_REPOSITORY = CODES.code(109);
+  public static final String RATE_LIMITED = CODES.code(110);
   public static final FinalAnswerErrors FINAL_ANSWER =
       new FinalAnswerErrors(
           INVALID_FINAL_ANSWER,

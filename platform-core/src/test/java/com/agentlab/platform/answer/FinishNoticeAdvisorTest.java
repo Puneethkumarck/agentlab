@@ -56,7 +56,11 @@ class FinishNoticeAdvisorTest {
   @ParameterizedTest
   @CsvSource(
       delimiter = '|',
-      value = {"2 | Step 3 of 5. Finish soon.", "4 | Step 5 of 5, the last one. Finish now."})
+      value = {
+        "2 | Step 3 of 5. Finish soon.",
+        "3 | Step 4 of 5. Finish now.",
+        "4 | Step 5 of 5, the last one. Finish now."
+      })
   void shouldAddTheNoticeAfterTheUnchangedMessages(int steps, String notice) {
     // given
     for (var step = 0; step < steps; step++) {

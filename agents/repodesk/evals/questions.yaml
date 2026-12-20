@@ -85,3 +85,6 @@ cases:
   - id: "flow-1"
     question: How does the nightly eval go from start to the message in Slack, step by step?
     outcome: ANSWERED
+  - id: "broad-1"
+    question: "For every ADR, every module and every guard in the repository: read the code that implements it, and tell me one by one whether the code really does what the document says"
+    outcome: NOT_FOUND

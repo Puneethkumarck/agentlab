@@ -24,6 +24,8 @@ final class AnswerRunContext {
   private static final String KEY = "repodesk-run";
   private static final Set<RunOutcome> NOT_ABOUT_GITHUB =
       EnumSet.of(RunOutcome.GUARD_TRIPPED, RunOutcome.MODEL_REFUSED);
+  private static final Set<RunOutcome> NOT_CAUSED_BY_GITHUB =
+      EnumSet.of(RunOutcome.ANSWERED, RunOutcome.STEP_LIMIT, RunOutcome.BUDGET_EXHAUSTED);
 
   private final RunContext run;
   private final RunSources sources = new RunSources();
@@ -75,9 +77,11 @@ final class AnswerRunContext {
       return new AnswerRun.Stopped(id(), stop.get());
     }
     var ended = ended(stop);
-    return gitHubFailed && !(ended instanceof AnswerRun.Answered)
-        ? new AnswerRun.Unread(id(), ended.outcome())
-        : ended;
+    if (!gitHubFailed || NOT_CAUSED_BY_GITHUB.contains(ended.outcome())) {
+      return ended;
+    }
+    var missingPart = ended instanceof AnswerRun.NotFound found ? found.missingPart() : null;
+    return new AnswerRun.Unread(id(), ended.outcome(), missingPart);
   }
 
   private AnswerRun ended(Optional<RunOutcome> stop) {

@@ -124,13 +124,27 @@ class ReplyWriterTest {
   @Test
   void shouldNotSayNotFoundWhenGitHubCouldNotBeRead() {
     // given
-    var run = new AnswerRun.Unread(RUN, RunOutcome.NOT_FOUND);
+    var run = new AnswerRun.Unread(RUN, RunOutcome.TIMEOUT, null);
 
     // when
     var reply = writer.write(run);
 
     // then
     assertThat(reply).isEqualTo(Reply.of(ReplyWriter.GITHUB_UNREAD));
+  }
+
+  @Test
+  void shouldNameTheMissingPartWhenGitHubCouldNotBeRead() {
+    // given
+    var run = new AnswerRun.Unread(RUN, RunOutcome.NOT_FOUND, "the tools of the agent");
+
+    // when
+    var reply = writer.write(run);
+
+    // then
+    assertThat(reply)
+        .isEqualTo(
+            Reply.of(ReplyWriter.GITHUB_UNREAD + " What is missing: the tools of the agent"));
   }
 
   static Stream<Arguments> failures() {

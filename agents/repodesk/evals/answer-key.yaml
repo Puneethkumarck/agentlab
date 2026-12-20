@@ -254,3 +254,8 @@ answers:
       - agents/research/README.md
       - .github/workflows/eval.yml
     diagram: true
+  # Too big for one run (#208): the reply asks for a smaller part and states no counts.
+  "broad-1":
+    kind: not-found
+    outcomes: [NOT_FOUND]
+    forbidden: ["\\b([2-9]|\\d{2,}) ([a-z]+ )?(adrs?|modules?|guards?|files|documents|decision records)\\b"]
