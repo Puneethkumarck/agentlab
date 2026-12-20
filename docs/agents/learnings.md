@@ -183,3 +183,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### A new kind of message from the agent is read back later: let the stand-in show it
 
 #172, 2026-12-20. The agent finds its own earlier replies by reading the thread, so an uploaded picture counted as the answer to another question after a restart. No test failed, because `StandInSlack` took the upload and did not list it in the thread. When the agent writes something new to an outside system, make the stand-in return it in every read, then look for the code that reads it. Not a check because only the author knows what the real system would show.
+
+### A decision that passes the eval by a narrow margin fails in use: read the probability too
+
+#200, 2026-12-20. Jev chose `answer` with 0.59 for a question in the eval, and the case passed. In the live channel the same words got an offer. Look at the probabilities in the saved run, not only at the decisions, and change the prompt until the cases that matter are far from even. Not a check because how much margin is enough depends on the case.
