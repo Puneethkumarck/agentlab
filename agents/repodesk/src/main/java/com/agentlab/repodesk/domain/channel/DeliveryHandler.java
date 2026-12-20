@@ -22,6 +22,7 @@ public class DeliveryHandler {
   private final MentionHandler mentions;
   private final MessageHandler messages;
   private final QuestionReplier replier;
+  private final CapNotice cap;
   private final @Nullable Screener screener;
 
   public Optional<Delivery> receive(DeliveryKind kind, IncomingMessage incoming) {
@@ -43,17 +44,23 @@ public class DeliveryHandler {
         delivery,
         () ->
             switch (delivery.kind()) {
-              case MENTION -> mentions.handle(delivery, question);
+              case MENTION -> underTheCap(delivery, () -> mentions.handle(delivery, question));
               case MESSAGE -> messages.handle(delivery, question);
             });
   }
 
   public Optional<AnswerRun> answer(Delivery delivery, Question question) {
-    return recordingFailure(delivery, () -> Optional.of(replier.reply(delivery, question)));
+    return recordingFailure(
+        delivery,
+        () -> underTheCap(delivery, () -> Optional.of(replier.reply(delivery, question))));
   }
 
   public Optional<AnswerRun> answerOffered(Delivery delivery) {
     return recordingFailure(delivery, () -> replier.replyAsItStands(delivery));
+  }
+
+  private Optional<AnswerRun> underTheCap(Delivery delivery, Supplier<Optional<AnswerRun>> work) {
+    return cap.holdsBack(delivery) ? Optional.empty() : work.get();
   }
 
   private Optional<AnswerRun> recordingFailure(

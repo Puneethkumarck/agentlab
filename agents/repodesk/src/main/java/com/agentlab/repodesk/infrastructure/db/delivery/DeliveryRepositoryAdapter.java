@@ -1,5 +1,6 @@
 package com.agentlab.repodesk.infrastructure.db.delivery;
 
+import static com.agentlab.repodesk.infrastructure.db.Statements.typed;
 import static com.agentlab.repodesk.infrastructure.db.delivery.DeliveryTable.CHANGED_AT;
 import static com.agentlab.repodesk.infrastructure.db.delivery.DeliveryTable.CHANNEL;
 import static com.agentlab.repodesk.infrastructure.db.delivery.DeliveryTable.DELIVERY;
@@ -19,7 +20,6 @@ import com.agentlab.repodesk.domain.channel.DeliveryKind;
 import com.agentlab.repodesk.domain.channel.DeliveryRepository;
 import com.agentlab.repodesk.domain.channel.DeliveryStatus;
 import com.agentlab.repodesk.domain.channel.MessageRef;
-import com.agentlab.repodesk.domain.exceptions.DatabaseUnavailableException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -28,12 +28,10 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Supplier;
 
 import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Record;
-import org.jooq.exception.DataAccessException;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -163,13 +161,5 @@ public class DeliveryRepositoryAdapter implements DeliveryRepository {
         new MessageRef(row.get(CHANNEL), row.get(MESSAGE_TS), row.get(THREAD_TS)),
         DeliveryKind.valueOf(row.get(KIND)),
         DeliveryStatus.valueOf(row.get(STATUS)));
-  }
-
-  private static <T> T typed(Supplier<T> statement) {
-    try {
-      return statement.get();
-    } catch (DataAccessException | org.springframework.dao.DataAccessException failure) {
-      throw DatabaseUnavailableException.of(failure);
-    }
   }
 }

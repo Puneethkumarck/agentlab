@@ -46,6 +46,7 @@ public class SlackChannelAdapter implements SlackChannel {
   private final MethodsClient slack;
   private final SlackCalls calls;
   private final AtomicReference<String> agentId = new AtomicReference<>();
+  private final AtomicReference<String> workspace = new AtomicReference<>();
 
   @Override
   public String agentId() {
@@ -216,6 +217,22 @@ public class SlackChannelAdapter implements SlackChannel {
     } catch (SlackServerException failure) {
       return posted(message, text).orElseThrow(() -> failure);
     }
+  }
+
+  @Override
+  public String link(String channel, String thread, String reply) {
+    return "%sarchives/%s/p%s?thread_ts=%s&cid=%s"
+        .formatted(workspace(), channel, reply.replace(".", ""), thread, channel);
+  }
+
+  private String workspace() {
+    var known = workspace.get();
+    if (known != null) {
+      return known;
+    }
+    var asked = calls.retried("auth.test", "", () -> slack.authTest(request -> request)).getUrl();
+    workspace.set(asked);
+    return asked;
   }
 
   @Override

@@ -37,7 +37,7 @@ One thing in the repository or its GitHub project that a run read: a file, a fol
 _Avoid_: document, reference, tool result
 
 **Daily cap**:
-The most the agent may spend on model calls in one UTC day, screening included. Once it is reached, the agent says so once in each channel where someone asks, then neither screens nor answers until the next day.
+The most the agent may spend on model calls in one UTC day, screening included. Once it is reached, the agent says so once in each channel where someone mentions it, then neither screens nor answers until the next day.
 _Avoid_: run budget (one run's limits), quota, rate limit
 
 **Feedback**:

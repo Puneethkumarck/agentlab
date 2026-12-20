@@ -174,6 +174,10 @@ public final class SlackEventFixtures {
         .formatted(user, emoji, timestamp);
   }
 
+  public static String reactionRemoved(String emoji, String user, String timestamp) {
+    return reaction(emoji, user, timestamp).replace("reaction_added", "reaction_removed");
+  }
+
   public static String reactionToAFile(String emoji) {
     return """
     {"type":"reaction_added","user":"U0ANNA001","reaction":"%s","item_user":"U123ABC456",

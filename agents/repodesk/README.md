@@ -2,7 +2,7 @@
 
 Answers a team's questions in Slack from its GitHub repository. Its words are in [CONTEXT.md](CONTEXT.md), its decisions in [docs/adr](docs/adr), its error codes in [ERRORS.md](ERRORS.md) and its [threat model](THREAT-MODEL.md).
 
-It answers from code, documents, issues, pull requests and CI runs: the message gets ⏳, then one answer in its thread with links to the sources, and the ⏳ goes. A message that mentions it is always answered. Every other message is screened: the agent answers when it is a question the repository can answer. When it is not sure, it adds 👀 and looks the question up only if someone adds 👀 too. Otherwise it stays silent. A question asked in a thread is understood from the messages before it. Until #153 is in, keep it in a private test channel.
+It answers from code, documents, issues, pull requests and CI runs: the message gets ⏳, then one answer in its thread with links to the sources, and the ⏳ goes. A message that mentions it is always answered. Every other message is screened: the agent answers when it is a question the repository can answer. When it is not sure, it adds 👀 and looks the question up only if someone adds 👀 too. Otherwise it stays silent. A question asked in a thread is understood from the messages before it. It stops for the day once it has spent $5 ([Daily cap](#daily-cap)). Until the bars of #154 are met, keep it in a private test channel.
 
 **Every message people write in its channels leaves Slack.** To screen a message, the agent sends its text and the earlier messages of its thread to TypeSafe. To answer one, it sends them to Anthropic. See [Screening](#screening).
 
@@ -35,7 +35,7 @@ The TypeSafe key comes from [console.typesafe.ai/keys](https://console.typesafe.
 | Socket Mode | on |
 | App-level token scope | `connections:write` |
 | Bot token scopes | `app_mentions:read`, `channels:history`, `groups:history`, `channels:read`, `groups:read`, `chat:write`, `reactions:read`, `reactions:write` |
-| Bot events | `app_mention`, `message.channels`, `message.groups`, `reaction_added`, `member_joined_channel` |
+| Bot events | `app_mention`, `message.channels`, `message.groups`, `reaction_added`, `reaction_removed`, `member_joined_channel` |
 
 ## How a message is handled
 
@@ -50,7 +50,7 @@ Slack closes a connection every few hours. The agent opens a new one when Slack 
 
 ## What it records
 
-One table in Postgres, `repodesk.delivery`, has a row for each message event: the IDs of the channel, the message and its thread, whether it was a mention, a status, the ID of the reply, the run's ID and times. It never holds text ([ADR-0002](docs/adr/0002-slack-deliveries-in-a-postgres-table.md)). Rows are not deleted.
+The table `repodesk.delivery` in Postgres has a row for each message event: the IDs of the channel, the message and its thread, whether it was a mention, a status, the ID of the reply, the run's ID and times. It never holds text ([ADR-0002](docs/adr/0002-slack-deliveries-in-a-postgres-table.md)). Rows are not deleted.
 
 | Status | Meaning |
 | --- | --- |
@@ -62,6 +62,8 @@ One table in Postgres, `repodesk.delivery`, has a row for each message event: th
 | `FAILED` | The work ended in a failure; the thread may have a reply that says so |
 
 When the agent starts, `PickUpHandler` takes what is still `RECEIVED` or `WORKING`, once Slack is connected. It first looks in the thread for a reply of its own that no row holds: then the agent stopped between posting and saving, and nothing is posted again. Otherwise the question starts over, with its text read from Slack, and its first attempt is paid for twice.
+
+Three smaller tables: `spending` has the dollars of each UTC day, `cap_notice` the channels that were told about the cap, and `feedback` one row for each thumb, with the Slack ID of the person who added it.
 
 - **Run one agent per database.** Two at once would pick up each other's work.
 - **Two questions in one thread**, both in progress at a crash right after one reply: the older one counts as answered, which may be the wrong one.
@@ -78,6 +80,8 @@ When the agent starts, `PickUpHandler` takes what is still `RECEIVED` or `WORKIN
 | `repodesk.screening.model` | `jev-1.16.0` | The decision model that screens, pinned to a version |
 | `repodesk.screening.input-price` | `0.042` | Its list price in USD per million input tokens; output is free |
 | `repodesk.offer.lifetime` | `24h` | How long an offer can be accepted |
+| `repodesk.spending.daily-cap` | `5` | The most it may spend in one UTC day, in USD; more than `0` |
+| `repodesk.feedback.grafana-url` | `http://localhost:3000` | The Grafana the list of 👎 answers links to |
 | `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `DATABASE_POOL_SIZE` | `localhost`, `5432`, `agentlab`, `agentlab`, `agentlab`, `5` | Its Postgres; Flyway creates the schema `repodesk` in it |
 | `repodesk.evals.workflow`, `.job` | `eval.yml`, `eval scores` | The job whose log ends with the latest eval's scores |
 | `repodesk.tools.result-max-chars` | `10000` | The size of one tool result |
@@ -126,6 +130,32 @@ In its five wrong decisions it gave the option it chose a probability of 0.59 to
 - **An open offer survives a restart**, and still ends after 24 hours. A 👀 added while the agent is away counts only if Slack sends it later.
 - **Another app that adds 👀 accepts too.** Slack's event does not say whether the user is a bot.
 - **After the acceptance every failure gets a reply**, as for a mention.
+
+## Daily cap
+
+The agent adds up what its screenings and answers cost, per UTC day, and stops at `repodesk.spending.daily-cap` ($5). It counts each call as it ends, from its tokens and the prices in `application.yml`.
+
+- **The first mention in a channel after that gets one notice** in its thread: nothing more until 00:00 UTC. Later ones that day get nothing, not even ⏳.
+- **A message without a mention gets nothing** and is not screened. If screening that message was what reached the cap, and it was a question, its writer gets the notice.
+- **An answer being written is finished**, so the day can end a little over the cap: by what the runs in progress still cost.
+- **A question picked up after a restart is under the cap**, because it is paid for again. So a question that stops the agent each time cannot run up a bill.
+- **👀 on an offer does nothing** that day. The offer stays open for the rest of its 24 hours.
+- **Nothing is made up for the next day.** Whoever asked has to ask again.
+- **The sum is ours, not the bill.** A call that failed or was cut off is not counted. TypeSafe charges half its list price until 2026-12-31, and we count the list price. While Postgres is away, the agent keeps its spending in memory; a stop before Postgres is back loses that part.
+
+To let it go on today, raise the setting and restart it. The evals set a cap of their own.
+
+## Feedback
+
+Anyone can add 👍 or 👎 to an answer, in any skin tone, and take it away again. The agent saves it beside the answer's run and changes nothing in the channel. A thumb on another message, or on a reply without a run (a notice, or one found in the thread after a crash), is not saved. The gauge `agentlab.feedback`, tagged `thumb` with `up` or `down`, shows how many there are now.
+
+```sh
+make downvotes
+```
+
+This lists the answers with a 👎, newest first: when, how many, a link to the thread and a link to the trace. The owner decides which become eval cases. It asks the running agent (`/actuator/downvotes`), at `http://localhost:8082` or at `REPODESK_URL`. Grafana in the local stack forgets its traces when its container is replaced, and then the second link finds nothing.
+
+`bootRun` listens on every network interface, so others on your network can open the list too. The compose service listens on this machine only.
 
 ## When something fails
 

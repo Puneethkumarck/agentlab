@@ -17,7 +17,9 @@ public record RepodeskProperties(
     Tools tools,
     Run run,
     Screening screening,
-    Offer offer) {
+    Offer offer,
+    Spending spending,
+    Feedback feedback) {
 
   public record Evals(String workflow, String job) {}
 
@@ -28,6 +30,17 @@ public record RepodeskProperties(
       String screeningVersion) {}
 
   public record Screening(String model, BigDecimal inputPrice) {}
+
+  public record Spending(BigDecimal dailyCap) {
+
+    public Spending {
+      if (dailyCap.signum() <= 0) {
+        throw new IllegalArgumentException("repodesk.spending.daily-cap must be positive");
+      }
+    }
+  }
+
+  public record Feedback(String grafanaUrl) {}
 
   public record Offer(Duration lifetime) {
 

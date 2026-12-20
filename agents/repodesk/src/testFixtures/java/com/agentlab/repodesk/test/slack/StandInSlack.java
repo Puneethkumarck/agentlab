@@ -156,6 +156,10 @@ public final class StandInSlack implements AutoCloseable {
         });
   }
 
+  public String lastReply() {
+    return "1766142999.%06d".formatted(replies.get());
+  }
+
   public int eventsSent() {
     return sent.get();
   }
@@ -319,7 +323,11 @@ public final class StandInSlack implements AutoCloseable {
       case WHO_AM_I -> {
         return new Refusal(
             200,
-            "{\"ok\":true,\"user_id\":\"" + AGENT_USER + "\",\"bot_id\":\"" + AGENT_BOT + "\"}");
+            "{\"ok\":true,\"user_id\":\""
+                + AGENT_USER
+                + "\",\"bot_id\":\""
+                + AGENT_BOT
+                + "\",\"url\":\"https://acme.slack.com/\"}");
       }
       case READ_THREAD -> {
         return threadPage(form);

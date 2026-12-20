@@ -82,6 +82,12 @@ repodesk:
   offer:
     # How long a 👀 of the agent can be accepted with another one.
     lifetime: 24h
+  spending:
+    # USD per UTC day, screenings and answers together (README.md).
+    daily-cap: 5
+  feedback:
+    # Where the list of answers with a thumbs down finds their traces.
+    grafana-url: http://localhost:3000
 
 application:
   clients:
@@ -118,6 +124,12 @@ application:
     call-retry-delay: 1s
     # When Slack asks for a longer wait, the call fails at once.
     call-retry-max-wait: 30s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, downvotes
 
 logging:
   level:

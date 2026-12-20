@@ -11,6 +11,7 @@ import com.agentlab.repodesk.domain.channel.DeliveryKind;
 import com.agentlab.repodesk.domain.channel.JoinHandler;
 import com.agentlab.repodesk.domain.channel.OfferHandler;
 import com.agentlab.repodesk.domain.channel.PickUpHandler;
+import com.agentlab.repodesk.domain.channel.Reaction;
 import com.agentlab.repodesk.domain.channel.WorkGate;
 import com.agentlab.repodesk.domain.exceptions.AgentStoppingException;
 import com.agentlab.repodesk.domain.exceptions.DatabaseUnavailableException;
@@ -19,6 +20,7 @@ import com.agentlab.repodesk.domain.exceptions.ModelUnavailableException;
 import com.agentlab.repodesk.domain.exceptions.ScreeningFailedException;
 import com.agentlab.repodesk.domain.exceptions.SlackClientException;
 import com.agentlab.repodesk.domain.exceptions.SlackServerException;
+import com.agentlab.repodesk.domain.feedback.FeedbackHandler;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
@@ -28,6 +30,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 
 import org.slf4j.event.Level;
@@ -46,6 +49,7 @@ public class SlackEventListener {
   private final OfferHandler offers;
   private final PickUpHandler pickUps;
   private final JoinHandler joins;
+  private final FeedbackHandler feedback;
   private final WorkGate gate;
   private final MessageEventMapper mapper;
   private final ReactionEventMapper reactions;
@@ -94,11 +98,15 @@ public class SlackEventListener {
       case "reaction_added" ->
           reactions
               .toDomain(GSON.fromJson(event, ReactionEvent.class))
-              .flatMap(offers::accept)
+              .flatMap(this::react)
               .<Runnable>map(offer ->
                   () ->
                       deliveries.answerOffered(offer).ifPresent(SlackEventListener::logUnanswered))
               .orElse(NOTHING);
+      case "reaction_removed" -> {
+        reactions.toDomain(GSON.fromJson(event, ReactionEvent.class)).ifPresent(feedback::remove);
+        yield NOTHING;
+      }
       case "member_joined_channel" -> {
         var channel = event.get("channel").getAsString();
         var user = event.get("user").getAsString();
@@ -106,6 +114,14 @@ public class SlackEventListener {
       }
       default -> NOTHING;
     };
+  }
+
+  private Optional<Delivery> react(Reaction reaction) {
+    if (reaction.isOffer()) {
+      return offers.accept(reaction);
+    }
+    feedback.add(reaction);
+    return Optional.empty();
   }
 
   private Runnable receive(DeliveryKind kind, JsonObject event) {

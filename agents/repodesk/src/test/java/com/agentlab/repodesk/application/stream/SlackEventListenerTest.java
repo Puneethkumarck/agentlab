@@ -22,6 +22,7 @@ import com.agentlab.repodesk.domain.channel.Reaction;
 import com.agentlab.repodesk.domain.channel.WorkGate;
 import com.agentlab.repodesk.domain.exceptions.DatabaseUnavailableException;
 import com.agentlab.repodesk.domain.exceptions.SlackClientException;
+import com.agentlab.repodesk.domain.feedback.FeedbackHandler;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -54,6 +55,21 @@ class SlackEventListenerTest {
           """);
   private static final ReactionEvent REACTED =
       new ReactionEvent("U1", "eyes", new ReactionEvent.Item("message", "C1", "1.2"));
+  private static final JsonElement THUMB_ADDED =
+      JsonParser.parseString(
+          """
+          {"event":{"type":"reaction_added","user":"U1","reaction":"-1",
+           "item":{"type":"message","channel":"C1","ts":"1.5"}}}
+          """);
+  private static final JsonElement THUMB_REMOVED =
+      JsonParser.parseString(
+          """
+          {"event":{"type":"reaction_removed","user":"U1","reaction":"-1",
+           "item":{"type":"message","channel":"C1","ts":"1.5"}}}
+          """);
+  private static final ReactionEvent THUMBED =
+      new ReactionEvent("U1", "-1", new ReactionEvent.Item("message", "C1", "1.5"));
+  private static final Reaction THUMB = new Reaction("C1", "1.5", "U1", "-1");
   private static final Reaction EYES = new Reaction("C1", "1.2", "U1", "eyes");
   private static final Question QUESTION = Question.of("Where is the limit?", "U1");
   private static final MessageRef MESSAGE = new MessageRef("C1", "1.2", null);
@@ -68,6 +84,7 @@ class SlackEventListenerTest {
   @Mock private OfferHandler offers;
   @Mock private PickUpHandler pickUps;
   @Mock private JoinHandler joins;
+  @Mock private FeedbackHandler feedback;
   @Mock private MessageEventMapper mapper;
   @Mock private ReactionEventMapper reactions;
   @Mock private ExecutorService slackWork;
@@ -80,7 +97,7 @@ class SlackEventListenerTest {
   void setUp() {
     listener =
         new SlackEventListener(
-            deliveries, offers, pickUps, joins, gate, mapper, reactions, slackWork);
+            deliveries, offers, pickUps, joins, feedback, gate, mapper, reactions, slackWork);
   }
 
   @Test
@@ -216,5 +233,63 @@ class SlackEventListenerTest {
 
     // then
     then(pickUps).should().resume(RECEIVED);
+  }
+
+  @Test
+  void shouldSaveAThumbBeforeItAcknowledges() {
+    // given
+    given(reactions.toDomain(THUMBED)).willReturn(Optional.of(THUMB));
+
+    // when
+    listener.accept(THUMB_ADDED, acknowledge);
+
+    // then
+    var order = inOrder(feedback, acknowledge);
+    then(feedback).should(order).add(THUMB);
+    then(acknowledge).should(order).run();
+  }
+
+  @Test
+  void shouldRemoveAThumbBeforeItAcknowledges() {
+    // given
+    given(reactions.toDomain(THUMBED)).willReturn(Optional.of(THUMB));
+
+    // when
+    listener.accept(THUMB_REMOVED, acknowledge);
+
+    // then
+    var order = inOrder(feedback, acknowledge);
+    then(feedback).should(order).remove(THUMB);
+    then(acknowledge).should(order).run();
+  }
+
+  @Test
+  void shouldNotAcknowledgeAThumbItCouldNotSave() {
+    // given
+    given(reactions.toDomain(THUMBED)).willReturn(Optional.of(THUMB));
+    willThrow(DatabaseUnavailableException.of(new IllegalStateException("away")))
+        .given(feedback)
+        .add(THUMB);
+
+    // when
+    listener.accept(THUMB_ADDED, acknowledge);
+
+    // then
+    then(acknowledge).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldNotAcknowledgeARemovalItCouldNotSave() {
+    // given
+    given(reactions.toDomain(THUMBED)).willReturn(Optional.of(THUMB));
+    willThrow(DatabaseUnavailableException.of(new IllegalStateException("away")))
+        .given(feedback)
+        .remove(THUMB);
+
+    // when
+    listener.accept(THUMB_REMOVED, acknowledge);
+
+    // then
+    then(acknowledge).shouldHaveNoInteractions();
   }
 }

@@ -14,6 +14,7 @@ import com.agentlab.repodesk.domain.answer.ThreadExcerpt;
 import com.agentlab.repodesk.domain.channel.Screener;
 import com.agentlab.repodesk.domain.channel.ScreeningDecision;
 import com.agentlab.repodesk.domain.exceptions.ScreeningFailedException;
+import com.agentlab.repodesk.domain.spending.DailyCap;
 
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
@@ -45,17 +46,20 @@ public class JevScreenerAdapter implements Screener {
   private final RepodeskProperties properties;
   private final ScreeningQuestion question;
   private final ModelPrice price;
+  private final DailyCap cap;
 
   public JevScreenerAdapter(
       DecisionModel jev,
       Guardrails guardrails,
       ObservationRegistry observations,
       PromptRegistry prompts,
-      RepodeskProperties properties) {
+      RepodeskProperties properties,
+      DailyCap cap) {
     this.jev = jev;
     this.guardrails = guardrails;
     this.observations = observations;
     this.properties = properties;
+    this.cap = cap;
     this.question = ScreeningQuestion.of(prompts, properties);
     this.price =
         new ModelPrice(
@@ -98,7 +102,9 @@ public class JevScreenerAdapter implements Screener {
   private ScreeningDecision ask(ThreadExcerpt excerpt, Observation observation) {
     var response =
         jev.call(DecisionInput.fields(content(excerpt)), Map.of(QUESTION, question.choice()));
-    observation.highCardinalityKeyValue(COST, price.cost(usage(response)).toPlainString());
+    var cost = price.cost(usage(response));
+    cap.spend(cost);
+    observation.highCardinalityKeyValue(COST, cost.toPlainString());
     var answer = response.getChoice(QUESTION);
     var probability = answer.getProbability(ScreeningQuestion.option(ScreeningDecision.ANSWER));
     observation.highCardinalityKeyValue(PROBABILITY, String.valueOf(probability));

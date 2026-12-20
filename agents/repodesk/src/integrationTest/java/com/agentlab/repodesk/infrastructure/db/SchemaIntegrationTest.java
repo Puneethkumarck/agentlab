@@ -45,6 +45,9 @@ class SchemaIntegrationTest extends AgentIntegrationTest {
     assertThat(sql.fetch(TABLES).getValues("name", String.class))
         .containsExactlyInAnyOrder(
             "repodesk.delivery",
+            "repodesk.spending",
+            "repodesk.cap_notice",
+            "repodesk.feedback",
             "repodesk.repodesk_schema_history",
             "other_owner.other",
             "other_owner.other_schema_history");
