@@ -14,4 +14,4 @@
 
 ## 4. Measure
 
-- [ ] 4.1 Answer eval with caching, then effort `low` with the money that is left, results and README
+- [x] 4.1 Answer eval with caching, then effort `low` with the money that is left, results and README

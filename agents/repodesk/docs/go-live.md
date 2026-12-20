@@ -149,7 +149,7 @@ Inviting it has effects that a later removal does not undo:
 
 - **Everyone in the channel can learn what is in the repository**, also people without access to it on GitHub. Look at the member list first, guests included.
 - **Every message people write there goes to TypeSafe**, and questions with their threads go to Anthropic. Tell the channel before you invite it. The line the agent posts on joining says that it reads every message.
-- **One daily cap for all channels.** $20 is about 200 answers at the cost the evals measured.
+- **One daily cap for all channels.** $20 is about 250 answers at the cost the evals measured.
 
 Then `/invite @agent` in the channel.
 

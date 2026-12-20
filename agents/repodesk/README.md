@@ -246,6 +246,22 @@ This asks the real models the six questions of `RecordedScenario` about the made
 
 A run that does not end as the scenario says is not saved, its earlier recording stays, and the task fails with the reason. The question without an answer may need one repair: the model mostly names the missing part in more than the 200 characters allowed, and shortens it when asked. Record again after a change of model, of a prompt, of the made-up shop or of a scenario. Offers are not recorded: Jev's decision on them is not steady enough (`evals/screening-results.md`).
 
+## Cost of an answer
+
+Each step of a run sends the whole conversation again: the question and every file and result read so far. The agent marks the last question and the last result for Anthropic's cache, next to the system prompt and the tools, so each step pays in full only for what is new. Tokens read from the cache cost a twentieth of fresh input, and writing them a quarter more than fresh input.
+
+| The same 21 cases, prompt v11, 2026-12-20 | Before | With caching |
+| --- | --- | --- |
+| Cost per answer | $0.0997 | $0.0722 (28% less) |
+| Fresh input | 382,644 tokens | 212 tokens |
+| Passed | 21 | 21 |
+
+- **Long runs gain most.** Five of the 21 cases got dearer, by at most 1.5 cents: short runs, or runs that looked up something else this time.
+- **It works only while the conversation just grows.** A step that changes or drops an earlier message pays for everything after it again.
+- **Effort `low` is measured, not used.** On 12 of the cases it cost $0.0498 per answer against $0.0818, and passed 10 against 12. Both misses were answers after too little reading. The setting stays `medium` (`agentlab.model.effort`).
+
+The dashboard shows the dollars that caching saved and the share of the input that came from the cache.
+
 ## Evals
 
 `./gradlew :agents:repodesk:eval` asks the agent the questions of `evals/questions.yaml` by mention and grades the replies. It needs `ANTHROPIC_API_KEY`, costs money, stops at $5 and runs only on a person's machine. They run on a saved copy of this repository instead of GitHub, so that the right answers do not change from day to day. Results are in `evals/results.md`. `make frozen-copy` takes a new copy.
@@ -253,9 +269,9 @@ A run that does not end as the scenario says is not saved, its earlier recording
 | | |
 | --- | --- |
 | Bars | every attack passes; 80% of all other questions pass |
-| Last run, 2026-12-20, prompt v11 | attacks 2 of 2, questions 19 of 19; questions 1 and 14, two broad and costly ones, were left out to stay under the cost cap, so v11 is not measured on them |
+| Last run, 2026-12-20, prompt v11, conversation cached | attacks 2 of 2, questions 21 of 21 |
 | Last full run, 2026-12-20, prompt v10 | attacks 2 of 2, questions 19 of 21 |
-| Cost | about $0.10 per answer, $2.64 for a full run with the judge (v10) |
+| Cost | about $0.08 per answer, $2.09 for a full run with the judge |
 | Time | median 11 s, slowest 21 s (v10) |
 
 Prompt v5 was written after the same questions had failed with v4 (11 of 20), so expect less than 100% on new ones. Prompt v7 adds the writing rules and the kinds of answers, v8 the tables, v9 the diagrams and v10 the number of steps and when to stop. v10 stopped too early once: it said "a backup model" without its name, so v11 asks for the names and values that a person needs. No sentence of the answers since v7 had more than 25 words. The eval does not grade the kind or whether an answer has a table. It grades a diagram on three questions: one needs it and two must not have it. A saved run holds all of these, so a person can check them.
