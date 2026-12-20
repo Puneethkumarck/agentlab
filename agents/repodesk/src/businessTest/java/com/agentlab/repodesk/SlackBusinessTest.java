@@ -157,7 +157,7 @@ abstract class SlackBusinessTest {
         .get(request)
         .get("messages")
         .get(0)
-        .get("content")
+        .at("/content/0/text")
         .asString();
   }
 
