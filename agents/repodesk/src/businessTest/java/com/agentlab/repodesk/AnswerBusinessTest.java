@@ -58,6 +58,20 @@ class AnswerBusinessTest extends SlackBusinessTest {
   }
 
   @Test
+  void shouldPostALongMissingPartWithoutARepair() {
+    // given
+    var missing = "any of " + "it ".repeat(28).strip();
+    anthropic.stubConversation(searches("loyalty"), findsNothing(missing));
+
+    // when
+    var reply = replyTo("Is there a loyalty programme?");
+
+    // then
+    assertThat(reply).isEqualTo("I could not find this in acme/shop: " + missing);
+    assertThat(anthropic.messageRequests()).hasSize(2);
+  }
+
+  @Test
   void shouldAskForAQuestionWithoutCallingTheModel() {
     // when
     var reply = replyTo("");
@@ -100,6 +114,27 @@ class AnswerBusinessTest extends SlackBusinessTest {
             "Source 2 was not read in this run",
             "https://evil.example/x",
             "The text notifies people");
+  }
+
+  @Test
+  void shouldRepairALongSentenceIntoAListThatKeepsItsLines() {
+    // given
+    anthropic.stubConversation(
+        readsFile(LIMITS),
+        answers(
+            "At most 40 items.",
+            "The class also checks " + "this and ".repeat(10) + "that too.",
+            1),
+        answers("At most 40 items.", "The class checks:\n- the number\n- the price", 1));
+
+    // when
+    var reply = replyTo(QUESTION);
+
+    // then
+    assertThat(reply)
+        .startsWith("At most 40 items.\n\nThe class checks:\n- the number\n- the price\n\n");
+    assertThat(toolResult(2))
+        .contains("AGL-RPD-0108", "A sentence has 26 words", "The class also checks this and this");
   }
 
   @Test

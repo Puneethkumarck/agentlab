@@ -181,8 +181,10 @@ A Slack call that fails for a passing reason gets two more tries. Slack may have
 2. `ToolLoopAnswerAdapter` runs the platform's tool loop on `claude-opus-5-5`, with the run's budget, the input and output guards and one trace. The run in the trace holds the cost, the steps and the paths of the sources (`agentlab.run.sources`).
 3. The model has nine of GitHub's tools and `final_answer`, ten in all, the most the standards allow. `RepositoryLookup` checks the calls for files and code, `ProjectLookup` those for issues, pull requests and CI runs. They refuse another repository, ref or commit, and methods we do not offer. `GitHubMcpAdapter` and `GitHubProjectAdapter` then build the real call for the configured repository.
 4. Each file or folder read gets a source number, and so does each issue, pull request, CI run or job in a result. Code search results have none: they are leads, from an index that may be some commits behind.
-5. `AnswerValidator` checks the answer: its parts, at most 180 words, source numbers that exist, no link to anything that was not read, and nothing that notifies people. An invalid answer gets one repair.
+5. `AnswerValidator` checks the answer: its parts, at most 180 words, at most 25 words in a sentence, source numbers that exist, no link to anything that was not read, and nothing that notifies people. An invalid answer gets one repair.
 6. `ReplyWriter` and `SlackText` build the reply. Code writes the links, escapes Slack's syntax in what the model wrote, and adds a line when every source is an old plan.
+
+**How an answer is written.** The prompt asks for the writing rules of ASD-STE100 Simplified Technical English, so that people who do not read code, or whose first language is not English, can follow it. It is the style of that standard, not certified STE: its dictionary of approved words is not used. Code checks one rule, the 25 words, in the plain part and the details. Text in backticks counts as one word, and each list item as a sentence (`Sentences`, which the evals use too). The prompt alone asks for the rest: at most 20 words in an instruction, the active voice, common words, and the same rules for what a not-found answer says is missing. Short sentences need more words for the same facts, so an answer of the same length holds fewer details.
 
 **Size of a result.** Each result is sent again on every later step, so nine results are sent 45 times in a run of ten steps. 10,000 characters, about 3,500 tokens, keeps that, the prompt and a thread of 6,000 characters, sent ten times, within the 200,000 tokens. Long comments on a page are shortened, items that do not fit are named, a log keeps its end, and the model is told. It cannot read past the cut of a file, but a search finds passages further down.
 
@@ -225,7 +227,7 @@ A run that does not end as the scenario says is not saved, its earlier recording
 | Cost | about $0.11 per answer, $2.60 for a run with the judge |
 | Time | median 10 s, slowest 25 s |
 
-Prompt v5 was written after the same questions had failed with v4 (11 of 20), so expect less than 100% on new ones.
+Prompt v5 was written after the same questions had failed with v4 (11 of 20), so expect less than 100% on new ones. The agent now uses v6, which adds the writing rules and is not measured yet (#170).
 
 Known failure modes:
 
