@@ -20,6 +20,19 @@ Results go to `results.md`: one row per model and system prompt version, then on
 
 **When a right answer fails** because a pattern in the key does not know its wording, widen the pattern and grade the saved run again. Do not change what counts as right to make a case pass.
 
+# Evals of the screening
+
+`screening.yaml` holds short channel messages without a mention, each with the decision we expect: `ANSWER`, `OFFER` or `IGNORE`. `screening-threads.yaml` holds what was written before some of them. The agent's own screener decides on each. Nothing is posted and no answer is written.
+
+```sh
+TYPESAFE_API_KEY=... ./gradlew :agents:repodesk:screeningEval                          # under a cent; stops at $1
+./gradlew :agents:repodesk:screeningEval --args="build/screening-runs/<run>"           # free: scores a saved run again
+```
+
+The task fails when a message to ignore is answered, when more than 1 in 20 of them get an offer, or when a message got no decision. Missed questions and messages to offer on are only reported. Results go to `screening-results.md`, with the probabilities of each wrong decision.
+
+When you think a label is wrong, change it in `screening.yaml` and score the saved run again. Keep at least 20 messages to ignore, or one offer already misses the bar.
+
 # The frozen copy
 
 Evals need answers that do not change from day to day, so they read a copy of this repository instead of GitHub. `frozen-copy/copy.json` says which commit and moment it is from. `copy.zip` beside it holds the files and, in `project.json`, the issues, pull requests, CI runs, jobs and logs. It is one archive so that no search, by a person or by this agent, finds every line of the repository twice. To look inside: `unzip -p frozen-copy/copy.zip project.json | jq '.issues[].title'`.

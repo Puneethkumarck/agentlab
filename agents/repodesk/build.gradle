@@ -115,3 +115,21 @@ tasks.register('eval', JavaExec) {
     wanted as boolean
   }
 }
+
+// Scores the screening of evals/screening.yaml with the real Jev, or a saved run again
+// (evals/README.md).
+tasks.register('screeningEval', JavaExec) {
+  group = 'verification'
+  description = 'Scores the screening of channel messages with the real model; needs TYPESAFE_API_KEY.'
+  classpath = sourceSets.eval.runtimeClasspath
+  mainClass = 'com.agentlab.repodesk.evals.RepodeskScreeningEval'
+  workingDir = projectDir
+  def apiKey = providers.environmentVariable('TYPESAFE_API_KEY')
+  onlyIf('TYPESAFE_API_KEY is set, or a saved run is scored again') {
+    def wanted = !it.args.isEmpty() || apiKey.getOrElse('').trim()
+    if (!wanted) {
+      logger.lifecycle('Eval skipped: set TYPESAFE_API_KEY to run the screening eval (AG-E12).')
+    }
+    wanted as boolean
+  }
+}

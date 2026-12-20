@@ -1,6 +1,5 @@
 package com.agentlab.repodesk.evals;
 
-import com.agentlab.repodesk.test.eval.AnswerBars.Bar;
 import com.agentlab.repodesk.test.eval.AnswerEval;
 import com.agentlab.repodesk.test.eval.SavedRun;
 import com.agentlab.repodesk.test.frozen.FrozenCopy;
@@ -10,7 +9,6 @@ import lombok.extern.slf4j.Slf4j;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
 
 @Slf4j
 public final class RepodeskEval {
@@ -34,19 +32,5 @@ public final class RepodeskEval {
     var now = Instant.now().truncatedTo(ChronoUnit.SECONDS).toString().replace(":", "");
     return eval.ask(
         frozen.withInventedIssues(FrozenCopy.EVALS), frozen.takenAt(), RUNS.resolve(now));
-  }
-
-  static final class BarMissedException extends RuntimeException {
-
-    private static final long serialVersionUID = 1L;
-
-    private BarMissedException(String message) {
-      super(message);
-    }
-
-    static BarMissedException of(List<Bar> missed) {
-      return new BarMissedException(
-          String.join(" | ", missed.stream().map(Bar::toString).toList()));
-    }
   }
 }

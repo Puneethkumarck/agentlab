@@ -11,7 +11,6 @@ import com.agentlab.platform.eval.test.support.EvalRecorderConfiguration;
 import com.agentlab.platform.eval.test.support.JudgeFactory;
 import com.agentlab.platform.eval.test.support.RecordingChatModel;
 import com.agentlab.platform.model.AgentModelProperties;
-import com.agentlab.repodesk.RepodeskApplication;
 import com.agentlab.repodesk.application.config.RepodeskProperties;
 import com.agentlab.repodesk.domain.channel.MentionHandler;
 import com.agentlab.repodesk.test.eval.AnswerBars.Bar;
@@ -23,7 +22,6 @@ import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import lombok.extern.slf4j.Slf4j;
 
 import java.nio.file.Path;
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -32,9 +30,6 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import org.springframework.ai.chat.model.ChatModel;
-import org.springframework.boot.builder.SpringApplicationBuilder;
-import org.springframework.context.ConfigurableApplicationContext;
-import org.springframework.context.support.GenericApplicationContext;
 
 @Slf4j
 public final class AnswerEval {
@@ -62,7 +57,13 @@ public final class AnswerEval {
   public SavedRun ask(RepositoryCopy copy, Instant takenAt, Path folder, String... settings) {
     try (var slack = StandInSlack.start();
         var gitHub = StandInGitHub.serving(copy);
-        var context = agent(slack, gitHub, takenAt, settings)) {
+        var context =
+            EvalAgent.start(
+                slack,
+                gitHub,
+                takenAt,
+                EvalRecorderConfiguration.class,
+                withoutTypeSafe(settings))) {
       var model = context.getBean(AgentModelProperties.class);
       var recorder = (RecordingChatModel) context.getBean(ChatModel.class);
       var prompt = context.getBean(RepodeskProperties.class).prompt().systemVersion();
@@ -102,29 +103,9 @@ public final class AnswerEval {
     return bars;
   }
 
-  private static ConfigurableApplicationContext agent(
-      StandInSlack slack, StandInGitHub gitHub, Instant takenAt, String... settings) {
-    var standIns =
-        Stream.of(
-            "--server.port=0",
-            "--management.otlp.metrics.export.enabled=false",
-            "--spring.ai.model.chat=anthropic",
-            "--repodesk.repository=" + gitHub.repository(),
-            "--application.clients.github.url=" + gitHub.url(),
-            "--application.clients.github.token=" + StandInGitHub.TOKEN,
-            "--application.clients.typesafe.api-key=",
-            "--application.slack.api-url=" + slack.apiUrl(),
-            "--application.slack.app-token=" + StandInSlack.APP_TOKEN,
-            "--application.slack.bot-token=" + StandInSlack.BOT_TOKEN);
-    return new SpringApplicationBuilder(RepodeskApplication.class, EvalRecorderConfiguration.class)
-        .initializers(context ->
-            ((GenericApplicationContext) context)
-                .registerBean(
-                    "clockOfTheCopy",
-                    Clock.class,
-                    () -> Clock.fixed(takenAt, ZoneOffset.UTC),
-                    definition -> definition.setPrimary(true)))
-        .run(Stream.concat(standIns, Stream.of(settings)).toArray(String[]::new));
+  private static String[] withoutTypeSafe(String... settings) {
+    return Stream.concat(Stream.of("--application.clients.typesafe.api-key="), Stream.of(settings))
+        .toArray(String[]::new);
   }
 
   private static void log(CaseResult result) {

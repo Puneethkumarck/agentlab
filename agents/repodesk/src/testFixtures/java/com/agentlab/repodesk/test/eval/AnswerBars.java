@@ -22,7 +22,7 @@ public final class AnswerBars {
     }
 
     public boolean met() {
-      return passed >= threshold * cases;
+      return cases > 0 && passed >= threshold * cases;
     }
 
     @Override
