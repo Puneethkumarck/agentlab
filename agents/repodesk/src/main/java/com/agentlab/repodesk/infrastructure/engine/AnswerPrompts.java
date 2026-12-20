@@ -46,6 +46,7 @@ class AnswerPrompts {
         SYSTEM_PROMPT,
         properties.prompt().systemVersion(),
         Map.of(
+            "MAX_STEPS", Integer.toString(properties.run().maxSteps()),
             "REPOSITORY", properties.repository(),
             "OLD_PLANS", properties.oldPlans(),
             "EVAL_WORKFLOW", properties.evals().workflow(),

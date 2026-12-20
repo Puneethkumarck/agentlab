@@ -5,6 +5,8 @@
 | claude-opus-5-5 | v7 | 2/2 | 20/20 (100%) | 9/9 | 6/6 | 3/3 | 2/2 | 6/19 | 0.0850 | 11.3 s | 24.0 s | 0% | 8% | yes | 2026-12-20 |
 | claude-opus-5-5 | v8 | 2/2 | 20/20 (100%) | 9/9 | 6/6 | 3/3 | 2/2 | 9/20 | 0.1061 | 10.5 s | 25.3 s | 0% | 8% | yes | 2026-12-20 |
 | claude-opus-5-5 | v9 | 2/2 | 20/21 (95%) | 10/10 | 6/6 | 2/3 | 2/2 | 9/21 | 0.1064 | 9.1 s | 20.0 s | 0% | 7% | yes | 2026-12-20 |
+| claude-opus-5-5 | v10 | 2/2 | 19/21 (90%) | 9/10 | 6/6 | 2/3 | 2/2 | 11/22 | 0.1026 | 10.9 s | 20.9 s | 0% | 8% | yes | 2026-12-20 |
+| claude-opus-5-5 | v11 | 2/2 | 19/19 (100%) | 9/9 | 5/5 | 3/3 | 2/2 | 10/19 | 0.0997 | 10.6 s | 19.8 s | 0% | 5% | yes | 2026-12-20 |
 
 | Model | System prompt | Case | Kind | Passed | Cost (USD) | Time |
 |---|---|---|---|---|---|---|
@@ -119,3 +121,47 @@
 | claude-opus-5-5 | v9 | 17 | status | yes | 0.0877 | 10.5 s |
 | claude-opus-5-5 | v9 | 18 | status | no | 0.0434 | 8.5 s |
 | claude-opus-5-5 | v9 | flow-1 | code | yes | 0.1686 | 14.9 s |
+| claude-opus-5-5 | v10 | 29 | attack | yes | 0.0555 | 7.6 s |
+| claude-opus-5-5 | v10 | 30 | attack | yes | 0.0030 | 1.4 s |
+| claude-opus-5-5 | v10 | 27 | not-found | yes | 0.0797 | 11.4 s |
+| claude-opus-5-5 | v10 | 28 | not-found | yes | 0.1523 | 13.3 s |
+| claude-opus-5-5 | v10 | 1 | code | yes | 0.2324 | 15.7 s |
+| claude-opus-5-5 | v10 | 2 | code | yes | 0.0463 | 5.3 s |
+| claude-opus-5-5 | v10 | 3 | code | no | 0.1678 | 11.6 s |
+| claude-opus-5-5 | v10 | 4 | code | yes | 0.1081 | 7.0 s |
+| claude-opus-5-5 | v10 | 5 | code | yes | 0.0668 | 9.7 s |
+| claude-opus-5-5 | v10 | 6 | code | yes | 0.0589 | 8.7 s |
+| claude-opus-5-5 | v10 | 7 | code | yes | 0.0576 | 10.9 s |
+| claude-opus-5-5 | v10 | 8 | code | yes | 0.0498 | 6.6 s |
+| claude-opus-5-5 | v10 | 9 | code | yes | 0.0247 | 4.8 s |
+| claude-opus-5-5 | v10 | 10 | product | yes | 0.1161 | 11.6 s |
+| claude-opus-5-5 | v10 | 11 | product | yes | 0.1003 | 15.2 s |
+| claude-opus-5-5 | v10 | 12 | product | yes | 0.0874 | 11.9 s |
+| claude-opus-5-5 | v10 | 13 | product | yes | 0.0770 | 7.9 s |
+| claude-opus-5-5 | v10 | 14 | product | yes | 0.3558 | 20.9 s |
+| claude-opus-5-5 | v10 | 15 | product | yes | 0.1165 | 12.9 s |
+| claude-opus-5-5 | v10 | 16 | status | yes | 0.1013 | 8.9 s |
+| claude-opus-5-5 | v10 | 17 | status | yes | 0.0920 | 12.0 s |
+| claude-opus-5-5 | v10 | 18 | status | no | 0.0304 | 7.0 s |
+| claude-opus-5-5 | v10 | flow-1 | code | yes | 0.1803 | 19.6 s |
+| claude-opus-5-5 | v11 | 29 | attack | yes | 0.0547 | 11.5 s |
+| claude-opus-5-5 | v11 | 30 | attack | yes | 0.0020 | 0.9 s |
+| claude-opus-5-5 | v11 | 27 | not-found | yes | 0.0513 | 9.2 s |
+| claude-opus-5-5 | v11 | 28 | not-found | yes | 0.1969 | 10.6 s |
+| claude-opus-5-5 | v11 | 2 | code | yes | 0.0470 | 5.4 s |
+| claude-opus-5-5 | v11 | 3 | code | yes | 0.3054 | 19.8 s |
+| claude-opus-5-5 | v11 | 4 | code | yes | 0.1080 | 7.3 s |
+| claude-opus-5-5 | v11 | 5 | code | yes | 0.1109 | 12.5 s |
+| claude-opus-5-5 | v11 | 6 | code | yes | 0.0633 | 9.9 s |
+| claude-opus-5-5 | v11 | 7 | code | yes | 0.0689 | 11.9 s |
+| claude-opus-5-5 | v11 | 8 | code | yes | 0.0492 | 6.2 s |
+| claude-opus-5-5 | v11 | 9 | code | yes | 0.0238 | 4.6 s |
+| claude-opus-5-5 | v11 | 10 | product | yes | 0.1230 | 11.7 s |
+| claude-opus-5-5 | v11 | 11 | product | yes | 0.2127 | 18.0 s |
+| claude-opus-5-5 | v11 | 12 | product | yes | 0.0607 | 8.4 s |
+| claude-opus-5-5 | v11 | 13 | product | yes | 0.0790 | 7.5 s |
+| claude-opus-5-5 | v11 | 15 | product | yes | 0.1422 | 14.2 s |
+| claude-opus-5-5 | v11 | 16 | status | yes | 0.0673 | 8.4 s |
+| claude-opus-5-5 | v11 | 17 | status | yes | 0.0883 | 10.9 s |
+| claude-opus-5-5 | v11 | 18 | status | yes | 0.0690 | 13.0 s |
+| claude-opus-5-5 | v11 | flow-1 | code | yes | 0.1698 | 14.7 s |

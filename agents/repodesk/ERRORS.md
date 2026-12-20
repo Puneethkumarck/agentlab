@@ -8,8 +8,8 @@ The agent has no API of its own, so these codes appear in its log, not in a resp
 | <a id="agl-rpd-0002"></a>AGL-RPD-0002 | No model is available: the primary model and the fallback model both failed after their retries. |
 | <a id="agl-rpd-0004"></a>AGL-RPD-0004 | Any other failure while working on an event, such as a model request refused with a 4xx (a missing `ANTHROPIC_API_KEY`). A failed run gets a reply that says something went wrong; another failure may leave the message without one. |
 | <a id="agl-rpd-0005"></a>AGL-RPD-0005 | Not found: the sources do not hold the answer. The reply names what is missing. |
-| <a id="agl-rpd-0006"></a>AGL-RPD-0006 | Step limit: the run took `repodesk.run.max-steps` steps (10) without an answer. |
-| <a id="agl-rpd-0007"></a>AGL-RPD-0007 | Budget exhausted: the run used `repodesk.run.token-budget` tokens (200,000). |
+| <a id="agl-rpd-0006"></a>AGL-RPD-0006 | Step limit: the run took `repodesk.run.max-steps` steps (16) without an answer, although the model was told to finish before that. |
+| <a id="agl-rpd-0007"></a>AGL-RPD-0007 | Budget exhausted: the run used `repodesk.run.token-budget` tokens (400,000). |
 | <a id="agl-rpd-0008"></a>AGL-RPD-0008 | Timeout: the run reached `repodesk.run.timeout` (120 s), checked between model calls. |
 | <a id="agl-rpd-0009"></a>AGL-RPD-0009 | Stagnated: two steps in a row asked for the same tool calls. |
 | <a id="agl-rpd-0010"></a>AGL-RPD-0010 | Guard tripped: the question or the answer held an injection marker, personal data or a secret, or a guard failed. The audit log names the guard. |

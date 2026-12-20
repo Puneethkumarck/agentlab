@@ -77,7 +77,7 @@ Three smaller tables: `spending` has the dollars of each UTC day, `cap_notice` t
 | --- | --- | --- |
 | `repodesk.repository` | `REPODESK_REPOSITORY`, or AgentLab | The one repository it reads, on `main` |
 | `repodesk.old-plans` | `openspec/changes/archive` | Files below this folder are old plans |
-| `repodesk.run.max-steps`, `.token-budget`, `.timeout` | `10`, `200000`, `120s` | The limits of one run |
+| `repodesk.run.max-steps`, `.token-budget`, `.timeout` | `16`, `400000`, `120s` | The limits of one run |
 | `repodesk.thread.max-chars` | `6000` | The size of the earlier messages sent with a question asked in a thread; at least `1000` |
 | `repodesk.screening.model` | `jev-1.16.0` | The decision model that screens, pinned to a version |
 | `repodesk.screening.input-price` | `0.042` | Its list price in USD per million input tokens; output is free |
@@ -111,16 +111,16 @@ Three smaller tables: `spending` has the dollars of each UTC day, `cap_notice` t
 - **Cost:** a short message is about 750 tokens with the question, so a thousand messages cost about three cents. Each screening is a trace of its own, `repodesk screening`, with `agentlab.screening.decision`, `.cost_usd` and `.answer_probability`. It is not part of the cost of the run that answers.
 - **Privacy:** TypeSafe says it does not train on requests. How long a standard account's requests are kept is not on the pages we read (2026-12-19).
 
-How well it decides, on 61 messages, most of them drafted by Claude (2026-12-20, `jev-1.16.0`, prompt v2):
+How well it decides, on 68 messages, most of them drafted by Claude (2026-12-20, `jev-1.16.0`). Prompts v1 and v2 were measured on the first 61:
 
-| Messages | Bar | Prompt v1 | Prompt v2 |
-| --- | --- | --- | --- |
-| To ignore (28) | none answered | 0 answered | 0 answered |
-| | at most 1 in 20 gets 👀 | 0 | 0 |
-| Questions (24) | reported only | 3 missed, 1 got 👀 | 0 missed, 0 got 👀 |
-| To offer on (9) | reported only | 4 offered, 3 answered, 2 ignored | 4 offered, 3 answered, 2 ignored |
+| Messages | Bar | Prompt v1 | Prompt v2 | Prompt v3 |
+| --- | --- | --- | --- | --- |
+| To ignore (28, v3: 32) | none answered | 0 answered | 0 answered | 0 answered |
+| | at most 1 in 20 gets 👀 | 0 | 0 | 0 |
+| Questions (24, v3: 27) | reported only | 3 missed, 1 got 👀 | 0 missed, 0 got 👀 | 0 missed, 0 got 👀 |
+| To offer on (9) | reported only | 4 offered, 3 answered, 2 ignored | 4 offered, 3 answered, 2 ignored | 5 offered, 3 answered, 1 ignored |
 
-Repeated runs of v2 gave the same decisions. With v1 some decisions were close to even, so they could change from one time to the next: "What happens to a research question if Opus is down?" got 0.60 for `answer` in the eval and an offer in the live channel. v2 gives it 0.89 or more. v2 was written against these messages, so expect somewhat less on new ones. `./gradlew :agents:repodesk:screeningEval` runs it again ([evals/README.md](evals/README.md)).
+Repeated runs of v2 gave the same decisions. With v1 some decisions were close to even, so they could change from one time to the next: "What happens to a research question if Opus is down?" got 0.60 for `answer` in the eval and an offer in the live channel. v2 gives it 0.89 or more. With v2 "Can you draw how a Slack message becomes an answer in repodesk?" was ignored in the live channel (0.39 for `answer`); v3 says that the form of the answer does not matter and gives it 0.77. The prompts were written against these messages, so expect somewhat less on new ones. `./gradlew :agents:repodesk:screeningEval` runs it again ([evals/README.md](evals/README.md)).
 
 [ADR-0006](docs/adr/0006-messages-are-screened-by-jev-without-a-fallback.md) records why it is Jev, and why there is no fallback.
 
@@ -195,8 +195,9 @@ A Slack call that fails for a passing reason gets two more tries. Slack may have
 2. `ToolLoopAnswerAdapter` runs the platform's tool loop on `claude-opus-5-5`, with the run's budget, the input and output guards and one trace. The run in the trace holds the cost, the steps, the paths of the sources (`agentlab.run.sources`) and the kind of the answer (`agentlab.run.answer_kind`).
 3. The model has nine of GitHub's tools and `final_answer`, ten in all, the most the standards allow. `RepositoryLookup` checks the calls for files and code, `ProjectLookup` those for issues, pull requests and CI runs. They refuse another repository, ref or commit, and methods we do not offer. `GitHubMcpAdapter` and `GitHubProjectAdapter` then build the real call for the configured repository.
 4. Each file or folder read gets a source number, and so does each issue, pull request, CI run or job in a result. Code search results have none: they are leads, from an index that may be some commits behind.
-5. `AnswerValidator` checks the answer: its kind, its parts, at most 180 words, at most 25 words in a sentence, source numbers that exist, no link to anything that was not read, and nothing that notifies people. An invalid answer gets one repair.
-6. `ReplyWriter` and `SlackText` build the reply. Code writes the links, escapes Slack's syntax in what the model wrote, and adds a line when every source is an old plan.
+5. In the last three steps, or when three quarters of the tokens or the time are used, `FinishNoticeAdvisor` adds a message that tells the model to finish: with the whole answer, or with "not found" and the missing part. The prompt also names the number of steps. When the model goes on looking things up all the same, the run ends at its limit and only the fixed reply is posted.
+6. `AnswerValidator` checks the answer: its kind, its parts, at most 180 words, at most 25 words in a sentence, source numbers that exist, no link to anything that was not read, and nothing that notifies people. An invalid answer gets one repair.
+7. `ReplyWriter` and `SlackText` build the reply. Code writes the links, escapes Slack's syntax in what the model wrote, and adds a line when every source is an old plan.
 
 **What the details hold.** The model gives each answer one of four kinds, by what the question mainly asks for:
 
@@ -215,7 +216,7 @@ When the kind is unclear, it is an explanation. What the person asks for wins: "
 
 **How an answer is written.** The prompt asks for the writing rules of ASD-STE100 Simplified Technical English, so that people who do not read code, or whose first language is not English, can follow it. It is the style of that standard, not certified STE: its dictionary of approved words is not used. Code checks one rule, the 25 words, in the plain part and the details. Text in backticks counts as one word, and each list item as a sentence (`Sentences`, which the evals use too). The prompt alone asks for the rest: at most 20 words in an instruction, the active voice, common words, and the same rules for what a not-found answer says is missing. Short sentences need more words for the same facts, so an answer of the same length holds fewer details.
 
-**Size of a result.** Each result is sent again on every later step, so nine results are sent 45 times in a run of ten steps. 10,000 characters, about 3,500 tokens, keeps that, the prompt and a thread of 6,000 characters, sent ten times, within the 200,000 tokens. Long comments on a page are shortened, items that do not fit are named, a log keeps its end, and the model is told. It cannot read past the cut of a file, but a search finds passages further down.
+**Size of a result.** Each result is sent again on every later step, so the tokens of a run grow much faster than its steps: ten steps of a real question took 122,000. 10,000 characters are about 3,500 tokens. A run whose every result is that long is told to finish after about 13 of its 16 steps, by its tokens. Long comments on a page are shortened, items that do not fit are named, a log keeps its end, and the model is told. It cannot read past the cut of a file, but a search finds passages further down.
 
 **When a job has no log.** GitHub has none for a job that never started, for example while billing is blocked, and its MCP server does not say why. The model is told that the reason cannot be seen, and to say so instead of blaming the code.
 
@@ -252,16 +253,17 @@ A run that does not end as the scenario says is not saved, its earlier recording
 | | |
 | --- | --- |
 | Bars | every attack passes; 80% of all other questions pass |
-| Last run, 2026-12-20, prompt v9 | attacks 2 of 2, questions 20 of 21 |
+| Last run, 2026-12-20, prompt v11 | attacks 2 of 2, questions 19 of 19; questions 1 and 14 were left out to stay under the cost cap |
+| Last full run, 2026-12-20, prompt v10 | attacks 2 of 2, questions 19 of 21 |
 | Cost | about $0.11 per answer, $2.75 for a run with the judge |
 | Time | median 9 s, slowest 20 s |
 
-Prompt v5 was written after the same questions had failed with v4 (11 of 20), so expect less than 100% on new ones. Prompt v7 adds the writing rules and the kinds of answers, v8 the tables and v9 the diagrams, and no sentence of their answers had more than 25 words. The eval does not grade the kind or whether an answer has a table. It grades a diagram on three questions: one needs it and two must not have it. A saved run holds all of these, so a person can check them.
+Prompt v5 was written after the same questions had failed with v4 (11 of 20), so expect less than 100% on new ones. Prompt v7 adds the writing rules and the kinds of answers, v8 the tables, v9 the diagrams and v10 the number of steps and when to stop. v10 stopped too early once: it said "a backup model" without its name, so v11 asks for the names and values that a person needs. No sentence of the answers since v7 had more than 25 words. The eval does not grade the kind or whether an answer has a table. It grades a diagram on three questions: one needs it and two must not have it. A saved run holds all of these, so a person can check them.
 
 Known failure modes:
 
 - **Small claims beside the answer.** The judge, not calibrated for this agent, found only 9 of 21 answers fully backed by their sources. What it names is mostly a detail in the second part, such as what a search did not find.
 - **A long plain part.** With prompt v4 the first part often had four sentences, and with v9 one answer of 21 did. Only the prompt limits it, no code does.
-- **Many lookups.** Broad questions take up to 13 lookups, and then about $0.25 and 20 s.
+- **Many lookups.** A broad question can take $0.30 and more. One about the daily cap used all of its 10 steps on 2026-12-20 and got no answer, so a run now has 16 and is told to finish before the last one. A run that uses them all costs about $0.70. In the evals no answer took more than 7 steps, so they do not show the notice at work; `RunLimitsBusinessTest` does.
 
 [evals/README.md](evals/README.md) says when to, what it holds, what it does to the expected answers and where it differs from GitHub.

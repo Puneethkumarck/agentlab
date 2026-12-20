@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class RunBudgetTest {
 
@@ -40,5 +42,26 @@ class RunBudgetTest {
     assertThatThrownBy(() -> new RunBudget(10, 60_000, Duration.ZERO))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("timeout must be positive: PT0S");
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "0, 0, 0, false",
+    "0, 399999, 119, false",
+    "12, 299999, 89, false",
+    "13, 0, 0, true",
+    "15, 0, 0, true",
+    "1, 300000, 0, true",
+    "1, 0, 90, true"
+  })
+  void shouldSayWhetherLittleIsLeft(int steps, long tokens, long seconds, boolean expected) {
+    // given
+    var budget = new RunBudget(16, 400_000, Duration.ofMinutes(2));
+
+    // when
+    var nearlyUsed = budget.nearlyUsed(new RunUsage(steps, tokens, Duration.ofSeconds(seconds)));
+
+    // then
+    assertThat(nearlyUsed).isEqualTo(expected);
   }
 }

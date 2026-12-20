@@ -5,6 +5,7 @@ import com.agentlab.platform.advisor.RunBudgetAdvisor;
 import com.agentlab.platform.advisor.RunCostAdvisor;
 import com.agentlab.platform.answer.FinalAnswerReminder;
 import com.agentlab.platform.answer.FinalAnswerReminderAdvisor;
+import com.agentlab.platform.answer.FinishNoticeAdvisor;
 import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.telemetry.PayloadRecorder;
@@ -37,6 +38,12 @@ public class ToolLoopAnswerAdapter implements AnswerEngine {
   private static final String KIND = "agentlab.run.answer_kind";
   private static final FinalAnswerReminderAdvisor REMINDER =
       new FinalAnswerReminderAdvisor(new FinalAnswerReminder(RepodeskToolErrors.FINAL_ANSWER));
+  private static final FinishNoticeAdvisor FINISH_NOTICE =
+      new FinishNoticeAdvisor(
+          "The run is nearly at its limit, so finish now. When what you read holds the whole answer,"
+              + " call final_answer with it. When one look-up would complete it and this is not the"
+              + " last step, make only that one. Otherwise call final_answer with only notFound, and"
+              + " name the part that is missing. Never give a part as if it were the whole answer.");
   private static final RunBudgetAdvisor RUN_BUDGET = new RunBudgetAdvisor();
 
   private final ChatClient chatClient;
@@ -83,7 +90,7 @@ public class ToolLoopAnswerAdapter implements AnswerEngine {
           .toolCallbacks(tools.getToolCallbacks())
           .toolContext(run.asToolContext())
           .advisors(spec ->
-              spec.advisors(REMINDER, guard, RUN_BUDGET, cost)
+              spec.advisors(REMINDER, FINISH_NOTICE, guard, RUN_BUDGET, cost)
                   .param(GuardAdvisor.INPUT, asked.question()))
           .call()
           .chatResponse();

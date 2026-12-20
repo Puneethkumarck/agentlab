@@ -18,6 +18,8 @@ import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class AgentDashboardTest {
 
@@ -85,6 +87,35 @@ class AgentDashboardTest {
 
     // then
     assertThat(estimated).isEmpty();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"Succeeded", "Not found", "Final answers sent back"})
+  void shouldShowAShareOfZeroAsZero(String title) {
+    // when
+    var panel =
+        DASHBOARD.get("panels").valueStream().filter(p -> title.equals(p.get("title").asString()));
+
+    // then
+    assertThat(panel)
+        .singleElement()
+        .satisfies(found ->
+            assertThat(found.at("/targets/0/expr").asString()).contains("or vector(0)) /"));
+  }
+
+  @Test
+  void shouldEndTheToolErrorRateAtOneHundredPercent() {
+    // when
+    var panel =
+        DASHBOARD
+            .get("panels")
+            .valueStream()
+            .filter(p -> "Tool error rate".equals(p.get("title").asString()));
+
+    // then
+    assertThat(panel)
+        .singleElement()
+        .satisfies(found -> assertThat(found.at("/fieldConfig/defaults/max").asInt()).isEqualTo(1));
   }
 
   @Test

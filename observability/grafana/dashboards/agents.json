@@ -1306,7 +1306,8 @@
               "mode": "none",
               "group": "A"
             }
-          }
+          },
+          "max": 1
         },
         "overrides": []
       },
@@ -2219,7 +2220,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(agentlab_runs_total{agent=\"$agent\",outcome=\"NOT_FOUND\"}[$__range] anchored)) / (sum(increase(agentlab_runs_total{agent=\"$agent\"}[$__range] anchored)) > 0)",
+          "expr": "(sum(increase(agentlab_runs_total{agent=\"$agent\",outcome=\"NOT_FOUND\"}[$__range] anchored)) or vector(0)) / (sum(increase(agentlab_runs_total{agent=\"$agent\"}[$__range] anchored)) > 0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -2258,7 +2259,7 @@
           "color": {
             "mode": "thresholds"
           },
-          "noValue": "no runs",
+          "noValue": "no answers",
           "decimals": 0
         },
         "overrides": []
@@ -2282,7 +2283,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(agentlab_tool_calls_total{agent=\"$agent\",tool=\"final_answer\",result=\"error\"}[$__range] anchored)) / (sum(increase(agentlab_tool_calls_total{agent=\"$agent\",tool=\"final_answer\"}[$__range] anchored)) > 0)",
+          "expr": "(sum(increase(agentlab_tool_calls_total{agent=\"$agent\",tool=\"final_answer\",result=\"error\"}[$__range] anchored)) or vector(0)) / (sum(increase(agentlab_tool_calls_total{agent=\"$agent\",tool=\"final_answer\"}[$__range] anchored)) > 0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,

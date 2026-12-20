@@ -25,4 +25,4 @@ None.
 
 ## Impact
 
-`platform-core` (a new advisor, one question a budget can answer), `agents/repodesk` (settings, prompts v10 and v3, eval cases, README, ERRORS.md), `observability/`. A long run can cost more, about $0.70 instead of $0.30. No new library.
+`platform-core` (a new advisor, one question a budget can answer), `agents/repodesk` (settings, prompts v11 and v3, eval cases, README, ERRORS.md), `observability/`. A long run can cost more, about $0.70 instead of $0.30. No new library.
