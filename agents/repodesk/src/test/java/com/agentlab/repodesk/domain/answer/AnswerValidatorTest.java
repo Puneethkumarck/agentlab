@@ -36,7 +36,7 @@ class AnswerValidatorTest {
             new FinalAnswer("Plain", "Details", Arrays.asList(1, null), null),
             "A source number is empty"),
         arguments(
-            new FinalAnswer("Plain", "word ".repeat(180), List.of(1), null),
+            new FinalAnswer("Plain", "word word\n".repeat(90), List.of(1), null),
             "The answer has 181 words; at most 180 are allowed, and about 120 is right"),
         arguments(
             new FinalAnswer("", "", List.of(1), "the limit"),
@@ -50,6 +50,61 @@ class AnswerValidatorTest {
         arguments(
             new FinalAnswer("", "", List.of(), "see https://evil.example"),
             "The text holds a link to something that was not read: https://evil.example"));
+  }
+
+  static Stream<Arguments> sentencesAtTheLimit() {
+    return Stream.of(
+        arguments("word ".repeat(25) + ".", "Details"),
+        arguments("Plain", "word ".repeat(24) + "`a b c`."),
+        arguments("Plain", "Ten wait:\n" + "- an item of a list\n".repeat(10)),
+        arguments("word ".repeat(20) + "of results.md. " + "word ".repeat(20), "Details"));
+  }
+
+  @ParameterizedTest
+  @MethodSource("sentencesAtTheLimit")
+  void shouldAcceptSentencesOfUpToTwentyFiveWords(String plain, String details) {
+    // given
+    var answer = new FinalAnswer(plain, details, List.of(1), null);
+
+    // when
+    var problems = validator.problems(answer, READ);
+
+    // then
+    assertThat(problems).isEmpty();
+  }
+
+  @Test
+  void shouldNameEachLongSentenceOfBothParts() {
+    // given
+    var answer =
+        new FinalAnswer(
+            "Short one. The first goes " + "on ".repeat(23) + "here.",
+            "- The second in version 2.4.1 of `results.md` " + "goes ".repeat(20),
+            List.of(1),
+            null);
+
+    // when
+    var problems = validator.problems(answer, READ);
+
+    // then
+    assertThat(problems)
+        .containsExactly(
+            "A sentence has 27 words; at most 25 are allowed. Split it, or make a list of it:"
+                + " \"The first goes on on on on on ...\"",
+            "A sentence has 27 words; at most 25 are allowed. Split it, or make a list of it:"
+                + " \"The second in version 2.4.1 of code goes ...\"");
+  }
+
+  @Test
+  void shouldNotCheckTheSentencesOfTheMissingPart() {
+    // given
+    var answer = new FinalAnswer("", "", List.of(), "word ".repeat(30));
+
+    // when
+    var problems = validator.problems(answer, READ);
+
+    // then
+    assertThat(problems).isEmpty();
   }
 
   @Test

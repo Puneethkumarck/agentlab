@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Component;
 
@@ -12,6 +14,8 @@ public class AnswerValidator {
 
   static final int MAX_WORDS = 180;
   static final int MAX_MISSING_PART_CHARS = 200;
+
+  private static final int SHOWN_WORDS = 8;
 
   private static final Pattern LINK =
       Pattern.compile(
@@ -60,6 +64,19 @@ public class AnswerValidator {
           "The answer has %d words; at most %d are allowed, and about 120 is right"
               .formatted(words, MAX_WORDS));
     }
+    Stream.of(answer.plain(), answer.details())
+        .flatMap(part -> Sentences.of(part).stream())
+        .filter(sentence -> Sentences.words(sentence) > Sentences.MAX_WORDS)
+        .map(AnswerValidator::tooLong)
+        .forEach(problems::add);
+  }
+
+  private static String tooLong(String sentence) {
+    return "A sentence has %d words; at most %d are allowed. Split it, or make a list of it: \"%s ...\""
+        .formatted(
+            Sentences.words(sentence),
+            Sentences.MAX_WORDS,
+            Stream.of(sentence.split("\\s+")).limit(SHOWN_WORDS).collect(Collectors.joining(" ")));
   }
 
   private static void checkNotFound(FinalAnswer answer, String missingPart, List<String> problems) {

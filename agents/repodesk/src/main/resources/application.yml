@@ -52,7 +52,7 @@ repodesk:
     workflow: eval.yml
     job: eval scores
   prompt:
-    system-version: v5
+    system-version: v6
     question-version: v3
     thread-version: v1
     screening-version: v1

@@ -1,4 +1,4 @@
-package com.agentlab.repodesk.test.eval;
+package com.agentlab.repodesk.domain.answer;
 
 import static lombok.AccessLevel.PRIVATE;
 
@@ -9,22 +9,18 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 @NoArgsConstructor(access = PRIVATE)
-final class Sentences {
+public final class Sentences {
+
+  public static final int MAX_WORDS = 25;
 
   private static final Pattern CODE = Pattern.compile("`[^`]*`");
   private static final Pattern LINE =
       Pattern.compile("\\R+\\s*(?:[-*•]|\\d+[.)](?=[ \\t]+\\S))?\\s*");
   private static final Pattern END =
-      Pattern.compile("(?<!\\be\\.g|\\bi\\.e|\\betc|\\bvs|\\bU\\.S)[.!?]+\\s+");
+      Pattern.compile("(?<!\\be\\.g|\\bi\\.e|\\betc|\\bvs|\\bU\\.S)[.!?]+[\"'”’)\\]]*\\s+");
   private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}]");
-  private static final Pattern PASSIVE =
-      Pattern.compile(
-          "\\b(?:is|are|was|were|be|been|being|gets?|got)\\s+(?:(?:not|never|also|only|then|still"
-              + "|now|already|always)\\s+)?(?:[a-z]{2,}ed|built|written|kept|sent|done|made|set|put"
-              + "|given|shown|found|held|read|run|lost|told|taken|chosen|left|cut|stopped)\\b",
-          Pattern.CASE_INSENSITIVE);
 
-  static List<String> of(String text) {
+  public static List<String> of(String text) {
     var withoutCode = CODE.matcher(text).replaceAll("code");
     return LINE.splitAsStream("\n" + withoutCode)
         .flatMap(line -> Stream.of(END.split(line)))
@@ -33,12 +29,8 @@ final class Sentences {
         .toList();
   }
 
-  static int words(String sentence) {
+  public static int words(String sentence) {
     return (int)
         Stream.of(sentence.split("\\s+")).filter(word -> WORD.matcher(word).find()).count();
-  }
-
-  static boolean isPassive(String sentence) {
-    return PASSIVE.matcher(sentence).find();
   }
 }

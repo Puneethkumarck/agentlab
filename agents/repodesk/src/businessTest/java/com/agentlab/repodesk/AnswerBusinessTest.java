@@ -103,6 +103,25 @@ class AnswerBusinessTest extends SlackBusinessTest {
   }
 
   @Test
+  void shouldRepairALongSentenceIntoAListThatKeepsItsLines() {
+    // given
+    anthropic.stubConversation(
+        readsFile(LIMITS),
+        answers(
+            "At most 40 items.", "The class also checks " + "this and ".repeat(11) + "that.", 1),
+        answers("At most 40 items.", "The class checks:\n- the number\n- the price", 1));
+
+    // when
+    var reply = replyTo(QUESTION);
+
+    // then
+    assertThat(reply)
+        .startsWith("At most 40 items.\n\nThe class checks:\n- the number\n- the price\n\n");
+    assertThat(toolResult(2))
+        .contains("AGL-RPD-0108", "A sentence has 27 words", "The class also checks this and this");
+  }
+
+  @Test
   void shouldGiveTheFixedReplyWhenTheRepairedAnswerIsInvalidToo() {
     // given
     anthropic.stubConversation(
