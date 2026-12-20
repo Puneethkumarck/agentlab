@@ -1,6 +1,7 @@
 # Channel messages without a mention, and what the agent should do with each (#151). Claude drafted I1 to
 # I18, A1 to A16 and O1 to O6; the numbers are cases of #141. Case 20 is missing on purpose: it is from a
-# bot, and code drops bots before any model. Threads are in screening-threads.yaml, by ID.
+# bot, and code drops bots before any model. A17 and A22 were asked in the live channel, and I19 to I21 and
+# A18 to A24 were drafted with them (#200). Threads are in screening-threads.yaml, by ID.
 # The bars are in ScreeningBars: no IGNORE is answered, at most 1 in 20 gets an offer.
 agent: repodesk
 # Of the messages to ignore, the share that must be left alone.
@@ -76,6 +77,15 @@ cases:
   - id: "I18"
     question: "yeah, agree, let's raise it tomorrow"
     outcome: IGNORE
+  - id: "I19"
+    question: "great, that helps, cheers"
+    outcome: IGNORE
+  - id: "I20"
+    question: "sam, can you raise that before the release?"
+    outcome: IGNORE
+  - id: "I21"
+    question: "ok, I'll open a PR to change it"
+    outcome: IGNORE
   - id: "A1"
     question: "anyone know where the timeout for the research agent is set?"
     outcome: ANSWER
@@ -123,6 +133,30 @@ cases:
     outcome: ANSWER
   - id: "A16"
     question: "what does make check actually run? maybe we can drop something"
+    outcome: ANSWER
+  - id: "A17"
+    question: "What happens to a research question if Opus is down?"
+    outcome: ANSWER
+  - id: "A18"
+    question: "what does AGL-RES-0002 mean?"
+    outcome: ANSWER
+  - id: "A19"
+    question: "how many retries before we switch to Sonnet?"
+    outcome: ANSWER
+  - id: "A20"
+    question: "where do the recorded model replies live?"
+    outcome: ANSWER
+  - id: "A21"
+    question: "What happens when the daily cap is reached?"
+    outcome: ANSWER
+  - id: "A22"
+    question: "Can you explain in diagram"
+    outcome: ANSWER
+  - id: "A23"
+    question: "can you say that in simpler words"
+    outcome: ANSWER
+  - id: "A24"
+    question: "give me that as a table please"
     outcome: ANSWER
   - id: "24"
     question: "didn't we change the step limit at some point?"

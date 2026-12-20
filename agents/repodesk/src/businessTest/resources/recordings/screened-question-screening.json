@@ -9,16 +9,16 @@
       "action" : {
         "type" : "choice",
         "choice" : "answer",
-        "confidence" : 0.77,
+        "confidence" : 0.96,
         "probabilities" : {
-          "answer" : 0.85,
-          "offer" : 0.15,
+          "answer" : 0.97,
+          "offer" : 0.03,
           "ignore" : 0.0
         }
       }
     },
     "usage" : {
-      "input_tokens" : 619,
+      "input_tokens" : 752,
       "output_tokens" : 38
     }
   } ]

@@ -111,16 +111,16 @@ Three smaller tables: `spending` has the dollars of each UTC day, `cap_notice` t
 - **Cost:** a short message is about 500 tokens with the question, so a thousand messages cost about two cents. Each screening is a trace of its own, `repodesk screening`, with `agentlab.screening.decision`, `.cost_usd` and `.answer_probability`. It is not part of the cost of the run that answers.
 - **Privacy:** TypeSafe says it does not train on requests. How long a standard account's requests are kept is not on the pages we read (2026-12-19).
 
-How well it decides, on 47 messages that Claude drafted (2026-12-20, `jev-1.16.0`, prompt v1):
+How well it decides, on 58 messages, most of them drafted by Claude (2026-12-20, `jev-1.16.0`, prompt v2):
 
-| Messages | Bar | Result |
-| --- | --- | --- |
-| To ignore (22) | none answered | 0 answered |
-| | at most 1 in 20 gets 👀 | 0 |
-| Questions (16) | reported only | 0 missed, 1 got 👀 instead of an answer |
-| To offer on (9) | reported only | 5 offered, 3 answered, 1 ignored |
+| Messages | Bar | Prompt v1 | Prompt v2 |
+| --- | --- | --- | --- |
+| To ignore (25) | none answered | 0 answered | 0 answered |
+| | at most 1 in 20 gets 👀 | 0 | 0 |
+| Questions (24) | reported only | 3 missed, 1 got 👀 | 0 missed, 0 got 👀 |
+| To offer on (9) | reported only | 5 offered, 3 answered, 1 ignored | 4 offered, 3 answered, 2 ignored |
 
-In its five wrong decisions it gave the option it chose a probability of 0.59 to 0.80. `./gradlew :agents:repodesk:screeningEval` runs it again ([evals/README.md](evals/README.md)).
+Three runs of v2 gave the same decisions. v2 was written against these messages, so expect somewhat less on new ones. `./gradlew :agents:repodesk:screeningEval` runs it again ([evals/README.md](evals/README.md)).
 
 [ADR-0006](docs/adr/0006-messages-are-screened-by-jev-without-a-fallback.md) records why it is Jev, and why there is no fallback.
 
