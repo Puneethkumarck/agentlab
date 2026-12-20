@@ -19,6 +19,6 @@ public final class RepodeskToolErrors {
           INVALID_FINAL_ANSWER,
           "Call final_answer again with the problems fixed, or with only notFound when the sources"
               + " do not hold the answer.",
-          "Call final_answer with plain, details and the source numbers, or with only notFound"
+          "Call final_answer with kind, plain, details and the source numbers, or with only notFound"
               + " when the sources do not hold the answer.");
 }

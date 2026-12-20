@@ -1,15 +1,25 @@
 package com.agentlab.repodesk;
 
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answers;
+import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answersAs;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.findsNothing;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.readsFile;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.searches;
+import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.uses;
 import static com.agentlab.repodesk.test.github.StandInGitHub.BLOB;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.agentlab.repodesk.test.github.GitHubCall;
 
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class AnswerBusinessTest extends SlackBusinessTest {
 
@@ -135,6 +145,30 @@ class AnswerBusinessTest extends SlackBusinessTest {
         .startsWith("At most 40 items.\n\nThe class checks:\n- the number\n- the price\n\n");
     assertThat(toolResult(2))
         .contains("AGL-RPD-0108", "A sentence has 26 words", "The class also checks this and this");
+  }
+
+  static Stream<Arguments> answersWithoutAKnownKind() {
+    return Stream.of(
+        arguments(answersAs("product", "At most 40.", "`MAX_ITEMS` sets it.", 1)),
+        arguments(
+            uses(
+                "final_answer",
+                Map.of("plain", "At most 40.", "details", "Set there.", "sources", List.of(1)))));
+  }
+
+  @ParameterizedTest
+  @MethodSource("answersWithoutAKnownKind")
+  void shouldRepairAnAnswerWithoutAKnownKind(String first) {
+    // given
+    anthropic.stubConversation(
+        readsFile(LIMITS), first, answersAs("code", "At most 40.", "`MAX_ITEMS` sets it.", 1));
+
+    // when
+    var reply = replyTo(QUESTION);
+
+    // then
+    assertThat(reply).startsWith("At most 40.\n\n");
+    assertThat(toolResult(2)).contains("AGL-RPD-0108", "give status, problem, code or explanation");
   }
 
   @Test

@@ -34,6 +34,7 @@ import org.springframework.stereotype.Component;
 public class ToolLoopAnswerAdapter implements AnswerEngine {
 
   private static final String SOURCES = "agentlab.run.sources";
+  private static final String KIND = "agentlab.run.answer_kind";
   private static final FinalAnswerReminderAdvisor REMINDER =
       new FinalAnswerReminderAdvisor(new FinalAnswerReminder(RepodeskToolErrors.FINAL_ANSWER));
   private static final RunBudgetAdvisor RUN_BUDGET = new RunBudgetAdvisor();
@@ -58,6 +59,7 @@ public class ToolLoopAnswerAdapter implements AnswerEngine {
     try {
       var result = answer(run, question);
       outcome = result.outcome().name();
+      traceKind(result);
       return result;
     } catch (RuntimeException failure) {
       log.warn("Run {} failed: {}", run.id(), failure.getClass().getSimpleName());
@@ -91,6 +93,13 @@ public class ToolLoopAnswerAdapter implements AnswerEngine {
       throw ModelServerException.forRun(run.id(), exception);
     }
     return run.outcome();
+  }
+
+  private void traceKind(AnswerRun result) {
+    var observation = observations.getCurrentObservation();
+    if (observation != null && result instanceof AnswerRun.Answered answered) {
+      observation.highCardinalityKeyValue(KIND, answered.answer().kind().word());
+    }
   }
 
   private void traceSources(AnswerRunContext run) {

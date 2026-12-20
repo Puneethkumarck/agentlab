@@ -27,8 +27,13 @@ public final class ModelReplyFixtures {
   }
 
   public static String answers(String plain, String details, Integer... sources) {
+    return answersAs("code", plain, details, sources);
+  }
+
+  public static String answersAs(String kind, String plain, String details, Integer... sources) {
     return uses(
-        "final_answer", Map.of("plain", plain, "details", details, "sources", List.of(sources)));
+        "final_answer",
+        Map.of("kind", kind, "plain", plain, "details", details, "sources", List.of(sources)));
   }
 
   public static String findsNothing(String missing) {

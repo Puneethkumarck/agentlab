@@ -1,6 +1,7 @@
 package com.agentlab.repodesk;
 
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answers;
+import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answersAs;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.findsNothing;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.readsFile;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.MESSAGE;
@@ -21,6 +22,8 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -92,6 +95,44 @@ class AnswerTraceBusinessTest extends SlackBusinessTest {
         .allSatisfy(span ->
             assertThat(span.getAttributes().toString())
                 .doesNotContain("approves refunds", "By a person"));
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "status, Is the refund form done?, Not yet., The form is planned.",
+    "problem, Why are refunds slow?, A person checks each one., The effect is a wait.",
+    "code, Where is the refund rule?, In the docs., The file is `README.md`.",
+    "explanation, How do refunds work?, A person approves them., The shop then pays."
+  })
+  void shouldPostAnAnswerOfEachKindAndTraceItsKind(
+      String kind, String question, String plain, String details) {
+    // given
+    anthropic.stubConversation(readsFile("README.md"), answersAs(kind, plain, details, 1));
+
+    // when
+    var reply = replyTo(question);
+
+    // then
+    assertThat(reply).startsWith(plain + "\n\n" + details + "\n\n*Sources*").contains("README.md");
+    tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    assertThat(spans.getFinishedSpanItems())
+        .filteredOn(span -> span.getName().equals("repodesk run"))
+        .extracting(span -> span.getAttributes().get(stringKey("agentlab.run.answer_kind")))
+        .containsExactly(kind);
+  }
+
+  @Test
+  void shouldTraceNoKindWithoutAnAnswer() {
+    // when
+    var reply = replyTo("When is it planned?");
+
+    // then
+    assertThat(reply).isEqualTo(REPLY);
+    tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    assertThat(spans.getFinishedSpanItems())
+        .filteredOn(span -> span.getName().equals("repodesk run"))
+        .extracting(span -> span.getAttributes().get(stringKey("agentlab.run.answer_kind")))
+        .containsOnlyNulls();
   }
 
   @Test

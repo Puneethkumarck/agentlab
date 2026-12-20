@@ -175,3 +175,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### Testcontainers does not follow the docker context: start its tests through `make`, or set `DOCKER_HOST`
 
 #152, 2026-12-20. `docker` commands work while every Testcontainers test fails with "Could not find a valid Docker environment", because Testcontainers reads `DOCKER_HOST`, `~/.testcontainers.properties` and `/var/run/docker.sock`, which on the owner's Mac point at a stopped Docker Desktop. The Makefile takes the address from the docker context; with `./gradlew` alone (single test classes, the team Slack agent's evals) set `DOCKER_HOST=$(docker context inspect -f '{{.Endpoints.docker.Host}}')` first. Do not edit the file in the home folder. Not a check because it depends on the machine.
+
+### Spring AI sorts the fields of a tool's schema by name, whatever their order in the record
+
+#170, 2026-12-20. The model fills in the arguments of a tool in the order of the schema. `JsonSchemaGenerator` (2.1.0) sorts them, so a field that the model must decide first, such as the kind of an answer, came after the text it decides about. Put `@JsonPropertyOrder` on the arguments record and assert the order in the sent request, as `ModelRequestBusinessTest` does. Not a check for every tool because only the author knows whether the order matters.

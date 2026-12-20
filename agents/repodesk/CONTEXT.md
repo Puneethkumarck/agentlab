@@ -29,8 +29,12 @@ The agent's record of one message event from Slack: its IDs and how far the work
 _Avoid_: message (Slack's, with its text), event, job
 
 **Answer**:
-The agent's one reply in the thread to a question: a short part in plain words that anyone in the thread can follow, then the details, then links to its sources. When the sources cannot answer, it is a plain "not found".
+The agent's one reply in the thread to a question: a short part in plain words that anyone in the thread can follow, then the details that fit its answer kind, then links to its sources. When the sources cannot answer, it is a plain "not found".
 _Avoid_: response, report (a research term), digest (a news desk term)
+
+**Answer kind**:
+What a question mainly asks for: a status, a problem, the code or an explanation. It decides what the details of the answer hold. It follows from the question, never from who asks.
+_Avoid_: persona, role, audience, question type
 
 **Source**:
 One thing in the repository or its GitHub project that a run read: a file, a folder, an issue, a pull request, a CI run or an eval result.

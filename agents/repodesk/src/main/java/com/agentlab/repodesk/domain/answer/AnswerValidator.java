@@ -41,6 +41,9 @@ public class AnswerValidator {
   }
 
   private static void checkAnswer(FinalAnswer answer, List<Source> read, List<String> problems) {
+    if (answer.kind() == null) {
+      problems.add("The kind is missing or unknown; give status, problem, code or explanation");
+    }
     if (answer.plain().isBlank()) {
       problems.add("The plain part is empty");
     }

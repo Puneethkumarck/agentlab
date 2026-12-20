@@ -22,33 +22,41 @@ class AnswerValidatorTest {
 
   static Stream<Arguments> invalidAnswers() {
     return Stream.of(
-        arguments(new FinalAnswer("", "Details", List.of(1), null), "The plain part is empty"),
-        arguments(new FinalAnswer("Plain", " ", List.of(1), null), "The details are empty"),
         arguments(
-            new FinalAnswer("Plain", "Details", List.of(), null), "The answer names no source"),
+            new FinalAnswer(null, "Plain", "Details", List.of(1), null),
+            "The kind is missing or unknown; give status, problem, code or explanation"),
         arguments(
-            new FinalAnswer("Plain", "Details", List.of(1, 2), null),
+            new FinalAnswer(AnswerKind.CODE, "", "Details", List.of(1), null),
+            "The plain part is empty"),
+        arguments(
+            new FinalAnswer(AnswerKind.CODE, "Plain", " ", List.of(1), null),
+            "The details are empty"),
+        arguments(
+            new FinalAnswer(AnswerKind.CODE, "Plain", "Details", List.of(), null),
+            "The answer names no source"),
+        arguments(
+            new FinalAnswer(AnswerKind.CODE, "Plain", "Details", List.of(1, 2), null),
             "Source 2 was not read in this run"),
         arguments(
-            new FinalAnswer("Plain", "Details", List.of(0, 1), null),
+            new FinalAnswer(AnswerKind.CODE, "Plain", "Details", List.of(0, 1), null),
             "Source 0 was not read in this run"),
         arguments(
-            new FinalAnswer("Plain", "Details", Arrays.asList(1, null), null),
+            new FinalAnswer(AnswerKind.CODE, "Plain", "Details", Arrays.asList(1, null), null),
             "A source number is empty"),
         arguments(
-            new FinalAnswer("Plain", "word word\n".repeat(90), List.of(1), null),
+            new FinalAnswer(AnswerKind.CODE, "Plain", "word word\n".repeat(90), List.of(1), null),
             "The answer has 181 words; at most 180 are allowed, and about 120 is right"),
         arguments(
-            new FinalAnswer("", "", List.of(1), "the limit"),
+            new FinalAnswer(AnswerKind.CODE, "", "", List.of(1), "the limit"),
             "A not-found answer holds only the missing part"),
         arguments(
-            new FinalAnswer("Plain", "", List.of(), "the limit"),
+            new FinalAnswer(AnswerKind.CODE, "Plain", "", List.of(), "the limit"),
             "A not-found answer holds only the missing part"),
         arguments(
-            new FinalAnswer("", "", List.of(), "x".repeat(201)),
+            new FinalAnswer(null, "", "", List.of(), "x".repeat(201)),
             "The missing part is longer than 200 characters; name it in a few words"),
         arguments(
-            new FinalAnswer("", "", List.of(), "see https://evil.example"),
+            new FinalAnswer(null, "", "", List.of(), "see https://evil.example"),
             "The text holds a link to something that was not read: https://evil.example"));
   }
 
@@ -64,7 +72,7 @@ class AnswerValidatorTest {
   @MethodSource("sentencesAtTheLimit")
   void shouldAcceptSentencesOfUpToTwentyFiveWords(String plain, String details) {
     // given
-    var answer = new FinalAnswer(plain, details, List.of(1), null);
+    var answer = new FinalAnswer(AnswerKind.CODE, plain, details, List.of(1), null);
 
     // when
     var problems = validator.problems(answer, READ);
@@ -78,6 +86,7 @@ class AnswerValidatorTest {
     // given
     var answer =
         new FinalAnswer(
+            AnswerKind.CODE,
             "Short one. The first goes " + "on ".repeat(22) + "here.",
             "- The second in version 2.4.1 of `results.md` " + "goes ".repeat(19),
             List.of(1),
@@ -98,7 +107,7 @@ class AnswerValidatorTest {
   @Test
   void shouldNotCheckTheSentencesOfTheMissingPart() {
     // given
-    var answer = new FinalAnswer("", "", List.of(), "word ".repeat(30));
+    var answer = new FinalAnswer(null, "", "", List.of(), "word ".repeat(30));
 
     // when
     var problems = validator.problems(answer, READ);
@@ -110,7 +119,7 @@ class AnswerValidatorTest {
   @Test
   void shouldAcceptAnAnswerThatLinksOnlyToWhatWasRead() {
     // given
-    var answer = new FinalAnswer("Five.", "See " + LINK + ".", List.of(1), null);
+    var answer = new FinalAnswer(AnswerKind.CODE, "Five.", "See " + LINK + ".", List.of(1), null);
 
     // when
     var problems = validator.problems(answer, READ);
@@ -122,7 +131,7 @@ class AnswerValidatorTest {
   @Test
   void shouldAcceptANotFoundAnswer() {
     // given
-    var answer = new FinalAnswer("", "", List.of(), "the refund limit");
+    var answer = new FinalAnswer(null, "", "", List.of(), "the refund limit");
 
     // when
     var problems = validator.problems(answer, List.of());
@@ -153,7 +162,8 @@ class AnswerValidatorTest {
       })
   void shouldRefuseOtherLinks(String link) {
     // given
-    var answer = new FinalAnswer("Plain", "See " + link + " now", List.of(1), null);
+    var answer =
+        new FinalAnswer(AnswerKind.CODE, "Plain", "See " + link + " now", List.of(1), null);
 
     // when
     var problems = validator.problems(answer, READ);
@@ -168,7 +178,7 @@ class AnswerValidatorTest {
       strings = {"List<@Nullable String>", "<!-- note -->", "@Channel", "ops@here.example"})
   void shouldAcceptCodeThatOnlyLooksLikeAMention(String code) {
     // given
-    var answer = new FinalAnswer("Plain", "See " + code, List.of(1), null);
+    var answer = new FinalAnswer(AnswerKind.CODE, "Plain", "See " + code, List.of(1), null);
 
     // when
     var problems = validator.problems(answer, READ);
@@ -190,7 +200,7 @@ class AnswerValidatorTest {
       })
   void shouldRefuseTextThatNotifiesPeople(String call) {
     // given
-    var answer = new FinalAnswer("Look " + call, "Details", List.of(1), null);
+    var answer = new FinalAnswer(AnswerKind.CODE, "Look " + call, "Details", List.of(1), null);
 
     // when
     var problems = validator.problems(answer, READ);
