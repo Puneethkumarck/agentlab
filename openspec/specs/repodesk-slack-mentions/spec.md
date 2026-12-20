@@ -26,7 +26,7 @@ When a person mentions the agent in a channel, the agent SHALL add ⏳ to the me
 - **THEN** the failure is logged with its code, and the next mention is answered
 
 ### Requirement: Events are acknowledged before the work starts
-The agent SHALL acknowledge every event before it does anything in the channel, and work on one message SHALL NOT delay another.
+The agent SHALL acknowledge every event before it does anything in the channel, but a message or the acceptance of an offer only once it is saved (`repodesk-deliveries`). When the acknowledgement cannot be sent, the work SHALL start all the same. Work on one message SHALL NOT delay another.
 
 #### Scenario: Order
 - **WHEN** a mention arrives
@@ -35,6 +35,10 @@ The agent SHALL acknowledge every event before it does anything in the channel, 
 #### Scenario: Slow reply
 - **WHEN** the reply to one mention is still being posted and a second mention arrives
 - **THEN** the second is acknowledged and answered first
+
+#### Scenario: Acknowledgement lost
+- **WHEN** the socket closes before the acknowledgement of a saved mention is sent
+- **THEN** the mention is answered all the same
 
 ### Requirement: Other messages get nothing
 A direct message (a group one included), an edited message and a message from a bot, the agent included, SHALL be acknowledged and get no reaction and no reply. A message without a mention SHALL be acknowledged and screened (`repodesk-screening`). A mention Slack delivers both as a mention and as a message SHALL get one reply.
