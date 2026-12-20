@@ -78,8 +78,8 @@ class AnswerValidatorTest {
     // given
     var answer =
         new FinalAnswer(
-            "Short one. The first goes " + "on ".repeat(23) + "here.",
-            "- The second in version 2.4.1 of `results.md` " + "goes ".repeat(20),
+            "Short one. The first goes " + "on ".repeat(22) + "here.",
+            "- The second in version 2.4.1 of `results.md` " + "goes ".repeat(19),
             List.of(1),
             null);
 
@@ -89,10 +89,10 @@ class AnswerValidatorTest {
     // then
     assertThat(problems)
         .containsExactly(
-            "A sentence has 27 words; at most 25 are allowed. Split it, or make a list of it:"
+            "A sentence has 26 words; at most 25 are allowed. Split it, or make a list of it:"
                 + " \"The first goes on on on on on ...\"",
-            "A sentence has 27 words; at most 25 are allowed. Split it, or make a list of it:"
-                + " \"The second in version 2.4.1 of code goes ...\"");
+            "A sentence has 26 words; at most 25 are allowed. Split it, or make a list of it:"
+                + " \"The second in version 2.4.1 of `results.md` goes ...\"");
   }
 
   @Test

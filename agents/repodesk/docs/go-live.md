@@ -134,7 +134,7 @@ docker compose exec postgres psql -U agentlab -d agentlab -c "
 
 ## 5. The evals
 
-Both evals met their bars, on system prompt v5 and screening prompt v1: the answers on 2026-12-19, the screening on 2026-12-20. They count for the version that goes live as long as nothing the models see has changed since. The code around the models did change after the evals, in #152 and #153: saving, the daily cap and the thumbs. Neither changed what is sent to a model. The commands below show prompts, tools and limits, and must print nothing:
+This step is about the version that went live on 2026-12-20. A later system prompt, v6 and up, needs its own run of the answer eval first. Both evals met their bars, on system prompt v5 and screening prompt v1: the answers on 2026-12-19, the screening on 2026-12-20. They count for the version that goes live as long as nothing the models see has changed since. The code around the models did change after the evals, in #152 and #153: saving, the daily cap and the thumbs. Neither changed what is sent to a model. The commands below show prompts, tools and limits, and must print nothing:
 
 ```sh
 git diff --stat 3e87444 HEAD -- agents/repodesk/src/main/resources/prompts agents/repodesk/src/main/resources/github-tools
