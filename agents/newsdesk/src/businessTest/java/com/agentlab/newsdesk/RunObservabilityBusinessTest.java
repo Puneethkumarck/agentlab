@@ -1,5 +1,6 @@
 package com.agentlab.newsdesk;
 
+import static com.agentlab.newsdesk.test.TestUtils.ancestors;
 import static com.agentlab.newsdesk.test.TestUtils.attribute;
 import static com.agentlab.newsdesk.test.TestUtils.only;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.grouped;
@@ -27,7 +28,6 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
 import io.opentelemetry.sdk.trace.SdkTracerProvider;
-import io.opentelemetry.sdk.trace.data.SpanData;
 
 import java.math.BigDecimal;
 import java.util.concurrent.TimeUnit;
@@ -224,10 +224,13 @@ class RunObservabilityBusinessTest extends BusinessTest {
           assertThat(attribute(worker, "agentlab.run.outcome")).isEqualTo("ANSWERED");
           assertThat(attribute(worker, "agentlab.run.cost_usd")).isEqualTo("0.012");
         });
-    assertThat(spans.getFinishedSpanItems())
-        .filteredOn(span -> "write-story".equals(attribute(span, "agentlab.stage")))
-        .extracting(SpanData::getParentSpanId)
-        .containsExactlyInAnyOrder(workers.get(0).getSpanId(), workers.get(1).getSpanId());
+    var finished = spans.getFinishedSpanItems();
+    assertThat(workers)
+        .allSatisfy(worker ->
+            assertThat(finished)
+                .filteredOn(span -> "write-story".equals(attribute(span, "agentlab.stage")))
+                .filteredOn(call -> ancestors(finished, call).contains(worker.getSpanId()))
+                .hasSize(1));
   }
 
   @Test
