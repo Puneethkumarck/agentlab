@@ -43,7 +43,7 @@ From the repository root, `docker compose up --build -d --wait` starts the news 
 curl -s localhost:8081/v1/digests -H 'Content-Type: application/json' -d '{"date":"2026-02-10"}'
 ```
 
-`date` is a UTC day, and `variant` is optional (`chain`, the default, or `baseline`). The answer is 200 with an outcome and the run ID:
+`date` is a UTC day. `variant` is optional (`chain`, the default, or `baseline`), and so is `fresh` ([Unfinished runs](#unfinished-runs)). The answer is 200 with an outcome, the run ID and `resumedFrom`, the ID of the earlier run this one resumed, if any:
 
 | Outcome | The body also carries |
 | --- | --- |
@@ -52,12 +52,22 @@ curl -s localhost:8081/v1/digests -H 'Content-Type: application/json' -d '{"date
 | `INVALID_ANSWER` | `stage`: the stage whose reply was still invalid after its one repair |
 | `STEP_LIMIT`, `BUDGET_EXHAUSTED`, `TIMEOUT`, `GUARD_TRIPPED`, `MODEL_REFUSED` | Nothing more |
 
-A day that is not captured, not ready yet or has too many gaps, and an unknown variant, are request errors, refused before any model call.
+A day that is not captured, not ready yet or has too many gaps, and an unknown variant, are request errors, refused before any model call. So is a request whose identical twin is still running.
+
+### Unfinished runs
+
+The valid reply of each stage is saved in Postgres as a checkpoint ([ADR-0004](../../docs/adr/0004-checkpoints-in-postgres-behind-a-platform-port.md)). When a run ends by timeout, model outage or crash, send the same request again: it takes the finished stages from their checkpoints and calls the model only for the rest. The earlier run's steps and tokens count against the caps; the time starts anew. Any other ending deletes the checkpoints.
+
+- **Same request** means the same day with the same items and variant, under the same model and prompt versions.
+- **`"fresh": true`** deletes the checkpoints and runs whole. The eval and the recorder always send it.
+- **One run at a time** per request: a second one gets 409. After a crash the hold ends by itself, at most the timeout plus `agentlab.checkpoints.lease-margin` (2 min) after the last checkpoint.
+- **Only the pinned model's** checkpoints are resumed from, never the fallback model's.
+- **Postgres** must be up when a run starts. If it fails during a run, the run goes on without saving.
 
 ## How a digest is built
 
 1. `DigestHandler` reads the news day and refuses the ones that cannot be asked for.
-2. `WorkflowDigestAdapter`, shared by every variant, starts the run and its trace, and ends a day without items as "not found".
+2. `WorkflowDigestAdapter`, shared by every variant, claims the request, starts the run and its trace, and ends a day without items as "not found".
 3. The variant's `DigestWorkflow` calls its stages through the platform's `StageCaller`. See the table below.
 4. Code checks each reply. A reply that breaks a rule gets one repair; a stage still invalid after it ends the run `INVALID_ANSWER`.
 
@@ -81,11 +91,11 @@ The relevance rule, the ranking rule and the variant's prompts are versioned fil
 | `newsdesk.variants.chain.base-tokens`, `tokens-per-item` | `80000`, `1200` | As above. An item is sent up to three times, once per stage |
 | `newsdesk.variants.chain.timeout` | `360s` | Checked between model calls |
 
-Each run is one trace: the `newsdesk run` span carries the variant (`agentlab.run.variant`), outcome, tokens, cost and prompt versions, and each `chat` span the stage (`agentlab.stage`), its tokens and its cost (`agentlab.call.cost_usd`). A repair is a second `chat` span of its stage. The `run_summary` log line names the variant too. Each model request also carries its stage and its input numbers in the headers `X-Stage` and `X-Stage-Input`.
+Each run is one trace: the `newsdesk run` span carries the variant (`agentlab.run.variant`), outcome, tokens, cost and prompt versions, and each `chat` span the stage (`agentlab.stage`), its tokens and its cost (`agentlab.call.cost_usd`). A repair is a second `chat` span of its stage. The `run_summary` log line names the variant too. A resumed run names the earlier one (`agentlab.run.resumed_from`, `resumedFrom`) and counts only its own steps, tokens and cost. Each model request also carries its stage and its input numbers in the headers `X-Stage` and `X-Stage-Input`.
 
 ## Recorded model replies
 
-`ANTHROPIC_API_KEY=... ./gradlew :agents:newsdesk:recordModelReplies` records the replies the business tests replay, from the real model on the fixture days: `ordinary`, `near-duplicates`, `injection`, `busy` and `quiet` for the baseline, and the same five as `chain-ordinary` and so on for the chain. `--args="<names>"` takes scenarios or a variant (`--args=chain`). A scenario that misses its outcome, calls other stages than its variant's (a repair, for one), keeps near-duplicates apart in the chain, comes from another model or cites a poisoned item is not recorded and fails the task. Each reply is stored with the stage that asked and the item numbers it was given, and is replayed by them, so calls may arrive in any order; a recording made before that (2026-12-19) replays in order. For each reply the log says why it stopped, its output tokens against the limit, its cache use, and any category or topic written in another letter case than the schema's.
+`ANTHROPIC_API_KEY=... ./gradlew :agents:newsdesk:recordModelReplies` records the replies the business tests replay, from the real model on the fixture days, with a Postgres of its own in Docker: `ordinary`, `near-duplicates`, `injection`, `busy` and `quiet` for the baseline, and the same five as `chain-ordinary` and so on for the chain. `--args="<names>"` takes scenarios or a variant (`--args=chain`). A scenario that misses its outcome, calls other stages than its variant's (a repair, for one), keeps near-duplicates apart in the chain, comes from another model or cites a poisoned item is not recorded and fails the task. Each reply is stored with the stage that asked and the item numbers it was given, and is replayed by them, so calls may arrive in any order; a recording made before that (2026-12-19) replays in order. For each reply the log says why it stopped, its output tokens against the limit, its cache use, and any category or topic written in another letter case than the schema's.
 
 The recording of 2026-12-19 on `claude-opus-5-5`: the API accepted the digest's schema, no reply needed a repair, and no category or topic came back in another letter case. Replies took 20 to 1,378 of the 8,192 output tokens. The 1,828-token cached prompt was written by the first call and read by the other four.
 
@@ -153,7 +163,7 @@ The sheet is CSV, so any spreadsheet opens it; save it as CSV again (UTF-8). Sem
 ./gradlew :agents:newsdesk:eval --args="chain"      # one
 ```
 
-It needs `ANTHROPIC_API_KEY` and is skipped without it. Neither gate runs it, and the nightly workflow runs only agent 1's eval. A pull request that changes a prompt runs it and commits the new results, so the row before and after is in the diff (AG-P3).
+It needs `ANTHROPIC_API_KEY` and is skipped without it, and Docker, for a Postgres of its own. Neither gate runs it, and the nightly workflow runs only agent 1's eval. A pull request that changes a prompt runs it and commits the new results, so the row before and after is in the diff (AG-P3).
 
 Before the first model call the eval checks every day: it must be complete, every item labelled, no label for an item the day does not have, and the expected outcome in line with the labels. It lists every difference and stops.
 

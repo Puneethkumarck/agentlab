@@ -16,20 +16,27 @@ import static com.agentlab.newsdesk.test.fixtures.FixtureDays.ORDINARY_DAY;
 import static com.agentlab.platform.test.model.ScriptedChatModel.refusal;
 import static com.agentlab.platform.test.model.ScriptedChatModel.text;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.agentlab.newsdesk.domain.digest.DigestRun;
 import com.agentlab.newsdesk.domain.digest.DraftDigest;
 import com.agentlab.newsdesk.domain.digest.Variant;
 import com.agentlab.newsdesk.domain.newsday.NewsDayState;
+import com.agentlab.platform.checkpoint.EarlierRun;
+import com.agentlab.platform.checkpoint.InMemoryCheckpointStore;
+import com.agentlab.platform.run.PaidUsage;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.run.RunOutcome;
+import com.agentlab.platform.run.SavedStage;
 import com.agentlab.platform.test.model.ScriptedChatModel;
+import com.agentlab.platform.test.model.ScriptedChatModel.Turn;
 
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -92,7 +99,7 @@ class WorkflowDigestAdapterTest {
     var engine = engine(ScriptedChatModel.replying(replies));
 
     // when
-    var run = engine.digest(dayOf(state), Variant.BASELINE);
+    var run = engine.digest(dayOf(state), Variant.BASELINE, false).run();
 
     // then
     assertThat(run)
@@ -109,7 +116,7 @@ class WorkflowDigestAdapterTest {
     var engine = engine(ScriptedChatModel.replying(replies));
 
     // when
-    var run = engine.digest(dayOf(ORDINARY_DAY), Variant.CHAIN);
+    var run = engine.digest(dayOf(ORDINARY_DAY), Variant.CHAIN, false).run();
 
     // then
     assertThat(run)
@@ -117,5 +124,72 @@ class WorkflowDigestAdapterTest {
         .withStrictTypeChecking()
         .ignoringFields("runId")
         .isEqualTo(expected);
+  }
+
+  static Stream<Arguments> finalReplies() {
+    return Stream.of(
+        arguments(text(selected()), RunOutcome.NOT_FOUND),
+        arguments(refusal(), RunOutcome.MODEL_REFUSED));
+  }
+
+  @ParameterizedTest
+  @MethodSource("finalReplies")
+  void shouldDeleteTheCheckpointsOfARunThatEndedForGood(ChatResponse reply, RunOutcome outcome) {
+    // given
+    var checkpoints = new InMemoryCheckpointStore();
+    var engine = engine(ScriptedChatModel.replying(reply), checkpoints);
+
+    // when
+    var finished = engine.digest(dayOf(ORDINARY_DAY), Variant.CHAIN, false);
+
+    // then
+    assertThat(finished.run().outcome()).isEqualTo(outcome);
+    assertThat(checkpoints.isDiscarded()).isTrue();
+    assertThat(checkpoints.released()).isEmpty();
+  }
+
+  @Test
+  void shouldDeleteTheCheckpointsWhenTheRunFailsUnexpectedly() {
+    // given
+    var checkpoints = new InMemoryCheckpointStore();
+    var failure = new IllegalStateException("a bug");
+    var engine = engine(ScriptedChatModel.scripted(Turn.failure(failure)), checkpoints);
+
+    // when
+    var thrown = catchThrowable(() -> engine.digest(dayOf(ORDINARY_DAY), Variant.CHAIN, false));
+
+    // then
+    assertThat(thrown).isNotNull();
+    assertThat(checkpoints.isDiscarded()).isTrue();
+  }
+
+  @Test
+  void shouldResumeAfterTheEarlierRunsStages() {
+    // given
+    var earlier = new EarlierRun(RunId.random(), new PaidUsage(1, 100));
+    var all = new SavedStage("select", "items=1,2,3,4,5,6,7,8,9,10", "primary", selected(3));
+    var checkpoints = new InMemoryCheckpointStore(earlier, all);
+    var model = ScriptedChatModel.replying(text(grouped(storyWith(3))), text(written(1)));
+
+    // when
+    var finished = engine(model, checkpoints).digest(dayOf(ORDINARY_DAY), Variant.CHAIN, false);
+
+    // then
+    assertThat(finished.resumedFrom()).isEqualTo(earlier.id());
+    assertThat(finished.run().outcome()).isEqualTo(RunOutcome.ANSWERED);
+    assertThat(model.prompts()).hasSize(2);
+  }
+
+  @Test
+  void shouldClaimNoKeyForADayWithoutItems() {
+    // given
+    var checkpoints = new InMemoryCheckpointStore();
+
+    // when
+    engine(ScriptedChatModel.replying(), checkpoints)
+        .digest(dayOf(EMPTY_DAY), Variant.CHAIN, false);
+
+    // then
+    assertThat(checkpoints.claims()).isEmpty();
   }
 }

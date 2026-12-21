@@ -87,6 +87,7 @@ class ChainBusinessTest extends BusinessTest {
                 null,
                 response.runId(),
                 null,
+                null,
                 List.of(),
                 new DigestResponse(
                     List.of(
@@ -127,7 +128,13 @@ class ChainBusinessTest extends BusinessTest {
     assertThat(response)
         .isEqualTo(
             new DigestRunResponse(
-                RunOutcome.NOT_FOUND, "AGL-NWS-0005", response.runId(), null, List.of(), null));
+                RunOutcome.NOT_FOUND,
+                "AGL-NWS-0005",
+                response.runId(),
+                null,
+                null,
+                List.of(),
+                null));
     assertThat(anthropic.messageRequests()).hasSize(1);
   }
 
@@ -160,7 +167,13 @@ class ChainBusinessTest extends BusinessTest {
     assertThat(response)
         .isEqualTo(
             new DigestRunResponse(
-                RunOutcome.INVALID_ANSWER, "AGL-NWS-0001", response.runId(), stage, null, null));
+                RunOutcome.INVALID_ANSWER,
+                "AGL-NWS-0001",
+                response.runId(),
+                null,
+                stage,
+                null,
+                null));
     assertThat(anthropic.messageRequests()).hasSameSizeAs(replies);
   }
 

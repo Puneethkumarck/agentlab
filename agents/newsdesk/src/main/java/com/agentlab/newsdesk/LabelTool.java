@@ -22,6 +22,7 @@ public final class LabelTool {
     try (var context =
         new SpringApplicationBuilder(NewsdeskApplication.class)
             .web(WebApplicationType.NONE)
+            .lazyInitialization(true)
             .run()) {
       var result = context.getBean(LabelCommand.class).run(List.of(args));
       result.lines().forEach(log::info);

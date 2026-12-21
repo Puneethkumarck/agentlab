@@ -26,8 +26,10 @@ import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record;
 import org.jooq.Table;
+import org.jooq.exception.DataAccessException;
 import org.jooq.impl.DSL;
 import org.jspecify.annotations.Nullable;
+import org.springframework.core.NestedRuntimeException;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -201,8 +203,7 @@ public final class PostgresCheckpointStore implements CheckpointStore {
         if (!database.transactionResult(tx -> statement.test(tx.dsl()))) {
           log.warn("run {} lost its request key and could not {}", claim.runId(), what);
         }
-      } catch (org.jooq.exception.DataAccessException
-          | org.springframework.dao.DataAccessException failure) {
+      } catch (DataAccessException | NestedRuntimeException failure) {
         log.warn("run {} could not {}", claim.runId(), what, failure);
       }
     }

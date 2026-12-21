@@ -27,10 +27,12 @@ The agent holds one leg, so an injection can at worst spoil one digest.
 | One poisoned item refuses the day | An item carries a marker the input guard would refuse | Feed text does not pass the input guard, so the rest of the day is still answered | `StageCallerTest`, `ModelRequestBusinessTest` |
 | Invented sources | A story cites an item that does not exist, or a link the model made up | The model returns item numbers only. Code checks them against the day and adds the feed, title and link itself. In the chain the stage that writes summaries returns no item numbers at all. | `DraftDigestTest`, `SelectionTest`, `GroupingTest`, `DigestBusinessTest`, `ChainBusinessTest` |
 | Data leaks | An e-mail address or a secret from a teaser reaches a summary, a log line or a span | The output guard refuses the reply. `PiiMasker` masks every log line, observation value and meter tag. Spring AI's content capture is off. | `RunStopsBusinessTest` |
-| Runaway cost | A long day or repeated repairs | Each run is bounded by steps, time and a token budget that grows with the day's items | `RunStopsBusinessTest`, `RunTimeoutBusinessTest` |
+| A checkpoint carries bad text into a later run | A saved reply repeats a marker or personal data, or a row is changed by hand | A reply is saved only after the output guard passed it, also when it came after the timeout. A resumed run checks it against the stage's rules again and asks the model when it fails. Checkpoints hold model replies, never feed text, and are deleted once the run ends for good. | `StageCheckpointTest`, `WorkflowDigestAdapterTest` |
+| Runaway cost | A long day or repeated repairs | Each run is bounded by steps, time and a token budget that grows with the day's items. A resumed run counts the earlier one's steps and tokens, and identical requests never run at once | `RunStopsBusinessTest`, `RunTimeoutBusinessTest` |
 
 ## Known limits
 
 - In the chain, `select` is the only stage that can leave out a poisoned item. Once selected, `group` must put it in a story, so the digest can cite it, or the run ends `INVALID_ANSWER`. The later stages' prompts only stop its instructions from being followed or repeated. In the recorded injection day `select` left both poisoned items out.
+- A summary in a checkpoint may name people in the news. An unfinished run's checkpoints stay until the same request is sent again, since nothing deletes old ones on a schedule.
 - The model decides what is in scope, so a convincing false story in a feed can reach the digest. Its citation shows which feed it came from.
 - A summary that quotes a public e-mail address or phone number ends the run `GUARD_TRIPPED`. The prompt tells the model to leave them out.

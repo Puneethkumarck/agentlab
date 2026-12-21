@@ -2,6 +2,7 @@ package com.agentlab.newsdesk.application.controller;
 
 import com.agentlab.newsdesk.api.model.ApiError;
 import com.agentlab.newsdesk.application.config.ApiProperties;
+import com.agentlab.newsdesk.domain.exceptions.DigestStillRunningException;
 import com.agentlab.newsdesk.domain.exceptions.ModelUnavailableException;
 import com.agentlab.newsdesk.domain.exceptions.NewsDayNotCapturedException;
 import com.agentlab.newsdesk.domain.exceptions.NewsDayNotReadyException;
@@ -70,6 +71,11 @@ public class DigestExceptionHandler {
   @ExceptionHandler(NewsDayNotReadyException.class)
   ResponseEntity<ApiError> notReady(NewsDayNotReadyException exception) {
     return refused(HttpStatus.CONFLICT, ErrorCodes.NOT_READY, exception, null);
+  }
+
+  @ExceptionHandler(DigestStillRunningException.class)
+  ResponseEntity<ApiError> stillRunning(DigestStillRunningException exception) {
+    return refused(HttpStatus.CONFLICT, ErrorCodes.STILL_RUNNING, exception, null);
   }
 
   @ExceptionHandler(NewsDayTooManyGapsException.class)

@@ -10,7 +10,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.agentlab.platform.run.ModelCall;
 import com.agentlab.platform.run.ModelPrice;
 import com.agentlab.platform.run.ModelPrices;
+import com.agentlab.platform.run.PaidUsage;
+import com.agentlab.platform.run.RunBudget;
+import com.agentlab.platform.run.RunFixtures;
 import com.agentlab.platform.run.RunId;
+import com.agentlab.platform.run.StageOutputs;
 import com.agentlab.platform.run.TokenUsage;
 import com.agentlab.platform.telemetry.TelemetryFixtures.Capturing;
 
@@ -220,5 +224,26 @@ class RunTelemetryTest {
     assertThatThrownBy(() -> span.finish(run, "ANSWERED", "p"))
         .isInstanceOf(IllegalStateException.class)
         .hasMessage("Run " + RUN_ID + " already finished");
+  }
+
+  @Test
+  void shouldNameTheEarlierRunAndCountOnlyTheResumedRunsSteps() {
+    // given
+    var earlier = RunId.random();
+    var run =
+        RunFixtures.workflow(
+            RunBudget.defaults(), nanos, new PaidUsage(2, 5_000), StageOutputs.NONE);
+    var span = telemetry.start(run.id(), OPUS, "chain");
+    span.resumes(earlier);
+    run.reserveStep();
+
+    // when
+    span.finish(run, "ANSWERED", "p");
+
+    // then
+    assertThat(keyValues(stopped.getFirst()))
+        .containsEntry("agentlab.run.resumed_from", earlier.toString())
+        .containsEntry("agentlab.run.steps", "1");
+    assertThat(onlyJson(appender).get("resumedFrom").asString()).isEqualTo(earlier.toString());
   }
 }

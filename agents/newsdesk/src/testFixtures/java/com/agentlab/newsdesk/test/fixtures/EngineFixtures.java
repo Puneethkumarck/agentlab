@@ -12,6 +12,8 @@ import com.agentlab.newsdesk.infrastructure.engine.StageOptionsFactory;
 import com.agentlab.newsdesk.infrastructure.engine.WorkflowDigestAdapter;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.ChainReplyMapperImpl;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.DigestReplyMapperImpl;
+import com.agentlab.platform.checkpoint.CheckpointStore;
+import com.agentlab.platform.checkpoint.InMemoryCheckpointStore;
 import com.agentlab.platform.model.AgentModelProperties;
 import com.agentlab.platform.prompt.PromptRegistry;
 import com.agentlab.platform.run.ModelPrices;
@@ -42,6 +44,10 @@ public final class EngineFixtures {
           new PromptProperties.Chain("v1", "v1", "v1", "v1", "v1", "v1", "v1"));
 
   public static DigestEngine engine(ChatModel model) {
+    return engine(model, new InMemoryCheckpointStore());
+  }
+
+  public static DigestEngine engine(ChatModel model, CheckpointStore checkpoints) {
     var ids = Map.of("anthropic", "primary");
     var options =
         new StageOptionsFactory(
@@ -60,6 +66,7 @@ public final class EngineFixtures {
             "newsdesk",
             ObservationRegistry.NOOP,
             new SimpleMeterRegistry(),
-            new ModelPrices(Map.of())));
+            new ModelPrices(Map.of())),
+        checkpoints);
   }
 }

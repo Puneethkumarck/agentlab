@@ -76,6 +76,10 @@ _Avoid_: report (a research term), newsletter, summary (one story has a summary)
 A finished digest, or a "not found", kept so that the same request gets it again without a new run. A change of prompt or model makes it a different request; a request marked fresh builds a new one, which replaces it.
 _Avoid_: cached digest, checkpoint (unfinished work)
 
+**Checkpoint**:
+The valid output of one finished stage of a run that has not ended, kept so that the same request can go on from there after a timeout, a model outage or a crash.
+_Avoid_: stored digest (finished work), cache, snapshot
+
 **Category**:
 What kind of news a story is: regulation, market, technology or business.
 _Avoid_: section, type

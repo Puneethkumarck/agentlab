@@ -44,6 +44,7 @@ class DigestBusinessTest extends BusinessTest {
                 null,
                 response.runId(),
                 null,
+                null,
                 List.of(),
                 new DigestResponse(
                     List.of(
@@ -83,6 +84,7 @@ class DigestBusinessTest extends BusinessTest {
                 null,
                 response.runId(),
                 null,
+                null,
                 List.of("authority", "tollgate"),
                 new DigestResponse(storiesOf(PARTIAL_DAY, 2, 2), 0, true)));
     assertThat(systemPrompt(0) + userMessage(0)).doesNotContainIgnoringCase("gap", "authority");
@@ -97,7 +99,13 @@ class DigestBusinessTest extends BusinessTest {
     assertThat(response)
         .isEqualTo(
             new DigestRunResponse(
-                RunOutcome.NOT_FOUND, "AGL-NWS-0005", response.runId(), null, List.of(), null));
+                RunOutcome.NOT_FOUND,
+                "AGL-NWS-0005",
+                response.runId(),
+                null,
+                null,
+                List.of(),
+                null));
     assertThat(anthropic.messageRequests()).isEmpty();
   }
 
@@ -113,7 +121,13 @@ class DigestBusinessTest extends BusinessTest {
     assertThat(response)
         .isEqualTo(
             new DigestRunResponse(
-                RunOutcome.NOT_FOUND, "AGL-NWS-0005", response.runId(), null, List.of(), null));
+                RunOutcome.NOT_FOUND,
+                "AGL-NWS-0005",
+                response.runId(),
+                null,
+                null,
+                List.of(),
+                null));
     assertThat(anthropic.messageRequests()).hasSize(1);
   }
 
@@ -147,7 +161,13 @@ class DigestBusinessTest extends BusinessTest {
     assertThat(response)
         .isEqualTo(
             new DigestRunResponse(
-                RunOutcome.INVALID_ANSWER, "AGL-NWS-0001", response.runId(), "digest", null, null));
+                RunOutcome.INVALID_ANSWER,
+                "AGL-NWS-0001",
+                response.runId(),
+                null,
+                "digest",
+                null,
+                null));
     assertThat(anthropic.messageRequests()).hasSize(2);
   }
 }

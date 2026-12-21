@@ -1,5 +1,8 @@
 package com.agentlab.newsdesk;
 
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.selected;
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
+
 import com.agentlab.newsdesk.api.model.ApiError;
 import com.agentlab.newsdesk.api.model.DigestRunResponse;
 import com.agentlab.newsdesk.test.config.WireMockProperties;
@@ -9,6 +12,9 @@ import com.agentlab.platform.test.wiremock.SharedWireMock;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 
+import java.util.UUID;
+
+import org.jooq.DSLContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,12 +44,19 @@ abstract class BusinessTest {
   @DynamicPropertySource
   static void wireMock(DynamicPropertyRegistry registry) {
     WireMockProperties.register(registry);
+    WireMockProperties.registerDatabase(registry);
   }
 
   @Autowired private CircuitBreaker modelCircuitBreaker;
+  @Autowired protected DSLContext database;
 
   @BeforeEach
-  void resetWireMock() {
+  void startClean() {
+    database.execute("DELETE FROM agentlab_checkpoints.run_claim");
+    resetModel();
+  }
+
+  protected void resetModel() {
     SharedWireMock.server().resetAll();
     modelCircuitBreaker.reset();
   }
@@ -59,6 +72,20 @@ abstract class BusinessTest {
 
   protected DigestRunResponse baselineOf(String date) {
     return send("{\"date\":\"%s\",\"variant\":\"baseline\"}".formatted(date)).run();
+  }
+
+  protected UUID outageAfterTheFirstStage() {
+    anthropic.stubConversationFor(PRIMARY, endTurn(selected(3)));
+    anthropic.stubFailureFor(PRIMARY, 503);
+    anthropic.stubFailureFor(FALLBACK, 503);
+    var reply = send("{\"date\":\"2026-02-10\"}");
+    resetModel();
+    return UUID.fromString(reply.error().details().errors().get("runId").getFirst());
+  }
+
+  protected void leaseUntil(String fromNow) {
+    database.execute(
+        "UPDATE agentlab_checkpoints.run_claim SET lease_until = now() + ?::interval", fromNow);
   }
 
   protected Reply send(String body) {

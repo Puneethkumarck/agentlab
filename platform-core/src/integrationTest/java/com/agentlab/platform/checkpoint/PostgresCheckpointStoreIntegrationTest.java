@@ -226,4 +226,19 @@ class PostgresCheckpointStoreIntegrationTest {
     // then
     assertThat(won).isEqualTo(1);
   }
+
+  @ParameterizedTest
+  @MethodSource("writes")
+  void shouldNotEndTheRunWhenAWriteFails(Consumer<RunHold> write) {
+    // given
+    var broken = new BreakableTransactions();
+    var hold = new PostgresCheckpointStore(broken.over(SQL), clock, MARGIN).claim(claimBy(FIRST));
+    broken.breakDown();
+
+    // when
+    var failure = catchThrowable(() -> write.accept(hold));
+
+    // then
+    assertThat(failure).isNull();
+  }
 }

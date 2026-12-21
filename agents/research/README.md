@@ -119,7 +119,7 @@ For AG-G2, agent 1 reads untrusted web content but holds no private data and has
 
 ## Local stack
 
-One `docker compose up` from the repository root builds the agents' images and starts them with Grafana LGTM (`compose.yaml`). Each has a health check, and the agents start only once LGTM is healthy, `repodesk` only once Postgres is too.
+One `docker compose up` from the repository root builds the agents' images and starts them with Grafana LGTM (`compose.yaml`). Each has a health check, and the agents start only once LGTM is healthy, `newsdesk` and `repodesk` only once Postgres is too.
 
 | Service | Image | Reach it at |
 | --- | --- | --- |

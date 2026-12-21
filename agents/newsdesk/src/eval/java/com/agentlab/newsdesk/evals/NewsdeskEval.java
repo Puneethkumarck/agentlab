@@ -14,6 +14,7 @@ import com.agentlab.platform.eval.PassRateGate;
 import com.agentlab.platform.eval.test.support.EvalRecorderConfiguration;
 import com.agentlab.platform.eval.test.support.RecordingChatModel;
 import com.agentlab.platform.model.AgentModelProperties;
+import com.agentlab.platform.test.postgres.SharedPostgres;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +25,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -47,10 +49,14 @@ public final class NewsdeskEval {
     try (var context =
         new SpringApplicationBuilder(NewsdeskApplication.class, EvalRecorderConfiguration.class)
             .run(
-                "--server.port=0",
-                "--management.otlp.metrics.export.enabled=false",
-                "--spring.ai.model.chat=anthropic",
-                "--newsdesk.corpus.directory=fixture-days")) {
+                Stream.concat(
+                        SharedPostgres.newDatabase().arguments(),
+                        Stream.of(
+                            "--server.port=0",
+                            "--management.otlp.metrics.export.enabled=false",
+                            "--spring.ai.model.chat=anthropic",
+                            "--newsdesk.corpus.directory=fixture-days"))
+                    .toArray(String[]::new))) {
       var days =
           new LabelledDays(
                   context.getBean(NewsDayProvider.class),

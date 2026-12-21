@@ -9,6 +9,7 @@ import com.agentlab.newsdesk.test.recording.RecordedScenario;
 import com.agentlab.newsdesk.test.recording.ScenarioRecorder;
 import com.agentlab.newsdesk.test.recording.SchemaReport;
 import com.agentlab.platform.model.AgentModelProperties;
+import com.agentlab.platform.test.postgres.SharedPostgres;
 import com.agentlab.platform.test.recording.AnthropicRecordingProxy;
 
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +19,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.springframework.boot.builder.SpringApplicationBuilder;
 
@@ -36,12 +38,16 @@ public final class RecordModelReplies {
         var context =
             new SpringApplicationBuilder(NewsdeskApplication.class)
                 .run(
-                    "--server.port=0",
-                    "--management.otlp.metrics.export.enabled=false",
-                    "--spring.ai.model.chat=anthropic",
-                    "--newsdesk.corpus.directory=fixture-days",
-                    "--spring.ai.anthropic.base-url=" + proxy.baseUrl(),
-                    "--spring.ai.anthropic.max-retries=0")) {
+                    Stream.concat(
+                            SharedPostgres.newDatabase().arguments(),
+                            Stream.of(
+                                "--server.port=0",
+                                "--management.otlp.metrics.export.enabled=false",
+                                "--spring.ai.model.chat=anthropic",
+                                "--newsdesk.corpus.directory=fixture-days",
+                                "--spring.ai.anthropic.base-url=" + proxy.baseUrl(),
+                                "--spring.ai.anthropic.max-retries=0"))
+                        .toArray(String[]::new))) {
       var newsDays = context.getBean(NewsDayProvider.class);
       var engine = context.getBean(DigestEngine.class);
       var model = context.getBean(AgentModelProperties.class);
@@ -74,7 +80,7 @@ public final class RecordModelReplies {
     if (!(newsDays.newsDay(scenario.date()) instanceof NewsDayState.Complete complete)) {
       throw new IllegalStateException("Not a complete fixture day: " + scenario.date());
     }
-    var run = engine.digest(complete.day(), scenario.variant());
+    var run = engine.digest(complete.day(), scenario.variant(), true).run();
     var recorded = new RecordedRun(run, proxy.requests(), proxy.replies());
     recorded
         .replies()

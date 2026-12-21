@@ -14,6 +14,7 @@ public record DigestRunResponse(
     RunOutcome outcome,
     @Nullable String errorCode,
     UUID runId,
+    @Nullable UUID resumedFrom,
     @Nullable String stage,
     @Nullable List<String> feedsWithGap,
     @Nullable DigestResponse digest) {}

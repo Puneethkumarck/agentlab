@@ -36,11 +36,13 @@ class NewsdeskComposeTest {
   }
 
   @Test
-  void shouldHoldOnlyTheAnthropicKeyAndTheOtlpSettings() {
+  void shouldHoldOnlyTheAnthropicKeyPostgresAndTheOtlpSettings() {
     // given
     var expected =
         Map.of(
             "ANTHROPIC_API_KEY", "${ANTHROPIC_API_KEY:-}",
+            "DATABASE_HOST", "postgres",
+            "DATABASE_PASSWORD", "${DATABASE_PASSWORD:-agentlab}",
             "AGENTLAB_OTLP_ENABLED", "true",
             "OTEL_EXPORTER_OTLP_ENDPOINT", "http://lgtm:4318");
 
@@ -61,9 +63,12 @@ class NewsdeskComposeTest {
   }
 
   @Test
-  void shouldStartOnlyAfterLgtmIsHealthy() {
+  void shouldStartOnlyAfterLgtmAndPostgresAreHealthy() {
     // given
-    var expected = Map.of("lgtm", Map.of("condition", "service_healthy"));
+    var expected =
+        Map.of(
+            "lgtm", Map.of("condition", "service_healthy"),
+            "postgres", Map.of("condition", "service_healthy"));
 
     // when
     var dependsOn = YAML.convertValue(SERVICE.get("depends_on"), Map.class);

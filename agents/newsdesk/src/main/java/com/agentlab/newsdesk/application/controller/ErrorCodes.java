@@ -17,4 +17,5 @@ public final class ErrorCodes {
   public static final String NOT_READY = CODES.code(201);
   public static final String TOO_MANY_GAPS = CODES.code(202);
   public static final String UNKNOWN_VARIANT = CODES.code(203);
+  public static final String STILL_RUNNING = CODES.code(204);
 }

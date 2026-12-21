@@ -1,11 +1,28 @@
 spring:
   application:
     name: newsdesk
+  # Checkpoints of unfinished runs (docs/adr/0004): the local stack's Postgres, shared with other agents.
+  datasource:
+    url: jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:agentlab}
+    username: ${DATABASE_USERNAME:agentlab}
+    password: ${DATABASE_PASSWORD:agentlab}
+    hikari:
+      # Milliseconds. A run waits for each save, so the waits are short.
+      connection-timeout: 2000
+      maximum-pool-size: ${DATABASE_POOL_SIZE:5}
+      data-source-properties:
+        # Seconds.
+        connectTimeout: 2
+        socketTimeout: 5
+  jooq:
+    sql-dialect: postgres
 
 # Model access comes from platform-core (AgentModelAutoConfiguration, model-defaults.yml). Every
 # variant runs on one pinned model (#86), so only Anthropic's IDs are set: another CHAT_MODEL
 # fails at startup.
 agentlab:
+  checkpoints:
+    enabled: true
   model:
     ids:
       anthropic: claude-opus-5-5

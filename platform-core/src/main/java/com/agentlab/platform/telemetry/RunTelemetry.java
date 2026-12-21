@@ -67,6 +67,7 @@ public class RunTelemetry {
     private final @Nullable String variant;
     private final Observation observation;
     private final Observation.Scope scope;
+    private @Nullable RunId resumedFrom;
     private boolean finished;
 
     private RunSpan(
@@ -82,6 +83,11 @@ public class RunTelemetry {
       this.scope = scope;
     }
 
+    public synchronized void resumes(RunId earlierRun) {
+      resumedFrom = earlierRun;
+      observation.highCardinalityKeyValue("agentlab.run.resumed_from", earlierRun.toString());
+    }
+
     public void fail(Throwable failure) {
       observation.error(failure);
     }
@@ -95,7 +101,7 @@ public class RunTelemetry {
       var usage = run.tokenUsage();
       var cost = prices.cost(calls);
       var model = calls.isEmpty() ? requestedModel : calls.getLast().model();
-      var steps = run.usage().steps();
+      var steps = run.ownSteps();
       var latency = run.usage().elapsed();
       try {
         observation
@@ -165,6 +171,9 @@ public class RunTelemetry {
       line.put("runId", runId.toString());
       if (variant != null) {
         line.put("variant", variant);
+      }
+      if (resumedFrom != null) {
+        line.put("resumedFrom", resumedFrom.toString());
       }
       line.put("outcome", outcome);
       line.put("steps", steps);

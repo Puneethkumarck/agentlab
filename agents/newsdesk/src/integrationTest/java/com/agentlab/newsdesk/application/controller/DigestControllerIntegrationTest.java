@@ -22,9 +22,11 @@ import com.agentlab.newsdesk.domain.digest.Category;
 import com.agentlab.newsdesk.domain.digest.Digest;
 import com.agentlab.newsdesk.domain.digest.DigestEngine;
 import com.agentlab.newsdesk.domain.digest.DigestRun;
+import com.agentlab.newsdesk.domain.digest.FinishedRun;
 import com.agentlab.newsdesk.domain.digest.Story;
 import com.agentlab.newsdesk.domain.digest.Topic;
 import com.agentlab.newsdesk.domain.digest.Variant;
+import com.agentlab.newsdesk.domain.exceptions.DigestStillRunningException;
 import com.agentlab.newsdesk.domain.exceptions.ModelServerException;
 import com.agentlab.newsdesk.domain.exceptions.ModelUnavailableException;
 import com.agentlab.newsdesk.domain.newsday.NewsDayProvider;
@@ -60,6 +62,8 @@ class DigestControllerIntegrationTest {
 
   private static final RunId RUN_ID =
       new RunId(UUID.fromString("3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b"));
+  private static final RunId EARLIER =
+      new RunId(UUID.fromString("11111111-2222-3333-4444-555555555555"));
   private static final LocalDate DATE = LocalDate.parse("2026-02-10");
   private static final String BODY = "{\"date\":\"2026-02-10\"}";
 
@@ -73,19 +77,19 @@ class DigestControllerIntegrationTest {
             new DigestRun.NotFound(RUN_ID),
             """
             {"outcome":"NOT_FOUND","errorCode":"AGL-NWS-0005","stage":null,"digest":null,
-             "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","feedsWithGap":["authority","tollgate"]}\
+             "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","resumedFrom":null,"feedsWithGap":["authority","tollgate"]}\
             """),
         arguments(
             new DigestRun.InvalidAnswer(RUN_ID, "digest"),
             """
             {"outcome":"INVALID_ANSWER","errorCode":"AGL-NWS-0001","stage":"digest","digest":null,
-             "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","feedsWithGap":null}\
+             "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","resumedFrom":null,"feedsWithGap":null}\
             """),
         arguments(
             new DigestRun.Stopped(RUN_ID, RunOutcome.TIMEOUT),
             """
             {"outcome":"TIMEOUT","errorCode":"AGL-NWS-0008","stage":null,"digest":null,
-             "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","feedsWithGap":null}\
+             "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","resumedFrom":null,"feedsWithGap":null}\
             """));
   }
 
@@ -202,19 +206,21 @@ class DigestControllerIntegrationTest {
   void shouldReturnAnsweredDigest() throws Exception {
     // given
     given(newsDays.newsDay(DATE)).willReturn(ORDINARY_DAY);
-    given(engine.digest(dayOf(ORDINARY_DAY), Variant.CHAIN))
+    given(engine.digest(dayOf(ORDINARY_DAY), Variant.CHAIN, false))
         .willReturn(
-            new DigestRun.Answered(
-                RUN_ID,
-                new Digest(
-                    List.of(
-                        new Story(
-                            Category.REGULATION,
-                            List.of(Topic.STABLECOIN, Topic.ONCHAIN_PAYMENTS),
-                            "Wallets must be recoverable.",
-                            List.of(item(ORDINARY_DAY, 1)))),
-                    0,
-                    true)));
+            new FinishedRun(
+                new DigestRun.Answered(
+                    RUN_ID,
+                    new Digest(
+                        List.of(
+                            new Story(
+                                Category.REGULATION,
+                                List.of(Topic.STABLECOIN, Topic.ONCHAIN_PAYMENTS),
+                                "Wallets must be recoverable.",
+                                List.of(item(ORDINARY_DAY, 1)))),
+                        0,
+                        true)),
+                EARLIER));
 
     // when
     var response =
@@ -229,6 +235,7 @@ class DigestControllerIntegrationTest {
                     """
                     {"outcome":"ANSWERED","errorCode":null,"stage":null,"feedsWithGap":[],
                      "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b",
+                     "resumedFrom":"11111111-2222-3333-4444-555555555555",
                      "digest":{"storiesNotShown":0,"storiesNotShownApproximate":true,
                      "stories":[{"category":"REGULATION","topics":["STABLECOIN","ONCHAIN_PAYMENTS"],
                      "summary":"Wallets must be recoverable.",
@@ -243,7 +250,8 @@ class DigestControllerIntegrationTest {
   void shouldReturnARunWithoutDigest(DigestRun run, String expected) throws Exception {
     // given
     given(newsDays.newsDay(DATE)).willReturn(PARTIAL_DAY);
-    given(engine.digest(dayOf(PARTIAL_DAY), Variant.CHAIN)).willReturn(run);
+    given(engine.digest(dayOf(PARTIAL_DAY), Variant.CHAIN, false))
+        .willReturn(new FinishedRun(run, null));
 
     // when
     var response =
@@ -293,7 +301,7 @@ class DigestControllerIntegrationTest {
       RuntimeException failure, int status, String expected) throws Exception {
     // given
     given(newsDays.newsDay(DATE)).willReturn(ORDINARY_DAY);
-    given(engine.digest(dayOf(ORDINARY_DAY), Variant.CHAIN)).willThrow(failure);
+    given(engine.digest(dayOf(ORDINARY_DAY), Variant.CHAIN, false)).willThrow(failure);
 
     // when
     var response =
@@ -328,5 +336,33 @@ class DigestControllerIntegrationTest {
                     STRICT));
     then(newsDays).shouldHaveNoInteractions();
     then(engine).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldRefuseAFreshRequestWhileTheSameOneRuns() throws Exception {
+    // given
+    given(newsDays.newsDay(DATE)).willReturn(ORDINARY_DAY);
+    given(engine.digest(dayOf(ORDINARY_DAY), Variant.CHAIN, true))
+        .willThrow(DigestStillRunningException.on(DATE, new IllegalStateException("held")));
+
+    // when
+    var response =
+        mvc.perform(
+            post("/v1/digests")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"date\":\"2026-02-10\",\"fresh\":true}"));
+
+    // then
+    response
+        .andExpect(status().isConflict())
+        .andExpect(
+            content()
+                .json(
+                    """
+                    {"code":"AGL-NWS-0204","status":"Conflict",
+                     "message":"The same digest of 2026-02-10 is still running; ask again later",
+                     "details":{"documentLink":"https://docs.test/errors#agl-nws-0204","errors":null}}\
+                    """,
+                    STRICT));
   }
 }

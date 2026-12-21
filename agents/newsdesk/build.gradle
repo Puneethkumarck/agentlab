@@ -12,6 +12,11 @@ dependencies {
   implementation libs.spring.boot.starter.opentelemetry
   implementation libs.resilience4j.micrometer
   implementation libs.spring.ai.starter.anthropic
+  implementation libs.spring.boot.starter.jooq
+  // Without Boot's Flyway starter: platform-core runs the only migrations this agent has.
+  implementation libs.flyway.core
+  runtimeOnly libs.flyway.postgresql
+  runtimeOnly libs.postgresql
   implementation libs.jsoup
   implementation libs.jackson.csv
   annotationProcessor libs.spring.boot.configuration.processor
@@ -49,6 +54,16 @@ tasks.named('test') {
 tasks.withType(Test).configureEach {
   // A developer's corpus setting would point the tests at the private corpus (#87).
   environment.remove('NEWSDESK_CORPUS_DIR')
+  // Nor at the owner's database: tests empty its checkpoint tables.
+  [
+    'DATABASE_HOST',
+    'DATABASE_PORT',
+    'DATABASE_NAME',
+    'DATABASE_POOL_SIZE',
+    'DATABASE_USERNAME',
+    'DATABASE_PASSWORD'
+  ]
+  .each { environment.remove(it) }
   inputs.dir('fixture-days').withPathSensitivity(PathSensitivity.RELATIVE)
   inputs.file('evals/fixture-days.yaml').withPathSensitivity(PathSensitivity.RELATIVE)
 }
