@@ -301,7 +301,10 @@ class AgentArchitectureRulesTest {
                 "BuildsProviderDirectly",
                 "ReferencesToolCallbacks",
                 "PassesToolObjectToChatClient",
-                "SetsDefaultToolObject")),
+                "SetsDefaultToolObject",
+                "PassesToolCallbacksToChatClient",
+                "SetsDefaultToolCallbacks",
+                "AgentTools.passTo")),
         argumentSet(
             "shouldFailWhenAgentBuildsAFunctionToolCallback",
             "functiontool",

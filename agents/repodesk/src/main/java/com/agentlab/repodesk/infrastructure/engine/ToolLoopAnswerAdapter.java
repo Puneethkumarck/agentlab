@@ -9,6 +9,7 @@ import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.telemetry.PayloadRecorder;
 import com.agentlab.platform.telemetry.RunTelemetry;
+import com.agentlab.platform.tool.AgentTools;
 import com.agentlab.repodesk.application.config.RepodeskProperties;
 import com.agentlab.repodesk.domain.answer.AnswerEngine;
 import com.agentlab.repodesk.domain.answer.AnswerRun;
@@ -74,13 +75,11 @@ public class ToolLoopAnswerAdapter implements AnswerEngine {
   private AnswerRun answer(AnswerRunContext run, Question question) {
     var asked = prompts.user(question);
     try {
-      chatClient
-          .prompt()
+      AgentTools.passTo(chatClient.prompt(), tools.getToolCallbacks())
           .system(prompts.system())
           .user(
               spec -> spec.text(asked.text()).metadata(PayloadRecorder.WITHHELD, asked.messages()))
           .options(options.forAnswers())
-          .toolCallbacks(tools.getToolCallbacks())
           .toolContext(run.asToolContext())
           .advisors(spec ->
               spec.advisors(REMINDER, prompts.finishNotice(), guard, RUN_BUDGET, cost)

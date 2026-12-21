@@ -7,6 +7,7 @@ import com.agentlab.platform.answer.FinalAnswerReminderAdvisor;
 import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.telemetry.RunTelemetry;
+import com.agentlab.platform.tool.AgentTools;
 import com.agentlab.research.application.config.ResearchProperties;
 import com.agentlab.research.domain.exceptions.ModelServerException;
 import com.agentlab.research.domain.exceptions.ModelUnavailableException;
@@ -63,12 +64,10 @@ public class FrameworkLoopResearchAdapter implements ResearchEngine {
   private ResearchRun research(ResearchRunContext run, Question question) {
     var rendered = prompts.render(run.id(), question);
     try {
-      chatClient
-          .prompt()
+      AgentTools.passTo(chatClient.prompt(), tools.getToolCallbacks())
           .system(rendered.system())
           .user(rendered.user())
           .options(options.forResearch())
-          .toolCallbacks(tools.getToolCallbacks())
           .toolContext(run.asToolContext())
           .advisors(spec ->
               spec.advisors(REMINDER, guard, RUN_BUDGET).param(GuardAdvisor.INPUT, question.text()))

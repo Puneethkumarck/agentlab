@@ -16,7 +16,9 @@ import static com.tngtech.archunit.library.GeneralCodingRules.USE_JAVA_UTIL_LOGG
 import static com.tngtech.archunit.library.GeneralCodingRules.testClassesShouldResideInTheSamePackageAsImplementation;
 import static lombok.AccessLevel.PRIVATE;
 
+import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaMethodCall;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.CompositeArchRule;
@@ -304,12 +306,25 @@ public final class AgentArchitectureRules {
         .callMethod(CHAT_CLIENT_REQUEST, "tools", Object[].class.getName())
         .orShould()
         .callMethod(CHAT_CLIENT_BUILDER, "defaultTools", Object[].class.getName())
+        .orShould()
+        .callMethodWhere(anyOverloadOf(CHAT_CLIENT_REQUEST, "toolCallbacks"))
+        .orShould()
+        .callMethodWhere(anyOverloadOf(CHAT_CLIENT_BUILDER, "defaultToolCallbacks"))
         .as(
             "classes in "
                 + base
-                + " build their tools with AgentTools.from and pass them as toolCallbacks, since"
-                + " Spring AI gives @Tool methods in reflection order")
+                + " build their tools with AgentTools.from and pass them to ChatClient with"
+                + " AgentTools.passTo, since Spring AI gives @Tool methods in reflection order and"
+                + " removes toolCallbacks in 3.0")
         .allowEmptyShould(true);
+  }
+
+  private static DescribedPredicate<JavaMethodCall> anyOverloadOf(String owner, String method) {
+    return describe(
+        "any overload of " + owner + "." + method,
+        call ->
+            call.getTargetOwner().getName().equals(owner)
+                && call.getTarget().getName().equals(method));
   }
 
   public static ArchRule toolsAreNotFunctionCallbacks(String base) {
