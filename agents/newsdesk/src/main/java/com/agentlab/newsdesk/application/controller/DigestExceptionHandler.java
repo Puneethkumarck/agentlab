@@ -18,6 +18,7 @@ import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
@@ -96,7 +97,10 @@ public class DigestExceptionHandler {
       log.info("Rejected request: {}", exception.getMessage());
       var status = HttpStatus.valueOf(refusal.getStatusCode().value());
       var answer = error(status, ErrorCodes.INVALID_REQUEST, status.getReasonPhrase(), null);
-      return ResponseEntity.status(status).headers(refusal.getHeaders()).body(answer.getBody());
+      return ResponseEntity.status(status)
+          .headers(refusal.getHeaders())
+          .contentType(MediaType.APPLICATION_JSON)
+          .body(answer.getBody());
     }
     log.error("Internal failure", exception);
     return serverError(ErrorCodes.INTERNAL_ERROR);
@@ -134,6 +138,6 @@ public class DigestExceptionHandler {
                     .errors(errors)
                     .build())
             .build();
-    return ResponseEntity.status(status).body(body);
+    return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(body);
   }
 }
