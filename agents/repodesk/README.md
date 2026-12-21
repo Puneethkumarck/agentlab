@@ -12,9 +12,11 @@ It has been live since 2026-12-20. Start your own copy in a private test channel
 
 > **In one line:** ask in Slack, and get one answer in the thread, in plain words, with links to the proof.
 
+This guide is also an [interactive page](https://claude.ai/artifact/WmPFZZikkkt212E3cmV9zR) where you can tap the map and the words. It opens only for people it is shared with.
+
 ![A map of the agent. Your channel holds the question, the offer and the thumbs. Then the agent decides whether to speak, with its notebook, the screening and the daily cap. It looks things up in code, issues, CI runs and the thread, within limits and with checks. The reply has plain words, a table and a diagram. Tests, evals, a dashboard and traces show whether to trust it. Outside are Slack, GitHub, Claude and Jev.](docs/images/map.svg)
 
-Blue is you and your team, green the agent, purple everything outside, amber limits and checks, yellow data and money, and red what is stopped or fails.
+In the drawings, blue is you and your team, green the agent, purple everything outside, amber limits and checks, yellow data and money, and red what is stopped or fails.
 
 - [The basics](#the-basics)
 - [1. One question, start to finish](#1-one-question-start-to-finish)

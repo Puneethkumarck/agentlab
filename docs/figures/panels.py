@@ -148,12 +148,12 @@ def picture_map(path):
     f.text(490, 164, "You: anyone in the channel", 20)
     f.arrow((424, 96), (360, 104))
     f.arrow((556, 96), (620, 104))
-    area(640, 20, 340, 185, "outside", "Speak up, or not?",
+    area(640, 20, 340, 185, "safety", "Speak up, or not?",
          ("database:agent:Notebook", "brain:plain:Screening", "jar:safety:Daily cap"))
     area(20, 250, 580, 278, "agent", "Look it up",
          ("folder:outside:Code", "tag:outside:Issues", "runs:outside:CI runs", "chats:outside:Thread"),
          ("gauge:safety:Limits", "shield:safety:Safety", "doc:data:Draft", "pencil:plain:Checks"))
-    area(640, 250, 340, 278, "safety", "The reply", ("bubble:agent:Plain words", "table:agent:Table"),
+    area(640, 250, 340, 278, "agent", "The reply", ("bubble:agent:Plain words", "table:agent:Table"),
          ("image:agent:Diagram", "cloud:fail:Failures"))
     area(20, 566, 250, 134, "outside", "Outside world")
     for place, item in enumerate(("chats:Slack", "folder:GitHub", "brain:Claude", "brain:Jev")):
