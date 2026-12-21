@@ -7,7 +7,7 @@ Makes every agent run observable and auditable: one trace per run with its model
 ## Requirements
 
 ### Requirement: One trace per run
-Each run SHALL produce one trace in which a run span is the parent of every model-call span and tool-call span of that run, under both loops and after a switch to the fallback model.
+Each run SHALL produce one trace in which a run span is an ancestor of every model-call span and tool-call span of that run and of its child runs, under both loops and after a switch to the fallback model.
 
 #### Scenario: Tool call then answer
 - **WHEN** a scripted run calls one tool and then answers
@@ -194,3 +194,14 @@ The run span and summary line of a resumed run SHALL name the earlier run, and t
 #### Scenario: Resumed after two stages
 - **WHEN** a chain run resumes one that finished two stages and is answered
 - **THEN** its span names the earlier run and counts one step and that call's tokens and cost
+
+### Requirement: A child run has a span and no metrics
+A child run SHALL have a span of its own under its parent's run span, with its ID, its parent's ID, the outcome, steps, tokens and cost, and its model calls SHALL be under it. It SHALL NOT count in any run metric and SHALL write no summary line; the parent's numbers SHALL include it.
+
+#### Scenario: Two children
+- **WHEN** a run with two child runs is answered
+- **THEN** its trace has one run span with two child spans under it, one run is counted, and one summary line holds the tokens and cost of all calls
+
+#### Scenario: Failed child
+- **WHEN** a child run fails with a model outage
+- **THEN** its span ends with `error`
