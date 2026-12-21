@@ -1,12 +1,23 @@
 # Team Slack agent (agent 3)
 
-Answers a team's questions in Slack from its GitHub repository. Its words are in [CONTEXT.md](CONTEXT.md), its decisions in [docs/adr](docs/adr), its error codes in [ERRORS.md](ERRORS.md) and its [threat model](THREAT-MODEL.md).
+Repodesk is a Slack bot that answers your team's questions about one GitHub repository. Ask "How many items fit in one order?" or "Why is main red?" in a channel, and it looks in the code, documents, issues, pull requests and CI runs. Then it replies in the thread, in plain words, with links to what it read.
 
-**Assume that every message people write in its channels leaves Slack.** To screen a message, the agent sends its text and the earlier messages of its thread to TypeSafe. To answer one, it sends them to Anthropic. Code holds back a new message in which it finds a secret, personal data or a known attack phrase, but it does not check the earlier messages ([Screening](docs/messages.md#screening)).
+It is for everyone on the team, developer or not. It saves you from searching the repository yourself, or from interrupting someone who knows.
 
-It has been live since 2026-12-20. Start your own copy in a private test channel, and go through the [go-live checklist](docs/go-live.md) before you invite it anywhere else.
+**How you use it**
 
-**Just want to run it?** [Try it without keys](#try-it-without-keys) or [start it](#start-it).
+| You | The agent |
+| --- | --- |
+| Mention it with a question | Answers in the thread |
+| Ask the channel, without a mention | Answers if the repository can tell; adds 👀 if it is not sure, and answers if someone adds 👀 too |
+| Ask a follow-up in the thread | Answers with the earlier messages in mind |
+| Chat about something else, without a mention | Stays silent |
+
+**What it does not do:** it changes nothing on GitHub, reads no other repository and takes no direct messages. It can be wrong, so open the links when it matters. An answer costs about $0.07, and it stops for the day at $20.
+
+> **Before you invite it to a channel:** assume that every message written there leaves Slack. A message that does not mention the agent goes to TypeSafe, which decides whether it needs an answer. Questions go to Anthropic, which answers them. Both also get the earlier messages of the thread. New messages with a secret or personal data that the code recognises are held back, but the earlier ones are not checked ([Screening](docs/messages.md#screening)).
+
+It has been live since 2026-12-20. To run your own, [try it without keys](#try-it-without-keys), then [start it](#start-it) in a private test channel. Go through the [go-live checklist](docs/go-live.md) before you invite it anywhere else.
 
 ## The story in pictures
 
