@@ -112,7 +112,7 @@ class Figure:
     def icon(self, name, x, y, scale=1.0, role="agent"):
         fill, line = ROLES[role]
         body = ICONS[name]
-        filled = name not in ("star", "check", "cross", "code")
+        filled = name not in ("star", "check", "cross", "code", "link")
         hatch = f'<path d="{body}" fill="url(#{self.hatch(role)})" stroke="none"/>' if filled else ""
         self.add(f'<g transform="translate({x} {y}) scale({scale})" stroke="{line}" stroke-linecap="round" '
                  f'stroke-linejoin="round"><path d="{body}" fill="{fill if filled else "none"}" '

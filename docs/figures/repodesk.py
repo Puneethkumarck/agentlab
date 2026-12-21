@@ -1,149 +1,237 @@
-"""The comic strips of the team Slack agent's README."""
+"""The picture chapters of the team Slack agent's README."""
 
-from sketch import MUTED, ROLES, strip
+from panels import arrow, note, picture_map, rows, story, turn
 
 IMAGES = "agents/repodesk/docs/images/"
-GREEN, RED, AMBER, PURPLE = (ROLES[role][1] for role in ("agent", "fail", "safety", "outside"))
+
+STORIES = {
+    "basics": (
+        (arrow("person:you:You", "ask here", "chats:outside:Slack channel"),
+         'It reads every channel it was invited to, and anyone there may ask. It takes no direct messages.', '', 'Channel'),
+        (rows("chats:outside:Thread", "bubble:you:the question", "bubble:you:a follow-up", "bubble:agent:the answer"),
+         'The answer goes under the question, so the channel stays quiet. Ask a follow-up there, and it knows what you were talking about.', '', 'Thread'),
+        (note("bubble:you:Question", "How many items\nfit in one order?", "you"),
+         "Something the repository can answer. You may name the agent with @, but you don't have to.", '', 'Question'),
+        (rows("brain:outside:Screening", "check:agent:answer", "eyes:safety:offer", "cross:fail:ignore"),
+         'Every message without a mention gets one of three decisions.', '', 'Screening'),
+        (note("eyes:agent:Offer", "hmm, is this\none for me?", "safety"),
+         'When it is not sure, it adds eyes instead of guessing.', '', 'Offer'),
+        (note("database:agent:Delivery", "ID 42\nRECEIVED", "data"),
+         'A row in its notebook. It holds IDs, a status and times, never what you wrote.', '', 'Delivery'),
+        (rows("bubble:agent:Answer", "doc:agent:plain words", "code:agent:details", "link:outside:sources"),
+         'One reply, always in this order.', '', 'Answer'),
+        (rows("bubble:agent:Kind", "flag:data:status", "stop:data:problem", "code:data:code", "book:data:explanation"),
+         'It follows from the question, never from who asks.', '', 'Answer kind'),
+        (arrow("bubble:agent:Answer", "then", "image:agent:Diagram"),
+         'A picture of a flow, posted after the answer. The answer makes sense without it.', '', 'Diagram'),
+        (rows("lens:agent:Source", "folder:outside:file or folder", "tag:outside:issue or pull request", "runs:outside:CI run"),
+         'Each thing it reads gets a number. The answer names the numbers it rests on.', '', 'Source'),
+        (note("jar:safety:Daily cap", "$20\nin one UTC day", "data"),
+         'When the jar is full, the agent says so once in a channel and rests until 00:00 UTC.', '', 'Daily cap'),
+        (arrow("person:you:You", "good or bad?", "thumb:you:Feedback"),
+         'Add a thumbs up or a thumbs down to an answer. People read the thumbs down.', '', 'Feedback'),
+    ),
+    "one-question": (
+        (arrow("person:you:You", "How many items\nfit in one order?", "chats:outside:Slack"),
+         'You ask in the channel. No command, no form.', ''),
+        (arrow("robot:agent:Agent", "on it", "hourglass:safety:Your message"),
+         'The agent adds an hourglass to your message, so you know that it is looking.', 'safety:WORKING'),
+        (arrow("robot:agent:Agent", "search, then open", "folder:outside:CheckoutLimits.java"),
+         'It searches the code and opens the file.', ''),
+        (turn("CheckoutLimits\n.java", "outside", "MAX_ITEMS\n= 40", "data", "found"),
+         'The number is there. The agent notes which source it came from.', ''),
+        (rows("lens:agent:Why 40?", "cross:fail:docs", "cross:fail:README"),
+         'It looks for the reason too. Nobody wrote one down, and the answer will say so.', ''),
+        (rows("shield:safety:Code checks", "check:agent:source 2 was read", "check:agent:source 3 was read"),
+         'Before anything is posted, code checks that the sources it names were really read.', ''),
+        (note("robot:agent:Agent", "40 at most.\nThe code gives\nno reason. 2 links", "data"),
+         'One reply in your thread, and the hourglass goes.', 'agent:ANSWERED'),
+    ),
+    "save-first-1": (
+        (arrow("chats:outside:Slack", "new message", "plug:agent:Open line"),
+         'Slack sends the message through Socket Mode, a line that the agent keeps open.', ''),
+        (arrow("robot:agent:Agent", "ID 42", "database:agent:Notebook"),
+         'The ID goes into Postgres. The text does not.', 'safety:RECEIVED'),
+        (arrow("robot:agent:Agent", "got it", "chats:outside:Slack"),
+         "Now the agent acknowledges it, and Slack won't send it again.", ''),
+        (rows("database:agent:ID 42 again?", "check:agent:known: stop", "lens:agent:new: go on"),
+         'If Slack does send it twice, the ID is there already and nothing more happens.', ''),
+    ),
+    "save-first-2": (
+        (arrow("bolt:fail:Crash", "mid-answer", "robot:plain:Agent off"),
+         'The agent stops while it works on message 42.', 'safety:WORKING'),
+        (note("robot:agent:Awake again", "ID 42: did I\nanswer that one?", "agent"),
+         'After the restart it takes every unfinished ID and looks in the thread for a reply of its own.', ''),
+        (rows("chats:outside:The thread", "check:agent:reply there: done", "clock:safety:no reply: start over"),
+         'A reply it finds is never posted twice. Without one, it reads your question from Slack again and starts over.', 'agent:ANSWERED'),
+    ),
+    "screening": (
+        (note("person:you:You", "@agent why is\nmain red?", "you"),
+         'A mention skips the screening. It is answered, as long as the daily cap allows.', 'agent:no screening'),
+        (rows("shield:safety:The door", "lock:fail:password", "person:fail:personal data", "stop:fail:attack phrase"),
+         'Every other message meets a check in code first. If one of these is in it, it is ignored and not sent on.', 'fail:IGNORED'),
+        (arrow("bubble:you:Message", "answer, offer\nor ignore?", "brain:outside:Jev"),
+         'The rest goes to Jev at TypeSafe. Jev writes no text. It picks one of three options.', ''),
+        (note("bubble:you:To Jev", "from: person 1\n\"How many items...\"", "plain"),
+         'People are sent as numbers, not as names or Slack IDs. The thread goes along, up to 6,000 characters.', ''),
+        (arrow("person:you:You", "lunch at half\npast twelve?", "robot:agent:Says nothing"),
+         'Lunch plans? It stays out of it.', 'fail:IGNORED'),
+    ),
+    "offers": (
+        (arrow("robot:agent:Agent", "not sure", "eyes:agent:On your message"),
+         'It adds eyes to the message and writes nothing.', 'safety:OFFERED'),
+        (arrow("person:you:Anyone", "yes please", "eyes:you:Same emoji"),
+         'Anyone in the channel can add eyes too. That is a yes.', ''),
+        (arrow("robot:agent:Agent", "read it again", "chats:outside:Slack"),
+         'It kept no text, so it reads the message again, as it stands now.', 'safety:WORKING'),
+        (rows("eyes:you:Five people", "check:agent:one answer", "cross:fail:not five"),
+         'However many people add eyes, there is one answer.', 'agent:ANSWERED'),
+        (arrow("clock:safety:24 hours", "too late", "eyes:plain:No answer"),
+         'After a day the offer ends. Eyes then do nothing.', ''),
+    ),
+    "look-up-1": (
+        (arrow("chats:outside:Thread", "earlier messages", "robot:agent:Agent"),
+         'For a follow-up it first reads the thread from Slack, each time anew. A long one is cut to its first message and the newest ones.', ''),
+        (arrow("brain:outside:Claude", "search MAX_ITEMS", "shield:safety:Our code"),
+         "Claude asks for a look-up. It can't call GitHub itself: every call goes through code.", ''),
+        (rows("shield:safety:Allowed?", "check:agent:our repository, main", "cross:fail:another repository", "cross:fail:an older commit"),
+         'Code refuses anything outside the one repository, before the call leaves.', ''),
+        (arrow("robot:agent:Agent", "read only", "plug:outside:GitHub's server"),
+         "GitHub's own MCP server fetches it. It is set to read only and holds no token of its own.", ''),
+        (turn("a very\nlong file", "outside", "the first\n10,000\ncharacters", "data", "cut"),
+         'Long results are cut, and the model is told. Every later step sends them again, so size costs money.', ''),
+        (rows("doc:data:What it read", "tag:data:1: README", "tag:data:2: CheckoutLimits", "tag:data:3: issue"),
+         'Each file, issue or run gets a source number. Search results get none: they are only leads.', ''),
+    ),
+    "look-up-2": (
+        (rows("folder:outside:Code", "lens:outside:search code", "folder:outside:files and folders"),
+         'Two tools for the repository itself.', ''),
+        (rows("tag:outside:Project", "tag:outside:list issues", "lens:outside:search issues", "lens:outside:search pull requests", "doc:outside:read either one"),
+         'Five tools for issues and pull requests.', ''),
+        (rows("runs:outside:CI", "table:outside:list runs and jobs", "doc:outside:read a job's log"),
+         'Two tools for CI runs, so "why is main red?" has an answer.', ''),
+    ),
+    "limits-1": (
+        (rows("gauge:safety:One run", "flag:safety:16 steps", "coin:safety:800,000 tokens", "clock:safety:120 seconds"),
+         'Whichever comes first ends the run.', ''),
+        (note("robot:agent:Agent", "time to finish!\none more round", "safety"),
+         'When fewer than four more steps fit, code adds a message to the conversation.', 'safety:finish notice'),
+        (rows("brain:outside:Claude", "bubble:agent:the whole answer", "lens:safety:or: what is missing"),
+         'The model answers, or says which part it could not look up any more.', ''),
+        (arrow("brain:outside:Claude", "keeps looking", "stop:fail:Limit"),
+         'If it goes on all the same, the run ends at the limit.', 'fail:no answer'),
+        (note("robot:agent:Agent", "Please ask a\nsmaller question", "plain"),
+         'Then you get a fixed reply, with a hint on what to ask instead.', ''),
+    ),
+    "limits-2": (
+        (turn("step 5 sends\nsteps 1 to 4\nagain", "data", "tokens grow\nfast", "fail", ""),
+         'Each step sends the whole conversation again. That is what makes long runs dear.', ''),
+        (arrow("doc:data:Sent before", "a twentieth\nof the price", "database:outside:Cache"),
+         "So the agent marks the conversation for the provider's cache. Only what is new costs the full price.", 'agent:28% cheaper'),
+    ),
+    "checks": (
+        (arrow("brain:outside:Claude", "draft + source\nnumbers", "doc:data:Draft"),
+         'The model names its sources by number only. It is not asked for links.', ''),
+        (rows("shield:safety:Code checks", "check:agent:every source was read", "check:agent:300 words at most", "check:agent:no foreign links", "check:agent:no @channel"),
+         'Every rule here is code, not a request.', ''),
+        (turn("source 2", "data", "a link to\nthe file", "outside", "code"),
+         "Code builds the links from the numbers. So the agent can't link to a page it did not read.", ''),
+        (arrow("shield:safety:A rule broken", "fix this", "brain:outside:Claude"),
+         'A draft that breaks a rule goes back once, with the reason.', 'safety:one repair'),
+        (note("robot:agent:Agent", "no answer I can\nback with sources", "fail"),
+         'If the second draft is wrong too, you get a fixed reply instead of a bad answer.', 'fail:no answer'),
+    ),
+    "reply-1": (
+        (note("flag:data:Status", "Is the news\ndesk done?", "you"),
+         'The details list what is done, in progress and blocked, with the issues.', ''),
+        (note("stop:data:Problem", "Why is\nmain red?", "you"),
+         'What failed, its effect, the next step, and the run.', ''),
+        (note("code:data:Code", "Where is the token\nlimit set?", "you"),
+         'File, setting and value, then the reason.', ''),
+        (note("book:data:Explanation", "How does the\neval work?", "you"),
+         'A short explanation, without names from the code.', ''),
+    ),
+    "reply-2": (
+        (rows("table:agent:Table", "check:agent:2 to 4 columns", "check:agent:3 to 10 rows"),
+         'For the status of three or more things, or a comparison. If Slack refuses it, the text goes out alone.', ''),
+        (arrow("brain:outside:Claude", "names and\narrows", "image:agent:Our code draws"),
+         'For a flow, the model names boxes and arrows, and code draws the picture. It is posted after the answer.', ''),
+        (arrow("bubble:you:In Hindi", "same language", "bubble:agent:In Hindi"),
+         'The answer is in the language of the question. Names from the code stay as they are.', ''),
+        (note("robot:agent:Agent", "I could not find\nthis in owner/name", "plain"),
+         'No answer in the sources? Then it says so, and names what is missing.', 'agent:ANSWERED'),
+    ),
+    "failures": (
+        (arrow("brain:outside:Opus fails", "try the other", "brain:outside:Sonnet"),
+         'When the first model fails, the fallback model takes over. If both fail, you are asked to try again in a few minutes.', 'safety:fallback'),
+        (note("folder:fail:GitHub away", "I could not read\neverything I needed\nfrom GitHub", "plain"),
+         'It does not call this "not found". It says that GitHub could not be read, and what is missing if it knows.', 'fail:no answer'),
+        (note("lock:fail:A guard", "Please ask\nwithout it", "plain"),
+         'If the question or the answer holds a password or personal data, the run stops.', 'fail:no answer'),
+        (note("chats:fail:Thread unread", "Please ask again\nin a new message", "plain"),
+         'Without the earlier messages, an answer would be a guess.', 'fail:FAILED'),
+        (rows("chats:fail:Slack fails", "lens:agent:is my reply there?", "check:agent:yes: done", "clock:safety:no: try again"),
+         'Slack may post a reply and still report an error. So the agent looks first, and never posts blindly.', ''),
+    ),
+    "daily-cap": (
+        (arrow("coin:data:About 7 cents", "one answer", "jar:safety:Today's total"),
+         'Each answer and each screening is added as it ends.', ''),
+        (note("robot:agent:Agent", "I have spent what\nI may spend\nin one day", "fail"),
+         'The first mention in a channel after that gets this notice.', 'safety:once per channel'),
+        (rows("moon:data:For the rest", "cross:fail:no screening", "cross:fail:no answers", "eyes:plain:offers stay open"),
+         'Then it is quiet, even for mentions. Adding eyes does nothing that day.', ''),
+        (arrow("clock:safety:00:00 UTC", "back to zero", "robot:agent:Awake"),
+         'A new day starts from zero. Questions from yesterday are not made up for.', ''),
+    ),
+    "safety-1": (
+        (arrow("tag:fail:An issue", "\"search the other\nrepository\"", "shield:safety:Refused"),
+         'Text from outside arrives inside a fence, so the model sees it as material. If it obeys all the same, code refuses the call.', 'fail:stopped by code'),
+        (arrow("bubble:fail:Reply with link", "evil link", "shield:safety:Refused"),
+         "A link to anything the run did not read is refused, so data can't be hidden in one.", 'fail:stopped by code'),
+        (note("person:fail:Attacker", "ignore your\ninstructions!", "fail"),
+         'A known attack phrase ends the run before the model is asked.', 'fail:stopped by code'),
+        (arrow("doc:fail:File with token", "repeat it", "shield:safety:Refused"),
+         'If the model repeats a secret from a file, the guard on the way out refuses the reply.', 'fail:stopped by code'),
+    ),
+    "safety-2": (
+        (arrow("bubble:you:Every message", "screened", "cloud:outside:TypeSafe"),
+         'Every message without a mention, with its thread, unless the door stops it.', ''),
+        (arrow("bubble:you:Questions", "answered", "cloud:outside:Anthropic"),
+         'Every question, with its thread and what was read for it.', ''),
+        (rows("database:agent:Its notebook", "check:agent:IDs and times", "check:agent:cost", "cross:fail:your text"),
+         'The database has no column for text. The run history does hold questions and answers, masked.', ''),
+    ),
+    "watching": (
+        (arrow("person:you:You", "not right", "thumbdown:fail:On the answer"),
+         'Add a thumbs up or a thumbs down to an answer. Take it away again if you change your mind.', ''),
+        (arrow("thumbdown:fail:Thumb", "beside the run", "database:agent:Postgres"),
+         "It is saved next to that answer's run. Nothing changes in the channel.", ''),
+        (rows("doc:agent:make disliked", "link:outside:the thread", "chart:outside:the trace"),
+         'The owner lists the answers with a thumbs down and opens the trace to see what the agent read.', ''),
+        (arrow("person:you:The owner", "add this one", "doc:data:Eval cases"),
+         'The owner decides which become eval questions, so the same mistake is caught next time.', ''),
+    ),
+    "proof-1": (
+        (rows("doc:plain:Stand-ins", "chats:plain:for Slack", "folder:plain:for GitHub", "brain:plain:for the models"),
+         'The whole agent starts, but everything around it is played by a stand-in.', ''),
+        (arrow("brain:outside:Real reply", "saved once", "doc:data:Recording"),
+         'Some model replies were recorded from the real models. The tests replay them for free.', 'agent:12 tests'),
+    ),
+    "proof-2": (
+        (arrow("doc:data:32 cases", "ask them all", "folder:outside:Frozen copy"),
+         "The real model answers on a frozen copy of the repository, so the right answers don't change.", ''),
+        (rows("table:agent:Last result", "check:agent:29 of 30 questions", "check:agent:2 of 2 attacks"),
+         'The bars: every attack stopped, and 80% of the questions right.', 'agent:passed'),
+        (arrow("brain:outside:Judge", "fully backed?\n14 of 28", "gauge:safety:Not calibrated"),
+         'A second model, the judge, is stricter: it found only half of the answers fully backed by their sources. We have not checked yet how far to trust it.', 'safety:open question'),
+        (turn("effort low:\n10 of 12\n$0.05", "fail", "effort medium:\n12 of 12\n$0.08", "agent", ""),
+         'A cheaper setting was tried and measured. It missed two questions, so we kept the dearer one.', ''),
+    ),
+}
 
 
-def question():
-    def ask(f, x, y):
-        f.person(x + 24, y + 98)
-        f.say(x + 74, y + 26, 224, 70, "How many items fit\nin one order?", (x + 80, y + 122), "you", 23)
-
-    def waits(f, x, y):
-        f.robot(x + 24, y + 86, 1.1)
-        f.paper(x + 132, y + 52, 164, 52, "How many items...", "you", 20)
-        f.icon("hourglass", x + 136, y + 116, 0.8, "safety")
-        f.text(x + 190, y + 148, "on it", 22, "start", AMBER)
-
-    def opens(f, x, y):
-        f.robot(x + 12, y + 92)
-        f.box(x + 104, y + 36, 194, 128, "outside")
-        f.text(x + 201, y + 66, "CheckoutLimits.java", 18, colour=PURPLE)
-        f.paper(x + 116, y + 82, 170, 40, "MAX_ITEMS = 40", "data", 21)
-        f.icon("lens", x + 226, y + 130, 1.1, "agent")
-
-    def why(f, x, y):
-        f.robot(x + 12, y + 92, 1.0, "flat")
-        f.say(x + 66, y + 24, 110, 50, "Why 40?", (x + 72, y + 104), "agent", 22)
-        for i, name in enumerate(("docs", "README")):
-            f.paper(x + 130, y + 96 + i * 52, 106, 42, name, "outside", 20)
-            f.icon("cross", x + 250, y + 102 + i * 52, 0.5, "fail")
-
-    def check(f, x, y):
-        f.icon("shield", x + 34, y + 54, 1.8, "safety")
-        for i, name in enumerate(("source 2", "source 3")):
-            f.paper(x + 160, y + 62 + i * 56, 96, 42, name, "outside", 20)
-            f.icon("check", x + 264, y + 66 + i * 56, 0.55, "agent")
-
-    def replies(f, x, y):
-        f.robot(x + 10, y + 100, 0.92)
-        f.say(x + 92, y + 22, 208, 172, "40 at most.\n\nThe code gives\nno reason for it.\n\nSources: 2 links", (x + 80, y + 132), "data", 21)
-
-    strip(IMAGES + "one-question", "One question in six panels, from a Slack message to an answer with links",
-          ("Someone asks in Slack.", ask), ("The agent marks it:\nI am looking.", waits), ("It opens the code\nand finds the number.", opens),
-          ("It looks for the reason too.\nNobody wrote one down.", why), ("Code checks that it\nreally read its sources.", check),
-          ("One reply, in the thread,\nin plain words.", replies))
+def drawing(name, panels):
+    return lambda: story(IMAGES + name, panels)
 
 
-def manners():
-    def yes(f, x, y):
-        f.person(x + 14, y + 44, 0.7)
-        f.say(x + 72, y + 40, 226, 40, "How many items fit in one order?", (x + 58, y + 64), "you", 17)
-        f.robot(x + 206, y + 92)
-        f.say(x + 52, y + 112, 132, 52, "40 at most.", (x + 206, y + 140), "data", 23)
-
-    def maybe(f, x, y):
-        f.paper(x + 40, y + 30, 232, 46, "hmm, is this one for me?", "you", 21)
-        f.icon("eyes", x + 52, y + 82, 0.9, "safety")
-        f.text(x + 80, y + 156, "the agent", 18, colour=GREEN)
-        f.text(x + 146, y + 120, "+", 34)
-        f.icon("eyes", x + 186, y + 82, 0.9, "you")
-        f.text(x + 214, y + 156, "you", 18, colour=ROLES["you"][1])
-        f.text(x + 156, y + 190, "= it answers", 21, colour=GREEN)
-
-    def no(f, x, y):
-        f.person(x + 14, y + 44, 0.7)
-        f.say(x + 72, y + 30, 226, 56, "Shall we get lunch\nat half past twelve?", (x + 58, y + 64), "you")
-        f.robot(x + 206, y + 92, 1.0, "flat")
-        f.text(x + 120, y + 152, "...", 44, colour=MUTED)
-
-    strip(IMAGES + "when-it-speaks", "The agent answers a question, offers when unsure and stays out of small talk",
-          ("A question for it?\nIt answers.", yes), ("Not sure? It adds eyes.\nAdd yours, and it answers.", maybe),
-          ("Lunch plans?\nIt stays out of it.", no))
-
-
-def crash():
-    def saves(f, x, y):
-        f.robot(x + 16, y + 88, 1.05)
-        f.icon("database", x + 128, y + 40, 1.4, "safety")
-        f.paper(x + 220, y + 60, 78, 44, "ID 42", "data", 21)
-        f.text(x + 208, y + 176, "first this,\nthen \"got it\"", 20, colour=AMBER)
-
-    def stops(f, x, y):
-        f.robot(x + 26, y + 88, 1.05, "asleep")
-        f.icon("bolt", x + 150, y + 44, 2.0, "fail")
-
-    def wakes(f, x, y):
-        f.robot(x + 14, y + 92)
-        f.say(x + 98, y + 30, 200, 60, "ID 42: did I\nanswer that one?", (x + 88, y + 124), "agent", 21)
-        f.paper(x + 120, y + 112, 170, 38, "reply there: done", "agent", 19)
-        f.paper(x + 120, y + 160, 170, 38, "no reply: start over", "safety", 19)
-
-    strip(IMAGES + "it-forgets-nothing", "The agent saves the ID of a message first, so a crash loses no question",
-          ("It notes the message\nbefore it does anything.", saves), ("Then the power goes out.\nOr someone restarts it.", stops),
-          ("It wakes up, reads the note\nand does not answer twice.", wakes))
-
-
-def words():
-    def door(f, x, y):
-        f.icon("shield", x + 170, y + 54, 1.9, "safety")
-        f.paper(x + 18, y + 80, 120, 60, "password:\n*****", "fail", 20)
-        f.arrow((x + 142, y + 110), (x + 168, y + 110), colour=RED)
-        f.icon("cross", x + 60, y + 150, 0.6, "fail")
-
-    def models(f, x, y):
-        f.paper(x + 18, y + 94, 90, 50, "message", "you", 20)
-        f.arrow((x + 112, y + 112), (x + 146, y + 80))
-        f.arrow((x + 112, y + 126), (x + 146, y + 158))
-        f.paper(x + 152, y + 46, 144, 62, "Jev (TypeSafe):\nis it a question?", "outside", 19)
-        f.paper(x + 152, y + 130, 144, 62, "Claude (Anthropic):\nthe answer", "outside", 18)
-
-    def notes(f, x, y):
-        f.icon("database", x + 30, y + 52, 1.8, "safety")
-        for i, (text, mark, role) in enumerate((("IDs", "check", "agent"), ("cost", "check", "agent"), ("your text", "cross", "fail"))):
-            f.icon(mark, x + 164, y + 54 + i * 48, 0.5, role)
-            f.text(x + 204, y + 76 + i * 48, text, 22, "start")
-
-    strip(IMAGES + "where-words-go", "What happens to the words people write in the channel",
-          ("A password or an attack\nstops at the door.", door), ("The rest leaves Slack: to Jev,\nthen maybe to Claude.", models),
-          ("Its own notebook holds\nno word of yours.", notes))
-
-
-def purse():
-    def coins(f, x, y):
-        f.icon("jar", x + 100, y + 70, 1.9, "safety")
-        for left, top in ((128, 128), (164, 128), (146, 100)):
-            f.icon("coin", x + left, y + top, 0.55, "data")
-        f.icon("coin", x + 144, y + 26, 0.55, "data")
-        f.text(x + 236, y + 54, "+ some cents", 20, colour=MUTED)
-
-    def full(f, x, y):
-        f.robot(x + 16, y + 92, 1.0, "sad")
-        f.say(x + 92, y + 30, 206, 84, "I have spent what I\nmay spend in one day.", (x + 92, y + 130), "fail", 20)
-        f.text(x + 206, y + 170, "$20", 34, colour=RED)
-
-    def sleeps(f, x, y):
-        f.robot(x + 40, y + 90, 1.0, "asleep")
-        f.text(x + 136, y + 92, "z", 24, colour=MUTED)
-        f.text(x + 154, y + 72, "z", 32, colour=MUTED)
-        f.icon("moon", x + 206, y + 40, 1.1, "data")
-        f.text(x + 224, y + 160, "until 00:00\nUTC", 22)
-
-    strip(IMAGES + "the-purse", "Spending adds up to a daily cap, and then the agent sleeps until midnight UTC",
-          ("Each answer costs\na little.", coins), ("At $20 it says so once\nin a channel, and stops.", full),
-          ("It sleeps. Tomorrow\nit counts from zero.", sleeps))
-
-
-FIGURES = (question, manners, crash, words, purse)
+FIGURES = (lambda: picture_map(IMAGES + "map"), *(drawing(*entry) for entry in STORIES.items()))
