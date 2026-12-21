@@ -227,6 +227,36 @@ class RunTelemetryTest {
   }
 
   @Test
+  void shouldSpanAChildRunUnderItsParentWithoutCountingItAsARun() {
+    // given
+    var parent = RunFixtures.workflow();
+    var runSpan = telemetry.start(parent.id(), OPUS);
+    var child = parent.children(1, 2).start().orElseThrow();
+    var span = telemetry.startChild(child);
+    child.reserveStep();
+    child.recordCall(new ModelCall(OPUS, new TokenUsage(500, 100, 0, 0)));
+    span.finish("ANSWERED");
+
+    // when
+    runSpan.finish(parent, "ANSWERED", "p");
+
+    // then
+    var context = stopped.getFirst();
+    assertThat(context.getName()).isEqualTo(RunTelemetry.CHILD_RUN_OBSERVATION);
+    assertThat(context.getParentObservation().getContextView()).isSameAs(stopped.getLast());
+    assertThat(keyValues(context))
+        .containsEntry("agentlab.run.id", child.id().toString())
+        .containsEntry("agentlab.run.parent_id", parent.id().toString())
+        .containsEntry("agentlab.run.outcome", "ANSWERED")
+        .containsEntry("agentlab.run.steps", "1")
+        .containsEntry("gen_ai.usage.input_tokens", "500")
+        .containsEntry("agentlab.run.cost_usd", "0.004");
+    assertThat(meters.get("agentlab.runs").counter().count()).isEqualTo(1);
+    assertThat(meters.get("agentlab.run.cost").summary().totalAmount()).isEqualTo(0.004);
+    assertThat(onlyJson(appender).get("runId").asString()).isEqualTo(parent.id().toString());
+  }
+
+  @Test
   void shouldNameTheEarlierRunAndCountOnlyTheResumedRunsSteps() {
     // given
     var earlier = RunId.random();

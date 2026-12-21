@@ -5,6 +5,7 @@ import lombok.SneakyThrows;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -15,15 +16,19 @@ public final class OverlappingModel implements ChatModel {
 
   private static final int HELD_MILLIS = 100;
 
-  private final ChatResponse reply;
+  private final Function<Prompt, ChatResponse> replies;
   private final CountDownLatch tooMany;
   private final AtomicInteger inFlight = new AtomicInteger();
   private final AtomicInteger peak = new AtomicInteger();
   private final AtomicInteger calls = new AtomicInteger();
 
   public OverlappingModel(int allowed, ChatResponse reply) {
+    this(allowed, prompt -> reply);
+  }
+
+  public OverlappingModel(int allowed, Function<Prompt, ChatResponse> replies) {
     this.tooMany = new CountDownLatch(allowed + 1);
-    this.reply = reply;
+    this.replies = replies;
   }
 
   @Override
@@ -34,7 +39,7 @@ public final class OverlappingModel implements ChatModel {
     tooMany.countDown();
     tooMany.await(HELD_MILLIS, TimeUnit.MILLISECONDS);
     inFlight.decrementAndGet();
-    return reply;
+    return replies.apply(prompt);
   }
 
   @Override

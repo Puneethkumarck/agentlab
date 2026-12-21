@@ -27,6 +27,10 @@ public record RunBudget(int maxSteps, long tokenBudget, Duration timeout) {
     return new RunBudget(DEFAULT_MAX_STEPS, DEFAULT_TOKEN_BUDGET, DEFAULT_TIMEOUT);
   }
 
+  public RunBudget plusSteps(int steps) {
+    return new RunBudget(maxSteps + steps, tokenBudget, timeout);
+  }
+
   public boolean nearlyUsed(RunUsage usage) {
     return usage.steps() > 0 && stepsThatFit(usage) < LOOK_UP_ANSWER_AND_REPAIR + 1;
   }

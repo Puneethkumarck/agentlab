@@ -64,6 +64,11 @@ newsdesk:
     parallel:
       vote-system: v1
       vote-item: v1
+    # A worker gets its story in the route's write-story.
+    orchestrator-workers:
+      plan-system: v1
+      plan-items: v1
+      worker-system: v1
   variants:
     # Starting numbers, tuned on the development day (#103). The token budget is base-tokens plus
     # tokens-per-item for each item of the day.
@@ -91,9 +96,16 @@ newsdesk:
       base-tokens: 80000
       tokens-per-item: 8000
       timeout: 600s
+    # One plan and a worker for each of 10 stories, and a repair for each. The workers share the
+    # tokens the plan left.
+    orchestrator-workers:
+      max-steps: 22
+      base-tokens: 120000
+      tokens-per-item: 1200
+      timeout: 360s
   calls:
-    # Model calls the parallel votes of all runs may have in flight together. No more than the
-    # database pool above: a vote whose save finds no connection in time is not saved.
+    # Model calls the votes and workers of all runs may have in flight together. No more than the
+    # database pool above: a reply whose save finds no connection in time is not saved.
     max-concurrent: 5
   corpus:
     # The folder that holds captures/ and labels/, as the private corpus repository does. The default

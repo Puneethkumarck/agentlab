@@ -221,4 +221,51 @@ class StageCheckpointTest {
         .containsExactly(new SavedStage(SAVED.stage(), SAVED.input(), FALLBACK, VALID));
     assertThat(run.paidUsage().steps()).isEqualTo(1);
   }
+
+  @Test
+  void shouldReadASavedOutputWithoutAModelCall() {
+    // given
+    var model = ScriptedChatModel.replying(text(VALID));
+    var run = workflow(RunBudget.defaults(), nanos, CARRIED, new InMemoryStageOutputs(SAVED));
+
+    // when
+    var saved = caller(model, guardrails).saved(run, MESSAGES, INPUT, berths());
+
+    // then
+    assertThat(saved).contains(BERTHS);
+    assertThat(model.prompts()).isEmpty();
+  }
+
+  @Test
+  void shouldCountASavedOutputThatBreaksTheRulesAsNotSaved() {
+    // given
+    var model = ScriptedChatModel.replying(text(VALID));
+    var broken =
+        new SavedStage("berths", CheckpointInput.of(INPUT, MESSAGES), PRIMARY, TOO_MANY_FREE);
+    var run = workflow(RunBudget.defaults(), nanos, CARRIED, new InMemoryStageOutputs(broken));
+
+    // when
+    var saved = caller(model, guardrails).saved(run, MESSAGES, INPUT, berths());
+
+    // then
+    assertThat(saved).isEmpty();
+    assertThat(model.prompts()).isEmpty();
+  }
+
+  @Test
+  void shouldSaveTheOutputOfAChildRunWithTheUsageOfItsParent() {
+    // given
+    var model = ScriptedChatModel.replying(text(VALID));
+    var outputs = new InMemoryStageOutputs();
+    var parent = workflow(RunBudget.defaults(), nanos, CARRIED, outputs);
+    var child = parent.children(1, 2).start().orElseThrow();
+
+    // when
+    caller(model, guardrails).call(child, MESSAGES, INPUT, berths());
+
+    // then
+    assertThat(outputs.stages()).containsExactly(SAVED);
+    assertThat(outputs.usages()).containsExactly(parent.paidUsage());
+    assertThat(parent.paidUsage().steps()).isEqualTo(3);
+  }
 }

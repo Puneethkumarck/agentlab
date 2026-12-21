@@ -18,7 +18,8 @@ public record PromptProperties(
     @NotBlank String feedTextRule,
     @Valid @NotNull Chain chain,
     @Valid @NotNull Route route,
-    @Valid @NotNull Parallel parallel) {
+    @Valid @NotNull Parallel parallel,
+    @Valid @NotNull OrchestratorWorkers orchestratorWorkers) {
 
   public record Chain(
       @NotBlank String selectSystem,
@@ -38,4 +39,7 @@ public record PromptProperties(
       @NotBlank String businessGuide) {}
 
   public record Parallel(@NotBlank String voteSystem, @NotBlank String voteItem) {}
+
+  public record OrchestratorWorkers(
+      @NotBlank String planSystem, @NotBlank String planItems, @NotBlank String workerSystem) {}
 }

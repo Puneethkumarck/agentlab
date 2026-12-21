@@ -3,12 +3,15 @@ package com.agentlab.newsdesk;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.SUMMARY;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.grouped;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.selected;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storiesOf;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storiesWith;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storyOf;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storyWith;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.written;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.writtenStory;
 import static com.agentlab.newsdesk.test.fixtures.FixtureDays.ORDINARY_DAY;
 import static com.agentlab.newsdesk.test.fixtures.VoteRecordings.unanimous;
+import static com.agentlab.newsdesk.test.fixtures.VoteRecordings.votes;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -19,6 +22,7 @@ import com.agentlab.platform.run.RunOutcome;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,7 +34,8 @@ import org.springframework.test.context.TestPropertySource;
     properties = {
       "newsdesk.variants.chain.timeout=3500ms",
       "newsdesk.variants.route.timeout=5500ms",
-      "newsdesk.variants.parallel.timeout=3500ms"
+      "newsdesk.variants.parallel.timeout=3500ms",
+      "newsdesk.variants.orchestrator-workers.timeout=1900ms"
     })
 class ResumeBusinessTest extends BusinessTest {
 
@@ -45,6 +50,9 @@ class ResumeBusinessTest extends BusinessTest {
 
   private static final String ROUTE = "{\"date\":\"2026-02-10\",\"variant\":\"route\"}";
   private static final String PARALLEL = "{\"date\":\"2026-02-10\",\"variant\":\"parallel\"}";
+  private static final String ORCHESTRATOR =
+      "{\"date\":\"2026-02-10\",\"variant\":\"orchestrator-workers\"}";
+  private static final String ALL_ITEMS = "items=1,2,3,4,5,6,7,8,9,10";
   private static final String THREE_ITEMS = endTurn(selected(2, 3, 9));
   private static final String THREE_STORIES =
       endTurn(
@@ -279,5 +287,62 @@ class ResumeBusinessTest extends BusinessTest {
     assertThat(anthropic.messageHeaders("X-Stage"))
         .containsExactly("write-regulation", "write-technology");
     assertThat(anthropic.messageHeaders("X-Stage-Input")).containsExactly("stories=2", "stories=3");
+  }
+
+  @Test
+  void shouldAskOnlyTheWorkersNotStartedBeforeATimeout() {
+    // given
+    var recording = votes().stage("plan", ALL_ITEMS, endTurn(grouped(storiesWith(1, 7))));
+    IntStream.rangeClosed(1, 7)
+        .forEach(story -> recording.stage("write-story", "stories=" + story, STORY));
+    anthropic.replay(recording.recording());
+    anthropic.delayEveryReply(Duration.ofSeconds(1));
+    var timedOut = send(ORCHESTRATOR).run();
+    anthropic.delayEveryReply(Duration.ZERO);
+
+    // when
+    var resumed = send(ORCHESTRATOR).run();
+
+    // then
+    assertThat(timedOut.outcome()).isEqualTo(RunOutcome.TIMEOUT);
+    assertThat(resumed)
+        .isEqualTo(
+            new DigestRunResponse(
+                RunOutcome.ANSWERED,
+                null,
+                resumed.runId(),
+                timedOut.runId(),
+                null,
+                List.of(),
+                new DigestResponse(storiesOf(ORDINARY_DAY, 1, 7), 0, false)));
+    var asked = anthropic.messageHeaders("X-Stage-Input");
+    assertThat(asked).hasSize(8).doesNotHaveDuplicates();
+    assertThat(asked.subList(6, 8)).containsExactlyInAnyOrder("stories=6", "stories=7");
+  }
+
+  @Test
+  void shouldAskOnlyTheFailedWorkerAfterAnOutage() {
+    // given
+    var recording =
+        votes()
+            .stage("plan", ALL_ITEMS, THREE_STORIES)
+            .stage("write-story", "stories=1", STORY)
+            .stage("write-story", "stories=2", STORY)
+            .stage("write-story", "stories=3", STORY)
+            .recording();
+    anthropic.replay(recording);
+    anthropic.stubFailureForInput("stories=2", 503);
+    var stopped = endedByAnOutage(ORCHESTRATOR);
+    anthropic.replay(recording);
+
+    // when
+    var resumed = send(ORCHESTRATOR).run();
+
+    // then
+    assertThat(resumed)
+        .isEqualTo(
+            new DigestRunResponse(
+                RunOutcome.ANSWERED, null, resumed.runId(), stopped, null, List.of(), ROUTED));
+    assertThat(anthropic.messageHeaders("X-Stage-Input")).containsExactly("stories=2");
   }
 }

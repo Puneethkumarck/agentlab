@@ -23,6 +23,8 @@ public final class RunContext {
   private final long startNanos;
   private final PaidUsage carried;
   private final StageOutputs outputs;
+  private final @Nullable RunContext parent;
+  private final Map<RunId, Long> heldByChildren = new HashMap<>();
   private int steps;
   private long tokens;
   private @Nullable Step previous;
@@ -60,6 +62,18 @@ public final class RunContext {
       @Nullable String goalTool,
       PaidUsage carried,
       StageOutputs outputs) {
+    this(id, budget, nanoTime, stopListener, goalTool, carried, outputs, null);
+  }
+
+  private RunContext(
+      RunId id,
+      RunBudget budget,
+      LongSupplier nanoTime,
+      RunStopListener stopListener,
+      @Nullable String goalTool,
+      PaidUsage carried,
+      StageOutputs outputs,
+      @Nullable RunContext parent) {
     this.id = id;
     this.budget = budget;
     this.goalTool = goalTool;
@@ -68,6 +82,7 @@ public final class RunContext {
     this.startNanos = nanoTime.getAsLong();
     this.carried = carried;
     this.outputs = outputs;
+    this.parent = parent;
     this.steps = carried.steps();
     this.tokens = carried.tokens();
   }
@@ -98,6 +113,58 @@ public final class RunContext {
     return id;
   }
 
+  public Optional<RunId> parentId() {
+    return Optional.ofNullable(parent).map(RunContext::id);
+  }
+
+  public ChildRuns children(int count, int maxSteps) {
+    return new ChildRuns(this, count, maxSteps);
+  }
+
+  synchronized Optional<RunContext> startChild(int maxSteps, int notStarted) {
+    var usage = usage();
+    if (stopOutcome == null) {
+      StopRules.beforeModelCall(budget, usage).ifPresent(this::stop);
+    }
+    var held = heldByChildren.values().stream().mapToLong(Long::longValue).sum();
+    var share = (budget.tokenBudget() - tokens - held) / notStarted;
+    if (stopOutcome == null && share < 1) {
+      stop(RunOutcome.BUDGET_EXHAUSTED);
+    }
+    if (stopOutcome != null) {
+      return Optional.empty();
+    }
+    var childBudget = new RunBudget(maxSteps, share, budget.timeout().minus(usage.elapsed()));
+    var child =
+        new RunContext(
+            RunId.random(),
+            childBudget,
+            nanoTime,
+            stopListener,
+            null,
+            PaidUsage.NONE,
+            outputs,
+            this);
+    heldByChildren.put(child.id, share);
+    return Optional.of(child);
+  }
+
+  synchronized void endChild(RunContext child) {
+    heldByChildren.remove(child.id);
+  }
+
+  private synchronized void usedByChild(RunId child, long used) {
+    tokens += used;
+    heldByChildren.computeIfPresent(child, (running, held) -> Math.max(held - used, 0));
+  }
+
+  private void use(long stepTokens) {
+    tokens += stepTokens;
+    if (parent != null) {
+      parent.usedByChild(id, stepTokens);
+    }
+  }
+
   public RunBudget budget() {
     return budget;
   }
@@ -111,7 +178,9 @@ public final class RunContext {
   }
 
   public synchronized PaidUsage paidUsage() {
-    return new PaidUsage(carried.steps() + calls.size(), tokens);
+    return parent == null
+        ? new PaidUsage(carried.steps() + calls.size(), tokens)
+        : parent.paidUsage();
   }
 
   public synchronized int ownSteps() {
@@ -122,6 +191,9 @@ public final class RunContext {
     if (stopOutcome == null) {
       StopRules.beforeModelCall(budget, usage()).ifPresent(this::stop);
     }
+    if (stopOutcome == null && parent != null) {
+      parent.reserveStep().ifPresent(this::stop);
+    }
     if (stopOutcome == null) {
       steps++;
     }
@@ -129,7 +201,7 @@ public final class RunContext {
   }
 
   public synchronized Optional<RunOutcome> afterModelCall(long stepTokens, Step step) {
-    tokens += stepTokens;
+    use(stepTokens);
     if (stopOutcome == null) {
       StopRules.afterReply(budget, usage(), step, previous, goalTool).ifPresent(this::stop);
     }
@@ -138,15 +210,16 @@ public final class RunContext {
   }
 
   public synchronized Optional<RunOutcome> afterRefusal(long stepTokens) {
-    tokens += stepTokens;
-    if (stopOutcome == null) {
-      stop(RunOutcome.MODEL_REFUSED);
-    }
+    use(stepTokens);
+    stopWith(RunOutcome.MODEL_REFUSED);
     return stopOutcome();
   }
 
   public synchronized void recordCall(ModelCall call) {
     calls.add(call);
+    if (parent != null) {
+      parent.recordCall(call);
+    }
   }
 
   public synchronized int firstUnrecordedMessage(List<?> messages) {
@@ -169,16 +242,21 @@ public final class RunContext {
   }
 
   public synchronized void switchToFallbackModel(List<?> history) {
-    if (historyAtFallback == null) {
+    if (parent != null) {
+      parent.switchToFallbackModel(history);
+    } else if (historyAtFallback == null) {
       historyAtFallback = List.copyOf(history);
     }
   }
 
   public synchronized boolean onFallbackModel() {
-    return historyAtFallback != null;
+    return parent == null ? historyAtFallback != null : parent.onFallbackModel();
   }
 
   public synchronized int messagesBeforeFallback(List<?> history) {
+    if (parent != null) {
+      return parent.messagesBeforeFallback(history);
+    }
     return historyAtFallback == null ? 0 : sharedMessages(historyAtFallback, history);
   }
 
@@ -200,8 +278,12 @@ public final class RunContext {
   }
 
   public synchronized void tripGuard() {
+    stopWith(RunOutcome.GUARD_TRIPPED);
+  }
+
+  public synchronized void stopWith(RunOutcome outcome) {
     if (stopOutcome == null) {
-      stop(RunOutcome.GUARD_TRIPPED);
+      stop(outcome);
     }
   }
 

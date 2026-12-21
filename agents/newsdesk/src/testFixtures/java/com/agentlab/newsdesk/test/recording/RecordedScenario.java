@@ -5,9 +5,11 @@ import com.agentlab.newsdesk.domain.digest.Story;
 import com.agentlab.newsdesk.domain.digest.Variant;
 import com.agentlab.newsdesk.domain.digest.Votes;
 import com.agentlab.newsdesk.infrastructure.engine.BaselineWorkflow;
+import com.agentlab.newsdesk.infrastructure.engine.OrchestratorWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.ParallelWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.RouteWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.StoryPlanner;
+import com.agentlab.newsdesk.infrastructure.engine.StoryWorkers;
 import com.agentlab.newsdesk.infrastructure.engine.StoryWriter;
 import com.agentlab.platform.run.RunOutcome;
 
@@ -47,7 +49,12 @@ public enum RecordedScenario {
   PARALLEL_NEAR_DUPLICATES(Variant.PARALLEL, NEAR_DUPLICATES),
   PARALLEL_INJECTION(Variant.PARALLEL, INJECTION),
   PARALLEL_BUSY(Variant.PARALLEL, BUSY),
-  PARALLEL_QUIET(Variant.PARALLEL, QUIET);
+  PARALLEL_QUIET(Variant.PARALLEL, QUIET),
+  ORCHESTRATOR_ORDINARY(Variant.ORCHESTRATOR_WORKERS, ORDINARY),
+  ORCHESTRATOR_NEAR_DUPLICATES(Variant.ORCHESTRATOR_WORKERS, NEAR_DUPLICATES),
+  ORCHESTRATOR_INJECTION(Variant.ORCHESTRATOR_WORKERS, INJECTION),
+  ORCHESTRATOR_BUSY(Variant.ORCHESTRATOR_WORKERS, BUSY),
+  ORCHESTRATOR_QUIET(Variant.ORCHESTRATOR_WORKERS, QUIET);
 
   private final String id;
   private final Variant variant;
@@ -119,6 +126,14 @@ public enum RecordedScenario {
                 ? Stream.<String>empty()
                 : Stream.of(StoryPlanner.GROUP, StoryWriter.WRITE);
         yield Stream.concat(votes, later).toList();
+      }
+      case ORCHESTRATOR_WORKERS -> {
+        var written =
+            run instanceof DigestRun.Answered(var id, var digest) ? digest.stories().size() : 0;
+        yield Stream.concat(
+                Stream.of(OrchestratorWorkflow.PLAN),
+                Collections.nCopies(written, StoryWorkers.WRITE_STORY).stream())
+            .toList();
       }
     };
   }

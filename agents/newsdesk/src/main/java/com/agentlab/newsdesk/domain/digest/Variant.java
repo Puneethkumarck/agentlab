@@ -17,7 +17,8 @@ public enum Variant {
   BASELINE("baseline"),
   CHAIN("chain"),
   ROUTE("route"),
-  PARALLEL("parallel");
+  PARALLEL("parallel"),
+  ORCHESTRATOR_WORKERS("orchestrator-workers");
 
   public static final Variant DEFAULT = CHAIN;
 
