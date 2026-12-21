@@ -38,6 +38,8 @@ public final class AgentArchitectureRules {
   private static final String TOOL_CALLBACKS = "org.springframework.ai.support.ToolCallbacks";
   private static final String METHOD_TOOL_CALLBACK_PROVIDER =
       "org.springframework.ai.tool.method.MethodToolCallbackProvider";
+  private static final String FUNCTION_TOOL_CALLBACK =
+      "org.springframework.ai.tool.function.FunctionToolCallback";
   private static final String CHAT_CLIENT_REQUEST =
       "org.springframework.ai.chat.client.ChatClient$ChatClientRequestSpec";
   private static final String CHAT_CLIENT_BUILDER =
@@ -75,6 +77,7 @@ public final class AgentArchitectureRules {
         domainExceptionConstructorsArePrivate(base),
         modelRepliesReadThroughModelReplies(base),
         toolsBuiltThroughAgentTools(base),
+        toolsAreNotFunctionCallbacks(base),
         generalCodingRules(base));
   }
 
@@ -306,6 +309,22 @@ public final class AgentArchitectureRules {
                 + base
                 + " build their tools with AgentTools.from and pass them as toolCallbacks, since"
                 + " Spring AI gives @Tool methods in reflection order")
+        .allowEmptyShould(true);
+  }
+
+  public static ArchRule toolsAreNotFunctionCallbacks(String base) {
+    return noClasses()
+        .that()
+        .resideInAPackage(base + "..")
+        .should()
+        .dependOnClassesThat()
+        .haveFullyQualifiedName(FUNCTION_TOOL_CALLBACK)
+        .as(
+            "classes in "
+                + base
+                + " do not use FunctionToolCallback, which lets a malformed tool call fail the run;"
+                + " use a @Tool method built with AgentTools.from, or the platform's"
+                + " FinalAnswerCallback")
         .allowEmptyShould(true);
   }
 

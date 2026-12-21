@@ -124,9 +124,9 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 
 #93, 2026-12-19. The owner records before the review round, so a finding that changes a prompt, the schema, the model options or a fixture day voids the recordings and costs another hand-off. Before the hand-off, read the rendered request once against the fixture days: prompt examples that mirror a fixture item (a sponsorship, a trading game) pass `DigestPromptsTest`, which compares only exact titles and teasers. Not a check because it is a judgement about meaning.
 
-### Spring AI's `FunctionToolCallback` lets bad arguments escape the tool loop
+### Test a tool's failure path through the real `ToolCallingManager`
 
-#137, 2026-12-19, check pending: #159. `FunctionToolCallback` converts arguments outside its error handling, so a model's malformed call fails the run with an `IllegalStateException` instead of becoming a tool error; `@Tool` methods are fine. Agent 1's `final_answer` answered 500 for it although its spec promised a repair, and the unit test for that case passed because it mocked the `ToolCallingManager`. Use a `@Tool` method or the platform's `FinalAnswerCallback`, and test a tool's failure path through the real manager. Report: `docs/upstream/spring-ai-function-tool-arguments-escape.md`.
+#137, 2026-12-19; sharpened in #159, 2026-12-21. A unit test that mocked the `ToolCallingManager` passed while the real one let a malformed `final_answer` call fail the run with 500 (`docs/upstream/spring-ai-function-tool-arguments-escape.md`). The `FunctionToolCallback` that caused it is now refused by `toolsAreNotFunctionCallbacks`, but any tool can fail on the way in or out: a test of what the model sees when a tool fails runs the real manager, with a scripted model. Not a check because a rule cannot tell which test is meant to cover a tool's failure path.
 
 ### Slack's Java SDK: do the reconnecting yourself, and switch its statistics off
 
