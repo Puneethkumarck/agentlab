@@ -299,4 +299,57 @@ class DigestPromptsTest {
                 + "write-stories@v1,write-story@v1,relevance-rule@v1,ranking-rule@v1,feed-text-rule@v1,"
                 + "news-item@v1");
   }
+
+  @Test
+  void shouldGiveThePlanEveryItemAndBothSharedRules() {
+    // given
+    var day = dayOf(ORDINARY_DAY);
+
+    // when
+    var messages = prompts.plan(day);
+
+    // then
+    assertThat(messages.getFirst().getText())
+        .contains(
+            registry.load("relevance-rule", "v1").text().strip(),
+            registry.load("ranking-rule", "v1").text().strip(),
+            registry.load("feed-text-rule", "v1").text().strip())
+        .doesNotContain("%");
+    assertThat(messages.getLast().getText())
+        .startsWith("The feed items of 2026-02-10 (UTC):")
+        .contains("<item name=\"1\">", "<item name=\"10\">")
+        .endsWith("Return the stories of this day, in order.");
+  }
+
+  @Test
+  void shouldGiveEveryWorkerTheSameRulesAndOnlyTheItemsOfItsStory() {
+    // given
+    var day = dayOf(ORDINARY_DAY);
+    var other = prompts.work(day, groupOf(Category.MARKET, 2));
+
+    // when
+    var messages = prompts.work(day, groupOf(Category.BUSINESS, 9, 4));
+
+    // then
+    assertThat(messages.getFirst()).isEqualTo(other.getFirst());
+    assertThat(messages.getFirst().getText())
+        .contains(
+            registry.load("relevance-rule", "v1").text().strip(),
+            registry.load("feed-text-rule", "v1").text().strip())
+        .doesNotContain("%");
+    assertThat(messages.getLast())
+        .isEqualTo(prompts.writeStory(day, groupOf(Category.BUSINESS, 9, 4)).getLast());
+  }
+
+  @Test
+  void shouldNameEveryPromptVersionOfTheOrchestrator() {
+    // when
+    var versions = prompts.orchestratorVersions();
+
+    // then
+    assertThat(versions)
+        .isEqualTo(
+            "plan-system@v1,plan-items@v1,worker-system@v1,route-write-story@v1,relevance-rule@v1,"
+                + "ranking-rule@v1,feed-text-rule@v1,news-item@v1");
+  }
 }

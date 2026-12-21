@@ -84,6 +84,10 @@ abstract class BusinessTest {
     return send("{\"date\":\"%s\",\"variant\":\"parallel\"}".formatted(date)).run();
   }
 
+  protected DigestRunResponse orchestratorOf(String date) {
+    return send("{\"date\":\"%s\",\"variant\":\"orchestrator-workers\"}".formatted(date)).run();
+  }
+
   protected UUID outageAfterTheFirstStage() {
     return outageAfter("{\"date\":\"2026-02-10\"}", endTurn(selected(3)));
   }

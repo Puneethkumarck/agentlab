@@ -50,7 +50,7 @@ public class StoryPlanner {
         run, GROUP, reply, grouped -> write.apply(mapper.toDomain(grouped)));
   }
 
-  private static StageInput itemsOf(List<FeedItem> items) {
+  static StageInput itemsOf(List<FeedItem> items) {
     return StageInput.items(items.stream().map(FeedItem::number).toList());
   }
 }

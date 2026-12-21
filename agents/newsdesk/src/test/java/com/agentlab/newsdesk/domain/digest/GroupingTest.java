@@ -1,7 +1,9 @@
 package com.agentlab.newsdesk.domain.digest;
 
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.dayOf;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.group;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.groups;
+import static com.agentlab.newsdesk.test.fixtures.FixtureDays.QUIET_DAY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
@@ -35,6 +37,30 @@ class GroupingTest {
         arguments(
             new Grouping(List.of()),
             List.of("item 1 is in no story", "item 2 is in no story", "item 5 is in no story")));
+  }
+
+  static Stream<Arguments> plans() {
+    return Stream.of(
+        arguments(new Grouping(List.of(group(4, 1), group(2))), List.of()),
+        arguments(new Grouping(List.of()), List.of()),
+        arguments(new Grouping(List.of(group(1), group())), List.of("story 2 has no item")),
+        arguments(
+            new Grouping(List.of(group(1, 5))),
+            List.of("item 5 is in a story, but it is not one of the items you were given")),
+        arguments(
+            new Grouping(List.of(group(1, 2), group(2))),
+            List.of("item 2 is in a story more than once; put it in exactly one story")));
+  }
+
+  @ParameterizedTest
+  @MethodSource("plans")
+  void shouldLetAPlanLeaveItemsOutButNameEveryOtherRuleItBreaks(
+      Grouping plan, List<String> expected) {
+    // when
+    var problems = plan.problems(dayOf(QUIET_DAY));
+
+    // then
+    assertThat(problems).isEqualTo(expected);
   }
 
   static Stream<Arguments> sizes() {

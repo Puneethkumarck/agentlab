@@ -20,7 +20,8 @@ public record VariantProperties(
     @Valid @NotNull Limits baseline,
     @Valid @NotNull Limits chain,
     @Valid @NotNull Limits route,
-    @Valid @NotNull VoteLimits parallel) {
+    @Valid @NotNull VoteLimits parallel,
+    @Valid @NotNull Limits orchestratorWorkers) {
 
   public record Limits(
       @Positive int maxSteps,

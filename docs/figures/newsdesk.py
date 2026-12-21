@@ -26,7 +26,7 @@ STORIES = {
          "The answer for one day.", "", "Digest"),
         (rows("tag:data:Kind of news", "shield:data:regulation", "chart:data:market", "code:data:technology", "people:data:business"),
          "Every story has one. It also has topics, from the four areas.", "", "Category"),
-        (rows("layers:agent:Built", "check:agent:baseline", "check:agent:chain", "check:agent:route", "check:agent:parallel", "clock:plain:two planned"),
+        (rows("layers:agent:Built", "check:agent:baseline", "check:agent:chain", "check:agent:route", "check:agent:parallel", "check:agent:orchestrator", "clock:plain:one planned"),
          "One way to build the digest from the same day.", "", "Variant"),
         (arrow("flag:agent:Stage done", "saved", "database:agent:Postgres"),
          "The result of a finished stage, kept in case the run breaks off.", "", "Checkpoint"),
@@ -92,8 +92,10 @@ STORIES = {
          "The route gives each story to a writer for its category.", ""),
         (rows("people:agent:3 votes", "check:agent:item 1: in", "check:agent:item 1: in", "cross:fail:item 1: out"),
          "The parallel way asks three times about every item. Two of three decide.", "agent:in scope"),
-        (rows("check:agent:7 of 7 days", "coin:data:baseline: $0.018", "coin:data:chain: $0.020", "coin:data:route: $0.025", "coin:data:parallel: $0.037"),
-         "On the sample days all four pass. That is too easy to pick a winner.", "safety:open question"),
+        (rows("robot:agent:The plan", "pencil:agent:worker: story 1", "pencil:agent:worker: story 2", "pencil:agent:worker: story 3"),
+         "The orchestrator plans the stories. A worker writes each one.", ""),
+        (rows("check:agent:7 of 7 days", "coin:data:baseline: $0.018", "coin:data:chain: $0.020", "coin:data:route: $0.025", "coin:data:parallel: $0.037", "coin:data:orchestrator: $0.024"),
+         "On the sample days all five pass. That is too easy to pick a winner.", "safety:open question"),
     ),
     "checks": (
         (note("brain:outside:Claude", "story 1:\nitems 1, 2, 3", "data"),
@@ -215,12 +217,12 @@ def merge():
 
 
 def variants():
-    f = Figure(IMAGES + "six-variants", 1000, 470, "Six ways to build the same digest; the baseline, the chain, the route and the parallel variant are built")
+    f = Figure(IMAGES + "six-variants", 1000, 470, "Six ways to build the same digest; all but the evaluator-optimizer are built")
     names = [("baseline", "one call does it all"), ("chain", "one stage after another"), ("route", "pick a path first"),
              ("parallel", "split, then join"), ("orchestrator-workers", "a lead hands out work"), ("evaluator-optimizer", "write, score, improve")]
     for i, (name, note) in enumerate(names):
         x, y = 24 + (i % 3) * 326, 24 + (i // 3) * 204
-        built = i < 4
+        built = i < 5
         role = "agent" if built else "plain"
         f.box(x, y, 300, 186, "plain", dash=None if built else "8 7")
         f.text(x + 150, y + 34, name, 23, colour=ROLES["agent"][1] if built else INK)

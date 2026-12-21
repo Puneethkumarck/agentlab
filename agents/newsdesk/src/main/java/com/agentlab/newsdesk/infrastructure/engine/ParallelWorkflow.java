@@ -57,9 +57,7 @@ public class ParallelWorkflow implements DigestWorkflow {
 
   @Override
   public RunBudget resumedBudget(NewsDay day, EarlierRun earlier) {
-    var whole = budget(day);
-    return new RunBudget(
-        whole.maxSteps() + earlier.stepsToRepeat(), whole.tokenBudget(), whole.timeout());
+    return budget(day).plusSteps(earlier.stepsToRepeat());
   }
 
   @Override

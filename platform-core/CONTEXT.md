@@ -19,7 +19,7 @@ How a run ended: with an answer; not found, when the sources cannot answer the r
 _Avoid_: result, status
 
 **Child run**:
-A run started by another run, such as a subagent's task. Its run budget is carved out of the parent run's budget.
+A run started by another run, such as a subagent's task. Its token budget is an equal share of what the parent has left, and what it does not use goes back. Its steps, tokens and calls count as the parent's, and it saves into the parent's checkpoints. It has a span of its own but is not counted as a run in any metric.
 _Avoid_: sub-run, nested run
 
 **Session**:

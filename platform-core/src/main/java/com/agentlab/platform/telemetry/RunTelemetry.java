@@ -25,6 +25,7 @@ public class RunTelemetry {
 
   public static final String LOGGER = "agentlab.run";
   public static final String RUN_OBSERVATION = "agentlab.run";
+  public static final String CHILD_RUN_OBSERVATION = "agentlab.child.run";
   public static final String ERROR = "error";
 
   private static final Logger RUNS = LoggerFactory.getLogger(LOGGER);
@@ -58,6 +59,61 @@ public class RunTelemetry {
     }
     observation.start();
     return new RunSpan(runId, requestedModel, variant, observation, observation.openScope());
+  }
+
+  public ChildSpan startChild(RunContext child) {
+    var observation =
+        Observation.createNotStarted(CHILD_RUN_OBSERVATION, observations)
+            .contextualName(agent + " child run")
+            .lowCardinalityKeyValue("agentlab.agent", agent)
+            .highCardinalityKeyValue("agentlab.run.id", child.id().toString());
+    child
+        .parentId()
+        .ifPresent(parent ->
+            observation.highCardinalityKeyValue("agentlab.run.parent_id", parent.toString()));
+    observation.start();
+    return new ChildSpan(child, observation, observation.openScope());
+  }
+
+  private void describe(
+      Observation observation, String outcome, int steps, TokenUsage usage, BigDecimal cost) {
+    observation
+        .lowCardinalityKeyValue("agentlab.run.outcome", outcome)
+        .highCardinalityKeyValue("agentlab.run.steps", Integer.toString(steps))
+        .highCardinalityKeyValue("gen_ai.usage.input_tokens", Long.toString(usage.input()))
+        .highCardinalityKeyValue("gen_ai.usage.output_tokens", Long.toString(usage.output()))
+        .highCardinalityKeyValue(
+            "gen_ai.usage.cache_read.input_tokens", Long.toString(usage.cacheRead()))
+        .highCardinalityKeyValue(
+            "gen_ai.usage.cache_creation.input_tokens", Long.toString(usage.cacheWrite()))
+        .highCardinalityKeyValue("agentlab.run.cost_usd", cost.toPlainString());
+  }
+
+  public final class ChildSpan {
+
+    private final RunContext child;
+    private final Observation observation;
+    private final Observation.Scope scope;
+
+    private ChildSpan(RunContext child, Observation observation, Observation.Scope scope) {
+      this.child = child;
+      this.observation = observation;
+      this.scope = scope;
+    }
+
+    public void fail(Throwable failure) {
+      observation.error(failure);
+    }
+
+    public void finish(String outcome) {
+      try {
+        describe(
+            observation, outcome, child.ownSteps(), child.tokenUsage(), prices.cost(child.calls()));
+      } finally {
+        scope.close();
+        observation.stop();
+      }
+    }
   }
 
   public final class RunSpan {
@@ -104,16 +160,8 @@ public class RunTelemetry {
       var steps = run.ownSteps();
       var latency = run.usage().elapsed();
       try {
+        describe(observation, outcome, steps, usage, cost);
         observation
-            .lowCardinalityKeyValue("agentlab.run.outcome", outcome)
-            .highCardinalityKeyValue("agentlab.run.steps", Integer.toString(steps))
-            .highCardinalityKeyValue("gen_ai.usage.input_tokens", Long.toString(usage.input()))
-            .highCardinalityKeyValue("gen_ai.usage.output_tokens", Long.toString(usage.output()))
-            .highCardinalityKeyValue(
-                "gen_ai.usage.cache_read.input_tokens", Long.toString(usage.cacheRead()))
-            .highCardinalityKeyValue(
-                "gen_ai.usage.cache_creation.input_tokens", Long.toString(usage.cacheWrite()))
-            .highCardinalityKeyValue("agentlab.run.cost_usd", cost.toPlainString())
             .highCardinalityKeyValue("gen_ai.request.model", model)
             .highCardinalityKeyValue("agentlab.run.prompts", prompts);
         record(outcome, steps, usage, cost, latency);

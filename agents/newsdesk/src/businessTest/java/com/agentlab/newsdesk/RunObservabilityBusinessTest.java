@@ -1,5 +1,6 @@
 package com.agentlab.newsdesk;
 
+import static com.agentlab.newsdesk.test.TestUtils.ancestors;
 import static com.agentlab.newsdesk.test.TestUtils.attribute;
 import static com.agentlab.newsdesk.test.TestUtils.only;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.grouped;
@@ -11,6 +12,7 @@ import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storyWith;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.written;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.writtenStory;
 import static com.agentlab.newsdesk.test.fixtures.VoteRecordings.unanimous;
+import static com.agentlab.newsdesk.test.fixtures.VoteRecordings.votes;
 import static com.agentlab.platform.TestUtils.onlyJson;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.withUsage;
@@ -24,6 +26,7 @@ import com.agentlab.platform.telemetry.RunTelemetry;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
 import io.opentelemetry.sdk.trace.SdkTracerProvider;
 
@@ -183,6 +186,67 @@ class RunObservabilityBusinessTest extends BusinessTest {
           assertThat(chat.getTraceId()).isEqualTo(run.getTraceId());
           assertThat(attribute(chat, "agentlab.stage")).isEqualTo("vote");
         });
+  }
+
+  @Test
+  void shouldTraceEachWorkerAsAChildOfItsRunAndCountOneRun() {
+    // given
+    anthropic.replay(
+        votes()
+            .stage(
+                "plan",
+                "items=1,2,3,4",
+                withUsage(endTurn(grouped(storyWith(2), storyWith(4))), 1_000, 100))
+            .stage("write-story", "stories=1", withUsage(endTurn(writtenStory()), 2_000, 200))
+            .stage("write-story", "stories=2", withUsage(endTurn(writtenStory()), 2_000, 200))
+            .recording());
+
+    // when
+    orchestratorOf("2026-02-13");
+
+    // then
+    tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    var run = only(spans.getFinishedSpanItems(), "newsdesk run");
+    assertThat(attribute(run, "agentlab.run.variant")).isEqualTo("orchestrator-workers");
+    assertThat(attribute(run, "agentlab.run.steps")).isEqualTo("3");
+    assertThat(new BigDecimal(attribute(run, "agentlab.run.cost_usd")))
+        .isEqualByComparingTo("0.03");
+    assertThat(onlyJson(summaries).get("steps").asInt()).isEqualTo(3);
+    var workers =
+        spans.getFinishedSpanItems().stream()
+            .filter(span -> span.getName().equals("newsdesk child run"))
+            .toList();
+    assertThat(workers)
+        .hasSize(2)
+        .allSatisfy(worker -> {
+          assertThat(worker.getParentSpanId()).isEqualTo(run.getSpanId());
+          assertThat(attribute(worker, "agentlab.run.parent_id"))
+              .isEqualTo(attribute(run, "agentlab.run.id"));
+          assertThat(attribute(worker, "agentlab.run.outcome")).isEqualTo("ANSWERED");
+          assertThat(attribute(worker, "agentlab.run.cost_usd")).isEqualTo("0.012");
+        });
+    var finished = spans.getFinishedSpanItems();
+    assertThat(workers)
+        .allSatisfy(worker ->
+            assertThat(finished)
+                .filteredOn(span -> "write-story".equals(attribute(span, "agentlab.stage")))
+                .filteredOn(call -> ancestors(finished, call).contains(worker.getSpanId()))
+                .hasSize(1));
+  }
+
+  @Test
+  void shouldEndTheSpanOfAWorkerThatMetAnOutageWithAnError() {
+    // given
+    var plan = endTurn(grouped(storyWith(2)));
+
+    // when
+    outageAfter("{\"date\":\"2026-02-13\",\"variant\":\"orchestrator-workers\"}", plan);
+
+    // then
+    tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    var worker = only(spans.getFinishedSpanItems(), "newsdesk child run");
+    assertThat(attribute(worker, "agentlab.run.outcome")).isEqualTo("error");
+    assertThat(worker.getStatus().getStatusCode()).isEqualTo(StatusCode.ERROR);
   }
 
   @Test

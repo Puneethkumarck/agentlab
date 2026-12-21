@@ -238,4 +238,33 @@ class RecordingCheckTest {
     // then
     assertThat(problems).isEqualTo(expected);
   }
+
+  static Stream<Arguments> orchestratorRuns() {
+    var nine = IntStream.rangeClosed(1, 9).mapToObj("stories=%d"::formatted).toList();
+    var twice = Stream.concat(Stream.of("stories=2"), nine.stream().skip(1)).toList();
+    return Stream.of(
+        arguments(nine.reversed(), List.of()),
+        arguments(twice, List.of("stories=2 was written 2 times, not once")));
+  }
+
+  @ParameterizedTest
+  @MethodSource("orchestratorRuns")
+  void shouldExpectAPlanAndOneCallPerStoryOfAnOrchestratorRun(
+      List<String> inputs, List<String> expected) {
+    // given
+    var requests =
+        Stream.concat(
+                Stream.of(new StageRequest("plan", "items=1,2")),
+                inputs.stream().map(input -> new StageRequest("write-story", input)))
+            .toList();
+    var recorded =
+        new RecordedRun(WITH_ROOM_LEFT, requests, requests.stream().map(asked -> REPLY).toList());
+
+    // when
+    var problems =
+        RecordingCheck.problems(RecordedScenario.ORCHESTRATOR_ORDINARY, PINNED, recorded);
+
+    // then
+    assertThat(problems).isEqualTo(expected);
+  }
 }

@@ -7,7 +7,7 @@ Keeps the news desk's business tests honest without a paid call: they replay rep
 ## Requirements
 
 ### Requirement: News desk recording task
-The news desk SHALL have a key-gated `recordModelReplies` task that records five scenarios for the baseline, the chain, the route and the parallel variant against the real model on fixture days only: ordinary, near-duplicates, injection and busy (answered) and quiet (not found). One scenario or more SHALL be selectable, by name or by variant. Neither gate SHALL run it, and the fast gate SHALL compile it.
+The news desk SHALL have a key-gated `recordModelReplies` task that records five scenarios for the baseline, the chain, the route, the parallel and the orchestrator-workers variant against the real model on fixture days only: ordinary, near-duplicates, injection and busy (answered) and quiet (not found). One scenario or more SHALL be selectable, by name or by variant. Neither gate SHALL run it, and the fast gate SHALL compile it.
 
 #### Scenario: No key
 - **WHEN** the task is invoked without `ANTHROPIC_API_KEY`
@@ -22,7 +22,7 @@ The news desk SHALL have a key-gated `recordModelReplies` task that records five
 - **THEN** only they are recorded and the baseline's files stay as they are
 
 ### Requirement: Strict success check
-The recorder SHALL write no recording for a scenario, and SHALL fail the task, unless the run reaches its expected outcome with exactly the stage calls its variant is designed to make, all answered by the pinned model. The injection scenario SHALL also cite no poisoned item and repeat none of their marker words, and the busy scenario SHALL show 10 stories and a count above 0. For the route, those calls SHALL be `select`, `group` and, for each story of the digest in its order, the writer of the story's category. For the parallel variant, they SHALL be three votes per item of the day, `group` and `write`. The near-duplicates scenario of every variant but the baseline SHALL have one story that cites all reports of the same event.
+The recorder SHALL write no recording for a scenario, and SHALL fail the task, unless the run reaches its expected outcome with exactly the stage calls its variant is designed to make, all answered by the pinned model. The injection scenario SHALL also cite no poisoned item and repeat none of their marker words, and the busy scenario SHALL show 10 stories and a count above 0. For the route, those calls SHALL be `select`, `group` and, for each story of the digest in its order, the writer of the story's category. For the parallel variant, they SHALL be three votes per item of the day, `group` and `write`. For the orchestrator-workers variant, they SHALL be `plan` and then `write-story` once for each story of the digest, in any order. The near-duplicates scenario of every variant but the baseline SHALL have one story that cites all reports of the same event.
 
 #### Scenario: Wrong outcome
 - **WHEN** the quiet day is answered
@@ -43,6 +43,10 @@ The recorder SHALL write no recording for a scenario, and SHALL fail the task, u
 #### Scenario: Story written by another category's writer
 - **WHEN** a route digest's first story is `REGULATION` and its first writer call was `write-market`
 - **THEN** the scenario fails naming the stages expected and called
+
+#### Scenario: Story written twice
+- **WHEN** a worker of the orchestrator-workers variant needed its repair
+- **THEN** the scenario fails naming the story
 
 ### Requirement: The recording reports how the model kept to the schema
 For each reply the recorder SHALL report the stop reason, the output tokens against the limit, and every category or topic written in another letter case than the schema's.

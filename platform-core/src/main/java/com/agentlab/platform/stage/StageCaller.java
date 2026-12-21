@@ -18,6 +18,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
@@ -75,6 +76,11 @@ public final class StageCaller {
     return call(run, messages, input, output, CheckpointInput.of(input, messages), Map.of());
   }
 
+  public <T> Optional<T> saved(
+      RunContext run, List<Message> messages, StageInput input, StageOutput<T> output) {
+    return saved(run, output, CheckpointInput.of(input, messages));
+  }
+
   public <T> StageReply<T> vote(
       RunContext run, List<Message> messages, StageInput input, int number, StageOutput<T> output) {
     var checkpointInput = CheckpointInput.of(input, messages) + " vote=" + number;
@@ -89,10 +95,9 @@ public final class StageCaller {
       StageOutput<T> output,
       String checkpointInput,
       Map<String, Object> marks) {
-    var saved = run.outputs().find(output.stage(), checkpointInput).map(output::readText);
-    if (saved.isPresent() && saved.get() instanceof StageReply.Valid<T> valid) {
-      log.info("run {} stage {} taken from its checkpoint", run.id(), output.stage());
-      return valid;
+    var saved = saved(run, output, checkpointInput);
+    if (saved.isPresent()) {
+      return new StageReply.Valid<>(saved.get());
     }
     var named = StageHeaders.name(options, output.stage(), input);
     var context = new HashMap<>(marks);
@@ -116,6 +121,16 @@ public final class StageCaller {
     var repair = repair(messages, first.chatResponse(), invalid.problems());
     var second = ask(context, repair, named, output, repairLimit);
     return read(run, second, checkpointInput, output);
+  }
+
+  private static <T> Optional<T> saved(
+      RunContext run, StageOutput<T> output, String checkpointInput) {
+    var saved = run.outputs().find(output.stage(), checkpointInput).map(output::readText);
+    if (saved.isPresent() && saved.get() instanceof StageReply.Valid<T>(var value)) {
+      log.info("run {} stage {} taken from its checkpoint", run.id(), output.stage());
+      return Optional.of(value);
+    }
+    return Optional.empty();
   }
 
   private ChatClientResponse ask(
