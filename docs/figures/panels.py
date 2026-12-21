@@ -127,43 +127,30 @@ def story(path, panels):
     figure.save()
 
 
-def picture_map(path):
-    f = Figure(path, 1000, 715, "A map of the agent: your channel, the decision to speak, the look-up, the reply, "
-                                "how it is checked, and the outside world")
-    f.stroke([(14, 228), (622, 228), (622, 548), (240, 548)], MUTED, 2.4, "2 9")
+def area(f, x, y, w, h, role, title, *rows_of_items):
+    """A named region of a map, with rows of "icon:role:label"."""
+    f.box(x, y, w, h, role, radius=22)
+    f.text(x + 22, y + 34, title, 25, "start")
+    for number, items in enumerate(rows_of_items):
+        step = w / len(items)
+        for place, item in enumerate(items):
+            name, icon_role, label = item.split(":")
+            middle = x + step * (place + 0.5)
+            f.icon(name, middle - 29, y + 50 + number * 115, 0.97, icon_role)
+            f.text(middle, y + 130 + number * 115, label, 20)
 
-    def area(x, y, w, h, role, title, *rows_of_items):
-        f.box(x, y, w, h, role, radius=22)
-        f.text(x + 22, y + 34, title, 25, "start")
-        for number, items in enumerate(rows_of_items):
-            step = w / len(items)
-            for place, item in enumerate(items):
-                name, icon_role, label = item.split(":")
-                middle = x + step * (place + 0.5)
-                f.icon(name, middle - 29, y + 50 + number * 115, 0.97, icon_role)
-                f.text(middle, y + 130 + number * 115, label, 20)
 
-    area(20, 20, 330, 185, "you", "Your channel", ("bubble:plain:Question", "eyes:agent:Offer", "thumb:plain:Thumbs"))
-    f.icon("people", 440, 34, 1.7, "you")
-    f.text(490, 164, "You: anyone in the channel", 20)
-    f.arrow((424, 96), (360, 104))
-    f.arrow((556, 96), (620, 104))
-    area(640, 20, 340, 185, "safety", "Speak up, or not?",
-         ("database:agent:Notebook", "brain:plain:Screening", "jar:safety:Daily cap"))
-    area(20, 250, 580, 278, "agent", "Look it up",
-         ("folder:outside:Code", "tag:outside:Issues", "runs:outside:CI runs", "chats:outside:Thread"),
-         ("gauge:safety:Limits", "shield:safety:Safety", "doc:data:Draft", "pencil:plain:Checks"))
-    area(640, 250, 340, 278, "agent", "The reply", ("bubble:agent:Plain words", "table:agent:Table"),
-         ("image:agent:Diagram", "cloud:fail:Failures"))
-    area(20, 566, 250, 134, "outside", "Outside world")
-    for place, item in enumerate(("chats:Slack", "folder:GitHub", "brain:Claude", "brain:Jev")):
+def world(f, *items):
+    """The two bottom regions of every map: what is outside, and how the agent is checked."""
+    area(f, 20, 566, 250, 134, "outside", "Outside world")
+    for place, item in enumerate(items):
         name, label = item.split(":")
-        f.icon(name, 34 + 58 * place, 614, 0.75, "plain")
-        f.text(56 + 58 * place, 682, label, 17)
-    area(290, 566, 690, 134, "plain", "Can we trust it?")
+        middle = 20 + 250 / len(items) * (place + 0.5) if len(items) != 4 else 56 + 58 * place
+        f.icon(name, middle - 22, 614, 0.75, "plain")
+        f.text(middle, 682, label, 17)
+    area(f, 290, 566, 690, 134, "plain", "Can we trust it?")
     f.text(312, 632, "free tests, a paid exam,\nand people who look", 18, "start", INK)
     for place, item in enumerate(("doc:plain:Tests", "table:agent:Evals", "chart:agent:Dashboard", "link:outside:Traces")):
         name, role, label = item.split(":")
         f.icon(name, 531 + 118 * place, 598, 0.97, role)
         f.text(560 + 118 * place, 682, label, 20)
-    f.save()
