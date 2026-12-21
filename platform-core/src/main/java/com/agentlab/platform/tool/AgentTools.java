@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.stream.Stream;
 
+import org.springframework.ai.chat.client.ChatClient.ChatClientRequestSpec;
 import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
@@ -35,5 +36,9 @@ public final class AgentTools {
       }
     }
     return tools;
+  }
+
+  public static ChatClientRequestSpec passTo(ChatClientRequestSpec request, ToolCallback... tools) {
+    return request.tools((Object[]) tools);
   }
 }
