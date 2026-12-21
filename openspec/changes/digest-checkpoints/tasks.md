@@ -1,7 +1,7 @@
 ## 1. Platform: port and Postgres
 
 - [ ] 1.1 `CheckpointKey`, `CheckpointStore`, `Checkpoints` (the hold a run works with) and `KeyHeldException`; unit tests
-- [ ] 1.2 SQL and the migration in a schema of its own, the jOOQ adapter with an injected clock; integration tests for every claim, holder and fallback scenario, and for claims made at once
+- [x] 1.2 SQL and the migration in a schema of its own, the jOOQ adapter with an injected clock; integration tests for every claim, holder and fallback scenario, and for claims made at once
 - [ ] 1.3 Auto-configuration behind a `DataSource` and `agentlab.checkpoints.enabled`; tests that research starts without a database and that the team Slack agent's own migrations still run
 
 ## 2. Platform: runs and stages
