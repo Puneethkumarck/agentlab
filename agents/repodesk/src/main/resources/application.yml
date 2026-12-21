@@ -62,7 +62,7 @@ repodesk:
     max-chars: 6000
   tools:
     # Each result is sent again on every later step, so its size decides how far the tokens go
-    # (README.md).
+    # (docs/answers.md).
     result-max-chars: 10000
     search-page-size: 10
     # Issues, pull requests, runs, jobs or files in one page: so many fit into one result.
@@ -73,12 +73,12 @@ repodesk:
     log-lines: 500
   run:
     # The model is told to finish while a last round of look-ups, the answer and one correction still
-    # fit (README.md).
+    # fit (docs/answers.md).
     max-steps: 16
     token-budget: 800000
     timeout: 120s
   screening:
-    # TypeSafe's decision model decides which messages without a mention are questions (README.md).
+    # TypeSafe's decision model decides which messages without a mention are questions (docs/messages.md).
     model: jev-1.16.0
     # USD per million input tokens, output is free (typesafe.ai/pricing). The list price: half of it
     # is charged until 2026-12-31.
@@ -87,7 +87,7 @@ repodesk:
     # How long a 👀 of the agent can be accepted with another one.
     lifetime: 24h
   spending:
-    # USD per UTC day, screenings and answers together (README.md).
+    # USD per UTC day, screenings and answers together (docs/running.md).
     daily-cap: 20
   feedback:
     # Where the list of answers with a thumbs down finds their traces.

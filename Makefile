@@ -25,7 +25,7 @@ disliked:
 	@curl -fsS $${REPODESK_URL:-http://localhost:8082}/actuator/disliked
 
 # Saves this repository with its issues, pull requests and CI runs for the team Slack agent's evals
-# (agents/repodesk/README.md). It reads GitHub through the MCP server compose.yaml pins.
+# (agents/repodesk/evals/README.md). It reads GitHub through the MCP server compose.yaml pins.
 frozen-copy:
 	@server=$$(docker compose run --detach --rm --publish 127.0.0.1:8090:8082 github-mcp) && \
 	  trap "docker stop $$server > /dev/null" EXIT && \

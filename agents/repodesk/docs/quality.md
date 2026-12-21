@@ -52,7 +52,7 @@ Prompt v5 was written after the same questions had failed with v4 (11 of 20), so
 
 Known failure modes:
 
-- **Small claims beside the answer.** The judge, not calibrated for this agent, found only 10 of 19 answers of the last run fully backed by their sources. What it names is mostly a detail in the second part, such as what a search did not find.
+- **Small claims beside the answer.** The judge, not calibrated for this agent, found only 14 of 28 answers of the last run (v13) fully backed by their sources. What it names is mostly a detail in the second part, such as what a search did not find.
 - **A long plain part.** Answers sometimes have four sentences in the first part. Since #211 code moves what comes after the third to the start of the details, so the eval check on their number cannot fail for a run made since. The answers to cases `1` and `deep-1` missed only that check with v12.
 - **Many lookups.** A broad question can take $0.30 and more. One about the daily cap used all of its 10 steps on 2026-12-20 and got no answer, so a run now has 16 and is told to finish before the last one. A run that uses them all costs about $0.60 with caching at work, and at most about $4 if every token had to be written to the cache and none was read. Another deep question ran out of its 400,000 tokens the same day, after 15 steps (#208). The budget is 800,000 since then, and when the tokens or the time run low, the model is told to finish a step earlier. In the evals with v10 and v11 no answer took more than 7 steps, so they do not show the notice at work; `RunLimitsBusinessTest` does.
 

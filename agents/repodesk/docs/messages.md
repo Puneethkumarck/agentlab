@@ -25,16 +25,16 @@ Slack closes a connection every few hours. The agent opens a new one when Slack 
 - **Cost:** a short message is about 750 tokens with the question, so a thousand messages cost about three cents. Each screening is a trace of its own, `repodesk screening`, with `agentlab.screening.decision`, `.cost_usd` and `.answer_probability`. It is not part of the cost of the run that answers.
 - **Privacy:** TypeSafe says it does not train on requests. How long a standard account's requests are kept is not on the pages we read (2026-12-19).
 
-How well it decides, on 68 messages, most of them drafted by Claude (2026-12-20, `jev-1.16.0`). Prompts v1 and v2 were measured on the first 61:
+How well it decides, on messages mostly drafted by Claude (2026-12-20, `jev-1.16.0`). The set grew with the prompts: 61 messages for v1 and v2, 68 for v3 and 85 for v4, the prompt in use:
 
-| Messages | Bar | Prompt v1 | Prompt v2 | Prompt v3 |
-| --- | --- | --- | --- | --- |
-| To ignore (28, v3: 32) | none answered | 0 answered | 0 answered | 0 answered |
-| | at most 1 in 20 gets 👀 | 0 | 0 | 0 |
-| Questions (24, v3: 27) | reported only | 3 missed, 1 got 👀 | 0 missed, 0 got 👀 | 0 missed, 0 got 👀 |
-| To offer on (9) | reported only | 4 offered, 3 answered, 2 ignored | 4 offered, 3 answered, 2 ignored | 5 offered, 3 answered, 1 ignored |
+| Messages | Bar | Prompt v1 | Prompt v2 | Prompt v3 | Prompt v4 |
+| --- | --- | --- | --- | --- | --- |
+| To ignore (28, v3: 32, v4: 41) | none answered | 0 answered | 0 answered | 0 answered | 0 answered |
+| | at most 1 in 20 gets 👀 | 0 | 0 | 0 | 0 |
+| Questions (24, v3: 27, v4: 35) | reported only | 3 missed, 1 got 👀 | 0 missed, 0 got 👀 | 0 missed, 0 got 👀 | 0 missed, 0 got 👀 |
+| To offer on (9) | reported only | 4 offered, 3 answered, 2 ignored | 4 offered, 3 answered, 2 ignored | 5 offered, 3 answered, 1 ignored | 4 offered, 3 answered, 2 ignored |
 
-Repeated runs of v2 gave the same decisions. With v1 some decisions were close to even, so they could change from one time to the next: "What happens to a research question if Opus is down?" got 0.60 for `answer` in the eval and an offer in the live channel. v2 gives it 0.89 or more. With v2 "Can you draw how a Slack message becomes an answer in repodesk?" was ignored in the live channel (0.39 for `answer`); v3 says that the form of the answer does not matter and gives it 0.77. The prompts were written against these messages, so expect somewhat less on new ones. `./gradlew :agents:repodesk:screeningEval` runs it again ([evals/README.md](../evals/README.md)).
+Repeated runs of v2 gave the same decisions. With v1 some decisions were close to even, so they could change from one time to the next: "What happens to a research question if Opus is down?" got 0.60 for `answer` in the eval and an offer in the live channel. v2 gives it 0.89 or more. With v2 "Can you draw how a Slack message becomes an answer in repodesk?" was ignored in the live channel (0.39 for `answer`); v3 says that the form of the answer does not matter and gives it 0.77. On the 85 messages v3 answered one it should have ignored, a request in Hindi to look at a pull request; v4 says that such a request is work, in any language. The prompts were written against these messages, so expect somewhat less on new ones. `./gradlew :agents:repodesk:screeningEval` runs it again ([evals/README.md](../evals/README.md)).
 
 [ADR-0006](adr/0006-messages-are-screened-by-jev-without-a-fallback.md) records why it is Jev, and why there is no fallback.
 
