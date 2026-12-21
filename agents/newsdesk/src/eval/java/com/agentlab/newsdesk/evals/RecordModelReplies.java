@@ -4,11 +4,13 @@ import com.agentlab.newsdesk.NewsdeskApplication;
 import com.agentlab.newsdesk.domain.digest.DigestEngine;
 import com.agentlab.newsdesk.domain.newsday.NewsDayProvider;
 import com.agentlab.newsdesk.domain.newsday.NewsDayState;
+import com.agentlab.newsdesk.test.eval.WholeRuns;
 import com.agentlab.newsdesk.test.recording.RecordedRun;
 import com.agentlab.newsdesk.test.recording.RecordedScenario;
 import com.agentlab.newsdesk.test.recording.ScenarioRecorder;
 import com.agentlab.newsdesk.test.recording.SchemaReport;
 import com.agentlab.platform.model.AgentModelProperties;
+import com.agentlab.platform.test.postgres.SharedPostgres;
 import com.agentlab.platform.test.recording.AnthropicRecordingProxy;
 
 import lombok.extern.slf4j.Slf4j;
@@ -32,16 +34,18 @@ public final class RecordModelReplies {
   public static void main(String[] args) {
     var scenarios = RecordedScenario.named(List.of(args));
     var failures = new ArrayList<String>();
-    try (var proxy = AnthropicRecordingProxy.to(ANTHROPIC_API);
+    try (var postgres = SharedPostgres.forThisProgram();
+        var proxy = AnthropicRecordingProxy.to(ANTHROPIC_API);
         var context =
             new SpringApplicationBuilder(NewsdeskApplication.class)
                 .run(
-                    "--server.port=0",
-                    "--management.otlp.metrics.export.enabled=false",
-                    "--spring.ai.model.chat=anthropic",
-                    "--newsdesk.corpus.directory=fixture-days",
-                    "--spring.ai.anthropic.base-url=" + proxy.baseUrl(),
-                    "--spring.ai.anthropic.max-retries=0")) {
+                    postgres.arguments(
+                        "--server.port=0",
+                        "--management.otlp.metrics.export.enabled=false",
+                        "--spring.ai.model.chat=anthropic",
+                        "--newsdesk.corpus.directory=fixture-days",
+                        "--spring.ai.anthropic.base-url=" + proxy.baseUrl(),
+                        "--spring.ai.anthropic.max-retries=0"))) {
       var newsDays = context.getBean(NewsDayProvider.class);
       var engine = context.getBean(DigestEngine.class);
       var model = context.getBean(AgentModelProperties.class);
@@ -74,7 +78,7 @@ public final class RecordModelReplies {
     if (!(newsDays.newsDay(scenario.date()) instanceof NewsDayState.Complete complete)) {
       throw new IllegalStateException("Not a complete fixture day: " + scenario.date());
     }
-    var run = engine.digest(complete.day(), scenario.variant());
+    var run = WholeRuns.digest(engine, complete.day(), scenario.variant());
     var recorded = new RecordedRun(run, proxy.requests(), proxy.replies());
     recorded
         .replies()

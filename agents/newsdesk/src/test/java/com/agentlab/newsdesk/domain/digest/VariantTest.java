@@ -39,9 +39,9 @@ class VariantTest {
     var date = LocalDate.parse("2026-02-10");
 
     // when
-    var query = new DigestQuery(date, null);
+    var query = new DigestQuery(date, null, false);
 
     // then
-    assertThat(query).isEqualTo(new DigestQuery(date, Variant.CHAIN));
+    assertThat(query).isEqualTo(new DigestQuery(date, Variant.CHAIN, false));
   }
 }

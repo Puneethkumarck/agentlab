@@ -2,3 +2,4 @@ com.agentlab.platform.model.AgentModelAutoConfiguration
 com.agentlab.platform.telemetry.AgentTelemetryAutoConfiguration
 com.agentlab.platform.tool.ToolErrorAutoConfiguration
 com.agentlab.platform.guard.AgentGuardrailsAutoConfiguration
+com.agentlab.platform.checkpoint.AgentCheckpointAutoConfiguration

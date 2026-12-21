@@ -6,4 +6,5 @@ import jakarta.validation.constraints.NotNull;
 
 import org.jspecify.annotations.Nullable;
 
-public record DigestRequest(@NotNull LocalDate date, @Nullable String variant) {}
+public record DigestRequest(
+    @NotNull LocalDate date, @Nullable String variant, @Nullable Boolean fresh) {}

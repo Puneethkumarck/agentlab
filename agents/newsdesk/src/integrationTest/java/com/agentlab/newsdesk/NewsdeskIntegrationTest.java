@@ -14,5 +14,6 @@ public abstract class NewsdeskIntegrationTest {
   @DynamicPropertySource
   static void wireMock(DynamicPropertyRegistry registry) {
     WireMockProperties.register(registry);
+    WireMockProperties.registerDatabase(registry);
   }
 }

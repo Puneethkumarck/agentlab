@@ -79,6 +79,7 @@ class RecordedDigestBusinessTest extends BusinessTest {
                 null,
                 response.runId(),
                 null,
+                null,
                 List.of(),
                 RecordedDigest.of(recording, day)));
     assertThat(anthropic.messageRequests()).hasSize(1);
@@ -96,7 +97,13 @@ class RecordedDigestBusinessTest extends BusinessTest {
     assertThat(response)
         .isEqualTo(
             new DigestRunResponse(
-                RunOutcome.NOT_FOUND, "AGL-NWS-0005", response.runId(), null, List.of(), null));
+                RunOutcome.NOT_FOUND,
+                "AGL-NWS-0005",
+                response.runId(),
+                null,
+                null,
+                List.of(),
+                null));
     assertThat(anthropic.messageRequests()).hasSize(1);
   }
 
@@ -119,6 +126,7 @@ class RecordedDigestBusinessTest extends BusinessTest {
                 null,
                 response.runId(),
                 null,
+                null,
                 List.of(),
                 RecordedDigest.ofChain(recording, day)));
     assertThat(anthropic.messageRequests()).hasSize(3);
@@ -136,7 +144,13 @@ class RecordedDigestBusinessTest extends BusinessTest {
     assertThat(response)
         .isEqualTo(
             new DigestRunResponse(
-                RunOutcome.NOT_FOUND, "AGL-NWS-0005", response.runId(), null, List.of(), null));
+                RunOutcome.NOT_FOUND,
+                "AGL-NWS-0005",
+                response.runId(),
+                null,
+                null,
+                List.of(),
+                null));
     assertThat(anthropic.messageRequests()).hasSize(1);
   }
 

@@ -339,4 +339,34 @@ class RunContextTest {
     // then
     assertThat(run.goalTool()).isEmpty();
   }
+
+  @Test
+  void shouldCountAnEarlierRunsStepsAgainstTheCap() {
+    // given
+    var defaults = RunBudget.defaults();
+    var budget = new RunBudget(3, defaults.tokenBudget(), defaults.timeout());
+    var run = RunFixtures.workflow(budget, nanos, new PaidUsage(3, 0), StageOutputs.NONE);
+
+    // when
+    var stop = run.reserveStep();
+
+    // then
+    assertThat(stop).contains(RunOutcome.STEP_LIMIT);
+    assertThat(run.ownSteps()).isZero();
+  }
+
+  @Test
+  void shouldCountAnEarlierRunsTokensAgainstTheBudget() {
+    // given
+    var defaults = RunBudget.defaults();
+    var budget = new RunBudget(5, 1_000, defaults.timeout());
+    var run = RunFixtures.workflow(budget, nanos, new PaidUsage(1, 900), StageOutputs.NONE);
+    run.reserveStep();
+
+    // when
+    var stop = run.afterModelCall(200, Step.of());
+
+    // then
+    assertThat(stop).contains(RunOutcome.BUDGET_EXHAUSTED);
+  }
 }

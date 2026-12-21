@@ -31,6 +31,12 @@ public final class RunFixtures {
     return RunContext.startWorkflow(RunId.random(), budget, RunStopListener.NONE);
   }
 
+  public static RunContext workflow(
+      RunBudget budget, AtomicLong clock, PaidUsage carried, StageOutputs outputs) {
+    return new RunContext(
+        RunId.random(), budget, clock::get, RunStopListener.NONE, null, carried, outputs);
+  }
+
   public static RunContext run(RunBudget budget, AtomicLong clock) {
     return new RunContext(RunId.random(), budget, GOAL, clock::get);
   }

@@ -7,6 +7,7 @@ import com.agentlab.newsdesk.domain.exceptions.NewsDayNotCapturedException;
 import com.agentlab.newsdesk.domain.exceptions.NewsDayNotReadyException;
 import com.agentlab.newsdesk.domain.exceptions.NewsDayTooManyGapsException;
 import com.agentlab.newsdesk.domain.newsday.FeedGap;
+import com.agentlab.newsdesk.domain.newsday.NewsDay;
 import com.agentlab.newsdesk.domain.newsday.NewsDayProvider;
 import com.agentlab.newsdesk.domain.newsday.NewsDayState;
 
@@ -31,10 +32,13 @@ public class DigestHandler {
       case NewsDayState.TooManyGaps refused ->
           throw NewsDayTooManyGapsException.on(
               refused.date(), refused.gaps().stream().map(FeedGap::feed).toList());
-      case NewsDayState.Complete complete ->
-          new DigestResult(engine.digest(complete.day(), query.variant()), List.of());
-      case NewsDayState.Partial partial ->
-          new DigestResult(engine.digest(partial.day(), query.variant()), partial.gaps());
+      case NewsDayState.Complete complete -> digest(complete.day(), query, List.of());
+      case NewsDayState.Partial partial -> digest(partial.day(), query, partial.gaps());
     };
+  }
+
+  private DigestResult digest(NewsDay day, DigestQuery query, List<FeedGap> gaps) {
+    var finished = engine.digest(day, query.variant(), query.fresh());
+    return new DigestResult(finished.run(), finished.resumedFrom(), gaps);
   }
 }

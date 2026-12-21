@@ -15,6 +15,7 @@ import com.agentlab.newsdesk.domain.digest.DigestEngine;
 import com.agentlab.newsdesk.domain.digest.DigestQuery;
 import com.agentlab.newsdesk.domain.digest.DigestResult;
 import com.agentlab.newsdesk.domain.digest.DigestRun;
+import com.agentlab.newsdesk.domain.digest.FinishedRun;
 import com.agentlab.newsdesk.domain.digest.Variant;
 import com.agentlab.newsdesk.domain.exceptions.NewsDayNotCapturedException;
 import com.agentlab.newsdesk.domain.exceptions.NewsDayNotReadyException;
@@ -40,7 +41,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class DigestHandlerTest {
 
   private static final LocalDate DATE = LocalDate.parse("2026-02-10");
-  private static final DigestQuery QUERY = new DigestQuery(DATE, Variant.BASELINE);
+  private static final DigestQuery QUERY = new DigestQuery(DATE, Variant.BASELINE, false);
   private static final DigestRun RUN = new DigestRun.NotFound(RunId.random());
 
   @Mock private NewsDayProvider newsDays;
@@ -69,26 +70,43 @@ class DigestHandlerTest {
   void shouldListNoGapsForACompleteDay() {
     // given
     given(newsDays.newsDay(DATE)).willReturn(ORDINARY_DAY);
-    given(engine.digest(dayOf(ORDINARY_DAY), Variant.BASELINE)).willReturn(RUN);
+    given(engine.digest(dayOf(ORDINARY_DAY), Variant.BASELINE, false))
+        .willReturn(new FinishedRun(RUN, null));
 
     // when
     var result = handler.digest(QUERY);
 
     // then
-    assertThat(result).isEqualTo(new DigestResult(RUN, List.of()));
+    assertThat(result).isEqualTo(new DigestResult(RUN, null, List.of()));
   }
 
   @Test
   void shouldAddTheGapsOfAPartialDay() {
     // given
     given(newsDays.newsDay(DATE)).willReturn(PARTIAL_DAY);
-    given(engine.digest(dayOf(PARTIAL_DAY), Variant.BASELINE)).willReturn(RUN);
+    given(engine.digest(dayOf(PARTIAL_DAY), Variant.BASELINE, false))
+        .willReturn(new FinishedRun(RUN, null));
 
     // when
     var result = handler.digest(QUERY);
 
     // then
     assertThat(result)
-        .isEqualTo(new DigestResult(RUN, ((NewsDayState.Partial) PARTIAL_DAY).gaps()));
+        .isEqualTo(new DigestResult(RUN, null, ((NewsDayState.Partial) PARTIAL_DAY).gaps()));
+  }
+
+  @Test
+  void shouldNameTheEarlierRunAndPassFreshOn() {
+    // given
+    var earlier = RunId.random();
+    given(newsDays.newsDay(DATE)).willReturn(ORDINARY_DAY);
+    given(engine.digest(dayOf(ORDINARY_DAY), Variant.BASELINE, true))
+        .willReturn(new FinishedRun(RUN, earlier));
+
+    // when
+    var result = handler.digest(new DigestQuery(DATE, Variant.BASELINE, true));
+
+    // then
+    assertThat(result).isEqualTo(new DigestResult(RUN, earlier, List.of()));
   }
 }

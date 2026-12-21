@@ -26,6 +26,7 @@ import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.IntStream;
 
 import org.springframework.ai.anthropic.AnthropicChatOptions;
@@ -34,7 +35,9 @@ import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
+import org.springframework.ai.chat.prompt.Prompt;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class StageFixtures {
@@ -98,6 +101,21 @@ public final class StageFixtures {
             CircuitBreaker.ofDefaults("stage"), new SimpleMeterRegistry()),
         new GuardAdvisor(guardrails),
         options);
+  }
+
+  public static ChatModel slow(ChatModel model, AtomicLong clock, Duration time) {
+    return new ChatModel() {
+      @Override
+      public ChatResponse call(Prompt prompt) {
+        clock.addAndGet(time.toNanos());
+        return model.call(prompt);
+      }
+
+      @Override
+      public ChatOptions getOptions() {
+        return model.getOptions();
+      }
+    };
   }
 
   public static Guardrails guardrails() {

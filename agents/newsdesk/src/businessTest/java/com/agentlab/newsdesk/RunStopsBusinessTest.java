@@ -57,7 +57,7 @@ class RunStopsBusinessTest extends BusinessTest {
 
     // then
     assertThat(response)
-        .isEqualTo(new DigestRunResponse(outcome, code, response.runId(), null, null, null));
+        .isEqualTo(new DigestRunResponse(outcome, code, response.runId(), null, null, null, null));
     assertThat(anthropic.messageRequests()).hasSize(1);
   }
 
@@ -85,7 +85,7 @@ class RunStopsBusinessTest extends BusinessTest {
     assertThat(response)
         .isEqualTo(
             new DigestRunResponse(
-                RunOutcome.STEP_LIMIT, "AGL-NWS-0006", response.runId(), null, null, null));
+                RunOutcome.STEP_LIMIT, "AGL-NWS-0006", response.runId(), null, null, null, null));
     assertThat(anthropic.messageRequests()).hasSize(2);
   }
 
@@ -103,7 +103,13 @@ class RunStopsBusinessTest extends BusinessTest {
     assertThat(response)
         .isEqualTo(
             new DigestRunResponse(
-                RunOutcome.BUDGET_EXHAUSTED, "AGL-NWS-0007", response.runId(), null, null, null));
+                RunOutcome.BUDGET_EXHAUSTED,
+                "AGL-NWS-0007",
+                response.runId(),
+                null,
+                null,
+                null,
+                null));
     assertThat(anthropic.messageRequests()).hasSize(2);
   }
 }

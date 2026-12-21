@@ -141,4 +141,25 @@ class RunObservabilityBusinessTest extends BusinessTest {
     assertThat(attribute(run, "agentlab.run.outcome")).isEqualTo("NOT_FOUND");
     assertThat(onlyJson(summaries).get("steps").asInt()).isZero();
   }
+
+  @Test
+  void shouldNameTheEarlierRunAndCountOnlyItsOwnCalls() {
+    // given
+    var earlier = outageAfterTheFirstStage();
+    tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    spans.reset();
+    anthropic.stubConversation(
+        withUsage(endTurn(grouped(storyWith(3))), 500, 50),
+        withUsage(endTurn(written(1)), 2_000, 200));
+
+    // when
+    digestOf("2026-02-10");
+
+    // then
+    tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    var run = only(spans.getFinishedSpanItems(), "newsdesk run");
+    assertThat(attribute(run, "agentlab.run.resumed_from")).isEqualTo(earlier.toString());
+    assertThat(attribute(run, "agentlab.run.steps")).isEqualTo("2");
+    assertThat(attribute(run, "gen_ai.usage.input_tokens")).isEqualTo("2500");
+  }
 }

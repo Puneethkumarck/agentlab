@@ -161,7 +161,7 @@ These variables are read from your shell by `compose.yaml`. Each agent's own set
 | `GITHUB_READ_TOKEN` | Team Slack agent | | Fine-grained token with read access to one repository |
 | `REPODESK_REPOSITORY` | Team Slack agent | `Puneethkumarck/agentlab` | The repository it answers from |
 | `TYPESAFE_API_KEY` | Team Slack agent | | Message screening. Without it, only mentions are answered |
-| `DATABASE_PASSWORD` | Team Slack agent, Postgres | `agentlab` | Database password, for local use only |
+| `DATABASE_PASSWORD` | News desk, team Slack agent, Postgres | `agentlab` | Database password, for local use only |
 
 The default model is `claude-opus-5-5`, with `claude-sonnet-5-5` as the fallback. Never set `temperature`, `top_p` or `top_k`: Claude 5.x rejects them.
 
@@ -175,7 +175,7 @@ You need JDK 25, `make`, `python3`, and Docker for the integration tests.
 | `make fast` | Format check, Error Prone and NullAway, unit and architecture tests, tests of the CI scripts | After every change |
 | `make check` | All of `make fast`, integration and business tests, and coverage (at least 80% of lines and 70% of branches) | Before every merge |
 
-To run one agent outside Docker, use `./gradlew :agents:research:bootRun`. The Slack agent also needs [Postgres and GitHub's MCP server](agents/repodesk/README.md#start-it).
+To run one agent outside Docker, use `./gradlew :agents:research:bootRun`. The news desk also needs Postgres (`docker compose up -d --wait postgres`). The Slack agent needs [Postgres and GitHub's MCP server](agents/repodesk/README.md#start-it).
 
 | Test level | Source set | Scope |
 | --- | --- | --- |

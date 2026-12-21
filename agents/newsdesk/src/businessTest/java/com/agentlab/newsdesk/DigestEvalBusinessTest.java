@@ -1,8 +1,12 @@
 package com.agentlab.newsdesk;
 
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.NOTHING_IN_SCOPE;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.grouped;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.reply;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.selected;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.story;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storyWith;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.written;
 import static com.agentlab.newsdesk.test.fixtures.EvalFixtures.only;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -218,5 +222,21 @@ class DigestEvalBusinessTest extends BusinessTest {
             List.of("outcome: expected ANSWERED, got " + DigestEvalTarget.ERROR),
             Map.of(SelectionGrader.RECALL, 0.0),
             ModelSwitch.Status.SWITCHED_AGAIN);
+  }
+
+  @Test
+  void shouldRunWholeAfterAnUnfinishedRunOfTheSameDay() {
+    // given
+    var dataset = only(DATASET, "ordinary");
+    outageAfterTheFirstStage();
+    anthropic.stubConversationFor(
+        PRIMARY, endTurn(selected(3)), endTurn(grouped(storyWith(3))), endTurn(written(1)));
+    anthropic.stubConversationFor(FALLBACK, endTurn(PASS));
+
+    // when
+    eval.run(dataset, days.of(dataset), Variant.CHAIN, transcripts);
+
+    // then
+    assertThat(anthropic.messageHeaders("X-Stage")).startsWith("select", "group", "write");
   }
 }

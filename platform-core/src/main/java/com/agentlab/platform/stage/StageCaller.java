@@ -8,17 +8,21 @@ import com.agentlab.platform.advisor.ScreeningModelAdvisor;
 import com.agentlab.platform.prompt.PromptRegistry;
 import com.agentlab.platform.prompt.VersionedPrompt;
 import com.agentlab.platform.run.RunContext;
+import com.agentlab.platform.run.RunOutcome;
+import com.agentlab.platform.run.SavedStage;
 
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.api.CallAdvisor;
+import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -65,9 +69,15 @@ public final class StageCaller {
 
   public <T> StageReply<T> call(
       RunContext run, List<Message> messages, StageInput input, StageOutput<T> output) {
+    var checkpointInput = CheckpointInput.of(input, messages);
+    var saved = run.outputs().find(output.stage(), checkpointInput).map(output::readText);
+    if (saved.isPresent() && saved.get() instanceof StageReply.Valid<T> valid) {
+      log.info("run {} stage {} taken from its checkpoint", run.id(), output.stage());
+      return valid;
+    }
     var named = StageHeaders.name(options, output.stage(), input);
     var first = ask(run, messages, named, output, named.getMaxTokens());
-    var reply = read(run, first, output);
+    var reply = read(run, first, checkpointInput, output);
     if (!(reply instanceof StageReply.Invalid<T> invalid)) {
       return reply;
     }
@@ -81,7 +91,7 @@ public final class StageCaller {
     var limit = options.getMaxTokens();
     var repairLimit = ModelReplies.cutOff(first) ? raised(limit) : limit;
     var second = ask(run, repair(messages, first, invalid.problems()), named, output, repairLimit);
-    return read(run, second, output);
+    return read(run, second, checkpointInput, output);
   }
 
   private @Nullable ChatResponse ask(
@@ -99,11 +109,28 @@ public final class StageCaller {
         .chatResponse();
   }
 
-  private static <T> StageReply<T> read(
-      RunContext run, @Nullable ChatResponse reply, StageOutput<T> output) {
-    return run.stopOutcome()
-        .<StageReply<T>>map(StageReply.Stopped::new)
-        .orElseGet(() -> output.read(reply));
+  private <T> StageReply<T> read(
+      RunContext run, @Nullable ChatResponse reply, String input, StageOutput<T> output) {
+    var stop = run.stopOutcome();
+    if (stop.isPresent() && stop.get() != RunOutcome.TIMEOUT) {
+      return new StageReply.Stopped<>(stop.get());
+    }
+    var read = output.read(reply);
+    if (read instanceof StageReply.Valid<T>) {
+      save(run, reply, input, output);
+    }
+    return stop.isPresent() ? new StageReply.Stopped<>(stop.get()) : read;
+  }
+
+  private void save(
+      RunContext run, @Nullable ChatResponse reply, String input, StageOutput<?> output) {
+    var pinned = Objects.requireNonNullElse(options.getModel(), "");
+    var model = run.onFallbackModel() ? run.calls().getLast().model() : pinned;
+    ModelReplies.output(reply)
+        .map(AssistantMessage::getText)
+        .ifPresent(text ->
+            run.outputs()
+                .save(new SavedStage(output.stage(), input, model, text), run.paidUsage()));
   }
 
   private static List<Message> repair(
