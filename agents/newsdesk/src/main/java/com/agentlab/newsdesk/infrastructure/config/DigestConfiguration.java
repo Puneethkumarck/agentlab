@@ -6,12 +6,19 @@ import com.agentlab.platform.advisor.ModelFallbackAdvisor;
 import com.agentlab.platform.prompt.PromptRegistry;
 import com.agentlab.platform.stage.StageCaller;
 
+import java.time.Clock;
+
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration(proxyBeanMethods = false)
 class DigestConfiguration {
+
+  @Bean
+  Clock clock() {
+    return Clock.systemUTC();
+  }
 
   @Bean
   PromptRegistry promptRegistry() {

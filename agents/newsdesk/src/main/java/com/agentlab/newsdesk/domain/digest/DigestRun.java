@@ -11,7 +11,9 @@ public sealed interface DigestRun {
 
   RunOutcome outcome();
 
-  record Answered(RunId runId, Digest digest, @Nullable EditorVerdict editor) implements DigestRun {
+  sealed interface Storable extends DigestRun {}
+
+  record Answered(RunId runId, Digest digest, @Nullable EditorVerdict editor) implements Storable {
 
     public Answered(RunId runId, Digest digest) {
       this(runId, digest, null);
@@ -23,7 +25,7 @@ public sealed interface DigestRun {
     }
   }
 
-  record NotFound(RunId runId) implements DigestRun {
+  record NotFound(RunId runId) implements Storable {
 
     @Override
     public RunOutcome outcome() {

@@ -1,7 +1,7 @@
 # The local stack (agents/research/README.md, "Local stack"): the research assistant, the news desk,
 # the team Slack agent and Grafana LGTM. Claude by default with ANTHROPIC_API_KEY from your shell; CHAT_MODEL=openai
 # switches the research assistant to NVIDIA's free API with NVIDIA_API_KEY. The news desk runs on
-# Claude only and keeps unfinished runs in Postgres. The team Slack agent keeps its records there.
+# Claude only and keeps unfinished runs and digests in Postgres. The team Slack agent keeps its records there.
 # LocalStackComposeTest, NewsdeskComposeTest and RepodeskComposeTest keep this file in step.
 name: agentlab
 

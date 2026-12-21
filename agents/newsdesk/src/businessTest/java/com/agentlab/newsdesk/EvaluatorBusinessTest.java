@@ -50,7 +50,15 @@ class EvaluatorBusinessTest extends BusinessTest {
     assertThat(response)
         .isEqualTo(
             new DigestRunResponse(
-                RunOutcome.ANSWERED, null, response.runId(), null, null, List.of(), REWRITTEN));
+                RunOutcome.ANSWERED,
+                null,
+                response.runId(),
+                null,
+                false,
+                null,
+                null,
+                List.of(),
+                REWRITTEN));
     assertThat(anthropic.messageHeaders("X-Stage"))
         .containsExactly("draft", "edit", "rewrite", "edit");
     assertThat(anthropic.messageHeaders("X-Stage-Input"))
@@ -88,6 +96,8 @@ class EvaluatorBusinessTest extends BusinessTest {
                 "AGL-NWS-0005",
                 response.runId(),
                 null,
+                false,
+                null,
                 null,
                 List.of(),
                 null));
@@ -111,6 +121,8 @@ class EvaluatorBusinessTest extends BusinessTest {
                 "AGL-NWS-0001",
                 response.runId(),
                 null,
+                false,
+                null,
                 "draft",
                 null,
                 null));
@@ -132,6 +144,8 @@ class EvaluatorBusinessTest extends BusinessTest {
                 RunOutcome.INVALID_ANSWER,
                 "AGL-NWS-0001",
                 response.runId(),
+                null,
+                false,
                 null,
                 "edit",
                 null,
@@ -156,6 +170,8 @@ class EvaluatorBusinessTest extends BusinessTest {
                 "AGL-NWS-0007",
                 response.runId(),
                 null,
+                false,
+                null,
                 null,
                 null,
                 null));
@@ -175,7 +191,15 @@ class EvaluatorBusinessTest extends BusinessTest {
     assertThat(resumed)
         .isEqualTo(
             new DigestRunResponse(
-                RunOutcome.ANSWERED, null, resumed.runId(), stopped, null, List.of(), REWRITTEN));
+                RunOutcome.ANSWERED,
+                null,
+                resumed.runId(),
+                stopped,
+                false,
+                null,
+                null,
+                List.of(),
+                REWRITTEN));
     assertThat(anthropic.messageHeaders("X-Stage")).containsExactly("edit");
     assertThat(anthropic.messageHeaders("X-Stage-Input")).containsExactly("drafts=2");
   }

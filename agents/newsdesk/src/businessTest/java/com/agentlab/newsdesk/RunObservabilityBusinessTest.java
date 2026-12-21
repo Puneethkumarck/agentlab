@@ -27,9 +27,12 @@ import com.agentlab.platform.telemetry.RunTelemetry;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
 import io.opentelemetry.sdk.trace.SdkTracerProvider;
+import io.opentelemetry.sdk.trace.data.SpanData;
 
 import java.math.BigDecimal;
 import java.util.concurrent.TimeUnit;
@@ -60,6 +63,7 @@ class RunObservabilityBusinessTest extends BusinessTest {
 
   @Autowired private InMemorySpanExporter spans;
   @Autowired private SdkTracerProvider tracerProvider;
+  @Autowired private MeterRegistry meters;
 
   private final Logger runLogger = (Logger) LoggerFactory.getLogger(RunTelemetry.LOGGER);
   private final ListAppender<ILoggingEvent> summaries = new ListAppender<>();
@@ -309,5 +313,34 @@ class RunObservabilityBusinessTest extends BusinessTest {
         .filteredOn(span -> span.getName().equals("chat " + PRIMARY))
         .extracting(chat -> attribute(chat, "agentlab.stage"))
         .containsExactly("draft", "edit", "rewrite", "edit", "rewrite", "edit");
+  }
+
+  @Test
+  void shouldTraceAStoredDigestWithoutCountingARun() {
+    // given
+    anthropic.stubConversation(endTurn(reply(0, storiesCiting(1, 1))));
+    var first = baselineOf("2026-02-10");
+    tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    spans.reset();
+    summaries.list.clear();
+    var runs = meters.get("agentlab.runs").counters().stream().mapToDouble(Counter::count).sum();
+
+    // when
+    var again = baselineOf("2026-02-10");
+
+    // then
+    tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    var stored = only(spans.getFinishedSpanItems(), "newsdesk stored digest");
+    assertThat(attribute(stored, "newsdesk.stored.variant")).isEqualTo("baseline");
+    assertThat(attribute(stored, "newsdesk.stored.outcome")).isEqualTo("ANSWERED");
+    assertThat(attribute(stored, "newsdesk.stored.run_id")).isEqualTo(first.runId().toString());
+    assertThat(attribute(stored, "newsdesk.stored.built_at")).isEqualTo(again.builtAt().toString());
+    assertThat(attribute(stored, "agentlab.run.cost_usd")).isNull();
+    assertThat(spans.getFinishedSpanItems())
+        .extracting(SpanData::getName)
+        .doesNotContain("newsdesk run", "chat " + PRIMARY);
+    assertThat(summaries.list).isEmpty();
+    assertThat(meters.get("agentlab.runs").counters().stream().mapToDouble(Counter::count).sum())
+        .isEqualTo(runs);
   }
 }

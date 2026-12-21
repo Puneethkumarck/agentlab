@@ -34,6 +34,7 @@ import com.agentlab.newsdesk.domain.newsday.NewsDayState;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.run.RunOutcome;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -77,19 +78,19 @@ class DigestControllerIntegrationTest {
             new DigestRun.NotFound(RUN_ID),
             """
             {"outcome":"NOT_FOUND","errorCode":"AGL-NWS-0005","stage":null,"digest":null,
-             "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","resumedFrom":null,"feedsWithGap":["authority","tollgate"]}\
+             "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","resumedFrom":null,"stored":false,"builtAt":null,"feedsWithGap":["authority","tollgate"]}\
             """),
         arguments(
             new DigestRun.InvalidAnswer(RUN_ID, "digest"),
             """
             {"outcome":"INVALID_ANSWER","errorCode":"AGL-NWS-0001","stage":"digest","digest":null,
-             "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","resumedFrom":null,"feedsWithGap":null}\
+             "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","resumedFrom":null,"stored":false,"builtAt":null,"feedsWithGap":null}\
             """),
         arguments(
             new DigestRun.Stopped(RUN_ID, RunOutcome.TIMEOUT),
             """
             {"outcome":"TIMEOUT","errorCode":"AGL-NWS-0008","stage":null,"digest":null,
-             "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","resumedFrom":null,"feedsWithGap":null}\
+             "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","resumedFrom":null,"stored":false,"builtAt":null,"feedsWithGap":null}\
             """));
   }
 
@@ -235,12 +236,40 @@ class DigestControllerIntegrationTest {
                     """
                     {"outcome":"ANSWERED","errorCode":null,"stage":null,"feedsWithGap":[],
                      "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b",
-                     "resumedFrom":"11111111-2222-3333-4444-555555555555",
+                     "resumedFrom":"11111111-2222-3333-4444-555555555555","stored":false,"builtAt":null,
                      "digest":{"storiesNotShown":0,"storiesNotShownApproximate":true,
                      "stories":[{"category":"REGULATION","topics":["STABLECOIN","ONCHAIN_PAYMENTS"],
                      "summary":"Wallets must be recoverable.",
                      "citations":[{"item":1,"feed":"settlements","title":"Principles for wallet recovery",
                      "link":"https://settlements.example/wallet-recovery"}]}]}}\
+                    """,
+                    STRICT));
+  }
+
+  @Test
+  void shouldSayWhenAStoredResultWasBuilt() throws Exception {
+    // given
+    given(newsDays.newsDay(DATE)).willReturn(PARTIAL_DAY);
+    given(engine.digest(dayOf(PARTIAL_DAY), Variant.CHAIN, false))
+        .willReturn(
+            new FinishedRun(
+                new DigestRun.NotFound(RUN_ID), null, Instant.parse("2026-02-11T06:00:00Z")));
+
+    // when
+    var response =
+        mvc.perform(post("/v1/digests").contentType(MediaType.APPLICATION_JSON).content(BODY));
+
+    // then
+    response
+        .andExpect(status().isOk())
+        .andExpect(
+            content()
+                .json(
+                    """
+                    {"outcome":"NOT_FOUND","errorCode":"AGL-NWS-0005","stage":null,"digest":null,
+                     "runId":"3f2b6c1e-8a4d-4e7f-9b1a-2c3d4e5f6a7b","resumedFrom":null,
+                     "stored":true,"builtAt":"2026-02-11T06:00:00Z",
+                     "feedsWithGap":["authority","tollgate"]}\
                     """,
                     STRICT));
   }

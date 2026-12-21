@@ -62,6 +62,8 @@ class ParallelBusinessTest extends BusinessTest {
                 null,
                 response.runId(),
                 null,
+                false,
+                null,
                 null,
                 List.of(),
                 new DigestResponse(
@@ -93,6 +95,8 @@ class ParallelBusinessTest extends BusinessTest {
                 "AGL-NWS-0001",
                 response.runId(),
                 null,
+                false,
+                null,
                 "vote",
                 null,
                 null));
@@ -114,6 +118,8 @@ class ParallelBusinessTest extends BusinessTest {
                 RunOutcome.NOT_FOUND,
                 "AGL-NWS-0005",
                 response.runId(),
+                null,
+                false,
                 null,
                 null,
                 List.of(),
