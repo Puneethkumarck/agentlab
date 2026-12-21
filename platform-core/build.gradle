@@ -28,8 +28,9 @@ dependencies {
   compileOnly libs.spring.ai.starter.anthropic
   compileOnly libs.spring.ai.starter.openai
   // Checkpoints load only in an agent that brings a database (AgentCheckpointAutoConfiguration).
-  compileOnly libs.spring.boot.starter.jooq
-  compileOnly libs.spring.boot.starter.flyway
+  compileOnly libs.jooq
+  compileOnly libs.flyway.core
+  compileOnly libs.spring.jdbc
   // Health checks are left out of the observations of an agent that serves HTTP.
   compileOnly 'org.springframework:spring-web'
   compileOnly 'jakarta.servlet:jakarta.servlet-api'
@@ -46,14 +47,19 @@ dependencies {
   testImplementation libs.micrometer.tracing.test
   testImplementation libs.opentelemetry.sdk.testing
   testFixturesApi project(':platform-test')
+  testFixturesImplementation libs.jooq
+  testFixturesImplementation libs.flyway.core
+  testFixturesImplementation libs.spring.jdbc
   testFixturesApi libs.spring.ai.starter.anthropic
   testFixturesApi libs.logback.classic
   testFixturesApi libs.micrometer.tracing.test
   testFixturesApi libs.opentelemetry.sdk.testing
   testFixturesApi 'org.springframework:spring-web'
   integrationTestImplementation project(':platform-test')
-  integrationTestImplementation libs.spring.boot.starter.jooq
-  integrationTestImplementation libs.spring.boot.starter.flyway
+  // Not Boot's database starters: they would make every test application here need a database.
+  integrationTestImplementation libs.jooq
+  integrationTestImplementation libs.flyway.core
+  integrationTestImplementation libs.spring.jdbc
   integrationTestRuntimeOnly libs.flyway.postgresql
   integrationTestRuntimeOnly libs.postgresql
   // A minimal agent application for the telemetry auto-configuration tests.

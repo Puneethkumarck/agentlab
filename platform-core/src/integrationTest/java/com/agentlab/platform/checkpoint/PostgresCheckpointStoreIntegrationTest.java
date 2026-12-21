@@ -8,34 +8,31 @@ import static com.agentlab.platform.checkpoint.CheckpointFixtures.PINNED;
 import static com.agentlab.platform.checkpoint.CheckpointFixtures.SELECT;
 import static com.agentlab.platform.checkpoint.CheckpointFixtures.TIMEOUT;
 import static com.agentlab.platform.checkpoint.CheckpointFixtures.TWO_STEPS;
+import static com.agentlab.platform.checkpoint.CheckpointFixtures.checkpointDatabase;
 import static com.agentlab.platform.checkpoint.CheckpointFixtures.claimBy;
+import static com.agentlab.platform.checkpoint.CheckpointFixtures.claimsThatWon;
 import static com.agentlab.platform.checkpoint.CheckpointFixtures.freshClaimBy;
 import static com.agentlab.platform.checkpoint.CheckpointFixtures.servedByFallback;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
+import com.agentlab.platform.run.PaidUsage;
 import com.agentlab.platform.run.RunId;
-import com.agentlab.platform.test.postgres.SharedPostgres;
 
 import java.time.Duration;
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
-import java.util.stream.IntStream;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
-import javax.sql.DataSource;
 
 import org.jooq.DSLContext;
-import org.jooq.SQLDialect;
-import org.jooq.impl.DSL;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 class PostgresCheckpointStoreIntegrationTest {
 
-  private static final DSLContext SQL = DSL.using(database(), SQLDialect.POSTGRES);
+  private static final DSLContext SQL = checkpointDatabase();
   private static final RunId FIRST = RunId.random();
   private static final RunId SECOND = RunId.random();
   private static final Duration LEASE = TIMEOUT.plus(MARGIN);
@@ -43,16 +40,13 @@ class PostgresCheckpointStoreIntegrationTest {
   private final MovableClock clock = new MovableClock();
   private final CheckpointStore store = new PostgresCheckpointStore(SQL, clock, MARGIN);
 
-  private static DataSource database() {
-    var database = SharedPostgres.newDatabase();
-    var source =
-        new DriverManagerDataSource(database.url(), database.username(), database.password());
-    CheckpointTables.createdIn(source);
-    return source;
-  }
-
   static Stream<RunClaim> claimsOfAHeldKey() {
     return Stream.of(claimBy(SECOND), freshClaimBy(SECOND));
+  }
+
+  static Stream<Consumer<RunHold>> writes() {
+    return Stream.of(
+        hold -> hold.save(GROUP, TWO_STEPS), hold -> hold.release(TWO_STEPS), RunHold::discard);
   }
 
   @BeforeEach
@@ -66,8 +60,11 @@ class PostgresCheckpointStoreIntegrationTest {
     // given
     store.claim(claimBy(FIRST)).save(SELECT, ONE_STEP);
 
-    // when / then
-    assertThatThrownBy(() -> store.claim(second)).isInstanceOf(KeyHeldException.class);
+    // when
+    var refused = catchThrowable(() -> store.claim(second));
+
+    // then
+    assertThat(refused).isInstanceOf(KeyHeldException.class);
     clock.advance(LEASE);
     assertThat(store.claim(claimBy(SECOND)).earlierRun()).contains(new EarlierRun(FIRST, ONE_STEP));
   }
@@ -175,21 +172,20 @@ class PostgresCheckpointStoreIntegrationTest {
     assertThat(resumed.find("group", "items=1")).isEmpty();
   }
 
-  @Test
-  void shouldChangeNothingForARunThatLostItsKey() {
+  @ParameterizedTest
+  @MethodSource("writes")
+  void shouldChangeNothingForARunThatLostItsKey(Consumer<RunHold> write) {
     // given
     var lost = store.claim(claimBy(FIRST));
     clock.advance(LEASE);
-    var holder = store.claim(claimBy(SECOND));
-    holder.save(SELECT, ONE_STEP);
+    store.claim(claimBy(SECOND)).save(SELECT, ONE_STEP);
 
     // when
-    lost.save(GROUP, TWO_STEPS);
-    lost.release(TWO_STEPS);
-    lost.discard();
+    write.accept(lost);
 
     // then
-    assertThatThrownBy(() -> store.claim(claimBy(FIRST))).isInstanceOf(KeyHeldException.class);
+    assertThat(catchThrowable(() -> store.claim(claimBy(FIRST))))
+        .isInstanceOf(KeyHeldException.class);
     clock.advance(LEASE);
     var next = store.claim(claimBy(RunId.random()));
     assertThat(next.earlierRun()).contains(new EarlierRun(SECOND, ONE_STEP));
@@ -210,23 +206,24 @@ class PostgresCheckpointStoreIntegrationTest {
   }
 
   @Test
-  void shouldGiveAFreeOrExpiredKeyToExactlyOneOfManyClaims() {
+  void shouldGiveAFreeKeyToExactlyOneOfManyClaims() {
     // when
-    var free = claimsThatWon();
-    clock.advance(LEASE);
-    var expired = claimsThatWon();
+    var won = claimsThatWon(store, 16);
 
     // then
-    assertThat(List.of(free, expired)).containsExactly(1L, 1L);
+    assertThat(won).isEqualTo(1);
   }
 
-  private long claimsThatWon() {
-    var claims =
-        IntStream.range(0, 16)
-            .mapToObj(_ ->
-                CompletableFuture.supplyAsync(() -> store.claim(claimBy(RunId.random())))
-                    .handle((hold, refused) -> refused == null))
-            .toList();
-    return claims.stream().filter(CompletableFuture::join).count();
+  @Test
+  void shouldGiveAnExpiredKeyToExactlyOneOfManyClaims() {
+    // given
+    store.claim(claimBy(FIRST)).save(SELECT, ONE_STEP);
+    clock.advance(LEASE);
+
+    // when
+    var won = claimsThatWon(store, 16);
+
+    // then
+    assertThat(won).isEqualTo(1);
   }
 }

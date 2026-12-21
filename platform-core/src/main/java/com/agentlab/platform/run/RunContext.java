@@ -21,6 +21,8 @@ public final class RunContext {
   private final LongSupplier nanoTime;
   private final RunStopListener stopListener;
   private final long startNanos;
+  private final PaidUsage carried;
+  private final StageOutputs outputs;
   private int steps;
   private long tokens;
   private @Nullable Step previous;
@@ -40,21 +42,34 @@ public final class RunContext {
       String goalTool,
       LongSupplier nanoTime,
       RunStopListener stopListener) {
-    this(id, budget, nanoTime, stopListener, Objects.requireNonNull(goalTool, "goalTool"));
+    this(
+        id,
+        budget,
+        nanoTime,
+        stopListener,
+        Objects.requireNonNull(goalTool, "goalTool"),
+        PaidUsage.NONE,
+        StageOutputs.NONE);
   }
 
-  private RunContext(
+  RunContext(
       RunId id,
       RunBudget budget,
       LongSupplier nanoTime,
       RunStopListener stopListener,
-      @Nullable String goalTool) {
+      @Nullable String goalTool,
+      PaidUsage carried,
+      StageOutputs outputs) {
     this.id = id;
     this.budget = budget;
     this.goalTool = goalTool;
     this.nanoTime = nanoTime;
     this.stopListener = stopListener;
     this.startNanos = nanoTime.getAsLong();
+    this.carried = carried;
+    this.outputs = outputs;
+    this.steps = carried.steps();
+    this.tokens = carried.tokens();
   }
 
   public static RunContext start(RunId id, RunBudget budget, String goalTool) {
@@ -67,7 +82,16 @@ public final class RunContext {
   }
 
   public static RunContext startWorkflow(RunId id, RunBudget budget, RunStopListener stopListener) {
-    return new RunContext(id, budget, System::nanoTime, stopListener, null);
+    return startWorkflow(id, budget, stopListener, PaidUsage.NONE, StageOutputs.NONE);
+  }
+
+  public static RunContext startWorkflow(
+      RunId id,
+      RunBudget budget,
+      RunStopListener stopListener,
+      PaidUsage carried,
+      StageOutputs outputs) {
+    return new RunContext(id, budget, System::nanoTime, stopListener, null, carried, outputs);
   }
 
   public RunId id() {
@@ -80,6 +104,18 @@ public final class RunContext {
 
   public Optional<String> goalTool() {
     return Optional.ofNullable(goalTool);
+  }
+
+  public StageOutputs outputs() {
+    return outputs;
+  }
+
+  public synchronized PaidUsage paidUsage() {
+    return new PaidUsage(carried.steps() + calls.size(), tokens);
+  }
+
+  public synchronized int ownSteps() {
+    return steps - carried.steps();
   }
 
   public synchronized Optional<RunOutcome> reserveStep() {
@@ -176,6 +212,10 @@ public final class RunContext {
 
   public synchronized RunUsage usage() {
     return new RunUsage(steps, tokens, Duration.ofNanos(nanoTime.getAsLong() - startNanos));
+  }
+
+  public synchronized boolean keepsLateReply() {
+    return stopOutcome == RunOutcome.TIMEOUT && goalTool == null;
   }
 
   public synchronized Optional<RunOutcome> stopOutcome() {

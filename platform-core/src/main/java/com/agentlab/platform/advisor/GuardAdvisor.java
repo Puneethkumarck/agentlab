@@ -16,6 +16,7 @@ import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
 import org.springframework.ai.chat.client.advisor.api.CallAdvisor;
 import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
+import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 
 @RequiredArgsConstructor
@@ -35,14 +36,14 @@ public class GuardAdvisor implements CallAdvisor {
     if (run == null || run.stopOutcome().isPresent()) {
       return chain.nextCall(request);
     }
-    if (run.usage().steps() == 0
+    if (run.ownSteps() == 0
         && request.context().get(INPUT) instanceof String input
         && !guardrails.checkInput(run, input)) {
       return RunBudgetAdvisor.emptyReply(request);
     }
     var response = chain.nextCall(request);
     var reply = response.chatResponse();
-    if (reply == null || run.stopOutcome().isPresent()) {
+    if (reply == null || (run.stopOutcome().isPresent() && !isLate(reply, run))) {
       return response;
     }
     return guardrails.checkOutput(run, written(reply, run))
@@ -89,6 +90,14 @@ public class GuardAdvisor implements CallAdvisor {
         collect(child, values);
       }
     }
+  }
+
+  private static boolean isLate(ChatResponse reply, RunContext run) {
+    return run.keepsLateReply()
+        && ModelReplies.output(reply)
+            .map(AssistantMessage::getText)
+            .filter(text -> !text.isBlank())
+            .isPresent();
   }
 
   @Override

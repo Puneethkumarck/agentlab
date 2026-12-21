@@ -35,6 +35,9 @@ spring-boot-starter-restclient = { module = "org.springframework.boot:spring-boo
 # An agent with tables of its own (docs/adr/0001, 0004). Never in platform-core: the starters need a database.
 spring-boot-starter-jooq = { module = "org.springframework.boot:spring-boot-starter-jooq" }
 spring-boot-starter-flyway = { module = "org.springframework.boot:spring-boot-starter-flyway" }
+flyway-core = { module = "org.flywaydb:flyway-core" }
+jooq = { module = "org.jooq:jooq" }
+spring-jdbc = { module = "org.springframework:spring-jdbc" }
 flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
 spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
 spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }

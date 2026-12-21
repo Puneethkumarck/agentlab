@@ -5,7 +5,9 @@ import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.name;
 import static org.jooq.impl.DSL.table;
 
+import com.agentlab.platform.run.PaidUsage;
 import com.agentlab.platform.run.RunId;
+import com.agentlab.platform.run.SavedStage;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

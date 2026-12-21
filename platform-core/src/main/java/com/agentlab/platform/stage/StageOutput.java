@@ -72,7 +72,10 @@ public final class StageOutput<T> {
     if (ModelReplies.cutOff(reply)) {
       return new StageReply.Invalid<>(List.of(CUT_OFF));
     }
-    var text = ModelReplies.output(reply).map(AssistantMessage::getText).orElse(null);
+    return readText(ModelReplies.output(reply).map(AssistantMessage::getText).orElse(null));
+  }
+
+  StageReply<T> readText(@Nullable String text) {
     if (!StringUtils.hasText(text)) {
       return new StageReply.Invalid<>(List.of(EMPTY));
     }

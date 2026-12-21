@@ -40,7 +40,10 @@ public class RunBudgetAdvisor implements CallAdvisor {
         ModelReplies.refused(reply)
             ? run.afterRefusal(ModelReplies.tokens(reply))
             : run.afterModelCall(ModelReplies.tokens(reply), ModelReplies.step(reply));
-    return stop.isPresent() ? stopped(run, stop.get(), request) : response;
+    if (stop.isEmpty() || run.keepsLateReply()) {
+      return response;
+    }
+    return stopped(run, stop.get(), request);
   }
 
   @Override
