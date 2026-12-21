@@ -124,6 +124,10 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 
 #93, 2026-12-19. The owner records before the review round, so a finding that changes a prompt, the schema, the model options or a fixture day voids the recordings and costs another hand-off. Before the hand-off, read the rendered request once against the fixture days: prompt examples that mirror a fixture item (a sponsorship, a trading game) pass `DigestPromptsTest`, which compares only exact titles and teasers. Not a check because it is a judgement about meaning.
 
+### Test a tool's failure path through the real `ToolCallingManager`
+
+#137, 2026-12-19; sharpened in #159, 2026-12-21. A unit test that mocked the `ToolCallingManager` passed while the real one let a malformed `final_answer` call fail the run with 500 (`docs/upstream/spring-ai-function-tool-arguments-escape.md`). The `FunctionToolCallback` that caused it is now refused by `toolsAreNotFunctionCallbacks`, but any tool can fail on the way in or out: a test of what the model sees when a tool fails runs the real manager, with a scripted model. Not a check because a rule cannot tell which test is meant to cover a tool's failure path.
+
 ### Slack's Java SDK: do the reconnecting yourself, and switch its statistics off
 
 #138, 2026-12-19. The SDK's session monitor ends silently after one `ok: false` from `apps.connections.open`, and its `connect` calls return before the handshake, so a failed socket is not reported. `SlackSocket` in the team Slack agent does the connecting instead and counts a connection as open at Slack's `hello`; keep new socket code on that path. With `statsEnabled` on (the default) the SDK also sends `auth.test` before other calls. Not a check because it is about how to use one library in one module. Report: `docs/upstream/slack-sdk-socket-mode-reconnect-stops.md`.
