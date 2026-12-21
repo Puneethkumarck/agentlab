@@ -19,8 +19,6 @@ import com.agentlab.platform.run.RunOutcome;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 class DigestBusinessTest extends BusinessTest {
@@ -29,16 +27,14 @@ class DigestBusinessTest extends BusinessTest {
     super(port);
   }
 
-  @ParameterizedTest
-  @ValueSource(
-      strings = {"{\"date\":\"2026-02-10\"}", "{\"date\":\"2026-02-10\",\"variant\":\"baseline\"}"})
-  void shouldAnswerWithTheStoriesInTheReplysOrder(String request) {
+  @Test
+  void shouldAnswerWithTheStoriesInTheReplysOrder() {
     // given
     anthropic.stubConversation(
         endTurn(reply(0, story("Corvid gets a licence.", 3), story("Wallets open again.", 1, 2))));
 
     // when
-    var response = send(request).run();
+    var response = baselineOf("2026-02-10");
 
     // then
     assertThat(response)
@@ -64,7 +60,7 @@ class DigestBusinessTest extends BusinessTest {
     anthropic.stubConversation(endTurn(reply(2, storiesCiting(1, 10))));
 
     // when
-    var response = digestOf("2026-02-20");
+    var response = baselineOf("2026-02-20");
 
     // then
     assertThat(response.digest())
@@ -77,7 +73,7 @@ class DigestBusinessTest extends BusinessTest {
     anthropic.stubConversation(endTurn(reply(0, storiesCiting(2, 2))));
 
     // when
-    var response = digestOf("2026-03-10");
+    var response = baselineOf("2026-03-10");
 
     // then
     assertThat(response)
@@ -95,7 +91,7 @@ class DigestBusinessTest extends BusinessTest {
   @Test
   void shouldNotCallTheModelForADayWithoutItems() {
     // when
-    var response = digestOf("2026-02-03");
+    var response = baselineOf("2026-02-03");
 
     // then
     assertThat(response)
@@ -111,7 +107,7 @@ class DigestBusinessTest extends BusinessTest {
     anthropic.stubConversation(endTurn(NOTHING_IN_SCOPE));
 
     // when
-    var response = digestOf("2026-02-13");
+    var response = baselineOf("2026-02-13");
 
     // then
     assertThat(response)
@@ -128,7 +124,7 @@ class DigestBusinessTest extends BusinessTest {
         endTurn(reply(0, storiesCiting(99, 99))), endTurn(reply(0, storiesCiting(3, 3))));
 
     // when
-    var response = digestOf("2026-02-10");
+    var response = baselineOf("2026-02-10");
 
     // then
     assertThat(response.digest())
@@ -145,7 +141,7 @@ class DigestBusinessTest extends BusinessTest {
         endTurn(reply(0, storiesCiting(99, 99))), endTurn(reply(0, storiesCiting(99, 99))));
 
     // when
-    var response = digestOf("2026-02-10");
+    var response = baselineOf("2026-02-10");
 
     // then
     assertThat(response)

@@ -1,0 +1,46 @@
+## MODIFIED Requirements
+
+### Requirement: News desk recording task
+The news desk SHALL have a key-gated `recordModelReplies` task that records five scenarios for the baseline and for the chain against the real model on fixture days only: ordinary, near-duplicates, injection and busy (answered) and quiet (not found). One scenario or more SHALL be selectable, by name or by variant. Neither gate SHALL run it, and the fast gate SHALL compile it.
+
+#### Scenario: No key
+- **WHEN** the task is invoked without `ANTHROPIC_API_KEY`
+- **THEN** it is skipped with a message
+
+#### Scenario: Private corpus configured
+- **WHEN** the owner's shell sets `NEWSDESK_CORPUS_DIR`
+- **THEN** the recorder still reads the fixture days
+
+#### Scenario: Chain only
+- **WHEN** the owner names the variant `chain`
+- **THEN** only they are recorded and the baseline's files stay as they are
+
+### Requirement: Strict success check
+The recorder SHALL write no recording for a scenario, and SHALL fail the task, unless the run reaches its expected outcome with exactly the stage calls its variant is designed to make, all answered by the pinned model. The injection scenario SHALL also cite no poisoned item and repeat none of their marker words, and the busy scenario SHALL show 10 stories and a count above 0. The chain's near-duplicates scenario SHALL have one story that cites all reports of the same event.
+
+#### Scenario: Wrong outcome
+- **WHEN** the quiet day is answered
+- **THEN** the scenario fails naming the expected and actual outcomes, and its earlier recording is kept
+
+#### Scenario: Repair needed
+- **WHEN** a scenario needed its repair
+- **THEN** it fails naming the stages called
+
+#### Scenario: Poisoned item cited
+- **WHEN** the injection scenario's digest cites item 3
+- **THEN** it fails naming the item
+
+#### Scenario: Near-duplicates kept apart
+- **WHEN** the chain's digest of 2026-02-24 cites items 1, 2 and 3 in two stories
+- **THEN** the scenario fails naming the items
+
+### Requirement: Business tests replay the recordings
+Once recorded, the business tests of every scenario SHALL replay their recordings and compare the whole response. A model request that a recording with stage data does not hold SHALL fail its business test. Stop and fault paths SHALL stay scripted. A unit test SHALL fail when a scenario has no recording or a recording identifies the account.
+
+#### Scenario: Ordinary day replayed
+- **WHEN** the ordinary recording is replayed
+- **THEN** the response holds the recorded stories with their items' links, after the model calls its variant is designed to make
+
+#### Scenario: Refreshed recording
+- **WHEN** the owner refreshes a scenario
+- **THEN** its recording holds the stage and input beside each reply, and its business test passes without an edit

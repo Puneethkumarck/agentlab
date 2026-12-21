@@ -6,9 +6,11 @@ import com.agentlab.newsdesk.application.config.PromptProperties;
 import com.agentlab.newsdesk.application.config.VariantProperties;
 import com.agentlab.newsdesk.domain.digest.DigestEngine;
 import com.agentlab.newsdesk.infrastructure.engine.BaselineWorkflow;
+import com.agentlab.newsdesk.infrastructure.engine.ChainWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.DigestPrompts;
 import com.agentlab.newsdesk.infrastructure.engine.StageOptionsFactory;
 import com.agentlab.newsdesk.infrastructure.engine.WorkflowDigestAdapter;
+import com.agentlab.newsdesk.infrastructure.engine.mapper.ChainReplyMapperImpl;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.DigestReplyMapperImpl;
 import com.agentlab.platform.model.AgentModelProperties;
 import com.agentlab.platform.prompt.PromptRegistry;
@@ -29,21 +31,29 @@ import org.springframework.ai.chat.model.ChatModel;
 @NoArgsConstructor(access = PRIVATE)
 public final class EngineFixtures {
 
+  public static final PromptProperties FIRST_PROMPTS =
+      new PromptProperties(
+          "v1",
+          "v1",
+          "v1",
+          "v1",
+          "v1",
+          "v1",
+          new PromptProperties.Chain("v1", "v1", "v1", "v1", "v1", "v1", "v1"));
+
   public static DigestEngine engine(ChatModel model) {
     var ids = Map.of("anthropic", "primary");
     var options =
         new StageOptionsFactory(
             new AgentModelProperties("anthropic", ids, ids, null, null, null, null, null, null));
-    var workflow =
-        new BaselineWorkflow(
-            StageFixtures.caller(model, StageFixtures.guardrails(), options.forStages()),
-            new DigestPrompts(
-                new PromptRegistry(), new PromptProperties("v1", "v1", "v1", "v1", "v1")),
-            new DigestReplyMapperImpl(),
-            new VariantProperties(
-                new VariantProperties.Limits(2, 40_000, 400, Duration.ofMinutes(4))));
+    var stages = StageFixtures.caller(model, StageFixtures.guardrails(), options.forStages());
+    var prompts = new DigestPrompts(new PromptRegistry(), FIRST_PROMPTS);
+    var limits = new VariantProperties.Limits(6, 80_000, 1_200, Duration.ofMinutes(4));
+    var variants = new VariantProperties(limits, limits);
     return new WorkflowDigestAdapter(
-        List.of(workflow),
+        List.of(
+            new BaselineWorkflow(stages, prompts, new DigestReplyMapperImpl(), variants),
+            new ChainWorkflow(stages, prompts, new ChainReplyMapperImpl(), variants)),
         options,
         event -> {},
         new RunTelemetry(

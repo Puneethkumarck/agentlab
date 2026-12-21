@@ -2,7 +2,6 @@ package com.agentlab.newsdesk.evals;
 
 import com.agentlab.newsdesk.NewsdeskApplication;
 import com.agentlab.newsdesk.domain.digest.DigestEngine;
-import com.agentlab.newsdesk.domain.digest.Variant;
 import com.agentlab.newsdesk.domain.newsday.NewsDayProvider;
 import com.agentlab.newsdesk.domain.newsday.NewsDayState;
 import com.agentlab.newsdesk.test.recording.RecordedRun;
@@ -18,7 +17,6 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -32,7 +30,7 @@ public final class RecordModelReplies {
   private RecordModelReplies() {}
 
   public static void main(String[] args) {
-    var scenarios = selected(args);
+    var scenarios = RecordedScenario.named(List.of(args));
     var failures = new ArrayList<String>();
     try (var proxy = AnthropicRecordingProxy.to(ANTHROPIC_API);
         var context =
@@ -76,7 +74,7 @@ public final class RecordModelReplies {
     if (!(newsDays.newsDay(scenario.date()) instanceof NewsDayState.Complete complete)) {
       throw new IllegalStateException("Not a complete fixture day: " + scenario.date());
     }
-    var run = engine.digest(complete.day(), Variant.BASELINE);
+    var run = engine.digest(complete.day(), scenario.variant());
     var recorded = new RecordedRun(run, proxy.requests(), proxy.replies());
     recorded
         .replies()
@@ -90,18 +88,5 @@ public final class RecordModelReplies {
       log.info("Recorded {}", scenario.id());
     }
     return problems;
-  }
-
-  private static List<RecordedScenario> selected(String[] args) {
-    if (args.length == 0) {
-      return List.of(RecordedScenario.values());
-    }
-    var known = Arrays.stream(RecordedScenario.values()).map(RecordedScenario::id).toList();
-    var ids = Arrays.asList(args);
-    if (!known.containsAll(ids)) {
-      throw new IllegalArgumentException(
-          "Unknown scenario in %s; the scenarios are %s".formatted(ids, known));
-    }
-    return Arrays.stream(RecordedScenario.values()).filter(s -> ids.contains(s.id())).toList();
   }
 }

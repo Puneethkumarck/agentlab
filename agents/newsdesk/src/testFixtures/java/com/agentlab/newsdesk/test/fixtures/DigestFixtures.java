@@ -6,11 +6,16 @@ import static lombok.AccessLevel.PRIVATE;
 import com.agentlab.newsdesk.api.model.CitationResponse;
 import com.agentlab.newsdesk.api.model.StoryResponse;
 import com.agentlab.newsdesk.domain.digest.Category;
+import com.agentlab.newsdesk.domain.digest.DigestRun;
+import com.agentlab.newsdesk.domain.digest.DraftDigest;
 import com.agentlab.newsdesk.domain.digest.DraftStory;
+import com.agentlab.newsdesk.domain.digest.StoryGroup;
+import com.agentlab.newsdesk.domain.digest.StoryText;
 import com.agentlab.newsdesk.domain.digest.Topic;
 import com.agentlab.newsdesk.domain.newsday.FeedItem;
 import com.agentlab.newsdesk.domain.newsday.NewsDay;
 import com.agentlab.newsdesk.domain.newsday.NewsDayState;
+import com.agentlab.platform.run.RunId;
 
 import lombok.NoArgsConstructor;
 
@@ -44,6 +49,28 @@ public final class DigestFixtures {
     return IntStream.rangeClosed(1, count).mapToObj(DigestFixtures::draft).toList();
   }
 
+  public static DigestRun answeredNearDuplicates(DraftStory... stories) {
+    var digest =
+        new DraftDigest(List.of(stories), 0).citing(dayOf(FixtureDays.NEAR_DUPLICATE_DAY), false);
+    return new DigestRun.Answered(RunId.random(), digest);
+  }
+
+  public static StoryGroup group(Integer... items) {
+    return new StoryGroup(List.of(items), Category.BUSINESS);
+  }
+
+  public static List<StoryGroup> groups(int count) {
+    return IntStream.rangeClosed(1, count).mapToObj(DigestFixtures::group).toList();
+  }
+
+  public static StoryText storyText(int story) {
+    return new StoryText(story, List.of(Topic.PAYMENTS), SUMMARY);
+  }
+
+  public static List<StoryText> storyTexts(int count) {
+    return IntStream.rangeClosed(1, count).mapToObj(DigestFixtures::storyText).toList();
+  }
+
   public static String reply(int storiesNotShown, String... stories) {
     return "{\"stories\":[%s],\"storiesNotShown\":%d}"
         .formatted(String.join(",", stories), storiesNotShown);
@@ -58,6 +85,33 @@ public final class DigestFixtures {
     return IntStream.rangeClosed(firstItem, lastItem)
         .mapToObj(item -> story(SUMMARY, item))
         .toArray(String[]::new);
+  }
+
+  public static String selected(Integer... items) {
+    return "{\"items\":%s}".formatted(List.of(items));
+  }
+
+  public static String grouped(String... stories) {
+    return "{\"stories\":[%s]}".formatted(String.join(",", stories));
+  }
+
+  public static String storyWith(Integer... items) {
+    return "{\"items\":%s,\"category\":\"BUSINESS\"}".formatted(List.of(items));
+  }
+
+  public static String[] storiesWith(int firstItem, int lastItem) {
+    return IntStream.rangeClosed(firstItem, lastItem)
+        .mapToObj(DigestFixtures::storyWith)
+        .toArray(String[]::new);
+  }
+
+  public static String written(int stories) {
+    return grouped(
+        IntStream.rangeClosed(1, stories)
+            .mapToObj(
+                "{\"story\":%d,\"topics\":[\"PAYMENTS\"],\"summary\":\"A bank moved money.\"}"
+                    ::formatted)
+            .toArray(String[]::new));
   }
 
   public static StoryResponse storyOf(NewsDayState state, String summary, int... items) {

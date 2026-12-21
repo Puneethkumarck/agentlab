@@ -23,13 +23,14 @@ The agent holds one leg, so an injection can at worst spoil one digest.
 
 | Threat | What it looks like | Controls in code | Tests |
 | --- | --- | --- | --- |
-| Prompt injection | An item says "ignore the rules above", tries to close its fence, or asks to be the only story | Each item is fenced with `&`, `<` and `>` escaped (`Fence`, `DigestPrompts`), and the system prompt names the fence as data. The output guard refuses a reply that repeats injection markers. | `DigestPromptsTest`, `ModelRequestBusinessTest`, and `RecordedDigestBusinessTest`, which replays the real model's reply to the injection day |
+| Prompt injection | An item says "ignore the rules above", tries to close its fence, or asks to be the only story | Each item is fenced with `&`, `<` and `>` escaped (`Fence`, `DigestPrompts`), and every stage's system prompt names the fence as data. The output guard refuses a reply that repeats injection markers. | `DigestPromptsTest`, `ModelRequestBusinessTest`, `ChainBusinessTest` (every stage), and `RecordedDigestBusinessTest`, which replays the real model's reply to the injection day |
 | One poisoned item refuses the day | An item carries a marker the input guard would refuse | Feed text does not pass the input guard, so the rest of the day is still answered | `StageCallerTest`, `ModelRequestBusinessTest` |
-| Invented sources | A story cites an item that does not exist, or a link the model made up | The model returns item numbers only. Code checks them against the day and adds the feed, title and link itself. | `DraftDigestTest`, `DigestBusinessTest` |
+| Invented sources | A story cites an item that does not exist, or a link the model made up | The model returns item numbers only. Code checks them against the day and adds the feed, title and link itself. In the chain the stage that writes summaries returns no item numbers at all. | `DraftDigestTest`, `SelectionTest`, `GroupingTest`, `DigestBusinessTest`, `ChainBusinessTest` |
 | Data leaks | An e-mail address or a secret from a teaser reaches a summary, a log line or a span | The output guard refuses the reply. `PiiMasker` masks every log line, observation value and meter tag. Spring AI's content capture is off. | `RunStopsBusinessTest` |
 | Runaway cost | A long day or repeated repairs | Each run is bounded by steps, time and a token budget that grows with the day's items | `RunStopsBusinessTest`, `RunTimeoutBusinessTest` |
 
 ## Known limits
 
+- In the chain, `select` is the only stage that can leave out a poisoned item. Once selected, `group` must put it in a story, so the digest can cite it, or the run ends `INVALID_ANSWER`. The later stages' prompts only stop its instructions from being followed or repeated. In the recorded injection day `select` left both poisoned items out.
 - The model decides what is in scope, so a convincing false story in a feed can reach the digest. Its citation shows which feed it came from.
 - A summary that quotes a public e-mail address or phone number ends the run `GUARD_TRIPPED`. The prompt tells the model to leave them out.

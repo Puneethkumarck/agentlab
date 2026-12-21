@@ -27,7 +27,7 @@ class ModelRequestBusinessTest extends BusinessTest {
     anthropic.stubConversationFor(model, endTurn(reply(0, storiesCiting(1, 1))));
 
     // when
-    var response = digestOf("2026-02-10");
+    var response = baselineOf("2026-02-10");
 
     // then
     assertThat(response.outcome()).isEqualTo(RunOutcome.ANSWERED);
@@ -45,7 +45,7 @@ class ModelRequestBusinessTest extends BusinessTest {
     anthropic.stubConversation(endTurn(reply(0, storiesCiting(1, 1))));
 
     // when
-    digestOf("2026-02-10");
+    baselineOf("2026-02-10");
 
     // then
     assertThat(systemPrompt(0))
@@ -63,7 +63,7 @@ class ModelRequestBusinessTest extends BusinessTest {
     anthropic.stubConversation(endTurn(reply(0, storiesCiting(2, 2))));
 
     // when
-    var response = digestOf("2026-02-17");
+    var response = baselineOf("2026-02-17");
 
     // then
     assertThat(response.outcome()).isEqualTo(RunOutcome.ANSWERED);

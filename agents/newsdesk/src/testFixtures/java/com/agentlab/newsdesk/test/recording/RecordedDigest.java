@@ -14,6 +14,7 @@ import lombok.NoArgsConstructor;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.Comparator;
 import java.util.List;
 
 @NoArgsConstructor(access = PRIVATE)
@@ -31,31 +32,51 @@ public final class RecordedDigest {
   }
 
   public static DigestResponse of(ModelRecording recording, NewsDayState day) {
-    var text =
-        recording
-            .replies()
-            .getLast()
-            .path("content")
-            .valueStream()
-            .filter(block -> "text".equals(block.path("type").asString("")))
-            .findFirst()
-            .orElseThrow();
-    var digest = JSON.readTree(text.path("text").asString());
+    var digest = answer(recording.replies().getLast());
     return new DigestResponse(
         digest.path("stories").valueStream().map(story -> story(story, day)).toList(),
         digest.path("storiesNotShown").asInt(),
         true);
   }
 
-  private static StoryResponse story(JsonNode story, NewsDayState day) {
-    return new StoryResponse(
-        story.path("category").asString(),
-        story.path("topics").valueStream().map(JsonNode::asString).toList(),
-        story.path("summary").asString(),
-        story
-            .path("citations")
+  public static DigestResponse ofChain(ModelRecording recording, NewsDayState day) {
+    var grouped = answer(recording.replies().get(1)).path("stories");
+    var written = answer(recording.replies().get(2)).path("stories");
+    return new DigestResponse(
+        written
             .valueStream()
-            .map(number -> citation(item(day, number.asInt())))
-            .toList());
+            .sorted(Comparator.comparingInt(text -> text.path("story").asInt()))
+            .map(text -> chainStory(grouped.path(text.path("story").asInt() - 1), text, day))
+            .toList(),
+        grouped.size() - written.size(),
+        false);
+  }
+
+  private static JsonNode answer(JsonNode reply) {
+    var text =
+        reply
+            .path("content")
+            .valueStream()
+            .filter(block -> "text".equals(block.path("type").asString("")))
+            .findFirst()
+            .orElseThrow();
+    return JSON.readTree(text.path("text").asString());
+  }
+
+  private static StoryResponse story(JsonNode story, NewsDayState day) {
+    return story(story.path("category"), story, story.path("citations"), day);
+  }
+
+  private static StoryResponse chainStory(JsonNode group, JsonNode text, NewsDayState day) {
+    return story(group.path("category"), text, group.path("items"), day);
+  }
+
+  private static StoryResponse story(
+      JsonNode category, JsonNode text, JsonNode items, NewsDayState day) {
+    return new StoryResponse(
+        category.asString(),
+        text.path("topics").valueStream().map(JsonNode::asString).toList(),
+        text.path("summary").asString(),
+        items.valueStream().map(number -> citation(item(day, number.asInt()))).toList());
   }
 }

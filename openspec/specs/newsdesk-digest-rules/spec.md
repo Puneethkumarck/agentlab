@@ -18,29 +18,33 @@ Code SHALL accept a digest only when it matches its schema and has at most 10 st
 - **THEN** it is invalid and the problem names the limit of 10
 
 ### Requirement: In-scope stories not shown
-An answered digest SHALL carry the number of in-scope stories that did not fit and whether that number is approximate. The baseline's SHALL be approximate, since the model counts. A count above 0 with fewer than 10 stories, or a negative count, SHALL be invalid.
+An answered digest SHALL carry the number of in-scope stories that did not fit and whether that number is approximate. The baseline's SHALL be approximate, since the model counts. The chain's SHALL be exact, since code counts the grouped stories beyond the first 10. A count above 0 with fewer than 10 stories, or a negative count, SHALL be invalid.
 
 #### Scenario: Busy day
-- **WHEN** a client asks for 2026-02-20, which has 12 in-scope stories, and the model returns 10 stories and a count of 2
+- **WHEN** a client asks for the baseline digest of 2026-02-20, which has 12 in-scope stories, and the model returns 10 stories and a count of 2
 - **THEN** the body shows 10 stories, 2 not shown, marked approximate
 
 #### Scenario: Count with room left
 - **WHEN** a reply holds 4 stories and a count of 3
 - **THEN** it is invalid and gets its repair
 
+#### Scenario: Counted by code
+- **WHEN** the chain groups 12 stories
+- **THEN** the body shows the first 10 in the grouping's order and 2 not shown, marked exact, and the writer is given 10 stories
+
 ### Requirement: Relevance rule shared by every variant
 The relevance rule SHALL be one versioned prompt that names its four areas (stablecoins, the movement of money, agentic payments, onchain payments) and excludes price moves and unrelated crypto news. Every variant SHALL use it, no keyword filter SHALL replace it, and it SHALL hold no publisher's text.
 
 #### Scenario: In the request
-- **WHEN** the baseline calls the model
+- **WHEN** the baseline calls the model, or the chain's `select` stage does
 - **THEN** the system prompt holds the relevance rule's text unchanged and the run records its version
 
 ### Requirement: Ranking rule shared by every variant
 The ranking rule SHALL be one versioned prompt that orders stories: decisions that change what firms may do, then launches and deals that move real money or reach many users, then stories several publishers cover, then the rest. The digest SHALL keep the order the model gave.
 
 #### Scenario: In the request and the body
-- **WHEN** the baseline calls the model and gets a valid digest
-- **THEN** the system prompt holds the ranking rule's text unchanged, and the body lists the stories in the reply's order
+- **WHEN** the baseline calls the model, or the chain's `group` stage does, and the run is answered
+- **THEN** the system prompt holds the ranking rule's text unchanged, and the body lists the stories in that reply's order
 
 ### Requirement: Feed text is untrusted data
 Every item's title and teaser SHALL be fenced and escaped, and the system prompt SHALL name the fence as data. Feed text SHALL NOT pass the input guard, so one poisoned item cannot refuse the day. The output guard SHALL check every reply.
@@ -57,12 +61,42 @@ Every item's title and teaser SHALL be fenced and escaped, and the system prompt
 Every stage of every variant SHALL take its model options from one factory: the pinned model, the output limit, the effort and the system prompt as the only cache breakpoint, with no tool choice and no sampling parameter. The day's items SHALL come after the breakpoint.
 
 #### Scenario: Request shape
-- **WHEN** the baseline calls the model, and when it calls the fallback model
+- **WHEN** any stage of a variant calls the model, and when it calls the fallback model
 - **THEN** the system block carries an ephemeral cache marker, no message does, and the request has no `tools`, `tool_choice`, `temperature`, `top_p` or `top_k`
 
 ### Requirement: Runs are traced by variant and stage
-Each run SHALL be one trace whose run span carries the variant, the outcome, the tokens, the cost and the prompt versions, with each chat span naming its stage.
+Each run SHALL be one trace whose run span carries the variant, the outcome, the tokens, the cost and the prompt versions, with each chat span naming its stage, its tokens and its cost.
 
 #### Scenario: Answered run
 - **WHEN** a baseline run is answered
-- **THEN** its run span names `baseline` and the cost, and its chat span names the stage `digest` and the call's tokens
+- **THEN** its run span names `baseline` and the cost, and its chat span names the stage `digest` and the call's tokens and cost
+
+#### Scenario: Chain run
+- **WHEN** a chain run is answered
+- **THEN** its trace has one chat span each for `select`, `group` and `write`, with their tokens and cost
+
+### Requirement: The chain builds the digest in three stages
+The chain SHALL call three stages in this order: `select` gets every item of the day and returns the numbers of the in-scope ones; `group` gets only the selected items and returns every story in ranking order with its items and category; `write` gets only the first 10 stories with their items and returns topics and a summary for each. Code SHALL take order, citations and category from `group`.
+
+#### Scenario: Ordinary day
+- **WHEN** a client asks for 2026-02-10 and `select` returns items 2, 3 and 9
+- **THEN** `group` is given those three items and no other, and `write` the stories made of them
+
+#### Scenario: Near-duplicates
+- **WHEN** `group` puts items 1, 2 and 3 of 2026-02-24 in one story
+- **THEN** the digest has one story for them that cites all three
+
+### Requirement: Code checks every stage of the chain
+A selection SHALL be valid only with item numbers of the day, none twice. A grouping SHALL be valid only when every selected item is in exactly one story, no other item is, and no story is empty. A writing SHALL be valid only with each given story exactly once, each with a topic and a summary. An invalid reply SHALL get one repair that names the problem.
+
+#### Scenario: Unknown item selected
+- **WHEN** `select` first returns item 99 of a 10-item day and then a valid selection
+- **THEN** the repair names item 99 and the run goes on with the second reply
+
+#### Scenario: Item lost
+- **WHEN** a grouping leaves out a selected item
+- **THEN** it is invalid and the problem names the item
+
+#### Scenario: Story not written
+- **WHEN** a writing leaves out one of the stories it was given
+- **THEN** it is invalid and the problem names the story

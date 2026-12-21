@@ -11,6 +11,8 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.observation.ObservationRegistry;
 import io.opentelemetry.api.OpenTelemetry;
 
+import java.util.Map;
+
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -64,8 +66,8 @@ public class AgentTelemetryAutoConfiguration {
 
   @Bean
   @ConditionalOnMissingBean
-  StageObservationFilter stageObservationFilter() {
-    return new StageObservationFilter();
+  StageObservationFilter stageObservationFilter(ObjectProvider<ModelPrices> prices) {
+    return new StageObservationFilter(prices.getIfAvailable(() -> new ModelPrices(Map.of())));
   }
 
   @Bean

@@ -26,6 +26,15 @@ newsdesk:
     baseline-system: v1
     news-day: v1
     news-item: v1
+    feed-text-rule: v1
+    chain:
+      select-system: v1
+      select-items: v1
+      group-system: v1
+      group-items: v1
+      write-system: v1
+      write-stories: v1
+      write-story: v1
   variants:
     # Starting numbers, tuned on the development day (#103). The token budget is base-tokens plus
     # tokens-per-item for each item of the day.
@@ -34,6 +43,12 @@ newsdesk:
       base-tokens: 40000
       tokens-per-item: 400
       timeout: 240s
+    # Three calls and a repair for each. An item is sent up to three times, once per stage.
+    chain:
+      max-steps: 6
+      base-tokens: 80000
+      tokens-per-item: 1200
+      timeout: 360s
   corpus:
     # The folder that holds captures/ and labels/, as the private corpus repository does. The default
     # is the hand-written fixture days, relative to the module.

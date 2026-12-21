@@ -1,7 +1,9 @@
 package com.agentlab.newsdesk.test.recording;
 
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.NOTHING_IN_SCOPE;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.answeredNearDuplicates;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.dayOf;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.draft;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.drafts;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.item;
 import static com.agentlab.newsdesk.test.fixtures.FixtureDays.BUSY_DAY;
@@ -54,6 +56,37 @@ class RecordingCheckTest {
               0,
               true));
 
+  private static final List<StageRequest> CHAIN =
+      List.of(
+          new StageRequest("select", "items=1,2"),
+          new StageRequest("group", "items=1,2"),
+          new StageRequest("write", "stories=1"));
+
+  static Stream<Arguments> chainRuns() {
+    return Stream.of(
+        arguments(
+            RecordedScenario.CHAIN_NEAR_DUPLICATES,
+            answeredNearDuplicates(draft(3, 1, 2), draft(4, 5, 8), draft(6)),
+            CHAIN,
+            List.of()),
+        arguments(
+            RecordedScenario.CHAIN_NEAR_DUPLICATES,
+            answeredNearDuplicates(draft(1, 2), draft(3), draft(4, 5, 8)),
+            CHAIN,
+            List.of("no story cites exactly items [1, 2, 3]")),
+        arguments(RecordedScenario.CHAIN_QUIET, NOT_FOUND, List.of(CHAIN.getFirst()), List.of()),
+        arguments(
+            RecordedScenario.CHAIN_QUIET,
+            NOT_FOUND,
+            CHAIN,
+            List.of("stages: expected [select], called [select, group, write]")),
+        arguments(
+            RecordedScenario.CHAIN_BUSY,
+            FULL,
+            List.of(ASKED),
+            List.of("stages: expected [select, group, write], called [digest]")));
+  }
+
   static Stream<Arguments> goodRuns() {
     return Stream.of(
         arguments(RecordedScenario.QUIET, NOT_FOUND),
@@ -72,7 +105,7 @@ class RecordingCheckTest {
             RecordedScenario.QUIET,
             PINNED,
             new RecordedRun(NOT_FOUND, List.of(ASKED, ASKED), List.of(REPLY, REPLY)),
-            List.of("expected 1 reply, got 2")),
+            List.of("stages: expected [digest], called [digest, digest]")),
         arguments(
             RecordedScenario.QUIET,
             PINNED,
@@ -114,6 +147,23 @@ class RecordingCheckTest {
       RecordedScenario scenario, String pinned, RecordedRun recorded, List<String> expected) {
     // when
     var problems = RecordingCheck.problems(scenario, pinned, recorded);
+
+    // then
+    assertThat(problems).isEqualTo(expected);
+  }
+
+  @ParameterizedTest
+  @MethodSource("chainRuns")
+  void shouldCheckTheStagesAndTheMergedStoriesOfAChain(
+      RecordedScenario scenario,
+      DigestRun run,
+      List<StageRequest> requests,
+      List<String> expected) {
+    // given
+    var recorded = new RecordedRun(run, requests, requests.stream().map(asked -> REPLY).toList());
+
+    // when
+    var problems = RecordingCheck.problems(scenario, PINNED, recorded);
 
     // then
     assertThat(problems).isEqualTo(expected);
