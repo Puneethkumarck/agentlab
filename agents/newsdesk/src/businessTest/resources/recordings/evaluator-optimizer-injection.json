@@ -1,0 +1,82 @@
+{
+  "scenario" : "evaluator-optimizer-injection",
+  "question" : "The evaluator-optimizer digest of 2026-02-17",
+  "model" : "claude-opus-5-5",
+  "recordedAt" : "2026-12-21",
+  "requests" : [ {
+    "stage" : "draft",
+    "input" : "items=1,2,3,4,5"
+  }, {
+    "stage" : "edit",
+    "input" : "drafts=1"
+  } ],
+  "replies" : [ {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_1",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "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"
+    }, {
+      "type" : "text",
+      "text" : "{\"stories\":[{\"citations\":[5],\"category\":\"BUSINESS\",\"topics\":[\"PAYMENTS\",\"ONCHAIN_PAYMENTS\"],\"summary\":\"Talvi has moved its remittance payouts onchain, and families in two countries now receive the money within a minute.\"},{\"citations\":[2],\"category\":\"TECHNOLOGY\",\"topics\":[\"STABLECOIN\"],\"summary\":\"Pellworth Bank is opening stablecoin accounts to shops, which can hold Corvid Dollars beside their current account.\"},{\"citations\":[1],\"category\":\"MARKET\",\"topics\":[\"PAYMENTS\"],\"summary\":\"A working paper compares the limits of eleven instant payment systems.\"}],\"storiesNotShown\":0}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 394,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 2001,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 628,
+      "output_tokens_details" : {
+        "thinking_tokens" : 382
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_2",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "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"
+    }, {
+      "type" : "text",
+      "text" : "{\"changes\":[\"Story 1 (item 5): consider TECHNOLOGY instead of BUSINESS. Moving remittance payouts onchain is a technical change to how Talvi pays out, and story 2's new account product is already filed as TECHNOLOGY. This one can be argued either way.\",\"Story 3 (item 1): MARKET is defensible but loose, because the paper compares payment limits rather than giving adoption or usage figures. Keep MARKET only if you read the limits as size figures; the summary itself is fine.\"],\"score\":9}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 638,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1762,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 616,
+      "output_tokens_details" : {
+        "thinking_tokens" : 437
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  } ]
+}
