@@ -281,7 +281,7 @@ Wikipedia, the weather service and the models all fail sometimes. The agent trie
 
 **Who failed?**
 
-![Who failed? 1. A look-up that fails for a moment is repeated. 2. If it still fails, the model gets a code and a hint, and the run goes on. 3. If the first model fails, a second one takes over. 4. If both fail, you get an error with the ID of the run.](docs/images/failures.svg)
+![Who failed? 1. A look-up that fails for a moment is repeated, twice at most. 2. If it still fails, the model gets a code and a hint, and the run goes on. 3. If the first model fails, a second one takes over. 4. If both fail, you get an error with the ID of the run.](docs/images/failures.svg)
 
 | What it does | How |
 | --- | --- |
@@ -299,7 +299,7 @@ Wikipedia, the weather service and the models all fail sometimes. The agent trie
 
 - With the free option other models answer. The exam has not been recorded for them.
 
-In the code: `ResearchToolErrors`, `ResilienceConfiguration`, `ResearchExceptionHandler`. The details: [Error codes](ERRORS.md).
+In the code: `WikipediaRetry`, `ResearchToolErrors`, `ResearchExceptionHandler`. The details: [Error codes](ERRORS.md).
 
 ### 9. One agent, two engines
 
@@ -311,17 +311,17 @@ The loop of asking, looking up and asking again exists twice here: once from Spr
 
 **Same question, two ways**
 
-![Same question, two ways: 1. Spring AI runs the loop. This is the default. 2. About 60 lines of Java do the same, step by step. 3. Everything around the loop is the same. 4. In the last exam both passed every question, at almost the same price.](docs/images/two-loops.svg)
+![Same question, two ways: 1. Spring AI runs the loop. This is the default. 2. A short piece of plain Java does the same, step by step. 3. Everything around the loop is the same. 4. In the last exam both passed every question, at almost the same price.](docs/images/two-loops.svg)
 
 | What it does | How |
 | --- | --- |
-| Switches the engine with one setting, `RESEARCH_LOOP` | in code |
+| Switches the engine with one setting, `research.loop` | in code |
 | Runs the same tests and evals on both | in code |
 
 **Numbers to remember**
 
-- **8.0 s** slowest answers, framework (p95)
-- **5.2 s** slowest answers, by hand (p95)
+- **8.0 s** or less for 95% of the answers, framework
+- **5.2 s** or less for 95% of the answers, by hand
 
 **Good to know**
 
@@ -383,14 +383,14 @@ Two kinds of proof: free tests on every change, and a paid exam with real questi
 
 - **15 of 15** questions, 2026-12-18
 - **$0.28** for one exam, with the judge
-- **8.0 s** slowest answers (p95)
+- **8.0 s** or less for 95% of the answers
 
 **Good to know**
 
 - Fifteen questions are a small exam. A full score does not promise the same on new questions.
 - The exam reads live articles, so an edit on Wikipedia can change a result.
 
-In the code: `ResearchApplication`. The details: [Evals](#evals-ag-r3).
+In the code: `PromptInjectionBusinessTest`, `RunLimitsBusinessTest`, `NotFoundAndRepairBusinessTest`. The details: [Evals](#evals-ag-r3).
 
 ### Where to look in the code
 

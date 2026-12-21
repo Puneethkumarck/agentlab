@@ -370,7 +370,7 @@ Free tests run on every change. A paid exam runs when a prompt changes. An answe
 - Seven short, invented days are easy. A full score does not mean a good digest on real news.
 - The key for the sample days was written by the agent that built the exam, not by the owner.
 
-In the code: `LabelSheetHandler`, `CsvLabelSheetAdapter`. The details: [Evals](#evals-ag-r3) and [Label sheets](#label-sheets).
+In the code: `RecordedDigestBusinessTest`, `DigestEvalBusinessTest`, `LabelSheetHandler`. The details: [Evals](#evals-ag-r3) and [Label sheets](#label-sheets).
 
 ### Where to look in the code
 

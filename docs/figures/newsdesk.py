@@ -195,9 +195,9 @@ def merge():
         f.box(24, 54 + i * 56, 440, 44, role, radius=8)
         f.text(40, 83 + i * 56, str(i + 1), 20, "start", ROLES["outside"][1])
         f.text(66, 83 + i * 56, title, 19, "start")
-    stories = [(76, "REGULATION", "A regulator fined Larkspur Pay 4 million\nafter finding 12,000 late refunds...", "[1, 2, 3]", (0, 1, 2)),
+    stories = [(76, "REGULATION", "A regulator fined payment firm Larkspur Pay\n4 million after finding 12,000 refunds...", "[1, 2, 3]", (0, 1, 2)),
                (226, "TECHNOLOGY", "Dunmore Bank launched its own dollar\nstablecoin on two public chains...", "[4, 5, 8]", (3, 4, 7)),
-               (376, "TECHNOLOGY", "Software agents can now pay parking\nfines in Northmark...", "[6]", (5,))]
+               (376, "TECHNOLOGY", "In Northmark, software agents can now\npay parking fines for drivers...", "[6]", (5,))]
     for y, category, summary, cites, sources in stories:
         f.box(606, y, 370, 104, "data", radius=10)
         f.text(620, y + 26, category, 18, "start", ROLES["data"][1])

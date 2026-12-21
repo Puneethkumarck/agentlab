@@ -115,7 +115,7 @@ STORIES = {
     ),
     "failures": (
         (arrow("cloud:fail:Service away", "try again", "cloud:outside:Service"),
-         "A look-up that fails for a moment is repeated.", ""),
+         "A look-up that fails for a moment is repeated, twice at most.", ""),
         (note("plug:outside:Tool", "unknown place:\nadd the country", "safety"),
          "If it still fails, the model gets a code and a hint, and the run goes on.", ""),
         (arrow("brain:fail:Opus fails", "try the other", "brain:outside:Sonnet"),
@@ -127,7 +127,7 @@ STORIES = {
         (arrow("bubble:you:Question", "framework", "robot:agent:Spring AI"),
          "Spring AI runs the loop. This is the default.", ""),
         (arrow("bubble:you:Question", "hand-written", "code:agent:Our own loop"),
-         "About 60 lines of Java do the same, step by step.", ""),
+         "A short piece of plain Java does the same, step by step.", ""),
         (rows("layers:plain:Shared", "check:agent:the prompt", "check:agent:the tools", "check:agent:the limits", "check:agent:the checks"),
          "Everything around the loop is the same.", ""),
         (turn("framework\n15 of 15\n$0.0189", "data", "by hand\n15 of 15\n$0.0185", "data", ""),
