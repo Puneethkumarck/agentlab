@@ -11,6 +11,6 @@
 ## Relationships
 
 - **Research assistant → Platform**: each question is one run; a research report is what a run that ends with an answer returns
-- **Stablecoin news desk → Platform**: each digest request is one run, and every variant is a workflow; long runs keep checkpoints and can resume
+- **Stablecoin news desk → Platform**: each digest request is one run unless its stored digest answers it, and every variant is a workflow; long runs keep checkpoints and can resume
 - **Stablecoin news desk ↔ Research assistant**: none; both cite only what their own run read, but a news desk citation points to a feed item, a research citation to a source
 - **Team Slack agent → Platform**: each question it looks up is one run; a thread is not a platform session, since many people share it and the agent stores none of it

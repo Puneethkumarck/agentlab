@@ -76,10 +76,22 @@ class StoredDigestBusinessTest extends BusinessTest {
     var again = baselineOf(date);
 
     // then
-    assertThat(again.outcome()).isEqualTo(RunOutcome.NOT_FOUND);
-    assertThat(again.errorCode()).isEqualTo("AGL-NWS-0005");
-    assertThat(again.stored()).isTrue();
-    assertThat(again.runId()).isEqualTo(first.runId());
+    assertThat(first.outcome()).isEqualTo(RunOutcome.NOT_FOUND);
+    assertThat(again)
+        .isEqualTo(
+            new DigestRunResponse(
+                first.outcome(),
+                first.errorCode(),
+                first.runId(),
+                null,
+                true,
+                database
+                    .fetchSingle("SELECT built_at FROM newsdesk.stored_digest")
+                    .get("built_at", OffsetDateTime.class)
+                    .toInstant(),
+                null,
+                first.feedsWithGap(),
+                first.digest()));
     assertThat(anthropic.messageRequests()).isEmpty();
   }
 
@@ -87,14 +99,28 @@ class StoredDigestBusinessTest extends BusinessTest {
   void shouldStillListTheFeedsWithAGapOfAPartialDay() {
     // given
     anthropic.stubConversation(FIRST_ITEM);
-    baselineOf("2026-03-10");
+    var first = baselineOf("2026-03-10");
 
     // when
     var again = baselineOf("2026-03-10");
 
     // then
-    assertThat(again.stored()).isTrue();
-    assertThat(again.feedsWithGap()).containsExactly("authority", "tollgate");
+    assertThat(first.feedsWithGap()).containsExactly("authority", "tollgate");
+    assertThat(again)
+        .isEqualTo(
+            new DigestRunResponse(
+                first.outcome(),
+                first.errorCode(),
+                first.runId(),
+                null,
+                true,
+                database
+                    .fetchSingle("SELECT built_at FROM newsdesk.stored_digest")
+                    .get("built_at", OffsetDateTime.class)
+                    .toInstant(),
+                null,
+                first.feedsWithGap(),
+                first.digest()));
   }
 
   @Test
@@ -111,7 +137,19 @@ class StoredDigestBusinessTest extends BusinessTest {
 
     // then
     assertThat(byTheFallback.outcome()).isEqualTo(RunOutcome.ANSWERED);
-    assertThat(again.stored()).isFalse();
+    assertThat(again)
+        .isEqualTo(
+            new DigestRunResponse(
+                RunOutcome.ANSWERED,
+                null,
+                again.runId(),
+                null,
+                false,
+                null,
+                null,
+                List.of(),
+                new DigestResponse(List.of(storyOf(ORDINARY_DAY, SUMMARY, 2)), 0, true)));
+    assertThat(again.runId()).isNotEqualTo(byTheFallback.runId());
     assertThat(anthropic.messageRequestsFor(PRIMARY)).hasSize(1);
   }
 
@@ -127,9 +165,21 @@ class StoredDigestBusinessTest extends BusinessTest {
 
     // then
     assertThat(fresh.stored()).isFalse();
-    assertThat(again.stored()).isTrue();
-    assertThat(again.runId()).isEqualTo(fresh.runId());
-    assertThat(again.digest()).isEqualTo(fresh.digest());
+    assertThat(again)
+        .isEqualTo(
+            new DigestRunResponse(
+                fresh.outcome(),
+                fresh.errorCode(),
+                fresh.runId(),
+                null,
+                true,
+                database
+                    .fetchSingle("SELECT built_at FROM newsdesk.stored_digest")
+                    .get("built_at", OffsetDateTime.class)
+                    .toInstant(),
+                null,
+                fresh.feedsWithGap(),
+                fresh.digest()));
   }
 
   @Test
@@ -144,8 +194,21 @@ class StoredDigestBusinessTest extends BusinessTest {
 
     // then
     assertThat(fresh.outcome()).isEqualTo(RunOutcome.INVALID_ANSWER);
-    assertThat(again.stored()).isTrue();
-    assertThat(again.runId()).isEqualTo(first.runId());
+    assertThat(again)
+        .isEqualTo(
+            new DigestRunResponse(
+                first.outcome(),
+                first.errorCode(),
+                first.runId(),
+                null,
+                true,
+                database
+                    .fetchSingle("SELECT built_at FROM newsdesk.stored_digest")
+                    .get("built_at", OffsetDateTime.class)
+                    .toInstant(),
+                null,
+                first.feedsWithGap(),
+                first.digest()));
   }
 
   @Test
@@ -162,7 +225,22 @@ class StoredDigestBusinessTest extends BusinessTest {
     var held = List.of(send(REQUEST), send(FRESH));
 
     // then
-    assertThat(held.getFirst().run().runId()).isEqualTo(first.runId());
-    assertThat(held.getLast().status()).isEqualTo(409);
+    var again = held.getFirst().run();
+    assertThat(again)
+        .isEqualTo(
+            new DigestRunResponse(
+                first.outcome(),
+                first.errorCode(),
+                first.runId(),
+                null,
+                true,
+                database
+                    .fetchSingle("SELECT built_at FROM newsdesk.stored_digest")
+                    .get("built_at", OffsetDateTime.class)
+                    .toInstant(),
+                null,
+                first.feedsWithGap(),
+                first.digest()));
+    assertThat(held.getLast().error().code()).isEqualTo("AGL-NWS-0204");
   }
 }
