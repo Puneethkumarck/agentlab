@@ -1,5 +1,7 @@
 package com.agentlab.platform.stage;
 
+import static com.agentlab.platform.advisor.RunBudgetFixtures.withUsage;
+import static com.agentlab.platform.run.RunFixtures.workflow;
 import static com.agentlab.platform.stage.StageFixtures.BERTHS;
 import static com.agentlab.platform.stage.StageFixtures.FREE_RULE;
 import static com.agentlab.platform.stage.StageFixtures.INPUT;
@@ -21,6 +23,7 @@ import com.agentlab.platform.advisor.ChatClientFixtures;
 import com.agentlab.platform.advisor.GuardAdvisor;
 import com.agentlab.platform.advisor.ModelFallbackFixtures;
 import com.agentlab.platform.guard.Guardrails;
+import com.agentlab.platform.run.RunBudget;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.test.model.ScriptedChatModel;
 
@@ -180,6 +183,67 @@ class StageCallerTest {
             text("{\"ships\":[],\"free\":1,\"note\":\"Ask jane\\u0040example.com\"}"),
             5,
             RunOutcome.GUARD_TRIPPED));
+  }
+
+  @Test
+  void shouldCountARefusedVoteAsInvalidAndLetTheRunGoOn() {
+    // given
+    var model = ScriptedChatModel.replying(refusal(), text(VALID));
+    var run = runOfSteps(5);
+    var stages = caller(model, guardrails);
+    var refused = stages.vote(run, MESSAGES, INPUT, 1, berths());
+
+    // when
+    var next = stages.vote(run, MESSAGES, INPUT, 2, berths());
+
+    // then
+    assertThat(refused).isEqualTo(new StageReply.Invalid<>(List.of("the model refused")));
+    assertThat(next).isEqualTo(new StageReply.Valid<>(BERTHS));
+    assertThat(run.stopOutcome()).isEmpty();
+    assertThat(run.usage().steps()).isEqualTo(2);
+  }
+
+  @Test
+  void shouldCountTheTokensOfARefusedVote() {
+    // given
+    var model = ScriptedChatModel.replying(withUsage(refusal(), 900, 200));
+    var defaults = RunBudget.defaults();
+    var run = workflow(new RunBudget(5, 1_000, defaults.timeout()));
+
+    // when
+    var reply = caller(model, guardrails).vote(run, MESSAGES, INPUT, 1, berths());
+
+    // then
+    assertThat(reply).isEqualTo(new StageReply.Stopped<>(RunOutcome.BUDGET_EXHAUSTED));
+    assertThat(run.usage().tokens()).isEqualTo(1_100);
+  }
+
+  @Test
+  void shouldRepairAVoteOnceAndTakeARefusedRepairAsInvalid() {
+    // given
+    var model = ScriptedChatModel.replying(text(WITHOUT_FREE), refusal());
+    var run = runOfSteps(5);
+
+    // when
+    var reply = caller(model, guardrails).vote(run, MESSAGES, INPUT, 1, berths());
+
+    // then
+    assertThat(reply).isEqualTo(new StageReply.Invalid<>(List.of("the model refused")));
+    assertThat(model.prompts()).hasSize(2);
+    assertThat(run.stopOutcome()).isEmpty();
+  }
+
+  @Test
+  void shouldStopTheRunWhenTheGuardTripsOnAVote() {
+    // given
+    var leaking = "{\"ships\":[],\"free\":1,\"note\":\"Ask jane@example.com\"}";
+    var model = ScriptedChatModel.replying(text(leaking));
+
+    // when
+    var reply = caller(model, guardrails).vote(runOfSteps(5), MESSAGES, INPUT, 1, berths());
+
+    // then
+    assertThat(reply).isEqualTo(new StageReply.Stopped<>(RunOutcome.GUARD_TRIPPED));
   }
 
   @ParameterizedTest

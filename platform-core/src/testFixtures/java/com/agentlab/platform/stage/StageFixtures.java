@@ -6,6 +6,7 @@ import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.platform.advisor.GuardAdvisor;
 import com.agentlab.platform.advisor.ModelFallbackFixtures;
+import com.agentlab.platform.guard.Guard;
 import com.agentlab.platform.guard.Guardrails;
 import com.agentlab.platform.guard.InjectionMarkerGuard;
 import com.agentlab.platform.guard.PiiGuard;
@@ -25,7 +26,9 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.IntStream;
 
@@ -124,6 +127,31 @@ public final class StageFixtures {
         List.of(new PiiGuard(), new InjectionMarkerGuard()),
         Duration.ofSeconds(1),
         event -> {});
+  }
+
+  public static Guardrails callingBetweenReplyAndSave(Runnable otherCall) {
+    var called = new AtomicBoolean();
+    return new Guardrails(
+        List.of(),
+        List.of(new CallingGuard(called, otherCall)),
+        Duration.ofSeconds(10),
+        event -> {});
+  }
+
+  private record CallingGuard(AtomicBoolean called, Runnable otherCall) implements Guard {
+
+    @Override
+    public String name() {
+      return "calling";
+    }
+
+    @Override
+    public Optional<String> check(String text) {
+      if (called.compareAndSet(false, true)) {
+        otherCall.run();
+      }
+      return Optional.empty();
+    }
   }
 
   public static ChatOptions options() {

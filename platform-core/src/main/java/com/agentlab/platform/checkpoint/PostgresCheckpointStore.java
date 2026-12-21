@@ -101,7 +101,7 @@ public final class PostgresCheckpointStore implements CheckpointStore {
         .set(TOKENS, usage.tokens())
         .where(is(key))
         .execute();
-    var earlier = resumes ? new EarlierRun(new RunId(held.get(RUN)), usage) : null;
+    var earlier = resumes ? new EarlierRun(new RunId(held.get(RUN)), usage, outputs.size()) : null;
     return new Hold(claim, lease, earlier, outputs);
   }
 

@@ -27,6 +27,7 @@ import com.agentlab.platform.test.recording.StageRequest;
 import tools.jackson.databind.JsonNode;
 
 import java.util.List;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.params.ParameterizedTest;
@@ -111,6 +112,34 @@ class RecordingCheckTest {
             List.of("select", "group", "write-business", "write-business"),
             List.of("no story cites exactly items [1, 2, 3]")),
         arguments(RecordedScenario.ROUTE_QUIET, NOT_FOUND, List.of("select"), List.of()));
+  }
+
+  static Stream<Arguments> parallelRuns() {
+    var twelve = IntStream.range(0, 12).mapToObj(vote -> "items=" + (vote / 3 + 1)).toList();
+    var uneven = IntStream.range(0, 12).mapToObj(vote -> "items=" + (vote / 4 + 1)).toList();
+    return Stream.of(
+        arguments(twelve, List.of()),
+        arguments(
+            uneven,
+            List.of(
+                "items=1 got 4 votes, not 3",
+                "items=2 got 4 votes, not 3",
+                "items=3 got 4 votes, not 3")));
+  }
+
+  @ParameterizedTest
+  @MethodSource("parallelRuns")
+  void shouldExpectThreeVotesOnEachItemOfAParallelRun(List<String> inputs, List<String> expected) {
+    // given
+    var requests = inputs.stream().map(input -> new StageRequest("vote", input)).toList();
+    var recorded =
+        new RecordedRun(NOT_FOUND, requests, requests.stream().map(asked -> REPLY).toList());
+
+    // when
+    var problems = RecordingCheck.problems(RecordedScenario.PARALLEL_QUIET, PINNED, recorded);
+
+    // then
+    assertThat(problems).isEqualTo(expected);
   }
 
   static Stream<Arguments> goodRuns() {

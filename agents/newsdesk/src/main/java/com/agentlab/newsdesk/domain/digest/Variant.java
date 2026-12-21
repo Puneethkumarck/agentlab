@@ -16,7 +16,8 @@ import java.util.Arrays;
 public enum Variant {
   BASELINE("baseline"),
   CHAIN("chain"),
-  ROUTE("route");
+  ROUTE("route"),
+  PARALLEL("parallel");
 
   public static final Variant DEFAULT = CHAIN;
 

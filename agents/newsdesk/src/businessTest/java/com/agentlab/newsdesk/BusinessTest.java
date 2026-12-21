@@ -12,6 +12,7 @@ import com.agentlab.platform.test.wiremock.SharedWireMock;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 
+import java.time.Duration;
 import java.util.UUID;
 
 import org.jooq.DSLContext;
@@ -58,6 +59,7 @@ abstract class BusinessTest {
 
   protected void resetModel() {
     SharedWireMock.server().resetAll();
+    anthropic.delayEveryReply(Duration.ZERO);
     modelCircuitBreaker.reset();
   }
 
@@ -78,6 +80,10 @@ abstract class BusinessTest {
     return send("{\"date\":\"%s\",\"variant\":\"route\"}".formatted(date)).run();
   }
 
+  protected DigestRunResponse parallelOf(String date) {
+    return send("{\"date\":\"%s\",\"variant\":\"parallel\"}".formatted(date)).run();
+  }
+
   protected UUID outageAfterTheFirstStage() {
     return outageAfter("{\"date\":\"2026-02-10\"}", endTurn(selected(3)));
   }
@@ -86,6 +92,10 @@ abstract class BusinessTest {
     anthropic.stubConversationFor(PRIMARY, replies);
     anthropic.stubFailureFor(PRIMARY, 503);
     anthropic.stubFailureFor(FALLBACK, 503);
+    return endedByAnOutage(request);
+  }
+
+  protected UUID endedByAnOutage(String request) {
     var reply = send(request);
     resetModel();
     return UUID.fromString(reply.error().details().errors().get("runId").getFirst());

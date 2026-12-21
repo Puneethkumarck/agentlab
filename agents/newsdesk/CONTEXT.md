@@ -110,8 +110,16 @@ _Avoid_: pipeline, sequence
 The variant that selects and groups as the chain does, then sends each of the first 10 stories to the writer of its category. Code picks the writer.
 _Avoid_: router (no model chooses), dispatch
 
+**Parallel**:
+The variant that takes three votes on every feed item of the day, then groups and writes the items in scope as the chain does.
+_Avoid_: fan-out (how it calls), ensemble
+
+**Vote**:
+One of the three answers the model gives, each in a call of its own, to whether one feed item is in scope. Two of three put the item in scope. A failed vote, one refused or still invalid after its repair, counts as no; when more than one in ten of a run's votes fail, the run ends with an invalid answer.
+_Avoid_: ballot, sample, child run (a vote is a step)
+
 **Writer**:
-A stage that writes the topics and summary of stories already chosen and grouped. The chain has one for all stories; the route has one per category, which writes one story at a time.
+A stage that writes the topics and summary of stories already chosen and grouped. The chain and the parallel variant have one for all stories; the route has one per category, which writes one story at a time.
 _Avoid_: author, summariser, specialist
 
 **Editor**:

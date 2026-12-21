@@ -5,12 +5,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.agentlab.platform.test.postgres.SharedPostgres;
 import com.agentlab.platform.test.postgres.TestDatabase;
 
+import com.zaxxer.hikari.HikariDataSource;
+
+import java.sql.SQLException;
+import javax.sql.DataSource;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 class PostgresDownBusinessTest extends BusinessTest {
+
+  @Autowired private DataSource pool;
 
   private TestDatabase inUse;
 
@@ -25,8 +33,9 @@ class PostgresDownBusinessTest extends BusinessTest {
   }
 
   @AfterEach
-  void reconnect() {
+  void reconnectWithoutTheBrokenConnections() throws SQLException {
     SharedPostgres.reconnect(inUse);
+    pool.unwrap(HikariDataSource.class).getHikariPoolMXBean().softEvictConnections();
   }
 
   @Test

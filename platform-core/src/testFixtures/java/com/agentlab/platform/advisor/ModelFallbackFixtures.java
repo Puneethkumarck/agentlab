@@ -13,9 +13,11 @@ import io.micrometer.core.instrument.MeterRegistry;
 import lombok.NoArgsConstructor;
 
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.AssistantMessage.ToolCall;
@@ -82,6 +84,16 @@ public final class ModelFallbackFixtures {
   public static Turn[] transientFailures(int count) {
     return IntStream.range(0, count)
         .mapToObj(index -> Turn.failure(new TransientFailure()))
+        .toArray(Turn[]::new);
+  }
+
+  public static Turn[] replyThenTransientFailures(ChatResponse reply, int count) {
+    return repliesThenTransientFailures(count, reply);
+  }
+
+  public static Turn[] repliesThenTransientFailures(int count, ChatResponse... replies) {
+    return Stream.concat(
+            Arrays.stream(replies).map(Turn::of), Arrays.stream(transientFailures(count)))
         .toArray(Turn[]::new);
   }
 

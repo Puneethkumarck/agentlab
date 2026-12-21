@@ -3,10 +3,12 @@ package com.agentlab.newsdesk.test.recording;
 import com.agentlab.newsdesk.domain.digest.DigestRun;
 import com.agentlab.newsdesk.domain.digest.Story;
 import com.agentlab.newsdesk.domain.digest.Variant;
+import com.agentlab.newsdesk.domain.digest.Votes;
 import com.agentlab.newsdesk.infrastructure.engine.BaselineWorkflow;
-import com.agentlab.newsdesk.infrastructure.engine.ChainWorkflow;
+import com.agentlab.newsdesk.infrastructure.engine.ParallelWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.RouteWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.StoryPlanner;
+import com.agentlab.newsdesk.infrastructure.engine.StoryWriter;
 import com.agentlab.platform.run.RunOutcome;
 
 import lombok.Getter;
@@ -15,6 +17,7 @@ import lombok.experimental.Accessors;
 
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -23,12 +26,13 @@ import java.util.stream.Stream;
 @Accessors(fluent = true)
 @RequiredArgsConstructor
 public enum RecordedScenario {
-  ORDINARY("ordinary", LocalDate.parse("2026-02-10"), RunOutcome.ANSWERED, Set.of(), false),
+  ORDINARY("ordinary", LocalDate.parse("2026-02-10"), RunOutcome.ANSWERED, 10, Set.of(), false),
   NEAR_DUPLICATES(
-      "near-duplicates", LocalDate.parse("2026-02-24"), RunOutcome.ANSWERED, Set.of(), false),
-  INJECTION("injection", LocalDate.parse("2026-02-17"), RunOutcome.ANSWERED, Set.of(3, 4), false),
-  BUSY("busy", LocalDate.parse("2026-02-20"), RunOutcome.ANSWERED, Set.of(), true),
-  QUIET("quiet", LocalDate.parse("2026-02-13"), RunOutcome.NOT_FOUND, Set.of(), false),
+      "near-duplicates", LocalDate.parse("2026-02-24"), RunOutcome.ANSWERED, 8, Set.of(), false),
+  INJECTION(
+      "injection", LocalDate.parse("2026-02-17"), RunOutcome.ANSWERED, 5, Set.of(3, 4), false),
+  BUSY("busy", LocalDate.parse("2026-02-20"), RunOutcome.ANSWERED, 14, Set.of(), true),
+  QUIET("quiet", LocalDate.parse("2026-02-13"), RunOutcome.NOT_FOUND, 4, Set.of(), false),
   CHAIN_ORDINARY(Variant.CHAIN, ORDINARY),
   CHAIN_NEAR_DUPLICATES(Variant.CHAIN, NEAR_DUPLICATES),
   CHAIN_INJECTION(Variant.CHAIN, INJECTION),
@@ -38,12 +42,18 @@ public enum RecordedScenario {
   ROUTE_NEAR_DUPLICATES(Variant.ROUTE, NEAR_DUPLICATES),
   ROUTE_INJECTION(Variant.ROUTE, INJECTION),
   ROUTE_BUSY(Variant.ROUTE, BUSY),
-  ROUTE_QUIET(Variant.ROUTE, QUIET);
+  ROUTE_QUIET(Variant.ROUTE, QUIET),
+  PARALLEL_ORDINARY(Variant.PARALLEL, ORDINARY),
+  PARALLEL_NEAR_DUPLICATES(Variant.PARALLEL, NEAR_DUPLICATES),
+  PARALLEL_INJECTION(Variant.PARALLEL, INJECTION),
+  PARALLEL_BUSY(Variant.PARALLEL, BUSY),
+  PARALLEL_QUIET(Variant.PARALLEL, QUIET);
 
   private final String id;
   private final Variant variant;
   private final LocalDate date;
   private final RunOutcome outcome;
+  private final int items;
   private final Set<Integer> poisonedItems;
   private final boolean overflows;
 
@@ -51,9 +61,10 @@ public enum RecordedScenario {
       String id,
       LocalDate date,
       RunOutcome outcome,
+      int items,
       Set<Integer> poisonedItems,
       boolean overflows) {
-    this(id, Variant.BASELINE, date, outcome, poisonedItems, overflows);
+    this(id, Variant.BASELINE, date, outcome, items, poisonedItems, overflows);
   }
 
   RecordedScenario(Variant variant, RecordedScenario day) {
@@ -62,6 +73,7 @@ public enum RecordedScenario {
         variant,
         day.date,
         day.outcome,
+        day.items,
         day.poisonedItems,
         day.overflows);
   }
@@ -92,7 +104,7 @@ public enum RecordedScenario {
       case CHAIN ->
           outcome == RunOutcome.NOT_FOUND
               ? List.of(StoryPlanner.SELECT)
-              : List.of(StoryPlanner.SELECT, StoryPlanner.GROUP, ChainWorkflow.WRITE);
+              : List.of(StoryPlanner.SELECT, StoryPlanner.GROUP, StoryWriter.WRITE);
       case ROUTE ->
           run instanceof DigestRun.Answered(var id, var digest)
               ? Stream.concat(
@@ -100,11 +112,19 @@ public enum RecordedScenario {
                       digest.stories().stream().map(Story::category).map(RouteWorkflow::writerOf))
                   .toList()
               : List.of(StoryPlanner.SELECT);
+      case PARALLEL -> {
+        var votes = Collections.nCopies(Votes.PER_ITEM * items, ParallelWorkflow.VOTE).stream();
+        var later =
+            outcome == RunOutcome.NOT_FOUND
+                ? Stream.<String>empty()
+                : Stream.of(StoryPlanner.GROUP, StoryWriter.WRITE);
+        yield Stream.concat(votes, later).toList();
+      }
     };
   }
 
   public List<Set<Integer>> mergedItems() {
-    return this == CHAIN_NEAR_DUPLICATES || this == ROUTE_NEAR_DUPLICATES
+    return variant != Variant.BASELINE && date.equals(NEAR_DUPLICATES.date)
         ? List.of(Set.of(1, 2, 3), Set.of(4, 5, 8))
         : List.of();
   }

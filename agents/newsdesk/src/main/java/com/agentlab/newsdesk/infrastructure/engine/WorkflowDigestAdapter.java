@@ -55,7 +55,8 @@ public class WorkflowDigestAdapter implements DigestEngine {
     var earlier = hold.earlierRun().orElse(null);
     var carried = earlier == null ? PaidUsage.NONE : earlier.usage();
     var resumedFrom = earlier == null ? null : earlier.id();
-    var run = RunContext.startWorkflow(id, workflow.budget(day), audit, carried, hold);
+    var budget = earlier == null ? workflow.budget(day) : workflow.resumedBudget(day, earlier);
+    var run = RunContext.startWorkflow(id, budget, audit, carried, hold);
     var isResumable = false;
     try {
       var ended = traced(run, workflow, resumedFrom, () -> answer(workflow, run, day));

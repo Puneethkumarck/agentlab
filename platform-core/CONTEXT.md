@@ -15,7 +15,7 @@ The limits one run must stay within: maximum steps, tokens and wall-clock time.
 _Avoid_: limits, quota
 
 **Run outcome**:
-How a run ended: with an answer; not found, when the sources cannot answer the request; with an invalid answer, when the model's final answer still breaks its rules after one repair; stopped by a named limit (the step limit, the token budget or the timeout) or by stagnation; with a guard trip; or refused by the model, when the model declines the request.
+How a run ended: with an answer; not found, when the sources cannot answer the request; with an invalid answer, when the model's final answer still breaks its rules after one repair; stopped by a named limit (the step limit, the token budget or the timeout) or by stagnation; with a guard trip; or refused by the model, when the model declines a request that is not a vote.
 _Avoid_: result, status
 
 **Child run**:
@@ -53,6 +53,10 @@ _Avoid_: step (one model call), node, phase
 **Stage output**:
 The typed record a stage returns once code has checked it against its schema and the stage's own rules, after at most one repair. Every stage gets it through `StageCaller` (`openspec/specs/platform-stage-output`, which also lists the ways rejected).
 _Avoid_: final answer (a tool loop's typed answer), response, stage result
+
+**Vote**:
+One of several calls of a stage that ask the same question, so that code can take the majority. It is a step of its run and has a checkpoint of its own. A refused vote fails alone and the run goes on; the agent decides how a failed vote counts and how many may fail.
+_Avoid_: retry, repair, child run
 
 **Final answer**:
 The typed answer a tool loop's model gives by calling the `final_answer` tool. Each agent brings its own answer type and rules; the platform records it, checks it and allows one repair (`openspec/specs/platform-final-answer`).

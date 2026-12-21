@@ -17,6 +17,8 @@ dependencies {
   implementation libs.flyway.core
   runtimeOnly libs.flyway.postgresql
   runtimeOnly libs.postgresql
+  // The votes of the parallel variant keep their run's trace on their own threads.
+  implementation 'io.micrometer:context-propagation'
   implementation libs.jsoup
   implementation libs.jackson.csv
   annotationProcessor libs.spring.boot.configuration.processor

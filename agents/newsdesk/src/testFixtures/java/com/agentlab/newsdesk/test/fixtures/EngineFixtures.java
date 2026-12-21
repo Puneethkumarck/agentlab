@@ -2,11 +2,13 @@ package com.agentlab.newsdesk.test.fixtures;
 
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.dayOf;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.selected;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.vote;
 import static com.agentlab.newsdesk.test.fixtures.FixtureDays.ORDINARY_DAY;
 import static com.agentlab.platform.test.model.ScriptedChatModel.refusal;
 import static com.agentlab.platform.test.model.ScriptedChatModel.text;
 import static lombok.AccessLevel.PRIVATE;
 
+import com.agentlab.newsdesk.application.config.CallProperties;
 import com.agentlab.newsdesk.application.config.PromptProperties;
 import com.agentlab.newsdesk.application.config.VariantProperties;
 import com.agentlab.newsdesk.domain.digest.DigestEngine;
@@ -14,12 +16,16 @@ import com.agentlab.newsdesk.domain.digest.Variant;
 import com.agentlab.newsdesk.infrastructure.engine.BaselineWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.ChainWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.DigestPrompts;
+import com.agentlab.newsdesk.infrastructure.engine.FanOut;
+import com.agentlab.newsdesk.infrastructure.engine.ParallelWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.RouteWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.StageOptionsFactory;
 import com.agentlab.newsdesk.infrastructure.engine.StoryPlanner;
+import com.agentlab.newsdesk.infrastructure.engine.StoryWriter;
 import com.agentlab.newsdesk.infrastructure.engine.WorkflowDigestAdapter;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.ChainReplyMapperImpl;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.DigestReplyMapperImpl;
+import com.agentlab.newsdesk.infrastructure.engine.mapper.ParallelReplyMapperImpl;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.RouteReplyMapperImpl;
 import com.agentlab.platform.checkpoint.CheckpointStore;
 import com.agentlab.platform.checkpoint.EarlierRun;
@@ -43,6 +49,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class EngineFixtures {
@@ -56,13 +63,34 @@ public final class EngineFixtures {
           "v1",
           "v1",
           new PromptProperties.Chain("v1", "v1", "v1", "v1", "v1", "v1", "v1"),
-          new PromptProperties.Route("v1", "v1", "v1", "v1", "v1", "v1"));
+          new PromptProperties.Route("v1", "v1", "v1", "v1", "v1", "v1"),
+          new PromptProperties.Parallel("v1", "v1"));
+
+  private static final int ONE_AT_A_TIME = 1;
 
   public static DigestEngine engine(ChatModel model) {
     return engine(model, new InMemoryCheckpointStore());
   }
 
   public static DigestEngine engine(ChatModel model, CheckpointStore checkpoints) {
+    return engine(model, checkpoints, ONE_AT_A_TIME);
+  }
+
+  public static ChatResponse[] ballots(String ballots) {
+    return ballots
+        .chars()
+        .filter(ballot -> ballot != ' ')
+        .mapToObj(ballot ->
+            switch (ballot) {
+              case 'y' -> text(vote(true));
+              case 'n' -> text(vote(false));
+              case 'r' -> refusal();
+              default -> text("{}");
+            })
+        .toArray(ChatResponse[]::new);
+  }
+
+  public static DigestEngine engine(ChatModel model, CheckpointStore checkpoints, int atOnce) {
     var ids = Map.of("anthropic", "primary");
     var options =
         new StageOptionsFactory(
@@ -71,12 +99,22 @@ public final class EngineFixtures {
     var prompts = new DigestPrompts(new PromptRegistry(), FIRST_PROMPTS);
     var planner = new StoryPlanner(stages, prompts, new ChainReplyMapperImpl());
     var limits = new VariantProperties.Limits(6, 80_000, 1_200, Duration.ofMinutes(4));
-    var variants = new VariantProperties(limits, limits, limits);
+    var voteLimits = new VariantProperties.VoteLimits(2, 80_000, 8_000, Duration.ofMinutes(4));
+    var variants = new VariantProperties(limits, limits, limits, voteLimits);
+    var writer = new StoryWriter(stages, prompts, new ChainReplyMapperImpl());
     return new WorkflowDigestAdapter(
         List.of(
             new BaselineWorkflow(stages, prompts, new DigestReplyMapperImpl(), variants),
-            new ChainWorkflow(planner, stages, prompts, new ChainReplyMapperImpl(), variants),
-            new RouteWorkflow(planner, stages, prompts, new RouteReplyMapperImpl(), variants)),
+            new ChainWorkflow(planner, writer, prompts, variants),
+            new RouteWorkflow(planner, stages, prompts, new RouteReplyMapperImpl(), variants),
+            new ParallelWorkflow(
+                new FanOut(new CallProperties(atOnce)),
+                planner,
+                writer,
+                stages,
+                prompts,
+                new ParallelReplyMapperImpl(),
+                variants)),
         options,
         event -> {},
         new RunTelemetry(
@@ -91,7 +129,15 @@ public final class EngineFixtures {
     var store = new InMemoryCheckpointStore();
     var model = ScriptedChatModel.replying(text(selected(3)), refusal());
     engine(model, store).digest(dayOf(ORDINARY_DAY), Variant.CHAIN, false);
+    return resumable(store, usage);
+  }
+
+  public static InMemoryCheckpointStore resumable(InMemoryCheckpointStore ended, PaidUsage usage) {
+    var pinned =
+        ended.stages().stream()
+            .filter(stage -> stage.model().equals("primary"))
+            .toArray(SavedStage[]::new);
     return new InMemoryCheckpointStore(
-        new EarlierRun(RunId.random(), usage), store.stages().toArray(SavedStage[]::new));
+        new EarlierRun(RunId.random(), usage, pinned.length), pinned);
   }
 }

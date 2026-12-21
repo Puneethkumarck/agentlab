@@ -44,6 +44,8 @@ public class DigestPrompts {
   static final String MARKET_GUIDE = "market-guide";
   static final String TECHNOLOGY_GUIDE = "technology-guide";
   static final String BUSINESS_GUIDE = "business-guide";
+  static final String VOTE_SYSTEM = "vote-system";
+  static final String VOTE_ITEM = "vote-item";
   static final String ITEM_TAG = "item";
 
   private static final String RELEVANCE_PLACE = "%RELEVANCE_RULE%";
@@ -68,6 +70,14 @@ public class DigestPrompts {
             .replace(RELEVANCE_PLACE, relevanceRule())
             .replace(FEED_TEXT_PLACE, feedTextRule());
     return messages(system, text(SELECT_ITEMS, versions.chain().selectItems()), day, day.items());
+  }
+
+  public List<Message> vote(NewsDay day, FeedItem item) {
+    var system =
+        text(VOTE_SYSTEM, versions.parallel().voteSystem())
+            .replace(RELEVANCE_PLACE, relevanceRule())
+            .replace(FEED_TEXT_PLACE, feedTextRule());
+    return messages(system, text(VOTE_ITEM, versions.parallel().voteItem()), day, List.of(item));
   }
 
   public List<Message> group(NewsDay day, Selection selection) {
@@ -159,6 +169,24 @@ public class DigestPrompts {
         MARKET_GUIDE + "@" + route.marketGuide(),
         TECHNOLOGY_GUIDE + "@" + route.technologyGuide(),
         BUSINESS_GUIDE + "@" + route.businessGuide(),
+        RELEVANCE_RULE + "@" + versions.relevanceRule(),
+        RANKING_RULE + "@" + versions.rankingRule(),
+        FEED_TEXT_RULE + "@" + versions.feedTextRule(),
+        NEWS_ITEM + "@" + versions.newsItem());
+  }
+
+  public String parallelVersions() {
+    var chain = versions.chain();
+    var parallel = versions.parallel();
+    return String.join(
+        ",",
+        VOTE_SYSTEM + "@" + parallel.voteSystem(),
+        VOTE_ITEM + "@" + parallel.voteItem(),
+        GROUP_SYSTEM + "@" + chain.groupSystem(),
+        GROUP_ITEMS + "@" + chain.groupItems(),
+        WRITE_SYSTEM + "@" + chain.writeSystem(),
+        WRITE_STORIES + "@" + chain.writeStories(),
+        WRITE_STORY + "@" + chain.writeStory(),
         RELEVANCE_RULE + "@" + versions.relevanceRule(),
         RANKING_RULE + "@" + versions.rankingRule(),
         FEED_TEXT_RULE + "@" + versions.feedTextRule(),
