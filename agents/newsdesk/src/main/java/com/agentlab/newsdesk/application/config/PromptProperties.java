@@ -24,5 +24,6 @@ public record PromptProperties(
       @NotBlank String groupSystem,
       @NotBlank String groupItems,
       @NotBlank String writeSystem,
-      @NotBlank String writeStories) {}
+      @NotBlank String writeStories,
+      @NotBlank String writeStory) {}
 }

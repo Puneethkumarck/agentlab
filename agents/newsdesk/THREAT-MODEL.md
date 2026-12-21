@@ -31,5 +31,6 @@ The agent holds one leg, so an injection can at worst spoil one digest.
 
 ## Known limits
 
+- In the chain, `select` is the only stage that can leave out a poisoned item. Once selected, `group` must put it in a story, so the digest can cite it, or the run ends `INVALID_ANSWER`. The later stages' prompts only stop its instructions from being followed or repeated. In the recorded injection day `select` left both poisoned items out.
 - The model decides what is in scope, so a convincing false story in a feed can reach the digest. Its citation shows which feed it came from.
 - A summary that quotes a public e-mail address or phone number ends the run `GUARD_TRIPPED`. The prompt tells the model to leave them out.

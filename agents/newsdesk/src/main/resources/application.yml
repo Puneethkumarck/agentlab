@@ -34,6 +34,7 @@ newsdesk:
       group-items: v1
       write-system: v1
       write-stories: v1
+      write-story: v1
   variants:
     # Starting numbers, tuned on the development day (#103). The token budget is base-tokens plus
     # tokens-per-item for each item of the day.

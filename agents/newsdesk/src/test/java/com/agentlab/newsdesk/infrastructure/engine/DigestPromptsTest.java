@@ -182,6 +182,7 @@ class DigestPromptsTest {
     assertThat(versions)
         .isEqualTo(
             "select-system@v1,select-items@v1,group-system@v1,group-items@v1,write-system@v1,"
-                + "write-stories@v1,relevance-rule@v1,ranking-rule@v1,feed-text-rule@v1,news-item@v1");
+                + "write-stories@v1,write-story@v1,relevance-rule@v1,ranking-rule@v1,feed-text-rule@v1,"
+                + "news-item@v1");
   }
 }

@@ -39,7 +39,7 @@ public final class EngineFixtures {
           "v1",
           "v1",
           "v1",
-          new PromptProperties.Chain("v1", "v1", "v1", "v1", "v1", "v1"));
+          new PromptProperties.Chain("v1", "v1", "v1", "v1", "v1", "v1", "v1"));
 
   public static DigestEngine engine(ChatModel model) {
     var ids = Map.of("anthropic", "primary");

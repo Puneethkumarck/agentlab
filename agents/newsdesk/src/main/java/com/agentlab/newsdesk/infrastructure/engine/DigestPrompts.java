@@ -36,6 +36,7 @@ public class DigestPrompts {
   static final String GROUP_ITEMS = "group-items";
   static final String WRITE_SYSTEM = "write-system";
   static final String WRITE_STORIES = "write-stories";
+  static final String WRITE_STORY = "write-story";
   static final String ITEM_TAG = "item";
 
   private static final String RELEVANCE_PLACE = "%RELEVANCE_RULE%";
@@ -77,12 +78,12 @@ public class DigestPrompts {
             .replace(RELEVANCE_PLACE, relevanceRule())
             .replace(FEED_TEXT_PLACE, feedTextRule());
     var stories = grouping.shown();
+    var layout = text(WRITE_STORY, versions.chain().writeStory());
     var listed =
         IntStream.range(0, stories.size())
             .mapToObj(index ->
-                "Story %d:\n%s"
-                    .formatted(
-                        index + 1, fenced(new Selection(stories.get(index).items()).of(day))))
+                layout.formatted(
+                    index + 1, fenced(new Selection(stories.get(index).items()).of(day))))
             .collect(joining("\n\n"));
     var user =
         text(WRITE_STORIES, versions.chain().writeStories())
@@ -111,6 +112,7 @@ public class DigestPrompts {
         GROUP_ITEMS + "@" + chain.groupItems(),
         WRITE_SYSTEM + "@" + chain.writeSystem(),
         WRITE_STORIES + "@" + chain.writeStories(),
+        WRITE_STORY + "@" + chain.writeStory(),
         RELEVANCE_RULE + "@" + versions.relevanceRule(),
         RANKING_RULE + "@" + versions.rankingRule(),
         FEED_TEXT_RULE + "@" + versions.feedTextRule(),
