@@ -16,11 +16,11 @@
 
 **D3. `ChildRuns` hands out the shares.** `run.children(count, maxSteps)` gives an object whose `start()` returns the next child. Its tokens are what the parent has not used and no running child still holds, divided by the children not yet started, this one included. That is one operation under the parent's lock, so five workers that start together never get more than there is. `end(child)` gives back what the child did not use. A child's timeout is the time the parent has left.
 
-**D4. A child reports to its parent as it goes.** Steps are reserved at the parent first, so the parent's step cap, budget and clock bind the child. Tokens, calls and the switch to the fallback model go to the parent too. Run cost, the eval's rerun rule and the carried usage of a checkpoint then need no change. Locks are always taken child first, then parent.
+**D4. A child reports to its parent as it goes.** Steps are reserved at the parent first, so the parent's step cap, budget and clock bind the child. Tokens, calls and the switch to the fallback model go to the parent too. Run cost, the eval's rerun rule and the carried usage of a checkpoint then need no change. Locks are always taken child first, then parent. Each child keeps its own history at its first call to the fallback model, since its messages are not those of the child that switched the run.
 
 **D5. The share is checked like any token budget:** after a reply. One reply may pass it, and the child then stops `BUDGET_EXHAUSTED`. It never makes another call.
 
-**D6. The workflow decides what a failed worker means.** `RunContext.stopWith(outcome)` ends the parent with the child's outcome and audits it under the parent's ID. The first failure wins and no queued worker starts after it; the ones in flight finish, so their replies are saved. A worker whose reply is still invalid ends the run `INVALID_ANSWER` at stage `write-story`. An outage is thrown as today.
+**D6. The workflow decides what a failed worker means.** `RunContext.stopWith(outcome)` ends the parent with the child's outcome and audits it under the parent's ID. The first failure wins and no queued worker starts after it; the ones in flight finish, so their replies are saved. A worker whose reply is still invalid ends the run `INVALID_ANSWER` at stage `write-story`. Whatever stopped the parent first is the answer, so the response, the span, the audit log and the choice to keep the checkpoints agree. An outage is thrown as today, unless the run has already ended: it is then only logged.
 
 **D7. Saved stories are read before the shares are made.** `StageCaller.saved` reads a checkpoint without a call. A resumed run starts workers only for stories that have none, so the "workers still to run" are really those.
 

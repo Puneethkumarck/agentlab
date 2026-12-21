@@ -41,6 +41,10 @@ The first worker that fails SHALL end the run with that worker's outcome. No fur
 - **WHEN** the first worker uses less than its share
 - **THEN** the next one may use more than the first could
 
+#### Scenario: Outage after the first failure
+- **WHEN** one worker is refused and another, already in flight, then finds both models down
+- **THEN** the run ends `MODEL_REFUSED` and its checkpoints are deleted
+
 ## MODIFIED Requirements
 
 ### Requirement: In-scope stories not shown

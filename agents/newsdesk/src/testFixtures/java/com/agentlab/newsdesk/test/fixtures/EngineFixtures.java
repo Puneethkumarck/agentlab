@@ -30,6 +30,7 @@ import com.agentlab.newsdesk.infrastructure.engine.mapper.ChainReplyMapperImpl;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.DigestReplyMapperImpl;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.ParallelReplyMapperImpl;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.RouteReplyMapperImpl;
+import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.checkpoint.CheckpointStore;
 import com.agentlab.platform.checkpoint.EarlierRun;
 import com.agentlab.platform.checkpoint.InMemoryCheckpointStore;
@@ -112,6 +113,11 @@ public final class EngineFixtures {
   }
 
   public static DigestEngine engine(ChatModel model, CheckpointStore checkpoints, int atOnce) {
+    return engine(model, checkpoints, atOnce, event -> {});
+  }
+
+  public static DigestEngine engine(
+      ChatModel model, CheckpointStore checkpoints, int atOnce, AuditLog audit) {
     var ids = Map.of("anthropic", "primary");
     var options =
         new StageOptionsFactory(
@@ -142,7 +148,7 @@ public final class EngineFixtures {
             new OrchestratorWorkflow(
                 workers, stages, prompts, new ChainReplyMapperImpl(), variants)),
         options,
-        event -> {},
+        audit,
         telemetry,
         checkpoints);
   }

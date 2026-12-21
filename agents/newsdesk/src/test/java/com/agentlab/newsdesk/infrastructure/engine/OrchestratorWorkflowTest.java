@@ -20,6 +20,7 @@ import static com.agentlab.platform.test.model.ScriptedChatModel.refusal;
 import static com.agentlab.platform.test.model.ScriptedChatModel.text;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.agentlab.newsdesk.domain.digest.DigestRun;
@@ -27,12 +28,15 @@ import com.agentlab.newsdesk.domain.digest.DraftDigest;
 import com.agentlab.newsdesk.domain.digest.Variant;
 import com.agentlab.newsdesk.domain.exceptions.ModelUnavailableException;
 import com.agentlab.newsdesk.test.model.OverlappingModel;
+import com.agentlab.newsdesk.test.model.RefusalThenOutageModel;
 import com.agentlab.platform.advisor.ModelFallbackFixtures.RoutingModel;
+import com.agentlab.platform.audit.AuditEvent;
 import com.agentlab.platform.checkpoint.InMemoryCheckpointStore;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.test.model.ScriptedChatModel;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -105,6 +109,40 @@ class OrchestratorWorkflowTest {
     // then
     assertThat(model.calls()).isEqualTo(11);
     assertThat(model.peak()).isEqualTo(4);
+  }
+
+  @Test
+  void shouldEndWithTheFirstFailureWhenAWorkerInFlightMeetsAnOutageAfterIt() {
+    // given
+    var model = new RefusalThenOutageModel(grouped(storyWith(4), storyWith(2)));
+    var checkpoints = new InMemoryCheckpointStore();
+    var engine = engine(model, checkpoints, 2, model);
+
+    // when
+    var run = engine.digest(dayOf(QUIET_DAY), Variant.ORCHESTRATOR_WORKERS, false).run();
+
+    // then
+    assertThat(run.outcome()).isEqualTo(RunOutcome.MODEL_REFUSED);
+    assertThat(checkpoints.released()).isEmpty();
+  }
+
+  @Test
+  void shouldAuditTheInvalidWorkerAsTheEndOfTheRun() {
+    // given
+    var plan = text(grouped(storyWith(4), storyWith(2)));
+    var events = new ArrayList<AuditEvent>();
+    var model = ScriptedChatModel.replying(List.of(plan, text("{}"), text("{}")));
+    var engine = engine(model, new InMemoryCheckpointStore(), 1, events::add);
+
+    // when
+    var run = engine.digest(dayOf(QUIET_DAY), Variant.ORCHESTRATOR_WORKERS, false).run();
+
+    // then
+    assertThat(run).isEqualTo(new DigestRun.InvalidAnswer(run.runId(), "write-story"));
+    assertThat(events)
+        .filteredOn(AuditEvent.RunStopped.class::isInstance)
+        .extracting("runId", "outcome")
+        .containsExactly(tuple(run.runId().toString(), RunOutcome.INVALID_ANSWER));
   }
 
   @Test

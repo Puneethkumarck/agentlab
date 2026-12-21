@@ -200,7 +200,37 @@ class ChildRunsTest {
 
     // then
     assertThat(List.of(parent, first, second)).allMatch(RunContext::onFallbackModel);
-    assertThat(second.messagesBeforeFallback(List.of("system", "second"))).isEqualTo(1);
+  }
+
+  @Test
+  void shouldTellApartTheMessagesEachChildHadBeforeItsOwnFirstFallbackCall() {
+    // given
+    var children = workflow(new RunBudget(20, 1_000, MINUTE), clock, stops, outputs).children(2, 2);
+    var first = children.start().orElseThrow();
+    var second = children.start().orElseThrow();
+    first.switchToFallbackModel(List.of("system", "first"));
+
+    // when
+    second.switchToFallbackModel(List.of("system", "second", "primary reply", "repair"));
+
+    // then
+    assertThat(first.messagesBeforeFallback(List.of("system", "first", "fallback reply")))
+        .isEqualTo(2);
+    assertThat(
+            second.messagesBeforeFallback(List.of("system", "second", "primary reply", "repair")))
+        .isEqualTo(4);
+  }
+
+  @Test
+  void shouldRefuseChildrenOfAChild() {
+    // given
+    var children = workflow(new RunBudget(20, 1_000, MINUTE), clock, stops, outputs).children(1, 2);
+    var child = children.start().orElseThrow();
+
+    // when/then
+    assertThatThrownBy(() -> child.children(1, 1))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("A child run has no children");
   }
 
   @Test

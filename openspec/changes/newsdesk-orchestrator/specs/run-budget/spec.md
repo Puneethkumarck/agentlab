@@ -20,7 +20,7 @@ A run SHALL be able to start a known number of child runs. When a child starts, 
 - **THEN** none starts and the parent stops with `BUDGET_EXHAUSTED`
 
 ### Requirement: A child's use counts as its parent's
-Every step, token and model call of a child run SHALL count for its parent at once. The parent's step cap, token budget, timeout and stop SHALL bind the child before each of its calls. Whoever started the child SHALL be able to end the parent with the child's outcome; that stop SHALL be audited under the parent's ID, and the child's own stop under the child's.
+Every step, token and model call of a child run SHALL count for its parent at once. The parent's step cap, token budget, timeout and stop SHALL bind the child before each of its calls. Whoever started the child SHALL be able to end the parent with the child's outcome; that stop SHALL be audited under the parent's ID, and the child's own stop under the child's. A guard's decision about a child's text SHALL be audited under the parent's ID, the one a client knows. A child run SHALL NOT start children.
 
 #### Scenario: Parent's step cap
 - **WHEN** the parent has one step left and two children each want to call the model

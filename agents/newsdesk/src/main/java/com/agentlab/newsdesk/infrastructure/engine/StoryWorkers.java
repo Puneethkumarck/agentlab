@@ -110,7 +110,11 @@ public class StoryWorkers {
       return textOf(run, reply, task, failure);
     } catch (RuntimeException failed) {
       span.fail(failed);
-      throw failed;
+      if (run.stopOutcome().isEmpty()) {
+        throw failed;
+      }
+      log.warn("run {} story {} failed after the run ended", run.id(), task.story(), failed);
+      return Optional.empty();
     } finally {
       span.finish(outcome);
     }
@@ -124,7 +128,7 @@ public class StoryWorkers {
       case StageReply.Invalid<StoryReply>(var problems) -> {
         log.info(
             "run {} story {} still invalid: {} problems", run.id(), task.story(), problems.size());
-        failure.compareAndSet(null, new DigestRun.InvalidAnswer(run.id(), WRITE_STORY));
+        stop(run, RunOutcome.INVALID_ANSWER, failure);
         yield Optional.empty();
       }
       case StageReply.Stopped<StoryReply>(var outcome) -> {
@@ -135,9 +139,13 @@ public class StoryWorkers {
   }
 
   private static void stop(RunContext run, RunOutcome outcome, AtomicReference<DigestRun> failure) {
-    if (failure.compareAndSet(null, new DigestRun.Stopped(run.id(), outcome))) {
-      run.stopWith(outcome);
-    }
+    run.stopWith(outcome);
+    var first = run.stopOutcome().orElse(outcome);
+    failure.compareAndSet(
+        null,
+        first == RunOutcome.INVALID_ANSWER
+            ? new DigestRun.InvalidAnswer(run.id(), WRITE_STORY)
+            : new DigestRun.Stopped(run.id(), first));
   }
 
   private static RunOutcome outcomeOf(StageReply<StoryReply> reply) {

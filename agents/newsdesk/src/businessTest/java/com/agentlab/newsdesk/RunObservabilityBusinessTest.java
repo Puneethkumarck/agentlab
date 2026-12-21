@@ -26,6 +26,7 @@ import com.agentlab.platform.telemetry.RunTelemetry;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
 import io.opentelemetry.sdk.trace.SdkTracerProvider;
 
@@ -231,6 +232,21 @@ class RunObservabilityBusinessTest extends BusinessTest {
                 .filteredOn(span -> "write-story".equals(attribute(span, "agentlab.stage")))
                 .filteredOn(call -> ancestors(finished, call).contains(worker.getSpanId()))
                 .hasSize(1));
+  }
+
+  @Test
+  void shouldEndTheSpanOfAWorkerThatMetAnOutageWithAnError() {
+    // given
+    var plan = endTurn(grouped(storyWith(2)));
+
+    // when
+    outageAfter("{\"date\":\"2026-02-13\",\"variant\":\"orchestrator-workers\"}", plan);
+
+    // then
+    tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    var worker = only(spans.getFinishedSpanItems(), "newsdesk child run");
+    assertThat(attribute(worker, "agentlab.run.outcome")).isEqualTo("error");
+    assertThat(worker.getStatus().getStatusCode()).isEqualTo(StatusCode.ERROR);
   }
 
   @Test

@@ -118,6 +118,9 @@ public final class RunContext {
   }
 
   public ChildRuns children(int count, int maxSteps) {
+    if (parent != null) {
+      throw new IllegalStateException("A child run has no children");
+    }
     return new ChildRuns(this, count, maxSteps);
   }
 
@@ -242,10 +245,11 @@ public final class RunContext {
   }
 
   public synchronized void switchToFallbackModel(List<?> history) {
+    if (historyAtFallback == null) {
+      historyAtFallback = List.copyOf(history);
+    }
     if (parent != null) {
       parent.switchToFallbackModel(history);
-    } else if (historyAtFallback == null) {
-      historyAtFallback = List.copyOf(history);
     }
   }
 
@@ -254,9 +258,6 @@ public final class RunContext {
   }
 
   public synchronized int messagesBeforeFallback(List<?> history) {
-    if (parent != null) {
-      return parent.messagesBeforeFallback(history);
-    }
     return historyAtFallback == null ? 0 : sharedMessages(historyAtFallback, history);
   }
 

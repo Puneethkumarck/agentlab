@@ -44,11 +44,12 @@ public class Guardrails implements AutoCloseable {
   }
 
   private boolean check(RunContext run, GuardStage stage, List<Guard> guards, String text) {
+    var answeredRun = run.parentId().orElse(run.id()).toString();
     for (var guard : guards) {
       var decision = decide(guard, text);
       audit.record(
           new AuditEvent.GuardDecision(
-              run.id().toString(), stage, guard.name(), decision.verdict(), decision.rule()));
+              answeredRun, stage, guard.name(), decision.verdict(), decision.rule()));
       if (decision.verdict() != GuardVerdict.PASSED) {
         log.info(
             "run {} {} guard {} {} rule={}",
