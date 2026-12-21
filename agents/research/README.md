@@ -1,6 +1,24 @@
 # Research assistant (agent 1)
 
-Answers one factual question from public sources (Wikipedia, Open-Meteo, Frankfurter) and cites them. Its words are in [CONTEXT.md](CONTEXT.md), its error codes in [ERRORS.md](ERRORS.md) and its threats in [THREAT-MODEL.md](THREAT-MODEL.md).
+The research assistant answers one factual question at a time and shows where the answer comes from. Ask "When was the Lisbon Oceanarium opened?" or "What is the exchange rate from euros to Japanese yen today?", and it looks the answer up instead of trusting its memory. Then it replies with the facts and a numbered source for each.
+
+It is the first agent of AgentLab, and a good place to start if you want to learn how an agent works. You talk to it over HTTP; it has no screen of its own.
+
+**What you can ask**
+
+| Your question | Where it looks |
+| --- | --- |
+| A fact about a person, place or thing | Wikipedia |
+| The weather somewhere | Open-Meteo |
+| An exchange rate | Frankfurter |
+| Several of these in one question | All that it needs, with a source for each part |
+| Something it finds no article about | It says that it found nothing |
+
+**What it does not do:** it searches no other websites, remembers nothing between questions and changes nothing anywhere. It can be wrong, so open the sources when it matters. A question costs about $0.02, and a run ends after 10 steps, 120 seconds or 60,000 tokens.
+
+> **Before you use it:** your question goes to Anthropic (or to NVIDIA, with the [free option](#start-it)), and the search words go to the three services above. A question with a secret or personal data that the code recognises is refused. The agent has no login, so keep its port on your own machine.
+
+To run your own, [start it](#start-it) and [ask a question](#ask-a-question). Its [words](CONTEXT.md), [error codes](ERRORS.md) and [threat model](THREAT-MODEL.md) have their own pages.
 
 ## The story in pictures
 
