@@ -1,10 +1,27 @@
 # AgentLab
 
+AgentLab is a collection of AI agents that do real work, and the shared platform that keeps them within limits. An agent is a program that lets an AI model decide its next step: look something up, read it, look again, then answer. That makes it useful, and also risky: left alone it can spend too much, never stop, or obey a stranger's text.
+
 > **In one line:** one platform that keeps AI agents on a leash, and shows you everything they do.
 
 ![Three panels. An agent is a loop: ask, read, ask again. Left alone it can spend, never stop, or obey a stranger. AgentLab builds the leash once for all agents: guards, limits and a trace.](docs/images/why-a-platform.svg)
 
-This is a monorepo of AI agents built to production standards with Java and Spring AI. Every agent runs within hard limits, cites what it read, treats fetched text as untrusted, leaves a trace of every run, and is measured by evals.
+It is a learning project, built the way you would build for production. It is for developers who want to see how such agents are made, tested and watched, in Java and Spring AI.
+
+**What you can do with it today**
+
+| You want to | Use |
+| --- | --- |
+| Get a fact, the weather or an exchange rate, with its source | [Research assistant](agents/research/README.md) |
+| Read a day of stablecoin and payments news as a short digest | [Stablecoin news desk](agents/newsdesk/README.md) |
+| Let your team ask questions about its GitHub repository in Slack | [Team Slack agent](agents/repodesk/README.md) |
+| See what an agent did, how long it took and what it cost | [The dashboard](#see-what-happens) |
+
+**What every agent has in common:** hard limits on steps, tokens and time, sources for its answers, distrust of the text it reads, a trace of every run, and evals that measure how good it is.
+
+> **Before you start it:** the agents call a paid model, at about $0.02 to $0.07 per answer. They have no login, so keep their ports on your own machine ([Security](#security)). They can be wrong, so check the sources when it matters.
+
+To try it, go to the [quick start](#quick-start). You need Docker and an Anthropic API key.
 
 **Stack:** Java 25 · Spring Boot 4.2 · Spring AI 2.1 · Claude · Postgres with pgvector · OpenTelemetry and Grafana · Gradle. Exact versions are in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 
