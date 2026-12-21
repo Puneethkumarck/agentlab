@@ -131,7 +131,7 @@ The first stage reads every item of the day and picks the ones that belong in th
 | --- | --- |
 | Judges the event, not the words | in the prompt |
 | Accepts only numbers of items from that day | in code |
-| Ends after one call when nothing is in scope | in code |
+| Ends without grouping or writing when nothing is in scope | in code |
 
 **Numbers to remember**
 
@@ -187,9 +187,9 @@ The same digest can be made in one big call or in several small ones. This agent
 
 ![Six variants: baseline, chain, route, parallel, orchestrator-workers and evaluator-optimizer. The baseline, the chain, the route and the parallel variant are built.](docs/images/six-variants.svg)
 
-**The three that exist**
+**The four that exist**
 
-![The three that exist: 1. The baseline does everything at once. 2. The chain does one thing at a time. It is the default. 3. The route gives each story to a writer for its category. 4. On the sample days all three pass. That is too easy to pick a winner.](docs/images/six-ways.svg)
+![The four that exist: 1. The baseline does everything at once. 2. The chain does one thing at a time. It is the default. 3. The route gives each story to a writer for its category. 4. The parallel way asks three times about every item. Two of three decide. 5. On the sample days all four pass. That is too easy to pick a winner.](docs/images/six-ways.svg)
 
 | What it does | How |
 | --- | --- |
@@ -199,16 +199,17 @@ The same digest can be made in one big call or in several small ones. This agent
 
 **Numbers to remember**
 
-- **3 of 6** ways built
+- **4 of 6** ways built
 - **5.6 s** median, baseline
 - **7.1 s** median, chain
 - **10.4 s** median, route
+- **9.6 s** median, parallel
 
 **Good to know**
 
 - Which way is best on real news is still open. Days labelled by the owner will show it.
 
-In the code: `BaselineWorkflow`, `ChainWorkflow`, `RouteWorkflow`, `DigestWorkflow`. The details: [How a digest is built](#how-a-digest-is-built).
+In the code: `BaselineWorkflow`, `ChainWorkflow`, `RouteWorkflow`, `ParallelWorkflow`, `DigestWorkflow`. The details: [How a digest is built](#how-a-digest-is-built).
 
 ### 6. The model picks numbers, code adds the links
 
@@ -387,6 +388,7 @@ In the code: `RecordedDigestBusinessTest`, `DigestEvalBusinessTest`, `LabelSheet
 | `ChainWorkflow` | Builds the digest in three stages | [5. One digest, six ways to build it](#5-one-digest-six-ways-to-build-it) |
 | `BaselineWorkflow` | Builds it in one call | [5. One digest, six ways to build it](#5-one-digest-six-ways-to-build-it) |
 | `RouteWorkflow` | Gives each story to a writer for its category | [5. One digest, six ways to build it](#5-one-digest-six-ways-to-build-it) |
+| `ParallelWorkflow` | Takes three votes on every item, then groups and writes | [5. One digest, six ways to build it](#5-one-digest-six-ways-to-build-it) |
 | `DigestPrompts` | Fills the prompts, with a fence around each item | [8. News that gives orders](#8-news-that-gives-orders) |
 | `Selection` | Checks stage 1: only items of the day | [3. Is this about payments?](#3-is-this-about-payments) |
 | `Grouping` | Checks stage 2: every item in one story | [4. Who said the same thing?](#4-who-said-the-same-thing) |
