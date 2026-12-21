@@ -46,7 +46,7 @@ Ten more are planned, each with something new to learn.
 
 ![One run leads to three groups of outcomes. It did its job: ANSWERED, NOT_FOUND. It hit a limit: STEP_LIMIT, BUDGET_EXHAUSTED, TIMEOUT, STAGNATED. It was stopped: GUARD_TRIPPED, INVALID_ANSWER, MODEL_REFUSED.](docs/images/outcomes.svg)
 
-The words used here (run, step, outcome, guard trip) are defined in the [platform's glossary](platform-core/CONTEXT.md).
+The words used here (run, step, outcome, guard trip) are defined in the [platform's glossary](platform-core/CONTEXT.md). **One level deeper:** [the platform's architecture](docs/architecture/README.md) shows its modules, one run step by step, and what an agent plugs in.
 
 ### What every agent gets
 
@@ -241,7 +241,7 @@ platform-eval/      eval runner, graders and groundedness judge
 platform-test/      ArchUnit rules, model stubs and recordings, shared Postgres
 observability/      Grafana dashboard and alert rules
 openspec/           specs of current behaviour, and past changes
-docs/               decisions, working rules, upstream reports and the drawings of the READMEs
+docs/               architecture, decisions, working rules, upstream reports and the drawings of the READMEs
 compose.yaml        the local stack
 ```
 
@@ -250,6 +250,7 @@ compose.yaml        the local stack
 | Topic | Where |
 | --- | --- |
 | Domain language, per context | [`CONTEXT-MAP.md`](CONTEXT-MAP.md) |
+| Platform architecture | [`docs/architecture`](docs/architecture/README.md) |
 | Architecture decisions | [`docs/adr`](docs/adr), and `docs/adr` in an agent's folder |
 | Specs of current behaviour | [`openspec/specs`](openspec/specs) |
 | Commands, gates and the work loop | [`docs/agents/harness.md`](docs/agents/harness.md) |
