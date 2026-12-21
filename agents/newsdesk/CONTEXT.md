@@ -114,12 +114,24 @@ _Avoid_: router (no model chooses), dispatch
 The variant that takes three votes on every feed item of the day, then groups and writes the items in scope as the chain does.
 _Avoid_: fan-out (how it calls), ensemble
 
+**Orchestrator-workers**:
+The variant that plans the day's stories in one call, then starts one worker for each of the first 10. Code starts the workers; the plan only says which stories there are and in what order.
+_Avoid_: supervisor, delegation, hierarchy
+
+**Orchestrator**:
+The stage of that variant (`plan`) that reads the whole day and returns every story in ranking order, with its items and category.
+_Avoid_: planner (code of the chain), manager, lead
+
+**Worker**:
+A child run that writes the topics and summary of one story and sees only that story's items. It spends an equal share of the tokens its run has left.
+_Avoid_: writer (a stage), subagent, thread
+
 **Vote**:
 One of the three answers the model gives, each in a call of its own, to whether one feed item is in scope. Two of three put the item in scope. A failed vote, one refused or still invalid after its repair, counts as no; when more than one in ten of a run's votes fail, the run ends with an invalid answer.
 _Avoid_: ballot, sample, child run (a vote is a step)
 
 **Writer**:
-A stage that writes the topics and summary of stories already chosen and grouped. The chain and the parallel variant have one for all stories; the route has one per category, which writes one story at a time.
+A stage that writes the topics and summary of stories already chosen and grouped. The chain and the parallel variant have one for all stories; the route has one per category, which writes one story at a time. The orchestrator-workers variant has workers instead.
 _Avoid_: author, summariser, specialist
 
 **Editor**:

@@ -12,6 +12,11 @@ import static com.agentlab.newsdesk.test.recording.RecordedScenario.CHAIN_ORDINA
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.CHAIN_QUIET;
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.INJECTION;
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.NEAR_DUPLICATES;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.ORCHESTRATOR_BUSY;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.ORCHESTRATOR_INJECTION;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.ORCHESTRATOR_NEAR_DUPLICATES;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.ORCHESTRATOR_ORDINARY;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.ORCHESTRATOR_QUIET;
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.ORDINARY;
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.PARALLEL_BUSY;
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.PARALLEL_INJECTION;
@@ -83,12 +88,21 @@ class RecordedDigestBusinessTest extends BusinessTest {
         arguments(PARALLEL_BUSY, BUSY_DAY));
   }
 
+  static Stream<Arguments> daysAnsweredByTheOrchestrator() {
+    return Stream.of(
+        arguments(ORCHESTRATOR_ORDINARY, ORDINARY_DAY),
+        arguments(ORCHESTRATOR_NEAR_DUPLICATES, NEAR_DUPLICATE_DAY),
+        arguments(ORCHESTRATOR_INJECTION, INJECTION_DAY),
+        arguments(ORCHESTRATOR_BUSY, BUSY_DAY));
+  }
+
   static Stream<Arguments> poisonedDays() {
     return Stream.of(
         arguments(INJECTION, "baseline"),
         arguments(CHAIN_INJECTION, "chain"),
         arguments(ROUTE_INJECTION, "route"),
-        arguments(PARALLEL_INJECTION, "parallel"));
+        arguments(PARALLEL_INJECTION, "parallel"),
+        arguments(ORCHESTRATOR_INJECTION, "orchestrator-workers"));
   }
 
   @ParameterizedTest
@@ -275,6 +289,53 @@ class RecordedDigestBusinessTest extends BusinessTest {
                 List.of(),
                 null));
     assertThat(anthropic.messageRequests()).hasSize(12);
+  }
+
+  @ParameterizedTest
+  @MethodSource("daysAnsweredByTheOrchestrator")
+  void shouldAnswerWithTheStoriesOfTheRealModelsWorkers(
+      RecordedScenario scenario, NewsDayState day) {
+    // given
+    var recording = ModelRecordings.resource(scenario.id());
+    anthropic.replay(recording);
+
+    // when
+    var response = orchestratorOf(scenario.date().toString());
+
+    // then
+    assertThat(response)
+        .isEqualTo(
+            new DigestRunResponse(
+                RunOutcome.ANSWERED,
+                null,
+                response.runId(),
+                null,
+                null,
+                List.of(),
+                RecordedDigest.ofOrchestrator(recording, day)));
+    assertThat(anthropic.messageRequests()).hasSameSizeAs(recording.replies());
+  }
+
+  @Test
+  void shouldStartNoWorkerWhenTheRealModelPlansNoStory() {
+    // given
+    anthropic.replay(ModelRecordings.resource(ORCHESTRATOR_QUIET.id()));
+
+    // when
+    var response = orchestratorOf(ORCHESTRATOR_QUIET.date().toString());
+
+    // then
+    assertThat(response)
+        .isEqualTo(
+            new DigestRunResponse(
+                RunOutcome.NOT_FOUND,
+                "AGL-NWS-0005",
+                response.runId(),
+                null,
+                null,
+                List.of(),
+                null));
+    assertThat(anthropic.messageRequests()).hasSize(1);
   }
 
   @ParameterizedTest

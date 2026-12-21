@@ -24,14 +24,10 @@ class ChildRunsTest {
   private final List<Stopped> stops = new CopyOnWriteArrayList<>();
   private final InMemoryStageOutputs outputs = new InMemoryStageOutputs();
 
-  private RunContext parent(int maxSteps, long tokens) {
-    return workflow(new RunBudget(maxSteps, tokens, MINUTE), clock, stops, outputs);
-  }
-
   @Test
   void shouldShareTheTokensLeftEquallyAmongTheChildrenNotYetStarted() {
     // given
-    var parent = parent(20, 1_100);
+    var parent = workflow(new RunBudget(20, 1_100, MINUTE), clock, stops, outputs);
     usedBy(parent, 100);
     clock.addAndGet(Duration.ofSeconds(20).toNanos());
     var children = parent.children(5, 2);
@@ -49,7 +45,7 @@ class ChildRunsTest {
   @Test
   void shouldNeverHandOutMoreThanTheParentHasWhenChildrenStartTogether() {
     // given
-    var children = parent(20, 1_000).children(8, 2);
+    var children = workflow(new RunBudget(20, 1_000, MINUTE), clock, stops, outputs).children(8, 2);
 
     // when
     var started = startedTogether(children, 8);
@@ -61,7 +57,7 @@ class ChildRunsTest {
   @Test
   void shouldGiveTheNextChildWhatTheEarlierOneDidNotUse() {
     // given
-    var children = parent(20, 1_000).children(2, 2);
+    var children = workflow(new RunBudget(20, 1_000, MINUTE), clock, stops, outputs).children(2, 2);
     var first = children.start().orElseThrow();
     usedBy(first, 100);
     children.end(first);
@@ -76,7 +72,7 @@ class ChildRunsTest {
   @Test
   void shouldStillHoldTheUnusedShareOfAChildThatRuns() {
     // given
-    var children = parent(20, 1_000).children(2, 2);
+    var children = workflow(new RunBudget(20, 1_000, MINUTE), clock, stops, outputs).children(2, 2);
     usedBy(children.start().orElseThrow(), 100);
 
     // when
@@ -89,7 +85,7 @@ class ChildRunsTest {
   @Test
   void shouldStopOnlyTheChildWhoseReplyReachesItsShare() {
     // given
-    var parent = parent(20, 1_000);
+    var parent = workflow(new RunBudget(20, 1_000, MINUTE), clock, stops, outputs);
     var child = parent.children(2, 2).start().orElseThrow();
     child.reserveStep();
 
@@ -105,7 +101,7 @@ class ChildRunsTest {
   @Test
   void shouldStartNoChildWhenTheTokensAreUsed() {
     // given
-    var parent = parent(20, 1_000);
+    var parent = workflow(new RunBudget(20, 1_000, MINUTE), clock, stops, outputs);
     var children = parent.children(2, 2);
     usedBy(parent, 1_000);
 
@@ -120,7 +116,7 @@ class ChildRunsTest {
   @Test
   void shouldStartNoChildWhenItsShareWouldBeEmpty() {
     // given
-    var parent = parent(20, 3);
+    var parent = workflow(new RunBudget(20, 3, MINUTE), clock, stops, outputs);
     var children = parent.children(5, 2);
 
     // when
@@ -134,7 +130,7 @@ class ChildRunsTest {
   @Test
   void shouldKeepTheStepCapOfTheParentOverAllChildren() {
     // given
-    var parent = parent(1, 1_000);
+    var parent = workflow(new RunBudget(1, 1_000, MINUTE), clock, stops, outputs);
     var children = parent.children(2, 2);
     var first = children.start().orElseThrow();
     var second = children.start().orElseThrow();
@@ -151,7 +147,7 @@ class ChildRunsTest {
   @Test
   void shouldRefuseAChildItsNextCallOnceTheParentEndedWithAnothersOutcome() {
     // given
-    var parent = parent(20, 1_000);
+    var parent = workflow(new RunBudget(20, 1_000, MINUTE), clock, stops, outputs);
     var children = parent.children(2, 2);
     var refused = children.start().orElseThrow();
     var other = children.start().orElseThrow();
@@ -172,7 +168,7 @@ class ChildRunsTest {
   @Test
   void shouldCountWhatItsChildrenUsed() {
     // given
-    var parent = parent(20, 1_000);
+    var parent = workflow(new RunBudget(20, 1_000, MINUTE), clock, stops, outputs);
     var children = parent.children(2, 2);
     var first = children.start().orElseThrow();
     var second = children.start().orElseThrow();
@@ -194,7 +190,7 @@ class ChildRunsTest {
   @Test
   void shouldMoveTheWholeRunToTheFallbackModel() {
     // given
-    var parent = parent(20, 1_000);
+    var parent = workflow(new RunBudget(20, 1_000, MINUTE), clock, stops, outputs);
     var children = parent.children(2, 2);
     var first = children.start().orElseThrow();
     var second = children.start().orElseThrow();
@@ -210,7 +206,7 @@ class ChildRunsTest {
   @Test
   void shouldStartNoMoreChildrenThanAskedFor() {
     // given
-    var children = parent(20, 1_000).children(1, 2);
+    var children = workflow(new RunBudget(20, 1_000, MINUTE), clock, stops, outputs).children(1, 2);
     children.start();
 
     // when/then
