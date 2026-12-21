@@ -1,0 +1,82 @@
+{
+  "scenario" : "evaluator-optimizer-near-duplicates",
+  "question" : "The evaluator-optimizer digest of 2026-02-24",
+  "model" : "claude-opus-5-5",
+  "recordedAt" : "2026-12-21",
+  "requests" : [ {
+    "stage" : "draft",
+    "input" : "items=1,2,3,4,5,6,7,8"
+  }, {
+    "stage" : "edit",
+    "input" : "drafts=1"
+  } ],
+  "replies" : [ {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_1",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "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"
+    }, {
+      "type" : "text",
+      "text" : "{\"stories\":[{\"citations\":[1,2,3],\"category\":\"REGULATION\",\"topics\":[\"PAYMENTS\"],\"summary\":\"A regulator fined payment firm Larkspur Pay 4 million after finding 12,000 refunds paid after the deadline. The firm must also repay customers.\"},{\"citations\":[4,5,8],\"category\":\"TECHNOLOGY\",\"topics\":[\"STABLECOIN\"],\"summary\":\"Dunmore Bank launched its own dollar stablecoin on two public chains, redeemable at par from today. More than 9 million was issued on the first day, mostly to three payment firms.\"},{\"citations\":[6],\"category\":\"TECHNOLOGY\",\"topics\":[\"AGENTIC_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Software agents can now pay parking fines in Northmark. Drivers approve an agent once, and it pays within the limit they set.\"}],\"storiesNotShown\":0}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 532,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 2001,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 743,
+      "output_tokens_details" : {
+        "thinking_tokens" : 431
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_2",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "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"
+    }, {
+      "type" : "text",
+      "text" : "{\"changes\":[\"Story 2: merging item 8 with items 4 and 5 is defensible, but item 8 reports a first-day issuance figure rather than the launch itself. Either keep it merged, or split it into its own MARKET story with topic STABLECOIN placed after story 2; both readings can be argued.\"],\"score\":9}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 846,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1762,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 674,
+      "output_tokens_details" : {
+        "thinking_tokens" : 566
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  } ]
+}

@@ -279,4 +279,31 @@ class RunTelemetryTest {
         .containsEntry("agentlab.run.cost_usd", "0.004");
     assertThat(onlyJson(appender).get("resumedFrom").asString()).isEqualTo(earlier.toString());
   }
+
+  @Test
+  void shouldRefuseAnAttributeForAFinishedRun() {
+    // given
+    var span = telemetry.start(RUN_ID, OPUS);
+    span.finish(RunFixtures.workflow(), "ANSWERED", "p");
+
+    // when/then
+    assertThatThrownBy(() -> span.tag("newsdesk.editor.score", "7"))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("Run " + RUN_ID + " already finished");
+  }
+
+  @Test
+  void shouldPutAnAgentsOwnAttributeOnTheSpanAndOnNoMeter() {
+    // given
+    var span = telemetry.start(RUN_ID, OPUS);
+    span.tag("newsdesk.editor.score", "7");
+
+    // when
+    span.finish(RunFixtures.workflow(), "ANSWERED", "p");
+
+    // then
+    assertThat(keyValues(stopped.getFirst())).containsEntry("newsdesk.editor.score", "7");
+    assertThat(meters.getMeters())
+        .allSatisfy(meter -> assertThat(meter.getId().getTag("newsdesk.editor.score")).isNull());
+  }
 }

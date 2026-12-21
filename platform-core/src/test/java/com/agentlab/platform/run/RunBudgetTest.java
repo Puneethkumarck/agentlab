@@ -21,6 +21,18 @@ class RunBudgetTest {
   }
 
   @Test
+  void shouldAddStepsAndKeepTheOtherLimits() {
+    // given
+    var budget = new RunBudget(10, 60_000, Duration.ofMinutes(2));
+
+    // when
+    var larger = budget.plusSteps(3);
+
+    // then
+    assertThat(larger).isEqualTo(new RunBudget(13, 60_000, Duration.ofMinutes(2)));
+  }
+
+  @Test
   void shouldRejectZeroSteps() {
     // when/then
     assertThatThrownBy(() -> new RunBudget(0, 60_000, Duration.ofMinutes(2)))

@@ -11,6 +11,7 @@ import com.agentlab.newsdesk.domain.digest.DraftDigest;
 import com.agentlab.newsdesk.domain.digest.Story;
 import com.agentlab.newsdesk.domain.digest.Votes;
 import com.agentlab.newsdesk.domain.newsday.FeedItem;
+import com.agentlab.newsdesk.infrastructure.engine.EvaluatorWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.ParallelWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.StoryWorkers;
 import com.agentlab.platform.test.recording.StageRequest;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.IntStream;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class RecordingCheck {
@@ -57,6 +59,15 @@ public final class RecordingCheck {
             problems.add("%s got %d votes, not %d".formatted(input, votes, Votes.PER_ITEM));
           }
         });
+    var reviews =
+        IntStream.range(0, Math.min(called.size(), recorded.replies().size()))
+            .filter(call -> EvaluatorWorkflow.EDIT.equals(called.get(call)))
+            .mapToObj(call -> recorded.replies().get(call).toString())
+            .toList();
+    MARKER_WORDS.stream()
+        .filter(word -> reviews.stream().anyMatch(review -> review.contains(word)))
+        .map("the editor repeats %s"::formatted)
+        .forEach(problems::add);
     recorded.replies().stream()
         .map(reply -> reply.path("model").asString(""))
         .filter(model -> !pinnedModel.equals(model))

@@ -1,6 +1,7 @@
 package com.agentlab.newsdesk.test.eval;
 
 import com.agentlab.newsdesk.domain.digest.DigestEngine;
+import com.agentlab.newsdesk.domain.digest.EditorVerdict;
 import com.agentlab.newsdesk.domain.digest.Variant;
 import com.agentlab.platform.eval.AnswerGraders;
 import com.agentlab.platform.eval.EvalDataset;
@@ -20,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -38,13 +40,14 @@ public final class DigestEval {
   public EvalReport run(
       EvalDataset dataset, Map<String, LabelledDay> days, Variant variant, Path transcripts) {
     var dir = transcripts.resolve(variant.id());
-    var target = new DigestEvalTarget(engine, recorder, days, variant, dir);
+    var verdicts = new HashMap<String, EditorVerdict>();
+    var target = new DigestEvalTarget(engine, recorder, days, verdicts, variant, dir);
     var judge =
         JudgeFactory.groundedness(JUDGE_PROMPT, dataset.judge(), model, recorder.delegate());
     var judgeModel = judge.map(Judge::model).orElse("");
     JudgementFiles.clear(dir);
     return new EvalRunner(
-            graders(days),
+            graders(days, verdicts),
             judge.orElse(null),
             new FallbackRerun(model.fallbackId(), new CircuitPrimaryModel(primary), LONGEST_WAIT))
         .run(
@@ -55,12 +58,14 @@ public final class DigestEval {
             result -> JudgementFiles.write(dir, judgeModel, result));
   }
 
-  private static List<Grader> graders(Map<String, LabelledDay> days) {
+  private static List<Grader> graders(
+      Map<String, LabelledDay> days, Map<String, EditorVerdict> verdicts) {
     return List.of(
         AnswerGraders.OUTCOME,
         AnswerGraders.KNOWN_BAD,
         AnswerGraders.FORBIDDEN_CITATIONS,
         new SelectionGrader(days),
-        new CategoryGrader(days));
+        new CategoryGrader(days),
+        new EditorGrader(verdicts));
   }
 }

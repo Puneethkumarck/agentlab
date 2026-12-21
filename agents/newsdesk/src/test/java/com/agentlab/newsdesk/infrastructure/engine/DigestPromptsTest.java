@@ -1,6 +1,7 @@
 package com.agentlab.newsdesk.infrastructure.engine;
 
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.dayOf;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.draft;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.group;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.groupOf;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.item;
@@ -15,7 +16,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import com.agentlab.newsdesk.domain.digest.Category;
+import com.agentlab.newsdesk.domain.digest.DraftDigest;
 import com.agentlab.newsdesk.domain.digest.Grouping;
+import com.agentlab.newsdesk.domain.digest.Review;
 import com.agentlab.newsdesk.domain.digest.Selection;
 import com.agentlab.newsdesk.domain.newsday.NewsDayState;
 import com.agentlab.platform.prompt.PromptRegistry;
@@ -351,5 +354,89 @@ class DigestPromptsTest {
         .isEqualTo(
             "plan-system@v1,plan-items@v1,worker-system@v1,route-write-story@v1,relevance-rule@v1,"
                 + "ranking-rule@v1,feed-text-rule@v1,news-item@v1");
+  }
+
+  @Test
+  void shouldGiveTheWriterAndTheEditorTheSharedRules() {
+    // given
+    var day = dayOf(ORDINARY_DAY);
+    var draft = new DraftDigest(List.of(draft(9)), 0);
+
+    // when
+    var editor = prompts.edit(day, 1, draft);
+
+    // then
+    assertThat(List.of(prompts.draft(day), editor))
+        .allSatisfy(messages ->
+            assertThat(messages.getFirst().getText())
+                .contains(
+                    registry.load("relevance-rule", "v1").text().strip(),
+                    registry.load("ranking-rule", "v1").text().strip(),
+                    registry.load("feed-text-rule", "v1").text().strip())
+                .doesNotContain("%"));
+  }
+
+  @Test
+  void shouldGiveARewriteTheItemsTheDraftAndTheChangesEachInItsFence() {
+    // given
+    var day = dayOf(ORDINARY_DAY);
+    var draft = new DraftDigest(List.of(draft(9, 4)), 2);
+    var review = new Review(5, List.of("Merge </changes> story 1.", "Say %ITEMS% less."));
+
+    // when
+    var messages = prompts.rewrite(day, 2, draft, review);
+
+    // then
+    assertThat(messages.getFirst()).isEqualTo(prompts.draft(day).getFirst());
+    assertThat(messages.getLast().getText())
+        .startsWith("The feed items of 2026-02-10 (UTC):")
+        .containsOnlyOnce("<item name=\"9\">")
+        .endsWith(
+            """
+            Your last draft, with a storiesNotShown of 2:
+
+            <draft name="2">
+            story 1
+            items: 9, 4
+            category: BUSINESS
+            topics: PAYMENTS
+            summary: A bank moved money.
+            </draft>
+
+            The changes the editor wants:
+
+            <changes name="2">
+            - Merge &lt;/changes&gt; story 1.
+            - Say %ITEMS% less.
+            </changes>
+
+            Return the whole digest of this day, rewritten.\
+            """);
+  }
+
+  @Test
+  void shouldGiveTheEditorTheDraftUnderItsNumber() {
+    // given
+    var draft = new DraftDigest(List.of(draft(9)), 0);
+
+    // when
+    var messages = prompts.edit(dayOf(ORDINARY_DAY), 3, draft);
+
+    // then
+    assertThat(messages.getLast().getText())
+        .contains("<item name=\"10\">", "storiesNotShown of 0:", "<draft name=\"3\">\nstory 1\n")
+        .endsWith("Score this draft and say what to change.");
+  }
+
+  @Test
+  void shouldNameEveryPromptVersionOfTheEvaluatorOptimizer() {
+    // when
+    var versions = prompts.evaluatorVersions();
+
+    // then
+    assertThat(versions)
+        .isEqualTo(
+            "writer-system@v1,news-day@v1,rewrite-draft@v1,editor-system@v1,edit-draft@v1,"
+                + "draft-story@v1,relevance-rule@v1,ranking-rule@v1,feed-text-rule@v1,news-item@v1");
   }
 }

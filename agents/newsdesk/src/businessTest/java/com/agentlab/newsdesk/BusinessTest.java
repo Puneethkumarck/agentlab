@@ -132,4 +132,8 @@ abstract class BusinessTest {
     var content = anthropic.messageRequests().get(request).at("/messages/0/content");
     return content.isString() ? content.asString() : content.at("/0/text").asString();
   }
+
+  protected DigestRunResponse evaluatorOf(String date) {
+    return send("{\"date\":\"%s\",\"variant\":\"evaluator-optimizer\"}".formatted(date)).run();
+  }
 }

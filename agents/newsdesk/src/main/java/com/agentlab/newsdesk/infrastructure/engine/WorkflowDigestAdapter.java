@@ -98,6 +98,11 @@ public class WorkflowDigestAdapter implements DigestEngine {
       }
       var ended = answer.get();
       outcome = ended.outcome().name();
+      if (ended instanceof DigestRun.Answered answered && answered.editor() != null) {
+        span.tag("newsdesk.editor.passed", Boolean.toString(answered.editor().passed()));
+        span.tag("newsdesk.editor.score", Integer.toString(answered.editor().score()));
+        span.tag("newsdesk.editor.rewrites", Integer.toString(answered.editor().rewrites()));
+      }
       return ended;
     } catch (RuntimeException failure) {
       span.fail(failure);

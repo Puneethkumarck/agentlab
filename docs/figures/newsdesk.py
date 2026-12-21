@@ -26,7 +26,7 @@ STORIES = {
          "The answer for one day.", "", "Digest"),
         (rows("tag:data:Kind of news", "shield:data:regulation", "chart:data:market", "code:data:technology", "people:data:business"),
          "Every story has one. It also has topics, from the four areas.", "", "Category"),
-        (rows("layers:agent:Built", "check:agent:baseline", "check:agent:chain", "check:agent:route", "check:agent:parallel", "check:agent:orchestrator", "clock:plain:one planned"),
+        (rows("layers:agent:Built", "check:agent:baseline", "check:agent:chain", "check:agent:route", "check:agent:parallel", "check:agent:orchestrator", "check:agent:evaluator"),
          "One way to build the digest from the same day.", "", "Variant"),
         (arrow("flag:agent:Stage done", "saved", "database:agent:Postgres"),
          "The result of a finished stage, kept in case the run breaks off.", "", "Checkpoint"),
@@ -94,8 +94,14 @@ STORIES = {
          "The parallel way asks three times about every item. Two of three decide.", "agent:in scope"),
         (rows("robot:agent:The plan", "pencil:agent:worker: story 1", "pencil:agent:worker: story 2", "pencil:agent:worker: story 3"),
          "The orchestrator plans the stories. A worker writes each one.", ""),
-        (rows("check:agent:7 of 7 days", "coin:data:baseline: $0.018", "coin:data:chain: $0.020", "coin:data:route: $0.025", "coin:data:parallel: $0.037", "coin:data:orchestrator: $0.024"),
-         "On the sample days all five pass. That is too easy to pick a winner.", "safety:open question"),
+        (rows("gauge:agent:The editor", "cross:fail:draft 1: 5", "pencil:agent:rewrite", "check:agent:draft 2: 9"),
+         "An editor scores the draft. Below 8, the writer tries again, at most twice.", ""),
+        (rows("coin:data:Cost", "coin:data:baseline: $0.018", "coin:data:chain: $0.020", "coin:data:route: $0.025", "coin:data:parallel: $0.037", "coin:data:orchestrator: $0.024", "coin:data:evaluator: $0.033"),
+         "One digest costs two to four cents.", ""),
+        (rows("clock:data:Median", "clock:data:baseline: 5.6 s", "clock:data:chain: 7.1 s", "clock:data:route: 10.4 s", "clock:data:parallel: 9.6 s", "clock:data:orchestrator: 6.7 s", "clock:data:evaluator: 13.5 s"),
+         "It takes between five and fourteen seconds.", ""),
+        (note("check:agent:7 of 7 days", "all six pass", "agent"),
+         "On the sample days all six pass. That is too easy to pick a winner.", "safety:open question"),
     ),
     "checks": (
         (note("brain:outside:Claude", "story 1:\nitems 1, 2, 3", "data"),
@@ -217,15 +223,14 @@ def merge():
 
 
 def variants():
-    f = Figure(IMAGES + "six-variants", 1000, 470, "Six ways to build the same digest; all but the evaluator-optimizer are built")
+    f = Figure(IMAGES + "six-variants", 1000, 470, "Six ways to build the same digest")
     names = [("baseline", "one call does it all"), ("chain", "one stage after another"), ("route", "pick a path first"),
              ("parallel", "split, then join"), ("orchestrator-workers", "a lead hands out work"), ("evaluator-optimizer", "write, score, improve")]
     for i, (name, note) in enumerate(names):
         x, y = 24 + (i % 3) * 326, 24 + (i // 3) * 204
-        built = i < 5
-        role = "agent" if built else "plain"
-        f.box(x, y, 300, 186, "plain", dash=None if built else "8 7")
-        f.text(x + 150, y + 34, name, 23, colour=ROLES["agent"][1] if built else INK)
+        role = "agent"
+        f.box(x, y, 300, 186, "plain", dash=None)
+        f.text(x + 150, y + 34, name, 23, colour=ROLES["agent"][1])
         f.text(x + 150, y + 170, note, 19, colour=MUTED)
         cy = y + 94
         dot = lambda cx, dy=0, r=15: f.circle(x + cx, cy + dy, r, role)
@@ -253,7 +258,7 @@ def variants():
             dot(90), dot(210)
             f.arrow((x + 104, cy - 14), (x + 150, cy - 34), (x + 196, cy - 14))
             f.arrow((x + 196, cy + 14), (x + 150, cy + 34), (x + 104, cy + 14))
-    f.text(500, 446, "Each circle is a call to Claude. Solid frames: built. Dashed frames: planned.", 20, colour=MUTED)
+    f.text(500, 446, "Each circle is a call to Claude.", 20, colour=MUTED)
     f.save()
 
 
