@@ -8,6 +8,7 @@ import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storyWith;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.written;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.writtenStory;
 import static com.agentlab.newsdesk.test.fixtures.FixtureDays.ORDINARY_DAY;
+import static com.agentlab.newsdesk.test.fixtures.VoteRecordings.unanimous;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -42,6 +43,7 @@ class ResumeBusinessTest extends BusinessTest {
       new DigestResponse(List.of(storyOf(ORDINARY_DAY, SUMMARY, 3)), 0, false);
 
   private static final String ROUTE = "{\"date\":\"2026-02-10\",\"variant\":\"route\"}";
+  private static final String PARALLEL = "{\"date\":\"2026-02-10\",\"variant\":\"parallel\"}";
   private static final String THREE_ITEMS = endTurn(selected(2, 3, 9));
   private static final String THREE_STORIES =
       endTurn(
@@ -199,6 +201,31 @@ class ResumeBusinessTest extends BusinessTest {
     assertThat(anthropic.messageHeaders("X-Stage"))
         .containsExactly("write-regulation", "write-technology");
     assertThat(anthropic.messageHeaders("X-Stage-Input")).containsExactly("stories=2", "stories=3");
+  }
+
+  @Test
+  void shouldAskOnlyForTheMissingVotesAfterAnOutage() {
+    // given
+    var votes =
+        unanimous(10, 3)
+            .stage("group", "items=3", GROUPING)
+            .stage("write", "stories=1", WRITING)
+            .recording();
+    anthropic.replay(votes);
+    anthropic.stubFailureForInput("items=10", 503);
+    var stopped = endedByAnOutage(PARALLEL);
+    anthropic.replay(votes);
+
+    // when
+    var resumed = send(PARALLEL).run();
+
+    // then
+    assertThat(resumed)
+        .isEqualTo(
+            new DigestRunResponse(
+                RunOutcome.ANSWERED, null, resumed.runId(), stopped, null, List.of(), DIGEST));
+    assertThat(anthropic.messageHeaders("X-Stage-Input"))
+        .containsExactly("items=10", "items=10", "items=10", "items=3", "stories=1");
   }
 
   @Test

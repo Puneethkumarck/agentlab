@@ -60,6 +60,10 @@ newsdesk:
       market-guide: v1
       technology-guide: v1
       business-guide: v1
+    # The parallel variant groups and writes with the chain's prompts.
+    parallel:
+      vote-system: v1
+      vote-item: v1
   variants:
     # Starting numbers, tuned on the development day (#103). The token budget is base-tokens plus
     # tokens-per-item for each item of the day.
@@ -80,6 +84,17 @@ newsdesk:
       base-tokens: 120000
       tokens-per-item: 1200
       timeout: 480s
+    # Three votes for each item, group, write, and repair-calls for all of them together. Every vote
+    # sends the whole relevance rule, and cached tokens count.
+    parallel:
+      repair-calls: 30
+      base-tokens: 80000
+      tokens-per-item: 8000
+      timeout: 600s
+  calls:
+    # Model calls the parallel votes of all runs may have in flight together. No more than the
+    # database pool above: a vote whose save finds no connection in time is not saved.
+    max-concurrent: 5
   corpus:
     # The folder that holds captures/ and labels/, as the private corpus repository does. The default
     # is the hand-written fixture days, relative to the module.

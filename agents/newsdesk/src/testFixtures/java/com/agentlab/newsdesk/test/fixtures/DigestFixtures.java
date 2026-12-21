@@ -12,6 +12,8 @@ import com.agentlab.newsdesk.domain.digest.DraftStory;
 import com.agentlab.newsdesk.domain.digest.StoryGroup;
 import com.agentlab.newsdesk.domain.digest.StoryText;
 import com.agentlab.newsdesk.domain.digest.Topic;
+import com.agentlab.newsdesk.domain.digest.Vote;
+import com.agentlab.newsdesk.domain.digest.Vote.Answer;
 import com.agentlab.newsdesk.domain.newsday.FeedItem;
 import com.agentlab.newsdesk.domain.newsday.NewsDay;
 import com.agentlab.newsdesk.domain.newsday.NewsDayState;
@@ -101,6 +103,14 @@ public final class DigestFixtures {
     return IntStream.rangeClosed(firstItem, lastItem)
         .mapToObj(item -> story(SUMMARY, item))
         .toArray(String[]::new);
+  }
+
+  public static String vote(boolean inScope) {
+    return "{\"inScope\":%s}".formatted(inScope);
+  }
+
+  public static List<Vote> votesOn(int item, Answer... answers) {
+    return Arrays.stream(answers).map(answer -> new Vote(item, answer)).toList();
   }
 
   public static String selected(Integer... items) {

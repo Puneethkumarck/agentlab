@@ -11,6 +11,7 @@ import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
 import static org.awaitility.Awaitility.await;
 
 import com.agentlab.platform.test.recording.ModelRecording;
+import com.agentlab.platform.test.recording.StageRequest;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.MappingBuilder;
@@ -29,6 +30,7 @@ public final class AnthropicStubs {
 
   private static final String SCENARIO = "anthropic-conversation";
   private static final Duration PATIENCE = Duration.ofSeconds(15);
+  private static final int FIRST_PRIORITY = 1;
   private static final int FALLBACK_PRIORITY = 10;
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -94,6 +96,14 @@ public final class AnthropicStubs {
 
   public void stubFailureFor(String model, int status) {
     server.stubFor(forModel(model).atPriority(FALLBACK_PRIORITY).willReturn(failure(status)));
+  }
+
+  public void stubFailureForInput(String input, int status) {
+    server.stubFor(
+        post(urlPathEqualTo(MESSAGES_PATH))
+            .withHeader(StageRequest.INPUT_HEADER, equalTo(input))
+            .atPriority(FIRST_PRIORITY)
+            .willReturn(failure(status)));
   }
 
   public List<JsonNode> messageRequestsFor(String model) {

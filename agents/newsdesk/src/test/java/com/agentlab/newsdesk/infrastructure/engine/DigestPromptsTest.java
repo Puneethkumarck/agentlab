@@ -3,6 +3,7 @@ package com.agentlab.newsdesk.infrastructure.engine;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.dayOf;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.group;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.groupOf;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.item;
 import static com.agentlab.newsdesk.test.fixtures.EngineFixtures.FIRST_PROMPTS;
 import static com.agentlab.newsdesk.test.fixtures.FixtureDays.BUSY_DAY;
 import static com.agentlab.newsdesk.test.fixtures.FixtureDays.INJECTION_DAY;
@@ -157,6 +158,7 @@ class DigestPromptsTest {
         Stream.of(
                 prompts.baseline(day),
                 prompts.select(day),
+                prompts.vote(day, day.items().getFirst()),
                 prompts.group(day, new Selection(List.of(1))),
                 prompts.write(day, new Grouping(List.of(group(1)))),
                 prompts.writeStory(day, groupOf(Category.REGULATION, 1)),
@@ -257,5 +259,44 @@ class DigestPromptsTest {
             "select-system@v1,select-items@v1,group-system@v1,group-items@v1,route-write-system@v1,"
                 + "route-write-story@v1,regulation-guide@v1,market-guide@v1,technology-guide@v1,"
                 + "business-guide@v1,relevance-rule@v1,ranking-rule@v1,feed-text-rule@v1,news-item@v1");
+  }
+
+  @Test
+  void shouldGiveAVoteTheRelevanceRuleAndOneItem() {
+    // given
+    var relevance = registry.load("relevance-rule", "v1").text().strip();
+    var feedText = registry.load("feed-text-rule", "v1").text().strip();
+
+    // when
+    var messages = prompts.vote(dayOf(ORDINARY_DAY), item(ORDINARY_DAY, 9));
+
+    // then
+    assertThat(messages.getFirst().getText()).contains(relevance, feedText).doesNotContain("%");
+    assertThat(messages.getLast().getText())
+        .isEqualTo(
+            """
+            The feed item of 2026-02-10 (UTC):
+
+            <item name="9">
+            feed: ledger
+            title: Fernbank settles payroll in stablecoins
+            teaser: Staff at 40 firms can take part of their pay onchain.
+            </item>
+
+            Is this item in scope?\
+            """);
+  }
+
+  @Test
+  void shouldNameEveryPromptVersionOfTheParallelVariant() {
+    // when
+    var versions = prompts.parallelVersions();
+
+    // then
+    assertThat(versions)
+        .isEqualTo(
+            "vote-system@v1,vote-item@v1,group-system@v1,group-items@v1,write-system@v1,"
+                + "write-stories@v1,write-story@v1,relevance-rule@v1,ranking-rule@v1,feed-text-rule@v1,"
+                + "news-item@v1");
   }
 }

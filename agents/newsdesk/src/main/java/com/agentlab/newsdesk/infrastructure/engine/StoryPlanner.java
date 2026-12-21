@@ -37,7 +37,7 @@ public class StoryPlanner {
         run, SELECT, reply, selected -> group(run, day, mapper.toDomain(selected), write));
   }
 
-  private DigestRun group(
+  DigestRun group(
       RunContext run, NewsDay day, Selection selection, Function<Grouping, DigestRun> write) {
     if (selection.isEmpty()) {
       return new DigestRun.NotFound(run.id());

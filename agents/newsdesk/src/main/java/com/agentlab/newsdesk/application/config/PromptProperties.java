@@ -17,7 +17,8 @@ public record PromptProperties(
     @NotBlank String newsItem,
     @NotBlank String feedTextRule,
     @Valid @NotNull Chain chain,
-    @Valid @NotNull Route route) {
+    @Valid @NotNull Route route,
+    @Valid @NotNull Parallel parallel) {
 
   public record Chain(
       @NotBlank String selectSystem,
@@ -35,4 +36,6 @@ public record PromptProperties(
       @NotBlank String marketGuide,
       @NotBlank String technologyGuide,
       @NotBlank String businessGuide) {}
+
+  public record Parallel(@NotBlank String voteSystem, @NotBlank String voteItem) {}
 }

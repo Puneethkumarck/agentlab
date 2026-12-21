@@ -10,6 +10,7 @@ import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storyOf;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storyWith;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.written;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.writtenStory;
+import static com.agentlab.newsdesk.test.fixtures.VoteRecordings.unanimous;
 import static com.agentlab.platform.TestUtils.onlyJson;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.withUsage;
@@ -160,6 +161,28 @@ class RunObservabilityBusinessTest extends BusinessTest {
             tuple("write-business", "0.012"));
     var run = only(spans.getFinishedSpanItems(), "newsdesk run");
     assertThat(attribute(run, "agentlab.run.variant")).isEqualTo("route");
+  }
+
+  @Test
+  void shouldTraceEveryVoteInTheTraceOfItsRun() {
+    // given
+    anthropic.replay(unanimous(4).recording());
+
+    // when
+    parallelOf("2026-02-13");
+
+    // then
+    tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    var run = only(spans.getFinishedSpanItems(), "newsdesk run");
+    assertThat(attribute(run, "agentlab.run.variant")).isEqualTo("parallel");
+    assertThat(attribute(run, "agentlab.run.steps")).isEqualTo("12");
+    assertThat(spans.getFinishedSpanItems())
+        .filteredOn(span -> span.getName().equals("chat " + PRIMARY))
+        .hasSize(12)
+        .allSatisfy(chat -> {
+          assertThat(chat.getTraceId()).isEqualTo(run.getTraceId());
+          assertThat(attribute(chat, "agentlab.stage")).isEqualTo("vote");
+        });
   }
 
   @Test

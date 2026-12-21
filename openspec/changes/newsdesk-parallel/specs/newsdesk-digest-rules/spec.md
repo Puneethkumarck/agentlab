@@ -77,7 +77,7 @@ A vote that is refused, or still invalid after its repair, SHALL count as no. On
 - **THEN** the run ends `INVALID_ANSWER` at stage `vote`, and `group` is not called
 
 ### Requirement: Calls made at the same time are capped
-The votes of all runs together SHALL never have more model calls in flight than `newsdesk.max-concurrent-calls`. When a call fails, no further one SHALL start, and the run SHALL end only after those in flight have finished.
+The votes of all runs together SHALL never have more model calls in flight than `newsdesk.calls.max-concurrent`. When a call fails, no further one SHALL start, and the run SHALL end only after those in flight have finished.
 
 #### Scenario: Cap
 - **WHEN** a run makes 30 votes under a cap of 4

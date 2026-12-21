@@ -14,7 +14,7 @@
 
 **D2. A checkpoint takes its model from its own call.** `save` read the last call of the run, which beside parallel calls may be another one's. A vote of the fallback model could then be saved as the pinned model's and be resumed from. `ModelCalls` puts the model in the response's context and `StageCaller` reads it there.
 
-**D3. One call pool for the news desk.** `FanOut` runs calls on a fixed pool of `newsdesk.max-concurrent-calls` threads, shared by all runs, so two digests at once stay under the cap too. The default is 5, the size of the database pool: a save that finds no connection within 2 seconds is dropped. The caller's trace context goes with each call.
+**D3. One call pool for the news desk.** `FanOut` runs calls on a fixed pool of `newsdesk.calls.max-concurrent` threads, shared by all runs, so two digests at once stay under the cap too. The default is 5, the size of the database pool: a save that finds no connection within 2 seconds is dropped. The caller's trace context goes with each call.
 
 **D4. The fan-out waits for every call it started.** A call that throws keeps the rest of the queue from starting; the ones in flight finish and are saved. Then the first failure is thrown as it was. Without the wait, a late save would renew the lease of a run that already released its key.
 

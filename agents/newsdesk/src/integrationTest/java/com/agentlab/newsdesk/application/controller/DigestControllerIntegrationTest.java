@@ -141,7 +141,7 @@ class DigestControllerIntegrationTest {
             "{\"date\":\"2026-02-10\",\"variant\":\"unknown\"}",
             """
             {"code":"AGL-NWS-0203","status":"Bad Request",
-             "message":"Unknown variant; the variants are: baseline, chain, route",
+             "message":"Unknown variant; the variants are: baseline, chain, route, parallel",
              "details":{"documentLink":"https://docs.test/errors#agl-nws-0203","errors":null}}\
             """));
   }

@@ -1,5 +1,7 @@
 package com.agentlab.newsdesk.test.recording;
 
+import static java.util.stream.Collectors.counting;
+import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.toSet;
 import static lombok.AccessLevel.PRIVATE;
 
@@ -7,7 +9,9 @@ import com.agentlab.newsdesk.domain.digest.Digest;
 import com.agentlab.newsdesk.domain.digest.DigestRun;
 import com.agentlab.newsdesk.domain.digest.DraftDigest;
 import com.agentlab.newsdesk.domain.digest.Story;
+import com.agentlab.newsdesk.domain.digest.Votes;
 import com.agentlab.newsdesk.domain.newsday.FeedItem;
+import com.agentlab.newsdesk.infrastructure.engine.ParallelWorkflow;
 import com.agentlab.platform.test.recording.StageRequest;
 
 import lombok.NoArgsConstructor;
@@ -15,6 +19,7 @@ import lombok.NoArgsConstructor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 
 @NoArgsConstructor(access = PRIVATE)
@@ -35,6 +40,14 @@ public final class RecordingCheck {
     } else if (!called.equals(scenario.stages(run))) {
       problems.add("stages: expected %s, called %s".formatted(scenario.stages(run), called));
     }
+    recorded.requests().stream()
+        .filter(request -> ParallelWorkflow.VOTE.equals(request.stage()))
+        .collect(groupingBy(StageRequest::input, TreeMap::new, counting()))
+        .forEach((input, votes) -> {
+          if (votes != Votes.PER_ITEM) {
+            problems.add("%s got %d votes, not %d".formatted(input, votes, Votes.PER_ITEM));
+          }
+        });
     recorded.replies().stream()
         .map(reply -> reply.path("model").asString(""))
         .filter(model -> !pinnedModel.equals(model))

@@ -3,6 +3,7 @@ package com.agentlab.newsdesk.test.recording;
 import static com.agentlab.newsdesk.test.fixtures.RecordingTestFixtures.fileNames;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agentlab.newsdesk.domain.digest.Variant;
 import com.agentlab.platform.test.recording.ModelRecording;
 import com.agentlab.platform.test.recording.ModelRecordings;
 
@@ -26,7 +27,8 @@ class RecordingsTest {
           Pattern.CASE_INSENSITIVE);
 
   static Stream<RecordedScenario> recorded() {
-    return RecordedScenario.named(List.of()).stream();
+    return RecordedScenario.named(List.of()).stream()
+        .filter(scenario -> scenario.variant() != Variant.PARALLEL);
   }
 
   @Test
