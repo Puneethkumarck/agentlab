@@ -125,12 +125,12 @@ def gaps():
 
 
 def variants():
-    f = Figure(IMAGES + "six-variants", 1000, 470, "Six ways to build the same digest; the baseline, the chain and the route are built")
+    f = Figure(IMAGES + "six-variants", 1000, 470, "Six ways to build the same digest; the baseline, the chain, the route and the parallel variant are built")
     names = [("baseline", "one call does it all"), ("chain", "one stage after another"), ("route", "pick a path first"),
              ("parallel", "split, then join"), ("orchestrator-workers", "a lead hands out work"), ("evaluator-optimizer", "write, score, improve")]
     for i, (name, note) in enumerate(names):
         x, y = 24 + (i % 3) * 326, 24 + (i // 3) * 204
-        built = i < 3
+        built = i < 4
         role = "agent" if built else "plain"
         f.box(x, y, 300, 186, "plain", dash=None if built else "8 7")
         f.text(x + 150, y + 34, name, 23, colour=ROLES["agent"][1] if built else INK)

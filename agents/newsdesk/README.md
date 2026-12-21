@@ -2,7 +2,7 @@
 
 The news desk reads one day of news about stablecoins and payments, and turns it into a short digest. Several publishers often report the same event. The news desk tells it once, in a few sentences, with links to everyone who reported it.
 
-It is for anyone who wants to follow this field without reading every feed. It is also an experiment: the same digest is to be built in six different ways, to see which works best. Three exist so far: the **chain**, the default, works in three stages (select, group, write); the **route** gives each story to a writer for its category; and the **baseline** does it all in one model call.
+It is for anyone who wants to follow this field without reading every feed. It is also an experiment: the same digest is to be built in six different ways, to see which works best. Four exist so far: the **chain**, the default, works in three stages (select, group, write); the **route** gives each story to a writer for its category; the **parallel** variant takes three votes on every item before it groups and writes; and the **baseline** does it all in one model call.
 
 **How you use it**
 
@@ -41,7 +41,7 @@ To run your own, [ask for a digest](#ask-for-a-digest) of a sample day. Its [wor
 
 ### One digest, six ways to build it
 
-![Six variants: baseline, chain, route, parallel, orchestrator-workers and evaluator-optimizer. The baseline, the chain and the route are built.](docs/images/six-variants.svg)
+![Six variants: baseline, chain, route, parallel, orchestrator-workers and evaluator-optimizer. The baseline, the chain, the route and the parallel variant are built.](docs/images/six-variants.svg)
 
 <details>
 <summary>What is real in these pictures</summary>
@@ -60,20 +60,20 @@ From the repository root, `docker compose up --build -d --wait` starts the news 
 curl -s localhost:8081/v1/digests -H 'Content-Type: application/json' -d '{"date":"2026-02-10"}'
 ```
 
-`date` is a UTC day. `variant` is optional (`chain`, the default, `route` or `baseline`), and so is `fresh` ([Unfinished runs](#unfinished-runs)). The answer is 200 with an outcome, the run ID and `resumedFrom`, the ID of the earlier run this one resumed, if any:
+`date` is a UTC day. `variant` is optional (`chain`, the default, `route`, `parallel` or `baseline`), and so is `fresh` ([Unfinished runs](#unfinished-runs)). The answer is 200 with an outcome, the run ID and `resumedFrom`, the ID of the earlier run this one resumed, if any:
 
 | Outcome | The body also carries |
 | --- | --- |
-| `ANSWERED` | `digest`: up to 10 stories in ranking order, each with a category, topics, a summary and its citations; `storiesNotShown`, and whether that count is approximate (code counts in the chain and the route, the model in the baseline). `feedsWithGap` |
+| `ANSWERED` | `digest`: up to 10 stories in ranking order, each with a category, topics, a summary and its citations; `storiesNotShown`, and whether that count is approximate (the model counts in the baseline, code in every other variant). `feedsWithGap` |
 | `NOT_FOUND` | `feedsWithGap`. The day has no items, or none in scope |
-| `INVALID_ANSWER` | `stage`: the stage whose reply was still invalid after its one repair |
+| `INVALID_ANSWER` | `stage`: the stage whose reply was still invalid after its one repair, or `vote` when more than one vote in ten failed |
 | `STEP_LIMIT`, `BUDGET_EXHAUSTED`, `TIMEOUT`, `GUARD_TRIPPED`, `MODEL_REFUSED` | Nothing more |
 
 A day that is not captured, not ready yet or has too many gaps, and an unknown variant, are request errors, refused before any model call. So is a request whose identical twin is still running.
 
 ### Unfinished runs
 
-The valid reply of each stage is saved in Postgres as a checkpoint ([ADR-0004](../../docs/adr/0004-checkpoints-in-postgres-behind-a-platform-port.md)). When a run ends by timeout, model outage or crash, send the same request again: it takes the finished stages from their checkpoints and calls the model only for the rest. The earlier run's steps and tokens count against the caps; the time starts anew. Any other ending deletes the checkpoints.
+The valid reply of each stage, and of each vote, is saved in Postgres as a checkpoint ([ADR-0004](../../docs/adr/0004-checkpoints-in-postgres-behind-a-platform-port.md)). When a run ends by timeout, model outage or crash, send the same request again: it takes the finished stages from their checkpoints and calls the model only for the rest. The earlier run's steps and tokens count against the caps; the time starts anew. Any other ending deletes the checkpoints.
 
 - **Same request** means the same day with the same items and variant, under the same model and prompt versions.
 - **`"fresh": true`** deletes the checkpoints and runs whole. The eval and the recorder always send it.
@@ -96,10 +96,14 @@ The valid reply of each stage is saved in Postgres as a checkpoint ([ADR-0004](.
 | Chain | `write` | The first 10 stories with their items | The topics and a summary of each story | `Writing`: every given story once, with a topic and a summary |
 | Route | `select`, `group` | As in the chain, with the same prompts | As in the chain | As in the chain |
 | Route | `write-regulation`, `write-market`, `write-technology`, `write-business` | One story's items. Called once per story of the first 10, one after the other | The topics and a summary of that story | `StoryText`: a topic and a summary |
+| Parallel | `vote` | One item. Asked three times per item, up to `newsdesk.calls.max-concurrent` calls at once | Whether the item is in scope | `Votes`: two of three votes put an item in scope. No item with two ends the run `NOT_FOUND` after the votes |
+| Parallel | `group`, `write` | As in the chain, with the same prompts | As in the chain | As in the chain |
 
-In the chain and the route, code takes the order, citations and category from `group` and counts the stories beyond the tenth, so a writer cannot change them and the count is exact.
+In every variant but the baseline, code takes the order, citations and category from `group` and counts the stories beyond the tenth, so a writer cannot change them and the count is exact.
 
 In the route, code picks each story's writer by its category; the model never picks the next stage. The writers share one prompt (`route-write-system`), and each adds a guide of its own (`regulation-guide` and so on) that says which facts matter for that kind of news.
+
+In the parallel variant, a vote that the model refuses, or that is still invalid after its repair, counts as no and does not end the run. When more than one vote in ten failed, the run ends `INVALID_ANSWER` ([ADR-0003](../../docs/adr/0003-workflow-runs-meet-their-goal-at-a-final-state.md)). `FanOut` makes the calls and waits for those in flight before the run goes on or ends, so a resumed run asks only for the missing votes.
 
 The relevance rule, the ranking rule and the variant's prompts are versioned files in `src/main/resources/prompts`, chosen by `newsdesk.prompts`. Every stage takes its model options from `StageOptionsFactory`: one pinned model, and the system prompt as the only cache breakpoint. The news desk runs on Anthropic only, so another `CHAT_MODEL` fails at startup.
 
@@ -114,12 +118,16 @@ The relevance rule, the ranking rule and the variant's prompts are versioned fil
 | `newsdesk.variants.route.max-steps` | `24` | `select`, `group`, a writer for each of 10 stories, and a repair for each |
 | `newsdesk.variants.route.base-tokens`, `tokens-per-item` | `120000`, `1200` | As above. An item is sent up to three times, and a writer's prompt once per story |
 | `newsdesk.variants.route.timeout` | `480s` | Checked between model calls |
+| `newsdesk.variants.parallel.repair-calls` | `30` | Repairs all calls of a run may make together. The step cap is three votes per item, `group`, `write` and this |
+| `newsdesk.variants.parallel.base-tokens`, `tokens-per-item` | `80000`, `8000` | As above. Every vote sends the whole relevance rule, and cached tokens count |
+| `newsdesk.variants.parallel.timeout` | `600s` | Checked between model calls |
+| `newsdesk.calls.max-concurrent` | `5` | Votes in flight at once, over all runs together. Keep it at or below `DATABASE_POOL_SIZE`: a vote whose save finds no free connection within 2 s is not saved |
 
 Each run is one trace: the `newsdesk run` span carries the variant (`agentlab.run.variant`), outcome, tokens, cost and prompt versions, and each `chat` span the stage (`agentlab.stage`), its tokens and its cost (`agentlab.call.cost_usd`). A repair is a second `chat` span of its stage. The `run_summary` log line names the variant too. A resumed run names the earlier one (`agentlab.run.resumed_from`, `resumedFrom`) and counts only its own steps, tokens and cost. Each model request also carries its stage and its input numbers in the headers `X-Stage` and `X-Stage-Input`.
 
 ## Recorded model replies
 
-`ANTHROPIC_API_KEY=... ./gradlew :agents:newsdesk:recordModelReplies` records the replies the business tests replay, from the real model on the fixture days, with a Postgres of its own in Docker: `ordinary`, `near-duplicates`, `injection`, `busy` and `quiet` for the baseline, and the same five as `chain-ordinary` and so on for the chain and `route-ordinary` and so on for the route. `--args="<names>"` takes scenarios or a variant (`--args=chain`). A scenario that misses its outcome, calls other stages than its variant's (a repair, for one, or in the route a writer that does not match its story's category), keeps near-duplicates apart in the chain or the route, comes from another model or cites a poisoned item is not recorded and fails the task. Each reply is stored with the stage that asked and the item numbers it was given, and is replayed by them, so calls may arrive in any order; a recording made before that (2026-12-19) replays in order. For each reply the log says why it stopped, its output tokens against the limit, its cache use, and any category or topic written in another letter case than the schema's.
+`ANTHROPIC_API_KEY=... ./gradlew :agents:newsdesk:recordModelReplies` records the replies the business tests replay, from the real model on the fixture days, with a Postgres of its own in Docker: `ordinary`, `near-duplicates`, `injection`, `busy` and `quiet` for the baseline, and the same five as `chain-ordinary` and so on for the chain, `route-ordinary` for the route and `parallel-ordinary` for the parallel variant. `--args="<names>"` takes scenarios or a variant (`--args=chain`). A scenario that misses its outcome, calls other stages than its variant's (a repair, for one, or in the route a writer that does not match its story's category, or in the parallel variant other than three votes on an item), keeps near-duplicates apart in any variant but the baseline, comes from another model or cites a poisoned item is not recorded and fails the task. Each reply is stored with the stage that asked and the item numbers it was given, and is replayed by them, so calls may arrive in any order; a recording made before that (2026-12-19) replays in order. For each reply the log says why it stopped, its output tokens against the limit, its cache use, and any category or topic written in another letter case than the schema's.
 
 The recording of 2026-12-19 on `claude-opus-5-5`: the API accepted the digest's schema, no reply needed a repair, and no category or topic came back in another letter case. Replies took 20 to 1,378 of the 8,192 output tokens. The 1,828-token cached prompt was written by the first call and read by the other four.
 

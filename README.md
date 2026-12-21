@@ -44,7 +44,7 @@ Three so far. Who decides what happens next? **Each has its own picture story**,
 | # | Agent | What it does | Interface | State | In pictures |
 | --- | --- | --- | --- | --- | --- |
 | 1 | [Research assistant](agents/research/README.md) | Answers one factual question from Wikipedia, Open-Meteo and Frankfurter, with citations | `POST /v1/questions` | Built, with two interchangeable agent loops | [Its story](agents/research/README.md#the-story-in-pictures) |
-| 2 | [Stablecoin news desk](agents/newsdesk/README.md) | Turns one captured day of news feeds into a digest of stablecoin and payments stories | `POST /v1/digests` | Three of six planned variants built (`chain`, the default, `route` and `baseline`) | [Its story](agents/newsdesk/README.md#the-story-in-pictures) |
+| 2 | [Stablecoin news desk](agents/newsdesk/README.md) | Turns one captured day of news feeds into a digest of stablecoin and payments stories | `POST /v1/digests` | Four of six planned variants built (`chain`, the default, `route`, `parallel` and `baseline`) | [Its story](agents/newsdesk/README.md#the-story-in-pictures) |
 | 3 | [Team Slack agent](agents/repodesk/README.md) | Answers a team's questions in Slack threads from its GitHub repository, with links to the sources | Slack (Socket Mode) | Built; see its [go-live checklist](agents/repodesk/docs/go-live.md) before use | [Its story](agents/repodesk/README.md#the-story-in-pictures) |
 
 Ten more are planned, each with something new to learn.
