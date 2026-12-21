@@ -23,13 +23,20 @@ import static com.agentlab.platform.test.model.ScriptedChatModel.text;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
 
 import com.agentlab.newsdesk.domain.digest.Category;
+import com.agentlab.newsdesk.domain.digest.DigestKey;
 import com.agentlab.newsdesk.domain.digest.DigestRun;
 import com.agentlab.newsdesk.domain.digest.DraftDigest;
+import com.agentlab.newsdesk.domain.digest.FinishedRun;
+import com.agentlab.newsdesk.domain.digest.StoredDigestRepository;
 import com.agentlab.newsdesk.domain.digest.Variant;
 import com.agentlab.newsdesk.domain.exceptions.ModelUnavailableException;
 import com.agentlab.newsdesk.domain.newsday.NewsDayState;
+import com.agentlab.newsdesk.test.digest.InMemoryStoredDigests;
+import com.agentlab.platform.checkpoint.CheckpointStore;
 import com.agentlab.platform.checkpoint.InMemoryCheckpointStore;
 import com.agentlab.platform.run.PaidUsage;
 import com.agentlab.platform.run.RunId;
@@ -295,5 +302,170 @@ class WorkflowDigestAdapterTest {
 
     // then
     assertThat(checkpoints.claims()).isEmpty();
+  }
+
+  static Stream<Arguments> storedReplies() {
+    return Stream.of(
+        arguments(EMPTY_DAY, List.of()),
+        arguments(ORDINARY_DAY, List.of(text(selected()))),
+        arguments(
+            ORDINARY_DAY,
+            List.of(text(selected(3)), text(grouped(storyWith(3))), text(written(1)))));
+  }
+
+  @ParameterizedTest
+  @MethodSource("storedReplies")
+  void shouldReturnTheStoredResultToTheSameRequest(NewsDayState state, List<ChatResponse> replies) {
+    // given
+    var model = ScriptedChatModel.replying(replies);
+    var checkpoints = new InMemoryCheckpointStore();
+    var engine = engine(model, checkpoints, new InMemoryStoredDigests());
+    var first = engine.digest(dayOf(state), Variant.CHAIN, false);
+    var claims = checkpoints.claims().size();
+
+    // when
+    var again = engine.digest(dayOf(state), Variant.CHAIN, false);
+
+    // then
+    assertThat(first.builtAt()).isNull();
+    assertThat(again).isEqualTo(new FinishedRun(first.run(), null, InMemoryStoredDigests.BUILT_AT));
+    assertThat(model.prompts()).hasSize(replies.size());
+    assertThat(checkpoints.claims()).hasSize(claims);
+  }
+
+  static Stream<Arguments> repliesNotStored() {
+    return finalReplies().filter(arguments -> arguments.get()[1] != RunOutcome.NOT_FOUND);
+  }
+
+  @ParameterizedTest
+  @MethodSource("repliesNotStored")
+  void shouldStoreNoOtherOutcome(List<ChatResponse> replies, RunOutcome outcome) {
+    // given
+    var stored = new InMemoryStoredDigests();
+    var engine = engine(ScriptedChatModel.replying(replies), new InMemoryCheckpointStore(), stored);
+
+    // when
+    var finished = engine.digest(dayOf(ORDINARY_DAY), Variant.CHAIN, false);
+
+    // then
+    assertThat(finished.run().outcome()).isEqualTo(outcome);
+    assertThat(stored.runs()).isEmpty();
+  }
+
+  static Stream<Arguments> runsHelpedByTheFallbackModel() {
+    var plan = Turn.of(text(grouped(storyWith(3))));
+    return Stream.of(
+        arguments(
+            Variant.CHAIN,
+            List.of(Turn.of(text(selected(3)))),
+            List.of(plan, Turn.of(text(written(1))))),
+        arguments(
+            Variant.ORCHESTRATOR_WORKERS, List.of(plan), List.of(Turn.of(text(writtenStory())))));
+  }
+
+  @ParameterizedTest
+  @MethodSource("runsHelpedByTheFallbackModel")
+  void shouldReturnButNotStoreAResultTheFallbackModelHelpedBuild(
+      Variant variant, List<Turn> primary, List<Turn> fallback) {
+    // given
+    var stored = new InMemoryStoredDigests();
+    var turns =
+        Stream.of(primary.stream(), Stream.of(transientFailures(4)), fallback.stream())
+            .flatMap(turn -> turn)
+            .toArray(Turn[]::new);
+    var engine = engine(ScriptedChatModel.scripted(turns), new InMemoryCheckpointStore(), stored);
+
+    // when
+    var finished = engine.digest(dayOf(ORDINARY_DAY), variant, false);
+
+    // then
+    assertThat(finished.run().outcome()).isEqualTo(RunOutcome.ANSWERED);
+    assertThat(stored.runs()).isEmpty();
+  }
+
+  @Test
+  void shouldReplaceTheStoredResultWithAFreshOne() {
+    // given
+    var stored = new InMemoryStoredDigests();
+    var model =
+        ScriptedChatModel.replying(
+            text(selected()), text(selected(3)), text(grouped(storyWith(3))), text(written(1)));
+    engine(model, new InMemoryCheckpointStore(), stored)
+        .digest(dayOf(ORDINARY_DAY), Variant.CHAIN, false);
+
+    // when
+    var fresh =
+        engine(model, new InMemoryCheckpointStore(), stored)
+            .digest(dayOf(ORDINARY_DAY), Variant.CHAIN, true);
+
+    // then
+    assertThat(fresh.run().outcome()).isEqualTo(RunOutcome.ANSWERED);
+    assertThat(fresh.builtAt()).isNull();
+    assertThat(stored.runs()).containsExactly(fresh.run());
+  }
+
+  @Test
+  void shouldKeepTheStoredResultWhenAFreshRunFails() {
+    // given
+    var stored = new InMemoryStoredDigests();
+    var model = ScriptedChatModel.replying(text(selected()), refusal());
+    var first =
+        engine(model, new InMemoryCheckpointStore(), stored)
+            .digest(dayOf(ORDINARY_DAY), Variant.CHAIN, false);
+
+    // when
+    var fresh =
+        engine(model, new InMemoryCheckpointStore(), stored)
+            .digest(dayOf(ORDINARY_DAY), Variant.CHAIN, true);
+
+    // then
+    assertThat(fresh.run().outcome()).isEqualTo(RunOutcome.MODEL_REFUSED);
+    assertThat(stored.runs()).containsExactly(first.run());
+  }
+
+  @Test
+  void shouldReturnTheResultOfATwinThatEndedBeforeTheClaim() {
+    // given
+    var stored = new InMemoryStoredDigests();
+    var twin = new DigestRun.NotFound(RunId.random());
+    var checkpoints = new InMemoryCheckpointStore();
+    CheckpointStore afterTheTwin =
+        claim -> {
+          stored.save(new DigestKey(claim.key().request(), claim.key().versions()), twin);
+          return checkpoints.claim(claim);
+        };
+    var model = ScriptedChatModel.replying();
+
+    // when
+    var finished =
+        engine(model, afterTheTwin, stored).digest(dayOf(ORDINARY_DAY), Variant.CHAIN, false);
+
+    // then
+    assertThat(finished).isEqualTo(new FinishedRun(twin, null, InMemoryStoredDigests.BUILT_AT));
+    assertThat(model.prompts()).isEmpty();
+    assertThat(checkpoints.isDiscarded()).isTrue();
+  }
+
+  @Test
+  void shouldLeaveTheKeyResumableWhenTheSecondLookFails() {
+    // given
+    var stored = mock(StoredDigestRepository.class);
+    var stopped = afterTheFirstStage(new PaidUsage(1, 100));
+    CheckpointStore thenDatabaseDown =
+        claim -> {
+          var key = new DigestKey(claim.key().request(), claim.key().versions());
+          given(stored.find(key, dayOf(ORDINARY_DAY)))
+              .willThrow(new IllegalStateException("database down"));
+          return stopped.claim(claim);
+        };
+    var engine = engine(ScriptedChatModel.replying(), thenDatabaseDown, stored);
+
+    // when
+    var thrown = catchThrowable(() -> engine.digest(dayOf(ORDINARY_DAY), Variant.CHAIN, false));
+
+    // then
+    assertThat(thrown).hasMessage("database down");
+    assertThat(stopped.released()).contains(new PaidUsage(1, 100));
+    assertThat(stopped.isDiscarded()).isFalse();
   }
 }

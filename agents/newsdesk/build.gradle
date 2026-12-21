@@ -13,8 +13,8 @@ dependencies {
   implementation libs.resilience4j.micrometer
   implementation libs.spring.ai.starter.anthropic
   implementation libs.spring.boot.starter.jooq
-  // Without Boot's Flyway starter: platform-core runs the only migrations this agent has.
-  implementation libs.flyway.core
+  // For the stored digests; platform-core runs the checkpoints' migrations itself.
+  implementation libs.spring.boot.starter.flyway
   runtimeOnly libs.flyway.postgresql
   runtimeOnly libs.postgresql
   // Votes and workers keep their run's trace on their own threads.
@@ -56,7 +56,7 @@ tasks.named('test') {
 tasks.withType(Test).configureEach {
   // A developer's corpus setting would point the tests at the private corpus (#87).
   environment.remove('NEWSDESK_CORPUS_DIR')
-  // Nor at the owner's database: tests empty its checkpoint tables.
+  // Nor at the owner's database: tests empty its tables.
   [
     'DATABASE_HOST',
     'DATABASE_PORT',

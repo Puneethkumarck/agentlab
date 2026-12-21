@@ -1,7 +1,7 @@
 spring:
   application:
     name: newsdesk
-  # Checkpoints of unfinished runs (docs/adr/0004): the local stack's Postgres, shared with other agents.
+  # Checkpoints of unfinished runs and stored digests (docs/adr/0004): the local stack's Postgres, shared with other agents.
   datasource:
     url: jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:agentlab}
     username: ${DATABASE_USERNAME:agentlab}
@@ -14,6 +14,11 @@ spring:
         # Seconds.
         connectTimeout: 2
         socketTimeout: 5
+  flyway:
+    # The stored digests. A schema and history of its own: other agents may use the same database.
+    locations: classpath:db/newsdesk
+    default-schema: newsdesk
+    table: newsdesk_schema_history
   jooq:
     sql-dialect: postgres
 

@@ -13,6 +13,7 @@ import com.agentlab.newsdesk.application.config.CallProperties;
 import com.agentlab.newsdesk.application.config.PromptProperties;
 import com.agentlab.newsdesk.application.config.VariantProperties;
 import com.agentlab.newsdesk.domain.digest.DigestEngine;
+import com.agentlab.newsdesk.domain.digest.StoredDigestRepository;
 import com.agentlab.newsdesk.domain.digest.Variant;
 import com.agentlab.newsdesk.infrastructure.engine.BaselineWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.ChainWorkflow;
@@ -23,6 +24,7 @@ import com.agentlab.newsdesk.infrastructure.engine.OrchestratorWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.ParallelWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.RouteWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.StageOptionsFactory;
+import com.agentlab.newsdesk.infrastructure.engine.StoredDigests;
 import com.agentlab.newsdesk.infrastructure.engine.StoryPlanner;
 import com.agentlab.newsdesk.infrastructure.engine.StoryWorkers;
 import com.agentlab.newsdesk.infrastructure.engine.StoryWriter;
@@ -32,6 +34,7 @@ import com.agentlab.newsdesk.infrastructure.engine.mapper.DigestReplyMapperImpl;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.ParallelReplyMapperImpl;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.ReviewReplyMapperImpl;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.RouteReplyMapperImpl;
+import com.agentlab.newsdesk.test.digest.InMemoryStoredDigests;
 import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.checkpoint.CheckpointStore;
 import com.agentlab.platform.checkpoint.EarlierRun;
@@ -121,6 +124,20 @@ public final class EngineFixtures {
 
   public static DigestEngine engine(
       ChatModel model, CheckpointStore checkpoints, int atOnce, AuditLog audit) {
+    return engine(model, checkpoints, atOnce, audit, new InMemoryStoredDigests());
+  }
+
+  public static DigestEngine engine(
+      ChatModel model, CheckpointStore checkpoints, StoredDigestRepository stored) {
+    return engine(model, checkpoints, ONE_AT_A_TIME, event -> {}, stored);
+  }
+
+  private static DigestEngine engine(
+      ChatModel model,
+      CheckpointStore checkpoints,
+      int atOnce,
+      AuditLog audit,
+      StoredDigestRepository stored) {
     var ids = Map.of("anthropic", "primary");
     var options =
         new StageOptionsFactory(
@@ -162,7 +179,8 @@ public final class EngineFixtures {
         options,
         audit,
         telemetry,
-        checkpoints);
+        checkpoints,
+        new StoredDigests(stored, ObservationRegistry.NOOP));
   }
 
   public static InMemoryCheckpointStore afterTheFirstStage(PaidUsage usage) {

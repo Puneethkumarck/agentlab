@@ -94,6 +94,8 @@ class ResumeBusinessTest extends BusinessTest {
                 null,
                 resumed.runId(),
                 timedOut.runId(),
+                false,
+                null,
                 null,
                 List.of(),
                 DIGEST));
@@ -113,7 +115,15 @@ class ResumeBusinessTest extends BusinessTest {
     assertThat(resumed)
         .isEqualTo(
             new DigestRunResponse(
-                RunOutcome.ANSWERED, null, resumed.runId(), stopped, null, List.of(), DIGEST));
+                RunOutcome.ANSWERED,
+                null,
+                resumed.runId(),
+                stopped,
+                false,
+                null,
+                null,
+                List.of(),
+                DIGEST));
     assertThat(anthropic.messageHeaders("X-Stage")).containsExactly("group", "write");
   }
 
@@ -163,25 +173,16 @@ class ResumeBusinessTest extends BusinessTest {
     assertThat(fresh)
         .isEqualTo(
             new DigestRunResponse(
-                RunOutcome.ANSWERED, null, fresh.runId(), null, null, List.of(), DIGEST));
+                RunOutcome.ANSWERED,
+                null,
+                fresh.runId(),
+                null,
+                false,
+                null,
+                null,
+                List.of(),
+                DIGEST));
     assertThat(anthropic.messageRequests()).hasSize(3);
-  }
-
-  @Test
-  void shouldRunWholeAgainAfterAnAnswer() {
-    // given
-    anthropic.stubConversation(SELECTION, GROUPING, WRITING, SELECTION, GROUPING, WRITING);
-    send(REQUEST);
-
-    // when
-    var again = send(REQUEST).run();
-
-    // then
-    assertThat(again)
-        .isEqualTo(
-            new DigestRunResponse(
-                RunOutcome.ANSWERED, null, again.runId(), null, null, List.of(), DIGEST));
-    assertThat(anthropic.messageRequests()).hasSize(6);
   }
 
   @Test
@@ -204,6 +205,8 @@ class ResumeBusinessTest extends BusinessTest {
                 null,
                 resumed.runId(),
                 timedOut.runId(),
+                false,
+                null,
                 null,
                 List.of(),
                 ROUTED));
@@ -236,6 +239,8 @@ class ResumeBusinessTest extends BusinessTest {
                 null,
                 resumed.runId(),
                 timedOut.runId(),
+                false,
+                null,
                 null,
                 List.of(),
                 DIGEST));
@@ -265,7 +270,15 @@ class ResumeBusinessTest extends BusinessTest {
     assertThat(resumed)
         .isEqualTo(
             new DigestRunResponse(
-                RunOutcome.ANSWERED, null, resumed.runId(), stopped, null, List.of(), DIGEST));
+                RunOutcome.ANSWERED,
+                null,
+                resumed.runId(),
+                stopped,
+                false,
+                null,
+                null,
+                List.of(),
+                DIGEST));
     assertThat(anthropic.messageHeaders("X-Stage-Input"))
         .containsExactly("items=10", "items=10", "items=10", "items=3", "stories=1");
   }
@@ -283,7 +296,15 @@ class ResumeBusinessTest extends BusinessTest {
     assertThat(resumed)
         .isEqualTo(
             new DigestRunResponse(
-                RunOutcome.ANSWERED, null, resumed.runId(), stopped, null, List.of(), ROUTED));
+                RunOutcome.ANSWERED,
+                null,
+                resumed.runId(),
+                stopped,
+                false,
+                null,
+                null,
+                List.of(),
+                ROUTED));
     assertThat(anthropic.messageHeaders("X-Stage"))
         .containsExactly("write-regulation", "write-technology");
     assertThat(anthropic.messageHeaders("X-Stage-Input")).containsExactly("stories=2", "stories=3");
@@ -312,6 +333,8 @@ class ResumeBusinessTest extends BusinessTest {
                 null,
                 resumed.runId(),
                 timedOut.runId(),
+                false,
+                null,
                 null,
                 List.of(),
                 new DigestResponse(storiesOf(ORDINARY_DAY, 1, 7), 0, false)));
@@ -342,7 +365,15 @@ class ResumeBusinessTest extends BusinessTest {
     assertThat(resumed)
         .isEqualTo(
             new DigestRunResponse(
-                RunOutcome.ANSWERED, null, resumed.runId(), stopped, null, List.of(), ROUTED));
+                RunOutcome.ANSWERED,
+                null,
+                resumed.runId(),
+                stopped,
+                false,
+                null,
+                null,
+                List.of(),
+                ROUTED));
     assertThat(anthropic.messageHeaders("X-Stage-Input")).containsExactly("stories=2");
   }
 }

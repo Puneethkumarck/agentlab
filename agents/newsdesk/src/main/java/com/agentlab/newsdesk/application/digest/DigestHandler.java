@@ -39,6 +39,6 @@ public class DigestHandler {
 
   private DigestResult digest(NewsDay day, DigestQuery query, List<FeedGap> gaps) {
     var finished = engine.digest(day, query.variant(), query.fresh());
-    return new DigestResult(finished.run(), finished.resumedFrom(), gaps);
+    return new DigestResult(finished.run(), finished.resumedFrom(), finished.builtAt(), gaps);
   }
 }

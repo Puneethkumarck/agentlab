@@ -54,6 +54,7 @@ abstract class BusinessTest {
   @BeforeEach
   void startClean() {
     database.execute("DELETE FROM agentlab_checkpoints.run_claim");
+    database.execute("DELETE FROM newsdesk.stored_digest");
     resetModel();
   }
 

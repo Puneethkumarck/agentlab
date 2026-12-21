@@ -34,7 +34,15 @@ class RunTimeoutBusinessTest extends BusinessTest {
     assertThat(response)
         .isEqualTo(
             new DigestRunResponse(
-                RunOutcome.TIMEOUT, "AGL-NWS-0008", response.runId(), null, null, null, null));
+                RunOutcome.TIMEOUT,
+                "AGL-NWS-0008",
+                response.runId(),
+                null,
+                false,
+                null,
+                null,
+                null,
+                null));
     assertThat(anthropic.messageRequests()).hasSize(1);
   }
 }

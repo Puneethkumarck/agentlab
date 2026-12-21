@@ -60,6 +60,8 @@ class OrchestratorBusinessTest extends BusinessTest {
                 null,
                 response.runId(),
                 null,
+                false,
+                null,
                 null,
                 List.of(),
                 new DigestResponse(
@@ -110,6 +112,8 @@ class OrchestratorBusinessTest extends BusinessTest {
                 "AGL-NWS-0005",
                 response.runId(),
                 null,
+                false,
+                null,
                 null,
                 List.of(),
                 null));
@@ -135,6 +139,8 @@ class OrchestratorBusinessTest extends BusinessTest {
                 RunOutcome.INVALID_ANSWER,
                 "AGL-NWS-0001",
                 response.runId(),
+                null,
+                false,
                 null,
                 "write-story",
                 null,
@@ -167,7 +173,15 @@ class OrchestratorBusinessTest extends BusinessTest {
     assertThat(refused)
         .isEqualTo(
             new DigestRunResponse(
-                RunOutcome.MODEL_REFUSED, "AGL-NWS-0011", refused.runId(), null, null, null, null));
+                RunOutcome.MODEL_REFUSED,
+                "AGL-NWS-0011",
+                refused.runId(),
+                null,
+                false,
+                null,
+                null,
+                null,
+                null));
     assertThat(again.outcome()).isEqualTo(RunOutcome.ANSWERED);
     assertThat(again.resumedFrom()).isNull();
     assertThat(anthropic.messageRequests()).hasSize(3);

@@ -87,6 +87,8 @@ class ChainBusinessTest extends BusinessTest {
                 null,
                 response.runId(),
                 null,
+                false,
+                null,
                 null,
                 List.of(),
                 new DigestResponse(
@@ -132,6 +134,8 @@ class ChainBusinessTest extends BusinessTest {
                 "AGL-NWS-0005",
                 response.runId(),
                 null,
+                false,
+                null,
                 null,
                 List.of(),
                 null));
@@ -170,6 +174,8 @@ class ChainBusinessTest extends BusinessTest {
                 RunOutcome.INVALID_ANSWER,
                 "AGL-NWS-0001",
                 response.runId(),
+                null,
+                false,
                 null,
                 stage,
                 null,

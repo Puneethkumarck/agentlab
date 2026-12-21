@@ -16,6 +16,6 @@
 | <a id="agl-nws-0201"></a>AGL-NWS-0201 | 409 | Not ready yet: the day has not ended or still has a gap, and its deadline (`newsdesk.news-day.deadline`, 48 h after the day ends) has not passed. Ask again later. No model call is made. |
 | <a id="agl-nws-0202"></a>AGL-NWS-0202 | 400 | Too many gaps: more than the allowed share of the day's feeds (`newsdesk.news-day.max-gap-share`, default half) had a gap at the deadline. `details.errors.feeds` names them. The day stays refused. No model call is made. |
 | <a id="agl-nws-0203"></a>AGL-NWS-0203 | 400 | Unknown variant; the message names the ones that exist. No model call is made. |
-| <a id="agl-nws-0204"></a>AGL-NWS-0204 | 409 | Still running: a run of the same day, items and variant holds the request. `fresh` gets it too. Ask again once that run has ended; after a crash the hold ends by itself, at most the variant's timeout plus `agentlab.checkpoints.lease-margin` (2 min) after its last checkpoint. No model call is made. |
+| <a id="agl-nws-0204"></a>AGL-NWS-0204 | 409 | Still running: a run of the same day, items and variant holds the request, and no digest is stored for it. `fresh` gets it even when one is. Ask again once that run has ended; after a crash the hold ends by itself, at most the variant's timeout plus `agentlab.checkpoints.lease-margin` (2 min) after its last checkpoint. No model call is made. |
 
 AGL-NWS-0009 (stagnated) is never sent: no variant calls tools, so no step can repeat a tool call.

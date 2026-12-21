@@ -12,6 +12,7 @@ It is for anyone who wants to follow this field without reading every feed. It i
 | Ask for a day without news on the subject | Says that there is none |
 | Ask for a day that was not fully captured | Names the feeds with a gap, or refuses when too much is missing |
 | Send the same request again after a crash or a timeout | Goes on where it stopped |
+| Send the same request again after an answer | Returns the stored digest, with no model call |
 
 **What it does not do:** it collects no news itself. It reads a folder of feeds that were captured earlier, and only their titles and short teasers, not the full articles. It can be wrong, so follow the links when it matters. A digest of a sample day costs $0.02 to $0.04.
 
@@ -439,7 +440,7 @@ From the repository root, `docker compose up --build -d --wait` starts the news 
 curl -s localhost:8081/v1/digests -H 'Content-Type: application/json' -d '{"date":"2026-02-10"}'
 ```
 
-`date` is a UTC day. `variant` is optional (`chain`, the default, `route`, `parallel`, `orchestrator-workers`, `evaluator-optimizer` or `baseline`), and so is `fresh` ([Unfinished runs](#unfinished-runs)). The answer is 200 with an outcome, the run ID and `resumedFrom`, the ID of the earlier run this one resumed, if any:
+`date` is a UTC day. `variant` is optional (`chain`, the default, `route`, `parallel`, `orchestrator-workers`, `evaluator-optimizer` or `baseline`), and so is `fresh` ([Stored digests](#stored-digests), [Unfinished runs](#unfinished-runs)). The answer is 200 with an outcome, the run ID, `resumedFrom`, the ID of the earlier run this one resumed, if any, and `stored` with `builtAt`:
 
 | Outcome | The body also carries |
 | --- | --- |
@@ -448,7 +449,17 @@ curl -s localhost:8081/v1/digests -H 'Content-Type: application/json' -d '{"date
 | `INVALID_ANSWER` | `stage`: the stage whose reply was still invalid after its one repair, or `vote` when more than one vote in ten failed |
 | `STEP_LIMIT`, `BUDGET_EXHAUSTED`, `TIMEOUT`, `GUARD_TRIPPED`, `MODEL_REFUSED` | Nothing more |
 
-A day that is not captured, not ready yet or has too many gaps, and an unknown variant, are request errors, refused before any model call. So is a request whose identical twin is still running.
+A day that is not captured, not ready yet or has too many gaps, and an unknown variant, are request errors, refused before any model call. So is a request whose identical twin is still running, unless it has a stored digest.
+
+### Stored digests
+
+A result that is `ANSWERED` or `NOT_FOUND` is kept in the news desk's own Postgres table, `newsdesk.stored_digest`. Send the same request again and you get it back at once, without a model call: `stored` is true, `builtAt` says when it was built, and `runId` names the run that built it.
+
+- **Same request** means what it means for an [unfinished run](#unfinished-runs), so a new prompt version or model never returns an old digest. Nothing expires.
+- **`"fresh": true`** never reads the stored digest. It replaces it when it ends `ANSWERED` or `NOT_FOUND`; otherwise the old one stays. While it runs, the same request without `fresh` still gets the old one.
+- **Only the pinned model's** results are stored. When the fallback model helped, you get the digest, and the next request builds it again.
+- **Gaps** are not stored: `feedsWithGap` is worked out for each request.
+- **Postgres** must be up to look a digest up. If saving one fails, you still get it, and the log says so.
 
 ### Unfinished runs
 
@@ -463,7 +474,7 @@ The valid reply of each stage, of each vote and of each worker is saved in Postg
 ## How a digest is built
 
 1. `DigestHandler` reads the news day and refuses the ones that cannot be asked for.
-2. `WorkflowDigestAdapter`, shared by every variant, claims the request, starts the run and its trace, and ends a day without items as "not found".
+2. `WorkflowDigestAdapter`, shared by every variant, returns the stored digest if there is one. Otherwise it claims the request, starts the run and its trace, and ends a day without items as "not found".
 3. The variant's `DigestWorkflow` calls its stages through the platform's `StageCaller`. See the table below.
 4. Code checks each reply. A reply that breaks a rule gets one repair; a stage still invalid after it ends the run `INVALID_ANSWER`.
 
@@ -518,7 +529,7 @@ The relevance rule, the ranking rule and the variant's prompts are versioned fil
 | `newsdesk.variants.evaluator-optimizer.pass-mark` | `8` | The editor's score, from 1 to 10, from which a draft is the answer |
 | `newsdesk.calls.max-concurrent` | `5` | Votes and workers in flight at once, over all runs together. Keep it at or below `DATABASE_POOL_SIZE`: a reply whose save finds no free connection within 2 s is not saved |
 
-Each run is one trace: the `newsdesk run` span carries the variant (`agentlab.run.variant`), outcome, tokens, cost and prompt versions, and each `chat` span the stage (`agentlab.stage`), its tokens and its cost (`agentlab.call.cost_usd`). A repair is a second `chat` span of its stage. A worker has a span of its own, `newsdesk child run`, between the two, with its share of the steps, tokens and cost; metrics and the summary line count only the run. The `run_summary` log line names the variant too. A resumed run names the earlier one (`agentlab.run.resumed_from`, `resumedFrom`) and counts only its own steps, tokens and cost. Each model request also carries its stage and its input numbers in the headers `X-Stage` and `X-Stage-Input`.
+Each run is one trace: the `newsdesk run` span carries the variant (`agentlab.run.variant`), outcome, tokens, cost and prompt versions, and each `chat` span the stage (`agentlab.stage`), its tokens and its cost (`agentlab.call.cost_usd`). A repair is a second `chat` span of its stage. A worker has a span of its own, `newsdesk child run`, between the two, with its share of the steps, tokens and cost; metrics and the summary line count only the run. The `run_summary` log line names the variant too. A resumed run names the earlier one (`agentlab.run.resumed_from`, `resumedFrom`) and counts only its own steps, tokens and cost. A returned stored digest is no run: it has the span `newsdesk stored digest` instead, with `newsdesk.stored.run_id` and `newsdesk.stored.built_at`, no cost, and no summary line. Each model request also carries its stage and its input numbers in the headers `X-Stage` and `X-Stage-Input`.
 
 ## Recorded model replies
 

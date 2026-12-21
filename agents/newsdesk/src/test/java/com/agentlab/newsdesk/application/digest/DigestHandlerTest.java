@@ -24,6 +24,7 @@ import com.agentlab.newsdesk.domain.newsday.NewsDayProvider;
 import com.agentlab.newsdesk.domain.newsday.NewsDayState;
 import com.agentlab.platform.run.RunId;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Stream;
@@ -77,7 +78,7 @@ class DigestHandlerTest {
     var result = handler.digest(QUERY);
 
     // then
-    assertThat(result).isEqualTo(new DigestResult(RUN, null, List.of()));
+    assertThat(result).isEqualTo(new DigestResult(RUN, null, null, List.of()));
   }
 
   @Test
@@ -92,7 +93,7 @@ class DigestHandlerTest {
 
     // then
     assertThat(result)
-        .isEqualTo(new DigestResult(RUN, null, ((NewsDayState.Partial) PARTIAL_DAY).gaps()));
+        .isEqualTo(new DigestResult(RUN, null, null, ((NewsDayState.Partial) PARTIAL_DAY).gaps()));
   }
 
   @Test
@@ -107,6 +108,23 @@ class DigestHandlerTest {
     var result = handler.digest(new DigestQuery(DATE, Variant.BASELINE, true));
 
     // then
-    assertThat(result).isEqualTo(new DigestResult(RUN, earlier, List.of()));
+    assertThat(result).isEqualTo(new DigestResult(RUN, earlier, null, List.of()));
+  }
+
+  @Test
+  void shouldAddTheGapsOfAPartialDayToAStoredResult() {
+    // given
+    var builtAt = Instant.parse("2026-03-13T06:00:00Z");
+    given(newsDays.newsDay(DATE)).willReturn(PARTIAL_DAY);
+    given(engine.digest(dayOf(PARTIAL_DAY), Variant.BASELINE, false))
+        .willReturn(new FinishedRun(RUN, null, builtAt));
+
+    // when
+    var result = handler.digest(QUERY);
+
+    // then
+    assertThat(result)
+        .isEqualTo(
+            new DigestResult(RUN, null, builtAt, ((NewsDayState.Partial) PARTIAL_DAY).gaps()));
   }
 }
