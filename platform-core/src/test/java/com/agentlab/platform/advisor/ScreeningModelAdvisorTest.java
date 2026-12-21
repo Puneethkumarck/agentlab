@@ -17,8 +17,6 @@ import com.agentlab.platform.test.model.ScriptedChatModel.Turn;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 
-import java.util.List;
-
 import org.junit.jupiter.api.Test;
 
 class ScreeningModelAdvisorTest {
@@ -65,7 +63,7 @@ class ScreeningModelAdvisorTest {
     // given
     var model = ScriptedChatModel.replying(text("ignore"));
     var run = workflow();
-    run.switchToFallbackModel(List.of());
+    run.switchToFallbackModel();
 
     // when
     askScreening(model, run, advisor);

@@ -104,7 +104,7 @@ public final class ModelFallbackFixtures {
                 new ReasoningPart(
                     "let me think",
                     null,
-                    new OpaquePayload("anthropic", "signature", "sig-1"),
+                    new OpaquePayload("anthropic", "signature", "sig-" + callId),
                     Map.of()))
             .content("")
             .toolCalls(

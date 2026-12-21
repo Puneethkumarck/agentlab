@@ -8,7 +8,6 @@ import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.function.Predicate;
-import java.util.stream.IntStream;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.client.ChatClientRequest;
@@ -86,15 +85,12 @@ public class ModelFallbackAdvisor implements CallAdvisor {
       ChatClientRequest request, CallAdvisorChain chain, @Nullable RunContext run) {
     fallbacks.increment();
     var prompt = request.prompt();
-    var history = prompt.getInstructions();
     if (run != null) {
-      run.switchToFallbackModel(history);
+      run.switchToFallbackModel();
     }
-    var beforeSwitch = run == null ? history.size() : run.messagesBeforeFallback(history);
     var messages =
-        IntStream.range(0, history.size())
-            .mapToObj(index ->
-                index < beforeSwitch ? withoutReasoning(history.get(index)) : history.get(index))
+        prompt.getInstructions().stream()
+            .map(message -> withoutForeignThinking(message, run))
             .toList();
     var options = prompt.getOptions();
     var fallbackOptions =
@@ -107,8 +103,9 @@ public class ModelFallbackAdvisor implements CallAdvisor {
             .prompt(prompt.mutate().messages(messages).chatOptions(fallbackOptions).build())
             .build();
     try {
-      return ModelCalls.recorded(
-          run, fallbackRequest, retry.execute(() -> chain.copy(this).nextCall(fallbackRequest)));
+      var response = retry.execute(() -> chain.copy(this).nextCall(fallbackRequest));
+      recordThinking(run, response);
+      return ModelCalls.recorded(run, fallbackRequest, response);
     } catch (RetryException exhausted) {
       var failure = exhausted.getLastException();
       if (transientError.test(failure)) {
@@ -118,12 +115,23 @@ public class ModelFallbackAdvisor implements CallAdvisor {
     }
   }
 
-  private static Message withoutReasoning(Message message) {
+  private static void recordThinking(@Nullable RunContext run, ChatClientResponse response) {
+    var reply = response.chatResponse();
+    if (run != null && reply != null) {
+      reply
+          .getResults()
+          .forEach(result -> run.recordFallbackThinking(result.getOutput().getReasoning()));
+    }
+  }
+
+  private static Message withoutForeignThinking(Message message, @Nullable RunContext run) {
     if (message instanceof AssistantMessage assistant && !assistant.getReasoning().isEmpty()) {
       return AssistantMessage.builder()
           .parts(
               assistant.getParts().stream()
-                  .filter(part -> !(part instanceof ReasoningPart))
+                  .filter(part ->
+                      !(part instanceof ReasoningPart)
+                          || (run != null && run.isFallbackThinking(part)))
                   .toList())
           .properties(assistant.getMetadata())
           .build();

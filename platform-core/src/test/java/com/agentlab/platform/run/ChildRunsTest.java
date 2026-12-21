@@ -196,29 +196,26 @@ class ChildRunsTest {
     var second = children.start().orElseThrow();
 
     // when
-    first.switchToFallbackModel(List.of("system", "first"));
+    first.switchToFallbackModel();
 
     // then
     assertThat(List.of(parent, first, second)).allMatch(RunContext::onFallbackModel);
   }
 
   @Test
-  void shouldTellApartTheMessagesEachChildHadBeforeItsOwnFirstFallbackCall() {
+  void shouldKeepTheFallbackThinkingOfAChildToItself() {
     // given
-    var children = workflow(new RunBudget(20, 1_000, MINUTE), clock, stops, outputs).children(2, 2);
+    var parent = workflow(new RunBudget(20, 1_000, MINUTE), clock, stops, outputs);
+    var children = parent.children(2, 2);
     var first = children.start().orElseThrow();
     var second = children.start().orElseThrow();
-    first.switchToFallbackModel(List.of("system", "first"));
 
     // when
-    second.switchToFallbackModel(List.of("system", "second", "primary reply", "repair"));
+    first.recordFallbackThinking(List.of("thought"));
 
     // then
-    assertThat(first.messagesBeforeFallback(List.of("system", "first", "fallback reply")))
-        .isEqualTo(2);
-    assertThat(
-            second.messagesBeforeFallback(List.of("system", "second", "primary reply", "repair")))
-        .isEqualTo(4);
+    assertThat(first.isFallbackThinking("thought")).isTrue();
+    assertThat(List.of(parent, second)).noneMatch(run -> run.isFallbackThinking("thought"));
   }
 
   @Test
