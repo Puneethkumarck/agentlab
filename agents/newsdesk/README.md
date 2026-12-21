@@ -187,9 +187,9 @@ The same digest can be made in one big call or in several small ones. This agent
 
 ![Six variants: baseline, chain, route, parallel, orchestrator-workers and evaluator-optimizer. The baseline, the chain and the route are built.](docs/images/six-variants.svg)
 
-**The two that exist**
+**The three that exist**
 
-![The two that exist: 1. The baseline does everything at once. 2. The chain does one thing at a time. It is the default. 3. On the sample days both pass. That is too easy to pick a winner.](docs/images/six-ways.svg)
+![The three that exist: 1. The baseline does everything at once. 2. The chain does one thing at a time. It is the default. 3. The route gives each story to a writer for its category. 4. On the sample days all three pass. That is too easy to pick a winner.](docs/images/six-ways.svg)
 
 | What it does | How |
 | --- | --- |
@@ -199,15 +199,16 @@ The same digest can be made in one big call or in several small ones. This agent
 
 **Numbers to remember**
 
-- **2 of 6** ways built
+- **3 of 6** ways built
 - **5.6 s** median, baseline
 - **7.1 s** median, chain
+- **10.4 s** median, route
 
 **Good to know**
 
 - Which way is best on real news is still open. Days labelled by the owner will show it.
 
-In the code: `BaselineWorkflow`, `ChainWorkflow`, `DigestWorkflow`. The details: [How a digest is built](#how-a-digest-is-built).
+In the code: `BaselineWorkflow`, `ChainWorkflow`, `RouteWorkflow`, `DigestWorkflow`. The details: [How a digest is built](#how-a-digest-is-built).
 
 ### 6. The model picks numbers, code adds the links
 
@@ -385,6 +386,7 @@ In the code: `RecordedDigestBusinessTest`, `DigestEvalBusinessTest`, `LabelSheet
 | `RequestKeys` | Tells whether two requests are the same | [7. Pick up where it stopped](#7-pick-up-where-it-stopped) |
 | `ChainWorkflow` | Builds the digest in three stages | [5. One digest, six ways to build it](#5-one-digest-six-ways-to-build-it) |
 | `BaselineWorkflow` | Builds it in one call | [5. One digest, six ways to build it](#5-one-digest-six-ways-to-build-it) |
+| `RouteWorkflow` | Gives each story to a writer for its category | [5. One digest, six ways to build it](#5-one-digest-six-ways-to-build-it) |
 | `DigestPrompts` | Fills the prompts, with a fence around each item | [8. News that gives orders](#8-news-that-gives-orders) |
 | `Selection` | Checks stage 1: only items of the day | [3. Is this about payments?](#3-is-this-about-payments) |
 | `Grouping` | Checks stage 2: every item in one story | [4. Who said the same thing?](#4-who-said-the-same-thing) |
