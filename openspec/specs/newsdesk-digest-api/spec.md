@@ -56,7 +56,7 @@ The body of an answered or "not found" run SHALL list the feeds that have a gap 
 - **THEN** the body lists `authority` and `tollgate`, and the model request mentions no gap
 
 ### Requirement: Nothing in scope is "not found"
-A day with no items SHALL end `NOT_FOUND` without a model call. A day whose items are all out of scope SHALL end `NOT_FOUND`, in the chain without a call after its first stage. Both SHALL carry `AGL-NWS-0005`, the run ID and no digest.
+A day with no items SHALL end `NOT_FOUND` without a model call. A day whose items are all out of scope SHALL end `NOT_FOUND`, in the chain and the route without a call after its first stage. Both SHALL carry `AGL-NWS-0005`, the run ID and no digest.
 
 #### Scenario: Empty day
 - **WHEN** a client asks for 2026-02-03
@@ -65,6 +65,10 @@ A day with no items SHALL end `NOT_FOUND` without a model call. A day whose item
 #### Scenario: Quiet day
 - **WHEN** a client asks for 2026-02-13 and the model selects no item
 - **THEN** the run ends `NOT_FOUND` after one model call
+
+#### Scenario: Quiet day in the route
+- **WHEN** a client asks for the route digest of 2026-02-13 and `select` returns no item
+- **THEN** the run ends `NOT_FOUND` after one model call, and no writer is called
 
 ### Requirement: Bounded runs end with their outcome
 A run SHALL be bounded by the variant's step cap, timeout and a token budget that grows with the day's number of items. The step cap SHALL be the variant's designed number of calls plus one repair for each. A run stopped by one of them, by the output guard or by a refusal SHALL return 200 with that outcome, its error code and the run ID, and no digest. A reply that crosses the token budget SHALL end the run so even when it is valid.
@@ -95,6 +99,10 @@ A stage still invalid after its one repair SHALL end the run `INVALID_ANSWER` wi
 #### Scenario: A later stage
 - **WHEN** the chain's `group` stage is invalid twice
 - **THEN** the body has outcome `INVALID_ANSWER` and the stage `group`, after three model calls
+
+#### Scenario: One of the writers
+- **WHEN** the route's writer of a business story is invalid twice
+- **THEN** the body has outcome `INVALID_ANSWER`, the stage `write-business` and no digest
 
 ### Requirement: Model outage
 When the primary and the fallback model are both unavailable, the API SHALL return 503 with `AGL-NWS-0002` and the run ID. A model request the provider rejects SHALL be a 500 with `AGL-NWS-0004` and no internal detail.
@@ -151,3 +159,7 @@ A request for the same day, items and variant, under the same model and prompt v
 #### Scenario: After an answer
 - **WHEN** a client sends the request again after it was answered
 - **THEN** the run is whole and `resumedFrom` is null
+
+#### Scenario: Between two writers
+- **WHEN** a route run of three stories stops by timeout or model outage after its first story was written, and the client sends the request again
+- **THEN** only the writers of the second and the third story call the model, the digest holds all three stories, and `resumedFrom` names the first run
