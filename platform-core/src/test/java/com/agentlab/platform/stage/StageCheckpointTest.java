@@ -2,6 +2,7 @@ package com.agentlab.platform.stage;
 
 import static com.agentlab.platform.advisor.ModelFallbackFixtures.FALLBACK;
 import static com.agentlab.platform.advisor.ModelFallbackFixtures.PRIMARY;
+import static com.agentlab.platform.advisor.ModelFallbackFixtures.replyThenTransientFailures;
 import static com.agentlab.platform.advisor.ModelFallbackFixtures.transientFailures;
 import static com.agentlab.platform.run.RunFixtures.workflow;
 import static com.agentlab.platform.stage.StageFixtures.BERTHS;
@@ -11,6 +12,7 @@ import static com.agentlab.platform.stage.StageFixtures.TOO_MANY_FREE;
 import static com.agentlab.platform.stage.StageFixtures.VALID;
 import static com.agentlab.platform.stage.StageFixtures.berths;
 import static com.agentlab.platform.stage.StageFixtures.caller;
+import static com.agentlab.platform.stage.StageFixtures.callingBetweenReplyAndSave;
 import static com.agentlab.platform.stage.StageFixtures.guardrails;
 import static com.agentlab.platform.stage.StageFixtures.slow;
 import static com.agentlab.platform.test.model.ScriptedChatModel.text;
@@ -27,6 +29,7 @@ import com.agentlab.platform.test.model.ScriptedChatModel;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -135,6 +138,68 @@ class StageCheckpointTest {
     caller(model, guardrails).call(run, otherMessages, INPUT, berths());
 
     // then
+    assertThat(model.prompts()).hasSize(1);
+  }
+
+  @Test
+  void shouldSaveAStageUnderItsOwnModelWhenAnotherCallMovedTheRunToTheFallback() {
+    // given
+    var model =
+        new RoutingModel(
+            ScriptedChatModel.scripted(replyThenTransientFailures(text(VALID), 4)),
+            ScriptedChatModel.replying(text(VALID)));
+    var outputs = new InMemoryStageOutputs();
+    var run = workflow(RunBudget.defaults(), nanos, PaidUsage.NONE, outputs);
+    var other = StageInput.items(List.of(3));
+    var stages = new AtomicReference<StageCaller>();
+    try (var between =
+        callingBetweenReplyAndSave(() -> stages.get().call(run, MESSAGES, other, berths()))) {
+      stages.set(caller(model, between));
+
+      // when
+      stages.get().call(run, MESSAGES, INPUT, berths());
+    }
+
+    // then
+    assertThat(outputs.stages())
+        .containsExactly(
+            new SavedStage("berths", CheckpointInput.of(other, MESSAGES), FALLBACK, VALID), SAVED);
+  }
+
+  @Test
+  void shouldSaveEveryVoteOnOneInputUnderItsNumber() {
+    // given
+    var model = ScriptedChatModel.replying(text(VALID), text(VALID));
+    var outputs = new InMemoryStageOutputs();
+    var run = workflow(RunBudget.defaults(), nanos, PaidUsage.NONE, outputs);
+    var stages = caller(model, guardrails);
+    stages.vote(run, MESSAGES, INPUT, 1, berths());
+
+    // when
+    stages.vote(run, MESSAGES, INPUT, 2, berths());
+
+    // then
+    assertThat(outputs.stages())
+        .extracting(SavedStage::input)
+        .containsExactly(SAVED.input() + " vote=1", SAVED.input() + " vote=2");
+  }
+
+  @Test
+  void shouldAskOnlyTheVoteThatHasNoCheckpoint() {
+    // given
+    var model = ScriptedChatModel.replying(text(VALID));
+    var first = new SavedStage("berths", SAVED.input() + " vote=1", PRIMARY, VALID);
+    var run = workflow(RunBudget.defaults(), nanos, CARRIED, new InMemoryStageOutputs(first));
+    var stages = caller(model, guardrails);
+
+    // when
+    var replies =
+        List.of(
+            stages.vote(run, MESSAGES, INPUT, 1, berths()),
+            stages.vote(run, MESSAGES, INPUT, 2, berths()));
+
+    // then
+    assertThat(replies).containsOnly(new StageReply.Valid<>(BERTHS));
     assertThat(model.prompts()).hasSize(1);
   }
 

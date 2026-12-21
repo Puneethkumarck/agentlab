@@ -22,6 +22,8 @@ import org.springframework.ai.model.tool.ToolCallingChatOptions;
 @Slf4j
 public class RunBudgetAdvisor implements CallAdvisor {
 
+  public static final String VOTE_KEY = "agentlab-vote";
+
   public static final int ORDER = ToolCallingAdvisor.DEFAULT_ORDER + 10;
 
   @Override
@@ -37,7 +39,7 @@ public class RunBudgetAdvisor implements CallAdvisor {
     var response = chain.nextCall(request);
     var reply = response.chatResponse();
     var stop =
-        ModelReplies.refused(reply)
+        ModelReplies.refused(reply) && !isVote(request.prompt())
             ? run.afterRefusal(ModelReplies.tokens(reply))
             : run.afterModelCall(ModelReplies.tokens(reply), ModelReplies.step(reply));
     if (stop.isEmpty() || run.keepsLateReply()) {
@@ -62,6 +64,12 @@ public class RunBudgetAdvisor implements CallAdvisor {
             && options.getToolContext().get(RunContext.KEY) instanceof RunContext run
         ? Optional.of(run)
         : Optional.empty();
+  }
+
+  private static boolean isVote(Prompt prompt) {
+    return prompt.getOptions() instanceof ToolCallingChatOptions options
+        && options.getToolContext() != null
+        && options.getToolContext().containsKey(VOTE_KEY);
   }
 
   private static ChatClientResponse stopped(

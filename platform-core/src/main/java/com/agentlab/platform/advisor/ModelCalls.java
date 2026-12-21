@@ -16,12 +16,13 @@ final class ModelCalls {
 
   static ChatClientResponse recorded(
       @Nullable RunContext run, ChatClientRequest request, ChatClientResponse response) {
-    if (run != null) {
-      var reply = response.chatResponse();
-      ModelReplies.model(request.prompt(), reply)
-          .ifPresent(model -> run.recordCall(new ModelCall(model, ModelReplies.usage(reply))));
+    var reply = response.chatResponse();
+    var model = ModelReplies.model(request.prompt(), reply);
+    if (run == null || model.isEmpty()) {
+      return response;
     }
-    return response;
+    run.recordCall(new ModelCall(model.get(), ModelReplies.usage(reply)));
+    return response.mutate().context(ModelReplies.ANSWERED_BY, model.get()).build();
   }
 
   static RuntimeException unchecked(Throwable failure) {

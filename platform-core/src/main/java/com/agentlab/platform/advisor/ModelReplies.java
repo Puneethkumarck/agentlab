@@ -28,6 +28,8 @@ import org.springframework.util.StringUtils;
 @NoArgsConstructor(access = PRIVATE)
 public final class ModelReplies {
 
+  public static final String ANSWERED_BY = "agentlab-answered-by";
+
   private static final String REFUSAL = "refusal";
 
   private static final JsonMapper CANONICAL =

@@ -1,7 +1,7 @@
 ## 1. Platform
 
-- [ ] 1.1 A checkpoint names the model of its own call; a test with a reply that lands after the switch
-- [ ] 1.2 `StageCaller.vote`: a refusal is an invalid vote, and each vote has its own checkpoint; tests for refusal, repair, guard and resume; the tests of ordinary refusals stay as they are
+- [x] 1.1 A checkpoint names the model of its own call; a test with a reply that lands after the switch
+- [x] 1.2 `StageCaller.vote`: a refusal is an invalid vote, and each vote has its own checkpoint; tests for refusal, repair, guard and resume; the tests of ordinary refusals stay as they are
 
 ## 2. Domain
 

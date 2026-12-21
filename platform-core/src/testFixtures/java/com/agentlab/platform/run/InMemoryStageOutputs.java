@@ -1,13 +1,13 @@
 package com.agentlab.platform.run;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public final class InMemoryStageOutputs implements StageOutputs {
 
-  private final List<SavedStage> stages = new ArrayList<>();
-  private final List<PaidUsage> usages = new ArrayList<>();
+  private final List<SavedStage> stages = new CopyOnWriteArrayList<>();
+  private final List<PaidUsage> usages = new CopyOnWriteArrayList<>();
 
   public InMemoryStageOutputs(SavedStage... stages) {
     this.stages.addAll(List.of(stages));
