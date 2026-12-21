@@ -3,10 +3,12 @@ package com.agentlab.platform.run;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.LongSupplier;
 
 import org.jspecify.annotations.Nullable;
@@ -29,7 +31,8 @@ public final class RunContext {
   private long tokens;
   private @Nullable Step previous;
   private @Nullable RunOutcome stopOutcome;
-  private @Nullable List<?> historyAtFallback;
+  private boolean switchedToFallback;
+  private final Set<Object> fallbackThinking = new HashSet<>();
   private final List<ModelCall> calls = new ArrayList<>();
   private List<?> recordedMessages = List.of();
   private final Map<Integer, String> notices = new HashMap<>();
@@ -244,21 +247,24 @@ public final class RunContext {
     return calls.stream().map(ModelCall::usage).reduce(TokenUsage.NONE, TokenUsage::plus);
   }
 
-  public synchronized void switchToFallbackModel(List<?> history) {
-    if (historyAtFallback == null) {
-      historyAtFallback = List.copyOf(history);
-    }
-    if (parent != null) {
-      parent.switchToFallbackModel(history);
+  public synchronized void switchToFallbackModel() {
+    if (parent == null) {
+      switchedToFallback = true;
+    } else {
+      parent.switchToFallbackModel();
     }
   }
 
   public synchronized boolean onFallbackModel() {
-    return parent == null ? historyAtFallback != null : parent.onFallbackModel();
+    return parent == null ? switchedToFallback : parent.onFallbackModel();
   }
 
-  public synchronized int messagesBeforeFallback(List<?> history) {
-    return historyAtFallback == null ? 0 : sharedMessages(historyAtFallback, history);
+  public synchronized void recordFallbackThinking(List<?> thinking) {
+    fallbackThinking.addAll(thinking);
+  }
+
+  public synchronized boolean isFallbackThinking(Object thinking) {
+    return fallbackThinking.contains(thinking);
   }
 
   private static int sharedMessages(List<?> earlier, List<?> later) {

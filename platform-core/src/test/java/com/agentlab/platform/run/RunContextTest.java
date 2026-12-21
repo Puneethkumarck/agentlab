@@ -259,31 +259,26 @@ class RunContextTest {
   void shouldStayOnTheFallbackModelOnceSwitched() {
     // given
     var run = run(id, RunBudget.defaults(), nanos, stops);
-    run.switchToFallbackModel(List.of("system", "question", "reply"));
+    run.switchToFallbackModel();
 
     // when
-    run.switchToFallbackModel(List.of("system", "question", "reply", "result", "reply two"));
+    run.switchToFallbackModel();
 
     // then
     assertThat(run.onFallbackModel()).isTrue();
-    assertThat(
-            run.messagesBeforeFallback(
-                List.of("system", "question", "reply", "result", "reply two")))
-        .isEqualTo(3);
   }
 
   @Test
-  void shouldCountNoReplyOfALaterConversationAsSentBeforeTheSwitch() {
+  void shouldKnowOnlyTheThinkingTheFallbackModelWrote() {
     // given
     var run = run(id, RunBudget.defaults(), nanos, stops);
-    run.switchToFallbackModel(List.of("system", "question", "reply", "repair"));
 
     // when
-    var before =
-        run.messagesBeforeFallback(List.of("system", "other question", "other reply", "repair"));
+    run.recordFallbackThinking(List.of("first", "second"));
 
     // then
-    assertThat(before).isEqualTo(1);
+    assertThat(List.of("first", "second")).allMatch(run::isFallbackThinking);
+    assertThat(run.isFallbackThinking("of the primary")).isFalse();
   }
 
   @Test

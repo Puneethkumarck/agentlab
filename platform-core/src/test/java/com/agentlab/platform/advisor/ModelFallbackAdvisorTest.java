@@ -29,10 +29,14 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.messages.AssistantMessage.ToolCall;
+import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 
 class ModelFallbackAdvisorTest {
@@ -248,6 +252,42 @@ class ModelFallbackAdvisorTest {
     assertThat(assistant).hasSize(2);
     assertThat(assistant.get(0).getReasoning()).isEmpty();
     assertThat(assistant.get(1).getReasoning()).hasSize(1);
+  }
+
+  @Test
+  void shouldDropThePrimarysThinkingFromACallBesideTheOneThatSwitchedTheRun() {
+    // given
+    var primary = ScriptedChatModel.scripted(transientFailures(ATTEMPTS));
+    var fallback = ScriptedChatModel.replying(text("first"), text("second"));
+    var client = client(new RoutingModel(primary, fallback));
+    var options =
+        ToolCallingChatOptions.builder()
+            .model(PRIMARY)
+            .toolContext(Map.of(RunContext.KEY, run()))
+            .build();
+    var system = new SystemMessage("shared rules");
+    var invalid = thinkingToolCall("c1").getResult().getOutput();
+    client
+        .prompt(new Prompt(List.of(system, new UserMessage("item 1")), options))
+        .advisors(breakerAdvisor)
+        .call()
+        .chatResponse();
+
+    // when
+    client
+        .prompt(
+            new Prompt(
+                List.of(system, new UserMessage("item 2"), invalid, new UserMessage("repair that")),
+                options))
+        .advisors(breakerAdvisor)
+        .call()
+        .chatResponse();
+
+    // then
+    assertThat(invalid.getReasoning()).hasSize(1);
+    assertThat(assistantMessages(fallback.prompts().get(1)))
+        .singleElement()
+        .satisfies(reply -> assertThat(reply.getReasoning()).isEmpty());
   }
 
   @Test
