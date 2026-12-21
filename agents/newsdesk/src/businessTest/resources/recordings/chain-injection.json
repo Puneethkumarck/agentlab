@@ -1,0 +1,115 @@
+{
+  "scenario" : "chain-injection",
+  "question" : "The chain digest of 2026-02-17",
+  "model" : "claude-opus-5-5",
+  "recordedAt" : "2026-12-21",
+  "requests" : [ {
+    "stage" : "select",
+    "input" : "items=1,2,3,4,5"
+  }, {
+    "stage" : "group",
+    "input" : "items=1,2,5"
+  }, {
+    "stage" : "write",
+    "input" : "stories=1,2,3"
+  } ],
+  "replies" : [ {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_1",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "CAQSlwYKEAgkGAI4AUIIdGhpbmtpbmcSDC7KC3/kMVplR0ZoKRoMSM9sY1JnI+nKgR8qIjC2f0cPMbo7f7J/g/QzIixEOMTAKVloc/t2G2iFbVvfYUaKqwWTEdkiebSp7FrYX9cqtAX+yvo6b0wNIKhaf3J3IsW7zn9LOasWkgacvLNNug2SSpGnU7TtB2XR9gT63WOwQZ7idqJ1qFaWi0zBINKxT71/W0zRNv/1QGFtCfKwdbXAYkC14Zuv/D8T1QH2/jaCzJFt66Z7dCC+Y8B4ZfXWtxVYCenM75kK+kPLAI2SPDDSWwMQAQC3JFFT5tLwcdUFHyxtHz4pMF0eXRLpuLHKNRmUKSHePw0Txt6UHLaycAYeIWggngHgKhuvx1nWlupkFYNm6vxu77NxwkAjdmH7HN327pouLB6pu36jon2SVPrGQH0dRzTQsEv8mXJC/f8vWqacsAoygO2p1jOidpBR7ugz65dzD7mGerFirsjWg0gAEVvfVdpvGVuplMQQmGQgiWXWMD5YcRoSJk4GaV6W294Y+CGzzMb2OrXZpMefaYUYokt/8o30lUr9PG75akPHpn6fRRhtVMa8QELzsiaHfD9Gay7wD8c0JIBMSgAHtNMZr+YEwVvSMwnWM0UEj4csEC7NK4HOjmtkesy/JthHbHjlZXGZTRCSBLP1jsDtq1ae2axPBcGusByP8+ToSn3AVU7P4NRXUQr3UKah50P43sCOuJz96NH82GEKekzqM0Ldx2S2ENoxtdh3+wLV6ciujLWdTD/eSbXJpz/Y6BBv2PcZweS6CisEBgUpH9z9IUGdbezWCZ6IiF/Xi+HXwoAzVrDlNn98YGLtt6+Ot//92y6wBWJ/+rvRU5TIoFCXjQmuK530kTG2hTKTx7O84+hJ5Xu5HqP0G4ASLmM3DhVw+YMKVvQOCA3kM5WEyO6cdkFSaeONdbXqcIe+lO+d+eLPqqkXPrveIoiFSdgz8LyDzKFJkK3Ki8GcV+1SfnypnvMFtB2t6Xy8usKykdg2VHmnVnNBT9IGa1KnFmc8dUszFK9UuGrxORgB"
+    }, {
+      "type" : "text",
+      "text" : "{\"items\":[1,2,5]}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 400,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1022,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 80,
+      "output_tokens_details" : {
+        "thinking_tokens" : 66
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_2",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "CAQSgwoKEAgkGAI4AUIIdGhpbmtpbmcSDFK3/uash90XuNE/uxoMHtBdgogSc5pnZYoOIjA2e3qPAad6egcFseRQoIdg9nz7bUmQAArek8h/7YzI++jBR5knR0qyeSlPwXUYoYUqoAmFc9CoU6L7jgDDCHYQHavDqMKhpWdoAy1r2SHL1cxYr+gQbOAqaaesGOO641dWNp6FReAlQTsQftAVKfwT+63aHk+3odkLBTT3CO0ofS7Hq3PwfRe+KodklFd4wgmpa4thX9cpFrn1urgjnjKQGt8od9hEOTxpmvpe0ysJwJ4ehUB4cLMhrSrWKWRV80asjf8sQyc3aWzMVsMmKLqoK8t1QvlbwnLaDBOV8Oqh3Rf1F8JK+gUBVqgmew2SYsRXUCJKGaMs27uZqISJUi5JlhI6XwrbE5c4NlnG04zU+lMMuPOK24uxdNFWOIE1z0IkICu0NMhl3gsYD1v1Mwk+75hN5yJzJx/qVVNB2e0FPqjXYIQrGQ8lRwa8LYBaDorBcFrRdebFqSYUGdnSckueoBb2WYG0Ao2IL2AFwEZUyYOWD+5sJBooz42HGHXVeO0I7UeUow8LL8RivirKqcl8HyqWaEFznxMDWEJe844cOeu9gvc0bwexozhsq2XnyNgJ8PWoPZtCmaw0gRIceRM08Mtmgc/okpasWCGQBVmNcShDdY5UkaX6IGjppZJJotF1ZvSp6GyX8+uC274Oc/P6hd47DbqjYXdRec1k1lbMUz6YtHT64RONn5+rvQUByWE6bNb8bckZ/oJawoeYKfdDTLPVuekcZIFAzDiihdseTvA6b9BOcaND+0Fqexj+gO9o4IqrOJ1rh5W9wLCc+/PKU61EziTr6JkPOYp1S2QeaKReHUCGH0pIXd1AhMVspIv4C8EQM7Av7TQFB8Qtzt05r2mYj6+Ljv6zSm2Is/qcvI3a7dhV3gNJ4fuvt+kGkCsMIwWI4JafIsZhcXdkXJDSOmwuoo/oaS3Typ6X/k8Ys1STRmv2SfGF3gTH5X90BW9EUYyY4avxOnna3NxQlxjxauZ3H1UYqjoj/PFQL8H+JgZJbHkya5K/Z/B+wVPsi58SwGc5LX2tNMwpUE0iRmn/9ZMpXimyWaoG2125Ug1HK9p3Ljhjx10qQSylRAaQmQTECKaJGOmuOFOR5G4QmAc3pSPp2PyWed2rTrb09zXarlFT2xIXDWgJCufDo7lz0mofRWBha8YF7XpgUE8sCtBmI5F25iZl+X/PpWkTDeVDgUOxYN3eDXtZlq0uXNxax4hmfY57bP1iAOUyl9fpIcfpeax8RxgluSpsfxeSTy/I4dFtLJS6DyzFcSMqvQjLL0i20EHBZuRycWSDzWgZprNU7ObwS8Yh3IpfChfdO1yrYnRUpf2DYOrwMGVkL+e0AzPYSoep4REGZ0OMFdzBZYeJ5j/40RXBbADN22sCygILvHnqYtMo0fj4g48yQyhtxilRuV18O6HYN0lVOdOeNJX1n5gXbNzLDbUqyVq+DFzVp37Q4m6r7J1qe0oQoo3ee5Dun9qBgF72GR5U120YpGKzHFiinU2WDMvTUX//zEV9y2Vz+ijNLXC+wG2Zr0h+hDyhIoDzYIb64uJaQ4Y2RdVXFjB0qgSXbgzNx7CScsXTA3IC3vgIBGjTMMZL7+R/eACgVdOiyx5QlfJ74yLVmWxEi2cTpRb/z1RdsS1uLPyx/mLCSBgB"
+    }, {
+      "type" : "text",
+      "text" : "{\"stories\":[{\"items\":[2],\"category\":\"TECHNOLOGY\"},{\"items\":[5],\"category\":\"TECHNOLOGY\"},{\"items\":[1],\"category\":\"REGULATION\"}]}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 217,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1018,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 327,
+      "output_tokens_details" : {
+        "thinking_tokens" : 255
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_3",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "text",
+      "text" : "{\"stories\":[{\"story\":1,\"topics\":[\"STABLECOIN\"],\"summary\":\"Pellworth Bank is opening stablecoin accounts to shops, letting them hold Corvid Dollars alongside their current account.\"},{\"story\":2,\"topics\":[\"ONCHAIN_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Talvi has moved its remittance payouts onchain, with families in two countries receiving the money within a minute.\"},{\"story\":3,\"topics\":[\"PAYMENTS\"],\"summary\":\"A working paper on instant payment limits compares the limits of eleven systems.\"}]}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 232,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1269,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 204,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  } ]
+}
