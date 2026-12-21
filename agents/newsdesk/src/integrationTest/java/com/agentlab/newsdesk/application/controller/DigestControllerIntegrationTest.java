@@ -10,6 +10,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.springframework.test.json.JsonCompareMode.STRICT;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -44,10 +45,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @WebMvcTest(DigestController.class)
 @Import({DigestMapperImpl.class, DigestHandler.class})
@@ -137,6 +140,33 @@ class DigestControllerIntegrationTest {
              "message":"Unknown variant; the variants are: baseline, chain",
              "details":{"documentLink":"https://docs.test/errors#agl-nws-0203","errors":null}}\
             """));
+  }
+
+  static Stream<Arguments> refusedRequests() {
+    return Stream.of(
+        arguments(
+            post("/v1/digests").contentType(MediaType.TEXT_PLAIN).content(BODY),
+            HttpStatus.UNSUPPORTED_MEDIA_TYPE),
+        arguments(
+            post("/v1/digests")
+                .contentType(MediaType.TEXT_PLAIN)
+                .accept(MediaType.APPLICATION_XML)
+                .content(BODY),
+            HttpStatus.NOT_ACCEPTABLE),
+        arguments(
+            post("/v1/digests")
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_XML)
+                .content(BODY),
+            HttpStatus.NOT_ACCEPTABLE),
+        arguments(
+            post("/v1/digests")
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_XML)
+                .content("{}"),
+            HttpStatus.NOT_ACCEPTABLE),
+        arguments(get("/v1/digests").accept(MediaType.TEXT_PLAIN), HttpStatus.METHOD_NOT_ALLOWED),
+        arguments(get("/v1/unknown").accept(MediaType.TEXT_PLAIN), HttpStatus.NOT_FOUND));
   }
 
   static Stream<Arguments> modelFailures() {
@@ -235,7 +265,10 @@ class DigestControllerIntegrationTest {
         mvc.perform(post("/v1/digests").contentType(MediaType.APPLICATION_JSON).content(BODY));
 
     // then
-    response.andExpect(status().is(status)).andExpect(content().json(expected, STRICT));
+    response
+        .andExpect(status().is(status))
+        .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+        .andExpect(content().json(expected, STRICT));
     then(engine).shouldHaveNoInteractions();
   }
 
@@ -247,7 +280,10 @@ class DigestControllerIntegrationTest {
         mvc.perform(post("/v1/digests").contentType(MediaType.APPLICATION_JSON).content(body));
 
     // then
-    response.andExpect(status().isBadRequest()).andExpect(content().json(expected, STRICT));
+    response
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+        .andExpect(content().json(expected, STRICT));
     then(engine).shouldHaveNoInteractions();
   }
 
@@ -264,26 +300,33 @@ class DigestControllerIntegrationTest {
         mvc.perform(post("/v1/digests").contentType(MediaType.APPLICATION_JSON).content(BODY));
 
     // then
-    response.andExpect(status().is(status)).andExpect(content().json(expected, STRICT));
+    response
+        .andExpect(status().is(status))
+        .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+        .andExpect(content().json(expected, STRICT));
   }
 
-  @Test
-  void shouldAnswerAnotherContentTypeWithTheSharedErrorBody() throws Exception {
+  @ParameterizedTest
+  @MethodSource("refusedRequests")
+  void shouldAnswerARequestSpringRefusesWithTheSharedErrorBodyAsJson(
+      MockHttpServletRequestBuilder request, HttpStatus status) throws Exception {
     // when
-    var response = mvc.perform(post("/v1/digests").contentType(MediaType.TEXT_PLAIN).content(BODY));
+    var response = mvc.perform(request);
 
     // then
     response
-        .andExpect(status().isUnsupportedMediaType())
+        .andExpect(status().is(status.value()))
+        .andExpect(content().contentType(MediaType.APPLICATION_JSON))
         .andExpect(
             content()
                 .json(
                     """
-                    {"code":"AGL-NWS-0003","status":"Unsupported Media Type",
-                     "message":"Unsupported Media Type",
+                    {"code":"AGL-NWS-0003","status":"%1$s","message":"%1$s",
                      "details":{"documentLink":"https://docs.test/errors#agl-nws-0003","errors":null}}\
-                    """,
+                    """
+                        .formatted(status.getReasonPhrase()),
                     STRICT));
+    then(newsDays).shouldHaveNoInteractions();
     then(engine).shouldHaveNoInteractions();
   }
 }
