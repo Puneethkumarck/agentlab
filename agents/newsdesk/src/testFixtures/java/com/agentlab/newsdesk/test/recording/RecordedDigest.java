@@ -33,7 +33,23 @@ public final class RecordedDigest {
   }
 
   public static DigestResponse of(ModelRecording recording, NewsDayState day) {
-    var digest = answer(recording.replies().getLast());
+    return written(answer(recording.replies().getLast()), day);
+  }
+
+  public static DigestResponse ofEvaluator(ModelRecording recording, NewsDayState day) {
+    var replies = recording.replies().stream().map(RecordedDigest::answer).toList();
+    var best =
+        IntStream.iterate(replies.size() - 1, review -> review > 0, review -> review - 2)
+            .boxed()
+            .sorted(
+                Comparator.comparingInt(
+                    (Integer review) -> -replies.get(review).path("score").asInt()))
+            .findFirst()
+            .orElseThrow();
+    return written(replies.get(best - 1), day);
+  }
+
+  private static DigestResponse written(JsonNode digest, NewsDayState day) {
     return new DigestResponse(
         digest.path("stories").valueStream().map(story -> story(story, day)).toList(),
         digest.path("storiesNotShown").asInt(),

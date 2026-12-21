@@ -88,6 +88,10 @@ public class RunTelemetry {
       observation.highCardinalityKeyValue("agentlab.run.resumed_from", earlierRun.toString());
     }
 
+    public synchronized void tag(String name, String value) {
+      observation.highCardinalityKeyValue(name, value);
+    }
+
     public void fail(Throwable failure) {
       observation.error(failure);
     }

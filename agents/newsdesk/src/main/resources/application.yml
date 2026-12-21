@@ -64,6 +64,13 @@ newsdesk:
     parallel:
       vote-system: v1
       vote-item: v1
+    # The first draft is asked for with the baseline's news-day.
+    evaluator-optimizer:
+      writer-system: v1
+      rewrite-draft: v1
+      editor-system: v1
+      edit-draft: v1
+      draft-story: v1
   variants:
     # Starting numbers, tuned on the development day (#103). The token budget is base-tokens plus
     # tokens-per-item for each item of the day.
@@ -91,6 +98,14 @@ newsdesk:
       base-tokens: 80000
       tokens-per-item: 8000
       timeout: 600s
+    # Three drafts, a review of each, and a repair for each. An item is sent with every call. The
+    # editor scores from 1 to 10; a draft at the pass mark or above is the answer.
+    evaluator-optimizer:
+      max-steps: 12
+      base-tokens: 150000
+      tokens-per-item: 1200
+      timeout: 600s
+      pass-mark: 8
   calls:
     # Model calls the parallel votes of all runs may have in flight together. No more than the
     # database pool above: a vote whose save finds no connection in time is not saved.

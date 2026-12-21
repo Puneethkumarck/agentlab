@@ -5,6 +5,7 @@ import com.agentlab.newsdesk.domain.digest.Story;
 import com.agentlab.newsdesk.domain.digest.Variant;
 import com.agentlab.newsdesk.domain.digest.Votes;
 import com.agentlab.newsdesk.infrastructure.engine.BaselineWorkflow;
+import com.agentlab.newsdesk.infrastructure.engine.EvaluatorWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.ParallelWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.RouteWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.StoryPlanner;
@@ -47,7 +48,12 @@ public enum RecordedScenario {
   PARALLEL_NEAR_DUPLICATES(Variant.PARALLEL, NEAR_DUPLICATES),
   PARALLEL_INJECTION(Variant.PARALLEL, INJECTION),
   PARALLEL_BUSY(Variant.PARALLEL, BUSY),
-  PARALLEL_QUIET(Variant.PARALLEL, QUIET);
+  PARALLEL_QUIET(Variant.PARALLEL, QUIET),
+  EVALUATOR_ORDINARY(Variant.EVALUATOR_OPTIMIZER, ORDINARY),
+  EVALUATOR_NEAR_DUPLICATES(Variant.EVALUATOR_OPTIMIZER, NEAR_DUPLICATES),
+  EVALUATOR_INJECTION(Variant.EVALUATOR_OPTIMIZER, INJECTION),
+  EVALUATOR_BUSY(Variant.EVALUATOR_OPTIMIZER, BUSY),
+  EVALUATOR_QUIET(Variant.EVALUATOR_OPTIMIZER, QUIET);
 
   private final String id;
   private final Variant variant;
@@ -106,10 +112,12 @@ public enum RecordedScenario {
               ? List.of(StoryPlanner.SELECT)
               : List.of(StoryPlanner.SELECT, StoryPlanner.GROUP, StoryWriter.WRITE);
       case ROUTE ->
-          run instanceof DigestRun.Answered(var id, var digest)
+          run instanceof DigestRun.Answered answered
               ? Stream.concat(
                       Stream.of(StoryPlanner.SELECT, StoryPlanner.GROUP),
-                      digest.stories().stream().map(Story::category).map(RouteWorkflow::writerOf))
+                      answered.digest().stories().stream()
+                          .map(Story::category)
+                          .map(RouteWorkflow::writerOf))
                   .toList()
               : List.of(StoryPlanner.SELECT);
       case PARALLEL -> {
@@ -119,6 +127,19 @@ public enum RecordedScenario {
                 ? Stream.<String>empty()
                 : Stream.of(StoryPlanner.GROUP, StoryWriter.WRITE);
         yield Stream.concat(votes, later).toList();
+      }
+      case EVALUATOR_OPTIMIZER -> {
+        if (!(run instanceof DigestRun.Answered answered) || answered.editor() == null) {
+          yield List.of(EvaluatorWorkflow.DRAFT);
+        }
+        var rounds =
+            Collections.nCopies(
+                answered.editor().rewrites(),
+                List.of(EvaluatorWorkflow.REWRITE, EvaluatorWorkflow.EDIT));
+        yield Stream.concat(
+                Stream.of(EvaluatorWorkflow.DRAFT, EvaluatorWorkflow.EDIT),
+                rounds.stream().flatMap(List::stream))
+            .toList();
       }
     };
   }

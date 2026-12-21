@@ -227,6 +227,21 @@ class RunTelemetryTest {
   }
 
   @Test
+  void shouldPutAnAgentsOwnAttributeOnTheSpanAndOnNoMeter() {
+    // given
+    var span = telemetry.start(RUN_ID, OPUS);
+    span.tag("newsdesk.editor.score", "7");
+
+    // when
+    span.finish(RunFixtures.workflow(), "ANSWERED", "p");
+
+    // then
+    assertThat(keyValues(stopped.getFirst())).containsEntry("newsdesk.editor.score", "7");
+    assertThat(meters.getMeters())
+        .allSatisfy(meter -> assertThat(meter.getId().getTag("newsdesk.editor.score")).isNull());
+  }
+
+  @Test
   void shouldNameTheEarlierRunAndCountOnlyTheResumedRunsSteps() {
     // given
     var earlier = RunId.random();

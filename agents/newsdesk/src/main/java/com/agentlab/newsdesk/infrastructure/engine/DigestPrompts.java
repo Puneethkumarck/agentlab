@@ -3,9 +3,13 @@ package com.agentlab.newsdesk.infrastructure.engine;
 import static java.util.stream.Collectors.joining;
 
 import com.agentlab.newsdesk.application.config.PromptProperties;
+import com.agentlab.newsdesk.domain.digest.DraftDigest;
+import com.agentlab.newsdesk.domain.digest.DraftStory;
 import com.agentlab.newsdesk.domain.digest.Grouping;
+import com.agentlab.newsdesk.domain.digest.Review;
 import com.agentlab.newsdesk.domain.digest.Selection;
 import com.agentlab.newsdesk.domain.digest.StoryGroup;
+import com.agentlab.newsdesk.domain.digest.Topic;
 import com.agentlab.newsdesk.domain.newsday.FeedItem;
 import com.agentlab.newsdesk.domain.newsday.NewsDay;
 import com.agentlab.platform.guard.Fence;
@@ -13,7 +17,11 @@ import com.agentlab.platform.prompt.PromptRegistry;
 
 import lombok.RequiredArgsConstructor;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
 import org.springframework.ai.chat.messages.Message;
@@ -46,12 +54,21 @@ public class DigestPrompts {
   static final String BUSINESS_GUIDE = "business-guide";
   static final String VOTE_SYSTEM = "vote-system";
   static final String VOTE_ITEM = "vote-item";
+  static final String WRITER_SYSTEM = "writer-system";
+  static final String REWRITE_DRAFT = "rewrite-draft";
+  static final String EDITOR_SYSTEM = "editor-system";
+  static final String EDIT_DRAFT = "edit-draft";
+  static final String DRAFT_STORY = "draft-story";
   static final String ITEM_TAG = "item";
+  static final String DRAFT_TAG = "draft";
+  static final String CHANGES_TAG = "changes";
 
   private static final String RELEVANCE_PLACE = "%RELEVANCE_RULE%";
   private static final String RANKING_PLACE = "%RANKING_RULE%";
   private static final String FEED_TEXT_PLACE = "%FEED_TEXT_RULE%";
   private static final String DATE_PLACE = "%DATE%";
+
+  private static final Pattern PLACE = Pattern.compile("%([A-Z_]+)%");
 
   private final PromptRegistry prompts;
   private final PromptProperties versions;
@@ -125,6 +142,82 @@ public class DigestPrompts {
             .replace(FEED_TEXT_PLACE, feedTextRule());
     var user = text(ROUTE_WRITE_STORY, route.writeStory());
     return messages(system, user, day, new Selection(story.items()).of(day));
+  }
+
+  public List<Message> draft(NewsDay day) {
+    var user = text(NEWS_DAY, versions.newsDay());
+    return messages(
+        rules(WRITER_SYSTEM, versions.evaluatorOptimizer().writerSystem()), user, day, day.items());
+  }
+
+  public List<Message> rewrite(NewsDay day, int number, DraftDigest draft, Review review) {
+    var evaluator = versions.evaluatorOptimizer();
+    var changes = review.changes().stream().map(change -> "- " + change).collect(joining("\n"));
+    var places = new HashMap<>(places(day, number, draft));
+    places.put("CHANGES", Fence.wrap(CHANGES_TAG, Integer.toString(number), changes));
+    return List.of(
+        new SystemMessage(rules(WRITER_SYSTEM, evaluator.writerSystem())),
+        new UserMessage(filled(text(REWRITE_DRAFT, evaluator.rewriteDraft()), places)));
+  }
+
+  public List<Message> edit(NewsDay day, int number, DraftDigest draft) {
+    var evaluator = versions.evaluatorOptimizer();
+    return List.of(
+        new SystemMessage(rules(EDITOR_SYSTEM, evaluator.editorSystem())),
+        new UserMessage(
+            filled(text(EDIT_DRAFT, evaluator.editDraft()), places(day, number, draft))));
+  }
+
+  private String rules(String id, String version) {
+    return text(id, version)
+        .replace(RELEVANCE_PLACE, relevanceRule())
+        .replace(RANKING_PLACE, rankingRule())
+        .replace(FEED_TEXT_PLACE, feedTextRule());
+  }
+
+  private Map<String, String> places(NewsDay day, int number, DraftDigest draft) {
+    var layout = text(DRAFT_STORY, versions.evaluatorOptimizer().draftStory());
+    var stories =
+        IntStream.range(0, draft.stories().size())
+            .mapToObj(index -> listed(layout, index + 1, draft.stories().get(index)))
+            .collect(joining("\n\n"));
+    return Map.of(
+        "DATE", day.date().toString(),
+        "ITEMS", fenced(day.items()),
+        "NOT_SHOWN", Integer.toString(draft.storiesNotShown()),
+        "DRAFT", Fence.wrap(DRAFT_TAG, Integer.toString(number), stories));
+  }
+
+  private static String listed(String layout, int number, DraftStory story) {
+    return layout.formatted(
+        number,
+        story.citations().stream().map(String::valueOf).collect(joining(", ")),
+        story.category(),
+        story.topics().stream().map(Topic::name).collect(joining(", ")),
+        story.summary());
+  }
+
+  private static String filled(String text, Map<String, String> places) {
+    return PLACE
+        .matcher(text)
+        .replaceAll(
+            place -> Matcher.quoteReplacement(places.getOrDefault(place.group(1), place.group())));
+  }
+
+  public String evaluatorVersions() {
+    var evaluator = versions.evaluatorOptimizer();
+    return String.join(
+        ",",
+        WRITER_SYSTEM + "@" + evaluator.writerSystem(),
+        NEWS_DAY + "@" + versions.newsDay(),
+        REWRITE_DRAFT + "@" + evaluator.rewriteDraft(),
+        EDITOR_SYSTEM + "@" + evaluator.editorSystem(),
+        EDIT_DRAFT + "@" + evaluator.editDraft(),
+        DRAFT_STORY + "@" + evaluator.draftStory(),
+        RELEVANCE_RULE + "@" + versions.relevanceRule(),
+        RANKING_RULE + "@" + versions.rankingRule(),
+        FEED_TEXT_RULE + "@" + versions.feedTextRule(),
+        NEWS_ITEM + "@" + versions.newsItem());
   }
 
   public String baselineVersions() {

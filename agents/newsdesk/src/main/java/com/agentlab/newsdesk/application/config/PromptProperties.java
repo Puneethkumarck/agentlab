@@ -18,7 +18,8 @@ public record PromptProperties(
     @NotBlank String feedTextRule,
     @Valid @NotNull Chain chain,
     @Valid @NotNull Route route,
-    @Valid @NotNull Parallel parallel) {
+    @Valid @NotNull Parallel parallel,
+    @Valid @NotNull EvaluatorOptimizer evaluatorOptimizer) {
 
   public record Chain(
       @NotBlank String selectSystem,
@@ -38,4 +39,11 @@ public record PromptProperties(
       @NotBlank String businessGuide) {}
 
   public record Parallel(@NotBlank String voteSystem, @NotBlank String voteItem) {}
+
+  public record EvaluatorOptimizer(
+      @NotBlank String writerSystem,
+      @NotBlank String rewriteDraft,
+      @NotBlank String editorSystem,
+      @NotBlank String editDraft,
+      @NotBlank String draftStory) {}
 }

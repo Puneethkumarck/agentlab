@@ -18,6 +18,10 @@ public record StageInput(String kind, List<Integer> numbers) {
     return new StageInput("stories", numbers);
   }
 
+  public static StageInput drafts(List<Integer> numbers) {
+    return new StageInput("drafts", numbers);
+  }
+
   @Override
   public String toString() {
     return kind + "=" + numbers.stream().map(String::valueOf).collect(joining(","));

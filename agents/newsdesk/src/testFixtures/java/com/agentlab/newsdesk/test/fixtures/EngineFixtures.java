@@ -16,6 +16,7 @@ import com.agentlab.newsdesk.domain.digest.Variant;
 import com.agentlab.newsdesk.infrastructure.engine.BaselineWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.ChainWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.DigestPrompts;
+import com.agentlab.newsdesk.infrastructure.engine.EvaluatorWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.FanOut;
 import com.agentlab.newsdesk.infrastructure.engine.ParallelWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.RouteWorkflow;
@@ -26,6 +27,7 @@ import com.agentlab.newsdesk.infrastructure.engine.WorkflowDigestAdapter;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.ChainReplyMapperImpl;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.DigestReplyMapperImpl;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.ParallelReplyMapperImpl;
+import com.agentlab.newsdesk.infrastructure.engine.mapper.ReviewReplyMapperImpl;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.RouteReplyMapperImpl;
 import com.agentlab.platform.checkpoint.CheckpointStore;
 import com.agentlab.platform.checkpoint.EarlierRun;
@@ -64,7 +66,8 @@ public final class EngineFixtures {
           "v1",
           new PromptProperties.Chain("v1", "v1", "v1", "v1", "v1", "v1", "v1"),
           new PromptProperties.Route("v1", "v1", "v1", "v1", "v1", "v1"),
-          new PromptProperties.Parallel("v1", "v1"));
+          new PromptProperties.Parallel("v1", "v1"),
+          new PromptProperties.EvaluatorOptimizer("v1", "v1", "v1", "v1", "v1"));
 
   private static final int ONE_AT_A_TIME = 1;
 
@@ -99,8 +102,10 @@ public final class EngineFixtures {
     var prompts = new DigestPrompts(new PromptRegistry(), FIRST_PROMPTS);
     var planner = new StoryPlanner(stages, prompts, new ChainReplyMapperImpl());
     var limits = new VariantProperties.Limits(6, 80_000, 1_200, Duration.ofMinutes(4));
+    var editorLimits =
+        new VariantProperties.EditorLimits(12, 80_000, 1_200, Duration.ofMinutes(4), 8);
     var voteLimits = new VariantProperties.VoteLimits(2, 80_000, 8_000, Duration.ofMinutes(4));
-    var variants = new VariantProperties(limits, limits, limits, voteLimits);
+    var variants = new VariantProperties(limits, limits, limits, voteLimits, editorLimits);
     var writer = new StoryWriter(stages, prompts, new ChainReplyMapperImpl());
     return new WorkflowDigestAdapter(
         List.of(
@@ -114,6 +119,12 @@ public final class EngineFixtures {
                 stages,
                 prompts,
                 new ParallelReplyMapperImpl(),
+                variants),
+            new EvaluatorWorkflow(
+                stages,
+                prompts,
+                new DigestReplyMapperImpl(),
+                new ReviewReplyMapperImpl(),
                 variants)),
         options,
         event -> {},

@@ -17,7 +17,8 @@ public enum Variant {
   BASELINE("baseline"),
   CHAIN("chain"),
   ROUTE("route"),
-  PARALLEL("parallel");
+  PARALLEL("parallel"),
+  EVALUATOR_OPTIMIZER("evaluator-optimizer");
 
   public static final Variant DEFAULT = CHAIN;
 

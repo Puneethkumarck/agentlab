@@ -4,6 +4,7 @@ import static com.agentlab.newsdesk.test.TestUtils.attribute;
 import static com.agentlab.newsdesk.test.TestUtils.only;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.grouped;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.reply;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.review;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.selected;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storiesCiting;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storyOf;
@@ -183,6 +184,34 @@ class RunObservabilityBusinessTest extends BusinessTest {
           assertThat(chat.getTraceId()).isEqualTo(run.getTraceId());
           assertThat(attribute(chat, "agentlab.stage")).isEqualTo("vote");
         });
+  }
+
+  @Test
+  void shouldSayInTheTraceThatTheEditorPassedNoDraft() {
+    // given
+    var draft = endTurn(reply(0, storiesCiting(3, 3)));
+    anthropic.stubConversation(
+        draft,
+        endTurn(review(6, "Shorten story 1.")),
+        draft,
+        endTurn(review(7, "Shorten story 1.")),
+        draft,
+        endTurn(review(5, "Shorten story 1.")));
+
+    // when
+    evaluatorOf("2026-02-10");
+
+    // then
+    tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    var run = only(spans.getFinishedSpanItems(), "newsdesk run");
+    assertThat(attribute(run, "agentlab.run.outcome")).isEqualTo("ANSWERED");
+    assertThat(attribute(run, "newsdesk.editor.passed")).isEqualTo("false");
+    assertThat(attribute(run, "newsdesk.editor.score")).isEqualTo("7");
+    assertThat(attribute(run, "newsdesk.editor.rewrites")).isEqualTo("2");
+    assertThat(spans.getFinishedSpanItems())
+        .filteredOn(span -> span.getName().equals("chat " + PRIMARY))
+        .extracting(chat -> attribute(chat, "agentlab.stage"))
+        .containsExactly("draft", "edit", "rewrite", "edit", "rewrite", "edit");
   }
 
   @Test

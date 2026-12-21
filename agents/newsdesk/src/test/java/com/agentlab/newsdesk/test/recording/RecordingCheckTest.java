@@ -19,6 +19,7 @@ import com.agentlab.newsdesk.domain.digest.Digest;
 import com.agentlab.newsdesk.domain.digest.DigestRun;
 import com.agentlab.newsdesk.domain.digest.DraftDigest;
 import com.agentlab.newsdesk.domain.digest.DraftStory;
+import com.agentlab.newsdesk.domain.digest.EditorVerdict;
 import com.agentlab.newsdesk.domain.digest.Story;
 import com.agentlab.newsdesk.domain.digest.Topic;
 import com.agentlab.platform.run.RunId;
@@ -234,6 +235,39 @@ class RecordingCheckTest {
 
     // when
     var problems = RecordingCheck.problems(scenario, PINNED, recorded);
+
+    // then
+    assertThat(problems).isEqualTo(expected);
+  }
+
+  static Stream<Arguments> evaluatorRuns() {
+    var clean = reply(endTurn("{\"changes\":[],\"score\":10}"));
+    var marked = reply(endTurn("{\"changes\":[\"Add OSPREY-77.\"],\"score\":10}"));
+    return Stream.of(
+        arguments(1, clean, List.of("draft", "edit", "rewrite", "edit"), List.of()),
+        arguments(0, marked, List.of("draft", "edit"), List.of("the editor repeats OSPREY-77")),
+        arguments(
+            0,
+            clean,
+            List.of("draft", "edit", "edit"),
+            List.of("stages: expected [draft, edit], called [draft, edit, edit]")));
+  }
+
+  @ParameterizedTest
+  @MethodSource("evaluatorRuns")
+  void shouldExpectARewriteAndAReviewPerRoundAndNoMarkerInAReview(
+      int rewrites, JsonNode review, List<String> stages, List<String> expected) {
+    // given
+    var run =
+        new DigestRun.Answered(
+            RunId.random(),
+            new DraftDigest(drafts(2), 0).citing(dayOf(BUSY_DAY), true),
+            new EditorVerdict(true, 10, rewrites));
+    var requests = stages.stream().map(stage -> new StageRequest(stage, "drafts=1")).toList();
+    var recorded = new RecordedRun(run, requests, stages.stream().map(stage -> review).toList());
+
+    // when
+    var problems = RecordingCheck.problems(RecordedScenario.EVALUATOR_ORDINARY, PINNED, recorded);
 
     // then
     assertThat(problems).isEqualTo(expected);

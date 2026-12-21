@@ -105,6 +105,11 @@ public final class DigestFixtures {
         .toArray(String[]::new);
   }
 
+  public static String review(int score, String... changes) {
+    return "{\"changes\":[%s],\"score\":%d}"
+        .formatted(Arrays.stream(changes).map("\"%s\""::formatted).collect(joining(",")), score);
+  }
+
   public static String vote(boolean inScope) {
     return "{\"inScope\":%s}".formatted(inScope);
   }

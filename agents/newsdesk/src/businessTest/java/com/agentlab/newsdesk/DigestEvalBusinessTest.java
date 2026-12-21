@@ -3,6 +3,7 @@ package com.agentlab.newsdesk;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.NOTHING_IN_SCOPE;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.grouped;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.reply;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.review;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.selected;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.story;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storyWith;
@@ -18,6 +19,7 @@ import com.agentlab.newsdesk.domain.newsday.NewsDayProvider;
 import com.agentlab.newsdesk.test.eval.CategoryGrader;
 import com.agentlab.newsdesk.test.eval.DigestEval;
 import com.agentlab.newsdesk.test.eval.DigestEvalTarget;
+import com.agentlab.newsdesk.test.eval.DigestResultsTable;
 import com.agentlab.newsdesk.test.eval.LabelledDays;
 import com.agentlab.newsdesk.test.eval.SelectionGrader;
 import com.agentlab.newsdesk.test.recording.RecordedScenario;
@@ -238,5 +240,28 @@ class DigestEvalBusinessTest extends BusinessTest {
 
     // then
     assertThat(anthropic.messageHeaders("X-Stage")).startsWith("select", "group", "write");
+  }
+
+  @Test
+  void shouldMeasureTheEditorOfAnAnsweredDay() {
+    // given
+    var dataset = only(DATASET, "ordinary", "quiet");
+    anthropic.stubConversationFor(
+        PRIMARY,
+        endTurn(reply(0, story("Cheaper fees.", 4))),
+        endTurn(review(5, "Add item 9.")),
+        endTurn(reply(0, story("Cheaper fees.", 4), story("Payroll.", 9))),
+        endTurn(review(10)),
+        endTurn(NOTHING_IN_SCOPE));
+    anthropic.stubConversationFor(FALLBACK, endTurn(PASS));
+
+    // when
+    var report = eval.run(dataset, days.of(dataset), Variant.EVALUATOR_OPTIMIZER, transcripts);
+
+    // then
+    assertThat(report.results().getFirst().metrics())
+        .containsEntry(DigestResultsTable.EDITOR_PASS, 1.0)
+        .containsEntry(DigestResultsTable.REWRITES, 1.0);
+    assertThat(report.results().getLast().metrics()).isEmpty();
   }
 }
