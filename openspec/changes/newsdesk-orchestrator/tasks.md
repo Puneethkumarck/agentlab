@@ -26,4 +26,4 @@
 
 - [x] 6.1 The variant's scenarios and expected calls, with unit tests; the replay tests
 - [x] 6.2 Paid fixture-day eval (cap $3); its row and its README lines
-- [ ] 6.3 The recording by the owner, or with the owner's approval; business tests replay it; what it showed, in the README
+- [x] 6.3 The recording by the owner, or with the owner's approval; business tests replay it; what it showed, in the README

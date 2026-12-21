@@ -521,6 +521,8 @@ The route's recording of 2026-12-21, on the same model: 31 calls for $0.11, no r
 
 The parallel variant's recording of 2026-12-21, on the same model: 131 calls for $0.21, of them 123 votes, with no repair and no refusal. The three votes on an item agreed every time, so on these days the majority changed nothing. Every call read its system prompt from the cache (947 tokens for a vote).
 
+The orchestrator-workers variant's recording of 2026-12-21, on the same model: 27 calls for $0.14, five plans and 22 stories, with no repair and no story written twice. Replies took 10 to 744 of the 8,192 output tokens. The five workers that started together on the first day each wrote the same 1,127-token prompt to the cache, which was a fifth of the cost; every later worker read it. The plan's prompt is 1,568 tokens.
+
 ## Corpus
 
 The news desk reads a folder that holds `captures/` and `labels/`. The real one is a separate private repository ([ADR-0001](docs/adr/0001-news-corpus-stays-out-of-the-public-repo.md)); the default is the hand-written [fixture days](fixture-days/README.md).
