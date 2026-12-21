@@ -121,7 +121,7 @@ services:
       retries: 10
 
   # GitHub's own MCP server, for repodesk only. It holds no token: each request brings one. The
-  # agent keeps a copy of its tool definitions, so a new version needs a new copy (the agent's README).
+  # agent keeps a copy of its tool definitions, so a new version needs a new copy (agents/repodesk/docs/answers.md).
   github-mcp:
     image: ghcr.io/github/github-mcp-server:v2.4.1@sha256:7eae7f2c66ead4304e5695676cdcb17469fbf3eaa557c1fcb664adb934af7bf6
     command: ["http", "--read-only", "--tools", "get_file_contents,search_code,issue_read,list_issues,search_issues,pull_request_read,search_pull_requests,actions_list,get_job_logs"]
