@@ -1,6 +1,7 @@
 """The picture chapters of the team Slack agent's README."""
 
-from panels import arrow, note, picture_map, rows, story, turn
+from panels import area, arrow, note, rows, story, turn, world
+from sketch import MUTED, Figure
 
 IMAGES = "agents/repodesk/docs/images/"
 
@@ -228,6 +229,27 @@ STORIES = {
          'A cheaper setting was tried and measured. It missed two questions, so we kept the dearer one.', ''),
     ),
 }
+
+
+def picture_map(path):
+    f = Figure(path, 1000, 715, "A map of the agent: your channel, the decision to speak, the look-up, the reply, "
+                                "how it is checked, and the outside world")
+    f.stroke([(14, 228), (622, 228), (622, 548), (240, 548)], MUTED, 2.4, "2 9")
+
+    area(f, 20, 20, 330, 185, "you", "Your channel", ("bubble:plain:Question", "eyes:agent:Offer", "thumb:plain:Thumbs"))
+    f.icon("people", 440, 34, 1.7, "you")
+    f.text(490, 164, "You: anyone in the channel", 20)
+    f.arrow((424, 96), (360, 104))
+    f.arrow((556, 96), (620, 104))
+    area(f, 640, 20, 340, 185, "safety", "Speak up, or not?",
+         ("database:agent:Notebook", "brain:plain:Screening", "jar:safety:Daily cap"))
+    area(f, 20, 250, 580, 278, "agent", "Look it up",
+         ("folder:outside:Code", "tag:outside:Issues", "runs:outside:CI runs", "chats:outside:Thread"),
+         ("gauge:safety:Limits", "shield:safety:Safety", "doc:data:Draft", "pencil:plain:Checks"))
+    area(f, 640, 250, 340, 278, "agent", "The reply", ("bubble:agent:Plain words", "table:agent:Table"),
+         ("image:agent:Diagram", "cloud:fail:Failures"))
+    world(f, "chats:Slack", "folder:GitHub", "brain:Claude", "brain:Jev")
+    f.save()
 
 
 def drawing(name, panels):
