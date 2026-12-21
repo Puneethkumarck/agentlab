@@ -17,6 +17,6 @@ public record StoryText(int story, List<Topic> topics, String summary) {
     if (summary.isBlank()) {
       problems.add("story %d has no summary".formatted(story));
     }
-    return problems;
+    return List.copyOf(problems);
   }
 }

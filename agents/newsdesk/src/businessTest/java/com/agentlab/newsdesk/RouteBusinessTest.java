@@ -4,6 +4,7 @@ import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.grouped;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.selected;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storyOf;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storyWith;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.written;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.writtenStory;
 import static com.agentlab.newsdesk.test.fixtures.FixtureDays.BUSY_DAY;
 import static com.agentlab.newsdesk.test.fixtures.FixtureDays.NEAR_DUPLICATE_DAY;
@@ -106,6 +107,24 @@ class RouteBusinessTest extends BusinessTest {
     assertThat(userMessage(3))
         .contains("<item name=\"4\">")
         .doesNotContain("<item name=\"1\">", "<item name=\"6\">");
+  }
+
+  @Test
+  void shouldPlanTheStoriesWithTheRequestsOfTheChain() {
+    // given
+    var selection = endTurn(selected(3, 9));
+    var grouping = endTurn(grouped(storyWith(3), storyWith(9)));
+    anthropic.stubConversation(selection, grouping, endTurn(written(2)));
+    digestOf("2026-02-10");
+    var chain = anthropic.messageRequests().subList(0, 2);
+    resetModel();
+    anthropic.stubConversation(selection, grouping, STORY, STORY);
+
+    // when
+    routeOf("2026-02-10");
+
+    // then
+    assertThat(anthropic.messageRequests().subList(0, 2)).isEqualTo(chain);
   }
 
   @Test

@@ -204,8 +204,8 @@ class ResumeBusinessTest extends BusinessTest {
   @Test
   void shouldAskOnlyForTheStoriesNotWrittenAfterAnOutage() {
     // given
-    var stopped = outageAfter(ROUTE, THREE_ITEMS, THREE_STORIES, STORY, STORY);
-    anthropic.stubConversation(STORY);
+    var stopped = outageAfter(ROUTE, THREE_ITEMS, THREE_STORIES, STORY);
+    anthropic.stubConversation(STORY, STORY);
 
     // when
     var resumed = send(ROUTE).run();
@@ -215,6 +215,8 @@ class ResumeBusinessTest extends BusinessTest {
         .isEqualTo(
             new DigestRunResponse(
                 RunOutcome.ANSWERED, null, resumed.runId(), stopped, null, List.of(), ROUTED));
-    assertThat(anthropic.messageHeaders("X-Stage")).containsExactly("write-technology");
+    assertThat(anthropic.messageHeaders("X-Stage"))
+        .containsExactly("write-regulation", "write-technology");
+    assertThat(anthropic.messageHeaders("X-Stage-Input")).containsExactly("stories=2", "stories=3");
   }
 }
