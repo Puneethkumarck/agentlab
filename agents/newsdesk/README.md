@@ -1,6 +1,23 @@
 # Stablecoin news desk (agent 2)
 
-Turns one captured day of news feeds into a digest of stablecoin and payments stories. Its words are in [CONTEXT.md](CONTEXT.md), its error codes in [ERRORS.md](ERRORS.md) and its threat model in [THREAT-MODEL.md](THREAT-MODEL.md). So far it has two of its six variants: the **chain**, the default, which builds the digest in three stages, and the **baseline**, which builds it in one model call.
+The news desk reads one day of news about stablecoins and payments, and turns it into a short digest. Several publishers often report the same event. The news desk tells it once, in a few sentences, with links to everyone who reported it.
+
+It is for anyone who wants to follow this field without reading every feed. It is also an experiment: the same digest is to be built in six different ways, to see which works best. Two exist so far: the **chain**, the default, works in three stages (select, group, write), and the **baseline** does it all in one model call.
+
+**How you use it**
+
+| You | The news desk |
+| --- | --- |
+| Ask for a day | Returns up to 10 stories, the most important first, each with a category, a summary and links |
+| Ask for a day without news on the subject | Says that there is none |
+| Ask for a day that was not fully captured | Names the feeds with a gap, or refuses when too much is missing |
+| Send the same request again after a crash or a timeout | Goes on where it stopped |
+
+**What it does not do:** it collects no news itself. It reads a folder of feeds that were captured earlier, and only their titles and short teasers, not the full articles. It can be wrong, so follow the links when it matters. A digest of a sample day costs about $0.02.
+
+> **Before you use it:** the sample days in this repository are invented. The real news is kept in a separate private repository, because the text belongs to its publishers ([ADR-0001](docs/adr/0001-news-corpus-stays-out-of-the-public-repo.md)). The items of the day you ask for go to Anthropic. The agent has no login, so keep its port on your own machine.
+
+To run your own, [ask for a digest](#ask-for-a-digest) of a sample day. Its [words](CONTEXT.md), [error codes](ERRORS.md) and [threat model](THREAT-MODEL.md) have their own pages.
 
 ## The story in pictures
 
