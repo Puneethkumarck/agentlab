@@ -39,6 +39,9 @@ public class PayloadRecorder implements ObservationFilter {
   public static final String ID = "agentlab.payload.id";
   public static final String SCOPE = "agentlab.payload";
 
+  public static final String WITHHELD = "agentlab.payload.withheld";
+
+  private static final String NOT_RECORDED = "[not recorded]";
   private static final AttributeKey<String> ID_KEY = AttributeKey.stringKey(ID);
   private static final AttributeKey<String> KIND_KEY =
       AttributeKey.stringKey("agentlab.payload.kind");
@@ -100,7 +103,7 @@ public class PayloadRecorder implements ObservationFilter {
   private static Map<String, Object> message(Message message) {
     var entry = new LinkedHashMap<String, Object>();
     entry.put("role", message.getMessageType().getValue());
-    entry.put("text", masked(message.getText()));
+    entry.put("text", masked(recordable(message)));
     switch (message) {
       case AssistantMessage assistant when assistant.hasToolCalls() ->
           entry.put(
@@ -128,6 +131,16 @@ public class PayloadRecorder implements ObservationFilter {
       default -> {}
     }
     return entry;
+  }
+
+  private static @Nullable String recordable(Message message) {
+    var text = message.getText();
+    if (text == null
+        || !(message.getMetadata().get(WITHHELD) instanceof String withheld)
+        || withheld.isEmpty()) {
+      return text;
+    }
+    return text.contains(withheld) ? text.replace(withheld, NOT_RECORDED) : NOT_RECORDED;
   }
 
   private static List<Map<String, Object>> reply(@Nullable ChatResponse response) {

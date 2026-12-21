@@ -5,6 +5,7 @@ import com.agentlab.platform.masking.PiiMasker;
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
@@ -15,6 +16,7 @@ import org.springframework.ai.tool.execution.ToolExecutionExceptionProcessor;
 public class ToolErrorProcessor implements ToolExecutionExceptionProcessor {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
+  private static final int LOGGED_FRAMES = 10;
   private static final String FAILED_FIX =
       "Check the arguments against the tool's schema; do not retry the same call.";
 
@@ -41,11 +43,19 @@ public class ToolErrorProcessor implements ToolExecutionExceptionProcessor {
                     rule.fix()))
             .orElse(null);
     if (error == null) {
-      log.warn("Unexpected tool failure tool={} code={}", tool, codes.failed(), cause);
+      log.warn(
+          "Unexpected tool failure tool={} code={} type={} at={}",
+          tool,
+          codes.failed(),
+          cause.getClass().getName(),
+          Arrays.stream(cause.getStackTrace()).limit(LOGGED_FRAMES).toList());
       error = ToolError.of(codes.failed(), "The " + tool + " tool failed", FAILED_FIX);
     } else {
       log.info(
-          "Tool error tool={} code={} message={}", tool, error.error().code(), cause.getMessage());
+          "Tool error tool={} code={} type={}",
+          tool,
+          error.error().code(),
+          cause.getClass().getSimpleName());
     }
     return JSON.writeValueAsString(error);
   }

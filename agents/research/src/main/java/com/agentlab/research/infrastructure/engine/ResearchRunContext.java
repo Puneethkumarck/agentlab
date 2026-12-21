@@ -1,5 +1,7 @@
 package com.agentlab.research.infrastructure.engine;
 
+import com.agentlab.platform.answer.FinalAnswerCallback;
+import com.agentlab.platform.answer.RunAnswer;
 import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.run.RunBudget;
 import com.agentlab.platform.run.RunContext;
@@ -13,12 +15,8 @@ import com.agentlab.research.domain.research.RunSources;
 
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
 
 import org.springframework.ai.chat.model.ToolContext;
-import org.springframework.ai.chat.prompt.Prompt;
-import org.springframework.ai.model.tool.ToolCallingChatOptions;
 
 final class ResearchRunContext {
 
@@ -26,31 +24,26 @@ final class ResearchRunContext {
 
   private final RunContext run;
   private final RunSources sources = new RunSources();
-  private final AtomicReference<FinalAnswer> finalAnswer = new AtomicReference<>();
-  private final AtomicBoolean repaired = new AtomicBoolean();
+  private final RunAnswer<FinalAnswer> finalAnswer;
 
-  ResearchRunContext(RunContext run) {
+  ResearchRunContext(RunContext run, ReportValidator validator) {
     this.run = run;
+    this.finalAnswer =
+        new RunAnswer<>(run, answer -> validator.validate(answer, sources.all()).problems());
   }
 
-  static ResearchRunContext start(RunId id, RunBudget budget, AuditLog audit) {
-    return new ResearchRunContext(RunContext.start(id, budget, FinalAnswerTool.NAME, audit));
+  static ResearchRunContext start(
+      RunId id, RunBudget budget, AuditLog audit, ReportValidator validator) {
+    return new ResearchRunContext(
+        RunContext.start(id, budget, FinalAnswerCallback.NAME, audit), validator);
   }
 
   static ResearchRunContext from(ToolContext context) {
     return (ResearchRunContext) context.getContext().get(KEY);
   }
 
-  static Optional<ResearchRunContext> from(Prompt prompt) {
-    return prompt.getOptions() instanceof ToolCallingChatOptions options
-            && options.getToolContext() != null
-            && options.getToolContext().get(KEY) instanceof ResearchRunContext run
-        ? Optional.of(run)
-        : Optional.empty();
-  }
-
   Map<String, Object> asToolContext() {
-    return Map.of(KEY, this, RunContext.KEY, run);
+    return Map.of(KEY, this, RunContext.KEY, run, RunAnswer.KEY, finalAnswer);
   }
 
   RunContext platform() {
@@ -69,41 +62,29 @@ final class ResearchRunContext {
     return sources;
   }
 
-  void recordFinalAnswer(FinalAnswer answer) {
-    finalAnswer.set(answer);
+  RunAnswer<FinalAnswer> finalAnswer() {
+    return finalAnswer;
   }
 
-  Optional<FinalAnswer> finalAnswer() {
-    return Optional.ofNullable(finalAnswer.get());
-  }
-
-  ResearchRun outcome(ReportValidator validator) {
+  ResearchRun outcome() {
     if (stopOutcome().filter(RunOutcome.GUARD_TRIPPED::equals).isPresent()) {
       return new ResearchRun.Stopped(id(), RunOutcome.GUARD_TRIPPED);
     }
-    return finalAnswer()
-        .map(answer -> answered(answer, validator))
+    return finalAnswer
+        .answer()
+        .map(this::answered)
         .or(() -> stopOutcome().map(stop -> new ResearchRun.Stopped(id(), stop)))
         .orElseGet(() -> new ResearchRun.InvalidAnswer(id()));
   }
 
-  private ResearchRun answered(FinalAnswer answer, ReportValidator validator) {
-    var fetched = sources.all();
-    if (!validator.validate(answer, fetched).isValid()) {
+  private ResearchRun answered(FinalAnswer answer) {
+    if (!finalAnswer.problems().isEmpty()) {
       return new ResearchRun.InvalidAnswer(id());
     }
     if (answer.missingPart() != null) {
       return new ResearchRun.NotFound(id(), answer.missingPart());
     }
     return new ResearchRun.Answered(
-        id(), new ResearchReport(answer.answer(), answer.citations(), fetched));
-  }
-
-  boolean startRepair() {
-    if (repaired.compareAndSet(false, true)) {
-      finalAnswer.set(null);
-      return true;
-    }
-    return false;
+        id(), new ResearchReport(answer.answer(), answer.citations(), sources.all()));
   }
 }

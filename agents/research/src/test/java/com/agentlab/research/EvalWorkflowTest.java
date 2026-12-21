@@ -4,28 +4,42 @@ import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.EVAL;
 import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.EVAL_TASK;
 import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.JOB;
 import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.KEY;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.SCORES_JOB;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.SCORES_SCRIPT;
 import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.SLACK_SCRIPT;
 import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.WEBHOOK;
 import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.WORKFLOW;
+import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.bash;
 import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.env;
 import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.index;
 import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.step;
 import static com.agentlab.research.test.workflow.EvalWorkflowFixtures.steps;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentlab.platform.eval.ResultsTable;
+import com.agentlab.platform.eval.test.support.FailedCasesFile;
 import com.agentlab.research.application.config.ResearchProperties;
 
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class EvalWorkflowTest {
+
+  private static final Path ROOT = Path.of("../..");
+  private static final Path EVAL_PROGRAM =
+      Path.of("src/eval/java/com/agentlab/research/evals/ResearchEval.java");
+
+  private static final String PRINT_SCORES = SCORES_JOB.get("steps").get(0).get("run").asString();
 
   @Test
   void shouldRunNightlyAndOnAManualRunButNeverOnAPullRequest() {
@@ -69,12 +83,12 @@ class EvalWorkflowTest {
   }
 
   @Test
-  void shouldNameNoSecretsButTheKeyInThoseThreeStepsAndTheWebhookInTheOnlyJob() throws IOException {
+  void shouldNameNoSecretsButTheKeyInThoseThreeStepsAndTheWebhookInTheEvalJob() throws IOException {
     // when
     var text = Files.readString(WORKFLOW);
 
     // then
-    assertThat(EVAL.get("jobs").propertyNames()).containsExactly("smoke");
+    assertThat(EVAL.get("jobs").propertyNames()).containsExactly("smoke", "scores");
     assertThat(Pattern.compile("secrets").matcher(text).results().count()).isEqualTo(4);
     assertThat(Pattern.compile(Pattern.quote(KEY)).matcher(text).results().count()).isEqualTo(3);
     assertThat(Pattern.compile(Pattern.quote(WEBHOOK)).matcher(text).results().count())
@@ -174,6 +188,126 @@ class EvalWorkflowTest {
             "LOOPS = (GATED, \"hand-written\")");
     assertThat(ResearchProperties.Loop.values())
         .containsExactly(ResearchProperties.Loop.FRAMEWORK, ResearchProperties.Loop.HAND_WRITTEN);
+  }
+
+  @Test
+  void shouldGiveTheScoresToTheNextJobWhateverHappenedBefore() throws IOException {
+    // when
+    var scores = step("Scores");
+
+    // then
+    assertThat(scores)
+        .isEqualTo(
+            new YAMLMapper()
+                .readTree(
+                    """
+                    name: Scores
+                    id: scores
+                    if: ${{ always() }}
+                    continue-on-error: true
+                    env:
+                      GATED_OUTCOME: ${{ steps.gated.outcome }}
+                      COMMIT: ${{ github.sha }}
+                    run: |
+                      text=$(git diff -U0 --no-color -- agents/research/evals/results.md | python3 -B .github/scripts/eval_scores.py agents/research/build/eval-transcripts)
+                      printf 'text<<END_OF_SCORES\\n%s\\nEND_OF_SCORES\\n' "$text" >> "$GITHUB_OUTPUT"
+                    """));
+    assertThat(JOB.get("outputs").get("scores").asString())
+        .isEqualTo("${{ steps.scores.outputs.text }}");
+    assertThat(index(scores)).isGreaterThan(index(step("Hand-written loop on Claude (reported)")));
+    assertThat(Files.readString(SCORES_SCRIPT)).contains('"' + FailedCasesFile.NAME + '"');
+  }
+
+  @Test
+  void shouldWriteTheScoresAsOneMultilineOutput(@TempDir Path dir)
+      throws IOException, InterruptedException {
+    // given
+    var output = dir.resolve("output");
+
+    // when
+    bash(
+        ROOT,
+        step("Scores").get("run").asString(),
+        Map.of(
+            "GITHUB_OUTPUT", output.toString(), "GATED_OUTCOME", "skipped", "COMMIT", "e748b30"));
+
+    // then
+    assertThat(Files.readString(output))
+        .matches(
+            "(?s)text<<END_OF_SCORES\nEval on main, [^\n]+commit e748b30: .+\nEND_OF_SCORES\n");
+  }
+
+  @Test
+  void shouldWriteNoOutputWhenTheScoresScriptFails(@TempDir Path dir) {
+    // given
+    var output = dir.resolve("output");
+    var environment = Map.of("GITHUB_OUTPUT", output.toString());
+
+    // when/then
+    assertThatThrownBy(() -> bash(dir, step("Scores").get("run").asString(), environment))
+        .isInstanceOf(IllegalStateException.class);
+    assertThat(output).doesNotExist();
+  }
+
+  @Test
+  void shouldWriteTheFailedCasesWhereTheScoresStepReadsThem() throws IOException {
+    // when
+    var eval = Files.readString(EVAL_PROGRAM);
+
+    // then
+    assertThat(eval)
+        .containsSubsequence(
+            "TRANSCRIPTS = Path.of(\"build/eval-transcripts\")",
+            "TRANSCRIPTS.resolve(loop)",
+            "FailedCasesFile.clear(transcripts)",
+            "FailedCasesFile.write(transcripts, report)",
+            "ResultsTable.write(RESULTS, report");
+  }
+
+  @Test
+  void shouldPrintTheScoresInAJobOfTheirOwnThatHoldsNothingElse() {
+    // when
+    var job = SCORES_JOB;
+
+    // then
+    assertThat(job.get("name").asString()).isEqualTo("eval scores");
+    assertThat(job.get("needs").asString()).isEqualTo("smoke");
+    assertThat(job.get("if").asString()).isEqualTo("always() && " + JOB.get("if").asString());
+    assertThat(job.get("permissions").isEmpty()).isTrue();
+    assertThat(job.get("steps")).hasSize(1);
+    assertThat(job.get("steps").get(0).has("uses")).isFalse();
+    assertThat(env(job.get("steps").get(0), "SCORES"))
+        .isEqualTo("${{ needs.smoke.outputs.scores }}");
+    assertThat(env(job.get("steps").get(0), "RESULT")).isEqualTo("${{ needs.smoke.result }}");
+    assertThat(env(job.get("steps").get(0), "COMMIT")).isEqualTo("${{ github.sha }}");
+  }
+
+  @Test
+  void shouldPrintTheScoresAsTheyAre() throws IOException, InterruptedException {
+    // given
+    var scores = "Eval on main: passed\nframework: 100.0%, $0.0189 $(date) `date`";
+
+    // when
+    var printed =
+        bash(
+            ROOT, PRINT_SCORES, Map.of("SCORES", scores, "RESULT", "failure", "COMMIT", "e748b30"));
+
+    // then
+    assertThat(printed).isEqualTo(scores + "\n");
+  }
+
+  @Test
+  void shouldSayThatTheEvalDidNotFinishWhenItGaveNoScores()
+      throws IOException, InterruptedException {
+    // when
+    var printed =
+        bash(ROOT, PRINT_SCORES, Map.of("SCORES", "", "RESULT", "cancelled", "COMMIT", "e748b30"));
+
+    // then
+    assertThat(printed)
+        .matches(
+            "Eval on main, \\d{4}-\\d\\d-\\d\\d, commit e748b30: no scores, the eval did not finish"
+                + " or its scores were lost \\(its job's result: cancelled\\)\n");
   }
 
   @Test

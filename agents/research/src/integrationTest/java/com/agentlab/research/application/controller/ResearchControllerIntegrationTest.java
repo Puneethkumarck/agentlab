@@ -3,11 +3,14 @@ package com.agentlab.research.application.controller;
 import static com.agentlab.research.test.fixtures.ExchangeRateFixtures.NOK_EUR_SOURCE;
 import static com.agentlab.research.test.fixtures.WeatherFixtures.LISBON_NOW_SOURCE;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.OCEANARIUM_SOURCE;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.springframework.test.json.JsonCompareMode.STRICT;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.agentlab.platform.run.RunId;
@@ -24,16 +27,22 @@ import com.agentlab.research.domain.research.ResearchRun;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.RequestBuilder;
 
 @WebMvcTest(ResearchController.class)
 @Import(ResearchMapperImpl.class)
@@ -48,6 +57,27 @@ class ResearchControllerIntegrationTest {
 
   @Autowired private MockMvc mvc;
   @MockitoBean private ResearchEngine engine;
+
+  static Stream<Arguments> refusedRequests() {
+    return Stream.of(
+        arguments(
+            post("/v1/questions").contentType(MediaType.TEXT_PLAIN).content(QUESTION_BODY),
+            HttpStatus.UNSUPPORTED_MEDIA_TYPE),
+        arguments(get("/v1/questions").accept(MediaType.TEXT_PLAIN), HttpStatus.METHOD_NOT_ALLOWED),
+        arguments(
+            post("/v1/questions")
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_XML)
+                .content(QUESTION_BODY),
+            HttpStatus.NOT_ACCEPTABLE),
+        arguments(get("/v1/questions"), HttpStatus.METHOD_NOT_ALLOWED),
+        arguments(get("/v1/unknown"), HttpStatus.NOT_FOUND));
+  }
+
+  static Stream<RuntimeException> internalFailures() {
+    var detail = new IllegalStateException("upstream detail");
+    return Stream.of(ModelServerException.forRun(RUN_ID, detail), detail);
+  }
 
   @Test
   void shouldReturnAnsweredReport() throws Exception {
@@ -301,12 +331,43 @@ class ResearchControllerIntegrationTest {
                     STRICT));
   }
 
+  @ParameterizedTest
+  @MethodSource("refusedRequests")
+  void shouldAnswerARequestSpringRefusesWithTheSharedErrorBody(
+      RequestBuilder request, HttpStatus refusal) throws Exception {
+    // when
+    var response = mvc.perform(request);
+
+    // then
+    response
+        .andExpect(status().is(refusal.value()))
+        .andExpect(
+            content()
+                .json(
+                    """
+                    {"code":"AGL-RES-0003","status":"%1$s","message":"%1$s",
+                     "details":{"documentLink":"https://docs.test/errors#agl-res-0003","errors":null}}\
+                    """
+                        .formatted(refusal.getReasonPhrase()),
+                    STRICT));
+    then(engine).shouldHaveNoInteractions();
+  }
+
   @Test
-  void shouldHideModelFailureBehindSanitisedServerError() throws Exception {
+  void shouldKeepTheHeadersOfARefusedMethod() throws Exception {
+    // when
+    var response = mvc.perform(get("/v1/questions"));
+
+    // then
+    response.andExpect(header().string("Allow", "POST"));
+  }
+
+  @ParameterizedTest
+  @MethodSource("internalFailures")
+  void shouldHideAnInternalFailureBehindSanitisedServerError(RuntimeException failure)
+      throws Exception {
     // given
-    given(engine.research(QUESTION))
-        .willThrow(
-            ModelServerException.forRun(RUN_ID, new IllegalStateException("upstream detail")));
+    given(engine.research(QUESTION)).willThrow(failure);
 
     // when
     var response =

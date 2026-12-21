@@ -24,7 +24,11 @@ public final class PiiDetector {
                   + "|\\bsk-[A-Za-z0-9_-]{20,}"
                   + "|\\bAKIA[0-9A-Z]{16}\\b"
                   + "|\\bgh[pousr]_[A-Za-z0-9]{20,}"
+                  + "|\\bgithub_pat_[A-Za-z0-9_]{20,}"
                   + "|\\bxox[abprs]-[A-Za-z0-9-]{10,}"
+                  + "|\\bxapp-[A-Za-z0-9-]{10,}"
+                  + "|\\bhooks\\.slack\\.com/(?:services|workflows|triggers)/[\\w/-]+"
+                  + "|-----BEGIN [A-Z ]*PRIVATE KEY-----(?s:.*?)(?:-----END [A-Z ]*PRIVATE KEY-----|\\z)"
                   + "|(?i)\\bbearer\\s+[A-Za-z0-9._~+/-]{16,}=*"),
           PiiRule.of(
               "secret",

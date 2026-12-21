@@ -45,7 +45,7 @@ public final class EngineFixtures {
     var ids = Map.of("anthropic", "primary");
     var options =
         new StageOptionsFactory(
-            new AgentModelProperties("anthropic", ids, ids, null, null, null, null, null));
+            new AgentModelProperties("anthropic", ids, ids, null, null, null, null, null, null));
     var stages = StageFixtures.caller(model, StageFixtures.guardrails(), options.forStages());
     var prompts = new DigestPrompts(new PromptRegistry(), FIRST_PROMPTS);
     var limits = new VariantProperties.Limits(6, 80_000, 1_200, Duration.ofMinutes(4));

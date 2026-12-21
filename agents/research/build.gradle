@@ -57,7 +57,7 @@ tasks.named('bootJar') {
   archiveFileName = 'research.jar'
 }
 
-// LocalStackComposeTest, EvalWorkflowTest, ErrorCodesDocumentedTest and RecordingsTest read files outside their
+// LocalStackComposeTest, AgentDashboardTest, EvalWorkflowTest, ErrorCodesDocumentedTest and RecordingsTest read files outside their
 // source set (the stack's files, the eval workflow, ERRORS.md): a change to them reruns the tests.
 tasks.named('test') {
   inputs.files(
@@ -65,7 +65,13 @@ tasks.named('test') {
       file('Dockerfile'),
       rootProject.file('.github/workflows/eval.yml'),
       rootProject.file('.github/scripts/eval_slack.py'),
+      rootProject.file('.github/scripts/eval_scores.py'),
+      file('src/eval/java/com/agentlab/research/evals/ResearchEval.java'),
       file('ERRORS.md'))
+  // AgentDashboardTest compares the dashboard with the meters in the sources.
+  inputs.dir(rootProject.file('observability'))
+  inputs.dir(rootProject.file('platform-core/src/main/java'))
+  inputs.dir(rootProject.file('agents/repodesk/src/main/java'))
   // RecordingsTest scans the committed model recordings (#78).
   inputs.dir('src/businessTest/resources/recordings')
 }

@@ -10,6 +10,8 @@ mapstruct = "1.6.3"
 lombok-mapstruct-binding = "0.2.0"
 json-schema-validator = "3.0.9"
 jsoup = "1.24.1"
+slack = "1.61.0"
+websocket = "1.6.0"
 spotless = "8.12.0"
 google-java-format = "2.0.0"
 errorprone-plugin = "5.2.0"
@@ -30,6 +32,10 @@ spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-
 spring-boot-starter-cache = { module = "org.springframework.boot:spring-boot-starter-cache" }
 spring-boot-starter-opentelemetry = { module = "org.springframework.boot:spring-boot-starter-opentelemetry" }
 spring-boot-starter-restclient = { module = "org.springframework.boot:spring-boot-starter-restclient" }
+# An agent with tables of its own (docs/adr/0001, 0004). Never in platform-core: the starters need a database.
+spring-boot-starter-jooq = { module = "org.springframework.boot:spring-boot-starter-jooq" }
+spring-boot-starter-flyway = { module = "org.springframework.boot:spring-boot-starter-flyway" }
+flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
 spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
 spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
 spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
@@ -57,6 +63,10 @@ jspecify = { module = "org.jspecify:jspecify" }
 spring-ai-client-chat = { module = "org.springframework.ai:spring-ai-client-chat" }
 spring-ai-retry = { module = "org.springframework.ai:spring-ai-retry" }
 spring-ai-model = { module = "org.springframework.ai:spring-ai-model" }
+# TypeSafe's decision model, without Spring AI's auto-configuration, which needs a key to start.
+spring-ai-systemone = { module = "org.springframework.ai:spring-ai-systemone" }
+# The MCP Java SDK, in the version the Spring AI BOM uses.
+spring-ai-mcp = { module = "org.springframework.ai:spring-ai-mcp" }
 spring-ai-starter-anthropic = { module = "org.springframework.ai:spring-ai-starter-model-anthropic" }
 spring-ai-starter-ollama = { module = "org.springframework.ai:spring-ai-starter-model-ollama" }
 spring-ai-starter-openai = { module = "org.springframework.ai:spring-ai-starter-model-openai" }
@@ -64,6 +74,8 @@ spring-ai-starter-openai = { module = "org.springframework.ai:spring-ai-starter-
 resilience4j-circuitbreaker = { module = "io.github.resilience4j:resilience4j-circuitbreaker" }
 json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
+slack-api-client = { module = "com.slack.api:slack-api-client", version.ref = "slack" }
+java-websocket = { module = "org.java-websocket:Java-WebSocket", version.ref = "websocket" }
 
 # Tests
 archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }

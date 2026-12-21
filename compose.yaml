@@ -1,7 +1,8 @@
-# The local stack (agents/research/README.md, "Local stack"): the research assistant, the news desk
-# and Grafana LGTM. Claude by default with ANTHROPIC_API_KEY from your shell; CHAT_MODEL=openai
+# The local stack (agents/research/README.md, "Local stack"): the research assistant, the news desk,
+# the team Slack agent and Grafana LGTM. Claude by default with ANTHROPIC_API_KEY from your shell; CHAT_MODEL=openai
 # switches the research assistant to NVIDIA's free API with NVIDIA_API_KEY. The news desk runs on
-# Claude only. LocalStackComposeTest and NewsdeskComposeTest keep this file in step.
+# Claude only. The team Slack agent keeps its records in Postgres.
+# LocalStackComposeTest, NewsdeskComposeTest and RepodeskComposeTest keep this file in step.
 name: agentlab
 
 services:
@@ -61,13 +62,92 @@ services:
       retries: 3
       start_period: 60s
 
+  repodesk:
+    build:
+      context: .
+      dockerfile: agents/repodesk/Dockerfile
+    image: agentlab/repodesk:local
+    ports:
+      - 127.0.0.1:8082:8080
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Without it only mentions are answered (agents/repodesk/README.md).
+      TYPESAFE_API_KEY: ${TYPESAFE_API_KEY:-}
+      # A token that can only read the one repository (agents/repodesk/README.md).
+      GITHUB_READ_TOKEN: ${GITHUB_READ_TOKEN:-}
+      GITHUB_MCP_URL: http://github-mcp:8082
+      REPODESK_REPOSITORY: ${REPODESK_REPOSITORY:-Puneethkumarck/agentlab}
+      # Without both tokens the agent starts and stays disconnected (agents/repodesk/README.md).
+      SLACK_APP_TOKEN: ${SLACK_APP_TOKEN:-}
+      SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
+      DATABASE_HOST: postgres
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-agentlab}
+      AGENTLAB_OTLP_ENABLED: "true"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
+    depends_on:
+      lgtm:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # The image has no curl: bash's /dev/tcp asks the readiness probe.
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health/readiness HTTP/1.0\r\n\r\n' >&3 && grep -q '"status":"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  # For the agents that keep tables: each has a schema of its own (docs/adr/0004). On the host's port
+  # for an agent started with bootRun. The password is for this machine only.
+  postgres:
+    image: pgvector/pgvector:pg18@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d
+    ports:
+      - 127.0.0.1:5432:5432
+    environment:
+      POSTGRES_DB: agentlab
+      POSTGRES_USER: agentlab
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-agentlab}
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: while it sets itself up, Postgres listens on its own socket only.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, agentlab]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # GitHub's own MCP server, for repodesk only. It holds no token: each request brings one. The
+  # agent keeps a copy of its tool definitions, so a new version needs a new copy (the agent's README).
+  github-mcp:
+    image: ghcr.io/github/github-mcp-server:v2.4.1@sha256:7eae7f2c66ead4304e5695676cdcb17469fbf3eaa557c1fcb664adb934af7bf6
+    command: ["http", "--read-only", "--tools", "get_file_contents,search_code,issue_read,list_issues,search_issues,pull_request_read,search_pull_requests,actions_list,get_job_logs"]
+
   lgtm:
     image: grafana/otel-lgtm:0.44.0@sha256:9fe7517699e00adb1573b52f5c6217813b1360090629e1f115e2d9f5721a53a2
     ports:
       - 127.0.0.1:3000:3000
+    environment:
+      # A counter's first event is its first sample, and increase() sees only changes. The feature
+      # adds the zero at the counter's start time. The second one is for `increase(x[5m] anchored)`,
+      # which counts exactly; without it events between two bars are lost and few events are guessed.
+      PROMETHEUS_EXTRA_ARGS: --enable-feature=created-timestamp-zero-ingestion,promql-extended-range-selectors --storage.tsdb.retention.time=90d
+    volumes:
+      - lgtm:/data
+      - ./observability/grafana/dashboards:/etc/agentlab/dashboards:ro
+      # Single files, beside the image's own.
+      - ./observability/grafana/provisioning/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/agentlab.yaml:ro
+      - ./observability/grafana/provisioning/alerts.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/agentlab.yaml:ro
     healthcheck:
       test: [CMD, /otel-lgtm/docker/healthcheck.sh]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 30s
+
+volumes:
+  postgres:
+  lgtm:

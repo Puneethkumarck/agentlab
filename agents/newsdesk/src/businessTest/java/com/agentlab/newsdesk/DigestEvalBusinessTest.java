@@ -54,7 +54,7 @@ class DigestEvalBusinessTest extends BusinessTest {
   @Autowired private LabelSheetRepository sheets;
   @Autowired private DigestEngine engine;
   @Autowired private ChatModel chatModel;
-  @Autowired private CircuitBreaker circuit;
+  @Autowired private CircuitBreaker modelCircuitBreaker;
   @Autowired private AgentModelProperties model;
 
   private DigestEval eval;
@@ -66,7 +66,7 @@ class DigestEvalBusinessTest extends BusinessTest {
 
   @BeforeEach
   void eval() {
-    eval = new DigestEval(engine, (RecordingChatModel) chatModel, circuit, model);
+    eval = new DigestEval(engine, (RecordingChatModel) chatModel, modelCircuitBreaker, model);
     days = new LabelledDays(newsDays, sheets);
   }
 

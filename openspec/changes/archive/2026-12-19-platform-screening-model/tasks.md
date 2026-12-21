@@ -1,0 +1,4 @@
+- [x] 1.1 The setting, its checks and its price
+- [x] 1.2 `ScreeningModelAdvisor`: retries, own breaker, no fallback, recorded calls
+- [x] 1.3 `StageCaller` on the screening model, wired by the platform only when configured
+- [x] 1.4 A whole agent with a screening model: request, cost, trace, isolation from the primary

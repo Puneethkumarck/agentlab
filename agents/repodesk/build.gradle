@@ -1,0 +1,155 @@
+plugins {
+  id 'org.springframework.boot'
+}
+
+description = 'Agent 3: team Slack agent (answers a team\'s questions from its GitHub repository).'
+
+dependencies {
+  implementation project(':platform-core')
+  implementation libs.spring.boot.starter.webmvc
+  implementation libs.spring.boot.starter.actuator
+  implementation libs.spring.boot.starter.opentelemetry
+  implementation libs.resilience4j.micrometer
+  implementation libs.spring.boot.starter.jooq
+  implementation libs.spring.boot.starter.flyway
+  runtimeOnly libs.flyway.postgresql
+  runtimeOnly libs.postgresql
+  implementation libs.spring.ai.starter.anthropic
+  implementation libs.spring.ai.mcp
+  implementation libs.spring.ai.systemone
+  implementation libs.slack.api.client
+  // The WebSocket backend the Slack client is told to use; it brings none itself.
+  implementation libs.java.websocket
+  annotationProcessor libs.spring.boot.configuration.processor
+
+  testImplementation project(':platform-test')
+  testImplementation testFixtures(project(':platform-test'))
+  testImplementation libs.jackson.yaml
+  businessTestImplementation libs.opentelemetry.sdk.testing
+  testFixturesApi project(':platform-test')
+  testFixturesApi project(':platform-eval')
+  testFixturesApi testFixtures(project(':platform-eval'))
+  testFixturesApi testFixtures(project(':platform-core'))
+  testFixturesApi libs.wiremock.standalone
+  testFixturesApi libs.awaitility
+  testFixturesApi libs.java.websocket
+  testFixturesApi libs.jackson.databind
+  testFixturesApi libs.spring.ai.mcp
+  testFixturesApi libs.slack.api.client
+  testFixturesApi libs.spring.boot.starter.webmvc.test
+}
+
+// The image's Dockerfile copies this jar by name.
+tasks.named('bootJar') {
+  archiveFileName = 'repodesk.jar'
+}
+
+// RepodeskComposeTest, NightlyEvalTest, ErrorCodesDocumentedTest and RecordingsTest read files outside their source set.
+tasks.named('test') {
+  inputs.files(
+      rootProject.file('compose.yaml'),
+      rootProject.file('.github/workflows/eval.yml'),
+      file('Dockerfile'),
+      file('ERRORS.md'))
+  // RecordingsTest scans the committed model recordings, once there are any.
+  inputs.files(fileTree('src/businessTest/resources/recordings'))
+}
+
+tasks.withType(Test).configureEach {
+  // StandInGitHub serves the made-up repository and its project from here.
+  inputs.dir('src/testFixtures/tiny-repository').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.dir('src/testFixtures/tiny-project').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.dir('evals').withPathSensitivity(PathSensitivity.RELATIVE)
+  // A developer's setting would point the tests at another repository or server.
+  environment.keySet().removeAll([
+    'REPODESK_REPOSITORY',
+    'GITHUB_MCP_URL'
+  ])
+  // Nor at the owner's database: tests empty their tables.
+  environment.keySet().removeAll([
+    'DATABASE_HOST',
+    'DATABASE_PORT',
+    'DATABASE_NAME',
+    'DATABASE_POOL_SIZE',
+    'DATABASE_USERNAME',
+    'DATABASE_PASSWORD'
+  ])
+  // No test may reach the real Slack, GitHub or TypeSafe: the owner's keys never get to one (TokensUnsetTest).
+  environment.keySet().removeAll([
+    'GITHUB_READ_TOKEN',
+    'SLACK_APP_TOKEN',
+    'SLACK_BOT_TOKEN',
+    'TYPESAFE_API_KEY'
+  ])
+}
+
+// The frozen copy of this repository the evals read (README, The frozen copy); make frozen-copy
+// starts GitHub's MCP server for it.
+tasks.register('frozenCopy', JavaExec) {
+  group = 'application'
+  description = 'Saves main, its issues, pull requests and CI runs to evals/frozen-copy; needs GITHUB_READ_TOKEN.'
+  classpath = sourceSets.testFixtures.runtimeClasspath
+  mainClass = 'com.agentlab.repodesk.test.frozen.FrozenCopyCommand'
+  workingDir = projectDir
+  args 'Puneethkumarck/agentlab', rootDir
+}
+
+// The paid eval: a JavaExec, so neither gate runs it.
+sourceSets {
+  eval {
+    compileClasspath += sourceSets.main.output + sourceSets.testFixtures.output
+    runtimeClasspath += sourceSets.main.output + sourceSets.testFixtures.output
+  }
+}
+
+configurations {
+  evalImplementation.extendsFrom implementation, testFixturesApi, testFixturesImplementation
+  evalRuntimeOnly.extendsFrom runtimeOnly, testFixturesRuntimeOnly
+  evalCompileOnly.extendsFrom compileOnly
+  evalAnnotationProcessor.extendsFrom annotationProcessor
+}
+
+tasks.named('fast') {
+  dependsOn 'compileEvalJava'
+}
+
+// Asks the questions of evals/ with the real model, or grades a saved run again (evals/README.md):
+// --args="build/eval-runs/<run>", which costs nothing and needs no key.
+tasks.register('eval', JavaExec) {
+  group = 'verification'
+  description = 'Grades the answers over the frozen copy with the real model; needs ANTHROPIC_API_KEY.'
+  classpath = sourceSets.eval.runtimeClasspath
+  mainClass = 'com.agentlab.repodesk.evals.RepodeskEval'
+  workingDir = projectDir
+  def apiKey = providers.environmentVariable('ANTHROPIC_API_KEY')
+  onlyIf('ANTHROPIC_API_KEY is set, or a saved run is graded again') {
+    def wanted = !it.args.isEmpty() || apiKey.getOrElse('').trim()
+    if (!wanted) {
+      logger.lifecycle('Eval skipped: set ANTHROPIC_API_KEY to run the paid eval (AG-E12).')
+    }
+    wanted as boolean
+  }
+}
+
+// Recorded model replies (AG-X6): the scenarios of RecordedScenario, over the made-up shop. The
+// screened ones need TYPESAFE_API_KEY too.
+apply from: rootProject.file('platform-test/model-recordings.gradle')
+modelRecordings('com.agentlab.repodesk.evals.RecordModelReplies', sourceSets.eval.runtimeClasspath)
+
+// Scores the screening of evals/screening.yaml with the real Jev, or a saved run again
+// (evals/README.md).
+tasks.register('screeningEval', JavaExec) {
+  group = 'verification'
+  description = 'Scores the screening of channel messages with the real model; needs TYPESAFE_API_KEY.'
+  classpath = sourceSets.eval.runtimeClasspath
+  mainClass = 'com.agentlab.repodesk.evals.RepodeskScreeningEval'
+  workingDir = projectDir
+  def apiKey = providers.environmentVariable('TYPESAFE_API_KEY')
+  onlyIf('TYPESAFE_API_KEY is set, or a saved run is scored again') {
+    def wanted = !it.args.isEmpty() || apiKey.getOrElse('').trim()
+    if (!wanted) {
+      logger.lifecycle('Eval skipped: set TYPESAFE_API_KEY to run the screening eval (AG-E12).')
+    }
+    wanted as boolean
+  }
+}

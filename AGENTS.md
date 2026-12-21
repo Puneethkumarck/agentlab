@@ -1,6 +1,6 @@
 # AgentLab
 
-Twelve production-grade Spring AI agents in one Gradle monorepo (Java 25, Spring Boot 4.2, Spring AI 2.1). Shared libraries are `platform-core`, `platform-test` and `platform-eval`; each agent is a module under `agents/`.
+Thirteen production-grade Spring AI agents in one Gradle monorepo (Java 25, Spring Boot 4.2, Spring AI 2.1). Shared libraries are `platform-core`, `platform-test` and `platform-eval`; each agent is a module under `agents/`.
 
 ## Working rules
 

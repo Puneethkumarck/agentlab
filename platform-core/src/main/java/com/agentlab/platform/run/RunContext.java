@@ -2,7 +2,9 @@ package com.agentlab.platform.run;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.LongSupplier;
@@ -26,6 +28,7 @@ public final class RunContext {
   private @Nullable List<?> historyAtFallback;
   private final List<ModelCall> calls = new ArrayList<>();
   private List<?> recordedMessages = List.of();
+  private final Map<Integer, String> notices = new HashMap<>();
 
   public RunContext(RunId id, RunBudget budget, String goalTool, LongSupplier nanoTime) {
     this(id, budget, goalTool, nanoTime, RunStopListener.NONE);
@@ -150,6 +153,14 @@ public final class RunContext {
       shared++;
     }
     return shared;
+  }
+
+  public synchronized void addNotice(int afterMessages, String notice) {
+    notices.put(afterMessages, notice);
+  }
+
+  public synchronized Map<Integer, String> notices() {
+    return Map.copyOf(notices);
   }
 
   public synchronized void tripGuard() {

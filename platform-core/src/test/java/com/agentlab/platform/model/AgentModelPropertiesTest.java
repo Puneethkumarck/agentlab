@@ -1,29 +1,22 @@
 package com.agentlab.platform.model;
 
+import static com.agentlab.platform.model.ScreeningFixtures.HAIKU;
+import static com.agentlab.platform.model.ScreeningFixtures.HAIKU_ID;
+import static com.agentlab.platform.model.ScreeningFixtures.OPUS;
+import static com.agentlab.platform.model.ScreeningFixtures.SONNET;
+import static com.agentlab.platform.model.ScreeningFixtures.screening;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.agentlab.platform.run.ModelPrice;
-
-import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class AgentModelPropertiesTest {
-
-  private static final ModelPrice OPUS =
-      new ModelPrice(
-          new BigDecimal("4"), new BigDecimal("20"), new BigDecimal("0.20"), new BigDecimal("5"));
-  private static final ModelPrice SONNET =
-      new ModelPrice(
-          new BigDecimal("2"),
-          new BigDecimal("10"),
-          new BigDecimal("0.10"),
-          new BigDecimal("2.50"));
 
   private static final AgentModelProperties MODEL =
       new AgentModelProperties(
@@ -34,14 +27,15 @@ class AgentModelPropertiesTest {
           null,
           null,
           null,
-          Map.of("claude-opus-5-5", OPUS, "claude-sonnet-5-5", SONNET));
+          Map.of("claude-opus-5-5", OPUS, "claude-sonnet-5-5", SONNET),
+          null);
 
   @Test
   void shouldGivePinnedIdOfSelectedProviderIgnoringCase() {
     // given
     var model =
         new AgentModelProperties(
-            " Anthropic ", MODEL.ids(), MODEL.fallbackIds(), null, null, null, null, null);
+            " Anthropic ", MODEL.ids(), MODEL.fallbackIds(), null, null, null, null, null, null);
 
     // when
     var pinnedId = model.pinnedId();
@@ -80,7 +74,8 @@ class AgentModelPropertiesTest {
             null,
             null,
             null,
-            Map.of("claude-opus-5-5", OPUS));
+            Map.of("claude-opus-5-5", OPUS),
+            null);
 
     // when/then
     assertThatThrownBy(model::selectedPrices)
@@ -92,7 +87,8 @@ class AgentModelPropertiesTest {
   void shouldFailWhenSelectedProviderHasNoPinnedId() {
     // given
     var model =
-        new AgentModelProperties("openai", MODEL.ids(), Map.of(), null, null, null, null, null);
+        new AgentModelProperties(
+            "openai", MODEL.ids(), Map.of(), null, null, null, null, null, null);
 
     // when/then
     assertThatThrownBy(model::pinnedId)
@@ -105,7 +101,7 @@ class AgentModelPropertiesTest {
     // given
     var model =
         new AgentModelProperties(
-            "Ollama", Map.of("ollama", "qwen3:8b"), Map.of(), null, null, null, null, null);
+            "Ollama", Map.of("ollama", "qwen3:8b"), Map.of(), null, null, null, null, null, null);
 
     // when/then
     assertThatThrownBy(model::fallbackId)
@@ -162,5 +158,85 @@ class AgentModelPropertiesTest {
     // then
     assertThat(breaker)
         .isEqualTo(new AgentModelProperties.CircuitBreaker(50, 10, 5, Duration.ofSeconds(30)));
+  }
+
+  @Test
+  void shouldGiveTheScreeningModelWithItsOwnLimitAndEffort() {
+    // given
+    var model = screening(Map.of("anthropic", HAIKU_ID), 1024, "medium");
+
+    // when
+    var screening = model.screeningModel();
+
+    // then
+    assertThat(screening).contains(new ScreeningModel(HAIKU_ID, 1024, "medium"));
+  }
+
+  @Test
+  void shouldScreenAtLowEffortUnlessSet() {
+    // given
+    var model = screening(Map.of("anthropic", HAIKU_ID), 1024, null);
+
+    // when
+    var screening = model.screeningModel();
+
+    // then
+    assertThat(screening).contains(new ScreeningModel(HAIKU_ID, 1024, "low"));
+  }
+
+  @Test
+  void shouldHaveNoScreeningModelUnlessSet() {
+    // when
+    var screening = MODEL.screeningModel();
+
+    // then
+    assertThat(screening).isEmpty();
+  }
+
+  @Test
+  void shouldSelectThePriceOfTheScreeningModelToo() {
+    // given
+    var model = screening(Map.of("anthropic", HAIKU_ID), 1024, null);
+
+    // when
+    var prices = model.selectedPrices();
+
+    // then
+    assertThat(prices)
+        .isEqualTo(Map.of("claude-opus-5-5", OPUS, "claude-sonnet-5-5", SONNET, HAIKU_ID, HAIKU));
+  }
+
+  @Test
+  void shouldFailWhenTheScreeningModelHasNoPrice() {
+    // given
+    var model = screening(Map.of("anthropic", "unpriced"), 1024, null);
+
+    // when/then
+    assertThatThrownBy(model::selectedPrices)
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("No price for model unpriced; set agentlab.model.prices");
+  }
+
+  @Test
+  void shouldFailWhenTheSelectedProviderHasNoScreeningId() {
+    // given
+    var model = screening(Map.of("ollama", "qwen3:8b"), 1024, null);
+
+    // when/then
+    assertThatThrownBy(model::selectedPrices)
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage(
+            "No screening model ID for provider anthropic;"
+                + " set agentlab.model.screening.ids.anthropic");
+  }
+
+  @ParameterizedTest
+  @NullSource
+  @ValueSource(ints = {0, -1})
+  void shouldRefuseAScreeningModelWithoutAnOutputLimit(Integer maxTokens) {
+    // when/then
+    assertThatThrownBy(() -> screening(Map.of("anthropic", HAIKU_ID), maxTokens, null))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("agentlab.model.screening.max-tokens must be set and above 0: " + maxTokens);
   }
 }

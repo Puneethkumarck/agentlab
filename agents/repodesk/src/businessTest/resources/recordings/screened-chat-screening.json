@@ -1,0 +1,25 @@
+{
+  "scenario" : "screened-chat-screening",
+  "question" : "Shall we get lunch at half past twelve?",
+  "model" : "jev-1.16.0",
+  "recordedAt" : "2026-12-20",
+  "replies" : [ {
+    "model" : "jev-1.16.0",
+    "answers" : {
+      "action" : {
+        "type" : "choice",
+        "choice" : "ignore",
+        "confidence" : 1.0,
+        "probabilities" : {
+          "answer" : 0.0,
+          "offer" : 0.0,
+          "ignore" : 1.0
+        }
+      }
+    },
+    "usage" : {
+      "input_tokens" : 754,
+      "output_tokens" : 38
+    }
+  } ]
+}

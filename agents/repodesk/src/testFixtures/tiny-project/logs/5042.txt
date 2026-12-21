@@ -1,0 +1,7 @@
+2026-03-05T03:20:00.0000000Z ##[group]Run if [ -n "$SCORES" ]; then
+2026-03-05T03:20:00.0000001Z ##[endgroup]
+2026-03-05T03:20:00.0000002Z Eval on main, 2026-03-05, commit 1f0c3e5: passed
+2026-03-05T03:20:00.0000003Z framework (gated): 24 cases, pass rate 96%, $0.08 per task
+2026-03-05T03:20:00.0000004Z framework failed cases: refund-limit
+2026-03-05T03:20:00.0000005Z hand-written (reported): did not finish
+2026-03-05T03:20:00.0000006Z Cleaning up orphan processes

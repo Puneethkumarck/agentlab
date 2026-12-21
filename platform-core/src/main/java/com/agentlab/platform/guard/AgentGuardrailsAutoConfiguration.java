@@ -39,7 +39,9 @@ public class AgentGuardrailsAutoConfiguration {
       AgentGuardProperties properties) {
     var extra = guards.orderedStream().filter(guard -> guard != injection && guard != pii).toList();
     return new Guardrails(
-        withExtra(List.of(injection, pii), extra),
+        withExtra(
+            List.of(injection, pii),
+            extra.stream().filter(guard -> !(guard instanceof OutputGuard)).toList()),
         withExtra(List.of(pii, injection), extra),
         properties.timeout(),
         audit);

@@ -7,7 +7,10 @@ description = 'Shared agent runtime: model access, budget, guardrails, prompts, 
     'agentlab.guard.timeout), which a Guard bean extends and a Guardrails bean replaces. ' +
     'An agent with tools also defines a ToolErrorCodes bean, and ToolErrorRules for its exceptions, ' +
     'and sets spring.ai.tools.resolution.fallback.enabled, to get the tool error processor and ' +
-    'unknown-tool resolver (ToolErrorAutoConfiguration); startup fails without the property or tool beans.'
+    'unknown-tool resolver (ToolErrorAutoConfiguration); startup fails without the property or tool beans. ' +
+    'A tool loop that ends with a typed answer puts a RunAnswer in the tool context under RunAnswer.KEY, gives ' +
+    'the model FinalAnswerCallback.of(...), and wires the repair as a ToolCallingManagerDecorator bean around ' +
+    'RepairingToolCallingManager and the reminder as a FinalAnswerReminderAdvisor.'
 
 dependencies {
   api libs.spring.ai.client.chat
@@ -24,11 +27,16 @@ dependencies {
   // Provider pieces load only when the agent brings that starter (AgentModelAutoConfiguration).
   compileOnly libs.spring.ai.starter.anthropic
   compileOnly libs.spring.ai.starter.openai
+  // Health checks are left out of the observations of an agent that serves HTTP.
+  compileOnly 'org.springframework:spring-web'
+  compileOnly 'jakarta.servlet:jakarta.servlet-api'
   // Masking converters plug into the agent's logback; the agent brings logback at run time.
   compileOnly libs.logback.classic
   annotationProcessor libs.spring.boot.configuration.processor
 
   testImplementation project(':platform-test')
+  testImplementation 'org.springframework:spring-test'
+  testImplementation 'jakarta.servlet:jakarta.servlet-api'
   testImplementation libs.spring.ai.starter.anthropic
   testImplementation libs.spring.ai.starter.ollama
   testImplementation libs.spring.ai.starter.openai

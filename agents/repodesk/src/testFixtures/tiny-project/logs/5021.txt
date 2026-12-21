@@ -1,0 +1,5 @@
+2026-03-05T03:20:00.0000000Z > Task :shop:test
+2026-03-05T03:20:00.0000001Z [31mBalanceTest > shouldShowTheBalance() FAILED[0m
+2026-03-05T03:20:00.0000002Z     expected: 20 but was: 0
+2026-03-05T03:20:00.0000003Z ##[error]Process completed with exit code 2.
+2026-03-05T03:20:00.0000004Z Cleaning up orphan processes

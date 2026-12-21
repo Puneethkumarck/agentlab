@@ -94,7 +94,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 
 ### Spring AI 2.1 deprecates every `ChatClient` `toolCallbacks(...)` overload for removal
 
-#51, 2026-12-18. `ChatClientRequestSpec.toolCallbacks(ToolCallback...)`, `(List)` and `(ToolCallbackProvider...)` are all `@Deprecated(forRemoval = true)`; `tools(Object...)` is not and takes `ToolCallback` instances as they are. #49 used `toolCallbacks(provider)` and only a compile warning showed it (`make fast` does not fail on warnings). Pass callbacks to `tools((Object[]) provider.getToolCallbacks())`. Not a check yet: failing the build on removal warnings is a build-wide decision.
+#51, 2026-12-18. `ChatClientRequestSpec.toolCallbacks(ToolCallback...)`, `(List)` and `(ToolCallbackProvider...)` are all `@Deprecated(forRemoval = true)`; `tools(Object...)` is not and takes `ToolCallback` instances as they are. `AgentArchitectureRules` still wants `toolCallbacks(...)` and forbids `tools(...)`, which takes `@Tool` objects in reflection order, so keep `toolCallbacks(...)` and accept the compile warning until Spring AI removes it (#142 tried the other way and failed the rule). Not a check yet: failing the build on removal warnings is a build-wide decision.
 
 ### ArchUnit's freeze store: a temp store must clear the build's system property, and a new module needs its store written by hand
 
@@ -114,7 +114,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 
 ### A program that boots an agent overrides `application.yml` with `--` arguments, not `SpringApplicationBuilder.properties`
 
-#78 and #81, 2026-12-18. `SpringApplicationBuilder.properties(...)` sets default properties, the lowest precedence: `application.yml`'s `application.clients.*.url: ${…:https://live-api}` wins over them. The first paid recording run therefore sent every tool call to the live APIs (real NOK rate, real Lisbon weather) while the model call went through the proxy as meant, and the recordings disagreed with the fixtures; `ResearchEval` had the same bug, so its injection case never saw the poisoned page (#81). Pass overrides as command-line arguments (`CommandLineOverrides.merged`, since Spring joins a repeated option with commas), and make a paid program prove its stubs were hit: `RecordingCheck` fails a scenario when a called tool's stub path saw no request, and `ResearchEvalTarget` records `FIXTURE_NOT_SERVED`. A WireMock proxy to a live API sends Apache HttpClient's `User-Agent` in place of the client's, even one set in `additionalProxyRequestHeaders`, unless the server is built with `preserveUserAgentProxyHeader(true)`; Wikipedia answers 403 to it, so #81's first paid run through the proxy ended every Wikipedia case `NOT_FOUND` (`EvalWikipediaTest`; write-up: `docs/upstream/wiremock-proxy-drops-user-agent.md`). A program that uses `SharedWireMock` must stop it at the end, or the server's non-daemon threads keep the `JavaExec` task running after `main` returns. Not a check: which settings `application.yml` also sets, and which program needs to override them, is configuration no rule reads.
+#78 and #81, 2026-12-18. `SpringApplicationBuilder.properties(...)` sets default properties, the lowest precedence: `application.yml`'s `application.clients.*.url: ${…:https://live-api}` wins over them. The first paid recording run therefore sent every tool call to the live APIs (real NOK rate, real Lisbon weather) while the model call went through the proxy as meant, and the recordings disagreed with the fixtures; `ResearchEval` had the same bug, so its injection case never saw the poisoned page (#81). Pass overrides as command-line arguments (`CommandLineOverrides.merged`, since Spring joins a repeated option with commas), and make a paid program prove its stubs were hit: `RecordingCheck` fails a scenario when a called tool's stub path saw no request, and `ResearchEvalTarget` records `FIXTURE_NOT_SERVED`. A WireMock proxy to a live API sends Apache HttpClient's `User-Agent` in place of the client's, even one set in `additionalProxyRequestHeaders`, unless the server is built with `preserveUserAgentProxyHeader(true)`; Wikipedia answers 403 to it, so #81's first paid run through the proxy ended every Wikipedia case `NOT_FOUND` (`EvalWikipediaTest`; write-up: `docs/upstream/wiremock-proxy-drops-user-agent.md`). Such a proxy also listens on every network interface unless `bindAddress("127.0.0.1")` is set, and its `/__admin/requests` shows the API key of each request to anyone on the network (#193). A program that uses `SharedWireMock` must stop it at the end, or the server's non-daemon threads keep the `JavaExec` task running after `main` returns. Not a check: which settings `application.yml` also sets, and which program needs to override them, is configuration no rule reads.
 
 ### Java's date parsing accepts impossible dates unless the formatter is strict
 
@@ -123,3 +123,79 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### Settle the model request before handing off for a recording
 
 #93, 2026-12-19. The owner records before the review round, so a finding that changes a prompt, the schema, the model options or a fixture day voids the recordings and costs another hand-off. Before the hand-off, read the rendered request once against the fixture days: prompt examples that mirror a fixture item (a sponsorship, a trading game) pass `DigestPromptsTest`, which compares only exact titles and teasers. Not a check because it is a judgement about meaning.
+
+### Spring AI's `FunctionToolCallback` lets bad arguments escape the tool loop
+
+#137, 2026-12-19, check pending: #159. `FunctionToolCallback` converts arguments outside its error handling, so a model's malformed call fails the run with an `IllegalStateException` instead of becoming a tool error; `@Tool` methods are fine. Agent 1's `final_answer` answered 500 for it although its spec promised a repair, and the unit test for that case passed because it mocked the `ToolCallingManager`. Use a `@Tool` method or the platform's `FinalAnswerCallback`, and test a tool's failure path through the real manager. Report: `docs/upstream/spring-ai-function-tool-arguments-escape.md`.
+
+### Slack's Java SDK: do the reconnecting yourself, and switch its statistics off
+
+#138, 2026-12-19. The SDK's session monitor ends silently after one `ok: false` from `apps.connections.open`, and its `connect` calls return before the handshake, so a failed socket is not reported. `SlackSocket` in the team Slack agent does the connecting instead and counts a connection as open at Slack's `hello`; keep new socket code on that path. With `statsEnabled` on (the default) the SDK also sends `auth.test` before other calls. Not a check because it is about how to use one library in one module. Report: `docs/upstream/slack-sdk-socket-mode-reconnect-stops.md`.
+
+### MCP Java SDK: a rejected request looks like an outage, and a stand-in server hides it
+
+#142, 2026-12-19. The SDK raises `McpError` only for a JSON-RPC error. An HTTP 401 is a `McpTransportException`, a 400 is that with the status only in its text, and the first call of a lazy client wraps both in a `RuntimeException`; the first draft retried a missing GitHub token as an outage. Walk the cause chain, as `GitHubMcpAdapter` does. The stand-in had guessed the server's answer to an empty token, and so had the reviewer: ask the real container for each failure a setting can cause (no token, a blank one, a malformed one) before writing its stub. Not a check because it is about one library's exceptions and what a real server answers. Report: `docs/upstream/mcp-java-sdk-http-status-not-typed.md`.
+
+### GitHub's MCP server: `owner` and `repo` do not keep a search inside the repository
+
+#143, 2026-12-19. In 2.4.1 a `repo:` in the query of `search_issues` or `search_pull_requests`, even `.repo:`, makes the server leave out the repository we set. Refuse such a query in the domain (`RepositoryScope`) and also drop foreign results by their address; a guard's pattern must match at least all that the server's does, so read the server's source at the pinned tag. Not a check because it is about one server's behaviour; `ProjectLookupTest` covers the known forms. Report: `docs/upstream/github-mcp-server-search-scope-dropped.md`.
+
+### When a tool result is cut, the model must be able to reach what was cut
+
+#143, 2026-12-19. The first draft cut a page of 30 items to the 8 that fit, while `next` pointed past all 30, so an answer could leave out issues without a word; a test had even pinned it. Make pages small enough to fit, shorten long texts instead of dropping items, and name what is left out (`ShownPage` in the team Slack agent). Not a check because only the meaning of a result shows what is out of reach.
+
+### What goes into a prompt is stored: the recorded history exports every message
+
+#144, 2026-12-19. `PayloadRecorder` writes each model call's messages to a log record (ADR-0002), and Docker exports those to Loki. A test of span attributes and console output does not see it, so "nothing is stored" looked proven while a Slack thread was kept. Put text that must not be stored under `PayloadRecorder.WITHHELD` in the message's metadata, and assert on an `InMemoryLogRecordExporter`, as `AnswerTraceBusinessTest` in the team Slack agent does. Not a check because only the issue says which text may be kept.
+
+### GitHub's MCP server: a word search for issues comes back empty although the word is there
+
+#146 and #173, 2026-12-19. `search_issues` in 2.4.1 uses GitHub's semantic search, which found none of the issues that hold `variant`, and it strips quotes, so quoting does not help. The adapter therefore searches issues through `search_pull_requests` with `is:issue -is:pr` in front; check that again with a new server version. A workaround measured on GitHub's API proves nothing about the server in between: measure it through the server, and send the same calls to the stand-in and the real server once when a stand-in changes. Not a check because it needs the real GitHub. Report: `docs/upstream/github-mcp-server-semantic-issue-search.md`.
+
+### Spring AI logs a tool's name at info, also one the model made up
+
+#145, 2026-12-19. The default `ToolCallback.call(String, ToolContext)` does it, so people's text can reach the log although our own lines leave it out. A callback built for an unknown name overrides that method, as `UnknownToolResolver` does. Read the output of a run with made-up names, not only our log statements. Not a check because the line comes from the library. Report: `docs/upstream/spring-ai-tool-callback-logs-model-written-name.md`.
+
+### Search the standards with `grep -r` and quoted globs
+
+#145, 2026-12-19. The copies in `docs/agents/standards/` are ignored by git, so `git grep` finds nothing there, and in zsh an unquoted glob without a match stops the command. One such empty search hid the rule against retrying writes until the review. Not a check because it is about how to search.
+
+### Spring AI's System One client puts the server's words into its exceptions, and starts only with a key
+
+#149, 2026-12-19. `SystemOneApiException` messages hold the server's description or the whole body, and reach the retry log and the spans. The auto-configuration fails startup on a missing key. `ScreeningConfiguration` in `agents/repodesk` builds the client itself, with an error handler that drops the body and a retry template without the logging listener; build the next one the same way. Not a check because both come from the library. Report: `docs/upstream/spring-ai-systemone-error-body-in-message.md`.
+
+### Before a proposal is validated, look up each changed term in `openspec/specs` and the `CONTEXT.md` files
+
+#173, #148, #149, #152 and #153, 2026-12-20. Reviews kept finding an older requirement, scenario or glossary entry that the change made untrue. `grep -rn "<term>" openspec/specs agents/*/CONTEXT.md` for each name, setting and behaviour that changes, and add a MODIFIED requirement for each hit. A change that stops or adds something (a limit, a service, a setting) also breaks sentences that do not name it: search for `always`, `only`, `exactly` and `every` too. Check new names, endpoints and commands included, against the `_Avoid_` lists. Not a check because only a reader sees that a sentence is no longer true.
+
+### An eval pattern for "no" must also forbid a "yes"
+
+#147, 2026-12-19. A fact such as `\bno\b|\bnot\b` also matches "Yes, it runs on every pull request, not only at night", so a wrong answer passes. Where the right answer is no, forbid a reply that opens with "yes", and try each new key on a wrong answer as well as on a right one. Not a check because only the author of a key knows which way its answer goes.
+
+### Testcontainers does not follow the docker context: start its tests through `make`, or set `DOCKER_HOST`
+
+#152, 2026-12-20. `docker` commands work while every Testcontainers test fails with "Could not find a valid Docker environment", because Testcontainers reads `DOCKER_HOST`, `~/.testcontainers.properties` and `/var/run/docker.sock`, which on the owner's Mac point at a stopped Docker Desktop. The Makefile takes the address from the docker context; with `./gradlew` alone (single test classes, the team Slack agent's evals) set `DOCKER_HOST=$(docker context inspect -f '{{.Endpoints.docker.Host}}')` first. Do not edit the file in the home folder. Not a check because it depends on the machine.
+
+### Spring AI sorts the fields of a tool's schema by name, whatever their order in the record
+
+#170, 2026-12-20. The model fills in the arguments of a tool in the order of the schema. `JsonSchemaGenerator` (2.1.0) sorts them, so a field that the model must decide first, such as the kind of an answer, came after the text it decides about. Put `@JsonPropertyOrder` on the arguments record and assert the order in the sent request, as `ModelRequestBusinessTest` does. Not a check for every tool because only the author knows whether the order matters.
+
+### A new kind of message from the agent is read back later: let the stand-in show it
+
+#172, 2026-12-20. The agent finds its own earlier replies by reading the thread, so an uploaded picture counted as the answer to another question after a restart. No test failed, because `StandInSlack` took the upload and did not list it in the thread. When the agent writes something new to an outside system, make the stand-in return it in every read, then look for the code that reads it. Not a check because only the author knows what the real system would show.
+
+### A decision that passes the eval by a narrow margin fails in use: read the probability too
+
+#200, 2026-12-20. Jev chose `answer` with 0.59 for a question in the eval, and the case passed. In the live channel the same words got an offer. Look at the probabilities in the saved run, not only at the decisions, and change the prompt until the cases that matter are far from even. Not a check because how much margin is enough depends on the case.
+
+### Grafana and Prometheus in the local stack: try the files in a throwaway container, with events you counted yourself
+
+#202, 2026-12-20. One mistake in a provisioned alert file (`__dashboardUid__` without `__panelId__`) stops Grafana from starting at all, and no test of the file's content shows it. Plain `increase()` is an estimate: a counter's first event is lost, events between two bars are lost, and two events can count as three. The stack's Prometheus has two features switched on against that, and queries use `increase(x[5m] anchored)`. After a change to `observability/` or the image, start the `lgtm` service under another project name and ports, push a known number of events over OTLP, and compare. Not a check because it needs the container; `AgentDashboardTest` covers the names, the mounts and plain `increase`.
+
+### An advisor inside the tool loop only ever adds to the conversation, and what it adds stays
+
+#204, 2026-12-20. An advisor added a user message to one request and left it out of the next. All tests and a paid eval passed. Yet on Claude Opus 5.5 a changed history makes the thinking after it invalid, which "might or might not" return a 400, and it breaks a cache of the conversation and records the whole history again. Keep what an advisor adds in the `RunContext` and repeat it at the same place, as `FinishNoticeAdvisor` does. Not a general check because each advisor needs its own two-request test; `CachedConversationBusinessTest` holds both of ours.
+
+### A panel subtracts only metrics that were born together
+
+#205, 2026-12-20. "Cost without a cache" minus the existing cost looked right, but any time range that starts before the deploy holds the old metric without the new one, and the panel would have shown a loss. Record both sides of a difference as new metrics in the same place (`agentlab.run.cache.saved`, `agentlab.run.cache.extra`). Each must be zero or more: a `DistributionSummary` drops negative values without a word. Not a check because a query does not show when a metric began.

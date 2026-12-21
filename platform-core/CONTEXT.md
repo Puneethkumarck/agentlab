@@ -35,8 +35,12 @@ What a run sent to the model and got back, call by call, kept as payload records
 _Avoid_: transcript, log
 
 **Fallback model**:
-The second model a run's calls go to when the primary model stays unavailable after its retries, or while the primary's circuit breaker is open. A run that switches stays on it. A refusal never goes to it. Each agent pins one per provider in `agentlab.model.fallback-ids`, beside its primary in `agentlab.model.ids`; the platform wires the retries, breaker and fallback.
+The second model that the calls of a run to its primary model go to when the primary model stays unavailable after its retries, or while the primary's circuit breaker is open. A run that switches stays on it. Calls to a screening model never go to it. A refusal never goes to it. Each agent pins one per provider in `agentlab.model.fallback-ids`, beside its primary in `agentlab.model.ids`; the platform wires the retries, breaker and fallback.
 _Avoid_: backup model, secondary model
+
+**Screening model**:
+A small model an agent may name in `agentlab.model.screening` for quick decisions, beside the model that answers. It has its own output limit, effort and circuit breaker, and no fallback: when it is down, the call fails.
+_Avoid_: router, classifier, decision model (Spring AI's name for another kind of model)
 
 **Stagnation**:
 Two steps in a row that ask for the same set of tool calls, with the same names and arguments.
@@ -48,10 +52,14 @@ _Avoid_: step (one model call), node, phase
 
 **Stage output**:
 The typed record a stage returns once code has checked it against its schema and the stage's own rules, after at most one repair. Every stage gets it through `StageCaller` (`openspec/specs/platform-stage-output`, which also lists the ways rejected).
-_Avoid_: final answer (agent 1's tool call), response, stage result
+_Avoid_: final answer (a tool loop's typed answer), response, stage result
+
+**Final answer**:
+The typed answer a tool loop's model gives by calling the `final_answer` tool. Each agent brings its own answer type and rules; the platform records it, checks it and allows one repair (`openspec/specs/platform-final-answer`).
+_Avoid_: stage output (a workflow's), report (agent 1's answer with its sources), result
 
 **Repair**:
-The one extra model call that shows the model its invalid reply and what was wrong with it. It is a step of the run like any other call.
+The one extra model call that shows the model its invalid reply and what was wrong with it. It is a step of the run like any other call. In a tool loop the run has one, and reminding a model that stopped without a final answer spends it.
 _Avoid_: retry (repeats one call after an error), correction, re-prompt
 
 **Workflow**:

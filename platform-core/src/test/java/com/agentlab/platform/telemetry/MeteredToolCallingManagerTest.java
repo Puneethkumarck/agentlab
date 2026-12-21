@@ -42,6 +42,25 @@ class MeteredToolCallingManagerTest {
   }
 
   @Test
+  void shouldNotCountUnderANameTheModelMadeUp() {
+    // given
+    var manager =
+        new MeteredToolCallingManager(
+            returning(
+                new ToolResponse(
+                    "c1", "teleport", "{\"code\":\"AGL-RES-0106\",\"message\":\"no tool\"}")),
+            "research",
+            meters);
+
+    // when
+    manager.executeToolCalls(new Prompt("q"), new ChatResponse(List.of()));
+
+    // then
+    assertThat(toolCalls(meters, "research", "unknown", "error")).isEqualTo(1);
+    assertThat(toolCalls(meters, "research", "teleport", "error")).isZero();
+  }
+
+  @Test
   void shouldCountNothingWhenNoToolRan() {
     // given
     var manager = new MeteredToolCallingManager(returning(), "research", meters);

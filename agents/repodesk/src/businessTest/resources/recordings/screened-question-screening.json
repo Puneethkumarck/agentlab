@@ -1,0 +1,25 @@
+{
+  "scenario" : "screened-question-screening",
+  "question" : "How many items fit in one order?",
+  "model" : "jev-1.16.0",
+  "recordedAt" : "2026-12-20",
+  "replies" : [ {
+    "model" : "jev-1.16.0",
+    "answers" : {
+      "action" : {
+        "type" : "choice",
+        "choice" : "answer",
+        "confidence" : 0.96,
+        "probabilities" : {
+          "answer" : 0.97,
+          "offer" : 0.03,
+          "ignore" : 0.0
+        }
+      }
+    },
+    "usage" : {
+      "input_tokens" : 752,
+      "output_tokens" : 38
+    }
+  } ]
+}

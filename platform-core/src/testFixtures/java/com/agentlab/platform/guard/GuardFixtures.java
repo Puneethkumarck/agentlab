@@ -87,4 +87,18 @@ public final class GuardFixtures {
       return events.stream().filter(AuditEvent.GuardDecision.class::isInstance).toList();
     }
   }
+
+  public static OutputGuard outputGuard(String forbidden) {
+    return new OutputGuard() {
+      @Override
+      public String name() {
+        return "output-only";
+      }
+
+      @Override
+      public Optional<String> check(String text) {
+        return text.contains(forbidden) ? Optional.of("forbidden") : Optional.empty();
+      }
+    };
+  }
 }
