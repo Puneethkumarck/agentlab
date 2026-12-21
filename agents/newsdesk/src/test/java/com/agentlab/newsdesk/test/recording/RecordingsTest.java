@@ -26,22 +26,19 @@ class RecordingsTest {
           Pattern.CASE_INSENSITIVE);
 
   static Stream<RecordedScenario> recorded() {
-    return RecordedScenario.named(List.of()).stream()
-        .filter(scenario -> fileNames(DIR).contains(scenario.id() + ".json"));
+    return RecordedScenario.named(List.of()).stream();
   }
 
   @Test
-  void shouldHoldARecordingOfEveryBaselineScenarioAndNoUnknownFile() {
+  void shouldHoldOneRecordingPerScenario() {
     // given
-    var known = RecordedScenario.named(List.of()).stream().map(s -> s.id() + ".json").toList();
-    var baseline =
-        RecordedScenario.named(List.of("baseline")).stream().map(s -> s.id() + ".json").toList();
+    var expected = recorded().map(scenario -> scenario.id() + ".json").toList();
 
     // when
     var files = fileNames(DIR);
 
     // then
-    assertThat(files).containsAll(baseline).isSubsetOf(known);
+    assertThat(files).containsExactlyInAnyOrderElementsOf(expected);
   }
 
   @ParameterizedTest

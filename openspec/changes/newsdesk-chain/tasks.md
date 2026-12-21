@@ -28,5 +28,5 @@
 
 ## 7. After the recordings are committed
 
-- [ ] 7.1 Business tests replay the five chain recordings; `RecordingsTest` again requires one file per scenario
-- [ ] 7.2 What the recording showed, in the README
+- [x] 7.1 Business tests replay the five chain recordings; `RecordingsTest` again requires one file per scenario
+- [x] 7.2 What the recording showed, in the README

@@ -89,6 +89,8 @@ Each run is one trace: the `newsdesk run` span carries the variant (`agentlab.ru
 
 The recording of 2026-12-19 on `claude-opus-5-5`: the API accepted the digest's schema, no reply needed a repair, and no category or topic came back in another letter case. Replies took 20 to 1,378 of the 8,192 output tokens. The 1,828-token cached prompt was written by the first call and read by the other four.
 
+The chain's recording of 2026-12-21, on the same model: 13 calls for $0.12, no repair, and no category or topic in another letter case. Replies took 9 to 791 of the 8,192 output tokens. Each stage has its own cached prompt (1,022 tokens for `select`, 1,018 for `group`, 1,269 for `write`), written on the first day and read on the others. On 2026-02-24 the chain put items 4, 5 and 8 in one story, where the baseline's recording kept item 8 apart.
+
 ## Corpus
 
 The news desk reads a folder that holds `captures/` and `labels/`. The real one is a separate private repository ([ADR-0001](docs/adr/0001-news-corpus-stays-out-of-the-public-repo.md)); the default is the hand-written [fixture days](fixture-days/README.md).
