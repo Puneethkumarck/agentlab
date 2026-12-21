@@ -24,7 +24,7 @@ final class SlackConnection extends SocketModeClientJavaWSImpl {
   SlackConnection(
       Slack slack,
       String appToken,
-      AppMentionListener listener,
+      SlackEventListener listener,
       Consumer<SlackConnection> onRefresh)
       throws IOException, URISyntaxException {
     super(
@@ -52,8 +52,11 @@ final class SlackConnection extends SocketModeClientJavaWSImpl {
     onRefresh.accept(this);
   }
 
-  private void receive(EventsApiEnvelope envelope, AppMentionListener listener) {
-    sendSocketModeResponse(AckResponse.builder().envelopeId(envelope.getEnvelopeId()).build());
-    listener.accept(envelope.getPayload());
+  private void receive(EventsApiEnvelope envelope, SlackEventListener listener) {
+    listener.accept(
+        envelope.getPayload(),
+        () ->
+            sendSocketModeResponse(
+                AckResponse.builder().envelopeId(envelope.getEnvelopeId()).build()));
   }
 }

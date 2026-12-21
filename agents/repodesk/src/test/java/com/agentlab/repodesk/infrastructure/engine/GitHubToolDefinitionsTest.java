@@ -98,4 +98,19 @@ class GitHubToolDefinitionsTest {
     // then
     assertThat(definition.toString()).doesNotContain("failed_only", "tail_lines");
   }
+
+  @Test
+  void shouldAskForWordsInAnIssueSearch() {
+    // when
+    var definition = GitHubToolDefinitions.of("search_issues");
+
+    // then
+    assertThat(definition.description())
+        .isEqualTo(
+            "Search for issues using GitHub issues search syntax, already scoped to is:issue. An"
+                + " issue is found when it holds every word, so use one or two words.");
+    assertThat(definition.inputSchema())
+        .contains("Search query using GitHub issues search syntax")
+        .doesNotContain("natural language");
+  }
 }

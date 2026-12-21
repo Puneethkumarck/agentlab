@@ -25,6 +25,9 @@ public final class ErrorCodes {
   public static final String NOT_CONNECTED = CODES.code(200);
   public static final String SLACK_REFUSED = CODES.code(201);
   public static final String SLACK_UNAVAILABLE = CODES.code(202);
+  public static final String GITHUB_UNREAD = CODES.code(203);
+  public static final String SCREENING_FAILED = CODES.code(204);
+  public static final String DATABASE_UNAVAILABLE = CODES.code(205);
 
   private static String outcome(RunOutcome outcome) {
     return CODES.of(outcome).orElseThrow();

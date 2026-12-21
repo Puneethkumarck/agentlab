@@ -7,7 +7,7 @@ How the team Slack agent receives messages over Socket Mode, which of them it ta
 ## Requirements
 
 ### Requirement: A mention gets one reply in its thread
-When a person mentions the agent in a channel, the agent SHALL add ⏳ to the message, post one reply in its thread, and then remove the ⏳. A mention inside a thread SHALL be answered in that thread. A reaction Slack refuses SHALL NOT stop the reply.
+When a person mentions the agent in a channel, the agent SHALL add ⏳ to the message, post one reply in its thread, and then remove the ⏳. Once the daily cap is reached, `repodesk-daily-cap` says what a mention gets instead. A mention inside a thread SHALL be answered in that thread. A reaction Slack refuses SHALL NOT stop the reply.
 
 #### Scenario: Mention in a channel
 - **WHEN** a person mentions the agent in a channel
@@ -26,7 +26,7 @@ When a person mentions the agent in a channel, the agent SHALL add ⏳ to the me
 - **THEN** the failure is logged with its code, and the next mention is answered
 
 ### Requirement: Events are acknowledged before the work starts
-The agent SHALL acknowledge every event before it does anything in the channel, and work on one message SHALL NOT delay another.
+The agent SHALL acknowledge every event before it does anything in the channel, but a message, the acceptance of an offer, and a 👍 or 👎 only once it is saved (`repodesk-deliveries`, `repodesk-feedback`). When the acknowledgement cannot be sent, the work SHALL start all the same. Work on one message SHALL NOT delay another.
 
 #### Scenario: Order
 - **WHEN** a mention arrives
@@ -36,8 +36,12 @@ The agent SHALL acknowledge every event before it does anything in the channel, 
 - **WHEN** the reply to one mention is still being posted and a second mention arrives
 - **THEN** the second is acknowledged and answered first
 
+#### Scenario: Acknowledgement lost
+- **WHEN** the socket closes before the acknowledgement of a saved mention is sent
+- **THEN** the mention is answered all the same
+
 ### Requirement: Other messages get nothing
-A message without a mention, a direct message (a group one included), an edited message and a message from a bot, the agent included, SHALL be acknowledged and get no reaction and no reply. A mention Slack delivers both as a mention and as a message SHALL get one reply.
+A direct message (a group one included), an edited message and a message from a bot, the agent included, SHALL be acknowledged and get no reaction and no reply. A message without a mention SHALL be acknowledged and screened (`repodesk-screening`), until the daily cap is reached (`repodesk-daily-cap`). A mention Slack delivers both as a mention and as a message SHALL get one reply.
 
 #### Scenario: Ignored messages
 - **WHEN** one of these messages arrives
@@ -91,3 +95,41 @@ The agent's error codes SHALL start with `AGL-RPD` and be listed in the module's
 #### Scenario: Codes documented
 - **WHEN** the module's error codes are compared with `ERRORS.md`
 - **THEN** both hold the same codes
+
+### Requirement: A passing Slack failure does not lose the reply
+When Slack cannot be reached, answers with a server error or limits the rate, the agent SHALL try reading the thread, posting the reply and removing the ⏳ up to two more times, and SHALL wait as long as Slack asks, up to 30 seconds. The ⏳ SHALL be added with one try. The agent SHALL NOT post a reply again that is already in the thread.
+
+#### Scenario: Slack is back on the next try
+- **WHEN** posting the reply fails and the next try works
+- **THEN** the thread has one reply and the ⏳ is gone
+
+#### Scenario: Posted, but the answer was lost
+- **WHEN** Slack posts the reply and the call fails all the same
+- **THEN** the thread has one reply
+
+#### Scenario: The agent cannot see whether it posted
+- **WHEN** posting fails and Slack then refuses to show the thread
+- **THEN** the agent does not post again, the ⏳ stays, and the log holds the code
+
+#### Scenario: Rate limit
+- **WHEN** Slack answers 429 with `Retry-After`
+- **THEN** the agent waits that long before the next try
+
+#### Scenario: Slack stays away
+- **WHEN** every try fails
+- **THEN** the failure is logged with its code, and the next mention is answered
+
+### Requirement: A picture follows the answer in the same thread
+After an answer with a diagram is posted and recorded, the agent SHALL upload the picture to the thread of the question, and nowhere else, with a text description that names every arrow. It SHALL try this once. When the drawing or the upload fails, the answer SHALL stay as it is, and the log SHALL hold a warning without any text of the answer.
+
+#### Scenario: Upload
+- **WHEN** an answer with a diagram is posted
+- **THEN** one PNG with its description follows in the same thread
+
+#### Scenario: Upload fails
+- **WHEN** Slack refuses the upload, such as with `missing_scope`
+- **THEN** the answer is in the thread, the ⏳ is gone, and the delivery counts as answered
+
+#### Scenario: Answer not posted
+- **WHEN** the answer itself cannot be posted
+- **THEN** no picture is uploaded

@@ -29,4 +29,13 @@ public record ModelPrice(
         .add(cacheWrite.multiply(BigDecimal.valueOf(usage.cacheWrite())))
         .divide(MILLION);
   }
+
+  public CacheEffect cacheEffect(TokenUsage usage) {
+    return new CacheEffect(
+        input.subtract(cacheRead).multiply(BigDecimal.valueOf(usage.cacheRead())).divide(MILLION),
+        cacheWrite
+            .subtract(input)
+            .multiply(BigDecimal.valueOf(usage.cacheWrite()))
+            .divide(MILLION));
+  }
 }

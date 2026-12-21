@@ -26,7 +26,8 @@ public final class ResearchPropertiesFixtures {
           "medium",
           null,
           null,
-          Map.of("scripted-model", ModelPrice.FREE, "scripted-fallback-model", ModelPrice.FREE));
+          Map.of("scripted-model", ModelPrice.FREE, "scripted-fallback-model", ModelPrice.FREE),
+          null);
 
   public static final ResearchProperties SCRIPTED = withRun(10, 60_000);
 
@@ -49,7 +50,7 @@ public final class ResearchPropertiesFixtures {
 
   public static AgentModelProperties modelOn(String provider, Map<String, String> pinnedIds) {
     return new AgentModelProperties(
-        provider, pinnedIds, pinnedIds, 8192, "medium", null, null, null);
+        provider, pinnedIds, pinnedIds, 8192, "medium", null, null, null, null);
   }
 
   public static Binder loopBinder(String loop) {

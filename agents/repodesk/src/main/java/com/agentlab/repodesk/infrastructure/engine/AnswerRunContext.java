@@ -12,17 +12,25 @@ import com.agentlab.repodesk.domain.answer.AnswerValidator;
 import com.agentlab.repodesk.domain.answer.FinalAnswer;
 import com.agentlab.repodesk.domain.answer.RunSources;
 
+import java.util.EnumSet;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.ai.chat.model.ToolContext;
 
 final class AnswerRunContext {
 
   private static final String KEY = "repodesk-run";
+  private static final Set<RunOutcome> NOT_ABOUT_GITHUB =
+      EnumSet.of(RunOutcome.GUARD_TRIPPED, RunOutcome.MODEL_REFUSED);
+  private static final Set<RunOutcome> USED_UP =
+      EnumSet.of(RunOutcome.STEP_LIMIT, RunOutcome.BUDGET_EXHAUSTED);
 
   private final RunContext run;
   private final RunSources sources = new RunSources();
   private final RunAnswer<FinalAnswer> finalAnswer;
+  private volatile boolean gitHubFailed;
 
   private AnswerRunContext(RunContext run, AnswerValidator validator) {
     this.run = run;
@@ -59,11 +67,29 @@ final class AnswerRunContext {
     return finalAnswer;
   }
 
+  void noteGitHubFailure() {
+    gitHubFailed = true;
+  }
+
   AnswerRun outcome() {
     var stop = run.stopOutcome();
-    if (stop.filter(RunOutcome.GUARD_TRIPPED::equals).isPresent()) {
-      return new AnswerRun.Stopped(id(), RunOutcome.GUARD_TRIPPED);
+    if (stop.filter(NOT_ABOUT_GITHUB::contains).isPresent()) {
+      return new AnswerRun.Stopped(id(), stop.get());
     }
+    var ended = ended(stop);
+    if (!gitHubFailed || ended instanceof AnswerRun.Answered || isTooBig(ended)) {
+      return ended;
+    }
+    var missingPart = ended instanceof AnswerRun.NotFound found ? found.missingPart() : null;
+    return new AnswerRun.Unread(id(), ended.outcome(), missingPart);
+  }
+
+  private boolean isTooBig(AnswerRun ended) {
+    var toldToFinish = ended instanceof AnswerRun.NotFound && !run.notices().isEmpty();
+    return !sources.all().isEmpty() && (toldToFinish || USED_UP.contains(ended.outcome()));
+  }
+
+  private AnswerRun ended(Optional<RunOutcome> stop) {
     return finalAnswer
         .answer()
         .map(this::answered)

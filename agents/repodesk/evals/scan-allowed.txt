@@ -8,6 +8,7 @@ noreply@anthropic.com
 # Keys and tokens of this repository's tests
 xapp-1-stand-in-app-token
 xoxb-stand-in-bot-token
+github_pat_stand_in_read_token_of_tests
 sk-ant-api03-AbCdEfGh123456
 sk-proj1234567890abcdefghij
 AKIAIOSFODNN7EXAMPLE

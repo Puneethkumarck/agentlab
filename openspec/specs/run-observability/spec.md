@@ -140,3 +140,46 @@ An agent SHALL be able to mark a part of a message it sends to the model as with
 #### Scenario: Withheld part not found
 - **WHEN** a message names a withheld part that its text does not hold
 - **THEN** the call's log record holds only the note for that message
+
+### Requirement: Percentiles over any time
+The platform SHALL export histogram buckets for runs, screenings, model calls and tool calls, so that percentiles can be computed over any time and over several agents. It SHALL NOT export buckets for steps, tokens and cost.
+
+#### Scenario: Buckets
+- **WHEN** a run and its steps are recorded in an agent that sets nothing
+- **THEN** the run timer has buckets and the steps summary has none
+
+### Requirement: Objectives are metrics
+The platform SHALL report each agent's objectives as gauges from its start: the share of runs that end answered or not found (default 0.95) and the p95 time of a run (default 60 seconds). An agent SHALL be able to set its own.
+
+#### Scenario: Defaults
+- **WHEN** an agent starts without objectives of its own
+- **THEN** the gauges show 0.95 and 60 seconds
+
+### Requirement: Health checks are not observed
+The platform SHALL create no trace and no request metric for a request to the health endpoint, unless the agent sets `agentlab.telemetry.health-checks` to true. Requests to other endpoints SHALL be observed.
+
+#### Scenario: Health check
+- **WHEN** the health endpoint or one of its groups is asked
+- **THEN** no observation is made
+
+#### Scenario: Another request
+- **WHEN** another endpoint is asked, also one whose path only starts with the same letters
+- **THEN** it is observed
+
+### Requirement: A made-up tool name is not a label
+When the model calls a tool that does not exist, the platform SHALL record the call under the tool name `unknown` in every metric.
+
+#### Scenario: Unknown tool
+- **WHEN** the model calls `teleport`, which does not exist
+- **THEN** the tool-call counter and the tool timer show an error or a call for `unknown`, and no metric has the label `teleport`
+
+### Requirement: What the cache saves and costs
+Each finished run SHALL record two metrics in US dollars, from the prices of the models it called: `agentlab.run.cache.saved`, what its tokens read from the cache cost less than fresh input, and `agentlab.run.cache.extra`, what its tokens written to the cache cost more than fresh input.
+
+#### Scenario: Run with cached tokens
+- **WHEN** a run ends that read tokens from the cache and wrote some
+- **THEN** both metrics count that run, each with its own tokens
+
+#### Scenario: Run without a cache
+- **WHEN** no call of a run reports cached tokens
+- **THEN** both metrics count that run with 0

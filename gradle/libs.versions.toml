@@ -32,6 +32,10 @@ spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-
 spring-boot-starter-cache = { module = "org.springframework.boot:spring-boot-starter-cache" }
 spring-boot-starter-opentelemetry = { module = "org.springframework.boot:spring-boot-starter-opentelemetry" }
 spring-boot-starter-restclient = { module = "org.springframework.boot:spring-boot-starter-restclient" }
+# An agent with tables of its own (docs/adr/0001, 0004). Never in platform-core: the starters need a database.
+spring-boot-starter-jooq = { module = "org.springframework.boot:spring-boot-starter-jooq" }
+spring-boot-starter-flyway = { module = "org.springframework.boot:spring-boot-starter-flyway" }
+flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
 spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
 spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
 spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
@@ -59,6 +63,8 @@ jspecify = { module = "org.jspecify:jspecify" }
 spring-ai-client-chat = { module = "org.springframework.ai:spring-ai-client-chat" }
 spring-ai-retry = { module = "org.springframework.ai:spring-ai-retry" }
 spring-ai-model = { module = "org.springframework.ai:spring-ai-model" }
+# TypeSafe's decision model, without Spring AI's auto-configuration, which needs a key to start.
+spring-ai-systemone = { module = "org.springframework.ai:spring-ai-systemone" }
 # The MCP Java SDK, in the version the Spring AI BOM uses.
 spring-ai-mcp = { module = "org.springframework.ai:spring-ai-mcp" }
 spring-ai-starter-anthropic = { module = "org.springframework.ai:spring-ai-starter-model-anthropic" }

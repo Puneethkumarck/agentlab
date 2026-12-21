@@ -1,6 +1,26 @@
 spring:
   application:
     name: repodesk
+  datasource:
+    # An event waits for its ID to be saved before it is acknowledged, so the waits are short.
+    url: jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:agentlab}
+    username: ${DATABASE_USERNAME:agentlab}
+    password: ${DATABASE_PASSWORD:agentlab}
+    hikari:
+      # Milliseconds.
+      connection-timeout: 2000
+      maximum-pool-size: ${DATABASE_POOL_SIZE:5}
+      data-source-properties:
+        # Seconds.
+        connectTimeout: 2
+        socketTimeout: 5
+  flyway:
+    # A schema and history of its own: other agents may use the same database.
+    locations: classpath:db/repodesk
+    default-schema: repodesk
+    table: repodesk_schema_history
+  jooq:
+    sql-dialect: postgres
   ai:
     tools:
       resolution:
@@ -32,14 +52,17 @@ repodesk:
     workflow: eval.yml
     job: eval scores
   prompt:
-    system-version: v3
+    system-version: v13
     question-version: v3
     thread-version: v1
+    finish-version: v1
+    screening-version: v4
   thread:
     # The earlier messages of a thread, sent with the question on every step.
     max-chars: 6000
   tools:
-    # Each result is sent again on every later step: the token budget divided by 45 (README.md).
+    # Each result is sent again on every later step, so its size decides how far the tokens go
+    # (README.md).
     result-max-chars: 10000
     search-page-size: 10
     # Issues, pull requests, runs, jobs or files in one page: so many fit into one result.
@@ -49,9 +72,26 @@ repodesk:
     # Lines read from the end of a job's log, before the cut to result-max-chars.
     log-lines: 500
   run:
-    max-steps: 10
-    token-budget: 200000
+    # The model is told to finish while a last round of look-ups, the answer and one correction still
+    # fit (README.md).
+    max-steps: 16
+    token-budget: 800000
     timeout: 120s
+  screening:
+    # TypeSafe's decision model decides which messages without a mention are questions (README.md).
+    model: jev-1.16.0
+    # USD per million input tokens, output is free (typesafe.ai/pricing). The list price: half of it
+    # is charged until 2026-12-31.
+    input-price: 0.042
+  offer:
+    # How long a 👀 of the agent can be accepted with another one.
+    lifetime: 24h
+  spending:
+    # USD per UTC day, screenings and answers together (README.md).
+    daily-cap: 20
+  feedback:
+    # Where the list of answers with a thumbs down finds their traces.
+    grafana-url: http://localhost:3000
 
 application:
   clients:
@@ -62,6 +102,16 @@ application:
       token: ${GITHUB_READ_TOKEN:}
       connect-timeout: 2s
       read-timeout: 10s
+    typesafe:
+      url: https://api.typesafe.ai
+      # Without it only mentions are answered. See README.md.
+      api-key: ${TYPESAFE_API_KEY:}
+      connect-timeout: 1s
+      read-timeout: 3s
+      # Tries after the first, on a passing failure. None starts later than retry-timeout.
+      max-retries: 2
+      retry-delay: 200ms
+      retry-timeout: 5s
   slack:
     api-url: https://slack.com/api/
     # An app-level token (xapp-) with connections:write, and the bot token (xoxb-). See README.md.
@@ -74,6 +124,16 @@ application:
     check-interval: 5s
     # apps.connections.open allows about 50 calls a minute.
     retry-delay: 10s
+    # The wait before a failed call is tried again; it doubles, and Slack's Retry-After wins.
+    call-retry-delay: 1s
+    # When Slack asks for a longer wait, the call fails at once.
+    call-retry-max-wait: 30s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, disliked
 
 logging:
   level:
@@ -81,3 +141,6 @@ logging:
     com.slack.api: info
     # At debug the MCP client logs every tool call and result.
     io.modelcontextprotocol: warn
+    # At debug the HTTP client logs the request to TypeSafe, which holds what people write.
+    org.springframework.web.client: info
+    org.springframework.ai.systemone: info

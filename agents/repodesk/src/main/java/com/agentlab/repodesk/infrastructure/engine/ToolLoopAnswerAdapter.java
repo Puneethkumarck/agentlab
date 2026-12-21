@@ -2,6 +2,7 @@ package com.agentlab.repodesk.infrastructure.engine;
 
 import com.agentlab.platform.advisor.GuardAdvisor;
 import com.agentlab.platform.advisor.RunBudgetAdvisor;
+import com.agentlab.platform.advisor.RunCostAdvisor;
 import com.agentlab.platform.answer.FinalAnswerReminder;
 import com.agentlab.platform.answer.FinalAnswerReminderAdvisor;
 import com.agentlab.platform.audit.AuditLog;
@@ -33,6 +34,7 @@ import org.springframework.stereotype.Component;
 public class ToolLoopAnswerAdapter implements AnswerEngine {
 
   private static final String SOURCES = "agentlab.run.sources";
+  private static final String KIND = "agentlab.run.answer_kind";
   private static final FinalAnswerReminderAdvisor REMINDER =
       new FinalAnswerReminderAdvisor(new FinalAnswerReminder(RepodeskToolErrors.FINAL_ANSWER));
   private static final RunBudgetAdvisor RUN_BUDGET = new RunBudgetAdvisor();
@@ -44,6 +46,7 @@ public class ToolLoopAnswerAdapter implements AnswerEngine {
   private final AnswerValidator validator;
   private final RepodeskProperties properties;
   private final GuardAdvisor guard;
+  private final RunCostAdvisor cost;
   private final AuditLog audit;
   private final RunTelemetry telemetry;
   private final ObservationRegistry observations;
@@ -56,6 +59,7 @@ public class ToolLoopAnswerAdapter implements AnswerEngine {
     try {
       var result = answer(run, question);
       outcome = result.outcome().name();
+      traceKind(result);
       return result;
     } catch (RuntimeException failure) {
       log.warn("Run {} failed: {}", run.id(), failure.getClass().getSimpleName());
@@ -79,7 +83,7 @@ public class ToolLoopAnswerAdapter implements AnswerEngine {
           .toolCallbacks(tools.getToolCallbacks())
           .toolContext(run.asToolContext())
           .advisors(spec ->
-              spec.advisors(REMINDER, guard, RUN_BUDGET)
+              spec.advisors(REMINDER, prompts.finishNotice(), guard, RUN_BUDGET, cost)
                   .param(GuardAdvisor.INPUT, asked.question()))
           .call()
           .chatResponse();
@@ -89,6 +93,13 @@ public class ToolLoopAnswerAdapter implements AnswerEngine {
       throw ModelServerException.forRun(run.id(), exception);
     }
     return run.outcome();
+  }
+
+  private void traceKind(AnswerRun result) {
+    var observation = observations.getCurrentObservation();
+    if (observation != null && result instanceof AnswerRun.Answered answered) {
+      observation.highCardinalityKeyValue(KIND, answered.answer().kind().word());
+    }
   }
 
   private void traceSources(AnswerRunContext run) {

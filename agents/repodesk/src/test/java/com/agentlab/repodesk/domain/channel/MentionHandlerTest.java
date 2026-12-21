@@ -1,32 +1,17 @@
 package com.agentlab.repodesk.domain.channel;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
-import static org.mockito.BDDMockito.willThrow;
-import static org.mockito.Mockito.inOrder;
 
 import com.agentlab.platform.run.RunId;
-import com.agentlab.repodesk.domain.answer.AnswerEngine;
 import com.agentlab.repodesk.domain.answer.AnswerRun;
 import com.agentlab.repodesk.domain.answer.MentionMark;
-import com.agentlab.repodesk.domain.answer.OldPlans;
 import com.agentlab.repodesk.domain.answer.Question;
-import com.agentlab.repodesk.domain.answer.SlackThread;
-import com.agentlab.repodesk.domain.answer.ThreadMessage;
-import com.agentlab.repodesk.domain.answer.Writer;
-import com.agentlab.repodesk.domain.exceptions.SlackClientException;
-import com.agentlab.repodesk.domain.repository.RepositoryName;
 
-import java.util.List;
-import java.util.stream.Stream;
-
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -34,155 +19,37 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class MentionHandlerTest {
 
   private static final MessageRef MESSAGE = new MessageRef("C1", "1766142000.000100", null);
+  private static final Delivery MENTION =
+      new Delivery(MESSAGE, DeliveryKind.MENTION, DeliveryStatus.RECEIVED);
   private static final Question QUESTION = Question.of("Where is the limit?", "U1");
-  private static final Mention MENTION = new Mention(MESSAGE, QUESTION, false, false, false);
-  private static final AnswerRun NOT_FOUND = new AnswerRun.NotFound(RunId.random(), "the limit");
-  private static final Reply NOT_FOUND_REPLY =
-      Reply.of("I could not find this in acme/shop: the limit");
-  private static final SlackClientException REFUSED =
-      SlackClientException.refused("chat.postMessage", "is_archived");
-  private static final IllegalStateException BROKEN = new IllegalStateException("broken");
 
-  @Mock private SlackChannel channel;
-  @Mock private AnswerEngine engine;
-
-  private MentionHandler handler;
-
-  static Stream<Mention> ignoredMentions() {
-    return Stream.of(
-        new Mention(MESSAGE, QUESTION, true, false, false),
-        new Mention(MESSAGE, QUESTION, false, true, false),
-        new Mention(MESSAGE, QUESTION, false, false, true));
-  }
-
-  @BeforeEach
-  void setUp() {
-    var writer = new ReplyWriter(new RepositoryName("acme", "shop"), new OldPlans("plans/old"));
-    handler = new MentionHandler(channel, engine, writer);
-  }
+  @Mock private QuestionReplier replier;
+  @InjectMocks private MentionHandler handler;
 
   @Test
-  void shouldShowWorkingThenAnswerThenClearIt() {
+  void shouldReplyToAMention() {
     // given
-    given(engine.answer(QUESTION)).willReturn(NOT_FOUND);
+    var expected = new AnswerRun.NotFound(RunId.random(), "the limit");
+    given(replier.reply(MENTION, QUESTION)).willReturn(expected);
 
     // when
-    var run = handler.handle(MENTION);
+    var run = handler.handle(MENTION, QUESTION);
 
     // then
-    assertThat(run).contains(NOT_FOUND);
-    var order = inOrder(channel, engine);
-    then(channel).should(order).showWorking(MESSAGE);
-    then(engine).should(order).answer(QUESTION);
-    then(channel).should(order).reply(MESSAGE, NOT_FOUND_REPLY);
-    then(channel).should(order).clearWorking(MESSAGE);
-  }
-
-  @ParameterizedTest
-  @MethodSource("ignoredMentions")
-  void shouldDoNothingForMentionsFromBotsEditsAndDirectMessages(Mention mention) {
-    // when
-    var run = handler.handle(mention);
-
-    // then
-    assertThat(run).isEmpty();
-    then(channel).shouldHaveNoInteractions();
-    then(engine).shouldHaveNoInteractions();
+    assertThat(run).contains(expected);
   }
 
   @Test
   void shouldAskForAQuestionWhenThereIsNone() {
     // given
-    var mention =
-        new Mention(MESSAGE, Question.of(MentionMark.of("U9") + " ", "U1"), false, false, false);
+    var empty = Question.of(MentionMark.of("U9") + " ", "U1");
 
     // when
-    var run = handler.handle(mention);
+    var run = handler.handle(MENTION, empty);
 
     // then
     assertThat(run).isEmpty();
-    then(channel)
-        .should()
-        .reply(MESSAGE, Reply.of("Ask me something about the code or the docs of acme/shop."));
-    then(engine).shouldHaveNoInteractions();
-  }
-
-  @Test
-  void shouldReplyWhenReactionFails() {
-    // given
-    given(engine.answer(QUESTION)).willReturn(NOT_FOUND);
-    willThrow(REFUSED).given(channel).showWorking(MESSAGE);
-
-    // when
-    var run = handler.handle(MENTION);
-
-    // then
-    assertThat(run).contains(NOT_FOUND);
-    then(channel).should().reply(MESSAGE, NOT_FOUND_REPLY);
-  }
-
-  @Test
-  void shouldKeepWorkingMarkWhenReplyFails() {
-    // given
-    given(engine.answer(QUESTION)).willReturn(NOT_FOUND);
-    willThrow(REFUSED).given(channel).reply(MESSAGE, NOT_FOUND_REPLY);
-
-    // when/then
-    assertThatThrownBy(() -> handler.handle(MENTION)).isSameAs(REFUSED);
-    then(channel).should().showWorking(MESSAGE);
-    then(channel).shouldHaveNoMoreInteractions();
-  }
-
-  @Test
-  void shouldReplyAndClearWorkingWhenTheRunFails() {
-    // given
-    given(engine.answer(QUESTION)).willThrow(BROKEN);
-
-    // when/then
-    assertThatThrownBy(() -> handler.handle(MENTION)).isSameAs(BROKEN);
-    then(channel).should().reply(MESSAGE, Reply.of(ReplyWriter.NO_ANSWER));
-    then(channel).should().clearWorking(MESSAGE);
-  }
-
-  @Test
-  void shouldKeepTheFirstFailureWhenTheReplyFailsToo() {
-    // given
-    given(engine.answer(QUESTION)).willThrow(BROKEN);
-    willThrow(REFUSED).given(channel).reply(MESSAGE, Reply.of(ReplyWriter.NO_ANSWER));
-
-    // when/then
-    assertThatThrownBy(() -> handler.handle(MENTION))
-        .isSameAs(BROKEN)
-        .hasSuppressedException(REFUSED);
-  }
-
-  @Test
-  void shouldAnswerAReplyWithTheMessagesBeforeIt() {
-    // given
-    var reply = new MessageRef("C1", "1766142000.000100", "1766141000.000001");
-    var earlier =
-        new SlackThread("U9", List.of(new ThreadMessage(Writer.person("U2"), "The limit is 40.")));
-    given(channel.threadBefore(reply)).willReturn(earlier);
-    given(engine.answer(new Question("Where is the limit?", "U1", earlier))).willReturn(NOT_FOUND);
-
-    // when
-    var run = handler.handle(new Mention(reply, QUESTION, false, false, false));
-
-    // then
-    assertThat(run).contains(NOT_FOUND);
-  }
-
-  @Test
-  void shouldReplyWithoutARunWhenTheThreadCannotBeRead() {
-    // given
-    var reply = new MessageRef("C1", "1766142000.000100", "1766141000.000001");
-    willThrow(REFUSED).given(channel).threadBefore(reply);
-
-    // when/then
-    assertThatThrownBy(() -> handler.handle(new Mention(reply, QUESTION, false, false, false)))
-        .isSameAs(REFUSED);
-    then(channel).should().reply(reply, Reply.of(ReplyWriter.NO_ANSWER));
-    then(channel).should().clearWorking(reply);
-    then(engine).shouldHaveNoInteractions();
+    then(replier).should().askForAQuestion(MENTION);
+    then(replier).shouldHaveNoMoreInteractions();
   }
 }

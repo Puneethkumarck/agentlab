@@ -27,6 +27,7 @@ public class SlackConfiguration {
                 .newBuilder()
                 .connectTimeout(properties.connectTimeout())
                 .readTimeout(properties.readTimeout())
+                .retryOnConnectionFailure(false)
                 .build());
     http.setConfig(config);
     return Slack.getInstance(config, http);
@@ -37,7 +38,7 @@ public class SlackConfiguration {
     return slack.methods(properties.botToken());
   }
 
-  @Bean
+  @Bean(destroyMethod = "shutdownNow")
   ExecutorService slackWork() {
     return Executors.newVirtualThreadPerTaskExecutor();
   }

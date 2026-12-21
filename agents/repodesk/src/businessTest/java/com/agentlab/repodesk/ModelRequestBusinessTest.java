@@ -38,6 +38,8 @@ class ModelRequestBusinessTest extends SlackBusinessTest {
         .allSatisfy(tool ->
             assertThat(tool.at("/input_schema/properties").propertyNames())
                 .doesNotContain("owner", "repo", "ref", "sha", "fields", "perPage"));
+    assertThat(tools.getFirst().at("/input_schema/properties").propertyNames())
+        .containsExactly("kind", "plain", "details", "table", "diagram", "sources", "notFound");
     assertThat(tools.get(2).at("/input_schema/properties").propertyNames()).containsExactly("path");
     assertThat(tools.get(7).at("/input_schema/properties").propertyNames())
         .containsExactlyInAnyOrder("query", "page");
@@ -50,7 +52,7 @@ class ModelRequestBusinessTest extends SlackBusinessTest {
     assertThat(request.get("messages").toString())
         .contains("<question>\\nWhere is the limit? &lt;script&gt;\\n</question>");
     assertThat(request.get("system").toString())
-        .contains("acme/shop", "openspec/changes/archive")
-        .doesNotContain("%REPOSITORY%", "%OLD_PLANS%", "%EVAL_");
+        .contains("acme/shop", "openspec/changes/archive", "at most 16 steps")
+        .doesNotContain("%REPOSITORY%", "%OLD_PLANS%", "%EVAL_", "%MAX_STEPS%");
   }
 }

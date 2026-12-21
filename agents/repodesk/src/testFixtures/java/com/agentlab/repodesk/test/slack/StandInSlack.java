@@ -7,6 +7,8 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.awaitility.Awaitility.await;
 
+import com.agentlab.repodesk.test.fixtures.SlackEventFixtures;
+
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.extension.ResponseDefinitionTransformerV2;
@@ -26,8 +28,12 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
+
+import org.jspecify.annotations.Nullable;
 
 public final class StandInSlack implements AutoCloseable {
 
@@ -38,30 +44,56 @@ public final class StandInSlack implements AutoCloseable {
   public static final String REMOVE_REACTION = "reactions.remove";
   public static final String POST_MESSAGE = "chat.postMessage";
 
+  public static final String GET_UPLOAD_PLACE = "files.getUploadURLExternal";
+  public static final String COMPLETE_UPLOAD = "files.completeUploadExternal";
+  public static final String UPLOAD = "upload";
+
   public static final String READ_THREAD = "conversations.replies";
   public static final String WHO_AM_I = "auth.test";
   public static final String AGENT_USER = "U0LAN0Z89";
   public static final String AGENT_BOT = "B0AGENT01";
 
   private static final String API = "/api/";
+  private static final String FILE = "F0PICTURE";
   private static final String OK = "{\"ok\":true}";
+  private static final String FAILED = "{\"ok\":false,\"error\":\"internal_error\"}";
   private static final Map<String, String> NO_LINKS_OF_ITS_OWN =
       Map.of("parse", "none", "unfurl_links", "0", "unfurl_media", "0");
   private static final Duration PATIENCE = Duration.ofSeconds(15);
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final List<SlackAction> actions = new CopyOnWriteArrayList<>();
+  private final List<byte[]> pictures = new CopyOnWriteArrayList<>();
+  private final AtomicReference<String> description = new AtomicReference<>("");
+  private final List<String> blocks = new CopyOnWriteArrayList<>();
   private final Map<String, Refusal> refusals = new ConcurrentHashMap<>();
   private final Set<String> dropped = ConcurrentHashMap.newKeySet();
+  private final Set<String> lost = ConcurrentHashMap.newKeySet();
+  private final Set<String> lostAfterFailures = ConcurrentHashMap.newKeySet();
+  private final Map<String, List<String>> posted = new ConcurrentHashMap<>();
   private final Map<String, CountDownLatch> heldThreads = new ConcurrentHashMap<>();
   private final Map<String, List<String>> threads = new ConcurrentHashMap<>();
+  private final Set<String> waiting = ConcurrentHashMap.newKeySet();
   private final AtomicInteger threadPages = new AtomicInteger();
   private final AtomicInteger envelopes = new AtomicInteger();
+  private final AtomicInteger sent = new AtomicInteger();
+  private final AtomicInteger replies = new AtomicInteger();
+  private final AtomicReference<CountDownLatch> nextCall =
+      new AtomicReference<>(new CountDownLatch(0));
   private final SlackSocketServer socket = new SlackSocketServer(this::acknowledged);
   private final WireMockServer api =
       new WireMockServer(options().dynamicPort().bindAddress("127.0.0.1").extensions(new WebApi()));
 
-  private record Refusal(int status, String body) {}
+  private record Refusal(int status, String body, int times, String retryAfter) {
+
+    private Refusal(int status, String body) {
+      this(status, body, 1, "");
+    }
+
+    private @Nullable Refusal afterOneMore() {
+      return times == 1 ? null : new Refusal(status, body, times - 1, retryAfter);
+    }
+  }
 
   private final class WebApi implements ResponseDefinitionTransformerV2 {
 
@@ -76,8 +108,13 @@ public final class StandInSlack implements AutoCloseable {
         return new ResponseDefinitionBuilder().withFault(Fault.EMPTY_RESPONSE).build();
       }
       var reply = answer(event.getRequest());
+      var method = event.getRequest().getUrl().substring(API.length());
+      if ((reply.status() == 200 || !lostAfterFailures.contains(method)) && lost.remove(method)) {
+        return new ResponseDefinitionBuilder().withFault(Fault.EMPTY_RESPONSE).build();
+      }
       return new ResponseDefinitionBuilder()
           .withStatus(reply.status())
+          .withHeader("Retry-After", reply.retryAfter())
           .withHeader("Content-Type", "application/json; charset=utf-8")
           .withBody(reply.body())
           .build();
@@ -98,6 +135,10 @@ public final class StandInSlack implements AutoCloseable {
     return "http://127.0.0.1:" + api.port() + API;
   }
 
+  public String socketUrl() {
+    return socket.url();
+  }
+
   public String send(String eventJson) {
     await().atMost(PATIENCE).until(() -> !socket.open().isEmpty());
     var envelopeId = "envelope-" + envelopes.incrementAndGet();
@@ -110,7 +151,27 @@ public final class StandInSlack implements AutoCloseable {
              "payload":{"type":"event_callback","event":%s}}
             """
                 .formatted(envelopeId, eventJson));
+    sent.incrementAndGet();
     return envelopeId;
+  }
+
+  public void sendUntilAcknowledged(String eventJson) {
+    var tries = new CopyOnWriteArrayList<SlackAction>();
+    await()
+        .atMost(PATIENCE)
+        .pollInterval(Duration.ofMillis(500))
+        .until(() -> {
+          tries.add(SlackAction.acknowledged(send(eventJson)));
+          return tries.stream().anyMatch(actions::contains);
+        });
+  }
+
+  public String lastReply() {
+    return "1766142999.%06d".formatted(replies.get());
+  }
+
+  public int eventsSent() {
+    return sent.get();
   }
 
   public void askToReconnect() {
@@ -127,7 +188,11 @@ public final class StandInSlack implements AutoCloseable {
   }
 
   public void refuseOnce(String method, String error) {
-    refusals.put(method, new Refusal(200, "{\"ok\":false,\"error\":\"" + error + "\"}"));
+    refuseTimes(method, error, 1);
+  }
+
+  public void refuseTimes(String method, String error, int times) {
+    refusals.put(method, new Refusal(200, "{\"ok\":false,\"error\":\"" + error + "\"}", times, ""));
   }
 
   public void giveDeadSocketOnce() {
@@ -135,7 +200,24 @@ public final class StandInSlack implements AutoCloseable {
   }
 
   public void failOnce(String method, int status) {
-    refusals.put(method, new Refusal(status, "{\"ok\":false,\"error\":\"internal_error\"}"));
+    failTimes(method, status, 1);
+  }
+
+  public void failTimes(String method, int status, int times) {
+    refusals.put(method, new Refusal(status, FAILED, times, ""));
+  }
+
+  public void limitOnce(String method, int seconds) {
+    refusals.put(method, new Refusal(429, FAILED, 1, Integer.toString(seconds)));
+  }
+
+  public void loseAnswerAfterFailures(String method) {
+    lostAfterFailures.add(method);
+    lost.add(method);
+  }
+
+  public void loseAnswerOnce(String method) {
+    lost.add(method);
   }
 
   public void drop(String method) {
@@ -152,6 +234,14 @@ public final class StandInSlack implements AutoCloseable {
 
   public void holdReplyTo(String message) {
     heldThreads.put(message, new CountDownLatch(1));
+  }
+
+  public void finishReplyTo(String message) {
+    finish(message, heldThreads.get(message));
+  }
+
+  public void holdSocketUntilNextCall() {
+    nextCall.set(new CountDownLatch(1));
   }
 
   public int connectionsOpened() {
@@ -172,17 +262,41 @@ public final class StandInSlack implements AutoCloseable {
     await().atMost(PATIENCE).until(() -> actions.contains(action));
   }
 
+  public void awaitActions(SlackAction action, int count) {
+    await().atMost(PATIENCE).until(() -> actions.stream().filter(action::equals).count() >= count);
+  }
+
+  public void awaitHeld(String message) {
+    await().atMost(PATIENCE).until(() -> waiting.contains(message));
+  }
+
   public List<SlackAction> actions() {
     return List.copyOf(actions);
   }
 
+  public List<byte[]> pictures() {
+    return List.copyOf(pictures);
+  }
+
+  public List<String> blocks() {
+    return List.copyOf(blocks);
+  }
+
   public void reset() {
+    blocks.clear();
+    pictures.clear();
     heldThreads.forEach(this::finish);
     heldThreads.clear();
+    waiting.clear();
     refusals.clear();
     dropped.clear();
+    lost.clear();
+    lostAfterFailures.clear();
+    posted.clear();
     threads.clear();
     threadPages.set(0);
+    sent.set(0);
+    nextCall.get().countDown();
     actions.clear();
   }
 
@@ -208,19 +322,47 @@ public final class StandInSlack implements AutoCloseable {
   }
 
   private void acknowledged(String message) {
+    holdSocket();
     actions.add(SlackAction.acknowledged(JSON.readTree(message).get("envelope_id").asString()));
   }
 
   private Refusal answer(Request request) {
     var method = request.getUrl().substring(API.length());
+    if (method.equals(UPLOAD)) {
+      return uploaded(request);
+    }
     var token = OPEN_CONNECTION.equals(method) ? APP_TOKEN : BOT_TOKEN;
     return ("Bearer " + token).equals(request.getHeader("Authorization"))
         ? reply(method, form(request.getBodyAsString()))
         : new Refusal(200, "{\"ok\":false,\"error\":\"invalid_auth\"}");
   }
 
+  private Refusal uploaded(Request request) {
+    var refusal = refusals.remove(UPLOAD);
+    if (refusal != null) {
+      return refusal;
+    }
+    pictures.add(request.getBody());
+    return new Refusal(200, "OK");
+  }
+
+  private Refusal complete(Map<String, String> form) {
+    var file = JSON.readTree(form.get("files")).get(0).get("id").asString();
+    if (pictures.isEmpty() || !FILE.equals(file)) {
+      return new Refusal(200, "{\"ok\":false,\"error\":\"file_not_found\"}");
+    }
+    var thread = form.getOrDefault("thread_ts", "");
+    var timestamp = "1766142999.%06d".formatted(replies.incrementAndGet());
+    posted
+        .computeIfAbsent(thread, _ -> new CopyOnWriteArrayList<>())
+        .add(SlackEventFixtures.pictureMessage(timestamp, AGENT_USER));
+    called(SlackAction.pictured(form.get("channel_id"), thread, description.get()));
+    return new Refusal(200, OK);
+  }
+
   private Refusal reply(String method, Map<String, String> form) {
-    var refusal = refusals.remove(method);
+    var refusal = refusals.get(method);
+    refusals.computeIfPresent(method, (_, left) -> left.afterOneMore());
     if (refusal != null) {
       return refusal;
     }
@@ -231,24 +373,43 @@ public final class StandInSlack implements AutoCloseable {
       case WHO_AM_I -> {
         return new Refusal(
             200,
-            "{\"ok\":true,\"user_id\":\"" + AGENT_USER + "\",\"bot_id\":\"" + AGENT_BOT + "\"}");
+            "{\"ok\":true,\"user_id\":\""
+                + AGENT_USER
+                + "\",\"bot_id\":\""
+                + AGENT_BOT
+                + "\",\"url\":\"https://acme.slack.com/\"}");
       }
       case READ_THREAD -> {
         return threadPage(form);
       }
+      case GET_UPLOAD_PLACE -> {
+        description.set(form.getOrDefault("alt_txt", ""));
+        return new Refusal(
+            200,
+            "{\"ok\":true,\"upload_url\":\"%s\",\"file_id\":\"%s\"}"
+                .formatted(apiUrl() + UPLOAD, FILE));
+      }
+      case COMPLETE_UPLOAD -> {
+        return complete(form);
+      }
       case ADD_REACTION ->
-          actions.add(
-              SlackAction.reacted(form.get("channel"), form.get("timestamp"), form.get("name")));
+          called(SlackAction.reacted(form.get("channel"), form.get("timestamp"), form.get("name")));
       case REMOVE_REACTION ->
-          actions.add(
+          called(
               SlackAction.unreacted(form.get("channel"), form.get("timestamp"), form.get("name")));
       case POST_MESSAGE -> {
         if (!form.entrySet().containsAll(NO_LINKS_OF_ITS_OWN.entrySet())) {
           return new Refusal(200, "{\"ok\":false,\"error\":\"links_of_its_own\"}");
         }
-        hold(form.get("thread_ts"));
-        actions.add(
-            SlackAction.replied(form.get("channel"), form.get("thread_ts"), form.get("text")));
+        var thread = form.getOrDefault("thread_ts", "");
+        hold(thread);
+        var timestamp = "1766142999.%06d".formatted(replies.incrementAndGet());
+        posted
+            .computeIfAbsent(thread, _ -> new CopyOnWriteArrayList<>())
+            .add(ownMessage(timestamp, form.get("text")));
+        blocks.add(form.getOrDefault("blocks", ""));
+        called(SlackAction.replied(form.get("channel"), thread, form.get("text")));
+        return new Refusal(200, "{\"ok\":true,\"ts\":\"" + timestamp + "\"}");
       }
       default -> {
         return new Refusal(200, "{\"ok\":false,\"error\":\"unknown_method\"}");
@@ -259,14 +420,19 @@ public final class StandInSlack implements AutoCloseable {
 
   private Refusal threadPage(Map<String, String> form) {
     threadPages.incrementAndGet();
-    var thread = threads.get(form.get("ts"));
-    if (thread == null) {
+    var thread = new ArrayList<>(threads.getOrDefault(form.get("ts"), List.of()));
+    thread.addAll(posted.getOrDefault(form.get("ts"), List.of()));
+    if (thread.isEmpty() && (!form.containsKey("oldest") || form.containsKey("latest"))) {
       return new Refusal(200, "{\"ok\":false,\"error\":\"thread_not_found\"}");
     }
     var found =
         thread.stream()
             .filter(message ->
-                JSON.readTree(message).get("ts").asString().compareTo(form.get("latest")) < 0)
+                isBetween(
+                    JSON.readTree(message).get("ts").asString(),
+                    form.getOrDefault("oldest", ""),
+                    form.getOrDefault("latest", "9"),
+                    "1".equals(form.get("inclusive"))))
             .toList();
     var from = Integer.parseInt(form.getOrDefault("cursor", "0"));
     var to = Math.min(found.size(), from + Integer.parseInt(form.get("limit")));
@@ -280,11 +446,44 @@ public final class StandInSlack implements AutoCloseable {
             .formatted(String.join(",", messages), to < found.size(), to < found.size() ? to : ""));
   }
 
+  private static boolean isBetween(String time, String oldest, String latest, boolean inclusive) {
+    return (time.compareTo(oldest) > 0 && time.compareTo(latest) < 0)
+        || (inclusive && (time.equals(oldest) || time.equals(latest)));
+  }
+
+  private String ownMessage(String timestamp, String text) {
+    return JSON.writeValueAsString(
+        Map.of(
+            "type",
+            "message",
+            "user",
+            AGENT_USER,
+            "text",
+            text.replace("\u23f3", ":hourglass_flowing_sand:"),
+            "ts",
+            timestamp));
+  }
+
+  private void holdSocket() {
+    try {
+      nextCall.get().await(PATIENCE.toMillis(), TimeUnit.MILLISECONDS);
+    } catch (InterruptedException interrupted) {
+      Thread.currentThread().interrupt();
+    }
+  }
+
+  private void called(SlackAction action) {
+    socket.readAllSentBefore(PATIENCE, nextCall.get()::countDown);
+    actions.add(action);
+    nextCall.get().countDown();
+  }
+
   private void hold(String thread) {
     var latch = heldThreads.get(thread);
     if (latch == null) {
       return;
     }
+    waiting.add(thread);
     try {
       latch.await();
     } catch (InterruptedException interrupted) {

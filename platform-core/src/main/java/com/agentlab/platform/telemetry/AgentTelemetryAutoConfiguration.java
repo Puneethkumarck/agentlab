@@ -12,11 +12,18 @@ import io.micrometer.observation.ObservationRegistry;
 import io.opentelemetry.api.OpenTelemetry;
 
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
+import org.springframework.http.server.observation.ServerRequestObservationContext;
 
 @AutoConfiguration(
     after = AgentModelAutoConfiguration.class,
@@ -26,6 +33,7 @@ import org.springframework.core.env.Environment;
       "org.springframework.boot.micrometer.metrics.autoconfigure.MetricsAutoConfiguration",
       "org.springframework.boot.micrometer.metrics.autoconfigure.CompositeMeterRegistryAutoConfiguration"
     })
+@EnableConfigurationProperties(AgentObjectiveProperties.class)
 public class AgentTelemetryAutoConfiguration {
 
   static final String NAME = "spring.application.name";
@@ -62,6 +70,18 @@ public class AgentTelemetryAutoConfiguration {
 
   @Bean
   @ConditionalOnMissingBean
+  UnknownToolObservationFilter unknownToolObservationFilter() {
+    return new UnknownToolObservationFilter();
+  }
+
+  @Bean
+  @ConditionalOnMissingBean
+  ObjectiveMeters objectiveMeters(AgentObjectiveProperties objective) {
+    return new ObjectiveMeters(objective);
+  }
+
+  @Bean
+  @ConditionalOnMissingBean
   MaskingMeterFilter maskingMeterFilter() {
     return new MaskingMeterFilter();
   }
@@ -88,5 +108,22 @@ public class AgentTelemetryAutoConfiguration {
   @ConditionalOnMissingBean
   AuditLog auditLog(Environment environment, MeterRegistry meters) {
     return new MeteredAuditLog(new Slf4jAuditLog(), agentName(environment), meters);
+  }
+
+  @Configuration(proxyBeanMethods = false)
+  @ConditionalOnClass(ServerRequestObservationContext.class)
+  @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+  static class WebRequests {
+
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnBooleanProperty(
+        name = "agentlab.telemetry.health-checks",
+        havingValue = false,
+        matchIfMissing = true)
+    HealthCheckObservationPredicate healthCheckObservationPredicate(
+        @Value("${management.endpoints.web.base-path:/actuator}") String actuatorPath) {
+      return new HealthCheckObservationPredicate(actuatorPath);
+    }
   }
 }

@@ -2,6 +2,7 @@ package com.agentlab.repodesk.application.config;
 
 import com.agentlab.platform.run.RunBudget;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -14,11 +15,42 @@ public record RepodeskProperties(
     Prompt prompt,
     ThreadSize thread,
     Tools tools,
-    Run run) {
+    Run run,
+    Screening screening,
+    Offer offer,
+    Spending spending,
+    Feedback feedback) {
 
   public record Evals(String workflow, String job) {}
 
-  public record Prompt(String systemVersion, String questionVersion, String threadVersion) {}
+  public record Prompt(
+      String systemVersion,
+      String questionVersion,
+      String threadVersion,
+      String finishVersion,
+      String screeningVersion) {}
+
+  public record Screening(String model, BigDecimal inputPrice) {}
+
+  public record Spending(BigDecimal dailyCap) {
+
+    public Spending {
+      if (dailyCap.signum() <= 0) {
+        throw new IllegalArgumentException("repodesk.spending.daily-cap must be positive");
+      }
+    }
+  }
+
+  public record Feedback(String grafanaUrl) {}
+
+  public record Offer(Duration lifetime) {
+
+    public Offer {
+      if (!lifetime.isPositive()) {
+        throw new IllegalArgumentException("repodesk.offer.lifetime must be positive");
+      }
+    }
+  }
 
   public record ThreadSize(int maxChars) {
 

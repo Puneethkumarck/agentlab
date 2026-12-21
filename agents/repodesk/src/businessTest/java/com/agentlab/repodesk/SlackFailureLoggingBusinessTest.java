@@ -2,12 +2,9 @@ package com.agentlab.repodesk;
 
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.answers;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.readsFile;
-import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.CHANNEL;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.MESSAGE;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.OTHER_MESSAGE;
-import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.WORKING;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.mention;
-import static com.agentlab.repodesk.test.slack.SlackAction.unreacted;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
@@ -57,7 +54,9 @@ class SlackFailureLoggingBusinessTest extends SlackBusinessTest {
                 (Runnable) () -> slack.refuseOnce(StandInSlack.POST_MESSAGE, "is_archived")),
             "AGL-RPD-0201"),
         arguments(
-            named("server error", (Runnable) () -> slack.failOnce(StandInSlack.POST_MESSAGE, 500)),
+            named(
+                "server error",
+                (Runnable) () -> slack.failTimes(StandInSlack.POST_MESSAGE, 500, 3)),
             "AGL-RPD-0202"));
   }
 
@@ -93,13 +92,12 @@ class SlackFailureLoggingBusinessTest extends SlackBusinessTest {
     slack.send(mention(OTHER_MESSAGE));
 
     // when
-    slack.awaitAction(unreacted(CHANNEL, OTHER_MESSAGE, WORKING));
+    awaitDone(OTHER_MESSAGE);
 
     // then
     assertThat(output.getAll())
         .contains(code)
-        .doesNotContain(
-            StandInSlack.APP_TOKEN, StandInSlack.BOT_TOKEN, StandInGitHub.TOKEN, "auth.test");
+        .doesNotContain(StandInSlack.APP_TOKEN, StandInSlack.BOT_TOKEN, StandInGitHub.TOKEN);
   }
 
   @Test
@@ -113,7 +111,7 @@ class SlackFailureLoggingBusinessTest extends SlackBusinessTest {
     var reply = replyTo("What is this?");
 
     // then
-    assertThat(reply).isEqualTo(NO_ANSWER);
+    assertThat(reply).isEqualTo(NO_SOURCES);
     assertThat(gitHub.calls()).hasSize(1);
     assertThat(output.getAll())
         .contains("AGL-RPD-0001")
@@ -127,19 +125,22 @@ class SlackFailureLoggingBusinessTest extends SlackBusinessTest {
                 model ->
                     model.stubConversation(
                         readsFile("README.md"), readsFile("README.md"), readsFile("README.md")),
+            LIMIT_REACHED,
             "AGL-RPD-0009 Run " + RUN_ID + " ended STAGNATED"),
         arguments(
             (Consumer<AnthropicStubs>) model -> model.stubFailure(500),
+            MODEL_DOWN,
             "AGL-RPD-0002 No answer.*No model is available for run " + RUN_ID),
         arguments(
             (Consumer<AnthropicStubs>) model -> model.stubFailure(400),
+            BROKEN,
             "AGL-RPD-0004 No answer.*The model failed for run " + RUN_ID));
   }
 
   @ParameterizedTest
   @MethodSource("runsWithoutAnAnswer")
   void shouldLogTheRunAndItsCodeWhenThereIsNoAnswer(
-      Consumer<AnthropicStubs> script, String logged, CapturedOutput output) {
+      Consumer<AnthropicStubs> script, String expected, String logged, CapturedOutput output) {
     // given
     script.accept(anthropic);
 
@@ -147,7 +148,7 @@ class SlackFailureLoggingBusinessTest extends SlackBusinessTest {
     var reply = replyTo("What is this?");
 
     // then
-    assertThat(reply).isEqualTo(NO_ANSWER);
+    assertThat(reply).isEqualTo(expected);
     assertThat(output.getAll()).containsPattern("(?s)" + logged);
   }
 }

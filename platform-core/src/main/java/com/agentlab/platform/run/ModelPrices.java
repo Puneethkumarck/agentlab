@@ -35,4 +35,11 @@ public record ModelPrices(Map<String, ModelPrice> byModel) {
     }
     return cost;
   }
+
+  public CacheEffect cacheEffect(List<ModelCall> calls) {
+    return calls.stream()
+        .filter(call -> byModel.containsKey(call.model()))
+        .map(call -> of(call.model()).cacheEffect(call.usage()))
+        .reduce(CacheEffect.NONE, CacheEffect::plus);
+  }
 }

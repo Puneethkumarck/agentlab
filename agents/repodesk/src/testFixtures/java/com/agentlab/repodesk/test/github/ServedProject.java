@@ -41,13 +41,26 @@ final class ServedProject {
     return switch (tool) {
       case "issue_read" -> issue(arguments);
       case "list_issues" -> issueList(arguments);
-      case "search_issues" -> search(issues, false, arguments);
+      case "search_issues" -> search(hasWords(arguments) ? List.of() : issues, false, arguments);
       case "pull_request_read" -> pullRequest(arguments);
-      case "search_pull_requests" -> search(data.pullRequests(), true, arguments);
+      case "search_pull_requests" ->
+          excludesPullRequests(arguments)
+              ? search(issues, false, arguments)
+              : search(data.pullRequests(), true, arguments);
       case "actions_list" -> actions(arguments);
       case "get_job_logs" -> log(arguments);
       default -> McpResults.error("unknown tool \"" + tool + "\"");
     };
+  }
+
+  private static boolean hasWords(Map<String, Object> arguments) {
+    return !SearchQuery.ofProse(arguments.get("query").toString()).phrases().isEmpty();
+  }
+
+  private static boolean excludesPullRequests(Map<String, Object> arguments) {
+    return SearchQuery.ofProse(arguments.get("query").toString())
+        .qualifiers()
+        .contains(new SearchQuery.Qualifier("is", "pr", true));
   }
 
   private Map<String, Object> issue(Map<String, Object> arguments) {

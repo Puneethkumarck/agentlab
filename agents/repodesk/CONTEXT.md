@@ -17,16 +17,28 @@ A message the agent takes as asking it for something the repository can answer, 
 _Avoid_: query, prompt, request
 
 **Screening**:
-The decision, made for every message a person writes in a channel, whether to answer it, make an offer or ignore it. A message that mentions the agent is always answered and is not screened.
+The decision, made for every message a person writes in a channel, whether to answer it, make an offer or ignore it. A message that mentions the agent is not screened: it is answered, as long as the daily cap allows.
 _Avoid_: triage (a label on our issues), filter, routing
 
 **Offer**:
 The emoji reaction the agent adds to a message when it is not sure the message is a question for it. It looks the answer up only if someone adds the same reaction within 24 hours.
 _Avoid_: suggestion, prompt, confirmation
 
+**Delivery**:
+The agent's record of one message event from Slack: its IDs and how far the work on it got, never its text. When Slack sends the same message again, the record is there already and nothing more happens.
+_Avoid_: message (Slack's, with its text), event, job
+
 **Answer**:
-The agent's one reply in the thread to a question: a short part in plain words that anyone in the thread can follow, then the details, then links to its sources. When the sources cannot answer, it is a plain "not found".
+The agent's one reply in the thread to a question: a short part in plain words that anyone in the thread can follow, then the details that fit its answer kind, sometimes with a table, then links to its sources. A diagram may follow it as a picture. When the sources cannot answer, or the run ends before the agent could look the missing part up, it is a plain "not found" that says so.
 _Avoid_: response, report (a research term), digest (a news desk term)
+
+**Answer kind**:
+What a question mainly asks for: a status, a problem, the code or an explanation. It decides what the details of the answer hold. It follows from the question, never from who asks.
+_Avoid_: persona, role, audience, question type
+
+**Diagram**:
+Boxes and arrows that show a flow, or how parts connect. It follows an answer as a picture in the same thread, and the answer makes sense without it.
+_Avoid_: chart, graph, figure
 
 **Source**:
 One thing in the repository or its GitHub project that a run read: a file, a folder, an issue, a pull request, a CI run or an eval result.

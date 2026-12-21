@@ -2,6 +2,8 @@ package com.agentlab.repodesk.application.stream;
 
 import com.agentlab.repodesk.application.config.SlackProperties;
 import com.agentlab.repodesk.application.controller.ErrorCodes;
+import com.agentlab.repodesk.domain.channel.Delivery;
+import com.agentlab.repodesk.domain.channel.WorkGate;
 
 import com.slack.api.Slack;
 import lombok.RequiredArgsConstructor;
@@ -10,7 +12,9 @@ import lombok.extern.slf4j.Slf4j;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -27,12 +31,16 @@ public class SlackSocket implements SmartLifecycle {
 
   private final Slack slack;
   private final SlackProperties properties;
-  private final AppMentionListener listener;
+  private final SlackEventListener listener;
+  private final WorkGate gate;
+  private final ExecutorService slackWork;
   private final ScheduledExecutorService connector =
       Executors.newSingleThreadScheduledExecutor(
           Thread.ofPlatform().name("slack-connector").daemon().factory());
 
+  private List<Delivery> unfinished = List.of();
   private volatile boolean running;
+  private volatile boolean connected;
   private volatile @Nullable SlackConnection current;
 
   @Override
@@ -41,6 +49,7 @@ public class SlackSocket implements SmartLifecycle {
       log.warn("Not connected to Slack: SLACK_APP_TOKEN and SLACK_BOT_TOKEN are not set");
       return;
     }
+    unfinished = listener.unfinished();
     running = true;
     checkIn(Duration.ZERO);
   }
@@ -48,13 +57,20 @@ public class SlackSocket implements SmartLifecycle {
   @Override
   public void stop() {
     running = false;
+    connected = false;
+    gate.close();
     connector.shutdownNow();
     close(current);
+    slackWork.shutdownNow();
   }
 
   @Override
   public boolean isRunning() {
     return running;
+  }
+
+  public boolean isConnected() {
+    return running && connected;
   }
 
   private void checkIn(Duration delay) {
@@ -65,7 +81,10 @@ public class SlackSocket implements SmartLifecycle {
 
   private void keepConnected() {
     var connection = current;
-    var connected = (connection != null && connection.verifyConnection()) || connect();
+    connected = connection != null && connection.verifyConnection();
+    if (!connected) {
+      connected = connect();
+    }
     checkIn(connected ? properties.checkInterval() : properties.retryDelay());
   }
 
@@ -88,6 +107,8 @@ public class SlackSocket implements SmartLifecycle {
       current = opened;
       close(previous);
       log.info("Connected to Slack");
+      listener.pickUp(unfinished);
+      unfinished = List.of();
       return true;
     } catch (InterruptedException interrupted) {
       Thread.currentThread().interrupt();

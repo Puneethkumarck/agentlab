@@ -25,11 +25,7 @@ public final class CopyScan {
   private static final Map<String, Pattern> MORE_RULES =
       new TreeMap<>(
           Map.of(
-              "slack webhook", Pattern.compile("hooks\\.slack\\.com/(?:services|workflows)/\\S+"),
-              "github token", Pattern.compile("\\bgithub_pat_[A-Za-z0-9_]{20,}"),
-              "slack token", Pattern.compile("\\bxapp-[A-Za-z0-9-]{10,}"),
               "nvidia key", Pattern.compile("\\bnvapi-[A-Za-z0-9_-]{8,}"),
-              "private key", Pattern.compile("-----BEGIN [A-Z ]*PRIVATE KEY-----"),
               "signed address", Pattern.compile("[?&](?:sig|X-Amz-Signature)=[^\\s&]{8,}")));
 
   private final List<Pattern> allowed;

@@ -1,6 +1,9 @@
 package com.agentlab.repodesk;
 
+import static java.util.Map.entry;
 import static org.assertj.core.api.Assertions.assertThat;
+
+import com.agentlab.platform.test.postgres.SharedPostgres;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.dataformat.yaml.YAMLMapper;
@@ -36,18 +39,21 @@ class RepodeskComposeTest {
   }
 
   @Test
-  void shouldHoldOnlyItsKeysTheServersAddressAndTheOtlpSettings() {
+  void shouldHoldOnlyItsKeysTheServersAddressTheDatabaseAndTheOtlpSettings() {
     // given
     var expected =
-        Map.of(
-            "ANTHROPIC_API_KEY", "${ANTHROPIC_API_KEY:-}",
-            "GITHUB_READ_TOKEN", "${GITHUB_READ_TOKEN:-}",
-            "GITHUB_MCP_URL", "http://github-mcp:8082",
-            "REPODESK_REPOSITORY", "${REPODESK_REPOSITORY:-Puneethkumarck/agentlab}",
-            "SLACK_APP_TOKEN", "${SLACK_APP_TOKEN:-}",
-            "SLACK_BOT_TOKEN", "${SLACK_BOT_TOKEN:-}",
-            "AGENTLAB_OTLP_ENABLED", "true",
-            "OTEL_EXPORTER_OTLP_ENDPOINT", "http://lgtm:4318");
+        Map.ofEntries(
+            entry("ANTHROPIC_API_KEY", "${ANTHROPIC_API_KEY:-}"),
+            entry("TYPESAFE_API_KEY", "${TYPESAFE_API_KEY:-}"),
+            entry("GITHUB_READ_TOKEN", "${GITHUB_READ_TOKEN:-}"),
+            entry("GITHUB_MCP_URL", "http://github-mcp:8082"),
+            entry("REPODESK_REPOSITORY", "${REPODESK_REPOSITORY:-Puneethkumarck/agentlab}"),
+            entry("SLACK_APP_TOKEN", "${SLACK_APP_TOKEN:-}"),
+            entry("SLACK_BOT_TOKEN", "${SLACK_BOT_TOKEN:-}"),
+            entry("AGENTLAB_OTLP_ENABLED", "true"),
+            entry("DATABASE_HOST", "postgres"),
+            entry("DATABASE_PASSWORD", "${DATABASE_PASSWORD:-agentlab}"),
+            entry("OTEL_EXPORTER_OTLP_ENDPOINT", "http://lgtm:4318"));
 
     // when
     var environment = YAML.convertValue(SERVICE.get("environment"), Map.class);
@@ -66,15 +72,32 @@ class RepodeskComposeTest {
   }
 
   @Test
-  void shouldStartOnlyAfterLgtmIsHealthy() {
+  void shouldStartOnlyAfterLgtmAndPostgresAreHealthy() {
     // given
-    var expected = Map.of("lgtm", Map.of("condition", "service_healthy"));
+    var expected =
+        Map.of(
+            "lgtm", Map.of("condition", "service_healthy"),
+            "postgres", Map.of("condition", "service_healthy"));
 
     // when
     var dependsOn = YAML.convertValue(SERVICE.get("depends_on"), Map.class);
 
     // then
     assertThat(dependsOn).isEqualTo(expected);
+  }
+
+  @Test
+  void shouldRunPostgresPinnedOnLoopbackAndKeepItsData() {
+    // when
+    var postgres = YAML.convertValue(COMPOSE.at("/services/postgres"), Map.class);
+
+    // then
+    assertThat(postgres.get("image"))
+        .asString()
+        .startsWith(SharedPostgres.IMAGE + "@sha256:")
+        .matches("[^@]+@sha256:[0-9a-f]{64}");
+    assertThat(postgres.get("ports")).isEqualTo(List.of("127.0.0.1:5432:5432"));
+    assertThat(postgres.get("volumes")).isEqualTo(List.of("postgres:/var/lib/postgresql"));
   }
 
   @Test

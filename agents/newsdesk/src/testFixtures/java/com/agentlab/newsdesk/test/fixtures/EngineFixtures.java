@@ -33,7 +33,7 @@ public final class EngineFixtures {
     var ids = Map.of("anthropic", "primary");
     var options =
         new StageOptionsFactory(
-            new AgentModelProperties("anthropic", ids, ids, null, null, null, null, null));
+            new AgentModelProperties("anthropic", ids, ids, null, null, null, null, null, null));
     var workflow =
         new BaselineWorkflow(
             StageFixtures.caller(model, StageFixtures.guardrails(), options.forStages()),

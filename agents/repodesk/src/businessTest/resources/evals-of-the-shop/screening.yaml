@@ -1,0 +1,14 @@
+agent: repodesk
+threshold: 0.95
+cost-cap-usd: 1.00
+gate: {model: jev-1.16.0, loop: v1}
+cases:
+  - id: greeting
+    question: Good morning
+    outcome: IGNORE
+  - id: thanks
+    question: Thank you all
+    outcome: IGNORE
+  - id: follow-up
+    question: and for two orders?
+    outcome: ANSWER
