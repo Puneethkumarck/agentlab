@@ -303,6 +303,11 @@ class AgentArchitectureRulesTest {
                 "PassesToolObjectToChatClient",
                 "SetsDefaultToolObject")),
         argumentSet(
+            "shouldFailWhenAgentBuildsAFunctionToolCallback",
+            "functiontool",
+            (Function<String, ArchRule>) AgentArchitectureRules::toolsAreNotFunctionCallbacks,
+            List.of("BuildsFunctionTool", "AgentTools.from", "FinalAnswerCallback")),
+        argumentSet(
             "shouldFailWhenTestIsOutsidePackageOfItsClass",
             "testpackage",
             (Function<String, ArchRule>) AgentArchitectureRules::testsResideInPackageOfTheirClass,
