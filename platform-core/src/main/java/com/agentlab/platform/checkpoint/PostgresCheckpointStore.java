@@ -54,6 +54,7 @@ public final class PostgresCheckpointStore implements CheckpointStore {
   private final DSLContext database;
   private final Clock clock;
   private final Duration leaseMargin;
+  private final Map<UUID, Ending> unwrittenEndings = new ConcurrentHashMap<>();
 
   @Override
   public RunHold claim(RunClaim claim) {
@@ -79,12 +80,17 @@ public final class PostgresCheckpointStore implements CheckpointStore {
       return new Hold(claim, lease, null, Map.of());
     }
     var held = sql.selectFrom(CLAIM).where(is(key)).forUpdate().fetchOne();
-    if (held == null || held.get(LEASE).isAfter(now())) {
+    if (held == null) {
+      return claim(sql, claim);
+    }
+    var ending = unwrittenEndings.get(held.get(RUN));
+    if (ending == null && held.get(LEASE).isAfter(now())) {
       throw KeyHeldException.of(key);
     }
-    var outputs = claim.fresh() ? Map.<StageKey, String>of() : outputs(sql, claim);
+    var startsAnew = claim.fresh() || (ending != null && !ending.isResumable());
+    var outputs = startsAnew ? Map.<StageKey, String>of() : outputs(sql, claim);
     var resumes = !outputs.isEmpty();
-    var usage = resumes ? new PaidUsage(held.get(STEPS), held.get(TOKENS)) : PaidUsage.NONE;
+    var usage = resumes ? usageOf(held, ending) : PaidUsage.NONE;
     if (!resumes) {
       sql.deleteFrom(STAGE).where(is(key)).execute();
     }
@@ -106,6 +112,12 @@ public final class PostgresCheckpointStore implements CheckpointStore {
         .fetchMap(row -> new StageKey(row.value1(), row.value2()), row -> row.value3());
   }
 
+  private static PaidUsage usageOf(Record held, @Nullable Ending ending) {
+    var last = ending == null ? PaidUsage.NONE : ending.usage();
+    return new PaidUsage(
+        Math.max(held.get(STEPS), last.steps()), Math.max(held.get(TOKENS), last.tokens()));
+  }
+
   private OffsetDateTime now() {
     return OffsetDateTime.now(clock);
   }
@@ -116,11 +128,13 @@ public final class PostgresCheckpointStore implements CheckpointStore {
 
   private record StageKey(String stage, String input) {}
 
+  private record Ending(boolean isResumable, PaidUsage usage) {}
+
   private final class Hold implements RunHold {
 
     private final RunClaim claim;
     private final Duration lease;
-    private final Optional<EarlierRun> earlierRun;
+    private final @Nullable EarlierRun earlierRun;
     private final Map<StageKey, String> outputs;
 
     private Hold(
@@ -130,13 +144,13 @@ public final class PostgresCheckpointStore implements CheckpointStore {
         Map<StageKey, String> outputs) {
       this.claim = claim;
       this.lease = lease;
-      this.earlierRun = Optional.ofNullable(earlierRun);
+      this.earlierRun = earlierRun;
       this.outputs = new ConcurrentHashMap<>(outputs);
     }
 
     @Override
     public Optional<EarlierRun> earlierRun() {
-      return earlierRun;
+      return Optional.ofNullable(earlierRun);
     }
 
     @Override
@@ -159,12 +173,15 @@ public final class PostgresCheckpointStore implements CheckpointStore {
 
     @Override
     public void release(PaidUsage usage) {
-      write("release its key", sql -> renew(sql, usage, now()));
+      end("release its key", new Ending(true, usage), sql -> renew(sql, usage, now()));
     }
 
     @Override
     public void discard() {
-      write("delete its checkpoints", sql -> sql.deleteFrom(CLAIM).where(isHeld()).execute() == 1);
+      end(
+          "delete its checkpoints",
+          new Ending(false, PaidUsage.NONE),
+          sql -> sql.deleteFrom(CLAIM).where(isHeld()).execute() == 1);
     }
 
     private boolean renew(DSLContext sql, PaidUsage usage, OffsetDateTime until) {
@@ -198,13 +215,21 @@ public final class PostgresCheckpointStore implements CheckpointStore {
       return is(claim.key()).and(RUN.eq(claim.runId().value()));
     }
 
-    private void write(String what, Predicate<DSLContext> statement) {
+    private void end(String what, Ending ending, Predicate<DSLContext> statement) {
+      if (!write(what, statement)) {
+        unwrittenEndings.put(claim.runId().value(), ending);
+      }
+    }
+
+    private boolean write(String what, Predicate<DSLContext> statement) {
       try {
         if (!database.transactionResult(tx -> statement.test(tx.dsl()))) {
           log.warn("run {} lost its request key and could not {}", claim.runId(), what);
         }
+        return true;
       } catch (DataAccessException | NestedRuntimeException failure) {
         log.warn("run {} could not {}", claim.runId(), what, failure);
+        return false;
       }
     }
   }

@@ -47,6 +47,7 @@ dependencies {
   testImplementation libs.micrometer.tracing.test
   testImplementation libs.opentelemetry.sdk.testing
   testFixturesApi project(':platform-test')
+  testFixturesImplementation libs.awaitility
   testFixturesImplementation libs.jooq
   testFixturesImplementation libs.flyway.core
   testFixturesImplementation libs.spring.jdbc

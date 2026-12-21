@@ -143,7 +143,7 @@ export NEWSDESK_CORPUS_DIR=/path/to/agentlab-corpus
 | `in scope` | `y` or `n`. Blank means not labelled yet |
 | `category` | For a `y`: `regulation`, `market`, `technology`, `business`, or `none` when none fits. Blank for an `n` |
 
-The sheet is CSV, so any spreadsheet opens it; save it as CSV again (UTF-8). Semicolons, columns of your own and reformatted titles do no harm, since the check reads only the link, the mark and the category. A title that starts like a formula has a `'` in front. A sheet with any label is never overwritten, and a day that is not complete gets no sheet. The task fails when it refuses or finds a problem. Sheets hold publishers' text, so they stay in the corpus folder ([ADR-0001](docs/adr/0001-news-corpus-stays-out-of-the-public-repo.md)).
+The sheet is CSV, so any spreadsheet opens it; save it as CSV again (UTF-8). Semicolons, columns of your own and reformatted titles do no harm, since the check reads only the link, the mark and the category. A title that starts like a formula has a `'` in front. The task needs no Postgres. A sheet with any label is never overwritten, and a day that is not complete gets no sheet. The task fails when it refuses or finds a problem. Sheets hold publishers' text, so they stay in the corpus folder ([ADR-0001](docs/adr/0001-news-corpus-stays-out-of-the-public-repo.md)).
 
 ## Evals (AG-R3)
 

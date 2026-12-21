@@ -10,14 +10,16 @@ import static com.agentlab.platform.checkpoint.CheckpointFixtures.TIMEOUT;
 import static com.agentlab.platform.checkpoint.CheckpointFixtures.TWO_STEPS;
 import static com.agentlab.platform.checkpoint.CheckpointFixtures.checkpointDatabase;
 import static com.agentlab.platform.checkpoint.CheckpointFixtures.claimBy;
+import static com.agentlab.platform.checkpoint.CheckpointFixtures.claimDuringADelete;
 import static com.agentlab.platform.checkpoint.CheckpointFixtures.claimsThatWon;
 import static com.agentlab.platform.checkpoint.CheckpointFixtures.freshClaimBy;
+import static com.agentlab.platform.checkpoint.CheckpointFixtures.holderOf;
+import static com.agentlab.platform.checkpoint.CheckpointFixtures.savedStages;
 import static com.agentlab.platform.checkpoint.CheckpointFixtures.servedByFallback;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import com.agentlab.platform.run.PaidUsage;
 import com.agentlab.platform.run.RunId;
 
 import java.time.Duration;
@@ -65,8 +67,8 @@ class PostgresCheckpointStoreIntegrationTest {
 
     // then
     assertThat(refused).isInstanceOf(KeyHeldException.class);
-    clock.advance(LEASE);
-    assertThat(store.claim(claimBy(SECOND)).earlierRun()).contains(new EarlierRun(FIRST, ONE_STEP));
+    assertThat(holderOf(SQL)).isEqualTo(FIRST);
+    assertThat(savedStages(SQL)).containsExactly("select");
   }
 
   @Test
@@ -152,8 +154,7 @@ class PostgresCheckpointStoreIntegrationTest {
 
     // then
     assertThat(fresh.earlierRun()).isEmpty();
-    fresh.release(PaidUsage.NONE);
-    assertThat(store.claim(claimBy(FIRST)).earlierRun()).isEmpty();
+    assertThat(savedStages(SQL)).isEmpty();
   }
 
   @Test
@@ -184,12 +185,8 @@ class PostgresCheckpointStoreIntegrationTest {
     write.accept(lost);
 
     // then
-    assertThat(catchThrowable(() -> store.claim(claimBy(FIRST))))
-        .isInstanceOf(KeyHeldException.class);
-    clock.advance(LEASE);
-    var next = store.claim(claimBy(RunId.random()));
-    assertThat(next.earlierRun()).contains(new EarlierRun(SECOND, ONE_STEP));
-    assertThat(next.find("group", "items=1")).isEmpty();
+    assertThat(holderOf(SQL)).isEqualTo(SECOND);
+    assertThat(savedStages(SQL)).containsExactly("select");
   }
 
   @Test
@@ -240,5 +237,55 @@ class PostgresCheckpointStoreIntegrationTest {
 
     // then
     assertThat(failure).isNull();
+  }
+
+  @Test
+  void shouldNotResumeARunWhoseDeleteFailed() {
+    // given
+    var broken = new BreakableTransactions();
+    var store = new PostgresCheckpointStore(broken.over(SQL), clock, MARGIN);
+    var ended = store.claim(claimBy(FIRST));
+    ended.save(SELECT, ONE_STEP);
+    broken.breakDown();
+    ended.discard();
+    broken.recover();
+
+    // when
+    var next = store.claim(claimBy(SECOND));
+
+    // then
+    assertThat(next.earlierRun()).isEmpty();
+    assertThat(savedStages(SQL)).isEmpty();
+  }
+
+  @Test
+  void shouldResumeAtOnceFromARunWhoseReleaseFailed() {
+    // given
+    var broken = new BreakableTransactions();
+    var store = new PostgresCheckpointStore(broken.over(SQL), clock, MARGIN);
+    var ended = store.claim(claimBy(FIRST));
+    ended.save(SELECT, ONE_STEP);
+    broken.breakDown();
+    ended.release(TWO_STEPS);
+    broken.recover();
+
+    // when
+    var next = store.claim(claimBy(SECOND));
+
+    // then
+    assertThat(next.earlierRun()).contains(new EarlierRun(FIRST, TWO_STEPS));
+  }
+
+  @Test
+  void shouldGiveTheKeyToAClaimThatRacesTheHoldersDelete() {
+    // given
+    store.claim(claimBy(FIRST)).save(SELECT, ONE_STEP);
+
+    // when
+    var hold = claimDuringADelete(SQL, store, claimBy(SECOND));
+
+    // then
+    assertThat(hold.earlierRun()).isEmpty();
+    assertThat(holderOf(SQL)).isEqualTo(SECOND);
   }
 }

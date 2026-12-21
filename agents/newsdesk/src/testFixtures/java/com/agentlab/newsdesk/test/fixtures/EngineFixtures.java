@@ -1,10 +1,16 @@
 package com.agentlab.newsdesk.test.fixtures;
 
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.dayOf;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.selected;
+import static com.agentlab.newsdesk.test.fixtures.FixtureDays.ORDINARY_DAY;
+import static com.agentlab.platform.test.model.ScriptedChatModel.refusal;
+import static com.agentlab.platform.test.model.ScriptedChatModel.text;
 import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.newsdesk.application.config.PromptProperties;
 import com.agentlab.newsdesk.application.config.VariantProperties;
 import com.agentlab.newsdesk.domain.digest.DigestEngine;
+import com.agentlab.newsdesk.domain.digest.Variant;
 import com.agentlab.newsdesk.infrastructure.engine.BaselineWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.ChainWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.DigestPrompts;
@@ -13,12 +19,17 @@ import com.agentlab.newsdesk.infrastructure.engine.WorkflowDigestAdapter;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.ChainReplyMapperImpl;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.DigestReplyMapperImpl;
 import com.agentlab.platform.checkpoint.CheckpointStore;
+import com.agentlab.platform.checkpoint.EarlierRun;
 import com.agentlab.platform.checkpoint.InMemoryCheckpointStore;
 import com.agentlab.platform.model.AgentModelProperties;
 import com.agentlab.platform.prompt.PromptRegistry;
 import com.agentlab.platform.run.ModelPrices;
+import com.agentlab.platform.run.PaidUsage;
+import com.agentlab.platform.run.RunId;
+import com.agentlab.platform.run.SavedStage;
 import com.agentlab.platform.stage.StageFixtures;
 import com.agentlab.platform.telemetry.RunTelemetry;
+import com.agentlab.platform.test.model.ScriptedChatModel;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.observation.ObservationRegistry;
@@ -68,5 +79,13 @@ public final class EngineFixtures {
             new SimpleMeterRegistry(),
             new ModelPrices(Map.of())),
         checkpoints);
+  }
+
+  public static InMemoryCheckpointStore afterTheFirstStage(PaidUsage usage) {
+    var store = new InMemoryCheckpointStore();
+    var model = ScriptedChatModel.replying(text(selected(3)), refusal());
+    engine(model, store).digest(dayOf(ORDINARY_DAY), Variant.CHAIN, false);
+    return new InMemoryCheckpointStore(
+        new EarlierRun(RunId.random(), usage), store.stages().toArray(SavedStage[]::new));
   }
 }

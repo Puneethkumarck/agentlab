@@ -31,6 +31,10 @@ public final class InMemoryCheckpointStore implements CheckpointStore {
     return List.copyOf(claims);
   }
 
+  public List<SavedStage> stages() {
+    return outputs.stages();
+  }
+
   public Optional<PaidUsage> released() {
     return Optional.ofNullable(released);
   }

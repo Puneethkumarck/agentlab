@@ -30,6 +30,10 @@ public final class SharedPostgres {
         SERVER.getPassword());
   }
 
+  public static OwnDatabase forThisProgram() {
+    return new OwnDatabase(newDatabase(), SERVER::stop);
+  }
+
   public static void disconnect(TestDatabase database) {
     run("ALTER DATABASE " + database.name() + " WITH ALLOW_CONNECTIONS false");
     run(

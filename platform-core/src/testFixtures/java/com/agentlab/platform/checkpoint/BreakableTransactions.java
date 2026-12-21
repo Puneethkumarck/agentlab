@@ -14,6 +14,10 @@ public final class BreakableTransactions {
     broken = true;
   }
 
+  public void recover() {
+    broken = false;
+  }
+
   public DSLContext over(DSLContext database) {
     var working = database.configuration().transactionProvider();
     return DSL.using(

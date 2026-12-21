@@ -69,14 +69,15 @@ public final class StageCaller {
 
   public <T> StageReply<T> call(
       RunContext run, List<Message> messages, StageInput input, StageOutput<T> output) {
-    var saved = run.outputs().find(output.stage(), input.toString()).map(output::readText);
+    var checkpointInput = CheckpointInput.of(input, messages);
+    var saved = run.outputs().find(output.stage(), checkpointInput).map(output::readText);
     if (saved.isPresent() && saved.get() instanceof StageReply.Valid<T> valid) {
       log.info("run {} stage {} taken from its checkpoint", run.id(), output.stage());
       return valid;
     }
     var named = StageHeaders.name(options, output.stage(), input);
     var first = ask(run, messages, named, output, named.getMaxTokens());
-    var reply = read(run, first, input, output);
+    var reply = read(run, first, checkpointInput, output);
     if (!(reply instanceof StageReply.Invalid<T> invalid)) {
       return reply;
     }
@@ -90,7 +91,7 @@ public final class StageCaller {
     var limit = options.getMaxTokens();
     var repairLimit = ModelReplies.cutOff(first) ? raised(limit) : limit;
     var second = ask(run, repair(messages, first, invalid.problems()), named, output, repairLimit);
-    return read(run, second, input, output);
+    return read(run, second, checkpointInput, output);
   }
 
   private @Nullable ChatResponse ask(
@@ -109,7 +110,7 @@ public final class StageCaller {
   }
 
   private <T> StageReply<T> read(
-      RunContext run, @Nullable ChatResponse reply, StageInput input, StageOutput<T> output) {
+      RunContext run, @Nullable ChatResponse reply, String input, StageOutput<T> output) {
     var stop = run.stopOutcome();
     if (stop.isPresent() && stop.get() != RunOutcome.TIMEOUT) {
       return new StageReply.Stopped<>(stop.get());
@@ -122,16 +123,14 @@ public final class StageCaller {
   }
 
   private void save(
-      RunContext run, @Nullable ChatResponse reply, StageInput input, StageOutput<?> output) {
+      RunContext run, @Nullable ChatResponse reply, String input, StageOutput<?> output) {
     var pinned = Objects.requireNonNullElse(options.getModel(), "");
     var model = run.onFallbackModel() ? run.calls().getLast().model() : pinned;
     ModelReplies.output(reply)
         .map(AssistantMessage::getText)
         .ifPresent(text ->
             run.outputs()
-                .save(
-                    new SavedStage(output.stage(), input.toString(), model, text),
-                    run.paidUsage()));
+                .save(new SavedStage(output.stage(), input, model, text), run.paidUsage()));
   }
 
   private static List<Message> repair(

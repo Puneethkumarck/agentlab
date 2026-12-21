@@ -25,7 +25,6 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Stream;
 
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -46,17 +45,15 @@ public final class NewsdeskEval {
             : Arrays.stream(args).map(Variant::of).toList();
     var dataset = EvalDatasets.load(DATASET);
     var missed = new ArrayList<String>();
-    try (var context =
-        new SpringApplicationBuilder(NewsdeskApplication.class, EvalRecorderConfiguration.class)
-            .run(
-                Stream.concat(
-                        SharedPostgres.newDatabase().arguments(),
-                        Stream.of(
-                            "--server.port=0",
-                            "--management.otlp.metrics.export.enabled=false",
-                            "--spring.ai.model.chat=anthropic",
-                            "--newsdesk.corpus.directory=fixture-days"))
-                    .toArray(String[]::new))) {
+    try (var postgres = SharedPostgres.forThisProgram();
+        var context =
+            new SpringApplicationBuilder(NewsdeskApplication.class, EvalRecorderConfiguration.class)
+                .run(
+                    postgres.arguments(
+                        "--server.port=0",
+                        "--management.otlp.metrics.export.enabled=false",
+                        "--spring.ai.model.chat=anthropic",
+                        "--newsdesk.corpus.directory=fixture-days"))) {
       var days =
           new LabelledDays(
                   context.getBean(NewsDayProvider.class),

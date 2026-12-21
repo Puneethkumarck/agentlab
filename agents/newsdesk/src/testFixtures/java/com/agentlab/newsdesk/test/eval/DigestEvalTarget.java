@@ -47,7 +47,7 @@ public final class DigestEvalTarget implements EvalTarget {
 
   private CaseRun digest(EvalCase evalCase, NewsDay day) {
     try {
-      var run = engine.digest(day, variant, true).run();
+      var run = WholeRuns.digest(engine, day, variant);
       var answer =
           run instanceof DigestRun.Answered answered ? DigestAnswer.of(answered.digest()) : null;
       return recorded(run.outcome().name(), answer, day);

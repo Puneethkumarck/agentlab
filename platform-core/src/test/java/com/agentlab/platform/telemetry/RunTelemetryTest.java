@@ -236,6 +236,7 @@ class RunTelemetryTest {
     var span = telemetry.start(run.id(), OPUS, "chain");
     span.resumes(earlier);
     run.reserveStep();
+    run.recordCall(new ModelCall(OPUS, new TokenUsage(500, 100, 0, 0)));
 
     // when
     span.finish(run, "ANSWERED", "p");
@@ -243,7 +244,9 @@ class RunTelemetryTest {
     // then
     assertThat(keyValues(stopped.getFirst()))
         .containsEntry("agentlab.run.resumed_from", earlier.toString())
-        .containsEntry("agentlab.run.steps", "1");
+        .containsEntry("agentlab.run.steps", "1")
+        .containsEntry("gen_ai.usage.input_tokens", "500")
+        .containsEntry("agentlab.run.cost_usd", "0.004");
     assertThat(onlyJson(appender).get("resumedFrom").asString()).isEqualTo(earlier.toString());
   }
 }

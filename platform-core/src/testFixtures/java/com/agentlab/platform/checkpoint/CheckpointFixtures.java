@@ -1,6 +1,7 @@
 package com.agentlab.platform.checkpoint;
 
 import static lombok.AccessLevel.PRIVATE;
+import static org.awaitility.Awaitility.await;
 
 import com.agentlab.platform.run.PaidUsage;
 import com.agentlab.platform.run.RunId;
@@ -10,6 +11,8 @@ import com.agentlab.platform.test.postgres.SharedPostgres;
 import lombok.NoArgsConstructor;
 
 import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
 
@@ -61,5 +64,39 @@ public final class CheckpointFixtures {
                     .handle((hold, refused) -> refused == null))
             .toList();
     return claims.stream().filter(CompletableFuture::join).count();
+  }
+
+  public static RunId holderOf(DSLContext database) {
+    return new RunId(
+        database
+            .fetchSingle("SELECT run_id FROM agentlab_checkpoints.run_claim")
+            .get("run_id", UUID.class));
+  }
+
+  public static List<String> savedStages(DSLContext database) {
+    return database
+        .fetch("SELECT stage FROM agentlab_checkpoints.stage_checkpoint ORDER BY stage")
+        .getValues("stage", String.class);
+  }
+
+  public static RunHold claimDuringADelete(
+      DSLContext database, CheckpointStore store, RunClaim claim) {
+    var waiting =
+        database.transactionResult(deleting -> {
+          deleting.dsl().execute("DELETE FROM agentlab_checkpoints.run_claim");
+          var claiming = CompletableFuture.supplyAsync(() -> store.claim(claim));
+          await().until(() -> waitsForALock(database));
+          return claiming;
+        });
+    return waiting.join();
+  }
+
+  private static boolean waitsForALock(DSLContext database) {
+    return database
+            .fetchSingle(
+                "SELECT count(*) AS waiting FROM pg_stat_activity"
+                    + " WHERE datname = current_database() AND wait_event_type = 'Lock'")
+            .get("waiting", Long.class)
+        > 0;
   }
 }
