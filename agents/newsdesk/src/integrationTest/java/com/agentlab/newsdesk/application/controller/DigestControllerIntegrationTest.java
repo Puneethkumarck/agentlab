@@ -149,6 +149,12 @@ class DigestControllerIntegrationTest {
             HttpStatus.UNSUPPORTED_MEDIA_TYPE),
         arguments(
             post("/v1/digests")
+                .contentType(MediaType.TEXT_PLAIN)
+                .accept(MediaType.APPLICATION_XML)
+                .content(BODY),
+            HttpStatus.NOT_ACCEPTABLE),
+        arguments(
+            post("/v1/digests")
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_XML)
                 .content(BODY),
@@ -259,7 +265,10 @@ class DigestControllerIntegrationTest {
         mvc.perform(post("/v1/digests").contentType(MediaType.APPLICATION_JSON).content(BODY));
 
     // then
-    response.andExpect(status().is(status)).andExpect(content().json(expected, STRICT));
+    response
+        .andExpect(status().is(status))
+        .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+        .andExpect(content().json(expected, STRICT));
     then(engine).shouldHaveNoInteractions();
   }
 
@@ -271,7 +280,10 @@ class DigestControllerIntegrationTest {
         mvc.perform(post("/v1/digests").contentType(MediaType.APPLICATION_JSON).content(body));
 
     // then
-    response.andExpect(status().isBadRequest()).andExpect(content().json(expected, STRICT));
+    response
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+        .andExpect(content().json(expected, STRICT));
     then(engine).shouldHaveNoInteractions();
   }
 
@@ -288,7 +300,10 @@ class DigestControllerIntegrationTest {
         mvc.perform(post("/v1/digests").contentType(MediaType.APPLICATION_JSON).content(BODY));
 
     // then
-    response.andExpect(status().is(status)).andExpect(content().json(expected, STRICT));
+    response
+        .andExpect(status().is(status))
+        .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+        .andExpect(content().json(expected, STRICT));
   }
 
   @ParameterizedTest
