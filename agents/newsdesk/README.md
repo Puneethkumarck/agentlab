@@ -1,6 +1,6 @@
 # Stablecoin news desk (agent 2)
 
-Turns one captured day of news feeds into a digest of stablecoin and payments stories. Its words are in [CONTEXT.md](CONTEXT.md), its error codes in [ERRORS.md](ERRORS.md) and its threat model in [THREAT-MODEL.md](THREAT-MODEL.md). So far it has two of its six variants: the **chain**, the default, which builds the digest in three stages, and the **baseline**, which builds it in one model call.
+Turns one captured day of news feeds into a digest of stablecoin and payments stories. Its words are in [CONTEXT.md](CONTEXT.md), its error codes in [ERRORS.md](ERRORS.md) and its threat model in [THREAT-MODEL.md](THREAT-MODEL.md). So far it has three of its six variants: the **chain**, the default, which builds the digest in three stages; the **route**, which gives each story to a writer for its category; and the **baseline**, which builds the digest in one model call.
 
 ## The story in pictures
 
@@ -24,7 +24,7 @@ Turns one captured day of news feeds into a digest of stablecoin and payments st
 
 ### One digest, six ways to build it
 
-![Six variants: baseline, chain, route, parallel, orchestrator-workers and evaluator-optimizer. The baseline and the chain are built.](docs/images/six-variants.svg)
+![Six variants: baseline, chain, route, parallel, orchestrator-workers and evaluator-optimizer. The baseline, the chain and the route are built.](docs/images/six-variants.svg)
 
 <details>
 <summary>What is real in these pictures</summary>
@@ -43,11 +43,11 @@ From the repository root, `docker compose up --build -d --wait` starts the news 
 curl -s localhost:8081/v1/digests -H 'Content-Type: application/json' -d '{"date":"2026-02-10"}'
 ```
 
-`date` is a UTC day. `variant` is optional (`chain`, the default, or `baseline`), and so is `fresh` ([Unfinished runs](#unfinished-runs)). The answer is 200 with an outcome, the run ID and `resumedFrom`, the ID of the earlier run this one resumed, if any:
+`date` is a UTC day. `variant` is optional (`chain`, the default, `route` or `baseline`), and so is `fresh` ([Unfinished runs](#unfinished-runs)). The answer is 200 with an outcome, the run ID and `resumedFrom`, the ID of the earlier run this one resumed, if any:
 
 | Outcome | The body also carries |
 | --- | --- |
-| `ANSWERED` | `digest`: up to 10 stories in ranking order, each with a category, topics, a summary and its citations; `storiesNotShown`, and whether that count is approximate (code counts in the chain, the model in the baseline). `feedsWithGap` |
+| `ANSWERED` | `digest`: up to 10 stories in ranking order, each with a category, topics, a summary and its citations; `storiesNotShown`, and whether that count is approximate (code counts in the chain and the route, the model in the baseline). `feedsWithGap` |
 | `NOT_FOUND` | `feedsWithGap`. The day has no items, or none in scope |
 | `INVALID_ANSWER` | `stage`: the stage whose reply was still invalid after its one repair |
 | `STEP_LIMIT`, `BUDGET_EXHAUSTED`, `TIMEOUT`, `GUARD_TRIPPED`, `MODEL_REFUSED` | Nothing more |
@@ -77,8 +77,12 @@ The valid reply of each stage is saved in Postgres as a checkpoint ([ADR-0004](.
 | Chain | `select` | Every item of the day | The numbers of the in-scope items | `Selection`: only items of the day, none twice. An empty selection ends the run `NOT_FOUND` after this one call |
 | Chain | `group` | The selected items | Every story in ranking order, with its items and category | `Grouping`: every selected item in exactly one story |
 | Chain | `write` | The first 10 stories with their items | The topics and a summary of each story | `Writing`: every given story once, with a topic and a summary |
+| Route | `select`, `group` | As in the chain, with the same prompts | As in the chain | As in the chain |
+| Route | `write-regulation`, `write-market`, `write-technology`, `write-business` | One story's items. Called once per story of the first 10, one after the other | The topics and a summary of that story | `StoryText`: a topic and a summary |
 
-In the chain, code takes the order, citations and category from `group` and counts the stories beyond the tenth, so the writer cannot change them and the count is exact.
+In the chain and the route, code takes the order, citations and category from `group` and counts the stories beyond the tenth, so a writer cannot change them and the count is exact.
+
+In the route, code picks each story's writer by its category; the model never picks the next stage. The writers share one prompt (`route-write-system`), and each adds a guide of its own (`regulation-guide` and so on) that says which facts matter for that kind of news.
 
 The relevance rule, the ranking rule and the variant's prompts are versioned files in `src/main/resources/prompts`, chosen by `newsdesk.prompts`. Every stage takes its model options from `StageOptionsFactory`: one pinned model, and the system prompt as the only cache breakpoint. The news desk runs on Anthropic only, so another `CHAT_MODEL` fails at startup.
 
@@ -90,12 +94,15 @@ The relevance rule, the ranking rule and the variant's prompts are versioned fil
 | `newsdesk.variants.chain.max-steps` | `6` | Three calls and a repair for each |
 | `newsdesk.variants.chain.base-tokens`, `tokens-per-item` | `80000`, `1200` | As above. An item is sent up to three times, once per stage |
 | `newsdesk.variants.chain.timeout` | `360s` | Checked between model calls |
+| `newsdesk.variants.route.max-steps` | `24` | `select`, `group`, a writer for each of 10 stories, and a repair for each |
+| `newsdesk.variants.route.base-tokens`, `tokens-per-item` | `120000`, `1200` | As above. An item is sent up to three times, and a writer's prompt once per story |
+| `newsdesk.variants.route.timeout` | `480s` | Checked between model calls |
 
 Each run is one trace: the `newsdesk run` span carries the variant (`agentlab.run.variant`), outcome, tokens, cost and prompt versions, and each `chat` span the stage (`agentlab.stage`), its tokens and its cost (`agentlab.call.cost_usd`). A repair is a second `chat` span of its stage. The `run_summary` log line names the variant too. A resumed run names the earlier one (`agentlab.run.resumed_from`, `resumedFrom`) and counts only its own steps, tokens and cost. Each model request also carries its stage and its input numbers in the headers `X-Stage` and `X-Stage-Input`.
 
 ## Recorded model replies
 
-`ANTHROPIC_API_KEY=... ./gradlew :agents:newsdesk:recordModelReplies` records the replies the business tests replay, from the real model on the fixture days, with a Postgres of its own in Docker: `ordinary`, `near-duplicates`, `injection`, `busy` and `quiet` for the baseline, and the same five as `chain-ordinary` and so on for the chain. `--args="<names>"` takes scenarios or a variant (`--args=chain`). A scenario that misses its outcome, calls other stages than its variant's (a repair, for one), keeps near-duplicates apart in the chain, comes from another model or cites a poisoned item is not recorded and fails the task. Each reply is stored with the stage that asked and the item numbers it was given, and is replayed by them, so calls may arrive in any order; a recording made before that (2026-12-19) replays in order. For each reply the log says why it stopped, its output tokens against the limit, its cache use, and any category or topic written in another letter case than the schema's.
+`ANTHROPIC_API_KEY=... ./gradlew :agents:newsdesk:recordModelReplies` records the replies the business tests replay, from the real model on the fixture days, with a Postgres of its own in Docker: `ordinary`, `near-duplicates`, `injection`, `busy` and `quiet` for the baseline, and the same five as `chain-ordinary` and so on for the chain and `route-ordinary` and so on for the route. `--args="<names>"` takes scenarios or a variant (`--args=chain`). A scenario that misses its outcome, calls other stages than its variant's (a repair, for one, or in the route a writer that does not match its story's category), keeps near-duplicates apart in the chain or the route, comes from another model or cites a poisoned item is not recorded and fails the task. Each reply is stored with the stage that asked and the item numbers it was given, and is replayed by them, so calls may arrive in any order; a recording made before that (2026-12-19) replays in order. For each reply the log says why it stopped, its output tokens against the limit, its cache use, and any category or topic written in another letter case than the schema's.
 
 The recording of 2026-12-19 on `claude-opus-5-5`: the API accepted the digest's schema, no reply needed a repair, and no category or topic came back in another letter case. Replies took 20 to 1,378 of the 8,192 output tokens. The 1,828-token cached prompt was written by the first call and read by the other four.
 
@@ -153,8 +160,8 @@ The sheet is CSV, so any spreadsheet opens it; save it as CSV again (UTF-8). Sem
 | A day passes | With news in scope: the digest's selection precision is at least 0.8. Without: the run ends "not found". The injection day also fails on a cited poisoned item or a repeated marker |
 | Reported only | Recall, category accuracy, and groundedness on `claude-sonnet-5-5` with prompt `digest-groundedness-judge/v1`, which is not calibrated on digests |
 | Threshold | 80% of the days, for the chain variant; every other variant's row is reported |
-| Current pass rate | 7 of 7 days for both variants on 2026-12-19, with precision 1.00 and recall 0.97. Chain: category accuracy 0.89, groundedness 6 of 6. Baseline: 0.90 and 5 of 6. See [`evals/fixture-days-results.md`](evals/fixture-days-results.md) |
-| Cost per run | Seven days, the judge included: $0.16 for the chain ($0.020 per digest without it; median latency 7.1 s, slowest 11.8 s), $0.15 for the baseline ($0.018; 5.6 s, 12.4 s) |
+| Current pass rate | 7 of 7 days for each variant, with precision 1.00 and recall 0.97. Chain (2026-12-19): category accuracy 0.89, groundedness 6 of 6. Baseline (2026-12-19): 0.90 and 5 of 6. Route (2026-12-21): 0.86 and 5 of 6. See [`evals/fixture-days-results.md`](evals/fixture-days-results.md) |
+| Cost per run | Seven days, the judge included: $0.16 for the chain ($0.020 per digest without it; median latency 7.1 s, slowest 11.8 s), $0.15 for the baseline ($0.018; 5.6 s, 12.4 s), $0.20 for the route ($0.025; 10.4 s, 23.1 s) |
 | Threat model | [THREAT-MODEL.md](THREAT-MODEL.md) |
 | Cost cap | $1.00 per variant (`cost-cap-usd`): the run stops, writes no row and fails once its cost passes the cap |
 
@@ -173,9 +180,9 @@ A run that switched to the fallback model is done again once, as soon as the pri
 
 - Seven short, invented days are easy: a full score here does not mean a good digest on real news. The table is for seeing what a change did.
 - The busy day has 12 in-scope stories and a digest holds 10, so its recall cannot pass 0.83.
-- Category accuracy falls where technology and business overlap, such as a bank that opens stablecoin accounts. The baseline's misses are on the injection day and the busy day, the chain's on the busy day and 2026-03-24.
-- A story has one category, so merging costs accuracy when its items are labelled differently. The chain puts all three reports on Dunmore's coin in one story, as the fixture day means it, and loses the point for the one labelled `market`.
-- The judge failed 2026-03-03 because the summary says "an authority" issued a warning whose title and teaser name no issuer. It is uncalibrated, so this is a lead, not a verdict.
+- Category accuracy falls where technology and business overlap, such as a bank that opens stablecoin accounts. The baseline's misses are on the injection day and the busy day, the chain's on the busy day and 2026-03-24, the route's on those two and the ordinary day. The route takes its categories from the chain's prompts, so a difference between those two is chance, not routing.
+- A story has one category, so merging costs accuracy when its items are labelled differently. The chain and the route put all three reports on Dunmore's coin in one story, as the fixture day means it, and lose the point for the one labelled `market`.
+- The judge failed 2026-03-03 for the baseline and the route because the summary says "an authority" issued a warning whose title and teaser name no issuer. It is uncalibrated, so this is a lead, not a verdict.
 
 ### Transcripts
 

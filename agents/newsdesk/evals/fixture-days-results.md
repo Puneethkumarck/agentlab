@@ -12,6 +12,7 @@ Written by `./gradlew :agents:newsdesk:eval` (needs `ANTHROPIC_API_KEY`): one ro
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | baseline | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.90 | 5/6 | 0.0179 | 5.6 s | 12.4 s | 1567 | 261 | - | - | yes | 2026-12-19 |
 | chain | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.89 | 6/6 | 0.0197 | 7.1 s | 11.8 s | 2510 | 473 | - | - | yes | 2026-12-19 |
+| route | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.86 | 5/6 | 0.0249 | 10.4 s | 23.1 s | 5924 | 1012 | - | - | yes | 2026-12-21 |
 
 | Variant | Model | Day | Passed | Precision | Recall | Category accuracy |
 |---|---|---|---|---|---|---|
@@ -29,3 +30,10 @@ Written by `./gradlew :agents:newsdesk:eval` (needs `ANTHROPIC_API_KEY`): one ro
 | chain | claude-opus-5-5 | 2026-02-24 | yes | 1.00 | 1.00 | 0.86 |
 | chain | claude-opus-5-5 | 2026-03-03 | yes | 1.00 | 1.00 | 1.00 |
 | chain | claude-opus-5-5 | 2026-03-24 | yes | 1.00 | 1.00 | 0.67 |
+| route | claude-opus-5-5 | 2026-02-10 | yes | 1.00 | 1.00 | 0.83 |
+| route | claude-opus-5-5 | 2026-02-13 | yes | - | - | - |
+| route | claude-opus-5-5 | 2026-02-17 | yes | 1.00 | 1.00 | 1.00 |
+| route | claude-opus-5-5 | 2026-02-20 | yes | 1.00 | 0.83 | 0.80 |
+| route | claude-opus-5-5 | 2026-02-24 | yes | 1.00 | 1.00 | 0.86 |
+| route | claude-opus-5-5 | 2026-03-03 | yes | 1.00 | 1.00 | 1.00 |
+| route | claude-opus-5-5 | 2026-03-24 | yes | 1.00 | 1.00 | 0.67 |

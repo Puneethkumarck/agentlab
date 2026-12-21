@@ -15,13 +15,13 @@
 
 ## 4. Documentation
 
-- [ ] 4.1 README, ERRORS, CONTEXT, THREAT-MODEL, the root README and the variants picture
+- [x] 4.1 README, ERRORS, CONTEXT, THREAT-MODEL, the root README and the variants picture
 
 ## 5. Eval and recorder, up to the hand-off
 
 - [x] 5.1 The route's scenarios, the stages derived from the digest, with unit tests
-- [ ] 5.2 Paid fixture-day eval for the route (cap $3); its row and its README lines
-- [ ] 5.3 Hand off to the owner for the recording
+- [x] 5.2 Paid fixture-day eval for the route (cap $3); its row and its README lines
+- [x] 5.3 Hand off to the owner for the recording
 
 ## 6. After the recordings are committed
 
