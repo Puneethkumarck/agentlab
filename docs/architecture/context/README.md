@@ -1,6 +1,6 @@
 # Structure: the modules and what an agent plugs in
 
-**Answers:** which parts is the platform made of, and who owns what? **For:** someone who adds an agent or changes the platform.
+**Answers:** which parts is the platform made of, and who owns what? **For:** someone who adds an agent or changes the platform. One level up: [The platform and its neighbours](l1-system-context.md).
 
 ```mermaid
 flowchart TB
@@ -82,4 +82,7 @@ Most of the platform switches itself on. `platform-core` holds four Spring Boot 
 | What each agent uses | The imports of `com.agentlab.platform` in each agent's `src/main` |
 | Checkpoints | [ADR-0004](../../adr/0004-checkpoints-in-postgres-behind-a-platform-port.md) and issue #98, both without code so far |
 
-There is no functional view in this model, so these parts are not traced back to user processes.
+## Open questions
+
+- These parts are not traced to user processes, because this model has no functional view.
+- Should the screening model stay in the platform while no agent uses it? [ADR-0006 of the Slack agent](../../../agents/repodesk/docs/adr/0006-messages-are-screened-by-jev-without-a-fallback.md) keeps it as the second choice after Jev.

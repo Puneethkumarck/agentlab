@@ -41,7 +41,7 @@ flowchart LR
 | Grey, dashed | External system |
 | Arrow | What moves, and where to |
 
-1. **Write the new prompt version** as a new file. An existing version is not edited, so a run's trace always names the text it used.
+1. **Write the new prompt version** as a new file. New text gets a new version, so the version in a run's trace tells which text it used.
 2. **Run the eval on your machine** and commit its results with the prompt. It costs money, so no pipeline does it for the Slack agent.
 3. **Run `make fast`** while you work. A push runs it again in CI.
 4. **Open a pull request.** CI runs `make check`, which needs no secret. A coding agent merges once `make check` has passed on its machine.

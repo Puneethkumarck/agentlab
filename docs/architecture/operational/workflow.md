@@ -11,17 +11,17 @@ flowchart TB
     S([News day]) --> A1["Start run and span,<br/>build the stage's messages"]:::step
     A9["Name the outcome,<br/>finish the span"]:::step --> E([Digest])
   end
-  subgraph STAGE["StageCaller"]
+  subgraph STAGE["StageCaller [Package: stage]"]
     B1["Ask for output<br/>in the stage's schema"]:::step
     B2{"Stopped, or valid<br/>by schema and rules?"}:::choice
     B2 -- "Invalid, first time" --> B3["Add the problems found"]:::step
     B3 -- "Repair request" --> B1
   end
-  subgraph ADV["Advisors"]
+  subgraph ADV["Gates around each model call [Package: advisor]"]
     C1["Budget: reserve a step"]:::step --> C2["Call with retries,<br/>then the fallback model"]:::step
     C3["Count tokens, stop rules,<br/>guard the reply"]:::step
   end
-  subgraph LLM["Model provider"]
+  subgraph LLM["Model provider [External system]"]
     D1["Write the stage's output"]:::ext
   end
   A1 -- "Messages, schema, rules" --> B1
@@ -44,7 +44,7 @@ flowchart TB
 
 1. **The agent starts the run as a workflow** (`RunContext.startWorkflow`). It has no goal tool, so the run cannot stagnate.
 2. **`StageCaller` asks for one stage's output** with a JSON schema. It offers no tools, and refuses options that name some.
-3. **The gates are the same** as in a [tool loop](tool-loop.md): guard, budget and fallback, in that order. The input guard does not run here, because `StageCaller` passes it no input. The output guard does.
+3. **The gates are the same** as in a [tool loop](tool-loop.md): guard, budget and fallback, in that order. The input guard does not run here, because `StageCaller` passes it no input: a digest request holds a date, not a question. The text of the feeds is fenced as untrusted, and the output guard checks the reply.
 4. **Code reads the reply** into a record and checks the stage's own rules. For the news desk these are rules about the digest and the feed items it cites.
 5. **An invalid reply gets one repair**, with the problems listed. When the first reply was cut off by the output limit, the repair may be up to twice as long.
 6. **The result is one of three:** valid, invalid with its problems, or stopped with the run's outcome. The workflow has to handle all three, because the type is sealed.

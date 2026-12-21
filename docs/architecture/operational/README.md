@@ -48,10 +48,17 @@ A model that stays down, fallback included, is not an outcome. It is an error (`
 
 ## Where each step lives
 
-| Step | Code |
-| --- | --- |
-| Start a run | `RunContext.start`, `RunContext.startWorkflow`, `RunTelemetry.start` |
-| Tool loop | `FrameworkLoopResearchAdapter`, `HandWrittenLoopResearchAdapter`, `ToolLoopAnswerAdapter` |
-| Workflow | `WorkflowDigestAdapter`, `BaselineWorkflow` |
-| Stop rules | `StopRules` |
-| Finish | `RunSpan.finish` |
+The parts are those of [Inside platform-core](../context/l3-platform-core.md).
+
+| Step | Part | Code |
+| --- | --- | --- |
+| Start a run | `run`, `telemetry` | `RunContext.start`, `RunContext.startWorkflow`, `RunTelemetry.start` |
+| Tool loop | Agent, `advisor`, `answer`, `tool` | `FrameworkLoopResearchAdapter`, `HandWrittenLoopResearchAdapter`, `ToolLoopAnswerAdapter` |
+| Workflow | Agent, `stage`, `advisor` | `WorkflowDigestAdapter`, `BaselineWorkflow` |
+| Fence and count tool results | `guard`, `telemetry` | `FencingToolCallingManager`, `MeteredToolCallingManager` |
+| Stop rules | `run` | `StopRules` |
+| Finish | `telemetry` | `RunSpan.finish` |
+
+## Open questions
+
+- The steps are not traced to user processes, because this model has no functional view.

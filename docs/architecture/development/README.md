@@ -5,10 +5,10 @@
 ```mermaid
 flowchart TB
   classDef module fill:#bfdbfe,stroke:#1e3a8a,color:#111
-  subgraph AG["agents/ [Spring Boot services]"]
-    RES["research"]:::module
-    NEWS["newsdesk"]:::module
-    REPO["repodesk"]:::module
+  subgraph AG["Agents [Spring Boot services]"]
+    RES["Research assistant<br/>[Module: agents/research]"]:::module
+    NEWS["News desk<br/>[Module: agents/newsdesk]"]:::module
+    REPO["Slack agent<br/>[Module: agents/repodesk]"]:::module
   end
   CORE["platform-core<br/>[Module: Java library]"]:::module
   EVAL["platform-eval<br/>[Module: Java library]"]:::module
@@ -57,4 +57,4 @@ What happens to a change after that: [From a change to a running agent](change-t
 
 ## Where to find it
 
-`settings.gradle` and the `build.gradle` files hold the modules, tasks and rules. The architecture rules are in `platform-test/src/main/java/com/agentlab/platform/test/architecture`.
+`settings.gradle` and the `build.gradle` files hold the modules, tasks and rules. The architecture rules are in `platform-test/src/main/java/com/agentlab/platform/test/architecture`. The modules are those of the [structure view](../context/README.md), all in one repository. Checkpoints have no module yet.

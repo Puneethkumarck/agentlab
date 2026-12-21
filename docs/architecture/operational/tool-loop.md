@@ -11,31 +11,33 @@ flowchart TB
     S([Question]) --> A1["Start run and span"]:::step
     A9["Name the outcome,<br/>finish the span"]:::step --> E([Reply])
   end
-  subgraph ADV["Advisors, for each model call"]
+  subgraph ADV["Gates around each model call [Packages: advisor, answer]"]
     B1["Add a reminder or<br/>finish notice if due"]:::step --> B2{"Guard: question<br/>allowed? (first call)"}:::choice
     B2 -- "Yes" --> B3{"Budget: a step left?"}:::choice
     B3 -- "Yes" --> B4["Call with retries,<br/>then the fallback model"]:::step
     B5["Record tokens and cost"]:::step --> B6{"Budget, refusal,<br/>same calls again?"}:::choice
     B6 -- "Go on" --> B7{"Guard: reply allowed?"}:::choice
+    B7 -- "Yes" --> B8{"Tool calls<br/>in the reply?"}:::choice
   end
-  subgraph LLM["Model provider"]
+  subgraph LLM["Model provider [External system]"]
     C1["Write a reply"]:::ext
   end
-  subgraph TOOLS["Tool calls"]
+  subgraph TOOLS["Tool calls [Packages: tool, answer, guard, telemetry]"]
     D1["Run the tools"]:::step --> D2{"final_answer?"}:::choice
     D2 -- "No, or needs its repair" --> D3["Fence and count the results"]:::step
   end
   A1 -- "Prompt, tools, run" --> B1
   B4 -- "Guarded request" --> C1
   C1 -- "Reply, token counts" --> B5
-  B7 -- "Tool calls" --> D1
+  B8 -- "Yes" --> D1
   D3 -- "Longer conversation" --> B1
-  B7 -- "No tool call: remind, once" --> B1
+  B8 -- "No: remind, once" --> B1
   D2 -- "Valid, or no repair left" --> A9
   B2 -- "No" --> A9
   B3 -- "No" --> A9
   B6 -- "Stop" --> A9
   B7 -- "No" --> A9
+  B8 -- "No, and the repair is used up" --> A9
 ```
 
 | Drawn as | Means |

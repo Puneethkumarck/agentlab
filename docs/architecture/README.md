@@ -6,16 +6,16 @@ How `platform-core`, `platform-test` and `platform-eval` fit together, and how a
 
 ## Start here
 
-| Question | View | Level of detail |
-| --- | --- | --- |
-| Who uses the platform, and what does it talk to? | [The platform and its neighbours](context/l1-system-context.md) | One box |
-| Which modules are there, and what does an agent plug in? | [Structure](context/README.md) | Modules |
-| What is inside `platform-core`? | [Inside platform-core](context/l3-platform-core.md) | Packages |
-| What happens in one run? | [One run](operational/README.md) | The two shapes of a run |
-| What happens at each model call and tool call? | [Tool loop](operational/tool-loop.md) | Step by step |
-| How does a run go when code decides the next stage? | [Workflow](operational/workflow.md) | Step by step |
-| Who may depend on whom, and which checks run when? | [Code and checks](development/README.md) | Modules and gates |
-| How does a change reach `main` and a running agent? | [From a change to a running agent](development/change-to-main.md) | Pipelines |
+| Question | View | Level of detail | State |
+| --- | --- | --- | --- |
+| Who uses the platform, and what does it talk to? | [The platform and its neighbours](context/l1-system-context.md) | One box | Current |
+| Which modules are there, and what does an agent plug in? | [Structure](context/README.md) | Modules | Current |
+| What is inside `platform-core`? | [Inside platform-core](context/l3-platform-core.md) | Packages | Current |
+| What happens in one run? | [One run](operational/README.md) | The two shapes of a run | Current |
+| What happens at each model call and tool call? | [Tool loop](operational/tool-loop.md) | Step by step | Current |
+| How does a run go when code decides the next stage? | [Workflow](operational/workflow.md) | Step by step | Current |
+| Who may depend on whom, and which checks run when? | [Code and checks](development/README.md) | Modules and gates | Current |
+| How does a change reach `main` and a running agent? | [From a change to a running agent](development/change-to-main.md) | Pipelines | Current |
 
 In a hurry? Read [the tool loop](operational/tool-loop.md). It shows most of what the platform is for.
 
