@@ -20,10 +20,10 @@
 
 ## 5. Documentation
 
-- [ ] 5.1 README, ERRORS, CONTEXT, THREAT-MODEL, the root README, the platform glossary and the variants picture
+- [x] 5.1 README, ERRORS, CONTEXT, THREAT-MODEL, the root README, the platform glossary and the variants picture
 
 ## 6. Eval and recording
 
 - [x] 6.1 The variant's scenarios and expected calls, with unit tests
-- [ ] 6.2 Paid fixture-day eval (cap $3); its row and its README lines
-- [ ] 6.3 The recording, approved by the owner on 2026-12-21; business tests replay it; what it showed, in the README
+- [x] 6.2 Paid fixture-day eval (cap $3); its row and its README lines
+- [x] 6.3 The recording, approved by the owner on 2026-12-21; business tests replay it; what it showed, in the README

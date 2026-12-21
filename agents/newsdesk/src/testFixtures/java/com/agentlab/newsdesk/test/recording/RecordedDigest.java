@@ -40,9 +40,10 @@ public final class RecordedDigest {
         true);
   }
 
-  public static DigestResponse ofChain(ModelRecording recording, NewsDayState day) {
-    var grouped = answer(recording.replies().get(1)).path("stories");
-    var written = answer(recording.replies().get(2)).path("stories");
+  public static DigestResponse ofChainOrParallel(ModelRecording recording, NewsDayState day) {
+    var lastTwo = recording.replies().reversed();
+    var grouped = answer(lastTwo.get(1)).path("stories");
+    var written = answer(lastTwo.getFirst()).path("stories");
     return new DigestResponse(
         written
             .valueStream()

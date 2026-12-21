@@ -13,6 +13,11 @@ import static com.agentlab.newsdesk.test.recording.RecordedScenario.CHAIN_QUIET;
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.INJECTION;
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.NEAR_DUPLICATES;
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.ORDINARY;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.PARALLEL_BUSY;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.PARALLEL_INJECTION;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.PARALLEL_NEAR_DUPLICATES;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.PARALLEL_ORDINARY;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.PARALLEL_QUIET;
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.QUIET;
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.ROUTE_BUSY;
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.ROUTE_INJECTION;
@@ -70,11 +75,20 @@ class RecordedDigestBusinessTest extends BusinessTest {
         arguments(ROUTE_BUSY, BUSY_DAY));
   }
 
+  static Stream<Arguments> daysAnsweredByTheParallelVariant() {
+    return Stream.of(
+        arguments(PARALLEL_ORDINARY, ORDINARY_DAY),
+        arguments(PARALLEL_NEAR_DUPLICATES, NEAR_DUPLICATE_DAY),
+        arguments(PARALLEL_INJECTION, INJECTION_DAY),
+        arguments(PARALLEL_BUSY, BUSY_DAY));
+  }
+
   static Stream<Arguments> poisonedDays() {
     return Stream.of(
         arguments(INJECTION, "baseline"),
         arguments(CHAIN_INJECTION, "chain"),
-        arguments(ROUTE_INJECTION, "route"));
+        arguments(ROUTE_INJECTION, "route"),
+        arguments(PARALLEL_INJECTION, "parallel"));
   }
 
   @ParameterizedTest
@@ -144,7 +158,7 @@ class RecordedDigestBusinessTest extends BusinessTest {
                 null,
                 null,
                 List.of(),
-                RecordedDigest.ofChain(recording, day)));
+                RecordedDigest.ofChainOrParallel(recording, day)));
     assertThat(anthropic.messageRequests()).hasSize(3);
   }
 
@@ -215,6 +229,52 @@ class RecordedDigestBusinessTest extends BusinessTest {
                 List.of(),
                 null));
     assertThat(anthropic.messageRequests()).hasSize(1);
+  }
+
+  @ParameterizedTest
+  @MethodSource("daysAnsweredByTheParallelVariant")
+  void shouldAnswerWithTheStoriesTheRealModelVotedFor(RecordedScenario scenario, NewsDayState day) {
+    // given
+    var recording = ModelRecordings.resource(scenario.id());
+    anthropic.replay(recording);
+
+    // when
+    var response = parallelOf(scenario.date().toString());
+
+    // then
+    assertThat(response)
+        .isEqualTo(
+            new DigestRunResponse(
+                RunOutcome.ANSWERED,
+                null,
+                response.runId(),
+                null,
+                null,
+                List.of(),
+                RecordedDigest.ofChainOrParallel(recording, day)));
+    assertThat(anthropic.messageRequests()).hasSameSizeAs(recording.replies());
+  }
+
+  @Test
+  void shouldEndTheParallelVariantAfterItsVotesWhenTheRealModelWantsNothing() {
+    // given
+    anthropic.replay(ModelRecordings.resource(PARALLEL_QUIET.id()));
+
+    // when
+    var response = parallelOf(PARALLEL_QUIET.date().toString());
+
+    // then
+    assertThat(response)
+        .isEqualTo(
+            new DigestRunResponse(
+                RunOutcome.NOT_FOUND,
+                "AGL-NWS-0005",
+                response.runId(),
+                null,
+                null,
+                List.of(),
+                null));
+    assertThat(anthropic.messageRequests()).hasSize(12);
   }
 
   @ParameterizedTest

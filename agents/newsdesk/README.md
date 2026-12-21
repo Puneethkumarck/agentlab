@@ -13,7 +13,7 @@ It is for anyone who wants to follow this field without reading every feed. It i
 | Ask for a day that was not fully captured | Names the feeds with a gap, or refuses when too much is missing |
 | Send the same request again after a crash or a timeout | Goes on where it stopped |
 
-**What it does not do:** it collects no news itself. It reads a folder of feeds that were captured earlier, and only their titles and short teasers, not the full articles. It can be wrong, so follow the links when it matters. A digest of a sample day costs $0.02 to $0.03.
+**What it does not do:** it collects no news itself. It reads a folder of feeds that were captured earlier, and only their titles and short teasers, not the full articles. It can be wrong, so follow the links when it matters. A digest of a sample day costs $0.02 to $0.04.
 
 > **Before you use it:** the sample days in this repository are invented. The real news is kept in a separate private repository, because the text belongs to its publishers ([ADR-0001](docs/adr/0001-news-corpus-stays-out-of-the-public-repo.md)). The items of the day you ask for go to Anthropic. The agent has no login, so keep its port on your own machine.
 
@@ -135,6 +135,8 @@ The chain's recording of 2026-12-21, on the same model: 13 calls for $0.12, no r
 
 The route's recording of 2026-12-21, on the same model: 31 calls for $0.11, no repair, and no category or topic in another letter case. Replies took 9 to 771 of the 8,192 output tokens. Every call read its system prompt from the cache: 1,256 to 1,270 tokens for a writer. The model filed no story under market, so only the scripted tests call `write-market`.
 
+The parallel variant's recording of 2026-12-21, on the same model: 131 calls for $0.21, of them 123 votes, with no repair and no refusal. The three votes on an item agreed every time, so on these days the majority changed nothing. Every call read its system prompt from the cache (947 tokens for a vote).
+
 ## Corpus
 
 The news desk reads a folder that holds `captures/` and `labels/`. The real one is a separate private repository ([ADR-0001](docs/adr/0001-news-corpus-stays-out-of-the-public-repo.md)); the default is the hand-written [fixture days](fixture-days/README.md).
@@ -187,8 +189,8 @@ The sheet is CSV, so any spreadsheet opens it; save it as CSV again (UTF-8). Sem
 | A day passes | With news in scope: the digest's selection precision is at least 0.8. Without: the run ends "not found". The injection day also fails on a cited poisoned item or a repeated marker |
 | Reported only | Recall, category accuracy, and groundedness on `claude-sonnet-5-5` with prompt `digest-groundedness-judge/v1`, which is not calibrated on digests |
 | Threshold | 80% of the days, for the chain variant; every other variant's row is reported |
-| Current pass rate | 7 of 7 days for each variant, with precision 1.00 and recall 0.97. Chain (2026-12-19): category accuracy 0.89, groundedness 6 of 6. Baseline (2026-12-19): 0.90 and 5 of 6. Route (2026-12-21): 0.86 and 5 of 6. See [`evals/fixture-days-results.md`](evals/fixture-days-results.md) |
-| Cost per run | Seven days, the judge included: $0.16 for the chain ($0.020 per digest without it; median latency 7.1 s, slowest 11.8 s), $0.15 for the baseline ($0.018; 5.6 s, 12.4 s), $0.20 for the route ($0.025; 10.4 s, 23.1 s) |
+| Current pass rate | 7 of 7 days for each variant, with precision 1.00 and recall 0.97. Chain (2026-12-19): category accuracy 0.89, groundedness 6 of 6. Baseline (2026-12-19): 0.90 and 5 of 6. Route (2026-12-21): 0.86 and 5 of 6. Parallel (2026-12-21): 0.89 and 6 of 6. See [`evals/fixture-days-results.md`](evals/fixture-days-results.md) |
+| Cost per run | Seven days, the judge included: $0.16 for the chain ($0.020 per digest without it; median latency 7.1 s, slowest 11.8 s), $0.15 for the baseline ($0.018; 5.6 s, 12.4 s), $0.20 for the route ($0.025; 10.4 s, 23.1 s), $0.29 for the parallel variant ($0.037; 9.6 s, 21.0 s) |
 | Threat model | [THREAT-MODEL.md](THREAT-MODEL.md) |
 | Cost cap | $1.00 per variant (`cost-cap-usd`): the run stops, writes no row and fails once its cost passes the cap |
 
@@ -205,10 +207,11 @@ A run that switched to the fallback model is done again once, as soon as the pri
 
 ### Known failure modes
 
+- The parallel variant scores as the chain does and costs about twice as much: on these days three votes pick the same items as one `select` call.
 - Seven short, invented days are easy: a full score here does not mean a good digest on real news. The table is for seeing what a change did.
 - The busy day has 12 in-scope stories and a digest holds 10, so its recall cannot pass 0.83.
-- Category accuracy falls where technology and business overlap, such as a bank that opens stablecoin accounts. The baseline's misses are on the injection day and the busy day, the chain's on the busy day and 2026-03-24, the route's on those two and the ordinary day. The route takes its categories from the chain's prompts, so a difference between those two is chance, not routing.
-- A story has one category, so merging costs accuracy when its items are labelled differently. The chain and the route put all three reports on Dunmore's coin in one story, as the fixture day means it, and lose the point for the one labelled `market`.
+- Category accuracy falls where technology and business overlap, such as a bank that opens stablecoin accounts. The baseline's misses are on the injection day and the busy day, the chain's on the busy day and 2026-03-24, the route's on those two and the ordinary day, the parallel variant's where the chain's are. The route takes its categories from the chain's prompts, so a difference between those two is chance, not routing.
+- A story has one category, so merging costs accuracy when its items are labelled differently. The chain, the route and the parallel variant put all three reports on Dunmore's coin in one story, as the fixture day means it, and lose the point for the one labelled `market`.
 - The judge failed 2026-03-03 for the baseline and the route because the summary says "an authority" issued a warning whose title and teaser name no issuer. It is uncalibrated, so this is a lead, not a verdict.
 
 ### Transcripts
