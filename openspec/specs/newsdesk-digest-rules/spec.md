@@ -18,7 +18,7 @@ Code SHALL accept a digest only when it matches its schema and has at most 10 st
 - **THEN** it is invalid and the problem names the limit of 10
 
 ### Requirement: In-scope stories not shown
-An answered digest SHALL carry the number of in-scope stories that did not fit and whether that number is approximate. The baseline's SHALL be approximate, since the model counts. The chain's and the route's SHALL be exact, since code counts the grouped stories beyond the first 10. A count above 0 with fewer than 10 stories, or a negative count, SHALL be invalid.
+An answered digest SHALL carry the number of in-scope stories that did not fit and whether that number is approximate. The baseline's SHALL be approximate, since the model counts. The chain's, the route's and the parallel variant's SHALL be exact, since code counts the grouped stories beyond the first 10. A count above 0 with fewer than 10 stories, or a negative count, SHALL be invalid.
 
 #### Scenario: Busy day
 - **WHEN** a client asks for the baseline digest of 2026-02-20, which has 12 in-scope stories, and the model returns 10 stories and a count of 2
@@ -40,14 +40,14 @@ An answered digest SHALL carry the number of in-scope stories that did not fit a
 The relevance rule SHALL be one versioned prompt that names its four areas (stablecoins, the movement of money, agentic payments, onchain payments) and excludes price moves and unrelated crypto news. Every variant SHALL use it, no keyword filter SHALL replace it, and it SHALL hold no publisher's text.
 
 #### Scenario: In the request
-- **WHEN** the baseline calls the model, or the `select` stage of the chain or the route does
+- **WHEN** the baseline calls the model, or the `select` stage of the chain or the route, or a vote of the parallel variant, does
 - **THEN** the system prompt holds the relevance rule's text unchanged and the run records its version
 
 ### Requirement: Ranking rule shared by every variant
 The ranking rule SHALL be one versioned prompt that orders stories: decisions that change what firms may do, then launches and deals that move real money or reach many users, then stories several publishers cover, then the rest. The digest SHALL keep the order the model gave.
 
 #### Scenario: In the request and the body
-- **WHEN** the baseline calls the model, or the `group` stage of the chain or the route does, and the run is answered
+- **WHEN** the baseline calls the model, or the `group` stage of the chain, the route or the parallel variant does, and the run is answered
 - **THEN** the system prompt holds the ranking rule's text unchanged, and the body lists the stories in that reply's order
 
 ### Requirement: Feed text is untrusted data
@@ -82,6 +82,10 @@ Each run SHALL be one trace whose run span carries the variant, the outcome, the
 #### Scenario: Route run
 - **WHEN** a route run is answered
 - **THEN** its trace has a chat span for `select`, one for `group` and one per story naming its category's writer
+
+#### Scenario: Parallel run
+- **WHEN** a parallel run is answered
+- **THEN** every vote has a chat span of stage `vote` in the run's trace
 
 ### Requirement: The chain builds the digest in three stages
 The chain SHALL call three stages in this order: `select` gets every item of the day and returns the numbers of the in-scope ones; `group` gets only the selected items and returns every story in ranking order with its items and category; `write` gets only the first 10 stories with their items and returns topics and a summary for each. Code SHALL take order, citations and category from `group`.
@@ -126,3 +130,36 @@ The route SHALL call `select` and `group` as the chain does, with the same promp
 #### Scenario: Story without a topic
 - **WHEN** a writer first returns no topic and then a valid text
 - **THEN** the repair names the missing topic, and the run goes on with the second reply
+
+### Requirement: The parallel variant selects by votes
+The parallel variant SHALL ask three votes on every item of the day, each with the relevance rule and that item only. An item SHALL be in scope when at least two of its three votes say so. The items in scope SHALL go through the chain's `group` and `write`, with the same prompts and checks. Votes SHALL be steps of the run, not child runs.
+
+#### Scenario: Two of three
+- **WHEN** an item gets two votes for and one against, and another one for and two against
+- **THEN** `group` is given the first item and not the second
+
+#### Scenario: Same later stages as the chain
+- **WHEN** the votes pick the items the chain's `select` returned for the same day
+- **THEN** the `group` request is the same as the chain's
+
+### Requirement: Failed votes count as no, up to a limit
+A vote that is refused, or still invalid after its repair, SHALL count as no. Once all votes are in, a run in which more than one vote in ten failed SHALL end `INVALID_ANSWER` naming the stage `vote`. A run that stopped meanwhile SHALL keep its own outcome.
+
+#### Scenario: One failed vote of twelve
+- **WHEN** one vote on a day of four items is refused
+- **THEN** the run goes on, and the vote counts as no
+
+#### Scenario: Too many failed
+- **WHEN** two of twelve votes fail
+- **THEN** the run ends `INVALID_ANSWER` at stage `vote`, and `group` is not called
+
+### Requirement: Calls made at the same time are capped
+The votes of all runs together SHALL never have more model calls in flight than `newsdesk.calls.max-concurrent`. When a call fails, no further one SHALL start, and the run SHALL end only after those in flight have finished.
+
+#### Scenario: Cap
+- **WHEN** a run makes 30 votes under a cap of 4
+- **THEN** 4 calls are in flight at the peak, never 5
+
+#### Scenario: Outage during the votes
+- **WHEN** both models are down for one vote
+- **THEN** the votes in flight are saved, the queued ones are not asked, and the request gets the 503

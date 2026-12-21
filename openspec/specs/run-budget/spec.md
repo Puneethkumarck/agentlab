@@ -87,7 +87,7 @@ The run context SHALL accept a guard trip, which sets its stop outcome to `GUARD
 - **THEN** the answer is a stop with `GUARD_TRIPPED`
 
 ### Requirement: Refusal recorded on the run
-The run context SHALL accept a refused reply: it adds the reply's tokens, its step being counted when it was reserved, and sets the stop outcome to `MODEL_REFUSED` unless a stop is already set, auditing it like any other stop. A reply is refused when its finish reason is `refusal`, case ignored. The budget advisor SHALL stop the run on a refused reply.
+The run context SHALL accept a refused reply: it adds the reply's tokens, its step being counted when it was reserved, and sets the stop outcome to `MODEL_REFUSED` unless a stop is already set, auditing it like any other stop. A reply is refused when its finish reason is `refusal`, case ignored. The budget advisor SHALL stop the run on a refused reply, unless the call is a vote: then it adds the tokens, applies the after-reply stop rules and lets the run go on.
 
 #### Scenario: Refused reply
 - **WHEN** the model replies with finish reason `refusal` during a run
@@ -96,6 +96,10 @@ The run context SHALL accept a refused reply: it adds the reply's tokens, its st
 #### Scenario: Already stopped
 - **WHEN** a guard has tripped and the model then replies with a refusal
 - **THEN** the stop outcome stays `GUARD_TRIPPED`
+
+#### Scenario: Refused vote
+- **WHEN** a vote is refused
+- **THEN** its step and tokens count, no stop is set, and the run's next call is made
 
 ### Requirement: Step reserved before its call
 The run context SHALL apply the before-call stop rules and count the step in one operation, before the model call is made, so that parallel calls never take more steps than the budget allows. A call refused a step SHALL NOT be made and SHALL NOT count. A reserved step SHALL stay counted when its call fails, with no tokens; a call's retries and its move to the fallback model SHALL belong to its one step.
