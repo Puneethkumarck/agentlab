@@ -2,6 +2,7 @@ package com.agentlab.newsdesk.infrastructure.engine;
 
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.dayOf;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.group;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.groupOf;
 import static com.agentlab.newsdesk.test.fixtures.EngineFixtures.FIRST_PROMPTS;
 import static com.agentlab.newsdesk.test.fixtures.FixtureDays.BUSY_DAY;
 import static com.agentlab.newsdesk.test.fixtures.FixtureDays.INJECTION_DAY;
@@ -12,6 +13,7 @@ import static java.util.stream.Collectors.joining;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
+import com.agentlab.newsdesk.domain.digest.Category;
 import com.agentlab.newsdesk.domain.digest.Grouping;
 import com.agentlab.newsdesk.domain.digest.Selection;
 import com.agentlab.newsdesk.domain.newsday.NewsDayState;
@@ -19,11 +21,13 @@ import com.agentlab.platform.prompt.PromptRegistry;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -154,7 +158,11 @@ class DigestPromptsTest {
                 prompts.baseline(day),
                 prompts.select(day),
                 prompts.group(day, new Selection(List.of(1))),
-                prompts.write(day, new Grouping(List.of(group(1)))))
+                prompts.write(day, new Grouping(List.of(group(1)))),
+                prompts.writeStory(day, groupOf(Category.REGULATION, 1)),
+                prompts.writeStory(day, groupOf(Category.MARKET, 1)),
+                prompts.writeStory(day, groupOf(Category.TECHNOLOGY, 1)),
+                prompts.writeStory(day, groupOf(Category.BUSINESS, 1)))
             .map(messages -> messages.getFirst().getText())
             .collect(joining("\n"));
 
@@ -184,5 +192,70 @@ class DigestPromptsTest {
             "select-system@v1,select-items@v1,group-system@v1,group-items@v1,write-system@v1,"
                 + "write-stories@v1,write-story@v1,relevance-rule@v1,ranking-rule@v1,feed-text-rule@v1,"
                 + "news-item@v1");
+  }
+
+  @ParameterizedTest
+  @EnumSource(Category.class)
+  void shouldGiveEachWriterTheSharedRulesAndOnlyItsOwnGuide(Category category) {
+    // given
+    var guides =
+        Map.of(
+            Category.REGULATION, "regulation-guide",
+            Category.MARKET, "market-guide",
+            Category.TECHNOLOGY, "technology-guide",
+            Category.BUSINESS, "business-guide");
+
+    // when
+    var system = prompts.writeStory(dayOf(ORDINARY_DAY), groupOf(category, 1)).getFirst().getText();
+
+    // then
+    assertThat(system)
+        .contains(
+            registry.load("relevance-rule", "v1").text().strip(),
+            registry.load("feed-text-rule", "v1").text().strip())
+        .doesNotContain("%");
+    assertThat(guides)
+        .allSatisfy((kind, guide) ->
+            assertThat(system.contains(registry.load(guide, "v1").text().strip()))
+                .isEqualTo(kind == category));
+  }
+
+  @Test
+  void shouldGiveAWriterOnlyTheItemsOfItsStory() {
+    // when
+    var messages = prompts.writeStory(dayOf(ORDINARY_DAY), group(9, 4));
+
+    // then
+    assertThat(messages.getLast().getText())
+        .isEqualTo(
+            """
+            The feed items of one story of 2026-02-10 (UTC):
+
+            <item name="4">
+            feed: tollgate
+            title: Orrin cuts cross-border card fees
+            teaser: Small shops &amp; market stalls pay half the old rate from March.
+            </item>
+            <item name="9">
+            feed: ledger
+            title: Fernbank settles payroll in stablecoins
+            teaser: Staff at 40 firms can take part of their pay onchain.
+            </item>
+
+            Return the topics and a summary of this story.\
+            """);
+  }
+
+  @Test
+  void shouldNameEveryPromptVersionOfTheRoute() {
+    // when
+    var versions = prompts.routeVersions();
+
+    // then
+    assertThat(versions)
+        .isEqualTo(
+            "select-system@v1,select-items@v1,group-system@v1,group-items@v1,route-write-system@v1,"
+                + "route-write-story@v1,regulation-guide@v1,market-guide@v1,technology-guide@v1,"
+                + "business-guide@v1,relevance-rule@v1,ranking-rule@v1,feed-text-rule@v1,news-item@v1");
   }
 }

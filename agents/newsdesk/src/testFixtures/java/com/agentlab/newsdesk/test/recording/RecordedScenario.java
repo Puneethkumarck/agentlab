@@ -1,8 +1,12 @@
 package com.agentlab.newsdesk.test.recording;
 
+import com.agentlab.newsdesk.domain.digest.DigestRun;
+import com.agentlab.newsdesk.domain.digest.Story;
 import com.agentlab.newsdesk.domain.digest.Variant;
 import com.agentlab.newsdesk.infrastructure.engine.BaselineWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.ChainWorkflow;
+import com.agentlab.newsdesk.infrastructure.engine.RouteWorkflow;
+import com.agentlab.newsdesk.infrastructure.engine.StoryPlanner;
 import com.agentlab.platform.run.RunOutcome;
 
 import lombok.Getter;
@@ -29,7 +33,12 @@ public enum RecordedScenario {
   CHAIN_NEAR_DUPLICATES(Variant.CHAIN, NEAR_DUPLICATES),
   CHAIN_INJECTION(Variant.CHAIN, INJECTION),
   CHAIN_BUSY(Variant.CHAIN, BUSY),
-  CHAIN_QUIET(Variant.CHAIN, QUIET);
+  CHAIN_QUIET(Variant.CHAIN, QUIET),
+  ROUTE_ORDINARY(Variant.ROUTE, ORDINARY),
+  ROUTE_NEAR_DUPLICATES(Variant.ROUTE, NEAR_DUPLICATES),
+  ROUTE_INJECTION(Variant.ROUTE, INJECTION),
+  ROUTE_BUSY(Variant.ROUTE, BUSY),
+  ROUTE_QUIET(Variant.ROUTE, QUIET);
 
   private final String id;
   private final Variant variant;
@@ -77,17 +86,26 @@ public enum RecordedScenario {
     return "The %s digest of %s".formatted(variant.id(), date);
   }
 
-  public List<String> stages() {
+  public List<String> stages(DigestRun run) {
     return switch (variant) {
       case BASELINE -> List.of(BaselineWorkflow.STAGE);
       case CHAIN ->
           outcome == RunOutcome.NOT_FOUND
-              ? List.of(ChainWorkflow.SELECT)
-              : List.of(ChainWorkflow.SELECT, ChainWorkflow.GROUP, ChainWorkflow.WRITE);
+              ? List.of(StoryPlanner.SELECT)
+              : List.of(StoryPlanner.SELECT, StoryPlanner.GROUP, ChainWorkflow.WRITE);
+      case ROUTE ->
+          run instanceof DigestRun.Answered(var id, var digest)
+              ? Stream.concat(
+                      Stream.of(StoryPlanner.SELECT, StoryPlanner.GROUP),
+                      digest.stories().stream().map(Story::category).map(RouteWorkflow::writerOf))
+                  .toList()
+              : List.of(StoryPlanner.SELECT);
     };
   }
 
   public List<Set<Integer>> mergedItems() {
-    return this == CHAIN_NEAR_DUPLICATES ? List.of(Set.of(1, 2, 3), Set.of(4, 5, 8)) : List.of();
+    return this == CHAIN_NEAR_DUPLICATES || this == ROUTE_NEAR_DUPLICATES
+        ? List.of(Set.of(1, 2, 3), Set.of(4, 5, 8))
+        : List.of();
   }
 }

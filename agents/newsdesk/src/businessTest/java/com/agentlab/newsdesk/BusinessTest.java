@@ -74,11 +74,19 @@ abstract class BusinessTest {
     return send("{\"date\":\"%s\",\"variant\":\"baseline\"}".formatted(date)).run();
   }
 
+  protected DigestRunResponse routeOf(String date) {
+    return send("{\"date\":\"%s\",\"variant\":\"route\"}".formatted(date)).run();
+  }
+
   protected UUID outageAfterTheFirstStage() {
-    anthropic.stubConversationFor(PRIMARY, endTurn(selected(3)));
+    return outageAfter("{\"date\":\"2026-02-10\"}", endTurn(selected(3)));
+  }
+
+  protected UUID outageAfter(String request, String... replies) {
+    anthropic.stubConversationFor(PRIMARY, replies);
     anthropic.stubFailureFor(PRIMARY, 503);
     anthropic.stubFailureFor(FALLBACK, 503);
-    var reply = send("{\"date\":\"2026-02-10\"}");
+    var reply = send(request);
     resetModel();
     return UUID.fromString(reply.error().details().errors().get("runId").getFirst());
   }

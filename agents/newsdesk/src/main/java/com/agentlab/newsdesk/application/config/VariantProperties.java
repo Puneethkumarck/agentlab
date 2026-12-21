@@ -14,7 +14,8 @@ import org.springframework.validation.annotation.Validated;
 
 @Validated
 @ConfigurationProperties("newsdesk.variants")
-public record VariantProperties(@Valid @NotNull Limits baseline, @Valid @NotNull Limits chain) {
+public record VariantProperties(
+    @Valid @NotNull Limits baseline, @Valid @NotNull Limits chain, @Valid @NotNull Limits route) {
 
   public record Limits(
       @Positive int maxSteps,

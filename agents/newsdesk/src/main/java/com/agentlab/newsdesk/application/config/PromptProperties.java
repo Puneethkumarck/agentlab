@@ -16,7 +16,8 @@ public record PromptProperties(
     @NotBlank String newsDay,
     @NotBlank String newsItem,
     @NotBlank String feedTextRule,
-    @Valid @NotNull Chain chain) {
+    @Valid @NotNull Chain chain,
+    @Valid @NotNull Route route) {
 
   public record Chain(
       @NotBlank String selectSystem,
@@ -26,4 +27,12 @@ public record PromptProperties(
       @NotBlank String writeSystem,
       @NotBlank String writeStories,
       @NotBlank String writeStory) {}
+
+  public record Route(
+      @NotBlank String writeSystem,
+      @NotBlank String writeStory,
+      @NotBlank String regulationGuide,
+      @NotBlank String marketGuide,
+      @NotBlank String technologyGuide,
+      @NotBlank String businessGuide) {}
 }

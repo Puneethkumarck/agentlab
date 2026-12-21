@@ -26,7 +26,7 @@ class RecordingsTest {
           Pattern.CASE_INSENSITIVE);
 
   static Stream<RecordedScenario> recorded() {
-    return RecordedScenario.named(List.of()).stream();
+    return RecordedScenario.named(List.of("baseline", "chain")).stream();
   }
 
   @Test

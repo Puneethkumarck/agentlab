@@ -6,14 +6,17 @@ import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.grouped;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.reply;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.selected;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storiesCiting;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storyOf;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storyWith;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.written;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.writtenStory;
 import static com.agentlab.platform.TestUtils.onlyJson;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.withUsage;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
+import com.agentlab.newsdesk.domain.digest.Category;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.telemetry.RunTelemetry;
 
@@ -128,6 +131,35 @@ class RunObservabilityBusinessTest extends BusinessTest {
     assertThat(attribute(run, "agentlab.run.variant")).isEqualTo("chain");
     assertThat(new BigDecimal(attribute(run, "agentlab.run.cost_usd")))
         .isEqualByComparingTo("0.021");
+  }
+
+  @Test
+  void shouldTraceEachWriterOfARoute() {
+    // given
+    anthropic.stubConversation(
+        withUsage(endTurn(selected(3, 9)), 1_000, 100),
+        withUsage(
+            endTurn(grouped(storyOf(Category.MARKET, 3), storyOf(Category.BUSINESS, 9))), 500, 50),
+        withUsage(endTurn(writtenStory()), 2_000, 200),
+        withUsage(endTurn(writtenStory()), 2_000, 200));
+
+    // when
+    routeOf("2026-02-10");
+
+    // then
+    tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    assertThat(spans.getFinishedSpanItems())
+        .filteredOn(span -> span.getName().equals("chat " + PRIMARY))
+        .extracting(
+            chat -> attribute(chat, "agentlab.stage"),
+            chat -> attribute(chat, "agentlab.call.cost_usd"))
+        .containsExactly(
+            tuple("select", "0.006"),
+            tuple("group", "0.003"),
+            tuple("write-market", "0.012"),
+            tuple("write-business", "0.012"));
+    var run = only(spans.getFinishedSpanItems(), "newsdesk run");
+    assertThat(attribute(run, "agentlab.run.variant")).isEqualTo("route");
   }
 
   @Test

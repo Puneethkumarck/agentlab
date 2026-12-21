@@ -32,8 +32,8 @@ public final class RecordingCheck {
     var called = recorded.requests().stream().map(StageRequest::stage).toList();
     if (recorded.requests().size() != recorded.replies().size()) {
       problems.add("a request names no stage and input");
-    } else if (!called.equals(scenario.stages())) {
-      problems.add("stages: expected %s, called %s".formatted(scenario.stages(), called));
+    } else if (!called.equals(scenario.stages(run))) {
+      problems.add("stages: expected %s, called %s".formatted(scenario.stages(run), called));
     }
     recorded.replies().stream()
         .map(reply -> reply.path("model").asString(""))
