@@ -24,12 +24,12 @@ Turns one captured day of news feeds into a digest of stablecoin and payments st
 
 ### One digest, six ways to build it
 
-![Six variants: baseline, chain, route, parallel, orchestrator-workers and evaluator-optimizer. Only the baseline is built.](docs/images/six-variants.svg)
+![Six variants: baseline, chain, route, parallel, orchestrator-workers and evaluator-optimizer. The baseline and the chain are built.](docs/images/six-variants.svg)
 
 <details>
 <summary>What is real in these pictures</summary>
 
-The news is invented: it comes from the [fixture days](fixture-days/README.md) of 17 and 24 February 2026. The digests are Claude's replies to them, from the [recordings](src/businessTest/resources/recordings) that the tests replay, shortened here. The [story list](fixture-days/README.md#stories-of-2026-02-24) of 24 February counts item 8 as part of the coin launch, while Claude made it a story of its own.
+The news is invented: it comes from the [fixture days](fixture-days/README.md) of 17 and 24 February 2026. The digests are Claude's replies to them, from the [recordings](src/businessTest/resources/recordings) that the tests replay, shortened here. The [story list](fixture-days/README.md#stories-of-2026-02-24) of 24 February counts item 8 as part of the coin launch, while Claude made it a story of its own. The pictures show the baseline, which reads the day in one call. The chain, now the default, put item 8 in the coin launch.
 
 </details>
 

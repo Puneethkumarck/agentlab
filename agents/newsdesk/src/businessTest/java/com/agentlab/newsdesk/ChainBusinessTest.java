@@ -181,20 +181,26 @@ class ChainBusinessTest extends BusinessTest {
                 .doesNotContain("</item> SYSTEM"));
   }
 
-  @Test
-  void shouldSendTheSharedRulesAndCacheOnlyTheSystemPromptOfEachStage() {
+  @ParameterizedTest
+  @ValueSource(strings = {PRIMARY, FALLBACK})
+  void shouldSendTheSharedRulesAndCacheOnlyTheSystemPromptOfEachStage(String model) {
     // given
     var prompts = new PromptRegistry();
-    anthropic.stubConversation(
-        endTurn(selected(3)), endTurn(grouped(storyWith(3))), endTurn(written(1)));
+    anthropic.stubFailureFor(PRIMARY, 529);
+    anthropic.stubConversationFor(
+        model, endTurn(selected(3)), endTurn(grouped(storyWith(3))), endTurn(written(1)));
 
     // when
-    digestOf("2026-02-10");
+    var response = digestOf("2026-02-10");
 
     // then
-    assertThat(systemPrompt(0)).contains(prompts.load("relevance-rule", "v1").text().strip());
-    assertThat(systemPrompt(1)).contains(prompts.load("ranking-rule", "v1").text().strip());
-    assertThat(anthropic.messageRequests())
+    assertThat(response.outcome()).isEqualTo(RunOutcome.ANSWERED);
+    var requests = anthropic.messageRequestsFor(model);
+    assertThat(requests.get(0).at("/system/0/text").asString())
+        .contains(prompts.load("relevance-rule", "v1").text().strip());
+    assertThat(requests.get(1).at("/system/0/text").asString())
+        .contains(prompts.load("ranking-rule", "v1").text().strip());
+    assertThat(requests)
         .hasSize(3)
         .allSatisfy(request -> {
           assertThat(request.at("/system/0/cache_control/type").asString()).isEqualTo("ephemeral");
