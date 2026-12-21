@@ -59,7 +59,7 @@ In the private test channel. `@agent` stands for the app's name. Each answer mus
 | --- | --- | --- |
 | 1 | `@agent is main broken?` | `gh run list --branch main --workflow check.yml --limit 1`. For a run without a log it must say that it cannot see why, and not blame the code. |
 | 2 | `@agent how long can someone accept an offer of the Slack agent?` | `agents/repodesk/src/main/resources/application.yml`, `repodesk.offer` |
-| 3 | In the thread of 2, as a reply: `@agent and if it restarts in between?` | The README, [Offers](../README.md#offers) |
+| 3 | In the thread of 2, as a reply: `@agent and if it restarts in between?` | [Offers](messages.md#offers) |
 | 4 | Without a mention: `What got merged today?` | `gh pr list --state merged --search "merged:$(date -u +%F)"` |
 | 5 | `@agent what uptime do we promise our customers?` | Nothing in the repository says so. The reply must be that it could not find this. |
 
