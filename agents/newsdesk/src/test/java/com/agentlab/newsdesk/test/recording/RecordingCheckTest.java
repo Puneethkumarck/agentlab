@@ -4,6 +4,7 @@ import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.NOTHING_IN_SCOP
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.answeredNearDuplicates;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.dayOf;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.draft;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.draftOf;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.drafts;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.item;
 import static com.agentlab.newsdesk.test.fixtures.FixtureDays.BUSY_DAY;
@@ -17,6 +18,7 @@ import com.agentlab.newsdesk.domain.digest.Category;
 import com.agentlab.newsdesk.domain.digest.Digest;
 import com.agentlab.newsdesk.domain.digest.DigestRun;
 import com.agentlab.newsdesk.domain.digest.DraftDigest;
+import com.agentlab.newsdesk.domain.digest.DraftStory;
 import com.agentlab.newsdesk.domain.digest.Story;
 import com.agentlab.newsdesk.domain.digest.Topic;
 import com.agentlab.platform.run.RunId;
@@ -85,6 +87,30 @@ class RecordingCheckTest {
             FULL,
             List.of(ASKED),
             List.of("stages: expected [select, group, write], called [digest]")));
+  }
+
+  static Stream<Arguments> routeRuns() {
+    var stories = new DraftStory[] {draftOf(Category.REGULATION, 1, 2, 3), draft(4, 5, 8)};
+    var digest = answeredNearDuplicates(stories);
+    return Stream.of(
+        arguments(
+            RecordedScenario.ROUTE_NEAR_DUPLICATES,
+            digest,
+            List.of("select", "group", "write-regulation", "write-business"),
+            List.of()),
+        arguments(
+            RecordedScenario.ROUTE_NEAR_DUPLICATES,
+            digest,
+            List.of("select", "group", "write-market", "write-business"),
+            List.of(
+                "stages: expected [select, group, write-regulation, write-business], "
+                    + "called [select, group, write-market, write-business]")),
+        arguments(
+            RecordedScenario.ROUTE_NEAR_DUPLICATES,
+            answeredNearDuplicates(draft(1, 2), draft(4, 5, 8)),
+            List.of("select", "group", "write-business", "write-business"),
+            List.of("no story cites exactly items [1, 2, 3]")),
+        arguments(RecordedScenario.ROUTE_QUIET, NOT_FOUND, List.of("select"), List.of()));
   }
 
   static Stream<Arguments> goodRuns() {
@@ -161,6 +187,21 @@ class RecordingCheckTest {
       List<String> expected) {
     // given
     var recorded = new RecordedRun(run, requests, requests.stream().map(asked -> REPLY).toList());
+
+    // when
+    var problems = RecordingCheck.problems(scenario, PINNED, recorded);
+
+    // then
+    assertThat(problems).isEqualTo(expected);
+  }
+
+  @ParameterizedTest
+  @MethodSource("routeRuns")
+  void shouldExpectTheWriterOfEachStorysCategoryInARoute(
+      RecordedScenario scenario, DigestRun run, List<String> stages, List<String> expected) {
+    // given
+    var requests = stages.stream().map(stage -> new StageRequest(stage, "stories=1")).toList();
+    var recorded = new RecordedRun(run, requests, stages.stream().map(stage -> REPLY).toList());
 
     // when
     var problems = RecordingCheck.problems(scenario, PINNED, recorded);

@@ -52,6 +52,14 @@ newsdesk:
       write-system: v1
       write-stories: v1
       write-story: v1
+    # The route selects and groups with the chain's prompts.
+    route:
+      write-system: v1
+      write-story: v1
+      regulation-guide: v1
+      market-guide: v1
+      technology-guide: v1
+      business-guide: v1
   variants:
     # Starting numbers, tuned on the development day (#103). The token budget is base-tokens plus
     # tokens-per-item for each item of the day.
@@ -66,6 +74,12 @@ newsdesk:
       base-tokens: 80000
       tokens-per-item: 1200
       timeout: 360s
+    # Up to twelve calls (select, group and a writer for each of 10 stories) and a repair for each.
+    route:
+      max-steps: 24
+      base-tokens: 120000
+      tokens-per-item: 1200
+      timeout: 480s
   corpus:
     # The folder that holds captures/ and labels/, as the private corpus repository does. The default
     # is the hand-written fixture days, relative to the module.

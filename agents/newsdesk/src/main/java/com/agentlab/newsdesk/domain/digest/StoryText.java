@@ -9,7 +9,7 @@ public record StoryText(int story, List<Topic> topics, String summary) {
     topics = List.copyOf(topics);
   }
 
-  List<String> problems() {
+  public List<String> problems() {
     var problems = new ArrayList<String>();
     if (topics.isEmpty()) {
       problems.add("story %d has no topic".formatted(story));
@@ -17,6 +17,6 @@ public record StoryText(int story, List<Topic> topics, String summary) {
     if (summary.isBlank()) {
       problems.add("story %d has no summary".formatted(story));
     }
-    return problems;
+    return List.copyOf(problems);
   }
 }

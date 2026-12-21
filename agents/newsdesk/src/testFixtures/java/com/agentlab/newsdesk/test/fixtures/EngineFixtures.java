@@ -14,10 +14,13 @@ import com.agentlab.newsdesk.domain.digest.Variant;
 import com.agentlab.newsdesk.infrastructure.engine.BaselineWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.ChainWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.DigestPrompts;
+import com.agentlab.newsdesk.infrastructure.engine.RouteWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.StageOptionsFactory;
+import com.agentlab.newsdesk.infrastructure.engine.StoryPlanner;
 import com.agentlab.newsdesk.infrastructure.engine.WorkflowDigestAdapter;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.ChainReplyMapperImpl;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.DigestReplyMapperImpl;
+import com.agentlab.newsdesk.infrastructure.engine.mapper.RouteReplyMapperImpl;
 import com.agentlab.platform.checkpoint.CheckpointStore;
 import com.agentlab.platform.checkpoint.EarlierRun;
 import com.agentlab.platform.checkpoint.InMemoryCheckpointStore;
@@ -52,7 +55,8 @@ public final class EngineFixtures {
           "v1",
           "v1",
           "v1",
-          new PromptProperties.Chain("v1", "v1", "v1", "v1", "v1", "v1", "v1"));
+          new PromptProperties.Chain("v1", "v1", "v1", "v1", "v1", "v1", "v1"),
+          new PromptProperties.Route("v1", "v1", "v1", "v1", "v1", "v1"));
 
   public static DigestEngine engine(ChatModel model) {
     return engine(model, new InMemoryCheckpointStore());
@@ -65,12 +69,14 @@ public final class EngineFixtures {
             new AgentModelProperties("anthropic", ids, ids, null, null, null, null, null, null));
     var stages = StageFixtures.caller(model, StageFixtures.guardrails(), options.forStages());
     var prompts = new DigestPrompts(new PromptRegistry(), FIRST_PROMPTS);
+    var planner = new StoryPlanner(stages, prompts, new ChainReplyMapperImpl());
     var limits = new VariantProperties.Limits(6, 80_000, 1_200, Duration.ofMinutes(4));
-    var variants = new VariantProperties(limits, limits);
+    var variants = new VariantProperties(limits, limits, limits);
     return new WorkflowDigestAdapter(
         List.of(
             new BaselineWorkflow(stages, prompts, new DigestReplyMapperImpl(), variants),
-            new ChainWorkflow(stages, prompts, new ChainReplyMapperImpl(), variants)),
+            new ChainWorkflow(planner, stages, prompts, new ChainReplyMapperImpl(), variants),
+            new RouteWorkflow(planner, stages, prompts, new RouteReplyMapperImpl(), variants)),
         options,
         event -> {},
         new RunTelemetry(

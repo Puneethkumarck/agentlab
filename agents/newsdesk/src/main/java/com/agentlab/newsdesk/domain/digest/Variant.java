@@ -15,7 +15,8 @@ import java.util.Arrays;
 @RequiredArgsConstructor
 public enum Variant {
   BASELINE("baseline"),
-  CHAIN("chain");
+  CHAIN("chain"),
+  ROUTE("route");
 
   public static final Variant DEFAULT = CHAIN;
 

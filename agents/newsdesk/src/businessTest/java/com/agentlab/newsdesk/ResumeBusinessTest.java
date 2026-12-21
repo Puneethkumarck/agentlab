@@ -6,12 +6,14 @@ import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.selected;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storyOf;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storyWith;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.written;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.writtenStory;
 import static com.agentlab.newsdesk.test.fixtures.FixtureDays.ORDINARY_DAY;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.newsdesk.api.model.DigestResponse;
 import com.agentlab.newsdesk.api.model.DigestRunResponse;
+import com.agentlab.newsdesk.domain.digest.Category;
 import com.agentlab.platform.run.RunOutcome;
 
 import java.time.Duration;
@@ -23,7 +25,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.TestPropertySource;
 
-@TestPropertySource(properties = "newsdesk.variants.chain.timeout=3500ms")
+@TestPropertySource(
+    properties = {
+      "newsdesk.variants.chain.timeout=3500ms",
+      "newsdesk.variants.route.timeout=5500ms"
+    })
 class ResumeBusinessTest extends BusinessTest {
 
   private static final String REQUEST = "{\"date\":\"2026-02-10\"}";
@@ -34,6 +40,24 @@ class ResumeBusinessTest extends BusinessTest {
 
   private static final DigestResponse DIGEST =
       new DigestResponse(List.of(storyOf(ORDINARY_DAY, SUMMARY, 3)), 0, false);
+
+  private static final String ROUTE = "{\"date\":\"2026-02-10\",\"variant\":\"route\"}";
+  private static final String THREE_ITEMS = endTurn(selected(2, 3, 9));
+  private static final String THREE_STORIES =
+      endTurn(
+          grouped(
+              storyOf(Category.BUSINESS, 3),
+              storyOf(Category.REGULATION, 2),
+              storyOf(Category.TECHNOLOGY, 9)));
+  private static final String STORY = endTurn(writtenStory());
+  private static final DigestResponse ROUTED =
+      new DigestResponse(
+          List.of(
+              storyOf(ORDINARY_DAY, Category.BUSINESS, 3),
+              storyOf(ORDINARY_DAY, Category.REGULATION, 2),
+              storyOf(ORDINARY_DAY, Category.TECHNOLOGY, 9)),
+          0,
+          false);
 
   ResumeBusinessTest(@LocalServerPort int port) {
     super(port);
@@ -147,5 +171,52 @@ class ResumeBusinessTest extends BusinessTest {
             new DigestRunResponse(
                 RunOutcome.ANSWERED, null, again.runId(), null, null, List.of(), DIGEST));
     assertThat(anthropic.messageRequests()).hasSize(6);
+  }
+
+  @Test
+  void shouldAskOnlyForTheStoriesNotWrittenAfterATimeout() {
+    // given
+    anthropic.stubSlowConversation(Duration.ofSeconds(2), THREE_ITEMS, THREE_STORIES, STORY);
+    var timedOut = send(ROUTE).run();
+    resetModel();
+    anthropic.stubConversation(STORY, STORY);
+
+    // when
+    var resumed = send(ROUTE).run();
+
+    // then
+    assertThat(timedOut.outcome()).isEqualTo(RunOutcome.TIMEOUT);
+    assertThat(resumed)
+        .isEqualTo(
+            new DigestRunResponse(
+                RunOutcome.ANSWERED,
+                null,
+                resumed.runId(),
+                timedOut.runId(),
+                null,
+                List.of(),
+                ROUTED));
+    assertThat(anthropic.messageHeaders("X-Stage"))
+        .containsExactly("write-regulation", "write-technology");
+    assertThat(anthropic.messageHeaders("X-Stage-Input")).containsExactly("stories=2", "stories=3");
+  }
+
+  @Test
+  void shouldAskOnlyForTheStoriesNotWrittenAfterAnOutage() {
+    // given
+    var stopped = outageAfter(ROUTE, THREE_ITEMS, THREE_STORIES, STORY);
+    anthropic.stubConversation(STORY, STORY);
+
+    // when
+    var resumed = send(ROUTE).run();
+
+    // then
+    assertThat(resumed)
+        .isEqualTo(
+            new DigestRunResponse(
+                RunOutcome.ANSWERED, null, resumed.runId(), stopped, null, List.of(), ROUTED));
+    assertThat(anthropic.messageHeaders("X-Stage"))
+        .containsExactly("write-regulation", "write-technology");
+    assertThat(anthropic.messageHeaders("X-Stage-Input")).containsExactly("stories=2", "stories=3");
   }
 }

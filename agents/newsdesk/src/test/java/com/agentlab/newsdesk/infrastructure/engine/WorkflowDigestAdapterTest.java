@@ -3,13 +3,16 @@ package com.agentlab.newsdesk.infrastructure.engine;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.NOTHING_IN_SCOPE;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.dayOf;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.draft;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.draftOf;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.drafts;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.grouped;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.reply;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.selected;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storiesCiting;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storyOf;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storyWith;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.written;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.writtenStory;
 import static com.agentlab.newsdesk.test.fixtures.EngineFixtures.afterTheFirstStage;
 import static com.agentlab.newsdesk.test.fixtures.EngineFixtures.engine;
 import static com.agentlab.newsdesk.test.fixtures.FixtureDays.EMPTY_DAY;
@@ -21,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
+import com.agentlab.newsdesk.domain.digest.Category;
 import com.agentlab.newsdesk.domain.digest.DigestRun;
 import com.agentlab.newsdesk.domain.digest.DraftDigest;
 import com.agentlab.newsdesk.domain.digest.Variant;
@@ -42,6 +46,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.prompt.Prompt;
 
 class WorkflowDigestAdapterTest {
 
@@ -125,6 +130,72 @@ class WorkflowDigestAdapterTest {
         .withStrictTypeChecking()
         .ignoringFields("runId")
         .isEqualTo(expected);
+  }
+
+  static Stream<Arguments> routeRuns() {
+    var all = text(selected(1, 2, 3));
+    var groups = text(grouped(storyOf(Category.REGULATION, 3), storyOf(Category.TECHNOLOGY, 1, 2)));
+    var story = text(writtenStory());
+    return Stream.of(
+        arguments(List.of(text(selected())), new DigestRun.NotFound(ANY)),
+        arguments(
+            List.of(all, groups, story, story),
+            new DigestRun.Answered(
+                ANY,
+                new DraftDigest(
+                        List.of(
+                            draftOf(Category.REGULATION, 3), draftOf(Category.TECHNOLOGY, 1, 2)),
+                        0)
+                    .citing(dayOf(ORDINARY_DAY), false))),
+        arguments(
+            List.of(text(selected(99)), text(selected(99))),
+            new DigestRun.InvalidAnswer(ANY, "select")),
+        arguments(
+            List.of(all, text(grouped(storyWith(1))), text(grouped(storyWith(1)))),
+            new DigestRun.InvalidAnswer(ANY, "group")),
+        arguments(
+            List.of(all, groups, text("{}"), text("{}")),
+            new DigestRun.InvalidAnswer(ANY, "write-regulation")),
+        arguments(
+            List.of(all, groups, story, text("{}"), text("{}")),
+            new DigestRun.InvalidAnswer(ANY, "write-technology")),
+        arguments(
+            List.of(all, groups, story, refusal()),
+            new DigestRun.Stopped(ANY, RunOutcome.MODEL_REFUSED)));
+  }
+
+  @ParameterizedTest
+  @MethodSource("routeRuns")
+  void shouldEndARouteInTheStateItsStagesReached(List<ChatResponse> replies, DigestRun expected) {
+    // given
+    var engine = engine(ScriptedChatModel.replying(replies));
+
+    // when
+    var run = engine.digest(dayOf(ORDINARY_DAY), Variant.ROUTE, false).run();
+
+    // then
+    assertThat(run)
+        .usingRecursiveComparison()
+        .withStrictTypeChecking()
+        .ignoringFields("runId")
+        .isEqualTo(expected);
+  }
+
+  @Test
+  void shouldPlanTheStoriesOfARouteWithTheRequestsOfTheChain() {
+    // given
+    var chain = ScriptedChatModel.replying(text(selected(3)), refusal());
+    var route = ScriptedChatModel.replying(text(selected(3)), refusal());
+    engine(chain).digest(dayOf(ORDINARY_DAY), Variant.CHAIN, false);
+
+    // when
+    engine(route).digest(dayOf(ORDINARY_DAY), Variant.ROUTE, false);
+
+    // then
+    assertThat(route.prompts())
+        .hasSize(2)
+        .extracting(Prompt::getInstructions)
+        .isEqualTo(chain.prompts().stream().map(Prompt::getInstructions).toList());
   }
 
   static Stream<Arguments> finalReplies() {

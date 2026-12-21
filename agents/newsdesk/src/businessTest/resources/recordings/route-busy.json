@@ -1,0 +1,408 @@
+{
+  "scenario" : "route-busy",
+  "question" : "The route digest of 2026-02-20",
+  "model" : "claude-opus-5-5",
+  "recordedAt" : "2026-12-21",
+  "requests" : [ {
+    "stage" : "select",
+    "input" : "items=1,2,3,4,5,6,7,8,9,10,11,12,13,14"
+  }, {
+    "stage" : "group",
+    "input" : "items=1,2,3,4,5,7,8,9,10,11,12,14"
+  }, {
+    "stage" : "write-regulation",
+    "input" : "stories=1"
+  }, {
+    "stage" : "write-regulation",
+    "input" : "stories=2"
+  }, {
+    "stage" : "write-regulation",
+    "input" : "stories=3"
+  }, {
+    "stage" : "write-technology",
+    "input" : "stories=4"
+  }, {
+    "stage" : "write-technology",
+    "input" : "stories=5"
+  }, {
+    "stage" : "write-business",
+    "input" : "stories=6"
+  }, {
+    "stage" : "write-business",
+    "input" : "stories=7"
+  }, {
+    "stage" : "write-technology",
+    "input" : "stories=8"
+  }, {
+    "stage" : "write-technology",
+    "input" : "stories=9"
+  }, {
+    "stage" : "write-technology",
+    "input" : "stories=10"
+  } ],
+  "replies" : [ {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_1",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "text",
+      "text" : "{\"items\":[1,2,3,4,5,7,8,9,10,11,12,14]}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 841,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1022,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 32,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_2",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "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"
+    }, {
+      "type" : "text",
+      "text" : "{\"stories\":[{\"items\":[2],\"category\":\"REGULATION\"},{\"items\":[1],\"category\":\"REGULATION\"},{\"items\":[3],\"category\":\"REGULATION\"},{\"items\":[4],\"category\":\"TECHNOLOGY\"},{\"items\":[11],\"category\":\"TECHNOLOGY\"},{\"items\":[9],\"category\":\"BUSINESS\"},{\"items\":[7],\"category\":\"BUSINESS\"},{\"items\":[8],\"category\":\"TECHNOLOGY\"},{\"items\":[5],\"category\":\"TECHNOLOGY\"},{\"items\":[10],\"category\":\"TECHNOLOGY\"},{\"items\":[12],\"category\":\"TECHNOLOGY\"},{\"items\":[14],\"category\":\"MARKET\"}]}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 744,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1018,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 771,
+      "output_tokens_details" : {
+        "thinking_tokens" : 520
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_3",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "text",
+      "text" : "{\"topics\":[\"STABLECOIN\"],\"summary\":\"Northmark has passed a stablecoin law under which issuers will need a licence from September.\"}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 91,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1270,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 50,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_4",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "text",
+      "text" : "{\"topics\":[\"PAYMENTS\"],\"summary\":\"A standard on the speed of cross-border payments requires members to deliver most transfers within an hour by 2028.\"}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 100,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1270,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 57,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_5",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "text",
+      "text" : "{\"topics\":[\"PAYMENTS\"],\"summary\":\"A regulator has barred payment firm Quillpay from taking on new customers until it fixes its identity checks.\"}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 100,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1270,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 57,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_6",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "text",
+      "text" : "{\"topics\":[\"STABLECOIN\",\"PAYMENTS\",\"ONCHAIN_PAYMENTS\"],\"summary\":\"Card network Orrin now settles card payments in the Corvid Dollar stablecoin, moving 2 billion a month onto it.\"}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 106,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1256,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 89,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_7",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "text",
+      "text" : "{\"topics\":[\"STABLECOIN\",\"PAYMENTS\",\"ONCHAIN_PAYMENTS\"],\"summary\":\"Larkspur Pay has added stablecoins to its wallet, and its six million users can send them starting today.\"}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 98,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1256,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 80,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_8",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "text",
+      "text" : "{\"topics\":[\"PAYMENTS\"],\"summary\":\"Pellworth Bank has joined the instant payment system, letting its three million customers send money in seconds.\"}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 97,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1258,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 55,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_9",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "text",
+      "text" : "{\"topics\":[\"PAYMENTS\"],\"summary\":\"Fernbank is buying payment firm Wavecrest for 310 million, with the deal set to close in May.\"}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 103,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1258,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 57,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_10",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "text",
+      "text" : "{\"topics\":[\"ONCHAIN_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Talvi has opened onchain remittances to four countries, with fees falling to a third of the old rate.\"}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 97,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1256,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 71,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_11",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "text",
+      "text" : "{\"topics\":[\"AGENTIC_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Mapletree now lets software shopping agents pay at checkout, and all 900 of its stores accept payments from them.\"}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 101,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1256,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 75,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_12",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "text",
+      "text" : "{\"topics\":[\"ONCHAIN_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Dunmore Bank is paying its suppliers with tokenised deposits, with invoices settling onchain once the goods arrive.\"}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 106,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1256,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 81,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  } ]
+}

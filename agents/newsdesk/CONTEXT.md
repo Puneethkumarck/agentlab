@@ -106,6 +106,14 @@ _Avoid_: control, single-shot
 The variant that builds the digest in three stages: select the in-scope items, group them into stories in ranking order, write the first 10. A request that names no variant gets it.
 _Avoid_: pipeline, sequence
 
+**Route**:
+The variant that selects and groups as the chain does, then sends each of the first 10 stories to the writer of its category. Code picks the writer.
+_Avoid_: router (no model chooses), dispatch
+
+**Writer**:
+A stage that writes the topics and summary of stories already chosen and grouped. The chain has one for all stories; the route has one per category, which writes one story at a time.
+_Avoid_: author, summariser, specialist
+
 **Editor**:
 The stage of the evaluator-optimizer variant that scores a draft digest against a rubric and says what to change. It is a stage, not a judge: its score never decides the run outcome.
 _Avoid_: evaluator, critic, judge (the platform's judge grades evals)

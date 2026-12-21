@@ -55,6 +55,22 @@ public final class DigestFixtures {
     return new DigestRun.Answered(RunId.random(), digest);
   }
 
+  public static DraftStory draftOf(Category category, Integer... items) {
+    return new DraftStory(List.of(items), category, List.of(Topic.PAYMENTS), SUMMARY);
+  }
+
+  public static StoryGroup groupOf(Category category, Integer... items) {
+    return new StoryGroup(List.of(items), category);
+  }
+
+  public static String storyOf(Category category, Integer... items) {
+    return "{\"items\":%s,\"category\":\"%s\"}".formatted(List.of(items), category);
+  }
+
+  public static String writtenStory() {
+    return "{\"topics\":[\"PAYMENTS\"],\"summary\":\"%s\"}".formatted(SUMMARY);
+  }
+
   public static StoryGroup group(Integer... items) {
     return new StoryGroup(List.of(items), Category.BUSINESS);
   }
@@ -120,6 +136,11 @@ public final class DigestFixtures {
         List.of("PAYMENTS"),
         summary,
         Arrays.stream(items).mapToObj(number -> citation(item(state, number))).toList());
+  }
+
+  public static StoryResponse storyOf(NewsDayState state, Category category, int... items) {
+    var story = storyOf(state, SUMMARY, items);
+    return new StoryResponse(category.name(), story.topics(), story.summary(), story.citations());
   }
 
   public static List<StoryResponse> storiesOf(NewsDayState state, int firstItem, int lastItem) {

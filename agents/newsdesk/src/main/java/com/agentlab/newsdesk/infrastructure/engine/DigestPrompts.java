@@ -5,6 +5,7 @@ import static java.util.stream.Collectors.joining;
 import com.agentlab.newsdesk.application.config.PromptProperties;
 import com.agentlab.newsdesk.domain.digest.Grouping;
 import com.agentlab.newsdesk.domain.digest.Selection;
+import com.agentlab.newsdesk.domain.digest.StoryGroup;
 import com.agentlab.newsdesk.domain.newsday.FeedItem;
 import com.agentlab.newsdesk.domain.newsday.NewsDay;
 import com.agentlab.platform.guard.Fence;
@@ -37,6 +38,12 @@ public class DigestPrompts {
   static final String WRITE_SYSTEM = "write-system";
   static final String WRITE_STORIES = "write-stories";
   static final String WRITE_STORY = "write-story";
+  static final String ROUTE_WRITE_SYSTEM = "route-write-system";
+  static final String ROUTE_WRITE_STORY = "route-write-story";
+  static final String REGULATION_GUIDE = "regulation-guide";
+  static final String MARKET_GUIDE = "market-guide";
+  static final String TECHNOLOGY_GUIDE = "technology-guide";
+  static final String BUSINESS_GUIDE = "business-guide";
   static final String ITEM_TAG = "item";
 
   private static final String RELEVANCE_PLACE = "%RELEVANCE_RULE%";
@@ -92,6 +99,24 @@ public class DigestPrompts {
     return List.of(new SystemMessage(system), new UserMessage(user));
   }
 
+  public List<Message> writeStory(NewsDay day, StoryGroup story) {
+    var route = versions.route();
+    var guide =
+        switch (story.category()) {
+          case REGULATION -> text(REGULATION_GUIDE, route.regulationGuide());
+          case MARKET -> text(MARKET_GUIDE, route.marketGuide());
+          case TECHNOLOGY -> text(TECHNOLOGY_GUIDE, route.technologyGuide());
+          case BUSINESS -> text(BUSINESS_GUIDE, route.businessGuide());
+        };
+    var system =
+        text(ROUTE_WRITE_SYSTEM, route.writeSystem())
+            .replace("%CATEGORY_GUIDE%", guide)
+            .replace(RELEVANCE_PLACE, relevanceRule())
+            .replace(FEED_TEXT_PLACE, feedTextRule());
+    var user = text(ROUTE_WRITE_STORY, route.writeStory());
+    return messages(system, user, day, new Selection(story.items()).of(day));
+  }
+
   public String baselineVersions() {
     return String.join(
         ",",
@@ -113,6 +138,27 @@ public class DigestPrompts {
         WRITE_SYSTEM + "@" + chain.writeSystem(),
         WRITE_STORIES + "@" + chain.writeStories(),
         WRITE_STORY + "@" + chain.writeStory(),
+        RELEVANCE_RULE + "@" + versions.relevanceRule(),
+        RANKING_RULE + "@" + versions.rankingRule(),
+        FEED_TEXT_RULE + "@" + versions.feedTextRule(),
+        NEWS_ITEM + "@" + versions.newsItem());
+  }
+
+  public String routeVersions() {
+    var chain = versions.chain();
+    var route = versions.route();
+    return String.join(
+        ",",
+        SELECT_SYSTEM + "@" + chain.selectSystem(),
+        SELECT_ITEMS + "@" + chain.selectItems(),
+        GROUP_SYSTEM + "@" + chain.groupSystem(),
+        GROUP_ITEMS + "@" + chain.groupItems(),
+        ROUTE_WRITE_SYSTEM + "@" + route.writeSystem(),
+        ROUTE_WRITE_STORY + "@" + route.writeStory(),
+        REGULATION_GUIDE + "@" + route.regulationGuide(),
+        MARKET_GUIDE + "@" + route.marketGuide(),
+        TECHNOLOGY_GUIDE + "@" + route.technologyGuide(),
+        BUSINESS_GUIDE + "@" + route.businessGuide(),
         RELEVANCE_RULE + "@" + versions.relevanceRule(),
         RANKING_RULE + "@" + versions.rankingRule(),
         FEED_TEXT_RULE + "@" + versions.feedTextRule(),
