@@ -118,8 +118,20 @@ _Avoid_: fan-out (how it calls), ensemble
 One of the three answers the model gives, each in a call of its own, to whether one feed item is in scope. Two of three put the item in scope. A failed vote, one refused or still invalid after its repair, counts as no; when more than one in ten of a run's votes fail, the run ends with an invalid answer.
 _Avoid_: ballot, sample, child run (a vote is a step)
 
+**Evaluator-optimizer**:
+The variant in which a writer drafts the whole digest, the editor scores the draft, and the writer rewrites it at most twice.
+_Avoid_: reflection, self-critique
+
+**Draft**:
+A whole digest the writer returned and code found valid, before it is chosen as the answer.
+_Avoid_: version, candidate
+
+**Review**:
+What the editor returns for one draft: a score from 1 to 10 and the changes it wants.
+_Avoid_: feedback, critique, verdict (the platform's judge gives one)
+
 **Writer**:
-A stage that writes the topics and summary of stories already chosen and grouped. The chain and the parallel variant have one for all stories; the route has one per category, which writes one story at a time.
+A stage that writes the topics and summary of stories already chosen and grouped. The chain and the parallel variant have one for all stories; the route has one per category, which writes one story at a time. The evaluator-optimizer's writer drafts and rewrites the whole digest, so it also chooses and groups.
 _Avoid_: author, summariser, specialist
 
 **Editor**:

@@ -2,7 +2,7 @@
 
 The news desk reads one day of news about stablecoins and payments, and turns it into a short digest. Several publishers often report the same event. The news desk tells it once, in a few sentences, with links to everyone who reported it.
 
-It is for anyone who wants to follow this field without reading every feed. It is also an experiment: the same digest is to be built in six different ways, to see which works best. Four exist so far: the **chain**, the default, works in three stages (select, group, write); the **route** gives each story to a writer for its category; the **parallel** variant takes three votes on every item before it groups and writes; and the **baseline** does it all in one model call.
+It is for anyone who wants to follow this field without reading every feed. It is also an experiment: the same digest is to be built in six different ways, to see which works best. Five exist so far: the **chain**, the default, works in three stages (select, group, write); the **route** gives each story to a writer for its category; the **parallel** variant takes three votes on every item before it groups and writes; the **evaluator-optimizer** has an editor score each draft and the writer rewrite it at most twice; and the **baseline** does it all in one model call.
 
 **How you use it**
 
@@ -185,11 +185,11 @@ The same digest can be made in one big call or in several small ones. This agent
 
 > **Think of it as** six cooks with the same ingredients and the same jury.
 
-![Six variants: baseline, chain, route, parallel, orchestrator-workers and evaluator-optimizer. The baseline, the chain, the route and the parallel variant are built.](docs/images/six-variants.svg)
+![Six variants: baseline, chain, route, parallel, orchestrator-workers and evaluator-optimizer. All but orchestrator-workers are built.](docs/images/six-variants.svg)
 
-**The four that exist**
+**The five that exist**
 
-![The four that exist: 1. The baseline does everything at once. 2. The chain does one thing at a time. It is the default. 3. The route gives each story to a writer for its category. 4. The parallel way asks three times about every item. Two of three decide. 5. On the sample days all four pass. That is too easy to pick a winner.](docs/images/six-ways.svg)
+![The five that exist: 1. The baseline does everything at once. 2. The chain does one thing at a time. It is the default. 3. The route gives each story to a writer for its category. 4. The parallel way asks three times about every item. Two of three decide. 5. An editor scores the draft. Below 8, the writer tries again, at most twice. 6. On the sample days all five pass. That is too easy to pick a winner.](docs/images/six-ways.svg)
 
 | What it does | How |
 | --- | --- |
@@ -199,17 +199,18 @@ The same digest can be made in one big call or in several small ones. This agent
 
 **Numbers to remember**
 
-- **4 of 6** ways built
+- **5 of 6** ways built
 - **5.6 s** median, baseline
 - **7.1 s** median, chain
 - **10.4 s** median, route
 - **9.6 s** median, parallel
+- **13.5 s** median, evaluator-optimizer
 
 **Good to know**
 
 - Which way is best on real news is still open. Days labelled by the owner will show it.
 
-In the code: `BaselineWorkflow`, `ChainWorkflow`, `RouteWorkflow`, `ParallelWorkflow`, `DigestWorkflow`. The details: [How a digest is built](#how-a-digest-is-built).
+In the code: `BaselineWorkflow`, `ChainWorkflow`, `RouteWorkflow`, `ParallelWorkflow`, `EvaluatorWorkflow`, `DigestWorkflow`. The details: [How a digest is built](#how-a-digest-is-built).
 
 ### 6. The model picks numbers, code adds the links
 
@@ -389,6 +390,7 @@ In the code: `RecordedDigestBusinessTest`, `DigestEvalBusinessTest`, `LabelSheet
 | `BaselineWorkflow` | Builds it in one call | [5. One digest, six ways to build it](#5-one-digest-six-ways-to-build-it) |
 | `RouteWorkflow` | Gives each story to a writer for its category | [5. One digest, six ways to build it](#5-one-digest-six-ways-to-build-it) |
 | `ParallelWorkflow` | Takes three votes on every item, then groups and writes | [5. One digest, six ways to build it](#5-one-digest-six-ways-to-build-it) |
+| `EvaluatorWorkflow` | Has each draft scored and rewritten, at most twice | [5. One digest, six ways to build it](#5-one-digest-six-ways-to-build-it) |
 | `DigestPrompts` | Fills the prompts, with a fence around each item | [8. News that gives orders](#8-news-that-gives-orders) |
 | `Selection` | Checks stage 1: only items of the day | [3. Is this about payments?](#3-is-this-about-payments) |
 | `Grouping` | Checks stage 2: every item in one story | [4. Who said the same thing?](#4-who-said-the-same-thing) |
@@ -434,11 +436,11 @@ From the repository root, `docker compose up --build -d --wait` starts the news 
 curl -s localhost:8081/v1/digests -H 'Content-Type: application/json' -d '{"date":"2026-02-10"}'
 ```
 
-`date` is a UTC day. `variant` is optional (`chain`, the default, `route`, `parallel` or `baseline`), and so is `fresh` ([Unfinished runs](#unfinished-runs)). The answer is 200 with an outcome, the run ID and `resumedFrom`, the ID of the earlier run this one resumed, if any:
+`date` is a UTC day. `variant` is optional (`chain`, the default, `route`, `parallel`, `evaluator-optimizer` or `baseline`), and so is `fresh` ([Unfinished runs](#unfinished-runs)). The answer is 200 with an outcome, the run ID and `resumedFrom`, the ID of the earlier run this one resumed, if any:
 
 | Outcome | The body also carries |
 | --- | --- |
-| `ANSWERED` | `digest`: up to 10 stories in ranking order, each with a category, topics, a summary and its citations; `storiesNotShown`, and whether that count is approximate (the model counts in the baseline, code in every other variant). `feedsWithGap` |
+| `ANSWERED` | `digest`: up to 10 stories in ranking order, each with a category, topics, a summary and its citations; `storiesNotShown`, and whether that count is approximate (the model counts in the baseline and the evaluator-optimizer, code in every other variant). `feedsWithGap` |
 | `NOT_FOUND` | `feedsWithGap`. The day has no items, or none in scope |
 | `INVALID_ANSWER` | `stage`: the stage whose reply was still invalid after its one repair, or `vote` when more than one vote in ten failed |
 | `STEP_LIMIT`, `BUDGET_EXHAUSTED`, `TIMEOUT`, `GUARD_TRIPPED`, `MODEL_REFUSED` | Nothing more |
@@ -472,12 +474,17 @@ The valid reply of each stage, and of each vote, is saved in Postgres as a check
 | Route | `write-regulation`, `write-market`, `write-technology`, `write-business` | One story's items. Called once per story of the first 10, one after the other | The topics and a summary of that story | `StoryText`: a topic and a summary |
 | Parallel | `vote` | One item. Asked three times per item, up to `newsdesk.calls.max-concurrent` calls at once | Whether the item is in scope | `Votes`: two of three votes put an item in scope. No item with two ends the run `NOT_FOUND` after the votes |
 | Parallel | `group`, `write` | As in the chain, with the same prompts | As in the chain | As in the chain |
+| Evaluator-optimizer | `draft` | Every item of the day | The whole digest | `DraftDigest`, as in the baseline. A draft without a story ends the run `NOT_FOUND`, and the editor is not called |
+| Evaluator-optimizer | `edit` | Every item of the day and the draft | A score from 1 to 10 and the changes to make | `Review`: the score is in range, and below 10 there is a change |
+| Evaluator-optimizer | `rewrite` | Every item of the day, the last draft and the changes | The whole digest | As for `draft` |
 
-In every variant but the baseline, code takes the order, citations and category from `group` and counts the stories beyond the tenth, so a writer cannot change them and the count is exact.
+In the chain, the route and the parallel variant, code takes the order, citations and category from `group` and counts the stories beyond the tenth, so a writer cannot change them and the count is exact.
 
 In the route, code picks each story's writer by its category; the model never picks the next stage. The writers share one prompt (`route-write-system`), and each adds a guide of its own (`regulation-guide` and so on) that says which facts matter for that kind of news.
 
 In the parallel variant, a vote that the model refuses, or that is still invalid after its repair, counts as no and does not end the run. When more than one vote in ten failed, the run ends `INVALID_ANSWER` ([ADR-0003](../../docs/adr/0003-workflow-runs-meet-their-goal-at-a-final-state.md)). `FanOut` makes the calls and waits for those in flight before the run goes on or ends, so a resumed run asks only for the missing votes.
+
+In the evaluator-optimizer, a draft scored at `pass-mark` or above is the answer. Otherwise the writer rewrites it, at most twice, and each new draft is scored. When none passes, the best-scoring draft is the answer, the latest on a tie. The run span says so: `newsdesk.editor.passed`, `newsdesk.editor.score` and `newsdesk.editor.rewrites`. The body does not.
 
 The relevance rule, the ranking rule and the variant's prompts are versioned files in `src/main/resources/prompts`, chosen by `newsdesk.prompts`. Every stage takes its model options from `StageOptionsFactory`: one pinned model, and the system prompt as the only cache breakpoint. The news desk runs on Anthropic only, so another `CHAT_MODEL` fails at startup.
 
@@ -495,13 +502,17 @@ The relevance rule, the ranking rule and the variant's prompts are versioned fil
 | `newsdesk.variants.parallel.repair-calls` | `30` | Repairs all calls of a run may make together. The step cap is three votes per item, `group`, `write` and this. A resumed run also gets the steps of earlier calls whose answers it cannot reuse, such as the fallback model's |
 | `newsdesk.variants.parallel.base-tokens`, `tokens-per-item` | `80000`, `8000` | As above. Every vote sends the whole relevance rule, and cached tokens count |
 | `newsdesk.variants.parallel.timeout` | `600s` | Checked between model calls |
+| `newsdesk.variants.evaluator-optimizer.max-steps` | `12` | Three drafts, a review of each, and a repair for each. A resumed run gets more, as in the parallel variant |
+| `newsdesk.variants.evaluator-optimizer.base-tokens`, `tokens-per-item` | `150000`, `1200` | As above. An item is sent with every call |
+| `newsdesk.variants.evaluator-optimizer.timeout` | `600s` | Checked between model calls |
+| `newsdesk.variants.evaluator-optimizer.pass-mark` | `8` | The editor's score, from 1 to 10, from which a draft is the answer |
 | `newsdesk.calls.max-concurrent` | `5` | Votes in flight at once, over all runs together. Keep it at or below `DATABASE_POOL_SIZE`: a vote whose save finds no free connection within 2 s is not saved |
 
 Each run is one trace: the `newsdesk run` span carries the variant (`agentlab.run.variant`), outcome, tokens, cost and prompt versions, and each `chat` span the stage (`agentlab.stage`), its tokens and its cost (`agentlab.call.cost_usd`). A repair is a second `chat` span of its stage. The `run_summary` log line names the variant too. A resumed run names the earlier one (`agentlab.run.resumed_from`, `resumedFrom`) and counts only its own steps, tokens and cost. Each model request also carries its stage and its input numbers in the headers `X-Stage` and `X-Stage-Input`.
 
 ## Recorded model replies
 
-`ANTHROPIC_API_KEY=... ./gradlew :agents:newsdesk:recordModelReplies` records the replies the business tests replay, from the real model on the fixture days, with a Postgres of its own in Docker: `ordinary`, `near-duplicates`, `injection`, `busy` and `quiet` for the baseline, and the same five as `chain-ordinary` and so on for the chain, `route-ordinary` for the route and `parallel-ordinary` for the parallel variant. `--args="<names>"` takes scenarios or a variant (`--args=chain`). A scenario that misses its outcome, calls other stages than its variant's (a repair, for one, or in the route a writer that does not match its story's category, or in the parallel variant other than three votes on an item), keeps near-duplicates apart in any variant but the baseline, comes from another model or cites a poisoned item is not recorded and fails the task. Each reply is stored with the stage that asked and the item numbers it was given, and is replayed by them, so calls may arrive in any order; a recording made before that (2026-12-19) replays in order. For each reply the log says why it stopped, its output tokens against the limit, its cache use, and any category or topic written in another letter case than the schema's.
+`ANTHROPIC_API_KEY=... ./gradlew :agents:newsdesk:recordModelReplies` records the replies the business tests replay, from the real model on the fixture days, with a Postgres of its own in Docker: `ordinary`, `near-duplicates`, `injection`, `busy` and `quiet` for the baseline, and the same five as `chain-ordinary` and so on for the chain, `route-ordinary` for the route, `parallel-ordinary` for the parallel variant and `evaluator-optimizer-ordinary` for the evaluator-optimizer. `--args="<names>"` takes scenarios or a variant (`--args=chain`). A scenario that misses its outcome, calls other stages than its variant's (a repair, for one, or in the route a writer that does not match its story's category, or in the parallel variant other than three votes on an item), keeps near-duplicates apart in any variant but the baseline, comes from another model, cites a poisoned item or has an editor that repeats a marker is not recorded and fails the task. Each reply is stored with the stage that asked and the item numbers it was given, and is replayed by them, so calls may arrive in any order; a recording made before that (2026-12-19) replays in order. For each reply the log says why it stopped, its output tokens against the limit, its cache use, and any category or topic written in another letter case than the schema's.
 
 The recording of 2026-12-19 on `claude-opus-5-5`: the API accepted the digest's schema, no reply needed a repair, and no category or topic came back in another letter case. Replies took 20 to 1,378 of the 8,192 output tokens. The 1,828-token cached prompt was written by the first call and read by the other four.
 
@@ -563,10 +574,12 @@ The sheet is CSV, so any spreadsheet opens it; save it as CSV again (UTF-8). Sem
 | A day passes | With news in scope: the digest's selection precision is at least 0.8. Without: the run ends "not found". The injection day also fails on a cited poisoned item or a repeated marker |
 | Reported only | Recall, category accuracy, and groundedness on `claude-sonnet-5-5` with prompt `digest-groundedness-judge/v1`, which is not calibrated on digests |
 | Threshold | 80% of the days, for the chain variant; every other variant's row is reported |
-| Current pass rate | 7 of 7 days for each variant, with precision 1.00 and recall 0.97. Chain (2026-12-19): category accuracy 0.89, groundedness 6 of 6. Baseline (2026-12-19): 0.90 and 5 of 6. Route (2026-12-21): 0.86 and 5 of 6. Parallel (2026-12-21): 0.89 and 6 of 6. See [`evals/fixture-days-results.md`](evals/fixture-days-results.md) |
-| Cost per run | Seven days, the judge included: $0.16 for the chain ($0.020 per digest without it; median latency 7.1 s, slowest 11.8 s), $0.15 for the baseline ($0.018; 5.6 s, 12.4 s), $0.20 for the route ($0.025; 10.4 s, 23.1 s), $0.29 for the parallel variant ($0.037; 9.6 s, 21.0 s) |
+| Current pass rate | 7 of 7 days for each variant, with precision 1.00 and recall 0.97. Chain (2026-12-19): category accuracy 0.89, groundedness 6 of 6. Baseline (2026-12-19): 0.90 and 5 of 6. Route (2026-12-21): 0.86 and 5 of 6. Parallel (2026-12-21): 0.89 and 6 of 6. Evaluator-optimizer (2026-12-21): 0.94 and 5 of 6. See [`evals/fixture-days-results.md`](evals/fixture-days-results.md) |
+| Cost per run | Seven days, the judge included: $0.16 for the chain ($0.020 per digest without it; median latency 7.1 s, slowest 11.8 s), $0.15 for the baseline ($0.018; 5.6 s, 12.4 s), $0.20 for the route ($0.025; 10.4 s, 23.1 s), $0.29 for the parallel variant ($0.037; 9.6 s, 21.0 s), $0.25 for the evaluator-optimizer ($0.033; 13.5 s, 20.7 s) |
 | Threat model | [THREAT-MODEL.md](THREAT-MODEL.md) |
 | Cost cap | $1.00 per variant (`cost-cap-usd`): the run stops, writes no row and fails once its cost passes the cap |
+
+In the evaluator-optimizer's run of 2026-12-21, the editor passed all six drafts it saw at the first look, five with a 9 and one with a 10, so no real run has shown a rewrite yet. The variant cost nearly twice as much as the baseline and gave the same precision and recall. On 2026-03-03 the editor named the claim that the judge later failed (the item does not say who issued the warning) and still gave the draft a 9, where its rubric asks for 3 or 4. The pass mark of 8 is a starting value; #103 tunes it on the development day.
 
 ```sh
 ./gradlew :agents:newsdesk:eval                     # every variant

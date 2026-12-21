@@ -44,7 +44,7 @@ Three so far. Who decides what happens next? **Each has its own picture story**,
 | # | Agent | What it does | Interface | State | In pictures |
 | --- | --- | --- | --- | --- | --- |
 | 1 | [Research assistant](agents/research/README.md) | Answers one factual question from Wikipedia, Open-Meteo and Frankfurter, with citations | `POST /v1/questions` | Built, with two interchangeable agent loops | [Its story](agents/research/README.md#the-story-in-pictures) |
-| 2 | [Stablecoin news desk](agents/newsdesk/README.md) | Turns one captured day of news feeds into a digest of stablecoin and payments stories | `POST /v1/digests` | Four of six planned variants built (`chain`, the default, `route`, `parallel` and `baseline`) | [Its story](agents/newsdesk/README.md#the-story-in-pictures) |
+| 2 | [Stablecoin news desk](agents/newsdesk/README.md) | Turns one captured day of news feeds into a digest of stablecoin and payments stories | `POST /v1/digests` | Five of six planned variants built (`chain`, the default, `route`, `parallel`, `evaluator-optimizer` and `baseline`) | [Its story](agents/newsdesk/README.md#the-story-in-pictures) |
 | 3 | [Team Slack agent](agents/repodesk/README.md) | Answers a team's questions in Slack threads from its GitHub repository, with links to the sources | Slack (Socket Mode) | Built; see its [go-live checklist](agents/repodesk/docs/go-live.md) before use | [Its story](agents/repodesk/README.md#the-story-in-pictures) |
 
 Ten more are planned, each with something new to learn.
@@ -209,7 +209,7 @@ A model's behaviour is measured, not asserted, so evals run outside both gates. 
 | Agent | Command | Latest recorded result | Details |
 | --- | --- | --- | --- |
 | Research assistant | `./gradlew :agents:research:eval` | 15 of 15 cases, about $0.019 per question (2026-12-18) | [Results](agents/research/evals/results.md) |
-| Stablecoin news desk | `./gradlew :agents:newsdesk:eval` | `chain`, `route`, `parallel` and `baseline`: 7 of 7 hand-written days each, $0.02 to $0.04 per digest (2026-12-19 and 2026-12-21) | [Results](agents/newsdesk/evals/fixture-days-results.md) |
+| Stablecoin news desk | `./gradlew :agents:newsdesk:eval` | `chain`, `route`, `parallel`, `evaluator-optimizer` and `baseline`: 7 of 7 hand-written days each, $0.02 to $0.04 per digest (2026-12-19 and 2026-12-21) | [Results](agents/newsdesk/evals/fixture-days-results.md) |
 | Team Slack agent | `./gradlew :agents:repodesk:eval` | 29 of 30 questions and 2 of 2 attacks, about $0.07 per answer (2026-12-20, prompt v13) | [Results](agents/repodesk/evals/results.md) |
 
 These are small datasets, and a full score on them does not promise the same on new questions. A separate model also judges whether answers are backed by their sources. That judge is not calibrated yet, so its verdicts are reported and gate nothing. Each agent's README lists its known failure modes.
