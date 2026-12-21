@@ -16,6 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.IntStream;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class RecordedDigest {
@@ -46,7 +47,18 @@ public final class RecordedDigest {
         written
             .valueStream()
             .sorted(Comparator.comparingInt(text -> text.path("story").asInt()))
-            .map(text -> chainStory(grouped.path(text.path("story").asInt() - 1), text, day))
+            .map(text -> plannedStory(grouped.path(text.path("story").asInt() - 1), text, day))
+            .toList(),
+        grouped.size() - written.size(),
+        false);
+  }
+
+  public static DigestResponse ofRoute(ModelRecording recording, NewsDayState day) {
+    var grouped = answer(recording.replies().get(1)).path("stories");
+    var written = recording.replies().stream().skip(2).map(RecordedDigest::answer).toList();
+    return new DigestResponse(
+        IntStream.range(0, written.size())
+            .mapToObj(story -> plannedStory(grouped.path(story), written.get(story), day))
             .toList(),
         grouped.size() - written.size(),
         false);
@@ -67,7 +79,7 @@ public final class RecordedDigest {
     return story(story.path("category"), story, story.path("citations"), day);
   }
 
-  private static StoryResponse chainStory(JsonNode group, JsonNode text, NewsDayState day) {
+  private static StoryResponse plannedStory(JsonNode group, JsonNode text, NewsDayState day) {
     return story(group.path("category"), text, group.path("items"), day);
   }
 

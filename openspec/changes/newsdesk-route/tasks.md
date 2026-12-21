@@ -25,5 +25,5 @@
 
 ## 6. After the recordings are committed
 
-- [ ] 6.1 Business tests replay the five route recordings; `RecordingsTest` again requires one file per scenario
-- [ ] 6.2 What the recording showed, in the README
+- [x] 6.1 Business tests replay the five route recordings; `RecordingsTest` again requires one file per scenario
+- [x] 6.2 What the recording showed, in the README

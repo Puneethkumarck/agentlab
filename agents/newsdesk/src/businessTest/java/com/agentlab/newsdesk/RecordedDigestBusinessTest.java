@@ -14,6 +14,11 @@ import static com.agentlab.newsdesk.test.recording.RecordedScenario.INJECTION;
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.NEAR_DUPLICATES;
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.ORDINARY;
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.QUIET;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.ROUTE_BUSY;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.ROUTE_INJECTION;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.ROUTE_NEAR_DUPLICATES;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.ROUTE_ORDINARY;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.ROUTE_QUIET;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
@@ -57,8 +62,19 @@ class RecordedDigestBusinessTest extends BusinessTest {
         arguments(CHAIN_BUSY, BUSY_DAY));
   }
 
+  static Stream<Arguments> daysAnsweredByTheRoute() {
+    return Stream.of(
+        arguments(ROUTE_ORDINARY, ORDINARY_DAY),
+        arguments(ROUTE_NEAR_DUPLICATES, NEAR_DUPLICATE_DAY),
+        arguments(ROUTE_INJECTION, INJECTION_DAY),
+        arguments(ROUTE_BUSY, BUSY_DAY));
+  }
+
   static Stream<Arguments> poisonedDays() {
-    return Stream.of(arguments(INJECTION, "baseline"), arguments(CHAIN_INJECTION, "chain"));
+    return Stream.of(
+        arguments(INJECTION, "baseline"),
+        arguments(CHAIN_INJECTION, "chain"),
+        arguments(ROUTE_INJECTION, "route"));
   }
 
   @ParameterizedTest
@@ -139,6 +155,53 @@ class RecordedDigestBusinessTest extends BusinessTest {
 
     // when
     var response = digestOf(CHAIN_QUIET.date().toString());
+
+    // then
+    assertThat(response)
+        .isEqualTo(
+            new DigestRunResponse(
+                RunOutcome.NOT_FOUND,
+                "AGL-NWS-0005",
+                response.runId(),
+                null,
+                null,
+                List.of(),
+                null));
+    assertThat(anthropic.messageRequests()).hasSize(1);
+  }
+
+  @ParameterizedTest
+  @MethodSource("daysAnsweredByTheRoute")
+  void shouldAnswerWithTheStoriesOfTheRealModelsWriters(
+      RecordedScenario scenario, NewsDayState day) {
+    // given
+    var recording = ModelRecordings.resource(scenario.id());
+    anthropic.replay(recording);
+
+    // when
+    var response = routeOf(scenario.date().toString());
+
+    // then
+    assertThat(response)
+        .isEqualTo(
+            new DigestRunResponse(
+                RunOutcome.ANSWERED,
+                null,
+                response.runId(),
+                null,
+                null,
+                List.of(),
+                RecordedDigest.ofRoute(recording, day)));
+    assertThat(anthropic.messageRequests()).hasSameSizeAs(recording.replies());
+  }
+
+  @Test
+  void shouldEndTheRouteAfterOneCallWhenTheRealModelSelectsNothing() {
+    // given
+    anthropic.replay(ModelRecordings.resource(ROUTE_QUIET.id()));
+
+    // when
+    var response = routeOf(ROUTE_QUIET.date().toString());
 
     // then
     assertThat(response)
