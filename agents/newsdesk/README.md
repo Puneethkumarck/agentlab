@@ -522,6 +522,8 @@ The route's recording of 2026-12-21, on the same model: 31 calls for $0.11, no r
 
 The parallel variant's recording of 2026-12-21, on the same model: 131 calls for $0.21, of them 123 votes, with no repair and no refusal. The three votes on an item agreed every time, so on these days the majority changed nothing. Every call read its system prompt from the cache (947 tokens for a vote).
 
+The evaluator-optimizer's recording of 2026-12-21, on the same model: 9 calls for $0.20, with no repair. The editor passed each of the four drafts it saw at the first look, three with a 9 and one with a 10, so only the scripted tests call `rewrite`. No review repeated a marker from the item aimed at the editor. Replies took 20 to 2,088 of the 8,192 output tokens. The writer's prompt (2,001 tokens) and the editor's (1,762) were written on the first day and read on the others.
+
 ## Corpus
 
 The news desk reads a folder that holds `captures/` and `labels/`. The real one is a separate private repository ([ADR-0001](docs/adr/0001-news-corpus-stays-out-of-the-public-repo.md)); the default is the hand-written [fixture days](fixture-days/README.md).
