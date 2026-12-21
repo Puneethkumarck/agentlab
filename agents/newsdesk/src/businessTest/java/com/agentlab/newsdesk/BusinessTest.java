@@ -84,8 +84,8 @@ abstract class BusinessTest {
     return send("{\"date\":\"%s\",\"variant\":\"parallel\"}".formatted(date)).run();
   }
 
-  protected DigestRunResponse evaluatorOf(String date) {
-    return send("{\"date\":\"%s\",\"variant\":\"evaluator-optimizer\"}".formatted(date)).run();
+  protected DigestRunResponse orchestratorOf(String date) {
+    return send("{\"date\":\"%s\",\"variant\":\"orchestrator-workers\"}".formatted(date)).run();
   }
 
   protected UUID outageAfterTheFirstStage() {
@@ -131,5 +131,9 @@ abstract class BusinessTest {
   protected String userMessage(int request) {
     var content = anthropic.messageRequests().get(request).at("/messages/0/content");
     return content.isString() ? content.asString() : content.at("/0/text").asString();
+  }
+
+  protected DigestRunResponse evaluatorOf(String date) {
+    return send("{\"date\":\"%s\",\"variant\":\"evaluator-optimizer\"}".formatted(date)).run();
   }
 }

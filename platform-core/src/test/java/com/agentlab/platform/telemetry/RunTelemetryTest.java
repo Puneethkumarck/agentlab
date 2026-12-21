@@ -227,30 +227,33 @@ class RunTelemetryTest {
   }
 
   @Test
-  void shouldRefuseAnAttributeForAFinishedRun() {
+  void shouldSpanAChildRunUnderItsParentWithoutCountingItAsARun() {
     // given
-    var span = telemetry.start(RUN_ID, OPUS);
-    span.finish(RunFixtures.workflow(), "ANSWERED", "p");
-
-    // when/then
-    assertThatThrownBy(() -> span.tag("newsdesk.editor.score", "7"))
-        .isInstanceOf(IllegalStateException.class)
-        .hasMessage("Run " + RUN_ID + " already finished");
-  }
-
-  @Test
-  void shouldPutAnAgentsOwnAttributeOnTheSpanAndOnNoMeter() {
-    // given
-    var span = telemetry.start(RUN_ID, OPUS);
-    span.tag("newsdesk.editor.score", "7");
+    var parent = RunFixtures.workflow();
+    var runSpan = telemetry.start(parent.id(), OPUS);
+    var child = parent.children(1, 2).start().orElseThrow();
+    var span = telemetry.startChild(child);
+    child.reserveStep();
+    child.recordCall(new ModelCall(OPUS, new TokenUsage(500, 100, 0, 0)));
+    span.finish("ANSWERED");
 
     // when
-    span.finish(RunFixtures.workflow(), "ANSWERED", "p");
+    runSpan.finish(parent, "ANSWERED", "p");
 
     // then
-    assertThat(keyValues(stopped.getFirst())).containsEntry("newsdesk.editor.score", "7");
-    assertThat(meters.getMeters())
-        .allSatisfy(meter -> assertThat(meter.getId().getTag("newsdesk.editor.score")).isNull());
+    var context = stopped.getFirst();
+    assertThat(context.getName()).isEqualTo(RunTelemetry.CHILD_RUN_OBSERVATION);
+    assertThat(context.getParentObservation().getContextView()).isSameAs(stopped.getLast());
+    assertThat(keyValues(context))
+        .containsEntry("agentlab.run.id", child.id().toString())
+        .containsEntry("agentlab.run.parent_id", parent.id().toString())
+        .containsEntry("agentlab.run.outcome", "ANSWERED")
+        .containsEntry("agentlab.run.steps", "1")
+        .containsEntry("gen_ai.usage.input_tokens", "500")
+        .containsEntry("agentlab.run.cost_usd", "0.004");
+    assertThat(meters.get("agentlab.runs").counter().count()).isEqualTo(1);
+    assertThat(meters.get("agentlab.run.cost").summary().totalAmount()).isEqualTo(0.004);
+    assertThat(onlyJson(appender).get("runId").asString()).isEqualTo(parent.id().toString());
   }
 
   @Test
@@ -275,5 +278,32 @@ class RunTelemetryTest {
         .containsEntry("gen_ai.usage.input_tokens", "500")
         .containsEntry("agentlab.run.cost_usd", "0.004");
     assertThat(onlyJson(appender).get("resumedFrom").asString()).isEqualTo(earlier.toString());
+  }
+
+  @Test
+  void shouldRefuseAnAttributeForAFinishedRun() {
+    // given
+    var span = telemetry.start(RUN_ID, OPUS);
+    span.finish(RunFixtures.workflow(), "ANSWERED", "p");
+
+    // when/then
+    assertThatThrownBy(() -> span.tag("newsdesk.editor.score", "7"))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("Run " + RUN_ID + " already finished");
+  }
+
+  @Test
+  void shouldPutAnAgentsOwnAttributeOnTheSpanAndOnNoMeter() {
+    // given
+    var span = telemetry.start(RUN_ID, OPUS);
+    span.tag("newsdesk.editor.score", "7");
+
+    // when
+    span.finish(RunFixtures.workflow(), "ANSWERED", "p");
+
+    // then
+    assertThat(keyValues(stopped.getFirst())).containsEntry("newsdesk.editor.score", "7");
+    assertThat(meters.getMeters())
+        .allSatisfy(meter -> assertThat(meter.getId().getTag("newsdesk.editor.score")).isNull());
   }
 }

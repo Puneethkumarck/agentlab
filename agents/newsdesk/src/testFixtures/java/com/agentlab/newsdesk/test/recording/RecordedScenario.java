@@ -6,9 +6,11 @@ import com.agentlab.newsdesk.domain.digest.Variant;
 import com.agentlab.newsdesk.domain.digest.Votes;
 import com.agentlab.newsdesk.infrastructure.engine.BaselineWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.EvaluatorWorkflow;
+import com.agentlab.newsdesk.infrastructure.engine.OrchestratorWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.ParallelWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.RouteWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.StoryPlanner;
+import com.agentlab.newsdesk.infrastructure.engine.StoryWorkers;
 import com.agentlab.newsdesk.infrastructure.engine.StoryWriter;
 import com.agentlab.platform.run.RunOutcome;
 
@@ -49,6 +51,11 @@ public enum RecordedScenario {
   PARALLEL_INJECTION(Variant.PARALLEL, INJECTION),
   PARALLEL_BUSY(Variant.PARALLEL, BUSY),
   PARALLEL_QUIET(Variant.PARALLEL, QUIET),
+  ORCHESTRATOR_ORDINARY(Variant.ORCHESTRATOR_WORKERS, ORDINARY),
+  ORCHESTRATOR_NEAR_DUPLICATES(Variant.ORCHESTRATOR_WORKERS, NEAR_DUPLICATES),
+  ORCHESTRATOR_INJECTION(Variant.ORCHESTRATOR_WORKERS, INJECTION),
+  ORCHESTRATOR_BUSY(Variant.ORCHESTRATOR_WORKERS, BUSY),
+  ORCHESTRATOR_QUIET(Variant.ORCHESTRATOR_WORKERS, QUIET),
   EVALUATOR_ORDINARY(Variant.EVALUATOR_OPTIMIZER, ORDINARY),
   EVALUATOR_NEAR_DUPLICATES(Variant.EVALUATOR_OPTIMIZER, NEAR_DUPLICATES),
   EVALUATOR_INJECTION(Variant.EVALUATOR_OPTIMIZER, INJECTION),
@@ -127,6 +134,14 @@ public enum RecordedScenario {
                 ? Stream.<String>empty()
                 : Stream.of(StoryPlanner.GROUP, StoryWriter.WRITE);
         yield Stream.concat(votes, later).toList();
+      }
+      case ORCHESTRATOR_WORKERS -> {
+        var written =
+            run instanceof DigestRun.Answered answered ? answered.digest().stories().size() : 0;
+        yield Stream.concat(
+                Stream.of(OrchestratorWorkflow.PLAN),
+                Collections.nCopies(written, StoryWorkers.WRITE_STORY).stream())
+            .toList();
       }
       case EVALUATOR_OPTIMIZER -> {
         if (!(run instanceof DigestRun.Answered answered) || answered.editor() == null) {

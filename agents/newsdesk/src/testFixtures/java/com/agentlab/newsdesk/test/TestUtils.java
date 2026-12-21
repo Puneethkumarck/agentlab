@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
@@ -39,5 +40,11 @@ public final class TestUtils {
     } catch (IllegalAccessException exception) {
       throw new IllegalStateException(exception);
     }
+  }
+
+  public static List<String> ancestors(List<SpanData> spans, SpanData span) {
+    var parents =
+        spans.stream().collect(Collectors.toMap(SpanData::getSpanId, SpanData::getParentSpanId));
+    return Stream.iterate(span.getParentSpanId(), parents::containsKey, parents::get).toList();
   }
 }

@@ -56,7 +56,7 @@ The body of an answered or "not found" run SHALL list the feeds that have a gap 
 - **THEN** the body lists `authority` and `tollgate`, and the model request mentions no gap
 
 ### Requirement: Nothing in scope is "not found"
-A day with no items SHALL end `NOT_FOUND` without a model call. A day whose items are all out of scope SHALL end `NOT_FOUND`, in the chain, the route and the parallel variant without a call after its first stage. Both SHALL carry `AGL-NWS-0005`, the run ID and no digest.
+A day with no items SHALL end `NOT_FOUND` without a model call. A day whose items are all out of scope SHALL end `NOT_FOUND`, in every variant without a call after its first stage. Both SHALL carry `AGL-NWS-0005`, the run ID and no digest.
 
 #### Scenario: Empty day
 - **WHEN** a client asks for 2026-02-03
@@ -74,8 +74,12 @@ A day with no items SHALL end `NOT_FOUND` without a model call. A day whose item
 - **WHEN** no item of 2026-02-13 gets two votes
 - **THEN** the run ends `NOT_FOUND` after twelve model calls
 
+#### Scenario: Quiet day for the orchestrator
+- **WHEN** a client asks for the orchestrator-workers digest of 2026-02-13 and `plan` returns no story
+- **THEN** the run ends `NOT_FOUND` after one model call, and no worker starts
+
 ### Requirement: Bounded runs end with their outcome
-A run SHALL be bounded by the variant's step cap, timeout and a token budget that grows with the day's number of items. The step cap SHALL be the variant's designed number of calls plus one repair for each; for the parallel variant it SHALL be three per item of the day, plus its two later stages, plus a configured number of repairs, and for a resumed run also plus the earlier calls whose answers it cannot reuse. A run stopped by one of them, by the output guard or by a refusal SHALL return 200 with that outcome, its error code and the run ID, and no digest. A reply that crosses the token budget SHALL end the run so even when it is valid.
+A run SHALL be bounded by the variant's step cap, timeout and a token budget that grows with the day's number of items. The step cap SHALL be the variant's designed number of calls plus one repair for each; for the parallel variant it SHALL be three per item of the day, plus its two later stages, plus a configured number of repairs. For a resumed run of the parallel or the orchestrator-workers variant it SHALL also have the earlier calls whose answers it cannot reuse. A run stopped by one of them, by the output guard or by a refusal SHALL return 200 with that outcome, its error code and the run ID, and no digest. A reply that crosses the token budget SHALL end the run so even when it is valid.
 
 #### Scenario: Step cap
 - **WHEN** the step cap is 1 and the first reply needs a repair
@@ -97,6 +101,10 @@ A run SHALL be bounded by the variant's step cap, timeout and a token budget tha
 - **WHEN** a parallel run starts on a day of 150 items with 30 repairs configured
 - **THEN** its step cap is 482
 
+#### Scenario: Failed worker
+- **WHEN** a worker of the orchestrator-workers variant is refused
+- **THEN** the run ends `MODEL_REFUSED` with `AGL-NWS-0011`, its own run ID and no digest
+
 ### Requirement: Invalid answers name the stage
 A stage still invalid after its one repair, except a vote, SHALL end the run `INVALID_ANSWER` with `AGL-NWS-0001`, the run ID and the stage's name. A parallel run in which more than one vote in ten failed SHALL end the same way, naming the stage `vote`.
 
@@ -115,6 +123,10 @@ A stage still invalid after its one repair, except a vote, SHALL end the run `IN
 #### Scenario: Too many failed votes
 - **WHEN** two of the twelve votes on a day of four items fail
 - **THEN** the body has outcome `INVALID_ANSWER` and the stage `vote`
+
+#### Scenario: One of the workers
+- **WHEN** a worker is invalid twice
+- **THEN** the body has outcome `INVALID_ANSWER`, the stage `write-story` and no digest
 
 ### Requirement: Model outage
 When the primary and the fallback model are both unavailable, the API SHALL return 503 with `AGL-NWS-0002` and the run ID. A model request the provider rejects SHALL be a 500 with `AGL-NWS-0004` and no internal detail.
@@ -183,3 +195,15 @@ A request for the same day, items and variant, under the same model and prompt v
 #### Scenario: Votes of the fallback model are asked again
 - **WHEN** a parallel run moved to the fallback model, answered votes there, ended by a model outage and is sent again
 - **THEN** those votes are asked again without using up the steps the rest of the day needs, and the digest is answered
+
+#### Scenario: Between the workers
+- **WHEN** an orchestrator-workers run of three stories stops by timeout or model outage after one was written, and the client sends the request again
+- **THEN** only the workers of the other two call the model, the digest holds all three, and `resumedFrom` names the first run
+
+#### Scenario: A worker that cannot be resumed
+- **WHEN** a worker is refused after another one finished, and the client sends the request again
+- **THEN** the run is whole and `resumedFrom` is null
+
+#### Scenario: Workers of the fallback model
+- **WHEN** an orchestrator-workers run moved to the fallback model, wrote stories there, ended by a model outage and is sent again
+- **THEN** the plan and those stories are asked again without using up the steps the run needs, and the digest is answered

@@ -71,6 +71,24 @@ class GuardrailsTest {
   }
 
   @Test
+  void shouldAuditAChildRunsDecisionUnderTheRunItAnswersFor() {
+    // given
+    guardrails = guardrails(List.of(new PiiGuard()), TIMEOUT, audit);
+    var child = run.children(1, 2).start().orElseThrow();
+
+    // when
+    guardrails.checkOutput(child, "Write to jane@example.com");
+
+    // then
+    assertThat(run.stopOutcome()).isEmpty();
+    assertThat(events)
+        .usingRecursiveFieldByFieldElementComparatorIgnoringFields("elapsedMillis")
+        .containsExactly(
+            decision(run.id().toString(), GuardStage.OUTPUT, "pii", GuardVerdict.REFUSED, "email"),
+            new AuditEvent.RunStopped(child.id().toString(), RunOutcome.GUARD_TRIPPED, 0, 0, 0));
+  }
+
+  @Test
   void shouldFailClosedWhenGuardThrows() {
     // given
     guardrails = guardrails(List.of(new FailingGuard()), TIMEOUT, audit);

@@ -19,6 +19,7 @@ public record PromptProperties(
     @Valid @NotNull Chain chain,
     @Valid @NotNull Route route,
     @Valid @NotNull Parallel parallel,
+    @Valid @NotNull OrchestratorWorkers orchestratorWorkers,
     @Valid @NotNull EvaluatorOptimizer evaluatorOptimizer) {
 
   public record Chain(
@@ -39,6 +40,9 @@ public record PromptProperties(
       @NotBlank String businessGuide) {}
 
   public record Parallel(@NotBlank String voteSystem, @NotBlank String voteItem) {}
+
+  public record OrchestratorWorkers(
+      @NotBlank String planSystem, @NotBlank String planItems, @NotBlank String workerSystem) {}
 
   public record EvaluatorOptimizer(
       @NotBlank String writerSystem,

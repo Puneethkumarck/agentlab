@@ -13,6 +13,7 @@ import com.agentlab.newsdesk.domain.digest.Votes;
 import com.agentlab.newsdesk.domain.newsday.FeedItem;
 import com.agentlab.newsdesk.infrastructure.engine.EvaluatorWorkflow;
 import com.agentlab.newsdesk.infrastructure.engine.ParallelWorkflow;
+import com.agentlab.newsdesk.infrastructure.engine.StoryWorkers;
 import com.agentlab.platform.test.recording.StageRequest;
 
 import lombok.NoArgsConstructor;
@@ -42,6 +43,14 @@ public final class RecordingCheck {
     } else if (!called.equals(scenario.stages(run))) {
       problems.add("stages: expected %s, called %s".formatted(scenario.stages(run), called));
     }
+    recorded.requests().stream()
+        .filter(request -> StoryWorkers.WRITE_STORY.equals(request.stage()))
+        .collect(groupingBy(StageRequest::input, TreeMap::new, counting()))
+        .forEach((input, calls) -> {
+          if (calls != 1) {
+            problems.add("%s was written %d times, not once".formatted(input, calls));
+          }
+        });
     recorded.requests().stream()
         .filter(request -> ParallelWorkflow.VOTE.equals(request.stage()))
         .collect(groupingBy(StageRequest::input, TreeMap::new, counting()))

@@ -51,7 +51,7 @@ The draft and the editor's changes SHALL be fenced and escaped in every request,
 ## MODIFIED Requirements
 
 ### Requirement: In-scope stories not shown
-An answered digest SHALL carry the number of in-scope stories that did not fit and whether that number is approximate. The baseline's and the evaluator-optimizer's SHALL be approximate, since the model counts. The chain's, the route's and the parallel variant's SHALL be exact, since code counts the grouped stories beyond the first 10. A count above 0 with fewer than 10 stories, or a negative count, SHALL be invalid.
+An answered digest SHALL carry the number of in-scope stories that did not fit and whether that number is approximate. The baseline's and the evaluator-optimizer's SHALL be approximate, since the model counts. Every other variant's SHALL be exact, since code counts the grouped or planned stories beyond the first 10. A count above 0 with fewer than 10 stories, or a negative count, SHALL be invalid.
 
 #### Scenario: Busy day
 - **WHEN** a client asks for the baseline digest of 2026-02-20, which has 12 in-scope stories, and the model returns 10 stories and a count of 2
@@ -69,6 +69,10 @@ An answered digest SHALL carry the number of in-scope stories that did not fit a
 - **WHEN** the route groups 12 stories of several categories
 - **THEN** the body shows the first 10 in the grouping's order and 2 not shown, marked exact, after 10 writer calls
 
+#### Scenario: Counted by code after the plan
+- **WHEN** `plan` returns 12 stories
+- **THEN** the body shows the first 10 in the plan's order and 2 not shown, marked exact
+
 #### Scenario: Counted by the writer
 - **WHEN** the returned draft of the evaluator-optimizer has 10 stories and a count of 2
 - **THEN** the body shows 2 not shown, marked approximate
@@ -77,14 +81,14 @@ An answered digest SHALL carry the number of in-scope stories that did not fit a
 The relevance rule SHALL be one versioned prompt that names its four areas (stablecoins, the movement of money, agentic payments, onchain payments) and excludes price moves and unrelated crypto news. Every variant SHALL use it, no keyword filter SHALL replace it, and it SHALL hold no publisher's text.
 
 #### Scenario: In the request
-- **WHEN** the baseline calls the model, or the `select` stage of the chain or the route, or a vote of the parallel variant, or any stage of the evaluator-optimizer, does
+- **WHEN** the baseline calls the model, or the `select` stage of the chain or the route, or a vote of the parallel variant, or the `plan` stage, or any stage of the evaluator-optimizer, does
 - **THEN** the system prompt holds the relevance rule's text unchanged and the run records its version
 
 ### Requirement: Ranking rule shared by every variant
 The ranking rule SHALL be one versioned prompt that orders stories: decisions that change what firms may do, then launches and deals that move real money or reach many users, then stories several publishers cover, then the rest. The digest SHALL keep the order the model gave.
 
 #### Scenario: In the request and the body
-- **WHEN** the baseline calls the model, or the `group` stage of the chain, the route or the parallel variant, or any stage of the evaluator-optimizer, does, and the run is answered
+- **WHEN** the baseline calls the model, or the `group` stage of the chain, the route or the parallel variant, or the `plan` stage, or any stage of the evaluator-optimizer, does, and the run is answered
 - **THEN** the system prompt holds the ranking rule's text unchanged, and the body lists the stories in that reply's order
 
 ### Requirement: Runs are traced by variant and stage
@@ -105,6 +109,10 @@ Each run SHALL be one trace whose run span carries the variant, the outcome, the
 #### Scenario: Parallel run
 - **WHEN** a parallel run is answered
 - **THEN** every vote has a chat span of stage `vote` in the run's trace
+
+#### Scenario: Orchestrator run
+- **WHEN** an orchestrator-workers run of three stories is answered
+- **THEN** its trace has a chat span of stage `plan` under the run span, and three child run spans, each with a chat span of stage `write-story`
 
 #### Scenario: Evaluator-optimizer run
 - **WHEN** a run is answered after one rewrite

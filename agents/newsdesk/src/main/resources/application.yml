@@ -64,6 +64,11 @@ newsdesk:
     parallel:
       vote-system: v1
       vote-item: v1
+    # A worker gets its story in the route's write-story.
+    orchestrator-workers:
+      plan-system: v1
+      plan-items: v1
+      worker-system: v1
     # The first draft is asked for with the baseline's news-day.
     evaluator-optimizer:
       writer-system: v1
@@ -98,6 +103,13 @@ newsdesk:
       base-tokens: 80000
       tokens-per-item: 8000
       timeout: 600s
+    # One plan and a worker for each of 10 stories, and a repair for each. The workers share the
+    # tokens the plan left.
+    orchestrator-workers:
+      max-steps: 22
+      base-tokens: 120000
+      tokens-per-item: 1200
+      timeout: 360s
     # Three drafts, a review of each, and a repair for each. An item is sent with every call. The
     # editor scores from 1 to 10; a draft at the pass mark or above is the answer.
     evaluator-optimizer:
@@ -107,8 +119,8 @@ newsdesk:
       timeout: 600s
       pass-mark: 8
   calls:
-    # Model calls the parallel votes of all runs may have in flight together. No more than the
-    # database pool above: a vote whose save finds no connection in time is not saved.
+    # Model calls the votes and workers of all runs may have in flight together. No more than the
+    # database pool above: a reply whose save finds no connection in time is not saved.
     max-concurrent: 5
   corpus:
     # The folder that holds captures/ and labels/, as the private corpus repository does. The default

@@ -23,6 +23,7 @@ public record VariantProperties(
     @Valid @NotNull Limits chain,
     @Valid @NotNull Limits route,
     @Valid @NotNull VoteLimits parallel,
+    @Valid @NotNull Limits orchestratorWorkers,
     @Valid @NotNull EditorLimits evaluatorOptimizer) {
 
   public record Limits(

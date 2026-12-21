@@ -18,6 +18,7 @@ public enum Variant {
   CHAIN("chain"),
   ROUTE("route"),
   PARALLEL("parallel"),
+  ORCHESTRATOR_WORKERS("orchestrator-workers"),
   EVALUATOR_OPTIMIZER("evaluator-optimizer");
 
   public static final Variant DEFAULT = CHAIN;

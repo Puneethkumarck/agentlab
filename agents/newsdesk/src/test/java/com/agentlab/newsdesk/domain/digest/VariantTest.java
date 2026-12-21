@@ -31,7 +31,7 @@ class VariantTest {
     assertThatThrownBy(() -> Variant.of(id))
         .isInstanceOf(UnknownVariantException.class)
         .hasMessage(
-            "Unknown variant; the variants are: baseline, chain, route, parallel, evaluator-optimizer");
+            "Unknown variant; the variants are: baseline, chain, route, parallel, orchestrator-workers, evaluator-optimizer");
   }
 
   @Test

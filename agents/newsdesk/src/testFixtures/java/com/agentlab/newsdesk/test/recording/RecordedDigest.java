@@ -81,6 +81,22 @@ public final class RecordedDigest {
         false);
   }
 
+  public static DigestResponse ofOrchestrator(ModelRecording recording, NewsDayState day) {
+    var planned = answer(recording.replies().getFirst()).path("stories");
+    var inputs = recording.requests().stream().map(StageRequest::input).toList();
+    var written = recording.replies().size() - 1;
+    return new DigestResponse(
+        IntStream.rangeClosed(1, written)
+            .mapToObj(story ->
+                plannedStory(
+                    planned.path(story - 1),
+                    answer(recording.replies().get(inputs.indexOf("stories=" + story))),
+                    day))
+            .toList(),
+        planned.size() - written,
+        false);
+  }
+
   private static JsonNode answer(JsonNode reply) {
     var text =
         reply

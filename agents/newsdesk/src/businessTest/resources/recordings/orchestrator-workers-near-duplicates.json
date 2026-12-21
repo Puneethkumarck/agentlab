@@ -1,0 +1,144 @@
+{
+  "scenario" : "orchestrator-workers-near-duplicates",
+  "question" : "The orchestrator-workers digest of 2026-02-24",
+  "model" : "claude-opus-5-5",
+  "recordedAt" : "2026-12-21",
+  "requests" : [ {
+    "stage" : "plan",
+    "input" : "items=1,2,3,4,5,6,7,8"
+  }, {
+    "stage" : "write-story",
+    "input" : "stories=1"
+  }, {
+    "stage" : "write-story",
+    "input" : "stories=3"
+  }, {
+    "stage" : "write-story",
+    "input" : "stories=2"
+  } ],
+  "replies" : [ {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_1",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "CAQSmwoKEAgkGAI4AUIIdGhpbmtpbmcSDO33JzsGp3sgra/TkRoMZDXv6xC39vIhOCZeIjAS6Ntu1QnPZa0iQJbyn5peqhUBzRtWDrXzv/NX420AuKb5hQCOxVJOgDSDw4K5c3cquAkz+DMTBmC3Z5skqlHSkekuTKe2lsC+Wq6W088Nx4woAyrWQSygrnQ56pc/BiRFCpMJwtVBfcpuAZxs2ZeqGhrt+qHAfgefqxdOZXcQbjso1o7VFamU+AGIS5giV4g1vuei8VAd09kCBb3I1um450NFt0C0ofuyQAaFyPmk295GPIC6hQQUKJPsec3PLjFptILPH8547+tJtOMS8LRfcYMrvnzUb33F7QCraDr319zlicPCUfov1qseCaxVFilafmYnxMpPEzkSSa9JH5ElcB6Hu872BslWqBAz2iTjJd7yc+RkL+JBWykY6Vn8gADAMNW0GyojEkf0FJm+NXRONHEAG28xdDe6m/Ez8ksftNtp5jd0YWCXfu6e0qbOm76cox2LLT3jayZ1vUcKnl0LZhY4lPtDOwNIyF0yxlKw58/gsWL1rbIY30bihuXePcQoDc+BNIS6WNOPYA2OMY6Mt1kiFd6sNS6MMuchez3sQXLdUR6dtjyIoy5lmK5aQTO081XbsB3W+LA1Qzc3ayo8HF1t+3rS01EDIgjk9KF6YEF7esQ/x3SP96yy9XWEKfSyqjpu0WElnAR/u0iQJr3n76FCsH8S11ussnvLOEwYK17ZTaFHS5iYrX/Th8k6WJcrmDLiYkv1HPAwSCCQZQD8ISLc9l9iINUGm88S8ODQ4tLCqDJ5o0Ew/IWHsybxEUH0pFSstY+J1szF3ot5VfTIZzeuf/lvs2UUbCRwvf7/Jp3M4zICjsV3hfsKbViHmWQWjTq28vi061ul2fYiQvSxHXFD9CmjtEiupW6pP87X8J0G27x4lUfUVyw/GiH6h2H4utRQs6G9AsBFIzlINQOIQVSqo5etfifCmn/vNIsomVQB7Qis+NzpT6wb8DZTa/VrgSANw7oFU3IQsffYccEBy45Q2+Ws7/RL6Jxkn4jqMaQBCfyHv1BXGWCrc/RqzpwkgK5ndXM17OwX3LzndZq+B5yuiG2bRjLJawunrA5MqJs+8J/ygw8NB66KXycbstO7uK1fOf58QApIjLvtIG1z/SC/CF+PXD6eIKKetH2FtwTiNi2cA6KDDyMd37wDELXtwqPg1T6THqPC86YR8dyExPrmju1eQl/LgDigI1bwnOfmRVJQQRfPhjrgwJAna2yoUzcyUnMVG6o4TvUMxSa2rnsx5Xjw3RVkvNsxozXaM5BGVXthTCg9Cnbm0SLzc9uE4y3EU0EU55ANZo3YdXs3UOOnKD5UqClSEyOAqVIfOkcgFiGIQjK6Oh8+TRBnGeoZu0qIKNMItvEJDL+HGAvrw8vs4RN13popyxiQFxmK5fERLLVZLTRgmV10+dufxZjrhkistejsfrbv8l6emfLTrOQQq32LrpFQhAzAWhPvCANmB3Q80TlO7LwCdPN7T5V4IXfZ5indV0mwhvGpEiiO83rT0r6tv591U5XNZqd2TYvVG++WIl0S/cP6YjZg8DffUF1oz87lOWgLqn7oOMSCPbi3H1UmW5mC2ua4aGU1wUDkEGZlPl+QWGiCwqE5JAU/QB2XxofsuFr5xz6h2cjPy+DLI2T9aE9sPIJe+2pN51iZV7kfITDYN5Dmu6tZnS2I5hpY4xSGNQhKHRgB"
+    }, {
+      "type" : "text",
+      "text" : "{\"stories\":[{\"items\":[1,2,3],\"category\":\"REGULATION\"},{\"items\":[4,5,8],\"category\":\"TECHNOLOGY\"},{\"items\":[6],\"category\":\"TECHNOLOGY\"}]}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 535,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1568,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 348,
+      "output_tokens_details" : {
+        "thinking_tokens" : 268
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_2",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "text",
+      "text" : "{\"topics\":[\"PAYMENTS\"],\"summary\":\"A regulator fined payment firm Larkspur Pay 4 million after finding 12,000 refunds paid after the deadline. The firm will also repay customers.\"}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 240,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1127,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 74,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_3",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "text",
+      "text" : "{\"topics\":[\"AGENTIC_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Software agents can now pay parking fines in Northmark, with drivers approving an agent once and letting it pay within a limit they set.\"}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 107,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1127,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 79,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_4",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "text",
+      "text" : "{\"topics\":[\"STABLECOIN\"],\"summary\":\"Dunmore Bank launched its own dollar stablecoin on two public chains, redeemable at par from launch day. More than 9 million was issued on the first day, most of it to three payment firms.\"}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 222,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 1127,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 84,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  } ]
+}

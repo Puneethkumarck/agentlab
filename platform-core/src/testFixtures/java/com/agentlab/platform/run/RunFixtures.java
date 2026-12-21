@@ -7,7 +7,9 @@ import com.agentlab.platform.audit.AuditLog;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.IntStream;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class RunFixtures {
@@ -35,6 +37,31 @@ public final class RunFixtures {
       RunBudget budget, AtomicLong clock, PaidUsage carried, StageOutputs outputs) {
     return new RunContext(
         RunId.random(), budget, clock::get, RunStopListener.NONE, null, carried, outputs);
+  }
+
+  public static RunContext workflow(
+      RunBudget budget, AtomicLong clock, List<Stopped> stops, StageOutputs outputs) {
+    return new RunContext(
+        RunId.random(),
+        budget,
+        clock::get,
+        (runId, outcome, usage) -> stops.add(new Stopped(runId, outcome, usage)),
+        null,
+        PaidUsage.NONE,
+        outputs);
+  }
+
+  public static void usedBy(RunContext run, long tokens) {
+    run.reserveStep();
+    run.afterModelCall(tokens, Step.of());
+  }
+
+  public static List<RunContext> startedTogether(ChildRuns children, int count) {
+    var started =
+        IntStream.range(0, count)
+            .mapToObj(child -> CompletableFuture.supplyAsync(() -> children.start().orElseThrow()))
+            .toList();
+    return started.stream().map(CompletableFuture::join).toList();
   }
 
   public static RunContext run(RunBudget budget, AtomicLong clock) {

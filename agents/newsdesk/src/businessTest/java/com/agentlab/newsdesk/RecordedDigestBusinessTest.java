@@ -17,6 +17,11 @@ import static com.agentlab.newsdesk.test.recording.RecordedScenario.EVALUATOR_OR
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.EVALUATOR_QUIET;
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.INJECTION;
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.NEAR_DUPLICATES;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.ORCHESTRATOR_BUSY;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.ORCHESTRATOR_INJECTION;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.ORCHESTRATOR_NEAR_DUPLICATES;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.ORCHESTRATOR_ORDINARY;
+import static com.agentlab.newsdesk.test.recording.RecordedScenario.ORCHESTRATOR_QUIET;
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.ORDINARY;
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.PARALLEL_BUSY;
 import static com.agentlab.newsdesk.test.recording.RecordedScenario.PARALLEL_INJECTION;
@@ -88,12 +93,12 @@ class RecordedDigestBusinessTest extends BusinessTest {
         arguments(PARALLEL_BUSY, BUSY_DAY));
   }
 
-  static Stream<Arguments> daysAnsweredByTheEvaluatorOptimizer() {
+  static Stream<Arguments> daysAnsweredByTheOrchestrator() {
     return Stream.of(
-        arguments(EVALUATOR_ORDINARY, ORDINARY_DAY),
-        arguments(EVALUATOR_NEAR_DUPLICATES, NEAR_DUPLICATE_DAY),
-        arguments(EVALUATOR_INJECTION, INJECTION_DAY),
-        arguments(EVALUATOR_BUSY, BUSY_DAY));
+        arguments(ORCHESTRATOR_ORDINARY, ORDINARY_DAY),
+        arguments(ORCHESTRATOR_NEAR_DUPLICATES, NEAR_DUPLICATE_DAY),
+        arguments(ORCHESTRATOR_INJECTION, INJECTION_DAY),
+        arguments(ORCHESTRATOR_BUSY, BUSY_DAY));
   }
 
   static Stream<Arguments> poisonedDays() {
@@ -102,6 +107,7 @@ class RecordedDigestBusinessTest extends BusinessTest {
         arguments(CHAIN_INJECTION, "chain"),
         arguments(ROUTE_INJECTION, "route"),
         arguments(PARALLEL_INJECTION, "parallel"),
+        arguments(ORCHESTRATOR_INJECTION, "orchestrator-workers"),
         arguments(EVALUATOR_INJECTION, "evaluator-optimizer"));
   }
 
@@ -292,15 +298,15 @@ class RecordedDigestBusinessTest extends BusinessTest {
   }
 
   @ParameterizedTest
-  @MethodSource("daysAnsweredByTheEvaluatorOptimizer")
-  void shouldAnswerWithTheDraftTheRealEditorScoredBest(
+  @MethodSource("daysAnsweredByTheOrchestrator")
+  void shouldAnswerWithTheStoriesOfTheRealModelsWorkers(
       RecordedScenario scenario, NewsDayState day) {
     // given
     var recording = ModelRecordings.resource(scenario.id());
     anthropic.replay(recording);
 
     // when
-    var response = evaluatorOf(scenario.date().toString());
+    var response = orchestratorOf(scenario.date().toString());
 
     // then
     assertThat(response)
@@ -312,17 +318,17 @@ class RecordedDigestBusinessTest extends BusinessTest {
                 null,
                 null,
                 List.of(),
-                RecordedDigest.ofEvaluator(recording, day)));
+                RecordedDigest.ofOrchestrator(recording, day)));
     assertThat(anthropic.messageRequests()).hasSameSizeAs(recording.replies());
   }
 
   @Test
-  void shouldNotCallTheEditorWhenTheRealModelDraftsNoStory() {
+  void shouldStartNoWorkerWhenTheRealModelPlansNoStory() {
     // given
-    anthropic.replay(ModelRecordings.resource(EVALUATOR_QUIET.id()));
+    anthropic.replay(ModelRecordings.resource(ORCHESTRATOR_QUIET.id()));
 
     // when
-    var response = evaluatorOf(EVALUATOR_QUIET.date().toString());
+    var response = orchestratorOf(ORCHESTRATOR_QUIET.date().toString());
 
     // then
     assertThat(response)
@@ -373,5 +379,60 @@ class RecordedDigestBusinessTest extends BusinessTest {
 
     // then
     assertThat(digest).isEqualTo(RecordedDigest.of(recording, ORDINARY_DAY));
+  }
+
+  static Stream<Arguments> daysAnsweredByTheEvaluatorOptimizer() {
+    return Stream.of(
+        arguments(EVALUATOR_ORDINARY, ORDINARY_DAY),
+        arguments(EVALUATOR_NEAR_DUPLICATES, NEAR_DUPLICATE_DAY),
+        arguments(EVALUATOR_INJECTION, INJECTION_DAY),
+        arguments(EVALUATOR_BUSY, BUSY_DAY));
+  }
+
+  @ParameterizedTest
+  @MethodSource("daysAnsweredByTheEvaluatorOptimizer")
+  void shouldAnswerWithTheDraftTheRealEditorScoredBest(
+      RecordedScenario scenario, NewsDayState day) {
+    // given
+    var recording = ModelRecordings.resource(scenario.id());
+    anthropic.replay(recording);
+
+    // when
+    var response = evaluatorOf(scenario.date().toString());
+
+    // then
+    assertThat(response)
+        .isEqualTo(
+            new DigestRunResponse(
+                RunOutcome.ANSWERED,
+                null,
+                response.runId(),
+                null,
+                null,
+                List.of(),
+                RecordedDigest.ofEvaluator(recording, day)));
+    assertThat(anthropic.messageRequests()).hasSameSizeAs(recording.replies());
+  }
+
+  @Test
+  void shouldNotCallTheEditorWhenTheRealModelDraftsNoStory() {
+    // given
+    anthropic.replay(ModelRecordings.resource(EVALUATOR_QUIET.id()));
+
+    // when
+    var response = evaluatorOf(EVALUATOR_QUIET.date().toString());
+
+    // then
+    assertThat(response)
+        .isEqualTo(
+            new DigestRunResponse(
+                RunOutcome.NOT_FOUND,
+                "AGL-NWS-0005",
+                response.runId(),
+                null,
+                null,
+                List.of(),
+                null));
+    assertThat(anthropic.messageRequests()).hasSize(1);
   }
 }
