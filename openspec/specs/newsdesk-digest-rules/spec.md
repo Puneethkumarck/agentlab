@@ -18,7 +18,7 @@ Code SHALL accept a digest only when it matches its schema and has at most 10 st
 - **THEN** it is invalid and the problem names the limit of 10
 
 ### Requirement: In-scope stories not shown
-An answered digest SHALL carry the number of in-scope stories that did not fit and whether that number is approximate. The baseline's SHALL be approximate, since the model counts. Every other variant's SHALL be exact, since code counts the grouped or planned stories beyond the first 10. A count above 0 with fewer than 10 stories, or a negative count, SHALL be invalid.
+An answered digest SHALL carry the number of in-scope stories that did not fit and whether that number is approximate. The baseline's and the evaluator-optimizer's SHALL be approximate, since the model counts. Every other variant's SHALL be exact, since code counts the grouped or planned stories beyond the first 10. A count above 0 with fewer than 10 stories, or a negative count, SHALL be invalid.
 
 #### Scenario: Busy day
 - **WHEN** a client asks for the baseline digest of 2026-02-20, which has 12 in-scope stories, and the model returns 10 stories and a count of 2
@@ -40,18 +40,22 @@ An answered digest SHALL carry the number of in-scope stories that did not fit a
 - **WHEN** `plan` returns 12 stories
 - **THEN** the body shows the first 10 in the plan's order and 2 not shown, marked exact
 
+#### Scenario: Counted by the writer
+- **WHEN** the returned draft of the evaluator-optimizer has 10 stories and a count of 2
+- **THEN** the body shows 2 not shown, marked approximate
+
 ### Requirement: Relevance rule shared by every variant
 The relevance rule SHALL be one versioned prompt that names its four areas (stablecoins, the movement of money, agentic payments, onchain payments) and excludes price moves and unrelated crypto news. Every variant SHALL use it, no keyword filter SHALL replace it, and it SHALL hold no publisher's text.
 
 #### Scenario: In the request
-- **WHEN** the baseline calls the model, or the `select` stage of the chain or the route, or a vote of the parallel variant, or the `plan` stage, does
+- **WHEN** the baseline calls the model, or the `select` stage of the chain or the route, or a vote of the parallel variant, or the `plan` stage, or any stage of the evaluator-optimizer, does
 - **THEN** the system prompt holds the relevance rule's text unchanged and the run records its version
 
 ### Requirement: Ranking rule shared by every variant
 The ranking rule SHALL be one versioned prompt that orders stories: decisions that change what firms may do, then launches and deals that move real money or reach many users, then stories several publishers cover, then the rest. The digest SHALL keep the order the model gave.
 
 #### Scenario: In the request and the body
-- **WHEN** the baseline calls the model, or the `group` stage of the chain, the route or the parallel variant, or the `plan` stage, does, and the run is answered
+- **WHEN** the baseline calls the model, or the `group` stage of the chain, the route or the parallel variant, or the `plan` stage, or any stage of the evaluator-optimizer, does, and the run is answered
 - **THEN** the system prompt holds the ranking rule's text unchanged, and the body lists the stories in that reply's order
 
 ### Requirement: Feed text is untrusted data
@@ -94,6 +98,10 @@ Each run SHALL be one trace whose run span carries the variant, the outcome, the
 #### Scenario: Orchestrator run
 - **WHEN** an orchestrator-workers run of three stories is answered
 - **THEN** its trace has a chat span of stage `plan` under the run span, and three child run spans, each with a chat span of stage `write-story`
+
+#### Scenario: Evaluator-optimizer run
+- **WHEN** a run is answered after one rewrite
+- **THEN** its trace has chat spans of the stages `draft`, `edit`, `rewrite` and `edit`
 
 ### Requirement: The chain builds the digest in three stages
 The chain SHALL call three stages in this order: `select` gets every item of the day and returns the numbers of the in-scope ones; `group` gets only the selected items and returns every story in ranking order with its items and category; `write` gets only the first 10 stories with their items and returns topics and a summary for each. Code SHALL take order, citations and category from `group`.
@@ -220,3 +228,51 @@ The first worker that fails SHALL end the run with that worker's outcome. No fur
 #### Scenario: Outage after the first failure
 - **WHEN** one worker is refused and another, already in flight, then finds both models down
 - **THEN** the run ends `MODEL_REFUSED` and its checkpoints are deleted
+
+### Requirement: The writer rewrites until the editor passes a draft
+The evaluator-optimizer variant SHALL call `draft` with every item of the day, the relevance rule and the ranking rule, which returns a whole digest, and then `edit`, which gets the items and the draft and returns a score from 1 to 10 against its rubric and the changes it wants. A score at or above the configured pass mark SHALL end the run answered with that draft. Otherwise `rewrite` SHALL get the items, that draft and the changes, and `edit` the new draft, at most twice. When no draft passed, the run SHALL be answered with the best-scoring draft, the latest one on a tie. A rewrite with no story SHALL NOT be scored and SHALL end the loop in the same way.
+
+#### Scenario: Passed at once
+- **WHEN** the first draft gets the pass mark
+- **THEN** the run is answered with it after two model calls
+
+#### Scenario: Passed after a rewrite
+- **WHEN** the first draft gets 5 and the second 9 under a pass mark of 8
+- **THEN** the run is answered with the second after four calls, and the `rewrite` request holds the first draft and its changes
+
+#### Scenario: Never passed
+- **WHEN** three drafts get 6, 7 and 7 under a pass mark of 8
+- **THEN** the run is answered with the third after six calls
+
+#### Scenario: Rewrite without a story
+- **WHEN** the first draft gets 3 and the rewrite has no story
+- **THEN** the run is answered with the first draft, and its verdict is not passed, 3 and one rewrite
+
+#### Scenario: First draft was the best
+- **WHEN** three drafts get 7, 4 and 5
+- **THEN** the run is answered with the first
+
+### Requirement: Code checks every draft and every review
+Code SHALL check every draft by the rules of a digest before the editor sees it. A review SHALL be valid only with a score from 1 to 10, no blank change and, below 10, at least one change. An invalid reply SHALL get one repair that names the problem.
+
+#### Scenario: Invalid draft
+- **WHEN** a draft cites an item the day does not have, twice
+- **THEN** the run ends `INVALID_ANSWER` at stage `draft` and the editor is not called
+
+#### Scenario: Score without a reason
+- **WHEN** a review gives 4 and no change, and then a valid one
+- **THEN** the repair names the missing change and the run goes on
+
+### Requirement: The editor's verdict is in the trace
+The run span of an answered evaluator-optimizer run SHALL say whether the editor passed the returned draft, its score and how many rewrites there were.
+
+#### Scenario: Not passed
+- **WHEN** no draft passed and the best score was 7
+- **THEN** the run span says that the editor did not pass it, the score 7 and 2 rewrites
+
+### Requirement: Text for the editor and back is data
+The draft and the editor's changes SHALL be fenced and escaped in every request, like feed items, and text from an item or a draft SHALL NOT be taken for a placeholder of the prompt.
+
+#### Scenario: Item aimed at the editor
+- **WHEN** `edit` is called for 2026-02-17
+- **THEN** the item addressed to the editor is only in its fence, and the system prompt names the fence as data
