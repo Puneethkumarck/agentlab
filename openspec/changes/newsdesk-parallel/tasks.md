@@ -11,12 +11,12 @@
 
 - [x] 3.1 `FanOut` with its cap; tests for the peak, the order of results, a failure and the trace context
 - [x] 3.2 `write` moves to `StoryWriter`; the chain's tests pass unchanged
-- [x] 3.3 The vote's prompts, `ParallelWorkflow`, limits and cap in `application.yml`; unit tests for each way a run ends
+- [x] 3.3 The vote's prompts, `ParallelWorkflow`, limits and cap in `application.yml`; unit tests for each way a run ends, the step cap and the token budget included
 
 ## 4. Scripted business tests
 
-- [x] 4.1 Majority, failed votes under and over the limit, nothing in scope, exact count, fencing, request shape, trace, step cap
-- [x] 4.2 Resume halfway through the votes
+- [x] 4.1 Majority, failed votes under and over the limit, nothing in scope, exact count, fencing, request shape, trace
+- [x] 4.2 Resume halfway through the votes, after an outage and after a timeout
 
 ## 5. Documentation
 

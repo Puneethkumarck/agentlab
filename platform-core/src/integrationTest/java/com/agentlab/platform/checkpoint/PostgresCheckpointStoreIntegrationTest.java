@@ -83,7 +83,7 @@ class PostgresCheckpointStoreIntegrationTest {
     var resumed = store.claim(claimBy(SECOND));
 
     // then
-    assertThat(resumed.earlierRun()).contains(new EarlierRun(FIRST, TWO_STEPS));
+    assertThat(resumed.earlierRun()).contains(new EarlierRun(FIRST, TWO_STEPS, 2));
     assertThat(resumed.find("select", "items=1,2")).contains(SELECT.output());
     assertThat(resumed.find("group", "items=1")).contains(GROUP.output());
     assertThat(resumed.find("select", "items=1")).isEmpty();
@@ -112,7 +112,7 @@ class PostgresCheckpointStoreIntegrationTest {
     var resumed = store.claim(claimBy(SECOND));
 
     // then
-    assertThat(resumed.earlierRun()).contains(new EarlierRun(FIRST, TWO_STEPS));
+    assertThat(resumed.earlierRun()).contains(new EarlierRun(FIRST, TWO_STEPS, 1));
   }
 
   @Test
@@ -273,7 +273,7 @@ class PostgresCheckpointStoreIntegrationTest {
     var next = store.claim(claimBy(SECOND));
 
     // then
-    assertThat(next.earlierRun()).contains(new EarlierRun(FIRST, TWO_STEPS));
+    assertThat(next.earlierRun()).contains(new EarlierRun(FIRST, TWO_STEPS, 1));
   }
 
   @Test

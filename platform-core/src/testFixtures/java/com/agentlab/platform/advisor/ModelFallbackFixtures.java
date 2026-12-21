@@ -88,7 +88,12 @@ public final class ModelFallbackFixtures {
   }
 
   public static Turn[] replyThenTransientFailures(ChatResponse reply, int count) {
-    return Stream.concat(Stream.of(Turn.of(reply)), Arrays.stream(transientFailures(count)))
+    return repliesThenTransientFailures(count, reply);
+  }
+
+  public static Turn[] repliesThenTransientFailures(int count, ChatResponse... replies) {
+    return Stream.concat(
+            Arrays.stream(replies).map(Turn::of), Arrays.stream(transientFailures(count)))
         .toArray(Turn[]::new);
   }
 

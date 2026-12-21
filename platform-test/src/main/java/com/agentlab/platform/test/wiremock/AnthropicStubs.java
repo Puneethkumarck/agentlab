@@ -98,6 +98,10 @@ public final class AnthropicStubs {
     server.stubFor(forModel(model).atPriority(FALLBACK_PRIORITY).willReturn(failure(status)));
   }
 
+  public void delayEveryReply(Duration delay) {
+    server.setGlobalFixedDelay(Math.toIntExact(delay.toMillis()));
+  }
+
   public void stubFailureForInput(String input, int status) {
     server.stubFor(
         post(urlPathEqualTo(MESSAGES_PATH))

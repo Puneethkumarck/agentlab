@@ -24,7 +24,7 @@
 
 **D7. The vote's prompt** holds the relevance rule and one item, and the reply is one boolean. A reason would multiply the output of hundreds of calls that nobody reads.
 
-**D8. Limits.** Steps: three per item, two later stages, and `repair-calls` (default 30) as the allowance. One repair per call, as in the other variants, would double a cap of about 450. Tokens: every vote sends the whole system prompt, about 1,000 tokens, and cached tokens count, so the budget is 80,000 plus 8,000 per item. Timeout 600 s. Tuned on the development day (#103).
+**D8. Limits.** Steps: three per item, two later stages, and `repair-calls` (default 30) as the allowance. One repair per call, as in the other variants, would double a cap of about 450. Tokens: every vote sends the whole system prompt, about 1,000 tokens, and cached tokens count, so the budget is 80,000 plus 8,000 per item. A resumed run carries the earlier steps, and must ask again for votes that left no usable checkpoint: those of the fallback model and failed ones. Its cap grows by that many (`EarlierRun.stepsToRepeat`), or it would stop short, lose its checkpoints and pay a third time. The carried token budget still bounds the spend. Timeout 600 s. Tuned on the development day (#103).
 
 **D9. The recorder expects three votes per item of the day**, then `group` and `write`. A fourth vote on an item is a repair, and the scenario fails.
 

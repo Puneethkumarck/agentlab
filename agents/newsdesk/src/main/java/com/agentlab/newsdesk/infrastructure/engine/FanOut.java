@@ -14,6 +14,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 import org.springframework.stereotype.Component;
+import org.springframework.util.ReflectionUtils;
 
 @Component
 public class FanOut implements AutoCloseable {
@@ -29,17 +30,17 @@ public class FanOut implements AutoCloseable {
 
   <T> List<T> all(List<Supplier<T>> calls) {
     var context = contexts.captureAll();
-    var failure = new AtomicReference<RuntimeException>();
+    var failure = new AtomicReference<Throwable>();
     var started = calls.stream().map(call -> start(call, context, failure)).toList();
     var results = started.stream().map(CompletableFuture::join).toList();
     if (failure.get() != null) {
-      throw failure.get();
+      ReflectionUtils.rethrowRuntimeException(failure.get());
     }
     return results.stream().flatMap(Optional::stream).toList();
   }
 
   private <T> CompletableFuture<Optional<T>> start(
-      Supplier<T> call, ContextSnapshot context, AtomicReference<RuntimeException> failure) {
+      Supplier<T> call, ContextSnapshot context, AtomicReference<Throwable> failure) {
     return CompletableFuture.supplyAsync(
         () -> {
           if (failure.get() != null) {
@@ -47,7 +48,7 @@ public class FanOut implements AutoCloseable {
           }
           try (var scope = context.setThreadLocals()) {
             return Optional.of(call.get());
-          } catch (RuntimeException failed) {
+          } catch (RuntimeException | Error failed) {
             failure.compareAndSet(null, failed);
             return Optional.empty();
           }

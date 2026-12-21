@@ -25,6 +25,7 @@ import com.agentlab.newsdesk.infrastructure.engine.StoryWriter;
 import com.agentlab.newsdesk.infrastructure.engine.WorkflowDigestAdapter;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.ChainReplyMapperImpl;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.DigestReplyMapperImpl;
+import com.agentlab.newsdesk.infrastructure.engine.mapper.ParallelReplyMapperImpl;
 import com.agentlab.newsdesk.infrastructure.engine.mapper.RouteReplyMapperImpl;
 import com.agentlab.platform.checkpoint.CheckpointStore;
 import com.agentlab.platform.checkpoint.EarlierRun;
@@ -112,6 +113,7 @@ public final class EngineFixtures {
                 writer,
                 stages,
                 prompts,
+                new ParallelReplyMapperImpl(),
                 variants)),
         options,
         event -> {},
@@ -127,7 +129,15 @@ public final class EngineFixtures {
     var store = new InMemoryCheckpointStore();
     var model = ScriptedChatModel.replying(text(selected(3)), refusal());
     engine(model, store).digest(dayOf(ORDINARY_DAY), Variant.CHAIN, false);
+    return resumable(store, usage);
+  }
+
+  public static InMemoryCheckpointStore resumable(InMemoryCheckpointStore ended, PaidUsage usage) {
+    var pinned =
+        ended.stages().stream()
+            .filter(stage -> stage.model().equals("primary"))
+            .toArray(SavedStage[]::new);
     return new InMemoryCheckpointStore(
-        new EarlierRun(RunId.random(), usage), store.stages().toArray(SavedStage[]::new));
+        new EarlierRun(RunId.random(), usage, pinned.length), pinned);
   }
 }

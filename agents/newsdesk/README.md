@@ -118,7 +118,7 @@ The relevance rule, the ranking rule and the variant's prompts are versioned fil
 | `newsdesk.variants.route.max-steps` | `24` | `select`, `group`, a writer for each of 10 stories, and a repair for each |
 | `newsdesk.variants.route.base-tokens`, `tokens-per-item` | `120000`, `1200` | As above. An item is sent up to three times, and a writer's prompt once per story |
 | `newsdesk.variants.route.timeout` | `480s` | Checked between model calls |
-| `newsdesk.variants.parallel.repair-calls` | `30` | Repairs all calls of a run may make together. The step cap is three votes per item, `group`, `write` and this |
+| `newsdesk.variants.parallel.repair-calls` | `30` | Repairs all calls of a run may make together. The step cap is three votes per item, `group`, `write` and this. A resumed run also gets the steps of earlier calls whose answers it cannot reuse, such as the fallback model's |
 | `newsdesk.variants.parallel.base-tokens`, `tokens-per-item` | `80000`, `8000` | As above. Every vote sends the whole relevance rule, and cached tokens count |
 | `newsdesk.variants.parallel.timeout` | `600s` | Checked between model calls |
 | `newsdesk.calls.max-concurrent` | `5` | Votes in flight at once, over all runs together. Keep it at or below `DATABASE_POOL_SIZE`: a vote whose save finds no free connection within 2 s is not saved |

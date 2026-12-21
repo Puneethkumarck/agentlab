@@ -20,7 +20,7 @@ A day with no items SHALL end `NOT_FOUND` without a model call. A day whose item
 - **THEN** the run ends `NOT_FOUND` after twelve model calls
 
 ### Requirement: Bounded runs end with their outcome
-A run SHALL be bounded by the variant's step cap, timeout and a token budget that grows with the day's number of items. The step cap SHALL be the variant's designed number of calls plus one repair for each; for the parallel variant it SHALL be three per item of the day, plus its two later stages, plus a configured number of repairs. A run stopped by one of them, by the output guard or by a refusal SHALL return 200 with that outcome, its error code and the run ID, and no digest. A reply that crosses the token budget SHALL end the run so even when it is valid.
+A run SHALL be bounded by the variant's step cap, timeout and a token budget that grows with the day's number of items. The step cap SHALL be the variant's designed number of calls plus one repair for each; for the parallel variant it SHALL be three per item of the day, plus its two later stages, plus a configured number of repairs, and for a resumed run also plus the earlier calls whose answers it cannot reuse. A run stopped by one of them, by the output guard or by a refusal SHALL return 200 with that outcome, its error code and the run ID, and no digest. A reply that crosses the token budget SHALL end the run so even when it is valid.
 
 #### Scenario: Step cap
 - **WHEN** the step cap is 1 and the first reply needs a repair
@@ -68,3 +68,26 @@ A request for the same day, items and variant, under the same model and prompt v
 #### Scenario: Halfway through the votes
 - **WHEN** a parallel run stops by a model outage after some votes were answered, and the client sends the request again
 - **THEN** only the missing votes, `group` and `write` call the model
+
+#### Scenario: Votes of the fallback model are asked again
+- **WHEN** a parallel run moved to the fallback model, answered votes there, ended by a model outage and is sent again
+- **THEN** those votes are asked again without using up the steps the rest of the day needs, and the digest is answered
+
+### Requirement: Invalid answers name the stage
+A stage still invalid after its one repair, except a vote, SHALL end the run `INVALID_ANSWER` with `AGL-NWS-0001`, the run ID and the stage's name. A parallel run in which more than one vote in ten failed SHALL end the same way, naming the stage `vote`.
+
+#### Scenario: Invalid twice
+- **WHEN** both baseline replies cite an item the day does not have
+- **THEN** the body has outcome `INVALID_ANSWER`, the stage `digest` and no digest, after two model calls
+
+#### Scenario: A later stage
+- **WHEN** the chain's `group` stage is invalid twice
+- **THEN** the body has outcome `INVALID_ANSWER` and the stage `group`, after three model calls
+
+#### Scenario: One of the writers
+- **WHEN** the route's writer of a business story is invalid twice
+- **THEN** the body has outcome `INVALID_ANSWER`, the stage `write-business` and no digest
+
+#### Scenario: Too many failed votes
+- **WHEN** two of the twelve votes on a day of four items fail
+- **THEN** the body has outcome `INVALID_ANSWER` and the stage `vote`

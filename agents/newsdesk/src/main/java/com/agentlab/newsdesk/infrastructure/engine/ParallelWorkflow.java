@@ -8,6 +8,8 @@ import com.agentlab.newsdesk.domain.digest.Vote.Answer;
 import com.agentlab.newsdesk.domain.digest.Votes;
 import com.agentlab.newsdesk.domain.newsday.FeedItem;
 import com.agentlab.newsdesk.domain.newsday.NewsDay;
+import com.agentlab.newsdesk.infrastructure.engine.mapper.ParallelReplyMapper;
+import com.agentlab.platform.checkpoint.EarlierRun;
 import com.agentlab.platform.run.RunBudget;
 import com.agentlab.platform.run.RunContext;
 import com.agentlab.platform.stage.StageCaller;
@@ -40,6 +42,7 @@ public class ParallelWorkflow implements DigestWorkflow {
   private final StoryWriter writer;
   private final StageCaller stages;
   private final DigestPrompts prompts;
+  private final ParallelReplyMapper mapper;
   private final VariantProperties variants;
 
   @Override
@@ -50,6 +53,13 @@ public class ParallelWorkflow implements DigestWorkflow {
   @Override
   public RunBudget budget(NewsDay day) {
     return variants.parallel().budget(day.items().size());
+  }
+
+  @Override
+  public RunBudget resumedBudget(NewsDay day, EarlierRun earlier) {
+    var whole = budget(day);
+    return new RunBudget(
+        whole.maxSteps() + earlier.stepsToRepeat(), whole.tokenBudget(), whole.timeout());
   }
 
   @Override
@@ -73,16 +83,15 @@ public class ParallelWorkflow implements DigestWorkflow {
 
   private Stream<Supplier<Vote>> votesOn(FeedItem item, RunContext run, NewsDay day) {
     return IntStream.rangeClosed(1, Votes.PER_ITEM)
-        .mapToObj(number -> () -> new Vote(item.number(), answer(item, number, run, day)));
+        .mapToObj(number -> () -> vote(item, number, run, day));
   }
 
-  private Answer answer(FeedItem item, int number, RunContext run, NewsDay day) {
+  private Vote vote(FeedItem item, int number, RunContext run, NewsDay day) {
     var input = StageInput.items(List.of(item.number()));
     return switch (stages.vote(run, prompts.vote(day, item), input, number, OUTPUT)) {
-      case StageReply.Valid<VoteReply>(var reply) ->
-          reply.inScope() ? Answer.IN_SCOPE : Answer.OUT_OF_SCOPE;
-      case StageReply.Invalid<VoteReply> invalid -> Answer.FAILED;
-      case StageReply.Stopped<VoteReply> stopped -> Answer.FAILED;
+      case StageReply.Valid<VoteReply>(var reply) -> mapper.toDomain(item.number(), reply);
+      case StageReply.Invalid<VoteReply> invalid -> new Vote(item.number(), Answer.FAILED);
+      case StageReply.Stopped<VoteReply> stopped -> new Vote(item.number(), Answer.FAILED);
     };
   }
 }

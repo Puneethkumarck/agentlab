@@ -12,6 +12,7 @@ import com.agentlab.platform.test.wiremock.SharedWireMock;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 
+import java.time.Duration;
 import java.util.UUID;
 
 import org.jooq.DSLContext;
@@ -58,6 +59,7 @@ abstract class BusinessTest {
 
   protected void resetModel() {
     SharedWireMock.server().resetAll();
+    anthropic.delayEveryReply(Duration.ZERO);
     modelCircuitBreaker.reset();
   }
 

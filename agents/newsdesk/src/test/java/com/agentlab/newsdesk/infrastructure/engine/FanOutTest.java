@@ -14,6 +14,9 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.util.ReflectionUtils;
 
 class FanOutTest {
 
@@ -41,18 +44,24 @@ class FanOutTest {
     }
   }
 
-  @Test
-  void shouldThrowTheFailureItselfOnceTheCallsInFlightAreDone() {
+  static Stream<Throwable> failures() {
+    return Stream.of(
+        new IllegalStateException("the model is down"), new NoClassDefFoundError("missing"));
+  }
+
+  @ParameterizedTest
+  @MethodSource("failures")
+  void shouldThrowTheFailureItselfOnceTheCallsInFlightAreDone(Throwable failure) {
     // given
     var finished = new CopyOnWriteArrayList<Integer>();
     var otherStarted = new CompletableFuture<Void>();
     var hasFailed = new CompletableFuture<Void>();
-    var failure = new IllegalStateException("the model is down");
     Supplier<Integer> failing =
         () -> {
           otherStarted.join();
           hasFailed.complete(null);
-          throw failure;
+          ReflectionUtils.rethrowRuntimeException(failure);
+          return 0;
         };
     Supplier<Integer> inFlight =
         () -> {

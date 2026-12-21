@@ -29,7 +29,8 @@ import org.springframework.test.context.TestPropertySource;
 @TestPropertySource(
     properties = {
       "newsdesk.variants.chain.timeout=3500ms",
-      "newsdesk.variants.route.timeout=5500ms"
+      "newsdesk.variants.route.timeout=5500ms",
+      "newsdesk.variants.parallel.timeout=3500ms"
     })
 class ResumeBusinessTest extends BusinessTest {
 
@@ -201,6 +202,39 @@ class ResumeBusinessTest extends BusinessTest {
     assertThat(anthropic.messageHeaders("X-Stage"))
         .containsExactly("write-regulation", "write-technology");
     assertThat(anthropic.messageHeaders("X-Stage-Input")).containsExactly("stories=2", "stories=3");
+  }
+
+  @Test
+  void shouldAskEveryVoteOnceOverTwoRunsWhenTheFirstTimesOut() {
+    // given
+    anthropic.replay(
+        unanimous(10, 3)
+            .stage("group", "items=3", GROUPING)
+            .stage("write", "stories=1", WRITING)
+            .recording());
+    anthropic.delayEveryReply(Duration.ofSeconds(1));
+    var timedOut = send(PARALLEL).run();
+    anthropic.delayEveryReply(Duration.ZERO);
+
+    // when
+    var resumed = send(PARALLEL).run();
+
+    // then
+    assertThat(timedOut.outcome()).isEqualTo(RunOutcome.TIMEOUT);
+    assertThat(resumed)
+        .isEqualTo(
+            new DigestRunResponse(
+                RunOutcome.ANSWERED,
+                null,
+                resumed.runId(),
+                timedOut.runId(),
+                null,
+                List.of(),
+                DIGEST));
+    assertThat(anthropic.messageHeaders("X-Stage"))
+        .hasSize(32)
+        .filteredOn("vote"::equals)
+        .hasSize(30);
   }
 
   @Test

@@ -191,15 +191,15 @@ class StageCheckpointTest {
     var first = new SavedStage("berths", SAVED.input() + " vote=1", PRIMARY, VALID);
     var run = workflow(RunBudget.defaults(), nanos, CARRIED, new InMemoryStageOutputs(first));
     var stages = caller(model, guardrails);
+    var saved = stages.vote(run, MESSAGES, INPUT, 1, berths());
+    var askedForTheSaved = model.prompts().size();
 
     // when
-    var replies =
-        List.of(
-            stages.vote(run, MESSAGES, INPUT, 1, berths()),
-            stages.vote(run, MESSAGES, INPUT, 2, berths()));
+    var missing = stages.vote(run, MESSAGES, INPUT, 2, berths());
 
     // then
-    assertThat(replies).containsOnly(new StageReply.Valid<>(BERTHS));
+    assertThat(List.of(saved, missing)).containsOnly(new StageReply.Valid<>(BERTHS));
+    assertThat(askedForTheSaved).isZero();
     assertThat(model.prompts()).hasSize(1);
   }
 
