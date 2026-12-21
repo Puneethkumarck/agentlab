@@ -89,7 +89,14 @@ public class RunTelemetry {
     }
 
     public synchronized void tag(String name, String value) {
+      requireRunning();
       observation.highCardinalityKeyValue(name, value);
+    }
+
+    private void requireRunning() {
+      if (finished) {
+        throw new IllegalStateException("Run " + runId + " already finished");
+      }
     }
 
     public void fail(Throwable failure) {
@@ -97,9 +104,7 @@ public class RunTelemetry {
     }
 
     public synchronized void finish(RunContext run, String outcome, String prompts) {
-      if (finished) {
-        throw new IllegalStateException("Run " + runId + " already finished");
-      }
+      requireRunning();
       finished = true;
       var calls = run.calls();
       var usage = run.tokenUsage();

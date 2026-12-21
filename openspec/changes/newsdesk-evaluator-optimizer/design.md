@@ -20,7 +20,7 @@ The baseline returns a whole digest in one call, checked by `DraftDigest`. The o
 
 **D5. Placeholders are filled in one pass.** Three texts go into one prompt. Filling them one after another would let an item that holds `%DRAFT%` be filled itself.
 
-**D6. A draft with nothing in scope ends the run "not found"** and is not scored, whichever draft it is. There is no story to score, and a quiet day is a correct answer.
+**D6. A draft with nothing in scope is not scored.** There is no story to score. As the first draft it ends the run "not found", since a quiet day is a correct answer. As a rewrite it ends the loop, and the best scored draft is the answer: a change must not be able to talk the writer into dropping a whole day.
 
 **D7. Every draft and every review is checked.** A draft follows the baseline's rules. A review has a score from 1 to 10 and, below 10, at least one change. One still invalid after its repair ends the run `INVALID_ANSWER` at its stage, also in a rewrite, as #102 asks.
 

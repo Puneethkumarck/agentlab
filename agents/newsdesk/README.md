@@ -476,7 +476,7 @@ The valid reply of each stage, and of each vote, is saved in Postgres as a check
 | Parallel | `group`, `write` | As in the chain, with the same prompts | As in the chain | As in the chain |
 | Evaluator-optimizer | `draft` | Every item of the day | The whole digest | `DraftDigest`, as in the baseline. A draft without a story ends the run `NOT_FOUND`, and the editor is not called |
 | Evaluator-optimizer | `edit` | Every item of the day and the draft | A score from 1 to 10 and the changes to make | `Review`: the score is in range, and below 10 there is a change |
-| Evaluator-optimizer | `rewrite` | Every item of the day, the last draft and the changes | The whole digest | As for `draft` |
+| Evaluator-optimizer | `rewrite` | Every item of the day, the last draft and the changes | The whole digest | `DraftDigest`. A rewrite without a story ends the loop, and the best scored draft is the answer |
 
 In the chain, the route and the parallel variant, code takes the order, citations and category from `group` and counts the stories beyond the tenth, so a writer cannot change them and the count is exact.
 

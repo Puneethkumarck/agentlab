@@ -24,6 +24,6 @@ None.
 
 ## Impact
 
-- `agents/newsdesk`: the variant, prompts, configuration, eval, recorder and docs. `platform-core`: `RunSpan.tag`, `StageInput.drafts`.
+- `agents/newsdesk`: the variant, prompts, configuration, eval, recorder and docs. `platform-core`: `RunSpan.tag`, `StageInput.drafts`, `RunBudget.plusSteps` (which the parallel variant now uses too, with the same result).
 - The other variants' requests do not change, so their recordings stay valid.
 - One paid eval run under $3, and one paid recording by the owner.

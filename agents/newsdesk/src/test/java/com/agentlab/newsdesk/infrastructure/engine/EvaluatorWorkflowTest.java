@@ -93,7 +93,12 @@ class EvaluatorWorkflowTest {
             List.of(first, text(review(4)), text(review(9, CHANGE))),
             new DigestRun.Answered(ANY, firstDigest, new EditorVerdict(true, 9, 0))),
         arguments(List.of(nothing), new DigestRun.NotFound(ANY)),
-        arguments(List.of(first, text(review(3, CHANGE)), nothing), new DigestRun.NotFound(ANY)),
+        arguments(
+            List.of(first, text(review(3, CHANGE)), nothing),
+            new DigestRun.Answered(ANY, firstDigest, new EditorVerdict(false, 3, 1))),
+        arguments(
+            List.of(first, text(review(4, CHANGE)), second, text(review(3, CHANGE)), nothing),
+            new DigestRun.Answered(ANY, firstDigest, new EditorVerdict(false, 4, 2))),
         arguments(List.of(invalid, invalid), new DigestRun.InvalidAnswer(ANY, "draft")),
         arguments(
             List.of(first, text(review(0, CHANGE)), text(review(11))),

@@ -69,6 +69,7 @@ class EvaluatorBusinessTest extends BusinessTest {
     // then
     assertThat(response.digest())
         .isEqualTo(new DigestResponse(storiesOf(BUSY_DAY, 1, 10), 2, true));
+    assertThat(anthropic.messageHeaders("X-Stage")).containsExactly("draft", "edit");
   }
 
   @Test
@@ -94,6 +95,29 @@ class EvaluatorBusinessTest extends BusinessTest {
   }
 
   @Test
+  void shouldNotCallTheEditorForADraftThatStaysInvalid() {
+    // given
+    var invalid = endTurn(reply(0, story(SUMMARY, 99)));
+    anthropic.stubConversation(invalid, invalid);
+
+    // when
+    var response = evaluatorOf("2026-02-10");
+
+    // then
+    assertThat(response)
+        .isEqualTo(
+            new DigestRunResponse(
+                RunOutcome.INVALID_ANSWER,
+                "AGL-NWS-0001",
+                response.runId(),
+                null,
+                "draft",
+                null,
+                null));
+    assertThat(anthropic.messageHeaders("X-Stage")).containsExactly("draft", "draft");
+  }
+
+  @Test
   void shouldNameTheEditorsStageWhenItsReviewStaysInvalid() {
     // given
     anthropic.stubConversation(FIRST, endTurn(review(4)), endTurn(review(4)));
@@ -112,6 +136,8 @@ class EvaluatorBusinessTest extends BusinessTest {
                 "edit",
                 null,
                 null));
+    assertThat(anthropic.messageRequests().get(2).get("messages").toString())
+        .contains("a score below 10 needs at least one change");
   }
 
   @Test

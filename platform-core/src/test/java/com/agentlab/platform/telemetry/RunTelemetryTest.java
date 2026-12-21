@@ -227,6 +227,18 @@ class RunTelemetryTest {
   }
 
   @Test
+  void shouldRefuseAnAttributeForAFinishedRun() {
+    // given
+    var span = telemetry.start(RUN_ID, OPUS);
+    span.finish(RunFixtures.workflow(), "ANSWERED", "p");
+
+    // when/then
+    assertThatThrownBy(() -> span.tag("newsdesk.editor.score", "7"))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("Run " + RUN_ID + " already finished");
+  }
+
+  @Test
   void shouldPutAnAgentsOwnAttributeOnTheSpanAndOnNoMeter() {
     // given
     var span = telemetry.start(RUN_ID, OPUS);

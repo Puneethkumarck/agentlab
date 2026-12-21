@@ -87,7 +87,9 @@ public class EvaluatorWorkflow implements DigestWorkflow {
 
   private DigestRun edit(RunContext run, NewsDay day, DraftDigest draft, List<ScoredDraft> scored) {
     if (draft.hasNothingInScope()) {
-      return new DigestRun.NotFound(run.id());
+      return scored.isEmpty()
+          ? new DigestRun.NotFound(run.id())
+          : answered(run, day, scored, false, scored.size());
     }
     var number = scored.size() + 1;
     var output =
@@ -105,15 +107,20 @@ public class EvaluatorWorkflow implements DigestWorkflow {
         Stream.concat(earlier.stream(), Stream.of(new ScoredDraft(draft, review.score()))).toList();
     var isPassed = review.score() >= variants.evaluatorOptimizer().passMark();
     if (isPassed || earlier.size() == MOST_REWRITES) {
-      var best = ScoredDraft.best(scored);
-      return new DigestRun.Answered(
-          run.id(),
-          best.draft().citing(day, COUNTED_BY_THE_MODEL),
-          new EditorVerdict(isPassed, best.score(), earlier.size()));
+      return answered(run, day, scored, isPassed, earlier.size());
     }
     var number = scored.size();
     var messages = prompts.rewrite(day, number, draft, review);
     return write(run, day, REWRITE, messages, about(number), scored);
+  }
+
+  private static DigestRun answered(
+      RunContext run, NewsDay day, List<ScoredDraft> scored, boolean isPassed, int rewrites) {
+    var best = ScoredDraft.best(scored);
+    return new DigestRun.Answered(
+        run.id(),
+        best.draft().citing(day, COUNTED_BY_THE_MODEL),
+        new EditorVerdict(isPassed, best.score(), rewrites));
   }
 
   private static StageInput about(int draft) {

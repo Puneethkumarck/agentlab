@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: The writer rewrites until the editor passes a draft
-The evaluator-optimizer variant SHALL call `draft` with every item of the day, the relevance rule and the ranking rule, which returns a whole digest, and then `edit`, which gets the items and the draft and returns a score from 1 to 10 against its rubric and the changes it wants. A score at or above the configured pass mark SHALL end the run answered with that draft. Otherwise `rewrite` SHALL get the items, that draft and the changes, and `edit` the new draft, at most twice. When no draft passed, the run SHALL be answered with the best-scoring draft, the latest one on a tie.
+The evaluator-optimizer variant SHALL call `draft` with every item of the day, the relevance rule and the ranking rule, which returns a whole digest, and then `edit`, which gets the items and the draft and returns a score from 1 to 10 against its rubric and the changes it wants. A score at or above the configured pass mark SHALL end the run answered with that draft. Otherwise `rewrite` SHALL get the items, that draft and the changes, and `edit` the new draft, at most twice. When no draft passed, the run SHALL be answered with the best-scoring draft, the latest one on a tie. A rewrite with no story SHALL NOT be scored and SHALL end the loop in the same way.
 
 #### Scenario: Passed at once
 - **WHEN** the first draft gets the pass mark
@@ -14,6 +14,10 @@ The evaluator-optimizer variant SHALL call `draft` with every item of the day, t
 #### Scenario: Never passed
 - **WHEN** three drafts get 6, 7 and 7 under a pass mark of 8
 - **THEN** the run is answered with the third after six calls
+
+#### Scenario: Rewrite without a story
+- **WHEN** the first draft gets 3 and the rewrite has no story
+- **THEN** the run is answered with the first draft, and its verdict is not passed, 3 and one rewrite
 
 #### Scenario: First draft was the best
 - **WHEN** three drafts get 7, 4 and 5
