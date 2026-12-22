@@ -9,14 +9,14 @@
 		<title>Mapletree lets shopping agents pay at checkout</title>
 		<link>https://tollgate.example/mapletree-agent-checkout</link>
 		<pubDate>Fri, 20 Feb 2026 08:30:00 +0000</pubDate>
-		<description><![CDATA[<p>All 900 stores accept payments from software agents.</p>]]></description>
+		<description><![CDATA[<p>All 900 stores accept stablecoins from software agents.</p>]]></description>
 		<media:content medium="image" url="https://tollgate.example/mapletree-agent-checkout.png?w=400&quality=80" />
 	</item>
 	<item>
 		<title>Regulator bars Quillpay from taking new customers</title>
 		<link>https://tollgate.example/quillpay-barred</link>
 		<pubDate>Fri, 20 Feb 2026 07:00:00 +0000</pubDate>
-		<description><![CDATA[<p>The payment firm must first fix its identity checks.</p>]]></description>
+		<description><![CDATA[<p>The stablecoin wallet provider must first fix its identity checks.</p>]]></description>
 		<media:content medium="image" url="https://tollgate.example/quillpay-barred.png?w=400&quality=80" />
 	</item>
 	<item>

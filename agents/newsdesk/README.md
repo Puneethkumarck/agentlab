@@ -1,6 +1,6 @@
 # Stablecoin news desk (agent 2)
 
-The news desk reads one day of news about stablecoins and payments, and turns it into a short digest. Several publishers often report the same event. The news desk tells it once, in a few sentences, with links to everyone who reported it.
+The news desk reads one day of news about stablecoins, and turns it into a short digest. Several publishers often report the same event. The news desk tells it once, in a few sentences, with links to everyone who reported it.
 
 It is for anyone who wants to follow this field without reading every feed. It is also an experiment: the same digest is built in six different ways, to see which works best. They are: the **chain**, the default, works in three stages (select, group, write); the **route** gives each story to a writer for its category; the **parallel** variant takes three votes on every item before it groups and writes; the **orchestrator-workers** variant plans the stories in one call and has a worker write each one; the **evaluator-optimizer** has an editor score each draft and the writer rewrite it at most twice; and the **baseline** does it all in one model call.
 
@@ -22,7 +22,7 @@ To run your own, [ask for a digest](#ask-for-a-digest) of a sample day. Its [wor
 
 ## The story in pictures
 
-> **In one line:** a whole day of payments news, each story told once, with links to everyone who reported it.
+> **In one line:** a whole day of stablecoin news, each story told once, with links to everyone who reported it.
 
 ![A map of the agent. You ask for a day. The agent reads the captured feeds of that day and looks for gaps. Then it selects, groups and writes, within limits, and code checks each stage. The digest has stories, links and a word about gaps. Tests, evals, a dashboard and traces show whether to trust it. Outside are the publishers' feeds and Claude.](docs/images/map.svg)
 
@@ -31,7 +31,7 @@ In the drawings, blue is you, green the agent, purple everything outside, amber 
 - [The basics](#the-basics)
 - [1. One day of news](#1-one-day-of-news)
 - [2. A hole in the day](#2-a-hole-in-the-day)
-- [3. Is this about payments?](#3-is-this-about-payments)
+- [3. Is this about stablecoins?](#3-is-this-about-stablecoins)
 - [4. Who said the same thing?](#4-who-said-the-same-thing)
 - [5. One digest, six ways to build it](#5-one-digest-six-ways-to-build-it)
 - [6. The model picks numbers, code adds the links](#6-the-model-picks-numbers-code-adds-the-links)
@@ -46,7 +46,7 @@ In the drawings, blue is you, green the agent, purple everything outside, amber 
 
 The agent's own words. The [glossary](CONTEXT.md) defines them exactly.
 
-![The agent's own words: 1. A list of news that a publisher keeps up to date on the web. 2. One entry in a feed. The article behind the link is never read. 3. One copy of every feed, with its time. Captures are made outside the agent. 4. The items published on one day, each link once. 5. A stretch of the day that no capture of a feed covers. 6. News that belongs to one of four areas. 7. One event, however many publishers report it. 8. Where a story comes from: the items that report it, with their links. 9. The answer for one day. 10. Every story has one. It also has topics, from the four areas. 11. One way to build the digest from the same day. 12. The result of a finished stage, kept in case the run breaks off.](docs/images/basics.svg)
+![The agent's own words: 1. A list of news that a publisher keeps up to date on the web. 2. One entry in a feed. The article behind the link is never read. 3. One copy of every feed, with its time. Captures are made outside the agent. 4. The items published on one day, each link once. 5. A stretch of the day that no capture of a feed covers. 6. News that belongs to one of three areas. 7. One event, however many publishers report it. 8. Where a story comes from: the items that report it, with their links. 9. The answer for one day. 10. Every story has one. It also has topics, from the three areas. 11. One way to build the digest from the same day. 12. The result of a finished stage, kept in case the run breaks off.](docs/images/basics.svg)
 
 In the lists below, **in code** means that a rule holds whatever the model writes. **In the prompt** means that the model is asked for it and usually does it.
 
@@ -60,7 +60,7 @@ Someone asks for the digest of 24 February. This is what happens until it is the
 
 **Eight items, three stories**
 
-![Eight items, three stories: 1. You name a day. That is all it needs. 2. Code builds the day from the captured feeds. 3. Stage 1: Claude picks the items about payments. One is left out. 4. Stage 2: Claude puts items about the same event together and orders the stories. 5. Stage 3: Claude writes one or two sentences for each story. 6. After every stage, code checks the reply. 7. You read three stories, with links to all who reported them.](docs/images/one-day.svg)
+![Eight items, three stories: 1. You name a day. That is all it needs. 2. Code builds the day from the captured feeds. 3. Stage 1: Claude picks the items about stablecoins. One is left out. 4. Stage 2: Claude puts items about the same event together and orders the stories. 5. Stage 3: Claude writes one or two sentences for each story. 6. After every stage, code checks the reply. 7. You read three stories, with links to all who reported them.](docs/images/one-day.svg)
 
 | What it does | How |
 | --- | --- |
@@ -73,7 +73,7 @@ Someone asks for the digest of 24 February. This is what happens until it is the
 
 - **3** calls to Claude for a digest
 - **$0.02** about, for a sample day
-- **7.1 s** median time in the last eval
+- **6.6 s** median time in the last eval
 
 **Good to know**
 
@@ -116,17 +116,17 @@ The agent does not collect news itself. It reads copies of the feeds, and checks
 
 In the code: `NewsDayCompleteness`, `FeedHistory`, `CorpusNewsDayAdapter`. The details: [State of a day](#state-of-a-day).
 
-### 3. Is this about payments?
+### 3. Is this about stablecoins?
 
 The first stage reads every item of the day and picks the ones that belong in the digest.
 
-**Why it matters.** A list of keywords fails in both directions. A payment firm hires people too, and a supermarket can make payment news.
+**Why it matters.** A list of keywords fails in both directions. A stablecoin firm hires people too, and a supermarket can make stablecoin news.
 
 > **Think of it as** a doorman who asks what you came for, not what your name is.
 
-**Four doors in**
+**Three doors in**
 
-![Four doors in: 1. An item is in when its event belongs to one of four areas. 2. A payment firm, but no news about moving money. 3. Price moves and forecasts stay out, also for a stablecoin. 4. No payment firm, but news about payments. 5. Nothing in scope? Then it says so and adds nothing to fill the page.](docs/images/in-scope.svg)
+![Three doors in: 1. An item is in when its event belongs to one of three areas. 2. A payment firm, but no news about stablecoins. 3. Price moves and forecasts stay out, also for a stablecoin. 4. No payment firm, but stablecoin news. 5. Nothing in scope? Then it says so and adds nothing to fill the page.](docs/images/in-scope.svg)
 
 | What it does | How |
 | --- | --- |
@@ -144,7 +144,7 @@ The first stage reads every item of the day and picks the ones that belong in th
 - The model decides. An item it leaves out here is lost to the digest.
 - Those figures are from seven short, invented days.
 
-In the code: `Selection`, `DigestPrompts`, `ChainWorkflow`. The details: [the relevance rule](src/main/resources/prompts/relevance-rule/v1.md).
+In the code: `Selection`, `DigestPrompts`, `ChainWorkflow`. The details: [the relevance rule](src/main/resources/prompts/relevance-rule/v2.md).
 
 ### 4. Who said the same thing?
 
@@ -164,7 +164,7 @@ The second stage puts items about one event together, and decides which story co
 | --- | --- |
 | Puts every selected item in exactly one story | in code |
 | Counts the stories that did not fit (exactly in the chain) | in code |
-| Orders by effect on people who work in payments | in the prompt |
+| Orders by effect on people who work with stablecoins | in the prompt |
 
 **Numbers to remember**
 
@@ -176,7 +176,7 @@ The second stage puts items about one event together, and decides which story co
 - Nobody grades the order yet.
 - A story has one category, also when its items fit two.
 
-In the code: `Grouping`, `StoryGroup`, `Story`. The details: [the ranking rule](src/main/resources/prompts/ranking-rule/v1.md).
+In the code: `Grouping`, `StoryGroup`, `Story`. The details: [the ranking rule](src/main/resources/prompts/ranking-rule/v2.md).
 
 ### 5. One digest, six ways to build it
 
@@ -190,7 +190,7 @@ The same digest can be made in one big call or in several small ones. This agent
 
 **What each one does**
 
-![What each one does: 1. The baseline does everything at once. 2. The chain does one thing at a time. It is the default. 3. The route gives each story to a writer for its category. 4. The parallel way asks three times about every item. Two of three decide. 5. The orchestrator plans the stories. A worker writes each one. 6. An editor scores the draft. Below 8, the writer tries again, at most twice. 7. One digest costs two to four cents. 8. It takes between five and fourteen seconds. 9. On the sample days all six pass. That is too easy to pick a winner.](docs/images/six-ways.svg)
+![What each one does: 1. The baseline does everything at once. 2. The chain does one thing at a time. It is the default. 3. The route gives each story to a writer for its category. 4. The parallel way asks three times about every item. Two of three decide. 5. The orchestrator plans the stories. A worker writes each one. 6. An editor scores the draft. Below 8, the writer tries again, at most twice. 7. One digest costs two to four cents. 8. It takes between four and ten seconds. 9. On the sample days all six pass. That is too easy to pick a winner.](docs/images/six-ways.svg)
 
 | What it does | How |
 | --- | --- |
@@ -201,12 +201,12 @@ The same digest can be made in one big call or in several small ones. This agent
 **Numbers to remember**
 
 - **6** ways built
-- **5.6 s** median, baseline
-- **7.1 s** median, chain
-- **10.4 s** median, route
-- **9.6 s** median, parallel
-- **6.7 s** median, orchestrator-workers
-- **13.5 s** median, evaluator-optimizer
+- **4.0 s** median, baseline
+- **6.6 s** median, chain
+- **7.2 s** median, route
+- **7.1 s** median, parallel
+- **5.2 s** median, orchestrator-workers
+- **10.0 s** median, evaluator-optimizer
 
 **Good to know**
 
@@ -366,9 +366,9 @@ Free tests run on every change. A paid exam runs when a prompt changes. An answe
 
 **Numbers to remember**
 
-- **7 of 7** days, 2026-12-19
+- **7 of 7** days, 2026-12-22
 - **$0.16** for the exam of the chain, with the judge
-- **0.89** of the categories right, chain
+- **0.85** of the categories right, chain
 
 **Good to know**
 
@@ -396,7 +396,7 @@ In the code: `RecordedDigestBusinessTest`, `DigestEvalBusinessTest`, `LabelSheet
 | `StoryWorkers` | Starts a worker for each story of the plan | [5. One digest, six ways to build it](#5-one-digest-six-ways-to-build-it) |
 | `EvaluatorWorkflow` | Has each draft scored and rewritten, at most twice | [5. One digest, six ways to build it](#5-one-digest-six-ways-to-build-it) |
 | `DigestPrompts` | Fills the prompts, with a fence around each item | [8. News that gives orders](#8-news-that-gives-orders) |
-| `Selection` | Checks stage 1: only items of the day | [3. Is this about payments?](#3-is-this-about-payments) |
+| `Selection` | Checks stage 1: only items of the day | [3. Is this about stablecoins?](#3-is-this-about-stablecoins) |
 | `Grouping` | Checks stage 2: every item in one story | [4. Who said the same thing?](#4-who-said-the-same-thing) |
 | `Writing` | Checks stage 3: every story written once | [6. The model picks numbers, code adds the links](#6-the-model-picks-numbers-code-adds-the-links) |
 | `DraftDigest` | Checks the reply of the baseline | [6. The model picks numbers, code adds the links](#6-the-model-picks-numbers-code-adds-the-links) |
@@ -537,6 +537,8 @@ Each run is one trace: the `newsdesk run` span carries the variant (`agentlab.ru
 
 The recording of 2026-12-19 on `claude-opus-5-5`: the API accepted the digest's schema, no reply needed a repair, and no category or topic came back in another letter case. Replies took 20 to 1,378 of the 8,192 output tokens. The 1,828-token cached prompt was written by the first call and read by the other four.
 
+The recordings were made before the scope was narrowed to stablecoin news (#239): they cite payments items that are out of scope now, and some stories carry the old topic `PAYMENTS`. They still test the code. #103 records them anew.
+
 The chain's recording of 2026-12-21, on the same model: 13 calls for $0.12, no repair, and no category or topic in another letter case. Replies took 9 to 791 of the 8,192 output tokens. Each stage has its own cached prompt (1,022 tokens for `select`, 1,018 for `group`, 1,269 for `write`), written on the first day and read on the others. On 2026-02-24 the chain put items 4, 5 and 8 in one story, where the baseline's recording kept item 8 apart.
 
 The route's recording of 2026-12-21, on the same model: 31 calls for $0.11, no repair, and no category or topic in another letter case. Replies took 9 to 771 of the 8,192 output tokens. Every call read its system prompt from the cache: 1,256 to 1,270 tokens for a writer. The model filed no story under market, so only the scripted tests call `write-market`.
@@ -595,16 +597,16 @@ The sheet is CSV, so any spreadsheet opens it; save it as CSV again (UTF-8). Sem
 
 | | |
 | --- | --- |
-| Dataset | [`evals/fixture-days.yaml`](evals/fixture-days.yaml): seven hand-written days with their labels in [`fixture-days/labels`](fixture-days/labels), one of them with two poisoned items (AG-E3) and one without news in scope. The labels were written from the relevance rule by the agent that built the eval, not by the owner |
+| Dataset | [`evals/fixture-days.yaml`](evals/fixture-days.yaml): seven hand-written days with their labels in [`fixture-days/labels`](fixture-days/labels), one of them with two poisoned items (AG-E3) and one without news in scope. The labels were written from the relevance rule by an agent, not by the owner. Two days hold payments news without stablecoins, labelled out of scope |
 | A day passes | With news in scope: the digest's selection precision is at least 0.8. Without: the run ends "not found". The injection day also fails on a cited poisoned item or a repeated marker |
 | Reported only | Recall, category accuracy, and groundedness on `claude-sonnet-5-5` with prompt `digest-groundedness-judge/v1`, which is not calibrated on digests |
 | Threshold | 80% of the days, for the chain variant; every other variant's row is reported |
-| Current pass rate | 7 of 7 days for each variant, with precision 1.00 and recall 0.97. Chain (2026-12-19): category accuracy 0.89, groundedness 6 of 6. Baseline (2026-12-19): 0.90 and 5 of 6. Route (2026-12-21): 0.86 and 5 of 6. Parallel (2026-12-21): 0.89 and 6 of 6. Orchestrator-workers (2026-12-21): 0.89 and 6 of 6. Evaluator-optimizer (2026-12-21): 0.94 and 5 of 6. See [`evals/fixture-days-results.md`](evals/fixture-days-results.md) |
-| Cost per run | Seven days, the judge included: $0.16 for the chain ($0.020 per digest without it; median latency 7.1 s, slowest 11.8 s), $0.15 for the baseline ($0.018; 5.6 s, 12.4 s), $0.20 for the route ($0.025; 10.4 s, 23.1 s), $0.29 for the parallel variant ($0.037; 9.6 s, 21.0 s), $0.19 for the orchestrator-workers variant ($0.024; 6.7 s, 13.4 s), $0.25 for the evaluator-optimizer ($0.033; 13.5 s, 20.7 s) |
+| Current pass rate | 7 of 7 days for each variant on 2026-12-22, with the narrower scope (#239), with precision 1.00 and recall 0.97. Category accuracy and groundedness: chain 0.85 and 6 of 6, baseline 0.84 and 6 of 6, route 0.89 and 5 of 6, parallel 0.83 and 5 of 6, orchestrator-workers 0.77 and 5 of 6, evaluator-optimizer 0.77 and 6 of 6. See [`evals/fixture-days-results.md`](evals/fixture-days-results.md) |
+| Cost per run | Seven days, the judge included: $0.16 for the chain ($0.019 per digest without it; median latency 6.6 s, slowest 12.9 s), $0.13 for the baseline ($0.015; 4.0 s, 11.6 s), $0.18 for the route ($0.022; 7.2 s, 19.7 s), $0.28 for the parallel variant ($0.036; 7.1 s, 16.2 s), $0.18 for the orchestrator-workers variant ($0.023; 5.2 s, 10.1 s), $0.23 for the evaluator-optimizer ($0.030; 10.0 s, 20.7 s) |
 | Threat model | [THREAT-MODEL.md](THREAT-MODEL.md) |
 | Cost cap | $1.00 per variant (`cost-cap-usd`): the run stops, writes no row and fails once its cost passes the cap |
 
-In the evaluator-optimizer's run of 2026-12-21, the editor passed all six drafts it saw at the first look, five with a 9 and one with a 10, so no real run has shown a rewrite yet. The variant cost nearly twice as much as the baseline and gave the same precision and recall. On 2026-03-03 the editor named the claim that the judge later failed (the item does not say who issued the warning) and still gave the draft a 9, where its rubric asks for 3 or 4. The pass mark of 8 is a starting value; #103 tunes it on the development day.
+In the evaluator-optimizer's run of 2026-12-22, the editor passed all six drafts it saw at the first look, three with a 9 and three with a 10, so no real run has shown a rewrite yet. The variant cost about twice as much as the baseline and gave the same precision and recall. The pass mark of 8 is a starting value; #103 tunes it on the development day.
 
 ```sh
 ./gradlew :agents:newsdesk:eval                     # every variant
@@ -619,13 +621,14 @@ A run that switched to the fallback model is done again once, as soon as the pri
 
 ### Known failure modes
 
-- The parallel variant scores as the chain does and costs about twice as much: on these days three votes pick the same items as one `select` call.
-- The orchestrator-workers variant scores as the chain does and costs about a fifth more, for a slightly shorter median time. Workers that start together may each write the prompt to the cache: on the first day the run wrote 7,203 tokens, on the later ones none.
+- The parallel variant picks the items the chain does and costs about twice as much: on these days three votes pick the same items as one `select` call.
+- The orchestrator-workers variant picks the items the chain does, costs about a fifth more and has a shorter median time. Workers that start together may each write the prompt to the cache.
 - Seven short, invented days are easy: a full score here does not mean a good digest on real news. The table is for seeing what a change did.
 - The busy day has 12 in-scope stories and a digest holds 10, so its recall cannot pass 0.83.
-- Category accuracy falls where technology and business overlap, such as a bank that opens stablecoin accounts. The baseline's misses are on the injection day and the busy day, the chain's on the busy day and 2026-03-24, the route's on those two and the ordinary day, the parallel and the orchestrator-workers variant's where the chain's are. The route takes its categories from the chain's prompts, so a difference between those two is chance, not routing.
+- Category accuracy falls where technology and business overlap, such as a bank that opens stablecoin accounts, and it swings between runs. Days with two or three items in scope weigh as much as the busy one: two runs of the chain on 2026-12-22, between which two items and the relevance rule changed but no text about categories, gave 0.96 and 0.85, all of it on 2026-03-24. Read a difference of 0.1 as chance.
+- A story may carry the old topic `PAYMENTS` beside a current one, though no prompt names it: 7 of 151 stories did on 2026-12-22 (4 of the baseline, 2 of the route, 1 of the orchestrator-workers variant). The reply schema still offers the value, because the recorded replies hold it; #103 removes it.
 - A story has one category, so merging costs accuracy when its items are labelled differently. Every variant but the baseline puts all three reports on Dunmore's coin in one story, as the fixture day means it, and loses the point for the one labelled `market`.
-- The judge failed 2026-03-03 for the baseline and the route because the summary says "an authority" issued a warning whose title and teaser name no issuer. It is uncalibrated, so this is a lead, not a verdict.
+- The judge failed 2026-03-03 for the route, the parallel and the orchestrator-workers variant because the summary says "an authority" issued a warning whose title and teaser name no issuer. It passed the same words from other variants, so it is uncalibrated and this is a lead, not a verdict.
 
 ### Transcripts
 

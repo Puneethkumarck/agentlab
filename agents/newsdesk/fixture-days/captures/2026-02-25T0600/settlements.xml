@@ -9,7 +9,7 @@
     <title>Decision in the matter of Larkspur Pay</title>
     <link>https://settlements.example/larkspur-decision</link>
     <dc:date>2026-02-24T00:00:00Z</dc:date>
-    <description>The payment firm broke the refund deadline and is fined 4 million.</description>
+    <description>The stablecoin issuer broke the redemption deadline and is fined 4 million.</description>
   </item>
   <item rdf:about="https://settlements.example/oversight-report">
     <title>Annual oversight report</title>

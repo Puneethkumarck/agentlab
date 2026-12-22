@@ -6,10 +6,10 @@
     <items><rdf:Seq><rdf:li rdf:resource="https://settlements.example/cross-border-hour"/><rdf:li rdf:resource="https://settlements.example/annual-dinner"/></rdf:Seq></items>
   </channel>
   <item rdf:about="https://settlements.example/cross-border-hour">
-    <title>Standard for the speed of cross-border payments</title>
+    <title>Standard for the speed of cross-border stablecoin transfers</title>
     <link>https://settlements.example/cross-border-hour</link>
     <dc:date>2026-02-20T00:00:00Z</dc:date>
-    <description>Members must deliver most transfers within an hour by 2028.</description>
+    <description>Issuers must deliver most transfers within an hour by 2028.</description>
   </item>
   <item rdf:about="https://settlements.example/annual-dinner">
     <title>Speech at the annual dinner</title>

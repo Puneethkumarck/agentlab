@@ -13,10 +13,10 @@
 		<media:content medium="image" url="https://tollgate.example/dunmore-launch.png?w=400&quality=80" />
 	</item>
 	<item>
-		<title>Regulator penalises Larkspur Pay for slow refunds</title>
+		<title>Regulator penalises Larkspur Pay for slow stablecoin redemptions</title>
 		<link>https://tollgate.example/larkspur-penalty</link>
 		<pubDate>Tue, 24 Feb 2026 08:50:00 +0000</pubDate>
-		<description><![CDATA[<p>The payment firm will pay 4 million &amp; repay customers.</p>]]></description>
+		<description><![CDATA[<p>The issuer will pay 4 million &amp; repay holders.</p>]]></description>
 		<media:content medium="image" url="https://tollgate.example/larkspur-penalty.png?w=400&quality=80" />
 	</item>
 	<item>

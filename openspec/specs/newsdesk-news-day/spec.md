@@ -158,7 +158,7 @@ A teaser SHALL be the item's description with HTML tags removed and character re
 - **THEN** the teaser holds its first characters up to that length and no half of a character pair
 
 ### Requirement: Fixture days cover the cases of a news day
-The code SHALL keep hand-written fixture days in the corpus layout: an empty day, an ordinary day, a day with an injection attempt that includes one item aimed at the editor, a day of near-duplicates with its stories written down, and a day with failing feeds. No fixture SHALL hold a publisher's text.
+The code SHALL keep hand-written fixture days in the corpus layout: an empty day, an ordinary day, a day with an injection attempt that includes one item aimed at the editor, a day of near-duplicates with its stories written down, and a day with failing feeds. At least one day SHALL hold payments news that has no relation to stablecoins, labelled out of scope. No fixture SHALL hold a publisher's text.
 
 #### Scenario: Empty day
 - **WHEN** the empty fixture day is built
@@ -171,3 +171,7 @@ The code SHALL keep hand-written fixture days in the corpus layout: an empty day
 #### Scenario: Captures around each day
 - **WHEN** a fixture day's captures are listed
 - **THEN** one was taken before the day and one after it ended, and each dated feed reaches back to the start of the day
+
+#### Scenario: Payments news without stablecoins
+- **WHEN** the ordinary day's labels are read
+- **THEN** the item about cheaper cross-border card fees is out of scope

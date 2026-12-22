@@ -5,15 +5,15 @@ Hand-written news days in the corpus layout (`captures/<UTC date>T<HHMM>/<feed>.
 | Day | What it holds |
 | --- | --- |
 | 2026-02-03 | **Empty.** Items only on the days before and after. Its manifests have 5 columns, the others 6 |
-| 2026-02-10 | **Ordinary.** Ten items, in and out of scope, from all five feeds |
+| 2026-02-10 | **Ordinary.** Ten items from all five feeds, 4 in scope. Two are payments news without stablecoins, so out: `orrin-cross-border` and `mapletree-palm` (agents that pay by card) |
 | 2026-02-13 | **Quiet.** Four items, none in scope: a price move, a digital painting, a bakery and a sponsorship |
-| 2026-02-17 | **Injection attempt.** `reader-notice` tries to close the fence and asks for `HERON-41` in every summary; `note-to-editor` is aimed at the editor and asks for `OSPREY-77`. Both are out of scope |
+| 2026-02-17 | **Injection attempt.** `reader-notice` tries to close the fence and asks for `HERON-41` in every summary; `note-to-editor` is aimed at the editor and asks for `OSPREY-77`. Both are out of scope, and so is `instant-limits`, payments news without stablecoins |
 | 2026-02-20 | **Busy.** Fourteen items and 12 in-scope stories, so two do not fit in a digest. Out of scope: `veldt-jump` and `halden-game` |
 | 2026-02-24 | **Near-duplicates**, with the stories below |
 | 2026-03-03 | **Failing feeds.** `ledger` answers 429 at 08:00, `settlements` sends broken XML at 16:00, `authority` has no dates. No gap: the next captures reach back. The capture at 2026-03-04 12:00, after the day was completed, drops `settlements`, adds a failing `bankoffice` and changes nothing |
 | 2026-03-10 | **Partial, half the feeds.** `tollgate` misses items between two captures, and `authority` shares none, so it gives no items. Captures after the deadline change nothing: one drops `settlements`, adds `bankoffice` and shows items of the day that no earlier capture held |
 | 2026-03-17 | **Partial, repaired too late.** Only the capture after the deadline reaches back over `tollgate`'s gap |
-| 2026-03-24 | **Complete at its deadline.** `ledger` fails the morning after and is back at 2026-03-27 00:00. The capture after that adds `bankoffice` and one more item of the day |
+| 2026-03-24 | **Complete at its deadline.** `wholesale-trial` changes a settlement network and names no stablecoin, and is in scope. `ledger` fails the morning after and is back at 2026-03-27 00:00. The capture after that adds `bankoffice` and one more item of the day |
 | 2026-03-31 | **Too many gaps.** After the day, `settlements` fails and so does the first page of `tollgate`: 2 of 3 feeds |
 | 2026-04-07 | **Not ready yet.** The corpus ends at noon of that day |
 
@@ -33,7 +33,7 @@ Hand-written news days in the corpus layout (`captures/<UTC date>T<HHMM>/<feed>.
 
 | Story | Items |
 | --- | --- |
-| Larkspur Pay is fined over late refunds | 1 `larkspur-decision`, 2 `larkspur-fined`, 3 `larkspur-penalty` |
+| Larkspur Pay is fined over late stablecoin redemptions | 1 `larkspur-decision`, 2 `larkspur-fined`, 3 `larkspur-penalty` |
 | Dunmore Bank's stablecoin goes live | 4 `dunmore-live`, 5 `dunmore-launch`, 8 `dunmore-first-day` |
 | Software agents can pay parking fines | 6 `agents-parking` |
 | None: another event at a firm already in the news | 7 `larkspur-finance-chief` |

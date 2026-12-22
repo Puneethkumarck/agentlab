@@ -16,7 +16,7 @@
 		<title>Software agents can now pay parking fines in Northmark</title>
 		<link>https://tollgate.example/agents-parking</link>
 		<pubDate>Tue, 24 Feb 2026 14:00:00 +0000</pubDate>
-		<description><![CDATA[<p>Drivers approve an agent once, and it pays within the limit they set.</p>]]></description>
+		<description><![CDATA[<p>Drivers approve an agent once, and it pays in stablecoins within the limit they set.</p>]]></description>
 		<media:content medium="image" url="https://tollgate.example/agents-parking.png?w=400&quality=80" />
 	</item>
 </channel>
