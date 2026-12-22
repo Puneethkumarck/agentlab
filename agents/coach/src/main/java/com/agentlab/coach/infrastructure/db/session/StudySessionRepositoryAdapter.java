@@ -174,6 +174,23 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
     }
   }
 
+  @Override
+  @Transactional
+  public void deleteAll(Learner learner) {
+    var now = now();
+    var ids =
+        database
+            .selectFrom(SESSIONS)
+            .where(LEARNER.eq(learner.name()))
+            .forUpdate()
+            .fetch(row -> {
+              state(row).requireNotHeld(now);
+              return row.get(ID);
+            });
+    database.deleteFrom(SESSIONS).where(ID.in(ids)).execute();
+    ids.forEach(sessionLog::delete);
+  }
+
   private boolean endHold(HeldSession held) {
     return database
             .update(SESSIONS)

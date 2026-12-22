@@ -12,10 +12,10 @@ import java.util.List;
 public final class TurnFixtures {
 
   public static FinalReply replying(String text, String... concepts) {
-    return new FinalReply(text, List.of(concepts), null);
+    return new FinalReply(text, List.of(concepts), null, List.of());
   }
 
   public static FinalReply missing(String part) {
-    return new FinalReply(null, List.of(), part);
+    return new FinalReply(null, List.of(), part, List.of());
   }
 }

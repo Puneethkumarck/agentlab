@@ -2,15 +2,18 @@ package com.agentlab.coach.test.config;
 
 import com.agentlab.coach.api.model.ApiError;
 import com.agentlab.coach.api.model.ForkSessionRequest;
+import com.agentlab.coach.api.model.MemoryResponse;
 import com.agentlab.coach.api.model.SendTurnRequest;
 import com.agentlab.coach.api.model.SessionResponse;
 import com.agentlab.coach.api.model.TurnResponse;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -91,6 +94,22 @@ public final class CoachClient {
 
   public ResponseEntity<ApiError> refused(HttpMethod method, String path) {
     return client.method(method).uri(path).retrieve().toEntity(ApiError.class);
+  }
+
+  public List<MemoryResponse> memories(String learner) {
+    return client
+        .get()
+        .uri("/v1/learners/{learner}/memories", learner)
+        .retrieve()
+        .body(new ParameterizedTypeReference<>() {});
+  }
+
+  public ResponseEntity<Void> delete(String path) {
+    return client.delete().uri(path).retrieve().toBodilessEntity();
+  }
+
+  public static String memoryPath(String learner, UUID memory) {
+    return "/v1/learners/%s/memories/%s".formatted(learner, memory);
   }
 
   public static String path(SessionResponse session) {

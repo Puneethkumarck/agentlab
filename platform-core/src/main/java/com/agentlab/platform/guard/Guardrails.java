@@ -43,6 +43,10 @@ public class Guardrails implements AutoCloseable {
     return check(run, GuardStage.OUTPUT, output, text);
   }
 
+  public boolean passesOutput(String text) {
+    return output.stream().allMatch(guard -> decide(guard, text).verdict() == GuardVerdict.PASSED);
+  }
+
   private boolean check(RunContext run, GuardStage stage, List<Guard> guards, String text) {
     var answeredRun = run.parentId().orElse(run.id()).toString();
     for (var guard : guards) {

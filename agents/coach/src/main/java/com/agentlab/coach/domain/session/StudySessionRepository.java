@@ -21,4 +21,6 @@ public interface StudySessionRepository {
   void store(HeldSession held, @Nullable Summary summary, Turn turn);
 
   void release(HeldSession held);
+
+  void deleteAll(Learner learner);
 }

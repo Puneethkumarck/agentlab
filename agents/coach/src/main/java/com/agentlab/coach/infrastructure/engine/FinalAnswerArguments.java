@@ -17,4 +17,8 @@ public record FinalAnswerArguments(
     @JsonPropertyDescription(
             "Only when the course does not cover what the learner asks, or a part of it: that part"
                 + " in a few words. Then give no reply and no concepts")
-        @Nullable String notFound) {}
+        @Nullable String notFound,
+    @JsonPropertyDescription(
+            "What the message says about the learner that later sessions should know. Empty in most"
+                + " turns, at most five")
+        @Nullable List<@Nullable ProposalArguments> memories) {}

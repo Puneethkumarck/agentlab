@@ -25,7 +25,7 @@ public record SessionState(UUID id, @Nullable Instant closedAt, @Nullable Instan
     return true;
   }
 
-  private void requireNotHeld(Instant now) {
+  public void requireNotHeld(Instant now) {
     if (heldUntil != null && heldUntil.isAfter(now)) {
       throw TurnInProgressException.of(id);
     }

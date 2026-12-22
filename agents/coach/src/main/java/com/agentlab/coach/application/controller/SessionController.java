@@ -33,9 +33,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class SessionController {
 
-  private static final String NAME_RULE =
-      "must be 1 to 64 lower-case letters, digits and hyphens, and not start with a hyphen";
-
   private final SessionHandler sessions;
   private final TurnHandler turns;
   private final SessionMapper mapper;
@@ -43,20 +40,20 @@ public class SessionController {
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   public SessionResponse open(
-      @PathVariable @Pattern(regexp = Learner.NAME, message = NAME_RULE) String learner) {
+      @PathVariable @Pattern(regexp = Learner.NAME, message = Learner.NAME_RULE) String learner) {
     return mapper.toResponse(sessions.open(new Learner(learner)));
   }
 
   @GetMapping("/{id}")
   public SessionResponse read(
-      @PathVariable @Pattern(regexp = Learner.NAME, message = NAME_RULE) String learner,
+      @PathVariable @Pattern(regexp = Learner.NAME, message = Learner.NAME_RULE) String learner,
       @PathVariable UUID id) {
     return mapper.toResponse(sessions.read(new Learner(learner), id));
   }
 
   @PostMapping("/{id}/close")
   public SessionResponse close(
-      @PathVariable @Pattern(regexp = Learner.NAME, message = NAME_RULE) String learner,
+      @PathVariable @Pattern(regexp = Learner.NAME, message = Learner.NAME_RULE) String learner,
       @PathVariable UUID id) {
     return mapper.toResponse(sessions.close(new Learner(learner), id));
   }
@@ -64,7 +61,7 @@ public class SessionController {
   @PostMapping("/{id}/forks")
   @ResponseStatus(HttpStatus.CREATED)
   public SessionResponse fork(
-      @PathVariable @Pattern(regexp = Learner.NAME, message = NAME_RULE) String learner,
+      @PathVariable @Pattern(regexp = Learner.NAME, message = Learner.NAME_RULE) String learner,
       @PathVariable UUID id,
       @Valid @RequestBody ForkSessionRequest request) {
     return mapper.toResponse(sessions.fork(new Learner(learner), id, request.afterTurn()));
@@ -72,7 +69,7 @@ public class SessionController {
 
   @PostMapping("/{id}/turns")
   public TurnResponse send(
-      @PathVariable @Pattern(regexp = Learner.NAME, message = NAME_RULE) String learner,
+      @PathVariable @Pattern(regexp = Learner.NAME, message = Learner.NAME_RULE) String learner,
       @PathVariable UUID id,
       @Valid @RequestBody SendTurnRequest request) {
     return mapper.toResponse(turns.send(new Learner(learner), id, mapper.toDomain(request)));

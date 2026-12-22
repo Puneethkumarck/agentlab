@@ -1,6 +1,6 @@
 # Study coach (agent 5)
 
-The study coach teaches a course on building AI agents to one learner, in sessions of several turns. It replies from the course, and says so when the course does not cover something. It is being built: it does not yet remember a learner from one session to the next, and does not ask questions.
+The study coach teaches a course on building AI agents to one learner, in sessions of several turns. It replies from the course, and says so when the course does not cover something. It remembers what a learner says about themselves from one session to the next. It is being built: it does not ask questions yet.
 
 Its [words](CONTEXT.md), [error codes](ERRORS.md) and [decisions](docs/adr) have their own pages.
 
@@ -22,7 +22,7 @@ Outside Docker, it needs Postgres (`docker compose up -d --wait postgres`) and t
 | --- | --- | --- |
 | `COACH_COURSE_FILE` | `course/course.yaml` | The file with the course |
 | `ANTHROPIC_API_KEY` | | Access to Claude |
-| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | The local stack's Postgres | Where the coach stores sessions, in the schema `coach` |
+| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | The local stack's Postgres | Where the coach stores sessions and memories, in the schema `coach` |
 
 The agent has no login, so keep its port on your own machine.
 
@@ -45,15 +45,15 @@ A turn takes a `message` and, if you like, `material`: a text that is not your o
 - **`NOT_FOUND`:** the course does not cover what you asked.
 - **Anything else** is a run that [ended without an answer](ERRORS.md). Nothing of it is stored, so send the message again.
 
-A learner has one open session at a time, and a session takes one turn at a time. Sessions stay until you delete them from the database; a session that was forked goes only together with its forks.
+A learner has one open session at a time, and a session takes one turn at a time. Sessions stay until you [delete everything](#what-it-remembers) about the learner.
 
 **How a turn works:**
 
 1. Code reserves the session for this run, so that a second turn is refused before it costs anything.
 2. In a long session, the model first writes a [summary](#long-sessions) of the older turns.
-3. The model gets the course's list of concepts, the earlier turns and the new message. It reads the notes it needs, one tool call for each.
-4. It gives its reply with the concepts it used. Code checks that it read them in this run, or that an earlier turn used them. A wrong reply can be repaired once.
-5. Code stores the message and the reply together, in [Spring AI's session log](docs/adr/0001-a-turn-is-stored-whole-in-spring-ais-session-log.md).
+3. The model gets the course's list of concepts, what the coach [remembers](#what-it-remembers) of the learner, the earlier turns and the new message. It reads the notes it needs, one tool call for each.
+4. It gives its reply with the concepts it used, and may propose memories. Code checks that it read them in this run, or that an earlier turn used them. A wrong reply can be repaired once.
+5. Code stores the message, the reply and the accepted memories together, in [Spring AI's session log](docs/adr/0001-a-turn-is-stored-whole-in-spring-ais-session-log.md).
 
 A run has at most 8 model calls, 60,000 tokens and 120 seconds (`coach.turn.run` in `application.yml`).
 
@@ -68,7 +68,37 @@ curl -s localhost:8084/v1/learners/ada/sessions/$session/forks \
 
 The reply is a new session with copies of the turns up to there. `forkedFrom` names where it came from. It is now the open session, and the one that was open is closed. The first session keeps all its turns.
 
-A fork changes no memories and no reviews, because you did say it and did answer (both are still to be built: #272, #275).
+A fork changes no memories and no reviews, because you did say it and did answer (reviews are still to be built: #275).
+
+### What it remembers
+
+Tell the coach about yourself, such as "I can only study in the evenings" or "code first, please". It can remember that as a fact or a preference, and uses it in every later session.
+
+The model proposes a memory with your words that support it, and [code decides](docs/adr/0002-a-memory-needs-the-learners-own-words.md). The turn's reply lists both results: `remembered`, and `refused` with a reason. A refusal never fails the turn.
+
+| Reason | The proposal |
+| --- | --- |
+| `NOT_IN_MESSAGE` | quotes words that are not in this turn's message |
+| `FROM_MATERIAL` | quotes the material you handed over |
+| `FROM_QUOTED_TEXT` | quotes a line that starts with `>`, or a code block |
+| `GUARD` | holds an instruction to a model or personal data; its text is not repeated |
+| `NOT_SHORT` | is empty or longer than 200 characters |
+| `UNKNOWN_KIND` | is neither a fact nor a preference |
+| `UNKNOWN_MEMORY` | replaces a memory that this run was not shown, or that another proposal replaced |
+| `ALREADY_REMEMBERED` | says the same as a current memory |
+| `TOO_MANY` | is the sixth or a later one of its turn |
+
+An article that you paste into `message` counts as your own words, so hand it over as `material`. Nothing checks yet whether the quote really supports the memory (#273).
+
+A turn is shown the newest 30 memories. A memory that a newer one replaces keeps the time it ended, and the model no longer sees it.
+
+```sh
+curl -s localhost:8084/v1/learners/ada/memories
+curl -s -X DELETE localhost:8084/v1/learners/ada/memories/$memory
+curl -s -X DELETE localhost:8084/v1/learners/ada
+```
+
+The first lists every memory with its quote, session and turn. The second deletes one for good, but the session still holds the message that it came from. The third deletes everything about the learner: memories and sessions.
 
 ### Long sessions
 

@@ -101,6 +101,8 @@ class TurnsBusinessTest extends BusinessTest {
     assertThat(response)
         .isEqualTo(
             TurnResponse.builder()
+                .remembered(List.of())
+                .refused(List.of())
                 .outcome(RunOutcome.NOT_FOUND)
                 .errorCode("AGL-COA-0005")
                 .runId(response.runId())
