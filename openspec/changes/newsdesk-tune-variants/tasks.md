@@ -1,0 +1,17 @@
+## 1. The eval reads captured days
+
+- [ ] 1.1 `EvalDays`: the named sets, their files and corpus, and the refusal without `NEWSDESK_CORPUS_DIR` (unit test first)
+- [ ] 1.2 `evals/development-day.yaml` and `evals/development-day-results.md`; `NewsdeskEval` takes the set
+
+## 2. Tuning
+
+- [ ] 2.1 Round 1: all six variants on the development day with the prompts as they are
+- [ ] 2.2 `relevance-rule/v2` with paraphrased borderline examples; the prompt tests cover it for every variant and check that it holds no fixture item's text
+- [ ] 2.3 Round 2, and round 3 only if a kind of item still goes wrong
+- [ ] 2.4 Token budgets, timeouts, the concurrency cap and the pass mark from the last round
+- [ ] 2.5 The fixture-day eval for all six variants
+
+## 3. Docs and recordings
+
+- [ ] 3.1 README: how the numbers were set, the development-day command, the new fixture-day results
+- [ ] 3.2 The owner records the model replies again; business tests replay them
