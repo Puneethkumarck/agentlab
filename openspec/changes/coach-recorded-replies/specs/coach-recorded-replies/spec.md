@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Study coach recording task
-The study coach SHALL have a key-gated `recordModelReplies` task that records with the real model over the made-up course: a turn that reads a concept, a remembered fact with its check, a compaction, an episode that the next session starts with, a graded answer, and material with an instruction in it. One scenario or more SHALL be selectable by name. Neither gate SHALL run the task, and the fast gate SHALL compile it. It SHALL stop asking the model once a run has cost more than the cap in the scenario file, which is 1 USD.
+The study coach SHALL have a key-gated `recordModelReplies` task that records with the real model over the made-up course: a turn that reads a concept, a remembered fact with its check, a compaction, an episode that the next session starts with, a graded answer, and material with an instruction in it. One scenario or more SHALL be selectable by name. Neither gate SHALL run the task, and the fast gate SHALL compile it.
 
 #### Scenario: No key
 - **WHEN** the task is invoked without `ANTHROPIC_API_KEY`
@@ -12,6 +12,9 @@ The study coach SHALL have a key-gated `recordModelReplies` task that records wi
 #### Scenario: Unknown name
 - **WHEN** a scenario is named that does not exist
 - **THEN** the task fails naming the scenarios there are, before any model call
+
+### Requirement: A recording run stops at its cap
+The recorder SHALL ask the model nothing more once the run has cost more than the cap in the scenario file, which is 1 USD.
 
 #### Scenario: Cap reached
 - **WHEN** the scenarios so far have cost more than the cap

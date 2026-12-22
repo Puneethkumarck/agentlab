@@ -1,19 +1,15 @@
 package com.agentlab.coach.test.eval;
 
-import com.agentlab.coach.CoachApplication;
 import com.agentlab.coach.application.config.EpisodeProperties;
 import com.agentlab.coach.application.config.MarkingProperties;
 import com.agentlab.coach.application.config.TurnProperties;
 import com.agentlab.coach.domain.course.Course;
 import com.agentlab.coach.infrastructure.course.CourseFiles;
 import com.agentlab.coach.infrastructure.engine.CoachTools;
-import com.agentlab.coach.test.config.MovableClockConfiguration;
 import com.agentlab.coach.test.config.StartedCoach;
 import com.agentlab.coach.test.eval.GradedAnswers.GradedAnswer;
-import com.agentlab.platform.eval.test.support.EvalRecorderConfiguration;
 import com.agentlab.platform.eval.test.support.SavedRun;
 import com.agentlab.platform.model.AgentModelProperties;
-import com.agentlab.platform.test.postgres.SharedPostgres;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -25,11 +21,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Function;
 import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
-import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
 @Slf4j
@@ -174,25 +168,12 @@ public final class ScenarioEval {
   }
 
   private StartedCoach start(@Nullable Integer compactAboveTokens, String... settings) {
-    var own =
-        Stream.of(
-            "--server.port=0",
-            "--management.otlp.metrics.export.enabled=false",
-            "--spring.ai.model.chat=anthropic",
-            "--coach.course.file=" + course);
     var limit =
         compactAboveTokens == null
             ? Stream.<String>of()
             : Stream.of("--coach.turn.compaction.above-tokens=" + compactAboveTokens);
-    return new StartedCoach(
-        new SpringApplicationBuilder(
-                CoachApplication.class,
-                EvalRecorderConfiguration.class,
-                MovableClockConfiguration.class)
-            .run(
-                Stream.of(own, SharedPostgres.newDatabase().arguments(), Stream.of(settings), limit)
-                    .flatMap(Function.identity())
-                    .toArray(String[]::new)));
+    return StartedCoach.measured(
+        course, Stream.concat(Stream.of(settings), limit).toArray(String[]::new));
   }
 
   private BigDecimal spent(PlayedFiles files) {

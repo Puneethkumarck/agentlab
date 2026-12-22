@@ -2,12 +2,12 @@ package com.agentlab.coach.test.eval;
 
 import java.math.BigDecimal;
 
-final class Spending {
+public final class Spending {
 
   private final BigDecimal cap;
   private BigDecimal spent;
 
-  Spending(BigDecimal cap, BigDecimal spent) {
+  public Spending(BigDecimal cap, BigDecimal spent) {
     this.cap = cap;
     this.spent = spent;
   }

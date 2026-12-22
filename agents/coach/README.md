@@ -219,6 +219,18 @@ It takes about seven minutes, runs only by hand, and stops when it has cost $5 (
 
 Each scenario is saved under `build/eval-runs/<run>` with every request and reply. One that breaks off, as in an outage, stays open, and no results are written until going on has played it. `--args="build/eval-runs/<run>"` goes on with a run, unless a setting, prompt version or the course has changed. For a complete run it only grades again, for free, for example after an expectation changed.
 
+## Recorded model replies
+
+```bash
+ANTHROPIC_API_KEY=… ./gradlew :agents:coach:recordModelReplies
+```
+
+plays six scenarios over the made-up kite course with the real model and saves its replies in `src/businessTest/resources/recordings`, for `RecordedReplyBusinessTest` to replay: a turn that reads a concept, a remembered fact with its check, a compaction, an episode that the next session starts with, a graded answer, and an article with an instruction in it. `--args="concept-read answer-marked"` records only those. The scenarios are in `src/testFixtures/recordings/scenarios.yaml`.
+
+A scenario that misses an expectation, needs a second final answer or gets a reply of another model keeps its earlier recording, and the task fails naming it. The run should cost about $0.25, a sum from what the evals measured, and stops above $1. Record again after a change to a prompt, a tool, the model or one of these scenarios.
+
+Until the first recording is committed, the replay has nothing to run. Limits and faults stay scripted in either case.
+
 ## Rules that apply (agent 5's subset)
 
 From the Agent Engineering Standards.

@@ -57,6 +57,9 @@ tasks.withType(Test).configureEach {
   inputs.dir('evals').withPathSensitivity(PathSensitivity.RELATIVE)
   // The made-up course that the tests load instead.
   inputs.dir('src/testFixtures/course').withPathSensitivity(PathSensitivity.RELATIVE)
+  // What `recordModelReplies` plays, and its recordings, once there are any.
+  inputs.dir('src/testFixtures/recordings').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.files(fileTree('src/businessTest/resources/recordings')).withPathSensitivity(PathSensitivity.RELATIVE)
   // A developer's settings would point the tests at another course, or at the owner's database.
   environment.keySet().removeAll([
     'COACH_COURSE_FILE',
@@ -108,4 +111,12 @@ tasks.register('eval', JavaExec) {
     }
     wanted as boolean
   }
+}
+
+// Recorded model replies (AG-X6): the scenarios of src/testFixtures/recordings, over the made-up
+// course. --args="<id> <id>" records a few.
+apply from: rootProject.file('platform-test/model-recordings.gradle')
+modelRecordings('com.agentlab.coach.evals.RecordModelReplies', sourceSets.eval.runtimeClasspath)
+tasks.named('recordModelReplies') {
+  jvmArgs nativeAccess
 }
