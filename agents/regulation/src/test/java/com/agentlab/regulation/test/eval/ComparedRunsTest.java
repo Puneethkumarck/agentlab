@@ -2,6 +2,7 @@ package com.agentlab.regulation.test.eval;
 
 import static com.agentlab.regulation.test.fixtures.ComparisonFixtures.SETTINGS;
 import static com.agentlab.regulation.test.fixtures.ComparisonFixtures.savedRun;
+import static com.agentlab.regulation.test.fixtures.ComparisonFixtures.savedRunOf;
 import static com.agentlab.regulation.test.fixtures.ComparisonFixtures.threeSavedRunsOfEachVariant;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -13,6 +14,8 @@ import java.util.HashMap;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ComparedRunsTest {
 
@@ -62,7 +65,7 @@ class ComparedRunsTest {
     // when / then
     assertThatThrownBy(() -> eval.compare(folders, directory.resolve("comparison.md")))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageStartingWith("A run is named twice");
+        .hasMessage("A run is named twice in " + folders);
   }
 
   @Test
@@ -104,6 +107,55 @@ class ComparedRunsTest {
         .hasMessage(
             "The run in %s does not compare: acts was bell 2026-01-31, is lantern 2026-01-31"
                 .formatted(directory.resolve("bell")));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"effort", "judge"})
+  void shouldRefuseRunsWithAnotherSharedSetting(String name) {
+    // given
+    var folders = new ArrayList<>(threeSavedRunsOfEachVariant(directory));
+    var settings = new HashMap<>(SETTINGS);
+    settings.put(name, "other");
+    folders.set(8, savedRun(directory.resolve("other"), EvalVariant.GRAPH, settings, 3));
+
+    // when / then
+    assertThatThrownBy(() -> eval.compare(folders, directory.resolve("comparison.md")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage(
+            "The run in %s does not compare: %s was other, is %s"
+                .formatted(directory.resolve("other"), name, SETTINGS.get(name)));
+  }
+
+  @Test
+  void shouldRefuseRunsOfAnotherModel() {
+    // given
+    var folders = new ArrayList<>(threeSavedRunsOfEachVariant(directory));
+    folders.set(
+        8,
+        savedRunOf(
+            "claude-sonnet-5-5", directory.resolve("other"), EvalVariant.GRAPH, SETTINGS, 3));
+
+    // when / then
+    assertThatThrownBy(() -> eval.compare(folders, directory.resolve("comparison.md")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage(
+            "The run in %s does not compare: model was claude-sonnet-5-5, is claude-opus-5-5"
+                .formatted(directory.resolve("other")));
+  }
+
+  @Test
+  void shouldCompareRunsThatAllLackASharedSetting() {
+    // given
+    var settings = new HashMap<>(SETTINGS);
+    settings.remove("judge");
+    var folders = threeSavedRunsOfEachVariant(directory, settings);
+    var file = directory.resolve("comparison.md");
+
+    // when
+    eval.compare(folders, file);
+
+    // then
+    assertThat(file).exists();
   }
 
   @Test

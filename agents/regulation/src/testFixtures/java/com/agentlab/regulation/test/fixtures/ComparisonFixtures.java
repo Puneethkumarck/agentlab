@@ -50,19 +50,28 @@ public final class ComparisonFixtures {
   }
 
   public static List<Path> threeSavedRunsOfEachVariant(Path directory) {
+    return threeSavedRunsOfEachVariant(directory, SETTINGS);
+  }
+
+  public static List<Path> threeSavedRunsOfEachVariant(
+      Path directory, Map<String, String> settings) {
     return Stream.of(EvalVariant.values())
         .flatMap(variant ->
             IntStream.rangeClosed(1, 3)
                 .mapToObj(
-                    run -> savedRun(directory.resolve(variant + "-" + run), variant, SETTINGS, 3)))
+                    run -> savedRun(directory.resolve(variant + "-" + run), variant, settings, 3)))
         .toList();
   }
 
   public static Path savedRun(
       Path folder, EvalVariant variant, Map<String, String> settings, int questions) {
+    return savedRunOf("claude-opus-5-5", folder, variant, settings, questions);
+  }
+
+  public static Path savedRunOf(
+      String model, Path folder, EvalVariant variant, Map<String, String> settings, int questions) {
     var about =
-        new SavedRun.About(
-            "claude-opus-5-5", variant.toString(), settings, LocalDate.parse("2026-12-22"));
+        new SavedRun.About(model, variant.toString(), settings, LocalDate.parse("2026-12-22"));
     var saved = SavedRun.start(folder, about);
     IntStream.range(0, questions)
         .mapToObj(index ->
