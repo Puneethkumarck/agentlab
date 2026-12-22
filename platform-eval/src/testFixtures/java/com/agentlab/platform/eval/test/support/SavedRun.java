@@ -1,4 +1,4 @@
-package com.agentlab.repodesk.test.eval;
+package com.agentlab.platform.eval.test.support;
 
 import com.agentlab.platform.eval.CaseResult;
 import com.agentlab.platform.eval.CaseResult.Judgement;
@@ -13,12 +13,17 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.TreeSet;
+import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
 
@@ -28,7 +33,16 @@ public record SavedRun(Path folder) {
   private static final String CASE = ".case.json";
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
-  public record About(String model, String systemPrompt, LocalDate day) {}
+  public record About(String model, String variant, Map<String, String> settings, LocalDate day) {
+
+    public About {
+      settings = Map.copyOf(settings);
+    }
+
+    public About(String model, String variant, LocalDate day) {
+      this(model, variant, Map.of(), day);
+    }
+  }
 
   private record SavedCase(
       String question,
@@ -42,6 +56,10 @@ public record SavedRun(Path folder) {
     return saved;
   }
 
+  public boolean isStarted() {
+    return Files.exists(folder.resolve(ABOUT));
+  }
+
   public About about() {
     return read(ABOUT, About.class);
   }
@@ -53,12 +71,33 @@ public record SavedRun(Path folder) {
             result.evalCase().question(), result.run(), result.judgement(), result.modelSwitch()));
   }
 
+  public List<EvalCase> missing(EvalDataset dataset) {
+    return dataset.cases().stream().filter(evalCase -> !holds(evalCase)).toList();
+  }
+
+  public BigDecimal spent(EvalDataset dataset) {
+    return dataset.cases().stream()
+        .filter(this::holds)
+        .map(evalCase -> graded(evalCase, List.of()).spent())
+        .reduce(BigDecimal.ZERO, BigDecimal::add);
+  }
+
+  public List<String> differences(About now) {
+    var before = about();
+    var settings = new TreeSet<>(before.settings().keySet());
+    settings.addAll(now.settings().keySet());
+    return Stream.of(
+            difference("model", before.model(), now.model()),
+            difference("variant", before.variant(), now.variant()),
+            settings.stream()
+                .flatMap(name ->
+                    difference(name, before.settings().get(name), now.settings().get(name))))
+        .flatMap(difference -> difference)
+        .toList();
+  }
+
   public EvalReport graded(EvalDataset dataset, List<Grader> graders) {
-    var missing =
-        dataset.cases().stream()
-            .map(EvalCase::id)
-            .filter(id -> !Files.exists(folder.resolve(id + CASE)))
-            .toList();
+    var missing = missing(dataset).stream().map(EvalCase::id).toList();
     if (!missing.isEmpty()) {
       throw new IllegalArgumentException(
           "The run in %s is not complete, it lacks the cases %s".formatted(folder, missing));
@@ -67,8 +106,19 @@ public record SavedRun(Path folder) {
     return new EvalReport(
         dataset.agent(),
         about.model(),
-        about.systemPrompt(),
+        about.variant(),
         dataset.cases().stream().map(evalCase -> graded(evalCase, graders)).toList());
+  }
+
+  private boolean holds(EvalCase evalCase) {
+    return Files.exists(folder.resolve(evalCase.id() + CASE));
+  }
+
+  private static Stream<String> difference(
+      String name, @Nullable String before, @Nullable String now) {
+    return Objects.equals(before, now)
+        ? Stream.empty()
+        : Stream.of("%s was %s, is %s".formatted(name, before, now));
   }
 
   private CaseResult graded(EvalCase evalCase, List<Grader> graders) {

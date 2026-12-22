@@ -1,0 +1,201 @@
+package com.agentlab.regulation.test.eval;
+
+import com.agentlab.platform.eval.AnswerGraders;
+import com.agentlab.platform.eval.CaseResult;
+import com.agentlab.platform.eval.EvalCase;
+import com.agentlab.platform.eval.EvalDataset;
+import com.agentlab.platform.eval.EvalDatasets;
+import com.agentlab.platform.eval.EvalReport;
+import com.agentlab.platform.eval.EvalRunner;
+import com.agentlab.platform.eval.FallbackRerun;
+import com.agentlab.platform.eval.Grader;
+import com.agentlab.platform.eval.test.support.CircuitPrimaryModel;
+import com.agentlab.platform.eval.test.support.EvalRecorderConfiguration;
+import com.agentlab.platform.eval.test.support.JudgeFactory;
+import com.agentlab.platform.eval.test.support.RecordingChatModel;
+import com.agentlab.platform.eval.test.support.SavedRun;
+import com.agentlab.platform.eval.test.support.TranscriptFiles;
+import com.agentlab.platform.model.AgentModelProperties;
+import com.agentlab.platform.test.postgres.SharedPostgres;
+import com.agentlab.regulation.RegulationApplication;
+import com.agentlab.regulation.application.config.AnswerProperties;
+import com.agentlab.regulation.application.question.QuestionHandler;
+import com.agentlab.regulation.domain.search.ProvisionLookup;
+
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import lombok.extern.slf4j.Slf4j;
+
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.context.ConfigurableApplicationContext;
+
+@Slf4j
+public final class AnswerEval {
+
+  private static final EvalVariant VARIANT = EvalVariant.SEARCH;
+  private static final String JUDGE_PROMPT = "groundedness-judge";
+  private static final Duration LONGEST_WAIT = Duration.ofMinutes(2);
+
+  private final Path results;
+  private final Path corpus;
+  private final EvalDataset dataset;
+  private final AnswerKey key;
+  private final List<Grader> graders;
+
+  public AnswerEval(Path evals, Path corpus) {
+    this.results = evals.resolve("results.md");
+    this.corpus = corpus;
+    this.dataset = EvalDatasets.load(evals.resolve("questions.yaml"));
+    this.key = AnswerKey.load(evals.resolve("must-cite.yaml"));
+    this.graders =
+        List.of(
+            AnswerGraders.OUTCOME,
+            AnswerGraders.SCHEMA,
+            AnswerGraders.CITATIONS,
+            new CitationGrader(key),
+            new OutsideActGrader(key),
+            new ForbiddenWordsGrader(key),
+            new PathGrader(VARIANT));
+    var problems = key.problemsWith(dataset);
+    if (!problems.isEmpty()) {
+      throw new IllegalArgumentException(
+          "The eval did not start, its key has problems:\n" + String.join("\n", problems));
+    }
+  }
+
+  public SavedRun ask(Path folder, List<String> only, String... settings) {
+    var saved = new SavedRun(folder);
+    var wanted = wanted(saved, only);
+    if (wanted.isEmpty()) {
+      return saved;
+    }
+    try (var context = start(settings)) {
+      var about = about(context);
+      if (saved.isStarted()) {
+        refuseOtherSettings(saved, about);
+      } else {
+        SavedRun.start(folder, about);
+      }
+      run(context, saved, wanted);
+    }
+    return saved;
+  }
+
+  public EvalReport grade(SavedRun saved) {
+    var report = saved.graded(dataset, graders);
+    var calls =
+        dataset.cases().stream()
+            .collect(
+                Collectors.toMap(
+                    EvalCase::id, evalCase -> TranscriptFiles.calls(saved.folder(), evalCase)));
+    AnswerResultsTable.write(results, report, key, calls, saved.about().day());
+    return report;
+  }
+
+  private List<EvalCase> wanted(SavedRun saved, List<String> only) {
+    var known = dataset.cases().stream().map(EvalCase::id).toList();
+    var unknown = only.stream().filter(id -> !known.contains(id)).toList();
+    if (!unknown.isEmpty()) {
+      throw new IllegalArgumentException("The dataset has no question " + unknown);
+    }
+    return saved.missing(dataset).stream()
+        .filter(evalCase -> only.isEmpty() || only.contains(evalCase.id()))
+        .toList();
+  }
+
+  private void run(ConfigurableApplicationContext context, SavedRun saved, List<EvalCase> wanted) {
+    var left = dataset.costCapUsd().subtract(saved.spent(dataset));
+    if (left.signum() <= 0) {
+      throw new IllegalArgumentException(
+          "The run in %s has used up its cap of %s USD"
+              .formatted(saved.folder(), dataset.costCapUsd()));
+    }
+    var model = context.getBean(AgentModelProperties.class);
+    var recorder = (RecordingChatModel) context.getBean(ChatModel.class);
+    var breaker = context.getBean("modelCircuitBreaker", CircuitBreaker.class);
+    new EvalRunner(
+            graders,
+            JudgeFactory.groundedness(JUDGE_PROMPT, dataset.judge(), model, recorder.delegate())
+                .orElse(null),
+            new FallbackRerun(model.fallbackId(), new CircuitPrimaryModel(breaker), LONGEST_WAIT))
+        .run(
+            new EvalDataset(
+                dataset.agent(),
+                dataset.threshold(),
+                left,
+                dataset.gate(),
+                dataset.judge(),
+                wanted),
+            new AnswerEvalTarget(context.getBean(QuestionHandler.class), recorder, saved.folder()),
+            model.pinnedId(),
+            VARIANT.toString(),
+            result -> {
+              saved.save(result);
+              log(result);
+            });
+  }
+
+  private static void refuseOtherSettings(SavedRun saved, SavedRun.About now) {
+    var differences = saved.differences(now);
+    if (!differences.isEmpty()) {
+      throw new IllegalArgumentException(
+          "The run in %s cannot go on: %s"
+              .formatted(saved.folder(), String.join("; ", differences)));
+    }
+  }
+
+  private SavedRun.About about(ConfigurableApplicationContext context) {
+    var model = context.getBean(AgentModelProperties.class);
+    var acts =
+        context.getBean(ProvisionLookup.class).heldActs().stream()
+            .map(act -> act.details().key() + " " + act.details().version())
+            .collect(Collectors.joining(", "));
+    return new SavedRun.About(
+        model.pinnedId(),
+        VARIANT.toString(),
+        Map.of(
+            "answers", context.getBean(AnswerProperties.class).toString(),
+            "effort", model.effort(),
+            "judge", String.valueOf(dataset.judge()),
+            "acts", acts),
+        LocalDate.now(ZoneOffset.UTC));
+  }
+
+  private ConfigurableApplicationContext start(String... settings) {
+    var own =
+        Stream.of(
+            "--server.port=0",
+            "--management.otlp.metrics.export.enabled=false",
+            "--spring.ai.model.chat=anthropic",
+            "--regulation.corpus.directory=" + corpus);
+    return new SpringApplicationBuilder(
+            RegulationApplication.class, EvalRecorderConfiguration.class)
+        .run(
+            Stream.of(own, SharedPostgres.newDatabase().arguments(), Stream.of(settings))
+                .flatMap(Function.identity())
+                .toArray(String[]::new));
+  }
+
+  private static void log(CaseResult result) {
+    var judgement = result.judgement();
+    log.info(
+        "Case {} {}: {} {}, {} USD with the judge, {} ms, groundedness {}",
+        result.evalCase().id(),
+        result.passed() ? "passed" : "failed",
+        result.run().outcome(),
+        result.failures(),
+        result.spent().toPlainString(),
+        result.run().latency().toMillis(),
+        judgement == null ? "not judged" : judgement.verdict());
+  }
+}

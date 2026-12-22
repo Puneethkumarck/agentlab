@@ -101,7 +101,8 @@ class AnswerGradersOfTheLawTest {
     var grader = new OutsideActGrader(keyOf("one", "Directive (EU) 2015/2366"));
 
     // when
-    var failure = grader.failure(OPEN, withoutAnswer("NOT_FOUND", AnswerText.notFound(missingPart, null)));
+    var failure =
+        grader.failure(OPEN, withoutAnswer("NOT_FOUND", AnswerText.notFound(missingPart, null)));
 
     // then
     assertThat(failure).contains(expected);

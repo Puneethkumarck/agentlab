@@ -3,15 +3,12 @@ package com.agentlab.regulation.test.fixtures;
 import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.platform.eval.CaseRun;
+import com.agentlab.platform.eval.EvalCase;
+import com.agentlab.platform.eval.EvalDataset;
 import com.agentlab.platform.eval.SourceEvidence;
 import com.agentlab.platform.eval.ToolCall;
 import com.agentlab.platform.run.TokenUsage;
 import com.agentlab.regulation.test.eval.AnswerKey;
-import java.time.Duration;
-import java.util.Map;
-import org.jspecify.annotations.Nullable;
-import com.agentlab.platform.eval.EvalCase;
-import com.agentlab.platform.eval.EvalDataset;
 import com.agentlab.regulation.test.eval.KeyedQuestion;
 import com.agentlab.regulation.test.eval.KeyedQuestion.Kind;
 import com.agentlab.regulation.test.eval.MustCite;
@@ -19,8 +16,12 @@ import com.agentlab.regulation.test.eval.MustCite;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+
+import org.jspecify.annotations.Nullable;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class EvalFixtures {

@@ -90,11 +90,31 @@ A paragraph is searched whole, with the title of its article in front. The few t
 
 ## Evals
 
-The questions the agent will be graded on are in [`evals/questions.yaml`](evals/questions.yaml), written before its prompt. For each one, [`evals/must-cite.yaml`](evals/must-cite.yaml) lists the provisions a right answer must cite, each with a short quote. A unit test fails when the law here does not hold the provision or the quote.
+The questions the agent is graded on are in [`evals/questions.yaml`](evals/questions.yaml), written before its prompt. For each one, [`evals/must-cite.yaml`](evals/must-cite.yaml) lists the provisions a right answer must cite, each with a short quote. A unit test fails when the law here does not hold the provision or the quote.
 
 > **Drafted by an agent.** No person has checked the questions and their provisions yet. The quotes prove that a provision says something, not that it is the right one to cite.
 
 There are 24 questions: direct ones, definitions, three the agent must answer with "not found", one that asks for a verdict on the asker's own token, and one that carries an instruction to the model. Seven are marked as **deciding**. Their answers need a second provision to which only a reference or a defined term leads, so they show whether the graph is worth it. The marks were set before any search had run on the questions.
+
+**To grade the agent** with the real model, which costs money and needs Docker and a key:
+
+```sh
+ANTHROPIC_API_KEY=… ./gradlew :agents:regulation:eval
+```
+
+It runs only by hand, never in a gate or at night, and stops once it has cost $3. The results go to [`evals/results.md`](evals/results.md). `--args="--only=emt-interest,sale-tax"` asks a few questions and writes no results.
+
+Each question is saved under `build/eval-runs/<run>` as it ends. `--args="build/eval-runs/<run>"` goes on with a run that broke off, unless a setting has changed since. For a complete run it only grades again, for free, for example after a label changed.
+
+A question passes when all of these hold. Code checks them:
+
+- The outcome is the expected one, an answer or "not found".
+- The answer cites every listed provision, or one that contains it, or a point inside it that holds the listed quote.
+- A "not found" names the outside act that the key names.
+- No claim holds words that the key forbids, such as a verdict on the asker's token.
+- The first lookup is a search, and there are at most 9 lookups. This holds for the variant `search`; other variants get rules of their own.
+
+A second model, Claude Sonnet 5.5, judges whether the claims follow from the cited provisions. Nobody has compared its verdicts with a person's, so they are reported and decide nothing.
 
 **How well search finds these provisions** is in [`evals/retrieval-report.md`](evals/retrieval-report.md). To write it again, which is free and needs Docker but no key:
 

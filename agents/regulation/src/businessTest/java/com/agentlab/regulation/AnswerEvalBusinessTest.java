@@ -61,8 +61,7 @@ class AnswerEvalBusinessTest {
     }
     SharedWireMock.server().resetAll();
     anthropic.stubConversationFor(
-        OPUS,
-        Stream.of(BEFORE_SALE, RECORD, INTEREST).flatMap(Stream::of).toArray(String[]::new));
+        OPUS, Stream.of(BEFORE_SALE, RECORD, INTEREST).flatMap(Stream::of).toArray(String[]::new));
     anthropic.stubConversationFor(
         SONNET,
         endTurn("{\"verdict\":\"pass\",\"reason\":\"The point says so.\"}"),
@@ -102,8 +101,10 @@ class AnswerEvalBusinessTest {
     Files.writeString(
         key,
         Files.readString(key)
-            .replace("lantern:2(2)", "lantern:3(1)(b)(i)")
-            .replace("a person who sells", "the date"));
+            .replace("lantern:3(1)(b)", "lantern:3(1)(b)(i)")
+            .replace("keep a record", "the date")
+            .replace("lantern:2(2)", "lantern:3(1)(b)(ii)")
+            .replace("a person who sells", "the name"));
     SharedWireMock.server().resetAll();
     var eval = new AnswerEval(evals, CORPUS);
 
@@ -173,7 +174,9 @@ class AnswerEvalBusinessTest {
     var thrown = catchThrowable(() -> eval.ask(run, List.of("befor-sale"), SCRIPTED_MODEL));
 
     // then
-    assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("befor-sale");
+    assertThat(thrown)
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("befor-sale");
   }
 
   @Test
