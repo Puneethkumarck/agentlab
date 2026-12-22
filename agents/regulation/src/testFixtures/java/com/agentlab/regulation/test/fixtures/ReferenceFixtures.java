@@ -4,16 +4,14 @@ import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.regulation.domain.corpus.Act;
 import com.agentlab.regulation.domain.corpus.ActStructure;
+import com.agentlab.regulation.domain.corpus.DefinedTerm;
 import com.agentlab.regulation.domain.corpus.Division;
 import com.agentlab.regulation.domain.corpus.Provision;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.domain.corpus.ProvisionKind;
 import com.agentlab.regulation.domain.corpus.Reference;
 import com.agentlab.regulation.domain.corpus.ReferenceTarget.NotUnderstood;
-import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToAnnex;
-import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToDivision;
-import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToOutsideAct;
-import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToProvision;
+import com.agentlab.regulation.test.eval.ReferenceReport;
 
 import lombok.NoArgsConstructor;
 
@@ -65,14 +63,18 @@ public final class ReferenceFixtures {
     return new Act(details, provisions, new ActStructure(divisions, List.of(), List.of()));
   }
 
+  public static Act shopActWith(List<Reference> references, List<DefinedTerm> terms) {
+    var act = shopAct(Map.of());
+    return new Act(
+        act.details(),
+        act.provisions(),
+        new ActStructure(act.structure().divisions(), references, terms));
+  }
+
   public static String written(Reference reference) {
-    return switch (reference.target()) {
-      case ToProvision(var address) -> address.toString().replace("shop:", "");
-      case ToDivision(var act, var name) -> name;
-      case ToOutsideAct(var act, var place) -> act + ": " + place;
-      case ToAnnex(var annex) -> annex;
-      case NotUnderstood() -> "not understood: " + reference.text();
-    };
+    return reference.target() instanceof NotUnderstood
+        ? "not understood: " + reference.text()
+        : ReferenceReport.written(reference.target()).replace("shop:", "");
   }
 
   private static Provision provision(String place, Map<String, String> texts) {
