@@ -15,7 +15,7 @@ final class CorpusFolders {
   static CorpusFolderAdapter reading(Path folder) {
     return new CorpusFolderAdapter(
         new CorpusProperties(folder),
-        List.of(new EuActReader(new EuActParser(), new EuDivisionParser())),
+        List.of(new EuActReader(new EuActParser(), new EuDivisionParser()), new UsActReader()),
         new ManifestMapperImpl());
   }
 }

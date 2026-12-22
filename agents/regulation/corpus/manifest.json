@@ -23,6 +23,18 @@
       "format": "CONSOLIDATED_EU_ACT",
       "file": "emoney-directive-2018-01-13.xhtml",
       "sha256": "01184dc6854892bf295ed6ed2b0308f6b1d0b4992db47c1493ff3c2eb6a13e0b"
+    },
+    {
+      "key": "genius",
+      "shortName": "GENIUS Act",
+      "title": "Public Law 119-27, the Guiding and Establishing National Innovation for U.S. Stablecoins Act",
+      "identifier": "Public Law 119-27",
+      "version": "2025-07-18",
+      "origin": "https://www.govinfo.gov/content/pkg/PLAW-119publ27/uslm/PLAW-119publ27.xml",
+      "licence": "Public domain (17 U.S.C. 105), from govinfo, unchanged",
+      "format": "US_PUBLIC_LAW",
+      "file": "genius-act-2025-07-18.xml",
+      "sha256": "9c7bf33496c2f65085234dbf7f5cecaa72919520912c43f9f7769264e261d282"
     }
   ]
 }

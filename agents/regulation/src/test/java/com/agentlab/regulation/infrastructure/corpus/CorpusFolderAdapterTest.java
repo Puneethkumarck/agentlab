@@ -94,7 +94,8 @@ class CorpusFolderAdapterTest {
   void shouldHashEachParsersVersionWithTheManifest() throws Exception {
     // given
     var hashed =
-        "parser CONSOLIDATED_EU_ACT 3\n" + Files.readString(folder.resolve("manifest.json"));
+        "parser CONSOLIDATED_EU_ACT 3\nparser US_PUBLIC_LAW 1\n"
+            + Files.readString(folder.resolve("manifest.json"));
     var expected =
         HexFormat.of()
             .formatHex(MessageDigest.getInstance("SHA-256").digest(hashed.getBytes(UTF_8)));
@@ -184,7 +185,7 @@ class CorpusFolderAdapterTest {
   }
 
   @Test
-  void shouldHoldMicaAndTheEMoneyDirectiveInTheDefaultFolder() {
+  void shouldHoldTheThreeActsInTheDefaultFolder() {
     // given
     var defaults = CorpusFolders.reading(Path.of("corpus"));
 
@@ -196,6 +197,7 @@ class CorpusFolderAdapterTest {
         .extracting(act -> act.details().identifier(), act -> act.details().version())
         .containsExactly(
             tuple("02023R1114-20240109", LocalDate.parse("2024-01-09")),
-            tuple("02009L0110-20180113", LocalDate.parse("2018-01-13")));
+            tuple("02009L0110-20180113", LocalDate.parse("2018-01-13")),
+            tuple("Public Law 119-27", LocalDate.parse("2025-07-18")));
   }
 }

@@ -33,7 +33,7 @@ class EMoneyDirectiveTest {
   @BeforeAll
   static void read() {
     acts = CorpusFolders.reading(Path.of("corpus")).read();
-    directive = acts.getLast();
+    directive = acts.get(1);
     provisions =
         directive.provisions().stream()
             .collect(toMap(provision -> provision.address().toString(), provision -> provision));
