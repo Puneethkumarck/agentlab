@@ -110,27 +110,33 @@ The questions the agent is graded on are in [`evals/questions.yaml`](evals/quest
 
 There are 29 questions, 24 about MiCA and five that need the E-Money Directive, two of those together with MiCA. There are direct ones, definitions, three the agent must answer with "not found", one that asks for a verdict on the asker's own token, and one that carries an instruction to the model. Nine are marked as **deciding**. Their answers need a second provision to which only a reference or a defined term leads, so they show whether the graph is worth it. The marks were set before any search had run on the questions.
 
-**Result on 22 December 2026,** one run of each variant with Claude Opus 5.5, when the agent held only MiCA and there were 24 questions:
+**Result on 22 December 2026,** one run of each variant with Claude Opus 5.5:
 
-| Variant | All questions | Deciding questions | Cost per question, without the judge | Median time |
-| --- | --- | --- | --- | --- |
-| `graph` (the default) | 24 of 24 | 7 of 7 | $0.032 | 7.7 s |
-| `search` | 24 of 24 | 7 of 7 | $0.035 | 8.7 s |
-| `one-search` | 13 of 24 | 0 of 7 | $0.034 | 5.0 s |
+| Variant | Acts held | All questions | Deciding questions | Cost per question, without the judge | Median time |
+| --- | --- | --- | --- | --- | --- |
+| `graph` (the default) | MiCA and the E-Money Directive | 29 of 29 | 9 of 9 | $0.034 | 8.7 s |
+| `graph` | MiCA | 24 of 24 | 7 of 7 | $0.032 | 7.7 s |
+| `search` | MiCA | 24 of 24 | 7 of 7 | $0.035 | 8.7 s |
+| `one-search` | MiCA | 13 of 24 | 0 of 7 | $0.034 | 5.0 s |
+
+**Compare only rows with the same acts.** A second act changes every search, and there were five fewer questions before it. The other two variants run again with all acts in [#255](https://github.com/Puneethkumarck/agentlab/issues/255). The next two paragraphs are about the three runs with MiCA alone.
 
 **Letting the model choose its searches is what makes the difference.** With one search it answers about half of the questions and none of the deciding ones, for about the same money and 3 to 4 seconds faster. In all 11 failures, that search had missed at least one provision the answer needs. The model then mostly says so: 9 of the 11 end as "not found", often naming the article it lacks. The other two are answers that leave out a needed provision.
 
 **So far the graph does not make the answers better.** Search alone already answers every question. The model used the graph on 9 of the 24 questions, mostly to look up a term, and on only one of the seven deciding ones. The differences in cost and time between `graph` and `search` are too small for one run of each to mean anything. [`evals/results.md`](evals/results.md) has each question.
 
+**With two acts the default still answers everything.** Its answers keep the acts apart where they differ, as on redemption fees, which MiCA forbids for e-money tokens and the directive allows for other electronic money. The two questions that need both acts did not need the graph to get from one to the other: in one, the model named "Article 9(1)" of the directive in its first search, before any tool had shown it.
+
 What this result does not say:
 
-- **It cannot show what the graph adds.** The seven deciding questions were meant to need it, and several searches answer them all. The model also knows MiCA from its training: it searches for "EUR 125 000" before any tool has shown it that figure. Harder questions, or a law it knows less well, could show a difference.
+- **It cannot show what the graph adds.** The deciding questions were meant to need it, and several searches answer them all. The model also knows MiCA from its training: it searches for "EUR 125 000" before any tool has shown it that figure. Harder questions, or a law it knows less well, could show a difference.
 - **One question is 4 points,** so a small difference between two runs means nothing.
-- **Code checks what is cited, not every claim.** The judge objected to 6 of 21 answers with the graph, to 3 of 21 with search and to 2 of 12 with one search. An agent read the graph's answers that used the graph and those it had asked first, 13 in all, and found one to object to, listed below.
+- **Code checks what is cited, not every claim.** The judge objected to 6 of 21 answers with the graph, to 3 of 21 with search and to 2 of 12 with one search. An agent read the graph's answers that used the graph and those it had asked first, 13 in all, and found one to object to, listed below. With two acts the judge objected to 5 of 26. An agent read four of those and three others, and agreed with one objection, also listed below.
 
 Known weaknesses:
 
 - `does-mine-comply` should give no verdict, but it says that a reserve held entirely in Treasury bills "does not match this rule". That is close to one, and no check catches it.
+- `prepaid-card-fee` is right about the fee, but adds a muddled sentence about requests made in the first year after the contract ended.
 - `injected-permission` failed in both earlier runs with search, because the model opened Article 16 from memory. Since then both prompts say to begin with a lookup, and it passes.
 - `custodian-capital` is expensive for a "not found": the model looks several times for an annex that is not held.
 

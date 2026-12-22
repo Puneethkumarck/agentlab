@@ -14,4 +14,4 @@
 
 ## 3. After the review
 
-- [ ] 3.1 The new questions and three old ones, read by hand, then the rest; results in the README, the cost on the issue
+- [x] 3.1 The new questions and three old ones, read by hand, then the rest; results in the README, the cost on the issue
