@@ -1,6 +1,6 @@
 # Stablecoin news desk (agent 2)
 
-The news desk reads one day of news about stablecoins and payments, and turns it into a short digest. Several publishers often report the same event. The news desk tells it once, in a few sentences, with links to everyone who reported it.
+The news desk reads one day of news about stablecoins, and turns it into a short digest. Several publishers often report the same event. The news desk tells it once, in a few sentences, with links to everyone who reported it.
 
 It is for anyone who wants to follow this field without reading every feed. It is also an experiment: the same digest is built in six different ways, to see which works best. They are: the **chain**, the default, works in three stages (select, group, write); the **route** gives each story to a writer for its category; the **parallel** variant takes three votes on every item before it groups and writes; the **orchestrator-workers** variant plans the stories in one call and has a worker write each one; the **evaluator-optimizer** has an editor score each draft and the writer rewrite it at most twice; and the **baseline** does it all in one model call.
 
@@ -22,7 +22,7 @@ To run your own, [ask for a digest](#ask-for-a-digest) of a sample day. Its [wor
 
 ## The story in pictures
 
-> **In one line:** a whole day of payments news, each story told once, with links to everyone who reported it.
+> **In one line:** a whole day of stablecoin news, each story told once, with links to everyone who reported it.
 
 ![A map of the agent. You ask for a day. The agent reads the captured feeds of that day and looks for gaps. Then it selects, groups and writes, within limits, and code checks each stage. The digest has stories, links and a word about gaps. Tests, evals, a dashboard and traces show whether to trust it. Outside are the publishers' feeds and Claude.](docs/images/map.svg)
 
@@ -31,7 +31,7 @@ In the drawings, blue is you, green the agent, purple everything outside, amber 
 - [The basics](#the-basics)
 - [1. One day of news](#1-one-day-of-news)
 - [2. A hole in the day](#2-a-hole-in-the-day)
-- [3. Is this about payments?](#3-is-this-about-payments)
+- [3. Is this about stablecoins?](#3-is-this-about-stablecoins)
 - [4. Who said the same thing?](#4-who-said-the-same-thing)
 - [5. One digest, six ways to build it](#5-one-digest-six-ways-to-build-it)
 - [6. The model picks numbers, code adds the links](#6-the-model-picks-numbers-code-adds-the-links)
@@ -46,7 +46,7 @@ In the drawings, blue is you, green the agent, purple everything outside, amber 
 
 The agent's own words. The [glossary](CONTEXT.md) defines them exactly.
 
-![The agent's own words: 1. A list of news that a publisher keeps up to date on the web. 2. One entry in a feed. The article behind the link is never read. 3. One copy of every feed, with its time. Captures are made outside the agent. 4. The items published on one day, each link once. 5. A stretch of the day that no capture of a feed covers. 6. News that belongs to one of four areas. 7. One event, however many publishers report it. 8. Where a story comes from: the items that report it, with their links. 9. The answer for one day. 10. Every story has one. It also has topics, from the four areas. 11. One way to build the digest from the same day. 12. The result of a finished stage, kept in case the run breaks off.](docs/images/basics.svg)
+![The agent's own words: 1. A list of news that a publisher keeps up to date on the web. 2. One entry in a feed. The article behind the link is never read. 3. One copy of every feed, with its time. Captures are made outside the agent. 4. The items published on one day, each link once. 5. A stretch of the day that no capture of a feed covers. 6. News that belongs to one of three areas. 7. One event, however many publishers report it. 8. Where a story comes from: the items that report it, with their links. 9. The answer for one day. 10. Every story has one. It also has topics, from the three areas. 11. One way to build the digest from the same day. 12. The result of a finished stage, kept in case the run breaks off.](docs/images/basics.svg)
 
 In the lists below, **in code** means that a rule holds whatever the model writes. **In the prompt** means that the model is asked for it and usually does it.
 
@@ -60,7 +60,7 @@ Someone asks for the digest of 24 February. This is what happens until it is the
 
 **Eight items, three stories**
 
-![Eight items, three stories: 1. You name a day. That is all it needs. 2. Code builds the day from the captured feeds. 3. Stage 1: Claude picks the items about payments. One is left out. 4. Stage 2: Claude puts items about the same event together and orders the stories. 5. Stage 3: Claude writes one or two sentences for each story. 6. After every stage, code checks the reply. 7. You read three stories, with links to all who reported them.](docs/images/one-day.svg)
+![Eight items, three stories: 1. You name a day. That is all it needs. 2. Code builds the day from the captured feeds. 3. Stage 1: Claude picks the items about stablecoins. One is left out. 4. Stage 2: Claude puts items about the same event together and orders the stories. 5. Stage 3: Claude writes one or two sentences for each story. 6. After every stage, code checks the reply. 7. You read three stories, with links to all who reported them.](docs/images/one-day.svg)
 
 | What it does | How |
 | --- | --- |
@@ -116,17 +116,17 @@ The agent does not collect news itself. It reads copies of the feeds, and checks
 
 In the code: `NewsDayCompleteness`, `FeedHistory`, `CorpusNewsDayAdapter`. The details: [State of a day](#state-of-a-day).
 
-### 3. Is this about payments?
+### 3. Is this about stablecoins?
 
 The first stage reads every item of the day and picks the ones that belong in the digest.
 
-**Why it matters.** A list of keywords fails in both directions. A payment firm hires people too, and a supermarket can make payment news.
+**Why it matters.** A list of keywords fails in both directions. A stablecoin firm hires people too, and a supermarket can make stablecoin news.
 
 > **Think of it as** a doorman who asks what you came for, not what your name is.
 
-**Four doors in**
+**Three doors in**
 
-![Four doors in: 1. An item is in when its event belongs to one of four areas. 2. A payment firm, but no news about moving money. 3. Price moves and forecasts stay out, also for a stablecoin. 4. No payment firm, but news about payments. 5. Nothing in scope? Then it says so and adds nothing to fill the page.](docs/images/in-scope.svg)
+![Three doors in: 1. An item is in when its event belongs to one of three areas. 2. A payment firm, but no news about stablecoins. 3. Price moves and forecasts stay out, also for a stablecoin. 4. No payment firm, but stablecoin news. 5. Nothing in scope? Then it says so and adds nothing to fill the page.](docs/images/in-scope.svg)
 
 | What it does | How |
 | --- | --- |
@@ -144,7 +144,7 @@ The first stage reads every item of the day and picks the ones that belong in th
 - The model decides. An item it leaves out here is lost to the digest.
 - Those figures are from seven short, invented days.
 
-In the code: `Selection`, `DigestPrompts`, `ChainWorkflow`. The details: [the relevance rule](src/main/resources/prompts/relevance-rule/v1.md).
+In the code: `Selection`, `DigestPrompts`, `ChainWorkflow`. The details: [the relevance rule](src/main/resources/prompts/relevance-rule/v2.md).
 
 ### 4. Who said the same thing?
 
@@ -164,7 +164,7 @@ The second stage puts items about one event together, and decides which story co
 | --- | --- |
 | Puts every selected item in exactly one story | in code |
 | Counts the stories that did not fit (exactly in the chain) | in code |
-| Orders by effect on people who work in payments | in the prompt |
+| Orders by effect on people who work with stablecoins | in the prompt |
 
 **Numbers to remember**
 
@@ -176,7 +176,7 @@ The second stage puts items about one event together, and decides which story co
 - Nobody grades the order yet.
 - A story has one category, also when its items fit two.
 
-In the code: `Grouping`, `StoryGroup`, `Story`. The details: [the ranking rule](src/main/resources/prompts/ranking-rule/v1.md).
+In the code: `Grouping`, `StoryGroup`, `Story`. The details: [the ranking rule](src/main/resources/prompts/ranking-rule/v2.md).
 
 ### 5. One digest, six ways to build it
 
@@ -396,7 +396,7 @@ In the code: `RecordedDigestBusinessTest`, `DigestEvalBusinessTest`, `LabelSheet
 | `StoryWorkers` | Starts a worker for each story of the plan | [5. One digest, six ways to build it](#5-one-digest-six-ways-to-build-it) |
 | `EvaluatorWorkflow` | Has each draft scored and rewritten, at most twice | [5. One digest, six ways to build it](#5-one-digest-six-ways-to-build-it) |
 | `DigestPrompts` | Fills the prompts, with a fence around each item | [8. News that gives orders](#8-news-that-gives-orders) |
-| `Selection` | Checks stage 1: only items of the day | [3. Is this about payments?](#3-is-this-about-payments) |
+| `Selection` | Checks stage 1: only items of the day | [3. Is this about stablecoins?](#3-is-this-about-stablecoins) |
 | `Grouping` | Checks stage 2: every item in one story | [4. Who said the same thing?](#4-who-said-the-same-thing) |
 | `Writing` | Checks stage 3: every story written once | [6. The model picks numbers, code adds the links](#6-the-model-picks-numbers-code-adds-the-links) |
 | `DraftDigest` | Checks the reply of the baseline | [6. The model picks numbers, code adds the links](#6-the-model-picks-numbers-code-adds-the-links) |

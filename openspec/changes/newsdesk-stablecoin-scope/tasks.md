@@ -10,5 +10,5 @@
 
 ## 3. Docs and measurement
 
-- [ ] 3.1 Glossary, README, drawings, context map and fixture README
+- [x] 3.1 Glossary, README, drawings, context map and fixture README
 - [ ] 3.2 Fixture-day eval of the six variants, chain first; results table and README figures
