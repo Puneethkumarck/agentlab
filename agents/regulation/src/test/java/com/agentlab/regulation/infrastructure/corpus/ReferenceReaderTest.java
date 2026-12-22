@@ -3,6 +3,7 @@ package com.agentlab.regulation.infrastructure.corpus;
 import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.reference;
 import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.shopAct;
 import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.toProvision;
+import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.withArticleTitle;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.regulation.test.fixtures.ReferenceFixtures;
@@ -92,6 +93,7 @@ class ReferenceReaderTest {
         "3(1)(b)(ii)|under point (i)|3(1)(b)(i)",
         "3(1)(b)(ii)|under point (c)|3(1)(c)",
         "4(2)|under point (a)|not understood: point (a)",
+        "4(3)|the duty in point (2) applies|not understood: point (2)",
         "2|under paragraph 1|not understood: paragraph 1",
       })
   void shouldReadAProvisionFromWhereItIsNamed(String place, String text, String expected) {
@@ -115,6 +117,9 @@ class ReferenceReaderTest {
         "under paragraphs 1 to 3, beyond those paragraphs|4(1);4(2);4(3);4(1);4(2);4(3)",
         "under Article 4(1), point (a), and that point|4(1)(a);4(1)(a)",
         "under that Article|not understood: that Article",
+        "Article 5 applies. That Article is final. Those Articles too.|5;5;5",
+        "Under Article 5, or Article 44 thereof, paragraph 1 of that Article"
+            + "|not understood: Article 5, or Article 44 thereof;not understood: paragraph 1 of that Article",
         "Articles 1 and 5, but paragraph 1 of that Article|1;5;not understood: paragraph 1 of that Article",
       })
   void shouldReadThatProvisionAsTheLastOneNamed(String text, String expected) {
@@ -177,6 +182,8 @@ class ReferenceReaderTest {
         "In Article 1(2) of Regulation (EU) No 1093/2010, the first subparagraph is replaced"
             + "|Regulation (EU) No 1093/2010: Article 1(2)",
         "Article 26 of Commission Directive 2006/73/EC|Directive 2006/73/EC: Article 26",
+        "Article 2(1), second sentence, of Directive 2014/65/EU"
+            + "|Directive 2014/65/EU: Article 2(1), second sentence",
         "Annexes I and II to Directive 2009/138/EC|Directive 2009/138/EC: Annexes I and II",
         "point (3), of the Annex to Regulation (EU) No 909/2014"
             + "|Regulation (EU) No 909/2014: point (3), of the Annex",
@@ -205,6 +212,12 @@ class ReferenceReaderTest {
         "Article 17 of Directive 2014/65/EU, and paragraph 6 of that Article"
             + "|Directive 2014/65/EU: Article 17;Directive 2014/65/EU: paragraph 6 of Article 17",
         "under Article 5 of that Directive|not understood: Article 5 of that Directive",
+        "Article 12(1) of Directive 2014/65/EU, and paragraph 2 of that Article"
+            + "|Directive 2014/65/EU: Article 12(1);Directive 2014/65/EU: paragraph 2 of Article 12",
+        "Articles 3 and 5 of Directive 2014/65/EU, and by that Article"
+            + "|Directive 2014/65/EU: Articles 3 and 5;not understood: that Article",
+        "Under paragraph 1 and Article 12(4) of Directive 2014/65/EU, by that paragraph"
+            + "|4(1);Directive 2014/65/EU: Article 12(4);Directive 2014/65/EU: Article 12(4)",
       })
   void shouldReadThatRegulationAsTheLastOneNamed(String text, String expected) {
     // given
@@ -266,6 +279,17 @@ class ReferenceReaderTest {
         "Article 3(1), point (a), and point (c)",
         "Article 5 TFEU",
         "Article 5 of the Treaty",
+        "Article 5 of the Directive",
+        "Article 1 of the same Directive",
+        "Article 2 of Commission Recommendation 2003/361/EC",
+        "Article 1 of Council Framework Decision 2008/841/JHA",
+        "Article 3 of the Staff Regulations",
+        "Article 3 of Protocol No 4",
+        "Article 5 of its Rules",
+        "Annex I to the Protocol",
+        "Article 5 of those Regulations",
+        "that Title",
+        "those Chapters",
       })
   void shouldRecordWhatItCannotReadWhole(String text) {
     // given
@@ -353,6 +377,71 @@ class ReferenceReaderTest {
     assertThat(references)
         .extracting(ReferenceFixtures::written)
         .containsExactly("Directive 2013/36/EU: Article 5", "not understood: Article 1", "3");
+  }
+
+  @Test
+  void shouldNotResolveAnAmendmentThatIsSplitIntoPoints() {
+    // given
+    var act =
+        shopAct(
+            Map.of(
+                "3(1)", "Directive 2013/36/EU is amended as follows:",
+                "3(1)(a)", "in Article 4, paragraph 1 is replaced;",
+                "3(1)(b)(i)", "‘Shops shall comply with Article 1;",
+                "3(2)", "Article 5 applies."));
+
+    // when
+    var references = new ReferenceReader(List.of(act)).read(act);
+
+    // then
+    assertThat(references)
+        .extracting(ReferenceFixtures::written)
+        .containsExactly(
+            "not understood: Article 4, paragraph 1", "not understood: Article 1", "5");
+  }
+
+  @Test
+  void shouldNotResolveWordsInQuotationMarks() {
+    // given
+    var act = shopAct(Map.of("4(2)", "The words ‘Article 5’ are printed as in Article 1."));
+
+    // when
+    var references = new ReferenceReader(List.of(act)).read(act);
+
+    // then
+    assertThat(references)
+        .extracting(ReferenceFixtures::written)
+        .containsExactly("not understood: Article 5", "1");
+  }
+
+  @Test
+  void shouldNotResolveAnythingWithoutAnActInAnArticleOfAmendments() {
+    // given
+    var act =
+        withArticleTitle(
+            shopAct(Map.of("111", "Article 5 is deleted.")), "Amendments to Directive 2013/36/EU");
+
+    // when
+    var references = new ReferenceReader(List.of(act)).read(act);
+
+    // then
+    assertThat(references)
+        .extracting(ReferenceFixtures::written)
+        .containsExactly("not understood: Article 5");
+  }
+
+  @Test
+  void shouldRecordARangeOfAnnexesAsOne() {
+    // given
+    var act = shopAct(Map.of("4(2)", "listed in Annexes I to III"));
+
+    // when
+    var references = new ReferenceReader(List.of(act)).read(act);
+
+    // then
+    assertThat(references)
+        .extracting(ReferenceFixtures::written)
+        .containsExactly("Annexes I to III");
   }
 
   @Test

@@ -67,6 +67,14 @@ public final class ReferenceFixtures {
     return new Act(details, provisions, new ActStructure(divisions, List.of(), List.of()));
   }
 
+  public static Act withArticleTitle(Act act, String title) {
+    var provisions =
+        act.provisions().stream()
+            .map(provision -> provision.toBuilder().articleTitle(title).build())
+            .toList();
+    return new Act(act.details(), provisions, act.structure());
+  }
+
   public static Act shopActWith(List<Reference> references, List<DefinedTerm> terms) {
     var act = shopAct(Map.of());
     return new Act(

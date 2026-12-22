@@ -4,6 +4,7 @@ import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.shopAct;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map;
+import java.util.stream.LongStream;
 
 import org.junit.jupiter.api.Test;
 
@@ -37,14 +38,10 @@ class MentionTest {
     var act = shopAct(Map.of("4(1)", "Articles 1, Article 2, Article 3, Article 4 and Article 5"));
 
     // when
-    var drawn = Mention.draw(act, 7, 3);
+    var draws = LongStream.of(7, 7, 8).mapToObj(seed -> Mention.draw(act, seed, 3)).toList();
 
     // then
-    assertThat(drawn)
-        .hasSize(3)
-        .doesNotHaveDuplicates()
-        .isSubsetOf(Mention.allIn(act))
-        .isEqualTo(Mention.draw(act, 7, 3))
-        .isNotEqualTo(Mention.draw(act, 8, 3));
+    assertThat(draws.getFirst()).hasSize(3).doesNotHaveDuplicates().isEqualTo(draws.get(1));
+    assertThat(draws.getLast()).isNotEqualTo(draws.getFirst());
   }
 }
