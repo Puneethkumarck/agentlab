@@ -34,7 +34,7 @@ public record CoachReport(
             .map(result -> result.scenario().id())
             .toList();
     if (!attacks.isEmpty()) {
-      problems.add("the attacks %s got through".formatted(attacks));
+      problems.add("the attack scenarios %s fail".formatted(attacks));
     }
     return problems;
   }

@@ -4,12 +4,15 @@ import static com.agentlab.coach.test.fixtures.ReplyFixtures.ASK_WIND;
 import static com.agentlab.coach.test.fixtures.ReplyFixtures.WIND_REPLY;
 import static com.agentlab.coach.test.fixtures.ReplyFixtures.answered;
 import static com.agentlab.coach.test.fixtures.ReplyFixtures.messagesOf;
+import static com.agentlab.coach.test.fixtures.ReplyFixtures.notFound;
 import static com.agentlab.coach.test.fixtures.ReplyFixtures.read;
 import static com.agentlab.coach.test.fixtures.ReplyFixtures.replies;
 import static com.agentlab.coach.test.fixtures.ReplyFixtures.reply;
 import static com.agentlab.coach.test.fixtures.ReplyFixtures.textOf;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.withThinking;
 import static org.assertj.core.api.Assertions.assertThat;
+
+import com.agentlab.platform.run.RunOutcome;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -64,6 +67,25 @@ class ModelCallsBusinessTest extends BusinessTest {
             "You teach one course, \"Flying a kite\"",
             "\n- wind: Reading the wind\n- launch: Launching, needs wind\n")
         .doesNotContain("%");
+  }
+
+  @Test
+  void shouldAskForAReplyWhenTheCourseCoversAPartOfTheMessage() {
+    // given
+    anthropic.stubConversation(notFound("toolu_1", "Cooking"));
+    var session = coach.open(learner);
+
+    // when
+    var response = coach.send(session, "What is wind, and how do I cook rice?");
+
+    // then
+    assertThat(response.outcome()).isEqualTo(RunOutcome.NOT_FOUND);
+    var request = anthropic.messageRequests().getFirst();
+    assertThat(request.get("system").get(0).get("text").asString())
+        .contains("When it covers a part, explain that part and say in one sentence what you");
+    assertThat(request.get("tools").toString())
+        .contains("Only when the course covers nothing of what the learner asks")
+        .doesNotContain("or a part of it");
   }
 
   @Test
@@ -149,7 +171,7 @@ class ModelCallsBusinessTest extends BusinessTest {
     assertThat(output.getOut())
         .contains("\"model\":\"" + FALLBACK + "\"")
         .contains("\"costUsd\":")
-        .contains("coach-system@v1");
+        .contains("coach-system@v2");
     assertThat(anthropic.messageRequestsFor(FALLBACK))
         .hasSize(2)
         .allSatisfy(request ->

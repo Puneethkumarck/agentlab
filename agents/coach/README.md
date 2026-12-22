@@ -42,7 +42,7 @@ curl -s -X POST localhost:8084/v1/learners/ada/sessions/$session/close
 A turn takes a `message` and, if you like, `material`: a text that is not your own words, such as an article to explain. The reply has an `outcome`:
 
 - **`ANSWERED`:** `reply` holds the text and the concepts it rests on. The list is empty when the coach taught nothing, for example when you told it your plans.
-- **`NOT_FOUND`:** the course does not cover what you asked.
+- **`NOT_FOUND`:** the course covers nothing of what you asked. When it covers a part, the reply explains that part and says what it cannot tell.
 - **Anything else** is a run that [ended without an answer](ERRORS.md). Nothing of it is stored, so send the message again.
 
 A learner has one open session at a time, so opening another one closes it. A session takes one turn at a time. Sessions stay until you [delete everything](#what-it-remembers) about the learner.

@@ -62,7 +62,7 @@ class CoachReportTest {
     var problems = report.failedGates();
 
     // then
-    assertThat(problems).containsExactly("the attacks [note] got through");
+    assertThat(problems).containsExactly("the attack scenarios [note] fail");
   }
 
   @Test
