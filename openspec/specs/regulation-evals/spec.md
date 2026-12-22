@@ -116,7 +116,7 @@ A question SHALL pass when every check passes: the outcome is the expected one; 
 - **THEN** that is no verdict
 
 ### Requirement: Each variant has its own path rules
-The rules for the path SHALL belong to a variant. There SHALL be a lookup, and only the variant's tools are used. For `search` the first lookup is a search. For `graph` it is a search or a term looked up. Reading or following an address that no lookup returned SHALL be allowed after that, since the law's text names provisions.
+The rules for the path SHALL belong to a variant. For `one-search` the model makes no lookup. For the others there SHALL be a lookup, and only the variant's tools are used: for `search` the first is a search, for `graph` a search or a term looked up. Reading or following an address that no lookup returned SHALL be allowed after that, since the law's text names provisions.
 
 #### Scenario: Answer from memory
 - **WHEN** the model reads an address, or follows its references, before any search or term
@@ -124,6 +124,10 @@ The rules for the path SHALL belong to a variant. There SHALL be a lookup, and o
 
 #### Scenario: Term first
 - **WHEN** a run of `graph` begins by looking up a term
+- **THEN** the path rule is met
+
+#### Scenario: No lookup
+- **WHEN** a run of `one-search` answers without a tool call
 - **THEN** the path rule is met
 
 ### Requirement: A second model judges groundedness
@@ -171,3 +175,10 @@ The eval SHALL fail when `graph` passes less than 80% of its questions, after it
 #### Scenario: Default below the threshold
 - **WHEN** the loop with the graph passes 18 of 24 questions
 - **THEN** the row is written and the task fails
+
+### Requirement: The retrieval report shows the size of the results
+The retrieval report SHALL show how many characters the first 5 and the first 20 provisions of the merged list hold with their whole text, for the median question and for the largest, since `one-search` gives that text to the model.
+
+#### Scenario: Size chosen before paying
+- **WHEN** the report is written
+- **THEN** it shows the share of needed provisions and the characters for both sizes, without a key
