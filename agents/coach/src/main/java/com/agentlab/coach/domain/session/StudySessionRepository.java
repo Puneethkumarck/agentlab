@@ -1,7 +1,5 @@
 package com.agentlab.coach.domain.session;
 
-import com.agentlab.platform.run.RunId;
-
 import java.time.Duration;
 import java.util.UUID;
 
@@ -13,7 +11,7 @@ public interface StudySessionRepository {
 
   StudySession close(Learner learner, UUID id);
 
-  HeldSession hold(Learner learner, UUID id, RunId runId, Duration lease);
+  HeldSession hold(Learner learner, UUID id, Duration lease);
 
   void store(HeldSession held, Turn turn);
 

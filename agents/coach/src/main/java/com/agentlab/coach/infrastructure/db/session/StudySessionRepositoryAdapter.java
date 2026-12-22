@@ -121,7 +121,8 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
 
   @Override
   @Transactional
-  public HeldSession hold(Learner learner, UUID id, RunId runId, Duration lease) {
+  public HeldSession hold(Learner learner, UUID id, Duration lease) {
+    var runId = RunId.random();
     var row = locked(learner, id);
     if (row.get(CLOSED_AT) != null) {
       throw SessionClosedException.of(id);

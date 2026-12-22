@@ -4,6 +4,7 @@ import static com.agentlab.coach.test.fixtures.SessionFixtures.MONDAY;
 import static com.agentlab.coach.test.fixtures.SessionFixtures.turn;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import com.agentlab.coach.CoachIntegrationTest;
@@ -20,7 +21,6 @@ import com.agentlab.coach.domain.session.StudySession;
 import com.agentlab.coach.domain.session.StudySessionRepository;
 import com.agentlab.coach.test.config.MovableClock;
 import com.agentlab.coach.test.config.MovableClockConfiguration;
-import com.agentlab.platform.run.RunId;
 
 import java.time.Duration;
 import java.util.List;
@@ -104,10 +104,10 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
     var before = sql.fetchCount(sql.selectFrom("coach.ai_session"));
 
     // when
-    assertThatThrownBy(() -> sessions.open(learner))
-        .isInstanceOf(SessionAlreadyOpenException.class);
+    var refused = catchThrowable(() -> sessions.open(learner));
 
     // then
+    assertThat(refused).isInstanceOf(SessionAlreadyOpenException.class);
     assertThat(sql.fetchCount(sql.selectFrom("coach.ai_session"))).isEqualTo(before);
   }
 
@@ -169,7 +169,7 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
     assertThatThrownBy(() -> sessions.read(other, id)).isInstanceOf(SessionNotFoundException.class);
     assertThatThrownBy(() -> sessions.close(other, id))
         .isInstanceOf(SessionNotFoundException.class);
-    assertThatThrownBy(() -> sessions.hold(other, id, RunId.random(), LEASE))
+    assertThatThrownBy(() -> sessions.hold(other, id, LEASE))
         .isInstanceOf(SessionNotFoundException.class);
   }
 
@@ -182,36 +182,37 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
             .message(new LearnerMessage("What does it say?", "Kites <b>fly</b>.\n\"Really\" 🪁"))
             .build();
     var second = turn(2).toBuilder().reply(CoachReply.outsideTheCourse("how to sail")).build();
+    sessions.store(sessions.hold(learner, id, LEASE), first);
+    sessions.store(sessions.hold(learner, id, LEASE), second);
 
     // when
-    sessions.store(sessions.hold(learner, id, first.runId(), LEASE), first);
-    sessions.store(sessions.hold(learner, id, second.runId(), LEASE), second);
+    var turns = sessions.read(learner, id).turns();
 
     // then
-    assertThat(sessions.read(learner, id).turns()).containsExactly(first, second);
+    assertThat(turns).containsExactly(first, second);
   }
 
   @Test
   void shouldGiveTheHeldSessionWithItsTurns() {
     // given
     var id = sessions.open(learner).id();
-    sessions.store(sessions.hold(learner, id, turn(1).runId(), LEASE), turn(1));
+    sessions.store(sessions.hold(learner, id, LEASE), turn(1));
 
     // when
-    var held = sessions.hold(learner, id, turn(2).runId(), LEASE);
+    var held = sessions.hold(learner, id, LEASE);
 
     // then
-    assertThat(held).isEqualTo(new HeldSession(sessions.read(learner, id), turn(2).runId(), 1));
+    assertThat(held).isEqualTo(new HeldSession(sessions.read(learner, id), held.runId(), 1));
   }
 
   @Test
   void shouldRefuseASecondHoldAndACloseWhileARunHoldsTheSession() {
     // given
     var id = sessions.open(learner).id();
-    sessions.hold(learner, id, RunId.random(), LEASE);
+    sessions.hold(learner, id, LEASE);
 
     // when / then
-    assertThatThrownBy(() -> sessions.hold(learner, id, RunId.random(), LEASE))
+    assertThatThrownBy(() -> sessions.hold(learner, id, LEASE))
         .isInstanceOf(TurnInProgressException.class);
     assertThatThrownBy(() -> sessions.close(learner, id))
         .isInstanceOf(TurnInProgressException.class);
@@ -221,13 +222,14 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
   void shouldTakeTheNextTurnAfterARelease() {
     // given
     var id = sessions.open(learner).id();
-    sessions.release(sessions.hold(learner, id, RunId.random(), LEASE));
+    var first = sessions.hold(learner, id, LEASE);
+    sessions.release(first);
 
     // when
-    var held = sessions.hold(learner, id, turn(1).runId(), LEASE);
+    var second = sessions.hold(learner, id, LEASE);
 
     // then
-    assertThat(held.runId()).isEqualTo(turn(1).runId());
+    assertThat(second.runId()).isNotEqualTo(first.runId());
   }
 
   @Test
@@ -237,31 +239,47 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
     sessions.close(learner, id);
 
     // when / then
-    assertThatThrownBy(() -> sessions.hold(learner, id, RunId.random(), LEASE))
+    assertThatThrownBy(() -> sessions.hold(learner, id, LEASE))
         .isInstanceOf(SessionClosedException.class);
   }
 
   @Test
-  void shouldTakeOverFromACrashedRunAndStoreNothingOfIt() {
+  void shouldTakeOverFromACrashedRunWhenItsLeaseIsOver() {
     // given
     var id = sessions.open(learner).id();
-    var crashed = sessions.hold(learner, id, turn(1).runId(), LEASE);
+    var crashed = sessions.hold(learner, id, LEASE);
     clock.advance(LEASE);
-    var next = sessions.hold(learner, id, turn(2).runId(), LEASE);
-
-    // when / then
-    assertThatThrownBy(() -> sessions.store(crashed, turn(1)))
-        .isInstanceOf(TurnNotStoredException.class);
+    var next = sessions.hold(learner, id, LEASE);
     sessions.release(crashed);
-    sessions.store(next, turn(2));
-    assertThat(sessions.read(learner, id).turns()).containsExactly(turn(2));
+
+    // when
+    sessions.store(next, turn(1));
+
+    // then
+    assertThat(sessions.read(learner, id).turns()).containsExactly(turn(1));
+  }
+
+  @Test
+  void shouldStoreNothingOfARunThatLostItsHold() {
+    // given
+    var id = sessions.open(learner).id();
+    var late = sessions.hold(learner, id, LEASE);
+    clock.advance(LEASE);
+    sessions.hold(learner, id, LEASE);
+
+    // when
+    var refused = catchThrowable(() -> sessions.store(late, turn(1)));
+
+    // then
+    assertThat(refused).isInstanceOf(TurnNotStoredException.class);
+    assertThat(sessions.read(learner, id).turns()).isEmpty();
   }
 
   @Test
   void shouldKeepTheHoldWhenTheLogChangedMeanwhile() {
     // given
     var id = sessions.open(learner).id();
-    var held = sessions.hold(learner, id, turn(1).runId(), LEASE);
+    var held = sessions.hold(learner, id, LEASE);
     var stale = new HeldSession(held.session(), held.runId(), held.version() + 1);
 
     // when / then

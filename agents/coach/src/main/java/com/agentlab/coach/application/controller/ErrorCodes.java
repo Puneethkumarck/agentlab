@@ -10,7 +10,12 @@ import lombok.NoArgsConstructor;
 public final class ErrorCodes {
 
   public static final ApiErrorCodes CODES = new ApiErrorCodes("COA");
+  public static final String MODEL_UNAVAILABLE = CODES.modelUnavailable();
   public static final String INVALID_REQUEST = CODES.invalidRequest();
   public static final String INTERNAL_ERROR = CODES.internalError();
   public static final String CONCEPT_NOT_FOUND = CODES.code(200);
+  public static final String SESSION_NOT_FOUND = CODES.code(201);
+  public static final String SESSION_ALREADY_OPEN = CODES.code(202);
+  public static final String SESSION_CLOSED = CODES.code(203);
+  public static final String TURN_IN_PROGRESS = CODES.code(204);
 }

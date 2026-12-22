@@ -24,6 +24,15 @@ class CoachReplyTest {
   }
 
   @Test
+  void shouldEndTheSentenceOnceWhenTheMissingPartHasAnEndOfItsOwn() {
+    // when
+    var reply = CoachReply.outsideTheCourse("How do you sail?");
+
+    // then
+    assertThat(reply.text()).isEqualTo("The course does not cover this: How do you sail.");
+  }
+
+  @Test
   void shouldBeAnsweredWithoutAMissingPart() {
     // when
     var reply = CoachReply.answered("Let the line out slowly.", List.of("launch"));

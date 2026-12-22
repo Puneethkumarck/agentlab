@@ -46,10 +46,10 @@ class SessionTablesIntegrationTest extends CoachIntegrationTest {
     sql.execute("CREATE SCHEMA library");
     sql.execute("SET LOCAL search_path TO library");
     sql.execute(library);
+    var theirs = sql.fetch(STRUCTURE, "library").getValues("line", String.class);
 
     // when
     var ours = sql.fetch(STRUCTURE, "coach").getValues("line", String.class);
-    var theirs = sql.fetch(STRUCTURE, "library").getValues("line", String.class);
 
     // then
     assertThat(ours).hasSizeGreaterThan(20).isEqualTo(theirs);

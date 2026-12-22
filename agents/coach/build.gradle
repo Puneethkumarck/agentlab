@@ -25,6 +25,7 @@ dependencies {
   testFixturesApi project(':platform-core')
   testFixturesApi libs.wiremock.standalone
   testFixturesImplementation libs.jackson.yaml
+  testFixturesImplementation libs.spring.boot.starter.webmvc
 }
 
 // The image's Dockerfile copies this jar by name.

@@ -3,11 +3,14 @@ package com.agentlab.coach;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.coach.application.controller.ErrorCodes;
+import com.agentlab.platform.run.RunOutcome;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
@@ -25,8 +28,19 @@ class ErrorCodesDocumentedTest {
             .toList();
 
     // then
+    var ofOutcomes =
+        Stream.of(RunOutcome.values()).map(ErrorCodes.CODES::of).flatMap(Optional::stream);
+    var ofErrors =
+        Stream.of(
+            ErrorCodes.MODEL_UNAVAILABLE,
+            ErrorCodes.INVALID_REQUEST,
+            ErrorCodes.INTERNAL_ERROR,
+            ErrorCodes.CONCEPT_NOT_FOUND,
+            ErrorCodes.SESSION_NOT_FOUND,
+            ErrorCodes.SESSION_ALREADY_OPEN,
+            ErrorCodes.SESSION_CLOSED,
+            ErrorCodes.TURN_IN_PROGRESS);
     assertThat(documented)
-        .containsExactly(
-            ErrorCodes.INVALID_REQUEST, ErrorCodes.INTERNAL_ERROR, ErrorCodes.CONCEPT_NOT_FOUND);
+        .containsExactlyElementsOf(Stream.concat(ofOutcomes, ofErrors).sorted().toList());
   }
 }

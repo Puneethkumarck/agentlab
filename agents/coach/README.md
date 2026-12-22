@@ -1,12 +1,12 @@
 # Study coach (agent 5)
 
-The study coach will teach a course on building AI agents to one learner over many sessions. It will remember what the learner said about themselves, and ask a question again when it is about to be forgotten. It is being built: today it reads its course and shows it. It does not teach yet.
+The study coach teaches a course on building AI agents to one learner, in sessions of several turns. It replies from the course, and says so when the course does not cover something. It is being built: it does not yet remember a learner from one session to the next, and does not ask questions.
 
 Its [words](CONTEXT.md), [error codes](ERRORS.md) and [decisions](docs/adr) have their own pages.
 
 ## Start it
 
-From the repository root. It needs no API key yet.
+From the repository root, with `ANTHROPIC_API_KEY` set. Without a key it starts and shows its course, and a turn fails.
 
 ```sh
 docker compose up --build -d --wait coach
@@ -21,9 +21,40 @@ Outside Docker, it needs Postgres (`docker compose up -d --wait postgres`) and t
 | Setting | Default | Purpose |
 | --- | --- | --- |
 | `COACH_COURSE_FILE` | `course/course.yaml` | The file with the course |
-| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | The local stack's Postgres | Where the coach will store sessions, memories and reviews, in the schema `coach` |
+| `ANTHROPIC_API_KEY` | | Access to Claude |
+| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | The local stack's Postgres | Where the coach stores sessions, in the schema `coach` |
 
 The agent has no login, so keep its port on your own machine.
+
+## Study
+
+Open a session, and send turns to the ID it returns. `ada` is the learner's name.
+
+```sh
+session=$(curl -s -X POST localhost:8084/v1/learners/ada/sessions | jq -r .id)
+curl -s localhost:8084/v1/learners/ada/sessions/$session/turns \
+  -H 'Content-Type: application/json' \
+  -d '{"message": "Why does an agent run need a limit on its steps?"}'
+curl -s localhost:8084/v1/learners/ada/sessions/$session
+curl -s -X POST localhost:8084/v1/learners/ada/sessions/$session/close
+```
+
+A turn takes a `message` and, if you like, `material`: a text that is not your own words, such as an article to explain. The reply has an `outcome`:
+
+- **`ANSWERED`:** `reply` holds the text and the concepts it rests on. The list is empty when the coach taught nothing, for example when you told it your plans.
+- **`NOT_FOUND`:** the course does not cover what you asked.
+- **Anything else** is a run that [ended without an answer](ERRORS.md). Nothing of it is stored, so send the message again.
+
+A learner has one open session at a time, and a session takes one turn at a time. Sessions stay until you delete them from the database.
+
+**How a turn works:**
+
+1. Code reserves the session for this run, so that a second turn is refused before it costs anything.
+2. The model gets the course's list of concepts, the earlier turns and the new message. It reads the notes it needs, one tool call for each.
+3. It gives its reply with the concepts it used. Code checks that it read them in this run, or that an earlier turn used them. A wrong reply can be repaired once.
+4. Code stores the message and the reply together, in [Spring AI's session log](docs/adr/0001-a-turn-is-stored-whole-in-spring-ais-session-log.md).
+
+A run has at most 8 model calls, 60,000 tokens and 120 seconds (`coach.turn.run` in `application.yml`). A long session makes each turn dearer, until older turns are summarised (#270).
 
 ## The course
 
@@ -49,14 +80,15 @@ Nothing plays them yet. Unit tests check both files against the course, and try 
 
 ## Rules that apply (agent 5's subset)
 
-From the Agent Engineering Standards. The agent makes no model call yet, so most rules start with the issue that adds it.
+From the Agent Engineering Standards.
 
-| Area | Rules that apply now | From the first turn on |
+| Area | Rules that apply now | Later |
 | --- | --- | --- |
-| Layers | AG-H1, AG-H6 | AG-H2 to AG-H5 |
-| Context, retrieval and memory | AG-C5 (the agent never writes to its course) | AG-C1 to AG-C4, AG-C6, AG-C7 |
-| Guardrails | AG-G8 (no test reads a real key) | AG-G1 to AG-G4, AG-G6, AG-G9, AG-G10 |
-| Testing | AG-X1, AG-X7 | AG-X2 to AG-X6 |
-| Evals | AG-E1 to AG-E3 | AG-E4 to AG-E8, AG-E11, AG-E12 |
-| Models, prompts, tools, loop, output, observability, release | none | AG-M, AG-P, AG-T, AG-L, AG-S, AG-O, AG-R |
+| Layers | AG-H1 to AG-H6 | |
+| Models, prompts, tools, loop, output | AG-M, AG-P, AG-T1 to AG-T9, AG-L, AG-S | |
+| Context, retrieval and memory | AG-C1 (each run's trace), AG-C3, AG-C4, AG-C5, AG-C7 | AG-C2 (#270), AG-C6 (#277) |
+| Guardrails | AG-G1 to AG-G4, AG-G6, AG-G8, AG-G9 | AG-G10 (#273) |
+| Observability | AG-O | |
+| Testing | AG-X1 to AG-X5, AG-X7 | AG-X6 (#279) |
+| Evals | AG-E1 to AG-E3 | AG-E4 to AG-E8, AG-E11, AG-E12 (#278) |
 | Not planned | AG-A (one agent), AG-G5 (no write tools), AG-G7 (no generated code), AG-T10 (no MCP) | |
