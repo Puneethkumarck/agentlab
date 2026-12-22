@@ -190,3 +190,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### A dropped connection to an agent a test started can be another program on the same port
 
 #312, 2026-12-22. "header parser received no bytes" came from OrbStack: it listened on 127.0.0.1:49158, and macOS gave the agent the same port on all addresses, so `localhost` reached OrbStack. The agent's log showed no request. `OtherVariant` of the regulation assistant now binds to 127.0.0.1, which makes the system pick a free port; the `@SpringBootTest` agents do not yet. Compare `lsof -nP -iTCP:<port>` before calling such a failure flaky. Not a check because it depends on what else runs on the machine.
+
+### Postgres refuses text that holds the character NUL
+
+#314, 2026-12-22. JSON may carry `\u0000`, and no request check stops it, so storing a question as `text` would have turned such a question into a server error on a path that worked before. The code review found it; no test had tried. When text from outside goes into a `text` or `jsonb` column for the first time, take the character out or refuse the request, and test with it. Not a check because no tool knows which text comes from outside.

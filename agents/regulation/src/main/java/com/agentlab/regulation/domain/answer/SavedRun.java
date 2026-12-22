@@ -10,21 +10,22 @@ import org.jspecify.annotations.Nullable;
 
 public record SavedRun(
     SavedRunId id,
+    @Nullable Question question,
     String questionHash,
     String versions,
     @Nullable AnswerRun outcome,
     boolean isGoing) {
 
   public static SavedRun begun(SavedRunId id, Question question, String versions) {
-    return new SavedRun(id, hash(question), versions, null, false);
+    return new SavedRun(id, question, hash(question), versions, null, false);
   }
 
   public SavedRun endedWith(AnswerRun end) {
-    return new SavedRun(id, questionHash, versions, end, false);
+    return new SavedRun(id, question, questionHash, versions, end, false);
   }
 
   public SavedRun stillGoing() {
-    return new SavedRun(id, questionHash, versions, null, true);
+    return new SavedRun(id, question, questionHash, versions, null, true);
   }
 
   public boolean asks(Question question) {

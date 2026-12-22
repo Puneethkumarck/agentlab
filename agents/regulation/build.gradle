@@ -140,6 +140,15 @@ tasks.named('recordModelReplies') {
   jvmArgs nativeAccess
 }
 
+// Looks back at the runs the variant langgraph saved (README, Looking back at a run). Free: no key, no model.
+tasks.register('savedRuns', JavaExec) {
+  group = 'application'
+  description = 'Lists saved runs or shows one step by step: --args="list" or --args="show <id> [--file=<path>]".'
+  classpath = sourceSets.eval.runtimeClasspath
+  mainClass = 'com.agentlab.regulation.test.savedruns.SavedRuns'
+  workingDir = projectDir
+}
+
 // How well search finds what the eval's answers must cite (README, Evals). Free: it needs Docker and no key.
 tasks.register('retrievalReport', JavaExec) {
   group = 'verification'
