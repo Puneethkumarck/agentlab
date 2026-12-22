@@ -33,6 +33,12 @@ public final class TestProperties {
         .toArray(String[]::new);
   }
 
+  public static String[] modelArguments() {
+    return model().entrySet().stream()
+        .map(setting -> "--" + setting.getKey() + "=" + setting.getValue())
+        .toArray(String[]::new);
+  }
+
   private static Map<String, String> settings(TestDatabase database) {
     var settings = new HashMap<>(database.settings());
     settings.put("coach.course.file", "src/testFixtures/course/kites.yaml");

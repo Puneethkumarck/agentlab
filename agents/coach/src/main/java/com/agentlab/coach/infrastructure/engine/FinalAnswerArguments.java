@@ -15,7 +15,7 @@ public record FinalAnswerArguments(
                 + " about the subject")
         @Nullable List<@Nullable String> concepts,
     @JsonPropertyDescription(
-            "Only when the course does not cover what the learner asks, or a part of it: that part"
+            "Only when the course covers nothing of what the learner asks: what it does not cover,"
                 + " in a few words. Then give no reply and no concepts")
         @Nullable String notFound,
     @JsonPropertyDescription(

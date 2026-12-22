@@ -1,0 +1,112 @@
+{
+  "scenario" : "concept-read",
+  "question" : "Message: How do I see that the wind is right for a kite?",
+  "model" : "claude-opus-5-5",
+  "recordedAt" : "2026-12-22",
+  "replies" : [ {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_1",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "tool_use",
+      "id" : "toolu_01LoRC37ExnMVT9XACh9y4bo",
+      "name" : "read_concept",
+      "input" : {
+        "concept" : "wind"
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 4,
+      "cache_creation_input_tokens" : 3018,
+      "cache_read_input_tokens" : 0,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 3018,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 50,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_2",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "tool_use",
+      "id" : "toolu_01T88DNVtrVFxtRPHagQfhML",
+      "name" : "final_answer",
+      "input" : {
+        "reply" : "The main thing to look for is steady wind. A kite flies when the wind keeps blowing without stopping and starting.\n\nAn easy way to check is to look at the leaves on trees or bushes nearby:\n\n- If the leaves are moving all the time, the wind is steady. That's a good sign for flying.\n- If they move for a moment and then go still, the wind is coming and going. That's not the steady wind a kite needs.\n\nSo before you unpack your kite, stop and watch the leaves for a little while. If they keep moving the whole time, you're ready to fly.\n\nOnce you've found good wind, the next step is launching the kite.",
+        "concepts" : [ "wind" ]
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 2,
+      "cache_creation_input_tokens" : 133,
+      "cache_read_input_tokens" : 3018,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 133,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 269,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_3",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "text",
+      "text" : "{\"concepts\":[\"wind\"],\"hard\":\"\",\"nextStep\":\"The learner can practice checking for steady wind by watching leaves before flying. Launching the kite comes next, as the coach mentioned.\"}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 1089,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 0,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 68,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  } ]
+}

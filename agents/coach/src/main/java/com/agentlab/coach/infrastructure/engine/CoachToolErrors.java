@@ -18,5 +18,5 @@ public final class CoachToolErrors {
               + " the problems fixed. Name only concepts that you read before the answer or that an"
               + " earlier turn used, or give only notFound.",
           "Call final_answer with your reply and the concepts it used, or with only notFound naming"
-              + " the part that the course does not cover.");
+              + " what the course does not cover.");
 }

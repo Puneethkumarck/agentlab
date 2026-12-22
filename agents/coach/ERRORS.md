@@ -6,7 +6,7 @@
 | <a id="agl-coa-0002"></a>AGL-COA-0002 | 503 | Both models failed. Try again later. `details.errors.runId` holds the run ID. |
 | <a id="agl-coa-0003"></a>AGL-COA-0003 | 400 | The request was malformed or failed validation: a learner's name that is not 1 to 64 lower-case letters, digits and hyphens or starts with a hyphen, a session or memory ID that is no UUID, a message that is blank or longer than 2,000 characters, material longer than 12,000, a NUL character in either, or a turn number or an asking below 1. An answer to a question has the limits of a message. `details.errors` names the fields. A wrong path, method or content type, or an `Accept` without JSON, carries this code with its own HTTP status (404, 405, 415 or 406). The error itself is always JSON. |
 | <a id="agl-coa-0004"></a>AGL-COA-0004 | 500 | Any other internal failure, such as a Postgres that cannot be reached. The same code comes back when Anthropic refuses the request, for example because `ANTHROPIC_API_KEY` is missing or wrong, and when a turn could not be stored; the log says which. |
-| <a id="agl-coa-0005"></a>AGL-COA-0005 | 200 | `NOT_FOUND`: the course does not cover some part of the message. `reply.missingPart` names it. The turn is stored. |
+| <a id="agl-coa-0005"></a>AGL-COA-0005 | 200 | `NOT_FOUND`: the course covers nothing of what the message asks. `reply.missingPart` names what is missing. The turn is stored. |
 | <a id="agl-coa-0006"></a>AGL-COA-0006 | 200 | `STEP_LIMIT`: the run used all its model calls. |
 | <a id="agl-coa-0007"></a>AGL-COA-0007 | 200 | `BUDGET_EXHAUSTED`: the run used all its tokens. |
 | <a id="agl-coa-0008"></a>AGL-COA-0008 | 200 | `TIMEOUT`: the run took too long. |

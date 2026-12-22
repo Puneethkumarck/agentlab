@@ -1,0 +1,8 @@
+# Made-up answers for the tests of the eval itself.
+answers:
+  - question: wind-steady
+    text: The pull changes all the time. The kite falls when the wind drops
+    makes: [The pull changes all the time]
+  - question: launch-stand
+    text: I do not know.
+    makes: []
