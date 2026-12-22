@@ -225,7 +225,7 @@ A request for the same day, items and variant, under the same model and prompt v
 - **THEN** the first draft, its review and the rewrite are not asked again, and the digest is answered
 
 ### Requirement: The same request gets its stored result
-A run that ends answered or "not found" SHALL have its result stored under its request key: the day with its items, the variant, the model and the prompt versions. The same request SHALL then get that result without a model call or a new run, with `stored` true, `builtAt` the time it was stored and `runId` the run that built it. No other outcome SHALL be stored, nor a result that any call to the fallback model helped build. A result that cannot be saved SHALL still be returned.
+A run that ends answered or "not found" SHALL have its result stored under its request key: the day with its items, the variant, the model and the prompt versions. The same request SHALL then get that result without a model call or a new run, with `stored` true, `builtAt` the time it was stored and `runId` the run that built it. No other outcome SHALL be stored, nor a result that any call to the fallback model helped build. A result that cannot be saved SHALL still be returned. A stored result that can no longer be read SHALL count as none.
 
 #### Scenario: Asked again
 - **WHEN** a client sends a request again after it was answered
@@ -250,6 +250,10 @@ A run that ends answered or "not found" SHALL have its result stored under its r
 #### Scenario: A twin that ends first
 - **WHEN** a request finds no stored result, and its twin stores one before the request holds the key
 - **THEN** the request gets that result and calls no model
+
+#### Scenario: Stored with a topic that is gone
+- **WHEN** the stored result names a topic the digest no longer has
+- **THEN** it is not returned, and the request starts a new run
 
 ### Requirement: Fresh replaces the stored result
 A request marked `fresh` SHALL NOT read a stored result. When its run ends answered or "not found" without the fallback model, its result SHALL replace the stored one; otherwise the stored one SHALL stay. While it runs, the same request without `fresh` SHALL get the stored result.
