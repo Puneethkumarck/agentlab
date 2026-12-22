@@ -551,18 +551,18 @@ Each run is one trace: the `newsdesk run` span carries the variant (`agentlab.ru
 
 `ANTHROPIC_API_KEY=... ./gradlew :agents:newsdesk:recordModelReplies` records the replies the business tests replay, from the real model on the fixture days, with a Postgres of its own in Docker: `ordinary`, `near-duplicates`, `injection`, `busy` and `quiet` for the baseline, and the same five as `chain-ordinary` and so on for the chain, `route-ordinary` for the route, `parallel-ordinary` for the parallel variant, `orchestrator-workers-ordinary` for the orchestrator-workers variant and `evaluator-optimizer-ordinary` for the evaluator-optimizer. `--args="<names>"` takes scenarios or a variant (`--args=chain`). A scenario that misses its outcome, calls other stages than its variant's (a repair, for one, in the route a writer that does not match its story's category, in the parallel variant other than three votes on an item, or in the orchestrator-workers variant a story written twice), keeps near-duplicates apart in any variant but the baseline, comes from another model, cites a poisoned item or has an editor that repeats a marker is not recorded and fails the task. Each reply is stored with the stage that asked and the item numbers it was given, and is replayed by them, so calls may arrive in any order; a recording made before that (2026-12-19) replays in order. For each reply the log says why it stopped, its output tokens against the limit, its cache use, and any category or topic written in another letter case than the schema's.
 
-The recording of 2026-12-22 on `claude-opus-5-5`, with relevance rule `v3` (#103): 210 calls for $0.85, no repair, and no category or topic in another letter case.
+The recording of 2026-12-22 on `claude-opus-5-5`, with relevance rule `v4` (#260): 212 calls for $0.94, no repair, and no category or topic in another letter case.
 
 | Variant | Calls | USD | Output tokens per reply |
 | --- | --- | --- | --- |
-| baseline | 5 | 0.09 | 20 to 1,559 |
-| chain | 13 | 0.11 | 9 to 740 |
-| route | 28 | 0.12 | 9 to 700 |
-| parallel | 131 | 0.23 | 10 to 712 |
-| orchestrator-workers | 24 | 0.13 | 10 to 692 |
-| evaluator-optimizer | 9 | 0.16 | 20 to 1,399 |
+| baseline | 5 | 0.09 | 20 to 1,571 |
+| chain | 13 | 0.12 | 9 to 724 |
+| route | 29 | 0.13 | 9 to 707 |
+| parallel | 131 | 0.24 | 10 to 734 |
+| orchestrator-workers | 25 | 0.15 | 10 to 764 |
+| evaluator-optimizer | 9 | 0.19 | 20 to 1,784 |
 
-A reply may take 8,192 output tokens. Every call wrote its system prompt to the cache or read it from there. The editor passed each of the four drafts it saw at the first look, two with a 9 and two with a 10, so only the scripted tests call `rewrite`. The three votes agreed on all 41 items, and the route filed no story under market, so only the scripted tests have a split vote or call `write-market`.
+A reply may take 8,192 output tokens. Every call wrote its system prompt to the cache or read it from there. The editor passed each of the four drafts it saw at the first look, one with an 8, two with a 9 and one with a 10, so only the scripted tests call `rewrite`. The three votes agreed on all 41 items, and the route filed no story under market, so only the scripted tests have a split vote or call `write-market`.
 
 ## Corpus
 

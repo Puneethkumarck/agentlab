@@ -21,9 +21,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 246,
+      "input_tokens" : 266,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 2088,
+      "cache_read_input_tokens" : 2279,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
