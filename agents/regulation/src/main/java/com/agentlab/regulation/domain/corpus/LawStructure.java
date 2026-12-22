@@ -1,6 +1,7 @@
 package com.agentlab.regulation.domain.corpus;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface LawStructure {
 
@@ -8,7 +9,7 @@ public interface LawStructure {
 
   List<Reference> into(ProvisionAddress provision);
 
-  Division division(String act, String name);
+  Optional<Division> division(String act, String name);
 
   List<DefinedTerm> terms();
 }

@@ -30,10 +30,6 @@ public record FollowToolResult(
     outsideTheLimit = outsideTheLimit == null ? List.of() : List.copyOf(outsideTheLimit);
   }
 
-  public static FollowToolResult nothing() {
-    return FollowToolResult.builder().build();
-  }
-
   public record FollowedResult(
       String address,
       String pinpoint,
@@ -44,7 +40,7 @@ public record FollowToolResult(
 
   public record NamedIn(String address, String words) {}
 
-  public record DivisionResult(String name, String heading, List<String> articles) {}
+  public record DivisionResult(String act, String name, String heading, List<String> articles) {}
 
   public record OutsidePlace(String act, String place) {}
 }

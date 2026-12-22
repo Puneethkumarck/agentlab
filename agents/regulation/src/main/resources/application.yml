@@ -50,7 +50,7 @@ regulation:
   variant: ${REGULATION_VARIANT:graph}
   prompt:
     system-versions:
-      search: v1
+      search: v3
       graph: v2
     question-version: v1
   tools:

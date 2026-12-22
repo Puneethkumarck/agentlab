@@ -18,7 +18,7 @@ class UnknownVariantIntegrationTest {
     // given
     var settings =
         Stream.concat(
-                Stream.of(SharedPostgres.newDatabase().arguments()),
+                SharedPostgres.newDatabase().arguments(),
                 Stream.of(
                     "--regulation.variant=vector",
                     "--regulation.corpus.directory=src/testFixtures/corpus"))

@@ -2,9 +2,9 @@
 
 Written by `./gradlew :agents:regulation:eval`; do not edit the tables. One row for each model and variant, from its latest run. The [README](../README.md#evals) says how a question passes and what the numbers do not say.
 
-| Model | Variant | All questions | Deciding questions | Groundedness (uncalibrated) | Answered by the fallback | Cost per question (USD, without the judge) | Spent in all (USD) | Model calls, median | Tokens, median | Tokens, highest | Time, median | Run |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| claude-opus-5-5 | search | 23/24 (96%) | 7/7 (100%) | 19/21 | 0 | 0.0304 | 0.8265 | 2 | 10144 | 34782 | 7.8 s | 2026-12-22 |
+| Model | Variant | All questions | Deciding questions | Questions that used the graph | Groundedness (uncalibrated) | Answered by the fallback | Cost per question (USD, without the judge) | Spent in all (USD) | Model calls, median | Tokens, median | Tokens, highest | Time, median | Run |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| claude-opus-5-5 | search | 23/24 (96%) | 7/7 (100%) | 0 | 19/21 | 0 | 0.0304 | 0.8265 | 2 | 10144 | 34782 | 7.8 s | 2026-12-22 |
 
 | Model | Variant | Question | Kind | Deciding | Passed | Fallback | Cost (USD, without the judge) | Model calls | Tokens | Time | Why it failed |
 |---|---|---|---|---|---|---|---|---|---|---|---|

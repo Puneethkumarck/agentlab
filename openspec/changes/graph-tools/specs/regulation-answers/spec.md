@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: The model follows references
-The tool `follow_references` SHALL take a provision's address and a direction, and go one step. Out of a provision it SHALL give what the provision and those inside it refer to, in the law's order. Into it, it SHALL give the provisions that refer to it, then to one inside it, then to one it stands in, then to its chapter or title. Each provision SHALL come once, with address, pinpoint, article title, text, and the law's words that make the reference.
+The tool `follow_references` SHALL take a provision's address and a direction, and go one step. Out of a provision it SHALL give what the provision and those inside it refer to, in the law's order. Into it, it SHALL give the provisions that refer to it, then to one inside it, then to one it stands in, then to its chapter or title. Each provision SHALL come once, with address, pinpoint, article title, text, and up to 3 of the references that name it, in the law's words.
 
 #### Scenario: Out of a provision
 - **WHEN** the model follows the references out of `lantern:4`
@@ -40,7 +40,7 @@ Of the provisions found, the first 8 SHALL come with text, shown whole while the
 - **THEN** the citation is refused
 
 ### Requirement: The model looks up a defined term
-The tool `look_up_term` SHALL return each definition of a term in the acts the question may use, or in one of them, with address, pinpoint and text. Case, quotation marks and a plural "s" SHALL not matter. A term that no act defines SHALL give an empty result with at most 10 defined terms that share a word with it, and the advice to search.
+The tool `look_up_term` SHALL return each definition of a term in the acts the question may use, or in one of them, with address, pinpoint and text. Case, quotation marks and a plural "s" SHALL not matter. A term that no act defines SHALL give an empty result with at most 10 defined terms that share a word with it, other than words such as "of", and the advice to search.
 
 #### Scenario: Defined term
 - **WHEN** the model looks up "Paper lanterns"

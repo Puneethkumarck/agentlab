@@ -14,7 +14,7 @@
 
 **A term is matched by its form, not its meaning.** Lower case, no quotation marks, and a plural "s" dropped. Meaning is what the search is for.
 
-**The variant picks tools and prompt together.** `regulation.variant` and one system prompt version for each variant. `search` keeps v1, `graph` gets v2: v1 plus the two tools, when to use each, and that a run begins with a search or a term, never with an address from memory. The rule was fixed before any run of this variant. The model broke it in both runs of #247, on the question with the injected instruction.
+**The variant picks tools and prompt together.** `regulation.variant` and one system prompt version for each variant. `graph` gets v2: v1 plus the two tools, when to use each, and that a run begins with a search or a term, never with an address from memory. `search` gets v3: v1 plus the same rule, so that the two variants differ only by the graph. The rule was fixed before any run of this variant. The model broke it in both runs of #247, on the question with the injected instruction.
 
 **Limits.** 8 results with text and 4,000 characters, as in the search. 40 more addresses cost about 200 tokens and save a second lookup. Runs keep 10 steps and 60,000 tokens.
 

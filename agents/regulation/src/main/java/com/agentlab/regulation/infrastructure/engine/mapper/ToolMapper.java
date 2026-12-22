@@ -68,13 +68,13 @@ public interface ToolMapper {
   @Mapping(target = "address", source = "provision")
   NamedIn toNamedIn(Mention mention);
 
-  default DivisionResult toResult(Division division) {
-    return new DivisionResult(
-        division.name(),
-        division.heading(),
-        division.articles().stream()
-            .map(article -> ProvisionAddress.ofArticle(division.act(), article).toString())
-            .toList());
+  @Mapping(target = "articles", source = "division")
+  DivisionResult toResult(Division division);
+
+  default List<String> toAddresses(Division division) {
+    return division.articles().stream()
+        .map(article -> ProvisionAddress.ofArticle(division.act(), article).toString())
+        .toList();
   }
 
   @Named("zeroAsMissing")

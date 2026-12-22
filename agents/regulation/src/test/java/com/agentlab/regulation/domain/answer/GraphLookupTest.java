@@ -352,7 +352,6 @@ class GraphLookupTest {
     var found = lookup.lookUp(asked, null, asking);
 
     // then
-    assertThat(found.similar())
-        .isEqualTo(similar.equals("none") ? List.of() : List.of(similar));
+    assertThat(found.similar()).isEqualTo(similar.equals("none") ? List.of() : List.of(similar));
   }
 }

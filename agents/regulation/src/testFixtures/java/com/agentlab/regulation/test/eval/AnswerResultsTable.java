@@ -58,6 +58,10 @@ final class AnswerResultsTable {
               "Time",
               "Why it failed"));
 
+  static String summaryHeader() {
+    return TABLE.header();
+  }
+
   static void write(
       Path file,
       EvalReport report,

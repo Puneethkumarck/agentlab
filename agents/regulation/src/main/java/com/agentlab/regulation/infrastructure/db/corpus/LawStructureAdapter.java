@@ -97,7 +97,7 @@ class LawStructureAdapter implements LawStructure {
   }
 
   @Override
-  public Division division(String act, String name) {
+  public Optional<Division> division(String act, String name) {
     var articles =
         database
             .select(ARTICLE)
@@ -113,7 +113,7 @@ class LawStructureAdapter implements LawStructure {
         .select(HEADING)
         .from(DIVISIONS)
         .where(DIVISION_ACT.eq(act), DIVISION_NAME.eq(name))
-        .fetchSingle(row -> new Division(act, name, row.get(HEADING), articles));
+        .fetchOptional(row -> new Division(act, name, row.get(HEADING), articles));
   }
 
   @Override

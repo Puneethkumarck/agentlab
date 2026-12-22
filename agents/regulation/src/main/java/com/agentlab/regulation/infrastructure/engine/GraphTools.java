@@ -27,6 +27,9 @@ public class GraphTools {
       "%d more were left out. Follow from a smaller provision, such as one paragraph or point, to"
           + " narrow the list.";
   private static final String NOTHING = "No reference leads %s %s.";
+  private static final String NOT_DEFINED_THERE =
+      "The act you named does not define this term. Leave the act out to look in all of them, or"
+          + " search for it.";
   private static final String NOT_DEFINED =
       "No act you may use defines this term. Look up a similar one, or search for it.";
 
@@ -76,10 +79,10 @@ public class GraphTools {
         found.definitions().stream()
             .map(shown -> mapper.toResult(shown, acts.pinpoint(shown.provision().address())))
             .toList();
-    return new TermToolResult(definitions, found.similar(), note(found.definitions()));
+    return new TermToolResult(definitions, found.similar(), note(found.definitions(), act));
   }
 
-  private static @Nullable String note(
+  static @Nullable String note(
       Followed followed, @Nullable String address, @Nullable String direction) {
     if (followed.equals(Followed.NOTHING)) {
       return NOTHING.formatted("out".equals(direction) ? "out of" : "into", address);
@@ -95,9 +98,9 @@ public class GraphTools {
     return notes.isEmpty() ? null : String.join(" ", notes);
   }
 
-  private static @Nullable String note(List<ShownText> definitions) {
+  private static @Nullable String note(List<ShownText> definitions, @Nullable String act) {
     if (definitions.isEmpty()) {
-      return NOT_DEFINED;
+      return act == null || act.isBlank() ? NOT_DEFINED : NOT_DEFINED_THERE;
     }
     return definitions.stream().anyMatch(ShownText::shortened)
         ? ProvisionTools.READ_BEFORE_CITING

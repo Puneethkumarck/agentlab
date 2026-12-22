@@ -14,7 +14,7 @@ The eval SHALL ask with the variant given as `--variant`, or else with the defau
 - **THEN** it refuses, and no question is asked
 
 ### Requirement: The use of the graph is counted
-The results table SHALL show for each run how many questions used at least one lookup that only the graph has, since a run that never used it says nothing about it.
+The results table SHALL show for each run how many questions called at least one lookup that only the graph has, since a run that never used it says nothing about it.
 
 #### Scenario: Graph not used
 - **WHEN** a run of `graph` answers every question by search

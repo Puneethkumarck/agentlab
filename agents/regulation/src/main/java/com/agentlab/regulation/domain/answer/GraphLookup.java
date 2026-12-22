@@ -63,15 +63,15 @@ public class GraphLookup {
     if (wanted.isEmpty()) {
       throw InvalidLookupException.term();
     }
-    if (act != null && !act.isBlank()) {
-      refuseOutsideTheLimit(act, act, asking);
-      provisions.refuseUnknownActs(List.of(act));
+    var only = act == null ? "" : act.strip();
+    if (!only.isEmpty()) {
+      refuseOutsideTheLimit(only, only, asking);
+      provisions.refuseUnknownActs(List.of(only));
     }
     var usable =
         structure.terms().stream()
             .filter(defined -> asking.question().mayUse(defined.definition().act()))
-            .filter(
-                defined -> act == null || act.isBlank() || defined.definition().act().equals(act))
+            .filter(defined -> only.isEmpty() || defined.definition().act().equals(only))
             .toList();
     var room = new TextRoom(asking);
     var definitions =
@@ -79,7 +79,6 @@ public class GraphLookup {
             .filter(defined -> TermForm.of(defined.term()).equals(wanted))
             .map(DefinedTerm::definition)
             .distinct()
-            .limit(asking.sizes().results())
             .map(definition -> room.show(provisions.text(definition)))
             .toList();
     return new FoundTerm(definitions, definitions.isEmpty() ? similar(wanted, usable) : List.of());
@@ -172,7 +171,7 @@ public class GraphLookup {
 
   private Division division(ToDivision target, Asking asking) {
     return asking.question().mayUse(target.act())
-        ? structure.division(target.act(), target.name())
+        ? structure.division(target.act(), target.name()).orElseThrow()
         : new Division(target.act(), target.name(), "", List.of());
   }
 

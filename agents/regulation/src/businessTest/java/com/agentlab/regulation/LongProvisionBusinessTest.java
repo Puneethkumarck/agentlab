@@ -71,7 +71,7 @@ class LongProvisionBusinessTest extends BusinessTest {
   void shouldNotTakeAShortenedResultOfAReferenceAsGiven() {
     // given
     anthropic.stubConversation(
-        follow("toolu_1", "lantern:4(2)", "out"),
+        follow("toolu_1", "lantern:4", "out"),
         claims("toolu_2", "lantern:3(1)(b)"),
         claims("toolu_3", "lantern:3(1)(b)"));
 
@@ -82,6 +82,6 @@ class LongProvisionBusinessTest extends BusinessTest {
     assertThat(response.outcome()).isEqualTo(RunOutcome.INVALID_ANSWER);
     assertThat(toolResult(1, FollowToolResult.class).results())
         .extracting(FollowedResult::shortened)
-        .containsExactly(true);
+        .containsExactly(false, true);
   }
 }
