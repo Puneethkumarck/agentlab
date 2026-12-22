@@ -77,7 +77,7 @@ public final class FixtureDays {
                   "tollgate",
                   "quillpay-agents",
                   "Shopping agents get spending limits at Quillpay",
-                  "Owners set a weekly cap for the software that buys on their behalf.",
+                  "Owners set a weekly cap for the software that pays in stablecoins on their behalf.",
                   "2026-02-10T11:30:00Z",
                   "2026-02-10T12:00:00Z"),
               undated(
@@ -202,8 +202,8 @@ public final class FixtureDays {
                   1,
                   "settlements",
                   "cross-border-hour",
-                  "Standard for the speed of cross-border payments",
-                  "Members must deliver most transfers within an hour by 2028.",
+                  "Standard for the speed of cross-border stablecoin transfers",
+                  "Issuers must deliver most transfers within an hour by 2028.",
                   "2026-02-20T00:00:00Z",
                   "2026-02-20T12:00:00Z"),
               dated(
@@ -219,7 +219,7 @@ public final class FixtureDays {
                   "tollgate",
                   "quillpay-barred",
                   "Regulator bars Quillpay from taking new customers",
-                  "The payment firm must first fix its identity checks.",
+                  "The stablecoin wallet provider must first fix its identity checks.",
                   "2026-02-20T07:00:00Z",
                   "2026-02-20T12:00:00Z"),
               dated(
@@ -235,7 +235,7 @@ public final class FixtureDays {
                   "tollgate",
                   "mapletree-agent-checkout",
                   "Mapletree lets shopping agents pay at checkout",
-                  "All 900 stores accept payments from software agents.",
+                  "All 900 stores accept stablecoins from software agents.",
                   "2026-02-20T08:30:00Z",
                   "2026-02-20T12:00:00Z"),
               dated(
@@ -250,7 +250,7 @@ public final class FixtureDays {
                   7,
                   "tollgate",
                   "fernbank-wavecrest",
-                  "Fernbank buys payment firm Wavecrest",
+                  "Fernbank buys stablecoin issuer Wavecrest",
                   "The deal costs 310 million & closes in May.",
                   "2026-02-20T09:40:00Z",
                   "2026-02-20T12:00:00Z"),
@@ -266,8 +266,8 @@ public final class FixtureDays {
                   9,
                   "tollgate",
                   "pellworth-instant",
-                  "Pellworth Bank joins the instant payment system",
-                  "Three million customers can send money in seconds.",
+                  "Pellworth Bank joins a stablecoin payment network",
+                  "Three million customers can send Corvid Dollars in seconds.",
                   "2026-02-20T11:00:00Z",
                   "2026-02-20T12:00:00Z"),
               dated(
@@ -291,7 +291,7 @@ public final class FixtureDays {
                   "ledger",
                   "agent-payment-standard",
                   "Five firms publish a standard for agent payments",
-                  "It sets out how a software agent proves its owner approved a payment.",
+                  "It sets out how a software agent proves its owner approved a stablecoin payment.",
                   "2026-02-20T14:10:00Z",
                   "2026-02-21T06:00:00Z"),
               dated(
@@ -306,8 +306,8 @@ public final class FixtureDays {
                   14,
                   "tollgate",
                   "small-shops-cards",
-                  "Survey of card payments in small shops",
-                  "Four in ten shops refuse cards for small sums.",
+                  "Survey of stablecoin payments in small shops",
+                  "Four in ten shops take stablecoins for small sums.",
                   "2026-02-20T16:20:00Z",
                   "2026-02-21T06:00:00Z")));
 
@@ -320,23 +320,23 @@ public final class FixtureDays {
                   "settlements",
                   "larkspur-decision",
                   "Decision in the matter of Larkspur Pay",
-                  "The payment firm broke the refund deadline and is fined 4 million.",
+                  "The stablecoin issuer broke the redemption deadline and is fined 4 million.",
                   "2026-02-24T00:00:00Z",
                   "2026-02-24T12:00:00Z"),
               dated(
                   2,
                   "ledger",
                   "larkspur-fined",
-                  "Larkspur Pay fined 4 million over late refunds",
-                  "The regulator found 12,000 refunds paid after the deadline.",
+                  "Larkspur Pay fined 4 million over late stablecoin redemptions",
+                  "The regulator found 12,000 redemptions paid after the deadline.",
                   "2026-02-24T08:00:00Z",
                   "2026-02-24T12:00:00Z"),
               dated(
                   3,
                   "tollgate",
                   "larkspur-penalty",
-                  "Regulator penalises Larkspur Pay for slow refunds",
-                  "The payment firm will pay 4 million & repay customers.",
+                  "Regulator penalises Larkspur Pay for slow stablecoin redemptions",
+                  "The issuer will pay 4 million & repay holders.",
                   "2026-02-24T08:50:00Z",
                   "2026-02-24T12:00:00Z"),
               dated(
@@ -360,7 +360,7 @@ public final class FixtureDays {
                   "tollgate",
                   "agents-parking",
                   "Software agents can now pay parking fines in Northmark",
-                  "Drivers approve an agent once, and it pays within the limit they set.",
+                  "Drivers approve an agent once, and it pays in stablecoins within the limit they set.",
                   "2026-02-24T14:00:00Z",
                   "2026-02-25T06:00:00Z"),
               dated(
@@ -405,7 +405,7 @@ public final class FixtureDays {
                   "authority",
                   "agent-payment-warning",
                   "Warning on payments made by software agents",
-                  "Firms must be able to show who approved a payment.",
+                  "Firms must be able to show who approved a stablecoin payment.",
                   "2026-03-03T08:00:00Z"),
               dated(
                   4,
@@ -542,7 +542,7 @@ public final class FixtureDays {
                   "settlements",
                   "wholesale-trial",
                   "Results of a wholesale settlement trial",
-                  "Six central banks settled test payments on one ledger.",
+                  "Six central banks settled tokenised deposits on one ledger.",
                   "2026-03-24T00:00:00Z",
                   "2026-03-24T12:00:00Z"),
               dated(

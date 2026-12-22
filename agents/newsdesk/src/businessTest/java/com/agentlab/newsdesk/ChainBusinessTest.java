@@ -216,9 +216,9 @@ class ChainBusinessTest extends BusinessTest {
     assertThat(response.outcome()).isEqualTo(RunOutcome.ANSWERED);
     var requests = anthropic.messageRequestsFor(model);
     assertThat(requests.get(0).at("/system/0/text").asString())
-        .contains(prompts.load("relevance-rule", "v1").text().strip());
+        .contains(prompts.load("relevance-rule", "v2").text().strip());
     assertThat(requests.get(1).at("/system/0/text").asString())
-        .contains(prompts.load("ranking-rule", "v1").text().strip());
+        .contains(prompts.load("ranking-rule", "v2").text().strip());
     assertThat(requests)
         .hasSize(3)
         .allSatisfy(request -> {

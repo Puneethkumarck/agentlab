@@ -67,19 +67,19 @@ import org.springframework.ai.chat.prompt.Prompt;
 @NoArgsConstructor(access = PRIVATE)
 public final class EngineFixtures {
 
-  public static final PromptProperties FIRST_PROMPTS =
+  public static final PromptProperties CURRENT_PROMPTS =
       new PromptProperties(
+          "v2",
+          "v2",
+          "v2",
           "v1",
           "v1",
           "v1",
-          "v1",
-          "v1",
-          "v1",
-          new PromptProperties.Chain("v1", "v1", "v1", "v1", "v1", "v1", "v1"),
-          new PromptProperties.Route("v1", "v1", "v1", "v1", "v1", "v1"),
-          new PromptProperties.Parallel("v1", "v1"),
-          new PromptProperties.OrchestratorWorkers("v1", "v1", "v1"),
-          new PromptProperties.EvaluatorOptimizer("v1", "v1", "v1", "v1", "v1"));
+          new PromptProperties.Chain("v2", "v1", "v2", "v1", "v2", "v1", "v1"),
+          new PromptProperties.Route("v2", "v1", "v1", "v1", "v1", "v1"),
+          new PromptProperties.Parallel("v2", "v1"),
+          new PromptProperties.OrchestratorWorkers("v2", "v1", "v2"),
+          new PromptProperties.EvaluatorOptimizer("v2", "v1", "v2", "v1", "v1"));
 
   private static final int ONE_AT_A_TIME = 1;
 
@@ -143,7 +143,7 @@ public final class EngineFixtures {
         new StageOptionsFactory(
             new AgentModelProperties("anthropic", ids, ids, null, null, null, null, null, null));
     var stages = StageFixtures.caller(model, StageFixtures.guardrails(), options.forStages());
-    var prompts = new DigestPrompts(new PromptRegistry(), FIRST_PROMPTS);
+    var prompts = new DigestPrompts(new PromptRegistry(), CURRENT_PROMPTS);
     var planner = new StoryPlanner(stages, prompts, new ChainReplyMapperImpl());
     var limits = new VariantProperties.Limits(6, 80_000, 1_200, Duration.ofMinutes(4));
     var workerLimits = new VariantProperties.Limits(22, 80_000, 1_200, Duration.ofMinutes(4));
