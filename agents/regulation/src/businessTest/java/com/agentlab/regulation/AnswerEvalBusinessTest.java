@@ -116,7 +116,7 @@ class AnswerEvalBusinessTest {
     var relabelled = new AnswerEval(evals, CORPUS);
 
     // when
-    relabelled.run(new EvalArguments(run, List.of(), SEARCH, false));
+    relabelled.run(EvalArguments.parse(List.of(run.toString()), run, false));
 
     // then
     assertThat(Files.readString(evals.resolve("results.md")))

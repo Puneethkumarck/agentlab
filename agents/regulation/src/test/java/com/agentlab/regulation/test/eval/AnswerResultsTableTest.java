@@ -68,4 +68,17 @@ class AnswerResultsTableTest {
             "| opus | search | two | second-provision | yes | no | no | 0.2000 | 6 | 9000 | 40.0 s | must cite: lantern:2; path: a / b |",
             "| opus | search | three | not-found | no | yes | yes | 0.0300 | 3 | 2000 | 20.0 s | - |");
   }
+
+  @Test
+  void shouldKeepOneRowForEachModelAndVariantOfTheCommittedTable() throws IOException {
+    // given
+    var committed = Files.readString(Path.of("evals/results.md"));
+
+    // when
+    var summaries =
+        committed.lines().filter(line -> line.startsWith("| Model | Variant | All")).toList();
+
+    // then
+    assertThat(summaries).containsExactly(AnswerResultsTable.summaryHeader());
+  }
 }

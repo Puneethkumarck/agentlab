@@ -105,7 +105,7 @@ class LawStructureIntegrationTest extends RegulationIntegrationTest {
 
     // then
     assertThat(division)
-        .isEqualTo(new Division("shop", "Title III", "FINAL", List.of("110", "110a", "111")));
+        .contains(new Division("shop", "Title III", "FINAL", List.of("110", "110a", "111")));
   }
 
   @Test

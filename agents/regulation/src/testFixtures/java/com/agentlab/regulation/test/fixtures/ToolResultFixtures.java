@@ -51,7 +51,7 @@ public final class ToolResultFixtures {
       part(2, SECOND_PART, new OtherPart(1, List.of("lantern:3(1)(a)")));
 
   public static final FollowToolResult OUT_OF_THE_PENALTIES =
-      FollowToolResult.nothing().toBuilder()
+      FollowToolResult.builder()
           .results(
               List.of(
                   followed(
@@ -67,7 +67,7 @@ public final class ToolResultFixtures {
                       new NamedIn("lantern:4(2)", "Article 3(1), point (b)"))))
           .build();
   public static final FollowToolResult INTO_THE_RECORD =
-      FollowToolResult.nothing().toBuilder()
+      FollowToolResult.builder()
           .results(
               List.of(
                   followed(
@@ -78,11 +78,11 @@ public final class ToolResultFixtures {
                       new NamedIn("lantern:4(2)", "Article 3(1), point (b)"))))
           .build();
   public static final FollowToolResult OUT_OF_THE_TOKENS =
-      FollowToolResult.nothing().toBuilder()
+      FollowToolResult.builder()
           .outsideActs(List.of(new OutsidePlace("Regulation (EU) 2023/1114", "Article 50")))
           .build();
   public static final FollowToolResult REFERS_TO_NOTHING =
-      FollowToolResult.nothing().toBuilder().note("No reference leads out of lantern:1.").build();
+      FollowToolResult.builder().note("No reference leads out of lantern:1.").build();
   public static final TermToolResult LANTERN_DEFINED =
       new TermToolResult(
           List.of(

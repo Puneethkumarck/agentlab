@@ -7,13 +7,13 @@ import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.toProvisio
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.lenient;
 
 import com.agentlab.regulation.domain.answer.Followed.FollowedProvision;
 import com.agentlab.regulation.domain.answer.Followed.Mention;
 import com.agentlab.regulation.domain.corpus.Division;
 import com.agentlab.regulation.domain.corpus.LawStructure;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
+import com.agentlab.regulation.domain.corpus.Reference;
 import com.agentlab.regulation.domain.corpus.ReferenceTarget.NotUnderstood;
 import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToAnnex;
 import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToDivision;
@@ -26,6 +26,7 @@ import com.agentlab.regulation.domain.search.TextEmbedder;
 import com.agentlab.regulation.test.fixtures.EveryProvisionHeld;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -42,6 +43,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class GraphLookupTest {
 
   private static final ProvisionAddress START = ProvisionAddress.parse("shop:3(1)");
+  private static final Reference STAYS_INSIDE =
+      reference("shop:3(1)(b)", 0, "point (a)", toProvision("shop:3(1)(a)"));
   private static final LookupSizes SIZES = new LookupSizes(4_000, 8, 200);
 
   private final GivenProvisions given = new GivenProvisions();
@@ -110,16 +113,25 @@ class GraphLookupTest {
         .containsExactly("shop:5(2)", "shop:2(2)", "shop:2(1)", "shop:1");
   }
 
-  @ParameterizedTest
-  @ValueSource(strings = {"out", "into"})
-  void shouldLeaveOutReferencesThatStayInsideTheProvision(String direction) {
+  @Test
+  void shouldLeaveOutReferencesOutThatStayInsideTheProvision() {
     // given
-    var inside = List.of(reference("shop:3(1)(b)", 0, "point (a)", toProvision("shop:3(1)(a)")));
-    lenient().when(structure.outOf(START)).thenReturn(inside);
-    lenient().when(structure.into(START)).thenReturn(inside);
+    given(structure.outOf(START)).willReturn(List.of(STAYS_INSIDE));
 
     // when
-    var followed = lookup.follow("shop:3(1)", direction, asking);
+    var followed = lookup.follow("shop:3(1)", "out", asking);
+
+    // then
+    assertThat(followed).isEqualTo(Followed.NOTHING);
+  }
+
+  @Test
+  void shouldLeaveOutReferencesIntoTheProvisionFromInsideIt() {
+    // given
+    given(structure.into(START)).willReturn(List.of(STAYS_INSIDE));
+
+    // when
+    var followed = lookup.follow("shop:3(1)", "into", asking);
 
     // then
     assertThat(followed).isEqualTo(Followed.NOTHING);
@@ -129,7 +141,7 @@ class GraphLookupTest {
   void shouldNameWhatHasNoText() {
     // given
     var division = new Division("shop", "Title II", "SHOPS", List.of("3", "4"));
-    given(structure.division("shop", "Title II")).willReturn(division);
+    given(structure.division("shop", "Title II")).willReturn(Optional.of(division));
     given(structure.outOf(START))
         .willReturn(
             List.of(
@@ -269,7 +281,7 @@ class GraphLookupTest {
   @ParameterizedTest
   @CsvSource(
       nullValues = "none",
-      value = {"none, 2", "bell, 1", "shop, 1"})
+      value = {"none, 2", "bell, 1", "shop, 1", "' bell ', 1"})
   void shouldLookInAllActsOrInOne(String act, int definitions) {
     // given
     given(structure.terms())
@@ -313,5 +325,34 @@ class GraphLookupTest {
 
     // then
     assertThat(thrown).isInstanceOf(InvalidLookupException.class).hasMessageContaining("term");
+  }
+
+  @Test
+  void shouldGiveEveryDefinitionOfATerm() {
+    // given
+    var terms =
+        IntStream.rangeClosed(1, 12).mapToObj(number -> term("keeper", "shop:" + number)).toList();
+    given(structure.terms()).willReturn(terms);
+
+    // when
+    var found = lookup.lookUp("keeper", null, asking);
+
+    // then
+    assertThat(found.definitions()).hasSize(12);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"own, own funds", "means of keys, none"})
+  void shouldNameTermsThatShareAWordThatTellsSomething(String asked, String similar) {
+    // given
+    given(structure.terms())
+        .willReturn(List.of(term("own funds", "shop:2(1)"), term("offer of goods", "shop:2(2)")));
+
+    // when
+    var found = lookup.lookUp(asked, null, asking);
+
+    // then
+    assertThat(found.similar())
+        .isEqualTo(similar.equals("none") ? List.of() : List.of(similar));
   }
 }
