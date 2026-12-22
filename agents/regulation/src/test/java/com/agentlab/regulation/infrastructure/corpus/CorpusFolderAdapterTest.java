@@ -3,6 +3,7 @@ package com.agentlab.regulation.infrastructure.corpus;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.agentlab.regulation.application.config.CorpusProperties;
 import com.agentlab.regulation.domain.corpus.ActDetails;
@@ -95,7 +96,7 @@ class CorpusFolderAdapterTest {
   @Test
   void shouldHashTheParsersVersionWithTheManifest() throws Exception {
     // given
-    var hashed = "parser 2\n" + Files.readString(folder.resolve("manifest.json"));
+    var hashed = "parser 3\n" + Files.readString(folder.resolve("manifest.json"));
     var expected =
         HexFormat.of()
             .formatHex(MessageDigest.getInstance("SHA-256").digest(hashed.getBytes(UTF_8)));
@@ -167,7 +168,7 @@ class CorpusFolderAdapterTest {
   }
 
   @Test
-  void shouldHoldMicaInTheDefaultFolder() {
+  void shouldHoldMicaAndTheEMoneyDirectiveInTheDefaultFolder() {
     // given
     var defaults =
         new CorpusFolderAdapter(
@@ -181,10 +182,9 @@ class CorpusFolderAdapterTest {
 
     // then
     assertThat(acts)
-        .singleElement()
-        .satisfies(act ->
-            assertThat(act.details())
-                .returns("02023R1114-20240109", ActDetails::identifier)
-                .returns(LocalDate.parse("2024-01-09"), ActDetails::version));
+        .extracting(act -> act.details().identifier(), act -> act.details().version())
+        .containsExactly(
+            tuple("02023R1114-20240109", LocalDate.parse("2024-01-09")),
+            tuple("02009L0110-20180113", LocalDate.parse("2018-01-13")));
   }
 }

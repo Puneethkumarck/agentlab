@@ -75,7 +75,7 @@ record Stretch(List<Token> tokens) {
   }
 
   private static boolean continues(List<Token> before, Token next) {
-    if (next.is(TokenType.UNKNOWN_SOURCE)) {
+    if (next.is(TokenType.UNKNOWN_SOURCE) || next.is(TokenType.THEREOF)) {
       return !before.getLast().is(TokenType.ACT);
     }
     return !NEVER_FIRST_AFTER_OTHER_WORDS.contains(next.type())

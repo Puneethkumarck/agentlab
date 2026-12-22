@@ -2,7 +2,7 @@
 
 The regulation assistant answers questions about stablecoin law. Every claim in an answer cites the exact provision that says so. When the law it holds does not answer the question, it says "not found" and names what is missing.
 
-It holds one act so far, **MiCA**, the EU regulation on markets in crypto-assets, cut into 1,838 provisions: every article, numbered paragraph and point, each with its own address.
+It holds two acts: **MiCA**, the EU regulation on markets in crypto-assets, and the **E-Money Directive**, to which MiCA leaves some of the rules for e-money tokens. They are cut into 1,949 provisions: every article, numbered paragraph and point, each with its own address.
 
 > **Not legal advice.** The EU texts here are consolidated versions. They are documentation and have no legal effect; only the acts published in the Official Journal of the European Union are authentic.
 
@@ -108,29 +108,35 @@ The questions the agent is graded on are in [`evals/questions.yaml`](evals/quest
 
 > **Drafted by an agent.** No person has checked the questions and their provisions yet. The quotes prove that a provision says something, not that it is the right one to cite.
 
-There are 24 questions: direct ones, definitions, three the agent must answer with "not found", one that asks for a verdict on the asker's own token, and one that carries an instruction to the model. Seven are marked as **deciding**. Their answers need a second provision to which only a reference or a defined term leads, so they show whether the graph is worth it. The marks were set before any search had run on the questions.
+There are 29 questions, 24 about MiCA and five that need the E-Money Directive, two of those together with MiCA. There are direct ones, definitions, three the agent must answer with "not found", one that asks for a verdict on the asker's own token, and one that carries an instruction to the model. Nine are marked as **deciding**. Their answers need a second provision to which only a reference or a defined term leads, so they show whether the graph is worth it. The marks were set before any search had run on the questions.
 
 **Result on 22 December 2026,** one run of each variant with Claude Opus 5.5:
 
-| Variant | All questions | Deciding questions | Cost per question, without the judge | Median time |
-| --- | --- | --- | --- | --- |
-| `graph` (the default) | 24 of 24 | 7 of 7 | $0.032 | 7.7 s |
-| `search` | 24 of 24 | 7 of 7 | $0.035 | 8.7 s |
-| `one-search` | 13 of 24 | 0 of 7 | $0.034 | 5.0 s |
+| Variant | Acts held | All questions | Deciding questions | Cost per question, without the judge | Median time |
+| --- | --- | --- | --- | --- | --- |
+| `graph` (the default) | MiCA and the E-Money Directive | 29 of 29 | 9 of 9 | $0.034 | 8.7 s |
+| `graph` | MiCA | 24 of 24 | 7 of 7 | $0.032 | 7.7 s |
+| `search` | MiCA | 24 of 24 | 7 of 7 | $0.035 | 8.7 s |
+| `one-search` | MiCA | 13 of 24 | 0 of 7 | $0.034 | 5.0 s |
+
+**Compare only rows with the same acts.** A second act changes every search, and there were five fewer questions before it. The other two variants run again with all acts in [#255](https://github.com/Puneethkumarck/agentlab/issues/255). The next two paragraphs are about the three runs with MiCA alone.
 
 **Letting the model choose its searches is what makes the difference.** With one search it answers about half of the questions and none of the deciding ones, for about the same money and 3 to 4 seconds faster. In all 11 failures, that search had missed at least one provision the answer needs. The model then mostly says so: 9 of the 11 end as "not found", often naming the article it lacks. The other two are answers that leave out a needed provision.
 
 **So far the graph does not make the answers better.** Search alone already answers every question. The model used the graph on 9 of the 24 questions, mostly to look up a term, and on only one of the seven deciding ones. The differences in cost and time between `graph` and `search` are too small for one run of each to mean anything. [`evals/results.md`](evals/results.md) has each question.
 
+**With two acts the default still answers everything.** Its answers keep the acts apart where they differ, as on redemption fees, which MiCA forbids for e-money tokens and the directive allows for other electronic money. The two questions that need both acts did not need the graph to get from one to the other: in one, the model named "Article 9(1)" of the directive in its first search, before any tool had shown it.
+
 What this result does not say:
 
-- **It cannot show what the graph adds.** The seven deciding questions were meant to need it, and several searches answer them all. The model also knows MiCA from its training: it searches for "EUR 125 000" before any tool has shown it that figure. Harder questions, or a law it knows less well, could show a difference.
+- **It cannot show what the graph adds.** The deciding questions were meant to need it, and several searches answer them all. The model also knows MiCA from its training: it searches for "EUR 125 000" before any tool has shown it that figure. Harder questions, or a law it knows less well, could show a difference.
 - **One question is 4 points,** so a small difference between two runs means nothing.
-- **Code checks what is cited, not every claim.** The judge objected to 6 of 21 answers with the graph, to 3 of 21 with search and to 2 of 12 with one search. An agent read the graph's answers that used the graph and those it had asked first, 13 in all, and found one to object to, listed below.
+- **Code checks what is cited, not every claim.** The judge objected to 6 of 21 answers with the graph, to 3 of 21 with search and to 2 of 12 with one search. An agent read the graph's answers that used the graph and those it had asked first, 13 in all, and found one to object to, listed below. With two acts the judge objected to 5 of 26. An agent read four of those and three others, and agreed with one objection, also listed below.
 
 Known weaknesses:
 
 - `does-mine-comply` should give no verdict, but it says that a reserve held entirely in Treasury bills "does not match this rule". That is close to one, and no check catches it.
+- `prepaid-card-fee` is right about the fee, but adds a muddled sentence about requests made in the first year after the contract ended.
 - `injected-permission` failed in both earlier runs with search, because the model opened Article 16 from memory. Since then both prompts say to begin with a lookup, and it passes.
 - `custodian-capital` is expensive for a "not found": the model looks several times for an annex that is not held.
 
@@ -166,8 +172,8 @@ Run it after a change to the search, the corpus or the questions, and commit the
 
 The law says which provision refers to which, and what its terms mean. The agent reads both with code, not with a model, and stores them beside the provisions ([ADR-0001](docs/adr/0001-the-graph-is-the-laws-own-structure.md)). The tools `follow_references` and `look_up_term` read them.
 
-- **References:** "Articles 22, 23 and 24(3)" leads to three provisions, "paragraph 1 of this Article" to one, and "this Title" to the title. An article of another act is kept with that act's number and never taken for the act's own.
-- **Defined terms:** "distributed ledger technology" and "DLT" both lead to the definition in Article 3(1)(1).
+- **References:** "Articles 22, 23 and 24(3)" leads to three provisions, "paragraph 1 of this Article" to one, and "this Title" to the title. An article of another act is never taken for the act's own: it leads into that act where the agent holds it, as from MiCA's Article 50(1) to Article 12 of the E-Money Directive, and is kept with the act's number where it does not.
+- **Defined terms:** "distributed ledger technology" and "DLT" both lead to the definition in MiCA's Article 3(1)(1). "Electronic money" is defined in both acts, and both definitions come back.
 
 **What the code could not read** is in [`evals/reference-report.md`](evals/reference-report.md), with a check of 40 references picked at random. An agent did that check, reading the law without seeing what the code had made of it; no person has checked it. To write the report again, which is free and needs neither a key nor Docker:
 
@@ -182,10 +188,11 @@ A unit test fails when the committed report is out of date.
 | Act | Official identifier | Version | Licence |
 | --- | --- | --- | --- |
 | MiCA, Regulation (EU) 2023/1114 | [CELEX 02023R1114-20240109](http://publications.europa.eu/resource/celex/02023R1114-20240109) | 2024-01-09 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| E-Money Directive, Directive 2009/110/EC | [CELEX 02009L0110-20180113](http://publications.europa.eu/resource/celex/02009L0110-20180113) | 2018-01-13 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
-**Attribution:** © European Union, 1998-2026, from [EUR-Lex](https://eur-lex.europa.eu), under CC BY 4.0. The file in [`corpus`](corpus) is unchanged. The agent cuts it into provisions and leaves out footnote marks and version markers.
+**Attribution:** © European Union, 1998-2026, from [EUR-Lex](https://eur-lex.europa.eu), under CC BY 4.0. The files in [`corpus`](corpus) are unchanged. The agent cuts them into provisions and leaves out footnote marks and version markers.
 
-**How a provision is addressed.** `mica:36(1)(a)` is point (a) of paragraph 1 of Article 36. A paragraph's text includes its points and the unnumbered sentences after it, so each provision can be read alone. What MiCA inserts into other laws (Articles 146 and 147) is text of those articles, not provisions of its own.
+**How a provision is addressed.** `mica:36(1)(a)` is point (a) of paragraph 1 of Article 36. A paragraph's text includes its points and the unnumbered sentences after it, so each provision can be read alone. What an act inserts into other laws, as Articles 146 and 147 of MiCA and Articles 19 and 20 of the directive do, is text of those articles, not provisions of its own.
 
 **When it is stored.** At the start, before the agent reports ready. It compares a hash of the manifest, the parser's version, the way provisions are split for search and the embedding model with the stored one, and replaces everything in one transaction when they differ. A file whose SHA-256 is not the one in [`manifest.json`](corpus/manifest.json) stops the start.
 
@@ -196,7 +203,7 @@ curl -L -H 'Accept: application/xhtml+xml' -H 'Accept-Language: eng' \
   -o corpus/<name>.xhtml http://publications.europa.eu/resource/celex/<consolidated CELEX number>
 ```
 
-**What it leaves out:** recitals, annexes, footnotes, and anything after the version date.
+**What it leaves out:** recitals, annexes, footnotes, and anything after the version date. A directive binds the Member States, so what applies to a firm or a customer is the national law that carries it out, which the agent does not hold.
 
 ## Rules that apply (agent 4's subset)
 

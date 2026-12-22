@@ -3,18 +3,21 @@ package com.agentlab.regulation.infrastructure.db.search;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.regulation.RegulationIntegrationTest;
+import com.agentlab.regulation.domain.corpus.LawStructure;
+import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.domain.search.ProvisionLookup;
 import com.agentlab.regulation.domain.search.SearchQuery;
 
 import java.util.List;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-class MicaSearchIntegrationTest extends RegulationIntegrationTest {
+class RealActsIntegrationTest extends RegulationIntegrationTest {
 
   @DynamicPropertySource
   static void realActs(DynamicPropertyRegistry registry) {
@@ -22,6 +25,7 @@ class MicaSearchIntegrationTest extends RegulationIntegrationTest {
   }
 
   @Autowired private ProvisionLookup handler;
+  @Autowired private LawStructure structure;
 
   @ParameterizedTest
   @CsvSource(
@@ -38,5 +42,16 @@ class MicaSearchIntegrationTest extends RegulationIntegrationTest {
 
     // then
     assertThat(found).extracting(result -> result.address().article()).contains(article);
+  }
+
+  @Test
+  void shouldFindWhereMicaNamesAnArticleOfTheDirective() {
+    // when
+    var references = structure.into(ProvisionAddress.parse("emd:12"));
+
+    // then
+    assertThat(references)
+        .extracting(reference -> reference.from().toString())
+        .contains("mica:50(1)");
   }
 }

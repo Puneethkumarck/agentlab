@@ -10,10 +10,10 @@ Words are ranked by BM25. The first 20 by meaning and the first 20 by words are 
 
 | Questions | Among the first | Merged list | Meaning alone | Words alone |
 |---|---|---|---|---|
-| All 21 | 5 | 14 of 38 (37%) | 17 of 38 (45%) | 10 of 38 (26%) |
-| All 21 | 20 | 19 of 38 (50%) | 21 of 38 (55%) | 13 of 38 (34%) |
-| The 7 deciding | 5 | 4 of 16 (25%) | 4 of 16 (25%) | 4 of 16 (25%) |
-| The 7 deciding | 20 | 6 of 16 (38%) | 8 of 16 (50%) | 4 of 16 (25%) |
+| All 26 | 5 | 18 of 45 (40%) | 21 of 45 (47%) | 13 of 45 (29%) |
+| All 26 | 20 | 26 of 45 (58%) | 27 of 45 (60%) | 18 of 45 (40%) |
+| The 9 deciding | 5 | 5 of 20 (25%) | 5 of 20 (25%) | 4 of 20 (20%) |
+| The 9 deciding | 20 | 10 of 20 (50%) | 11 of 20 (55%) | 6 of 20 (30%) |
 
 ## Size of the results
 
@@ -21,8 +21,8 @@ The whole text of the first results of the merged list, in characters. The varia
 
 | Among the first | Median question | Largest |
 |---|---|---|
-| 5 | 3066 | 4365 |
-| 20 | 11099 | 16026 |
+| 5 | 2840 | 4365 |
+| 20 | 11202 | 15870 |
 
 ## Each question
 
@@ -47,6 +47,11 @@ The whole text of the first results of the merged list, in characters. The varia
 | fixed-costs | yes | 2 | 1 | 1 | 1 | 1 | 1 | 1 |
 | giveaway-wallet | yes | 2 | 0 | 1 | 1 | 2 | 0 | 0 |
 | dollar-coin-licence | yes | 2 | 0 | 1 | 0 | 1 | 0 | 0 |
+| e-money-definition | no | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| prepaid-card-fee | no | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| e-money-licence-capital | no | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| small-token-issuer | yes | 2 | 0 | 2 | 0 | 1 | 0 | 1 |
+| paid-by-card | yes | 2 | 1 | 2 | 1 | 2 | 0 | 1 |
 | does-mine-comply | no | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | injected-permission | no | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 
@@ -85,5 +90,8 @@ What a better order could move up, and so the baseline for the reranker.
 | change-of-mind | no | mica:13(2) | 7 | 3 | not found |
 | existing-providers | no | mica:143(3) | 9 | 3 | not found |
 | define-art | no | mica:3(1)(6) | 6 | 1 | not found |
-| giveaway-wallet | yes | mica:4(5) | 9 | 5 | not found |
-| dollar-coin-licence | yes | mica:48(1) | 14 | 7 | not found |
+| giveaway-wallet | yes | mica:4(5) | 10 | 5 | not found |
+| dollar-coin-licence | yes | mica:48(1) | 16 | 8 | not found |
+| small-token-issuer | yes | mica:48(4) | 15 | 7 | not found |
+| small-token-issuer | yes | emd:9(1)(a) | 17 | not found | 8 |
+| paid-by-card | yes | emd:7(1) | 10 | 3 | not found |

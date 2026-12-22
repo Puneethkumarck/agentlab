@@ -9,6 +9,7 @@ import com.agentlab.regulation.application.config.CorpusProperties;
 import com.agentlab.regulation.domain.corpus.Act;
 import com.agentlab.regulation.domain.corpus.DefinedTerm;
 import com.agentlab.regulation.domain.corpus.Reference;
+import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToDivision;
 
 import java.nio.file.Path;
 import java.util.regex.Pattern;
@@ -49,11 +50,11 @@ class MicaReferencesTest {
         "4(5)|59;4(3)",
         "56(1)|43(1)",
         "55|Title III, Chapter 6;46(2);47(3)",
-        "54|Directive 2009/110/EC: Article 7(1)",
+        "54|emd:7(1)",
         "54(b)|38(1)",
         "133(1)|131;132",
         "111(1)(d)|59;60;64;65;66;67;68;69;70;71;72;73;74;75;76;77;78;79;80;81;82;83",
-        "50(1)|Directive 2009/110/EC: Article 12",
+        "50(1)|emd:12",
         "35(2)|35(1);Regulation (EU) No 575/2013: Articles 26 to 30;"
             + "Regulation (EU) No 575/2013: Article 36;Regulation (EU) No 575/2013: Article 46(4);"
             + "Regulation (EU) No 575/2013: Article 48",
@@ -64,6 +65,22 @@ class MicaReferencesTest {
 
     // then
     assertThat(references).containsExactly(targets.split(";"));
+  }
+
+  @Test
+  void shouldLeadToTheTitlesOfTheOtherActAndNotToItsOwn() {
+    // when
+    var targets =
+        mica.structure().references().stream()
+            .filter(reference -> reference.from().toString().equals("mica:48(3)"))
+            .map(Reference::target);
+
+    // then
+    assertThat(targets)
+        .containsExactly(
+            new ToDivision("emd", "Title II"),
+            new ToDivision("emd", "Title III"),
+            new ToDivision("mica", "Title IV"));
   }
 
   @Test
