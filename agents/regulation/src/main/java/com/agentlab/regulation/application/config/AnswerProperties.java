@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Map;
+import java.util.Set;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
@@ -33,11 +34,17 @@ public record AnswerProperties(
     ONE_SEARCH,
     SEARCH,
     GRAPH,
-    LANGGRAPH
+    LANGGRAPH;
+
+    private static final Set<Variant> WITH_OWN_PROMPT = EnumSet.of(ONE_SEARCH, SEARCH, GRAPH);
+
+    private Variant prompted() {
+      return this == LANGGRAPH ? GRAPH : this;
+    }
   }
 
   public String systemVersion() {
-    return prompt.systemVersions().get(variant);
+    return prompt.systemVersions().get(variant.prompted());
   }
 
   public record Prompt(
@@ -52,7 +59,7 @@ public record AnswerProperties(
     }
 
     @AssertTrue public boolean isComplete() {
-      return systemVersions.keySet().containsAll(EnumSet.allOf(Variant.class));
+      return systemVersions.keySet().containsAll(Variant.WITH_OWN_PROMPT);
     }
   }
 
