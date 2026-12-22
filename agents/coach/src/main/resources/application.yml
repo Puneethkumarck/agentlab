@@ -14,6 +14,8 @@ spring:
         # Seconds.
         connectTimeout: 2
         socketTimeout: 5
+        # Spring AI's session store names its tables without a schema.
+        currentSchema: coach
   flyway:
     # A schema and history of its own: other agents may use the same database.
     locations: classpath:db/coach

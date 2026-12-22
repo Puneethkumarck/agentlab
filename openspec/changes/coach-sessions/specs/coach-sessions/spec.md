@@ -30,7 +30,7 @@ The study coach SHALL open, read and close sessions of a learner named in the re
 - **THEN** the reply is status 400 with `AGL-COA-0003`, and no model is called
 
 ### Requirement: A reply names the concepts it rests on
-A turn SHALL be one run of at most 8 steps, 60,000 tokens and 120 seconds. The model SHALL be able to read a concept of the course, and SHALL reply only through the final answer: either a reply with the IDs of the concepts it used, or the part of the message that the course does not cover. Code SHALL refuse a concept that neither the run read before the answer nor an earlier turn of the session used, SHALL allow one repair, and SHALL otherwise end the run with `INVALID_ANSWER`. For a part that is not covered, code SHALL write the reply.
+The model SHALL be able to read a concept of the course, and SHALL reply only through the final answer with the IDs of the concepts it used. Code SHALL refuse a concept that neither the run read before the answer nor an earlier turn of the session used, SHALL allow one repair, and SHALL otherwise end the run with `INVALID_ANSWER`.
 
 #### Scenario: Reply from the course
 - **WHEN** the model reads a concept and replies with it
@@ -48,13 +48,19 @@ A turn SHALL be one run of at most 8 steps, 60,000 tokens and 120 seconds. The m
 - **WHEN** the repaired reply names an unread concept again
 - **THEN** the outcome is `INVALID_ANSWER` with `AGL-COA-0001`, and the reply is not returned
 
+#### Scenario: Unknown concept read
+- **WHEN** the model reads a concept the course does not have
+- **THEN** it gets a tool error, and the run goes on
+
+### Requirement: What the course does not cover is said by code
+When the course does not cover some part of the message, the model SHALL give only that part, and no reply. Code SHALL write the reply that says so.
+
 #### Scenario: Outside the course
 - **WHEN** the model names a part that the course does not cover
 - **THEN** the outcome is `NOT_FOUND` with `AGL-COA-0005`, that part, and a reply written by code
 
-#### Scenario: Unknown concept read
-- **WHEN** the model reads a concept the course does not have
-- **THEN** it gets a tool error, and the run goes on
+### Requirement: Every turn is bounded
+A turn SHALL be one run of at most 8 steps, 60,000 tokens and 120 seconds, all of them settings.
 
 #### Scenario: Limits
 - **WHEN** a run reaches its limit of steps, tokens or time, or repeats a call

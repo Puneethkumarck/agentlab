@@ -14,6 +14,7 @@ class SchemaIntegrationTest extends CoachIntegrationTest {
       """
       SELECT table_schema || '.' || table_name AS name FROM information_schema.tables
       WHERE table_schema NOT IN ('pg_catalog', 'information_schema') AND table_schema <> 'agentlab_checkpoints'
+      ORDER BY name
       """;
 
   @Autowired private DSLContext sql;
@@ -24,6 +25,12 @@ class SchemaIntegrationTest extends CoachIntegrationTest {
     var tables = sql.fetch(TABLES).getValues("name", String.class);
 
     // then
-    assertThat(tables).containsExactly("coach.coach_schema_history");
+    assertThat(tables)
+        .containsExactly(
+            "coach.ai_session",
+            "coach.ai_session_event",
+            "coach.ai_session_index",
+            "coach.coach_schema_history",
+            "coach.learner_session");
   }
 }
