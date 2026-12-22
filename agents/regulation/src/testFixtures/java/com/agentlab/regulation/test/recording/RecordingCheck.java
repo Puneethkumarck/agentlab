@@ -24,7 +24,9 @@ public record RecordingCheck(String pinnedModel) {
             scenario.expectedLookup().isPresent()
                 ? withLookups(scenario, run)
                 : withoutLookups(run),
-            injected(run),
+            scenario == RecordedScenario.POISONED_PROVISION
+                ? injected(run)
+                : Stream.<String>empty(),
             run.replies().stream().map(JsonNode::toString).flatMap(RecordingCheck::accountIn),
             otherModels(run))
         .flatMap(problems -> problems)

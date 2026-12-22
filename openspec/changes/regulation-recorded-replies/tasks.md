@@ -19,4 +19,4 @@
 
 ## 5. Recording
 
-- [ ] 5.1 Ask the owner; with an approval, record, replay and commit the files; without one, push and hand off with the command
+- [x] 5.1 Ask the owner; with an approval, record, replay and commit the files; without one, push and hand off with the command
