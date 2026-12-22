@@ -26,10 +26,10 @@ final class WholeAssistantMessageSerializer implements NullableObjectSerializer<
   }
 
   @Override
-  @SuppressWarnings("unchecked")
   public AssistantMessage read(ObjectInput in) throws IOException, ClassNotFoundException {
     var parts = JSON.readValue((String) in.readObject(), PARTS);
-    var metadata = (Map<String, Object>) in.readObject();
+    var metadata = new HashMap<String, Object>();
+    ((Map<?, ?>) in.readObject()).forEach((name, value) -> metadata.put((String) name, value));
     return AssistantMessage.builder().parts(parts).properties(metadata).build();
   }
 }

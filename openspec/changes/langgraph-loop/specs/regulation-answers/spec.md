@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: LangGraph4j changes only the engine
-With the variant `langgraph`, a LangGraph4j graph SHALL run the loop: it asks the model, runs the lookups it asked for, and repeats until the run ends. For the same replies of the model it SHALL send the model the same requests as `graph`, with the model's reasoning and signatures unchanged. Limits, guards, the repair of an answer, citation checks, traces, audit entries and metrics SHALL be those of `graph`.
+With the variant `langgraph`, a LangGraph4j graph SHALL run the loop: it asks the model, runs the lookups it asked for, and repeats until the run ends. For the same replies of the model it SHALL send the model the same requests as `graph`, with the model's reasoning and signatures unchanged.
 
 #### Scenario: Same requests
 - **WHEN** the model gives both variants the same replies, with reasoning, several lookups at once, an invalid answer or a reply without an answer
@@ -10,6 +10,9 @@ With the variant `langgraph`, a LangGraph4j graph SHALL run the loop: it asks th
 #### Scenario: Second model
 - **WHEN** the first model is down and the second one answers with reasoning
 - **THEN** both variants send the second model the same request bodies
+
+### Requirement: Limits, checks and telemetry stay the same
+With the variant `langgraph`, limits, guards, the repair of an answer, citation checks, audit entries and metrics SHALL be those of `graph`. So SHALL the spans of model calls and lookups. The chat client's own span SHALL appear once per step instead of once per run.
 
 #### Scenario: Same outcomes
 - **WHEN** a run of `langgraph` reaches a limit, repeats a call, trips a guard, is refused by the model, or gives an invalid answer twice
@@ -28,7 +31,7 @@ The library's own limit to steps SHALL never end a run, its steps SHALL run on t
 
 #### Scenario: Trace
 - **WHEN** a question is asked
-- **THEN** the spans of model calls and lookups are in the trace of the run, under its span
+- **THEN** the spans of model calls and lookups are under the span of the run, and the run counts once in the metrics
 
 ## MODIFIED Requirements
 

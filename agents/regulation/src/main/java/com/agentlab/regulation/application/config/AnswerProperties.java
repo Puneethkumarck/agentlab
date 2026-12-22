@@ -59,7 +59,7 @@ public record AnswerProperties(
     }
 
     @AssertTrue public boolean isComplete() {
-      return systemVersions.keySet().containsAll(Variant.WITH_OWN_PROMPT);
+      return systemVersions.keySet().equals(Variant.WITH_OWN_PROMPT);
     }
   }
 

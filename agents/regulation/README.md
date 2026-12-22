@@ -233,6 +233,7 @@ In the code: `RecordedReplyBusinessTest`, `AnswerEval`. The details: [Evals](#ev
 | --- | --- | --- |
 | `QuestionHandler` | Takes one question and returns how it ended | [1. One question, start to finish](#1-one-question-start-to-finish) |
 | `ToolLoop` | Lets the model look things up until it answers | [1. One question, start to finish](#1-one-question-start-to-finish) |
+| `LangGraphLoop` | The same loop, drawn as a graph of steps with LangGraph4j | [Ask a question](#ask-a-question) |
 | `GivenProvisions` | Remembers which provisions the model was given whole | [1. One question, start to finish](#1-one-question-start-to-finish) |
 | `AnswerValidator` | Checks the citations | [5. Tricks and mistakes](#5-tricks-and-mistakes) |
 | `ProvisionTools` | Searches, and reads a provision by its address | [6. Three ways to look things up](#6-three-ways-to-look-things-up) |
@@ -258,7 +259,7 @@ The pictures of [the basics](#the-basics) explain the agent's own words. These a
 | lookup | One use of a tool by the model: a search, a read, a step along the references, or a term. |
 | prompt | The written instructions the model gets with every run. |
 | token | A piece of text, often a part of a word. Models are paid by the token. |
-| variant | One of the three ways to look things up. |
+| variant | One of the ways to answer a question: `one-search`, `search`, `graph` or `langgraph`. |
 
 <details>
 <summary>What is real in these pictures</summary>

@@ -105,7 +105,10 @@ class LangGraphLoop {
           LoopState.OVER,
           result.returnDirect());
     } catch (ToolCallLimitExceededException exception) {
-      log.info("run {} ended: {}", run.id(), exception.getMessage());
+      log.info(
+          "run {} ended after too many calls of one tool, limit {}",
+          run.id(),
+          exception.getLimit());
       return Map.of(LoopState.OVER, true);
     }
   }
