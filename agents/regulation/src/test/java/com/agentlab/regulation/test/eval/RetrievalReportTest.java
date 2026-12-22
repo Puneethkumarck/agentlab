@@ -44,13 +44,15 @@ class RetrievalReportTest {
         .isEqualTo(
             new RetrievalReport(
                 List.of(
-                    new Finds("reserve", false, List.of(new Places("mica:36(1)", 1, 1, 1))),
+                    new Finds(
+                        "reserve", false, List.of(new Places("mica:36(1)", 1, 1, 1)), List.of(18)),
                     new Finds(
                         "bank",
                         true,
                         List.of(
                             new Places("mica:35(1)", 1, 1, 2),
-                            new Places("mica:17(4)", null, null, null))))));
+                            new Places("mica:17(4)", null, null, null)),
+                        List.of(18)))));
   }
 
   @Test
@@ -59,14 +61,19 @@ class RetrievalReportTest {
     var report =
         new RetrievalReport(
             List.of(
-                new Finds("reserve", false, List.of(new Places("mica:36(1)", 5, 1, 20))),
+                new Finds(
+                    "reserve",
+                    false,
+                    List.of(new Places("mica:36(1)", 5, 1, 20)),
+                    List.of(1_000, 200, 30, 4, 1, 500)),
                 new Finds(
                     "bank",
                     true,
                     List.of(
                         new Places("mica:35(1)", 6, null, 3),
                         new Places("mica:17(4)", 21, 20, null),
-                        new Places("mica:16(1)", null, null, null)))));
+                        new Places("mica:16(1)", null, null, null)),
+                    List.of(9, 1))));
 
     // when
     var text = report.asMarkdown();
@@ -91,6 +98,15 @@ class RetrievalReportTest {
             | All 2 | 20 | 2 of 4 (50%) | 2 of 4 (50%) | 2 of 4 (50%) |
             | The 1 deciding | 5 | 0 of 3 (0%) | 0 of 3 (0%) | 1 of 3 (33%) |
             | The 1 deciding | 20 | 1 of 3 (33%) | 1 of 3 (33%) | 1 of 3 (33%) |
+
+            ## Size of the results
+
+            The whole text of the first results of the merged list, in characters. The variant `one-search` gives this text to the model.
+
+            | Among the first | Median question | Largest |
+            |---|---|---|
+            | 5 | 1235 | 1235 |
+            | 20 | 1735 | 1735 |
 
             ## Each question
 
@@ -123,14 +139,16 @@ class RetrievalReportTest {
     // given
     var report =
         new RetrievalReport(
-            List.of(new Finds("reserve", false, List.of(new Places("mica:36(1)", 1, 1, 1)))));
+            List.of(
+                new Finds(
+                    "reserve", false, List.of(new Places("mica:36(1)", 1, 1, 1)), List.of(18))));
 
     // when
     var text = report.asMarkdown();
 
     // then
     assertThat(text)
-        .contains("| The 0 deciding | 5 | none | none | none |")
+        .contains("| The 0 deciding | 5 | none | none | none |", "| 20 | 18 | 18 |")
         .endsWith(
             """
             ## Not among the first 20

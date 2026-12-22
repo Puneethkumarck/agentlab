@@ -324,6 +324,24 @@ class AnswerGradersOfTheLawTest {
   }
 
   @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "|",
+        "search_provisions|path: used search_provisions, which the variant one-search does not have"
+      })
+  void shouldExpectNoLookupWhenCodeSearches(String tool, String expected) {
+    // given
+    var grader = new PathGrader(EvalVariant.ONE_SEARCH);
+
+    // when
+    var failure = grader.failure(CASE, lookingUp(Stream.ofNullable(tool).toList()));
+
+    // then
+    assertThat(failure.orElse(null)).isEqualTo(expected);
+  }
+
+  @ParameterizedTest
   @MethodSource("paths")
   void shouldHoldTheLookupsToThePathOfTheVariant(List<String> tools, String expected) {
     // given
