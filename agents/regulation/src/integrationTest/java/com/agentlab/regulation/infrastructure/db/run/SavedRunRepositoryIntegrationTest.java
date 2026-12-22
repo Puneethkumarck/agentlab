@@ -76,6 +76,34 @@ class SavedRunRepositoryIntegrationTest extends RegulationIntegrationTest {
   }
 
   @Test
+  void shouldKeepTheQuestionWithItsActs() {
+    // given
+    var run = SavedRun.begun(ID, new Question("Why?", List.of("lamps", "bells")), "v1");
+    repository.begin(run, FIRST);
+
+    // when
+    var found = repository.find(ID);
+
+    // then
+    assertThat(found).contains(run.stillGoing());
+  }
+
+  @Test
+  void shouldFindARunSavedBeforeItsQuestionWasKept() {
+    // given
+    repository.begin(RUN, FIRST);
+    repository.free(FIRST);
+    database.execute("UPDATE regulation.saved_run SET question = NULL, acts = NULL");
+
+    // when
+    var found = repository.find(ID).orElseThrow();
+
+    // then
+    assertThat(found.question()).isNull();
+    assertThat(found.asks(QUESTION)).isTrue();
+  }
+
+  @Test
   void shouldKeepTheOutcomeOfARunAndFreeItsId() {
     // given
     var citation =

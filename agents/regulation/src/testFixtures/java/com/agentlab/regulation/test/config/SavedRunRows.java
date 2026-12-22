@@ -107,6 +107,14 @@ public final class SavedRunRows {
         .update();
   }
 
+  public void beganAt(String id, String time) {
+    database
+        .sql("UPDATE regulation.saved_run SET begun_at = ?::timestamptz WHERE id = ?")
+        .param(time)
+        .param(id)
+        .update();
+  }
+
   public void free(String id) {
     database
         .sql("UPDATE regulation.saved_run SET held_by = NULL, held_until = NULL WHERE id = ?")
