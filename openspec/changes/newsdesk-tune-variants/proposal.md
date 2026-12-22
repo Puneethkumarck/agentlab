@@ -5,7 +5,7 @@ The relevance rule, the token budgets, the timeouts and the editor's pass mark w
 ## What Changes
 
 - The news desk's eval runs on a second dataset, the development day, read from the private corpus, with a results file of its own.
-- The relevance rule gets borderline examples from the owner's labels, paraphrased, as version `v2`. Every variant keeps using the same text.
+- The relevance rule gets borderline examples from the owner's labels, paraphrased, as version `v3` (`v2` is the narrower scope of #239). Every variant keeps using the same text.
 - Token budgets, timeouts, the concurrency cap and the editor's pass mark are set from what the runs used.
 - The fixture-day eval is run again for all six variants, and the model replies that business tests replay are recorded again.
 

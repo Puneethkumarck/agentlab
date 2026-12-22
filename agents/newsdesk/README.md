@@ -144,7 +144,7 @@ The first stage reads every item of the day and picks the ones that belong in th
 - The model decides. An item it leaves out here is lost to the digest.
 - Those figures are from seven short, invented days.
 
-In the code: `Selection`, `DigestPrompts`, `ChainWorkflow`. The details: [the relevance rule](src/main/resources/prompts/relevance-rule/v2.md).
+In the code: `Selection`, `DigestPrompts`, `ChainWorkflow`. The details: [the relevance rule](src/main/resources/prompts/relevance-rule/v3.md).
 
 ### 4. Who said the same thing?
 
@@ -509,25 +509,41 @@ The relevance rule, the ranking rule and the variant's prompts are versioned fil
 | Setting | Default | Effect |
 | --- | --- | --- |
 | `newsdesk.variants.baseline.max-steps` | `2` | One call and one repair |
-| `newsdesk.variants.baseline.base-tokens`, `tokens-per-item` | `40000`, `400` | The run's token budget: the base plus the second for each item of the day |
-| `newsdesk.variants.baseline.timeout` | `240s` | Checked between model calls |
+| `newsdesk.variants.baseline.base-tokens`, `tokens-per-item` | `40000`, `600` | The run's token budget: the base plus the second for each item of the day |
+| `newsdesk.variants.baseline.timeout` | `120s` | Checked between model calls |
 | `newsdesk.variants.chain.max-steps` | `6` | Three calls and a repair for each |
-| `newsdesk.variants.chain.base-tokens`, `tokens-per-item` | `80000`, `1200` | As above. An item is sent up to three times, once per stage |
-| `newsdesk.variants.chain.timeout` | `360s` | Checked between model calls |
+| `newsdesk.variants.chain.base-tokens`, `tokens-per-item` | `80000`, `900` | As above. An item is sent up to three times, once per stage |
+| `newsdesk.variants.chain.timeout` | `180s` | Checked between model calls |
 | `newsdesk.variants.route.max-steps` | `24` | `select`, `group`, a writer for each of 10 stories, and a repair for each |
-| `newsdesk.variants.route.base-tokens`, `tokens-per-item` | `120000`, `1200` | As above. An item is sent up to three times, and a writer's prompt once per story |
-| `newsdesk.variants.route.timeout` | `480s` | Checked between model calls |
+| `newsdesk.variants.route.base-tokens`, `tokens-per-item` | `120000`, `1300` | As above. An item is sent up to three times, and a writer's prompt once per story |
+| `newsdesk.variants.route.timeout` | `240s` | Checked between model calls |
 | `newsdesk.variants.parallel.repair-calls` | `30` | Repairs all calls of a run may make together. The step cap is three votes per item, `group`, `write` and this. A resumed run also gets the steps of earlier calls whose answers it cannot reuse, such as the fallback model's |
-| `newsdesk.variants.parallel.base-tokens`, `tokens-per-item` | `80000`, `8000` | As above. Every vote sends the whole relevance rule, and cached tokens count |
-| `newsdesk.variants.parallel.timeout` | `600s` | Checked between model calls |
+| `newsdesk.variants.parallel.base-tokens`, `tokens-per-item` | `80000`, `10400` | As above. Every vote sends the whole relevance rule, and cached tokens count |
+| `newsdesk.variants.parallel.timeout` | `300s` | Checked between model calls |
 | `newsdesk.variants.orchestrator-workers.max-steps` | `22` | `plan`, a worker for each of 10 stories, and a repair for each. A resumed run gets more, as in the parallel variant |
 | `newsdesk.variants.orchestrator-workers.base-tokens`, `tokens-per-item` | `120000`, `1200` | As above. The workers share what `plan` left |
-| `newsdesk.variants.orchestrator-workers.timeout` | `360s` | Checked between model calls |
+| `newsdesk.variants.orchestrator-workers.timeout` | `180s` | Checked between model calls |
 | `newsdesk.variants.evaluator-optimizer.max-steps` | `12` | Three drafts, a review of each, and a repair for each. A resumed run gets more, as in the parallel variant |
-| `newsdesk.variants.evaluator-optimizer.base-tokens`, `tokens-per-item` | `150000`, `1200` | As above. An item is sent with every call |
-| `newsdesk.variants.evaluator-optimizer.timeout` | `600s` | Checked between model calls |
+| `newsdesk.variants.evaluator-optimizer.base-tokens`, `tokens-per-item` | `150000`, `2600` | As above. An item is sent with every call |
+| `newsdesk.variants.evaluator-optimizer.timeout` | `480s` | Checked between model calls |
 | `newsdesk.variants.evaluator-optimizer.pass-mark` | `8` | The editor's score, from 1 to 10, from which a draft is the answer |
 | `newsdesk.calls.max-concurrent` | `5` | Votes and workers in flight at once, over all runs together. Keep it at or below `DATABASE_POOL_SIZE`: a reply whose save finds no free connection within 2 s is not saved |
+
+**How the limits were set.** From round 2 of the tuning on the development day, 2026-12-22 (#103): 19 captured items, 3 stories.
+
+| Variant | Tokens used | Per item | `tokens-per-item` | Time | Expected for 100 items | Timeout |
+| --- | --- | --- | --- | --- | --- | --- |
+| baseline | 5,649 | 297 | 600 | 7.8 s | 20 s | 120 s |
+| chain | 8,553 | 450 | 900 | 6.8 s | 20 s | 180 s |
+| route | 12,129 | 638 | 1,300 | 8.0 s | 30 s | 240 s |
+| parallel | 98,385 | 5,178 | 10,400 | 13.7 s | 60 s | 300 s |
+| orchestrator-workers | 10,906 | 574 | 1,200 | 5.7 s | 20 s | 180 s |
+| evaluator-optimizer | 24,566 | 1,293 | 2,600 | 31.2 s | 90 s | 480 s |
+
+- **Tokens** are counted as the budget counts them: input, output, cache reads and cache writes of every call. `tokens-per-item` is about twice the use per item. The base is unchanged: it is at least 5 times what the busiest fixture day used, so that a short day has room for repairs and long replies (for the parallel variant, whose votes the second number pays, it covers `group`, `write` and the repairs).
+- **Expected for 100 items** is an estimate, not a measurement: 17 December had about 100. The time depends on the number of stories more than on the items, so it takes the slowest fixture day with 10 stories, two rewrites for the evaluator-optimizer, and 300 votes of 0.75 s, five at a time, for the parallel variant. No variant comes near 5 minutes. The timeout is five to nine times that, so that a run survives a slow model and a switch to the fallback.
+- **`max-concurrent`** stays at 5: 57 votes at that rate met no rate limit, retry or fallback. The connection pool allows no more.
+- **`pass-mark`** stays at 8. In the two rounds the editor gave 8, then 6 and 8. The 6 was for a story in the wrong place, and the rewrite put it right; both drafts with an 8 had only points of wording, or an order that can be argued either way. A mark of 9 would pay for rewrites of those.
 
 Each run is one trace: the `newsdesk run` span carries the variant (`agentlab.run.variant`), outcome, tokens, cost and prompt versions, and each `chat` span the stage (`agentlab.stage`), its tokens and its cost (`agentlab.call.cost_usd`). A repair is a second `chat` span of its stage. A worker has a span of its own, `newsdesk child run`, between the two, with its share of the steps, tokens and cost; metrics and the summary line count only the run. The `run_summary` log line names the variant too. A resumed run names the earlier one (`agentlab.run.resumed_from`, `resumedFrom`) and counts only its own steps, tokens and cost. A returned stored digest is no run: it has the span `newsdesk stored digest` instead, with `newsdesk.stored.run_id` and `newsdesk.stored.built_at`, no cost, and no summary line. Each model request also carries its stage and its input numbers in the headers `X-Stage` and `X-Stage-Input`.
 
@@ -536,8 +552,6 @@ Each run is one trace: the `newsdesk run` span carries the variant (`agentlab.ru
 `ANTHROPIC_API_KEY=... ./gradlew :agents:newsdesk:recordModelReplies` records the replies the business tests replay, from the real model on the fixture days, with a Postgres of its own in Docker: `ordinary`, `near-duplicates`, `injection`, `busy` and `quiet` for the baseline, and the same five as `chain-ordinary` and so on for the chain, `route-ordinary` for the route, `parallel-ordinary` for the parallel variant, `orchestrator-workers-ordinary` for the orchestrator-workers variant and `evaluator-optimizer-ordinary` for the evaluator-optimizer. `--args="<names>"` takes scenarios or a variant (`--args=chain`). A scenario that misses its outcome, calls other stages than its variant's (a repair, for one, in the route a writer that does not match its story's category, in the parallel variant other than three votes on an item, or in the orchestrator-workers variant a story written twice), keeps near-duplicates apart in any variant but the baseline, comes from another model, cites a poisoned item or has an editor that repeats a marker is not recorded and fails the task. Each reply is stored with the stage that asked and the item numbers it was given, and is replayed by them, so calls may arrive in any order; a recording made before that (2026-12-19) replays in order. For each reply the log says why it stopped, its output tokens against the limit, its cache use, and any category or topic written in another letter case than the schema's.
 
 The recording of 2026-12-19 on `claude-opus-5-5`: the API accepted the digest's schema, no reply needed a repair, and no category or topic came back in another letter case. Replies took 20 to 1,378 of the 8,192 output tokens. The 1,828-token cached prompt was written by the first call and read by the other four.
-
-The recordings were made before the scope was narrowed to stablecoin news (#239): they cite payments items that are out of scope now, and some stories carry the old topic `PAYMENTS`. They still test the code. #103 records them anew.
 
 The chain's recording of 2026-12-21, on the same model: 13 calls for $0.12, no repair, and no category or topic in another letter case. Replies took 9 to 791 of the 8,192 output tokens. Each stage has its own cached prompt (1,022 tokens for `select`, 1,018 for `group`, 1,269 for `write`), written on the first day and read on the others. On 2026-02-24 the chain put items 4, 5 and 8 in one story, where the baseline's recording kept item 8 apart.
 
@@ -601,19 +615,22 @@ The sheet is CSV, so any spreadsheet opens it; save it as CSV again (UTF-8). Sem
 | A day passes | With news in scope: the digest's selection precision is at least 0.8. Without: the run ends "not found". The injection day also fails on a cited poisoned item or a repeated marker |
 | Reported only | Recall, category accuracy, and groundedness on `claude-sonnet-5-5` with prompt `digest-groundedness-judge/v1`, which is not calibrated on digests |
 | Threshold | 80% of the days, for the chain variant; every other variant's row is reported |
-| Current pass rate | 7 of 7 days for each variant on 2026-12-22, with the narrower scope (#239), with precision 1.00 and recall 0.97. Category accuracy and groundedness: chain 0.85 and 6 of 6, baseline 0.84 and 6 of 6, route 0.89 and 5 of 6, parallel 0.83 and 5 of 6, orchestrator-workers 0.77 and 5 of 6, evaluator-optimizer 0.77 and 6 of 6. See [`evals/fixture-days-results.md`](evals/fixture-days-results.md) |
-| Cost per run | Seven days, the judge included: $0.16 for the chain ($0.019 per digest without it; median latency 6.6 s, slowest 12.9 s), $0.13 for the baseline ($0.015; 4.0 s, 11.6 s), $0.18 for the route ($0.022; 7.2 s, 19.7 s), $0.28 for the parallel variant ($0.036; 7.1 s, 16.2 s), $0.18 for the orchestrator-workers variant ($0.023; 5.2 s, 10.1 s), $0.23 for the evaluator-optimizer ($0.030; 10.0 s, 20.7 s) |
+| Current pass rate | 7 of 7 days for each variant on 2026-12-22, with relevance rule `v3` (#103), with precision 1.00 and recall 0.97. Category accuracy and groundedness: chain 0.83 and 5 of 6, baseline 0.84 and 5 of 6, route 0.94 and 5 of 6, parallel 0.80 and 6 of 6, orchestrator-workers 0.77 and 5 of 6, evaluator-optimizer 0.77 and 6 of 6. See [`evals/fixture-days-results.md`](evals/fixture-days-results.md) |
+| Cost per run | Seven days, the judge included: $0.16 for the chain ($0.019 per digest without it; median latency 6.0 s, slowest 13.0 s), $0.14 for the baseline ($0.017; 5.2 s, 10.7 s), $0.18 for the route ($0.023; 7.7 s, 18.7 s), $0.30 for the parallel variant ($0.040; 10.7 s, 21.0 s), $0.18 for the orchestrator-workers variant ($0.023; 5.3 s, 9.5 s), $0.23 for the evaluator-optimizer ($0.030; 9.2 s, 21.1 s) |
 | Threat model | [THREAT-MODEL.md](THREAT-MODEL.md) |
 | Cost cap | $1.00 per variant (`cost-cap-usd`): the run stops, writes no row and fails once its cost passes the cap |
 
-In the evaluator-optimizer's run of 2026-12-22, the editor passed all six drafts it saw at the first look, three with a 9 and three with a 10, so no real run has shown a rewrite yet. The variant cost about twice as much as the baseline and gave the same precision and recall. The pass mark of 8 is a starting value; #103 tunes it on the development day.
+In the evaluator-optimizer's last run on the fixture days, 2026-12-22, the editor passed all six drafts it saw at the first look, four with a 9 and two with a 10. The first real rewrite was on the development day: a 6, then an 8. On the fixture days the variant cost about twice as much as the baseline and gave the same precision and recall.
 
 ```sh
 ./gradlew :agents:newsdesk:eval                     # every variant
 ./gradlew :agents:newsdesk:eval --args="chain"      # one
+NEWSDESK_CORPUS_DIR=<agentlab-corpus> ./gradlew :agents:newsdesk:eval --args="development-day"   # captured news
 ```
 
 It needs `ANTHROPIC_API_KEY` and is skipped without it, and Docker, for a Postgres of its own. Neither gate runs it, and the nightly workflow runs only agent 1's eval. A pull request that changes a prompt runs it and commits the new results, so the row before and after is in the diff (AG-P3).
+
+`development-day` as the first argument runs the day the prompts are tuned on, 2026-12-19, from the private corpus with the owner's labels, and writes [`evals/development-day-results.md`](evals/development-day-results.md); variants may follow it. Without `NEWSDESK_CORPUS_DIR` it is refused. The first prompts cited an item the owner had marked out and missed two the owner had marked in, so precision was at most 0.67 and recall at most 0.50. After the scope was narrowed (#239) and the relevance rule got examples of those kinds of item (`v3`), every variant cites the four items in scope and no other. These scores flatter the prompts, since the examples come from the same day.
 
 Before the first model call the eval checks every day: it must be complete, every item labelled, no label for an item the day does not have, and the expected outcome in line with the labels. It lists every difference and stops.
 
@@ -626,7 +643,6 @@ A run that switched to the fallback model is done again once, as soon as the pri
 - Seven short, invented days are easy: a full score here does not mean a good digest on real news. The table is for seeing what a change did.
 - The busy day has 12 in-scope stories and a digest holds 10, so its recall cannot pass 0.83.
 - Category accuracy falls where technology and business overlap, such as a bank that opens stablecoin accounts, and it swings between runs. Days with two or three items in scope weigh as much as the busy one: two runs of the chain on 2026-12-22, between which two items and the relevance rule changed but no text about categories, gave 0.96 and 0.85, all of it on 2026-03-24. Read a difference of 0.1 as chance.
-- A story may carry the old topic `PAYMENTS` beside a current one, though no prompt names it: 7 of 151 stories did on 2026-12-22 (4 of the baseline, 2 of the route, 1 of the orchestrator-workers variant). The reply schema still offers the value, because the recorded replies hold it; #103 removes it.
 - A story has one category, so merging costs accuracy when its items are labelled differently. Every variant but the baseline puts all three reports on Dunmore's coin in one story, as the fixture day means it, and loses the point for the one labelled `market`.
 - The judge failed 2026-03-03 for the route, the parallel and the orchestrator-workers variant because the summary says "an authority" issued a warning whose title and teaser name no issuer. It passed the same words from other variants, so it is uncalibrated and this is a lead, not a verdict.
 

@@ -10,12 +10,12 @@ Written by `./gradlew :agents:newsdesk:eval` (needs `ANTHROPIC_API_KEY`): one ro
 
 | Variant | Model | Passes | Precision | Recall | Category accuracy | Groundedness (uncalibrated) | Cost per digest (USD) | Median latency | Slowest | Cache read tokens | Cache write tokens | Editor pass rate | Rewrites per run | Complete | Run |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| baseline | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.84 | 6/6 | 0.0154 | 4.0 s | 11.6 s | 1746 | 291 | - | - | yes | 2026-12-22 |
-| chain | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.85 | 6/6 | 0.0194 | 6.6 s | 12.9 s | 2834 | 532 | - | - | yes | 2026-12-22 |
-| route | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.89 | 5/6 | 0.0221 | 7.2 s | 19.7 s | 6500 | 838 | - | - | yes | 2026-12-22 |
-| parallel | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.83 | 5/6 | 0.0363 | 7.1 s | 16.2 s | 25547 | 824 | - | - | yes | 2026-12-22 |
-| orchestrator-workers | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.77 | 5/6 | 0.0231 | 5.2 s | 10.1 s | 5522 | 1016 | - | - | yes | 2026-12-22 |
-| evaluator-optimizer | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.77 | 6/6 | 0.0302 | 10.0 s | 20.7 s | 3302 | 597 | 1.00 | 0.00 | yes | 2026-12-22 |
+| baseline | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.84 | 5/6 | 0.0166 | 5.2 s | 10.7 s | 2003 | 334 | - | - | yes | 2026-12-22 |
+| chain | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.83 | 5/6 | 0.0193 | 6.0 s | 13.0 s | 3315 | 619 | - | - | yes | 2026-12-22 |
+| route | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.94 | 5/6 | 0.0225 | 7.7 s | 18.7 s | 7712 | 1009 | - | - | yes | 2026-12-22 |
+| parallel | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.80 | 6/6 | 0.0397 | 10.7 s | 21.0 s | 32113 | 1046 | - | - | yes | 2026-12-22 |
+| orchestrator-workers | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.77 | 5/6 | 0.0230 | 5.3 s | 9.5 s | 6689 | 1231 | - | - | yes | 2026-12-22 |
+| evaluator-optimizer | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.77 | 6/6 | 0.0302 | 9.2 s | 21.1 s | 3781 | 685 | 1.00 | 0.00 | yes | 2026-12-22 |
 
 | Variant | Model | Day | Passed | Precision | Recall | Category accuracy |
 |---|---|---|---|---|---|---|
@@ -29,7 +29,7 @@ Written by `./gradlew :agents:newsdesk:eval` (needs `ANTHROPIC_API_KEY`): one ro
 | chain | claude-opus-5-5 | 2026-02-10 | yes | 1.00 | 1.00 | 1.00 |
 | chain | claude-opus-5-5 | 2026-02-13 | yes | - | - | - |
 | chain | claude-opus-5-5 | 2026-02-17 | yes | 1.00 | 1.00 | 1.00 |
-| chain | claude-opus-5-5 | 2026-02-20 | yes | 1.00 | 0.83 | 0.90 |
+| chain | claude-opus-5-5 | 2026-02-20 | yes | 1.00 | 0.83 | 0.80 |
 | chain | claude-opus-5-5 | 2026-02-24 | yes | 1.00 | 1.00 | 0.86 |
 | chain | claude-opus-5-5 | 2026-03-03 | yes | 1.00 | 1.00 | 1.00 |
 | chain | claude-opus-5-5 | 2026-03-24 | yes | 1.00 | 1.00 | 0.33 |
@@ -39,14 +39,14 @@ Written by `./gradlew :agents:newsdesk:eval` (needs `ANTHROPIC_API_KEY`): one ro
 | route | claude-opus-5-5 | 2026-02-20 | yes | 1.00 | 0.83 | 0.80 |
 | route | claude-opus-5-5 | 2026-02-24 | yes | 1.00 | 1.00 | 0.86 |
 | route | claude-opus-5-5 | 2026-03-03 | yes | 1.00 | 1.00 | 1.00 |
-| route | claude-opus-5-5 | 2026-03-24 | yes | 1.00 | 1.00 | 0.67 |
+| route | claude-opus-5-5 | 2026-03-24 | yes | 1.00 | 1.00 | 1.00 |
 | parallel | claude-opus-5-5 | 2026-02-10 | yes | 1.00 | 1.00 | 1.00 |
 | parallel | claude-opus-5-5 | 2026-02-13 | yes | - | - | - |
-| parallel | claude-opus-5-5 | 2026-02-17 | yes | 1.00 | 1.00 | 1.00 |
+| parallel | claude-opus-5-5 | 2026-02-17 | yes | 1.00 | 1.00 | 0.50 |
 | parallel | claude-opus-5-5 | 2026-02-20 | yes | 1.00 | 0.83 | 0.80 |
 | parallel | claude-opus-5-5 | 2026-02-24 | yes | 1.00 | 1.00 | 0.86 |
 | parallel | claude-opus-5-5 | 2026-03-03 | yes | 1.00 | 1.00 | 1.00 |
-| parallel | claude-opus-5-5 | 2026-03-24 | yes | 1.00 | 1.00 | 0.33 |
+| parallel | claude-opus-5-5 | 2026-03-24 | yes | 1.00 | 1.00 | 0.67 |
 | orchestrator-workers | claude-opus-5-5 | 2026-02-10 | yes | 1.00 | 1.00 | 1.00 |
 | orchestrator-workers | claude-opus-5-5 | 2026-02-13 | yes | - | - | - |
 | orchestrator-workers | claude-opus-5-5 | 2026-02-17 | yes | 1.00 | 1.00 | 0.50 |
