@@ -5,6 +5,7 @@ import static org.bsc.langgraph4j.action.AsyncNodeActionWithConfig.node_async;
 
 import com.agentlab.platform.advisor.ModelReplies;
 import com.agentlab.platform.answer.FinalAnswerCallback;
+import com.agentlab.platform.guard.Fence;
 import com.agentlab.platform.guard.Guardrails;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.regulation.application.config.AnswerProperties;
@@ -66,6 +67,7 @@ class LangGraphLoop {
   private final SavedRunRepository savedRuns;
   private final StateSerializer<LoopState> serializer;
   private final HeldRunSaver saver;
+  private final int longestResult;
   private final CompiledGraph<LoopState> graph;
 
   LangGraphLoop(
@@ -80,6 +82,7 @@ class LangGraphLoop {
     this.toolCalling = toolCalling;
     this.guardrails = guardrails;
     this.savedRuns = savedRuns;
+    this.longestResult = properties.tools().resultMaxChars();
     this.serializer = LoopState.serializer();
     this.saver = HeldRunSaver.on(database, serializer);
     this.graph =
@@ -133,9 +136,8 @@ class LangGraphLoop {
     }
     var change = branch.change();
     if (change == null) {
-      var replayed =
-          step.getNodeId().equals(ASK) ? stateOf(step).changedResult().orElse(null) : null;
-      return startAt(step, id, replayed);
+      return startAt(
+          step, stateOf(step).progress().as(id), stateOf(step).changedResult().orElse(null));
     }
     if (!step.getNodeId().equals(LOOK_UP) || number == 0) {
       throw BranchRefusedException.noLookup(branch.from());
@@ -146,12 +148,22 @@ class LangGraphLoop {
             .flatMap(asked -> asked.getToolCalls().stream())
             .filter(call -> !call.name().equals(FinalAnswerCallback.NAME))
             .toList();
+    if (lookups.isEmpty()) {
+      throw BranchRefusedException.noLookup(branch.from());
+    }
     var wanted = Objects.requireNonNullElse(change.lookup(), lookups.size() == 1 ? 1 : 0);
     if (wanted < 1 || wanted > lookups.size()) {
       throw BranchRefusedException.chooseALookup(
           branch.from(), lookups.stream().map(AssistantMessage.ToolCall::name).toList());
     }
-    return startAt(asking, id, new ChangedResult(lookups.get(wanted - 1).id(), change.result()));
+    var text = Fence.unwrap(change.result());
+    if (text.length() > longestResult) {
+      throw BranchRefusedException.tooLong(text.length(), longestResult);
+    }
+    return startAt(
+        asking,
+        stateOf(asking).progress().as(id).forgettingTheLastStep(),
+        new ChangedResult(lookups.get(wanted - 1).id(), text));
   }
 
   void save(Checkpoint start, RunHold hold) {
@@ -164,16 +176,12 @@ class LangGraphLoop {
     }
   }
 
-  private Checkpoint startAt(Checkpoint step, RunId id, @Nullable ChangedResult changed) {
-    var progress = stateOf(step).progress().as(id);
+  private static Checkpoint startAt(
+      Checkpoint step, RunProgress progress, @Nullable ChangedResult changed) {
     return Checkpoint.builder()
         .nodeId(step.getNodeId())
         .nextNodeId(step.getNextNodeId())
-        .state(
-            LoopState.branched(
-                step.getState(),
-                changed == null ? progress : progress.forgettingTheLastStep(),
-                changed))
+        .state(LoopState.branched(step.getState(), progress, changed))
         .build();
   }
 

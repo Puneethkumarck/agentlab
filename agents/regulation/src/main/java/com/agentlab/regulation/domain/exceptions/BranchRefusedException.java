@@ -37,7 +37,7 @@ public class BranchRefusedException extends RuntimeException {
     return new BranchRefusedException(
         steps == 0
             ? "Run %s has no saved step".formatted(point.run().value())
-            : "Run %s has no step %d; show counts them from 0 to %d"
+            : "Run %s has no step %d; its steps are 0 to %d"
                 .formatted(point.run().value(), point.step(), steps - 1));
   }
 
@@ -52,9 +52,15 @@ public class BranchRefusedException extends RuntimeException {
         "Step %d is no lookup, so it has no result to change".formatted(point.step()));
   }
 
+  public static BranchRefusedException tooLong(int characters, int most) {
+    return new BranchRefusedException(
+        "The changed result has %d characters; a lookup gives at most %d"
+            .formatted(characters, most));
+  }
+
   public static BranchRefusedException chooseALookup(BranchPoint point, List<String> tools) {
     return new BranchRefusedException(
-        "Step %d holds these lookups: %s; choose one with --call"
+        "Step %d holds these lookups: %s; choose one by its number"
             .formatted(
                 point.step(),
                 IntStream.range(0, tools.size())

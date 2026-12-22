@@ -106,6 +106,11 @@ public final class SavedRunsCommand {
     checkTheDatabase();
     var run = find(wanted.run());
     var branch = wanted.toBranch(new SavedRunId(run.id()));
+    if (stepsOf(run.id()).isEmpty()) {
+      throw new IllegalArgumentException(
+          "The steps of run %s cannot be read: another version of the agent saved them"
+              .formatted(run.id()));
+    }
     out.print("This calls the paid model, within the limits of one question.\n\n");
     try (var started = agent.started()) {
       var ended = started.getBean(BranchHandler.class).branch(branch);
