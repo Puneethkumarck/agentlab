@@ -321,9 +321,22 @@ class SavedRunRepositoryIntegrationTest extends RegulationIntegrationTest {
   }
 
   @Test
-  void shouldDeleteAnOldRunWhoseLeaseHasRunOut() {
+  void shouldKeepAnOldRunWhoseLeaseHasOnlyJustRunOut() {
     // given
     repository.begin(RUN, FIRST_AT_ITS_END);
+    steps.makeOld(ID, 31);
+
+    // when
+    var deleted = repository.deleteOlderThan(30);
+
+    // then
+    assertThat(deleted).isZero();
+  }
+
+  @Test
+  void shouldDeleteAnOldRunWhoseLeaseRanOutMoreThanADayAgo() {
+    // given
+    repository.begin(RUN, new RunHold(ID, FIRST.holder(), Duration.ofHours(-25)));
     steps.makeOld(ID, 31);
 
     // when

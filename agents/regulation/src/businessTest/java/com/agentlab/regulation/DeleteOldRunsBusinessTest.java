@@ -1,13 +1,17 @@
 package com.agentlab.regulation;
 
-import static java.util.concurrent.CompletableFuture.supplyAsync;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import com.agentlab.platform.test.postgres.SharedPostgres;
 import com.agentlab.platform.test.postgres.TestDatabase;
 import com.agentlab.regulation.test.config.OtherVariant;
 import com.agentlab.regulation.test.config.SavedRunRows;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -16,6 +20,10 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 
 class DeleteOldRunsBusinessTest extends BusinessTest {
 
+  private static final String ALL_THE_TIME =
+      "--application.schedule.deleteOldRuns.fixed-delay=PT0.05S";
+
+  private final List<OtherVariant> agents = new ArrayList<>();
   private TestDatabase database;
   private SavedRunRows rows;
 
@@ -30,71 +38,79 @@ class DeleteOldRunsBusinessTest extends BusinessTest {
     OtherVariant.startOn(database, "langgraph").close();
   }
 
+  @AfterEach
+  void stopTheAgents() {
+    agents.forEach(OtherVariant::close);
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"langgraph", "graph"})
   void shouldDeleteOldRunsAtTheStart(String variant) {
     // given
-    rows.add("going", 31, 3_600);
-    rows.add("old", 31, -1);
-    rows.add("young", 29, -1);
+    rows.add("old", 31);
+    rows.add("young", 29);
 
     // when
-    var agent = OtherVariant.startOn(database, variant);
+    agents.add(OtherVariant.startOn(database, variant));
 
     // then
-    try (agent) {
-      rows.awaitOnly("going", "young");
-    }
+    rows.awaitOnly("young");
+    assertThat(rows.jobsThatTookTheLock()).containsExactly("deleteOldRunsTask");
   }
 
   @Test
   void shouldKeepRunsAsLongAsTheSettingSays() {
     // given
-    rows.add("one-day", 1, -1);
-    rows.add("three-days", 3, -1);
+    rows.add("one-day", 1);
+    rows.add("three-days", 3);
 
     // when
-    var agent = OtherVariant.startOn(database, "langgraph", "--regulation.saved-runs.keep-days=2");
+    agents.add(OtherVariant.startOn(database, "langgraph", "--regulation.saved-runs.keep-days=2"));
 
     // then
-    try (agent) {
-      rows.awaitOnly("one-day");
-    }
+    rows.awaitOnly("one-day");
   }
 
   @Test
-  void shouldDeleteOldRunsAgainAndAgain() {
+  void shouldDeleteARunThatWasStillGoingOnceItHasFreedItsId() {
     // given
-    rows.add("first", 31, -1);
-    var agent =
-        OtherVariant.startOn(
-            database, "langgraph", "--application.schedule.delete-old-runs.fixed-delay=PT0.2S");
-    rows.awaitOnly();
+    rows.add("going", 31);
+    rows.leaveHeld("going", 3_600);
+    rows.add("old", 31);
+    agents.add(OtherVariant.startOn(database, "langgraph", ALL_THE_TIME));
+    rows.awaitOnly("going");
 
     // when
-    rows.add("second", 31, -1);
+    rows.free("going");
 
     // then
-    try (agent) {
-      rows.awaitOnly();
-    }
+    rows.awaitOnly();
   }
 
   @Test
   void shouldLetTwoInstancesCleanUpAtOnce() {
     // given
-    rows.add("first", 31, -1);
-    rows.add("second", 40, -1);
-    var first = supplyAsync(() -> OtherVariant.startOn(database, "langgraph"));
+    agents.add(OtherVariant.startOn(database, "langgraph", ALL_THE_TIME));
+    agents.add(OtherVariant.startOn(database, "langgraph", ALL_THE_TIME));
+    rows.add("young", 29);
 
     // when
-    var second = OtherVariant.startOn(database, "langgraph");
+    rows.add("old", 31);
 
     // then
-    try (second;
-        var started = first.join()) {
-      assertThat(started).isNotNull();
-      rows.awaitOnly();
-    }
+    rows.awaitOnly("young");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"0", "3651", "a month"})
+  void shouldNotStartWithANumberOfDaysThatMakesNoSense(String days) {
+    // when
+    var thrown =
+        catchThrowable(() ->
+            OtherVariant.startOn(
+                database, "langgraph", "--regulation.saved-runs.keep-days=" + days));
+
+    // then
+    assertThat(thrown).hasStackTraceContaining("regulation.saved-runs.keep-days");
   }
 }

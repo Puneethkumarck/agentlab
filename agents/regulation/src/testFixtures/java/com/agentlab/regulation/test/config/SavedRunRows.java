@@ -95,17 +95,34 @@ public final class SavedRunRows {
         .single();
   }
 
-  public void add(String id, int daysOld, int secondsHeld) {
+  public void add(String id, int daysOld) {
     database
         .sql(
             """
-            INSERT INTO regulation.saved_run (id, question_hash, versions, begun_at, held_by, held_until)
-            VALUES (?, '', '', now() - ? * interval '1 day', gen_random_uuid(), now() + ? * interval '1 second')
+            INSERT INTO regulation.saved_run (id, question_hash, versions, begun_at)
+            VALUES (?, '', '', now() - ? * interval '1 day')
             """)
         .param(id)
         .param(daysOld)
-        .param(secondsHeld)
         .update();
+  }
+
+  public void free(String id) {
+    database
+        .sql("UPDATE regulation.saved_run SET held_by = NULL, held_until = NULL WHERE id = ?")
+        .param(id)
+        .update();
+  }
+
+  public List<String> jobsThatTookTheLock() {
+    return database.sql("SELECT name FROM regulation.shedlock").query(String.class).list();
+  }
+
+  public int releasedRuns() {
+    return database
+        .sql("SELECT count(*) FROM regulation.lg4jthreadtag")
+        .query(Integer.class)
+        .single();
   }
 
   public void awaitOnly(String... ids) {
