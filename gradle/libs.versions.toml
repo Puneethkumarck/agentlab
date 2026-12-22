@@ -11,6 +11,7 @@ lombok-mapstruct-binding = "0.2.0"
 json-schema-validator = "3.0.9"
 jsoup = "1.24.1"
 langchain4j-embeddings = "1.25.0-beta35"
+langgraph4j = "1.9.15"
 slack = "1.61.0"
 websocket = "1.6.0"
 spotless = "8.12.0"
@@ -81,6 +82,8 @@ json-schema-validator = { module = "com.networknt:json-schema-validator", versio
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 # Agents 4 and 5: an embedding model that runs in the JVM (agents/regulation/docs/adr/0003).
 langchain4j-bge-small-en = { module = "dev.langchain4j:langchain4j-embeddings-bge-small-en-v15-q", version.ref = "langchain4j-embeddings" }
+langgraph4j-core = { module = "org.bsc.langgraph4j:langgraph4j-core", version.ref = "langgraph4j" }
+langgraph4j-spring-ai = { module = "org.bsc.langgraph4j:langgraph4j-spring-ai", version.ref = "langgraph4j" }
 slack-api-client = { module = "com.slack.api:slack-api-client", version.ref = "slack" }
 java-websocket = { module = "org.java-websocket:Java-WebSocket", version.ref = "websocket" }
 

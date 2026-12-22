@@ -147,6 +147,17 @@ public final class AgentArchitectureRules {
         .allowEmptyShould(true);
   }
 
+  public static ArchRule noLangGraph4jInDomainOrApplication(String base) {
+    return noClasses()
+        .that()
+        .resideInAnyPackage(base + ".domain..", base + ".application..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage("nothing.yet..")
+        .because("AG-H1: LangGraph4j belongs in infrastructure, like Spring AI")
+        .allowEmptyShould(true);
+  }
+
   public static ArchRule domainUsesOnlyTheRunPackageOfThePlatform(String base) {
     return noClasses()
         .that()
