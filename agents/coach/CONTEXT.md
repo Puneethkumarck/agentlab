@@ -48,6 +48,10 @@ _Avoid_: attachment, document, context
 Replacing the older turns of a session by a summary in what the model is shown. The stored turns stay as they are.
 _Avoid_: trimming, truncation
 
+**Summary**:
+What the model wrote about the turns that are no longer shown to it. It is replaced by the next summary, and never takes the place of a stored turn.
+_Avoid_: notes, history, episode (that is about a closed session)
+
 **Fork**:
 A new session that starts with the turns of another one up to a chosen turn. Going back to an earlier point is a fork; the first session keeps all its turns.
 _Avoid_: rewind (for the result), branch, undo

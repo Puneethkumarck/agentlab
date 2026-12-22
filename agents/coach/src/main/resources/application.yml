@@ -14,6 +14,8 @@ spring:
         # Seconds.
         connectTimeout: 2
         socketTimeout: 5
+        # Spring AI's session store names its tables without a schema.
+        currentSchema: coach
   flyway:
     # A schema and history of its own: other agents may use the same database.
     locations: classpath:db/coach
@@ -21,8 +23,15 @@ spring:
     table: coach_schema_history
   jooq:
     sql-dialect: postgres
+  ai:
+    tools:
+      resolution:
+        # An unknown tool name reaches platform-core's UnknownToolResolver.
+        fallback:
+          enabled: true
 
-# platform-core prices every run, so it needs the pinned model although no request calls one yet.
+# Model access comes from platform-core (model-defaults.yml). Only Claude models: another provider
+# would need prices and evals of its own.
 agentlab:
   model:
     ids:
@@ -38,6 +47,21 @@ coach:
   course:
     # The YAML file with the concepts and their questions, relative to the module.
     file: ${COACH_COURSE_FILE:course/course.yaml}
+  turn:
+    prompt:
+      system-version: v1
+      turn-version: v1
+      summary-version: v1
+    run:
+      max-steps: 8
+      token-budget: 60000
+      timeout: 120s
+    # Above this size, the earlier turns are a summary and the last few turns word for word.
+    compaction:
+      above-tokens: 12000
+      turns-kept: 4
+    # A run that crashed keeps its session for its timeout and this long.
+    lease-margin: 60s
 
 application:
   api:

@@ -1,0 +1,63 @@
+package com.agentlab.coach.domain.session;
+
+import static java.util.stream.Collectors.toCollection;
+
+import lombok.Builder;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
+
+import org.jspecify.annotations.Nullable;
+
+@Builder(toBuilder = true)
+public record StudySession(
+    UUID id,
+    Learner learner,
+    Instant openedAt,
+    @Nullable Instant closedAt,
+    List<Turn> turns,
+    @Nullable Summary summary) {
+
+  public StudySession {
+    turns = List.copyOf(turns);
+    if (summary != null && summary.lastTurn() >= turns.size()) {
+      throw new IllegalArgumentException(
+          "A summary up to turn %d leaves none of %d turns to show"
+              .formatted(summary.lastTurn(), turns.size()));
+    }
+  }
+
+  public int nextTurnNumber() {
+    return turns.size() + 1;
+  }
+
+  public Set<String> usedConcepts() {
+    return conceptsOf(turns);
+  }
+
+  public Set<String> summarisedConcepts() {
+    return conceptsOf(turns.subList(0, summarisedTurns()));
+  }
+
+  public List<Turn> shownTurns() {
+    return turns.subList(summarisedTurns(), turns.size());
+  }
+
+  public List<Turn> shownBeforeTheLast(int kept) {
+    var shown = shownTurns();
+    return shown.subList(0, Math.max(0, shown.size() - kept));
+  }
+
+  private int summarisedTurns() {
+    return summary == null ? 0 : summary.lastTurn();
+  }
+
+  private static Set<String> conceptsOf(List<Turn> turns) {
+    return turns.stream()
+        .flatMap(turn -> turn.reply().concepts().stream())
+        .collect(toCollection(TreeSet::new));
+  }
+}
