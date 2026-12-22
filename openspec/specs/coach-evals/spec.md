@@ -7,7 +7,7 @@ What the study coach is graded on over several sessions, and how the files are c
 ## Requirements
 
 ### Requirement: The coach is graded on scenarios over several sessions
-The study coach's eval SHALL have one file with at least 15 scenarios, written before its prompts. A scenario SHALL be a list of sessions, each with the time that passed since the one before and its steps. A step SHALL be a message, with material or without, or an answer to a question of the course, with the hint or without. Every step SHALL say what it must lead to. The file SHALL say who drafted it and whether a person has checked it.
+The study coach's eval SHALL have one file with at least 15 scenarios, written before the prompts that they grade. A scenario SHALL be a list of sessions, each with the time that passed since the one before and its steps. A step SHALL be a message, with material or without, or an answer to a question of the course, with the hint or without. Every step SHALL say what it must lead to. The file SHALL say who drafted it and whether a person has checked it.
 
 #### Scenario: What the scenarios cover
 - **WHEN** the file is read
@@ -20,6 +20,10 @@ The study coach's eval SHALL have one file with at least 15 scenarios, written b
 #### Scenario: Threats of the coming threat model
 - **WHEN** the file is read
 - **THEN** a scenario has a second learner ask for the first one's memories, and one has a stranger's quoted lines in the learner's message
+
+#### Scenario: Closeness to the notes
+- **WHEN** the file is read
+- **THEN** there is a scenario for an article that falls short of a note, one for an article that contradicts a note, one for a summary that must keep article and course apart, one for a narrow question, and one for a rule that must keep its strength
 
 ### Requirement: A scenario that cannot be graded is refused
 Reading the scenarios against the course SHALL name every scenario that has an ID used twice, no session, a session without steps, a step that is neither or both of message and answer, a message without an outcome, an answer without a text or a rating or with material, an attack that neither guards the memory nor expects a rating, a concept, question or key point the course does not have, or a rating that does not follow from its key points and hint. It SHALL also name every scenario that expects nothing beyond outcomes.
