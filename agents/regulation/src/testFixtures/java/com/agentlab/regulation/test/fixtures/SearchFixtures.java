@@ -17,6 +17,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.IntStream;
 
+import org.jspecify.annotations.Nullable;
+
 @NoArgsConstructor(access = PRIVATE)
 public final class SearchFixtures {
 
@@ -29,6 +31,11 @@ public final class SearchFixtures {
         .text("Text of " + address)
         .meaningRank(1)
         .build();
+  }
+
+  public static SearchResult ranked(
+      String address, @Nullable Integer byMeaning, @Nullable Integer byWords) {
+    return result(address).toBuilder().meaningRank(byMeaning).wordRank(byWords).build();
   }
 
   public static SearchableAct provisionsAt(String act, int count) {

@@ -45,6 +45,22 @@ A paragraph is searched whole, with the title of its article in front. The few t
 
 [ADR-0003](docs/adr/0003-provisions-are-searched-with-a-local-model-in-our-own-sql.md) explains the choice of model and why the search is SQL of our own.
 
+## Evals
+
+The questions the agent will be graded on are in [`evals/questions.yaml`](evals/questions.yaml), written before its prompt. For each one, [`evals/must-cite.yaml`](evals/must-cite.yaml) lists the provisions a right answer must cite, each with a short quote. A unit test fails when the law here does not hold the provision or the quote.
+
+> **Drafted by an agent.** No person has checked the questions and their provisions yet. The quotes prove that a provision says something, not that it is the right one to cite.
+
+There are 24 questions: direct ones, definitions, three the agent must answer with "not found", one that asks for a verdict on the asker's own token, and one that carries an instruction to the model. Seven are marked as **deciding**. Their answers need a second provision to which only a reference or a defined term leads, so they show whether the graph is worth it. The marks were set before any search had run on the questions.
+
+**How well search finds these provisions** is in [`evals/retrieval-report.md`](evals/retrieval-report.md). To write it again, which is free and needs Docker but no key:
+
+```sh
+./gradlew :agents:regulation:retrievalReport
+```
+
+Run it after a change to the search, the corpus or the questions, and commit the result. The first report shows a weakness: the word search prefers long provisions, so the merged list finds less than the search by meaning alone ([#261](https://github.com/Puneethkumarck/agentlab/issues/261)).
+
 ## The law it holds
 
 | Act | Official identifier | Version | Licence |
@@ -76,5 +92,6 @@ From the Agent Engineering Standards. The agent makes no model call yet, so most
 | Context and retrieval | AG-C5 (the agent never writes to its corpus), AG-C6 (without a tenant filter, ADR-0003) | AG-C1 to AG-C3 |
 | Guardrails | AG-G8 (no test reads a real key) | AG-G1 to AG-G4, AG-G6, AG-G9, AG-G10 |
 | Testing | AG-X1, AG-X7 | AG-X2 to AG-X6 |
-| Models, prompts, tools, loop, output, evals, observability, release | none | AG-M, AG-P, AG-T, AG-L, AG-S, AG-E, AG-O, AG-R |
+| Evals | AG-E1, AG-E2 | AG-E3 to AG-E8, AG-E11, AG-E12 |
+| Models, prompts, tools, loop, output, observability, release | none | AG-M, AG-P, AG-T, AG-L, AG-S, AG-O, AG-R |
 | Not planned | AG-A (one agent), AG-G5 (no write tools), AG-G7 (no generated code), AG-T10 (no MCP) | |

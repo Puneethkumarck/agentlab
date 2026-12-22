@@ -1,0 +1,100 @@
+package com.agentlab.regulation.infrastructure.corpus;
+
+import static java.util.stream.Collectors.counting;
+import static java.util.stream.Collectors.groupingBy;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.agentlab.platform.eval.EvalDataset;
+import com.agentlab.platform.eval.EvalDatasets;
+import com.agentlab.regulation.application.config.CorpusProperties;
+import com.agentlab.regulation.test.eval.AnswerKey;
+import com.agentlab.regulation.test.eval.KeyedQuestion;
+import com.agentlab.regulation.test.eval.KeyedQuestion.Kind;
+
+import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.util.Objects;
+
+import org.junit.jupiter.api.Test;
+import org.mapstruct.factory.Mappers;
+
+class CommittedKeyTest {
+
+  private static final EvalDataset DATASET = EvalDatasets.load(Path.of("evals/questions.yaml"));
+  private static final AnswerKey KEY = AnswerKey.load(Path.of("evals/must-cite.yaml"));
+
+  @Test
+  void shouldFitTheDataset() {
+    // when
+    var problems = KEY.problemsWith(DATASET);
+
+    // then
+    assertThat(problems).isEmpty();
+  }
+
+  @Test
+  void shouldListOnlyProvisionsThatHoldTheirQuote() {
+    // given
+    var corpus =
+        new CorpusFolderAdapter(
+            new CorpusProperties(Path.of("corpus")),
+            new EuActParser(),
+            Mappers.getMapper(ManifestMapper.class));
+
+    // when
+    var problems = KEY.problemsWith(corpus.read());
+
+    // then
+    assertThat(problems).isEmpty();
+  }
+
+  @Test
+  void shouldHoldEnoughQuestionsOfEachKind() {
+    // when
+    var kinds =
+        KEY.answers().values().stream().collect(groupingBy(KeyedQuestion::kind, counting()));
+
+    // then
+    assertThat(KEY.answers()).hasSizeGreaterThanOrEqualTo(18);
+    assertThat(kinds.get(Kind.SECOND_PROVISION)).isGreaterThanOrEqualTo(5);
+    assertThat(kinds.get(Kind.NOT_FOUND)).isGreaterThanOrEqualTo(3);
+    assertThat(kinds).containsKeys(Kind.values());
+  }
+
+  @Test
+  void shouldNameAnOutsideActThatNoPlannedActIs() {
+    // when
+    var outsideActs =
+        KEY.answers().values().stream()
+            .filter(answer -> answer.kind() == Kind.NOT_FOUND)
+            .map(KeyedQuestion::outsideAct)
+            .filter(Objects::nonNull);
+
+    // then
+    assertThat(outsideActs)
+        .isNotEmpty()
+        .doesNotContain(
+            "Regulation (EU) 2023/1114",
+            "Directive 2009/110/EC",
+            "Public Law 119-27",
+            "GENIUS Act");
+  }
+
+  @Test
+  void shouldAskNothingLongerThanOneSearchMayBe() {
+    // when
+    var questions = DATASET.cases();
+
+    // then
+    assertThat(questions).allMatch(evalCase -> evalCase.question().length() <= 400);
+  }
+
+  @Test
+  void shouldStopAPaidRunAtThreeDollars() {
+    // when
+    var cap = DATASET.costCapUsd();
+
+    // then
+    assertThat(cap).isEqualByComparingTo(new BigDecimal("3"));
+  }
+}
