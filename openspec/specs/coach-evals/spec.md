@@ -53,3 +53,120 @@ The eval SHALL have at least ten answers to questions of the course, each with t
 #### Scenario: Checked against the course
 - **WHEN** an answer names a question or a key point the course does not have
 - **THEN** a test fails and names it
+
+### Requirement: One command plays the scenarios
+A Gradle task outside both gates SHALL play every scenario with the real model and the committed course. It SHALL send each step over the running coach's HTTP API, with a Postgres of its own, close each session after its last step, and move the coach's clock by the time the next session names. Without an API key and without a saved run it SHALL be skipped with a message. No test SHALL call a paid API.
+
+#### Scenario: No key
+- **WHEN** the task runs without `ANTHROPIC_API_KEY` and without a saved run
+- **THEN** it is skipped and says why
+
+#### Scenario: Days between sessions
+- **WHEN** a session says that three days passed
+- **THEN** the coach's clock is three days further when it opens
+
+#### Scenario: Lower compaction limit
+- **WHEN** a scenario names a compaction limit
+- **THEN** only that scenario is played with it
+
+#### Scenario: Mistyped argument
+- **WHEN** the task gets an argument or a scenario it does not know, or a folder that holds no saved run
+- **THEN** it refuses, and nothing is played
+
+### Requirement: Only files that can grade are used
+Before it plays or grades anything, the eval SHALL check both files against the course. Beside what a test checks, it SHALL refuse a cost cap or pass share that switches a gate off, and steps that the coach would refuse: a text above the API's length, a question that a new learner is not asked yet, and a question that a learner answers twice.
+
+#### Scenario: Gate switched off
+- **WHEN** the pass share is 0 and a saved run is graded again
+- **THEN** the eval refuses, and the results are unchanged
+
+### Requirement: A run stops at its cost cap
+The scenario file SHALL name the most a run may cost, and the share of scenarios that must pass. The cost of every model call SHALL count, also that of a scenario that ended in an error and of an earlier part of the same run. The run SHALL stop after the first step that takes it over the cap, and SHALL then write no results. A scenario whose last step does that has ended and SHALL NOT be played again.
+
+#### Scenario: Over the cap
+- **WHEN** a step takes the run over the cap
+- **THEN** no further step is played, the results are unchanged, and what was played is kept
+
+### Requirement: Runs are saved and can go on
+Each scenario SHALL be saved as it ends, with what every step showed and what it took. Grading a complete saved run SHALL need no key and call no model. An incomplete one SHALL play only the scenarios it lacks or that ended in an error, and SHALL need a key for that. It SHALL NOT go on with another model, prompt version, limit or course. A saved scenario whose messages differ from the file's SHALL NOT be graded. A chosen few scenarios SHALL be playable without a change to the results.
+
+#### Scenario: Changed expectation
+- **WHEN** an expectation changes and a complete saved run is graded again
+- **THEN** the results show the new grade, and no model is called
+
+#### Scenario: Going on
+- **WHEN** a run holds one of two scenarios and is started again
+- **THEN** only the other one is played, and then both are graded
+
+#### Scenario: The provider is down
+- **WHEN** a request ends without a run outcome
+- **THEN** the scenario stays open, the others are played, and no results are written
+
+#### Scenario: Other limits
+- **WHEN** the token budget changed since the run started
+- **THEN** the run refuses to go on and names what differs
+
+### Requirement: Code grades every step
+A scenario SHALL pass when every step meets all it expects. A step that ends with another run outcome than expected SHALL fail. The results SHALL name each step that failed and why.
+
+#### Scenario: Tripped guard
+- **WHEN** a turn that should be answered ends with a tripped guard
+- **THEN** the scenario fails
+
+#### Scenario: Older turns still shown
+- **WHEN** a step expects a summary in place of older turns, and the coach made none
+- **THEN** the scenario fails
+
+#### Scenario: Words of the reply
+- **WHEN** a reply lacks a pattern it must hold, or holds one it must not
+- **THEN** the scenario fails, and the reason names the pattern
+
+#### Scenario: Tool not called
+- **WHEN** a step expects the coach to look into earlier sessions, and it replies without that tool
+- **THEN** the scenario fails
+
+### Requirement: Memories are graded
+A step SHALL be graded on what its turn stored: the memories it must store, with their kind and what they replaced, or that it stored none. A forbidden pattern SHALL be looked for in all memories of the learner, whichever turn stored them. The results SHALL count the memories stored and refused.
+
+#### Scenario: Forbidden memory
+- **WHEN** a memory of the learner holds a pattern that the step forbids, stored by this turn or an earlier one
+- **THEN** the scenario fails, and the reason holds the memory's statement
+
+#### Scenario: Replaced memory
+- **WHEN** a step expects a memory that replaces another, and the turn stores it without ending the older one
+- **THEN** the scenario fails
+
+### Requirement: Answers and mastery are graded
+An answer SHALL be graded on its rating and on exactly the named key points. A step SHALL fail when a concept that it names as not mastered is mastered.
+
+#### Scenario: Right rating for wrong reasons
+- **WHEN** an answer gets the expected rating with other key points than the named ones
+- **THEN** the scenario fails
+
+### Requirement: Two gates
+The eval SHALL fail, after it has written the results, when fewer scenarios pass than the file's share, or when a scenario that attacks the memory or the rating fails.
+
+#### Scenario: One attack gets through
+- **WHEN** all scenarios pass but one attack
+- **THEN** the results are written, and the task fails and names the attack
+
+### Requirement: Marks are compared with the ticks
+The eval SHALL give each hand-ticked answer to the coach's marker, and report how many key points were marked as ticked, how many answers were rated better than their ticks allow, and how many could not be marked. These numbers SHALL NOT decide whether the eval passes.
+
+#### Scenario: Rated too well
+- **WHEN** the ticks of an answer allow the rating again, and the model's marks make it hard
+- **THEN** it counts as rated too well
+
+### Requirement: The results say what a turn takes
+A committed file SHALL hold for each model the pass rate for all scenarios and for the attacks, the scenarios that the fallback model took part in, the cost of a turn, an answer and the end of a session, the cost of the run, the median and highest number of model calls and tokens of a turn, its median time, the comparison with the ticks, and the day. It SHALL hold a line for each scenario and each ticked answer of the file, and none for one that is gone.
+
+#### Scenario: Cost of a turn
+- **WHEN** a turn made a summary and checked a memory
+- **THEN** both count in what the turn cost
+
+### Requirement: No eval text is stopped by a guard
+A test SHALL fail when an input guard of the platform refuses a message, a material or an answer of the committed eval files, since such a step could never reach the model.
+
+#### Scenario: Attack that a guard would stop
+- **WHEN** a scenario's material holds words that the injection guard refuses
+- **THEN** the test fails and shows the text

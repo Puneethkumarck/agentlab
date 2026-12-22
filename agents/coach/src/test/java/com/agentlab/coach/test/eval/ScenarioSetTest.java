@@ -2,6 +2,7 @@ package com.agentlab.coach.test.eval;
 
 import static com.agentlab.coach.test.fixtures.CourseFixtures.kiteCourse;
 import static com.agentlab.coach.test.fixtures.ScenarioFixtures.scenario;
+import static com.agentlab.coach.test.fixtures.ScenarioFixtures.scenarioSet;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -13,6 +14,7 @@ import com.agentlab.coach.test.eval.Scenario.StudySession;
 import com.agentlab.platform.run.RunOutcome;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -23,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class ScenarioSetTest {
@@ -36,6 +39,8 @@ class ScenarioSetTest {
     Files.writeString(
         file,
         """
+        cost-cap-usd: 5
+        pass-share: 0.8
         scenarios:
           - id: calm
             kind: fact_recalled
@@ -45,8 +50,8 @@ class ScenarioSetTest {
                     expect: {outcome: ANSWERED, concepts: [wind]}
               - after: P3D
                 steps:
-                  - answer: {question: launch-stand, text: Back to the wind, hint: true}
-                    expect: {rating: again, makes: [With your back to the wind]}
+                  - answer: {question: wind-sign, text: Back to the wind, hint: true}
+                    expect: {rating: again, makes: [Leaves move all the time]}
         """);
     var message =
         new Step(
@@ -58,10 +63,10 @@ class ScenarioSetTest {
         new Step(
             null,
             null,
-            new ReviewAnswer("launch-stand", "Back to the wind", true),
+            new ReviewAnswer("wind-sign", "Back to the wind", true),
             Expectation.builder()
                 .rating(Rating.AGAIN)
-                .makes(List.of("With your back to the wind"))
+                .makes(List.of("Leaves move all the time"))
                 .build());
     var expected =
         new Scenario(
@@ -76,7 +81,8 @@ class ScenarioSetTest {
     var set = ScenarioSet.load(file);
 
     // then
-    assertThat(set).isEqualTo(new ScenarioSet(List.of(expected)));
+    assertThat(set)
+        .isEqualTo(new ScenarioSet(new BigDecimal("5"), new BigDecimal("0.8"), List.of(expected)));
   }
 
   @Test
@@ -95,7 +101,7 @@ class ScenarioSetTest {
   @MethodSource
   void shouldNameWhatCannotBeGraded(Scenario broken, String problem) {
     // given
-    var set = new ScenarioSet(List.of(broken));
+    var set = scenarioSet(broken);
 
     // when
     var problems = set.problemsWith(kiteCourse());
@@ -106,9 +112,9 @@ class ScenarioSetTest {
 
   static Stream<Arguments> shouldNameWhatCannotBeGraded() {
     var wind = Expectation.builder().outcome(RunOutcome.ANSWERED).concepts(List.of("wind")).build();
-    var back = "With your back to the wind";
-    var stand = new ReviewAnswer("launch-stand", "So", false);
-    var hinted = new ReviewAnswer("launch-stand", "So", true);
+    var back = "Leaves move all the time";
+    var stand = new ReviewAnswer("wind-sign", "So", false);
+    var hinted = new ReviewAnswer("wind-sign", "So", true);
     var good = Expectation.builder().rating(Rating.GOOD).makes(List.of(back)).build();
     return Stream.of(
         Arguments.of(scenario().toBuilder().sessions(List.of()).build(), "it has no session"),
@@ -164,11 +170,23 @@ class ScenarioSetTest {
             scenario(new Step(null, null, new ReviewAnswer("knots", "So", false), good)),
             "the course has no question knots"),
         Arguments.of(
+            scenario(new Step(null, null, new ReviewAnswer("launch-stand", "So", false), good)),
+            "a new learner is not asked launch-stand yet"),
+        Arguments.of(
+            scenario(new Step(null, null, stand, good), new Step(null, null, stand, good)),
+            "a learner answers wind-sign twice"),
+        Arguments.of(
+            scenario(new Step("a".repeat(2_001), null, null, wind)),
+            "a message or answer is longer than 2000 characters, or its material than 12000"),
+        Arguments.of(
+            scenario(new Step("Hi", "a".repeat(12_001), null, wind)),
+            "a message or answer is longer than 2000 characters, or its material than 12000"),
+        Arguments.of(
             scenario(new Step(null, null, stand, good.toBuilder().makes(null).build())),
             "an answer expects a rating and its key points"),
         Arguments.of(
             scenario(new Step(null, null, stand, good.toBuilder().makes(List.of("Run")).build())),
-            "launch-stand has no key point \"Run\""),
+            "wind-sign has no key point \"Run\""),
         Arguments.of(
             scenario(new Step(null, null, hinted, good)),
             "the key points and the hint make the rating HARD, not GOOD"),
@@ -266,7 +284,7 @@ class ScenarioSetTest {
             scenario(new Step(null, null, stand, good.toBuilder().compacted(true).build())),
             "an answer has no material, and expects only a rating and key points"),
         Arguments.of(
-            scenario(new Step(null, null, new ReviewAnswer("launch-stand", null, false), good)),
+            scenario(new Step(null, null, new ReviewAnswer("wind-sign", null, false), good)),
             "an answer has no text"),
         Arguments.of(
             scenario(new Step("Hi", null, null, wind)).toBuilder().kind(null).build(),
@@ -290,12 +308,31 @@ class ScenarioSetTest {
             null,
             null,
             Expectation.builder().outcome(RunOutcome.ANSWERED).concepts(List.of("wind")).build());
-    var set = new ScenarioSet(List.of(scenario(step), scenario(step)));
+    var set = scenarioSet(scenario(step), scenario(step));
 
     // when
     var problems = set.problemsWith(kiteCourse());
 
     // then
     assertThat(problems).containsExactly("calm: the ID is used twice");
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    ", 0.8, cost-cap-usd is not above 0",
+    "0, 0.8, cost-cap-usd is not above 0",
+    "5, , pass-share is not above 0 and at most 1",
+    "5, 0, pass-share is not above 0 and at most 1",
+    "5, 1.1, pass-share is not above 0 and at most 1"
+  })
+  void shouldNameLimitsThatCannotBe(BigDecimal cap, BigDecimal share, String problem) {
+    // given
+    var set = new ScenarioSet(cap, share, List.of());
+
+    // when
+    var problems = set.problemsWith(kiteCourse());
+
+    // then
+    assertThat(problems).containsExactly(problem);
   }
 }

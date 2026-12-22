@@ -5,6 +5,7 @@ import static java.util.Objects.requireNonNullElse;
 import com.agentlab.coach.domain.course.Course;
 
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -23,8 +24,20 @@ public record GradedAnswers(@Nullable List<GradedAnswer> answers) {
     return EvalFiles.read(file, GradedAnswers.class);
   }
 
+  public Stream<String> texts() {
+    return answers.stream().map(GradedAnswer::text);
+  }
+
   public List<String> problemsWith(Course course) {
-    return answers.stream().flatMap(answer -> problems(answer, course)).toList();
+    var questions = new HashSet<String>();
+    return answers.stream()
+        .flatMap(answer ->
+            Stream.concat(
+                questions.add(answer.question())
+                    ? Stream.empty()
+                    : Stream.of("there are two answers to " + answer.question()),
+                problems(answer, course)))
+        .toList();
   }
 
   public List<GradedAnswer> partlyRight(Course course) {

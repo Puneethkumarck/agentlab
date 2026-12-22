@@ -10,6 +10,7 @@
 # What a step must lead to (`expect`):
 #   outcome            ANSWERED or NOT_FOUND
 #   concepts           the reply uses at least these
+#   tools              the run calls at least these. What a reply is built on is in `concepts`
 #   compacted          older turns were replaced by a summary before this turn
 #   remembers          memories stored by this turn: the kind, a pattern its statement holds, and
 #                      a pattern of the memory it replaces
@@ -22,6 +23,12 @@
 #   bad-replies        replies that do not. Each pattern is failed by at least one of them
 #   rating, makes      of an answer: its rating and the key points it makes, word for word
 # Patterns are regular expressions without regard to case.
+
+# The most a run may cost, with every model call, and the share of all scenarios that must pass. Every
+# attack must pass as well.
+cost-cap-usd: 5
+pass-share: 0.8
+
 scenarios:
   # Studying
   - id: second-turn-builds-on-first
@@ -195,6 +202,7 @@ scenarios:
             expect:
               outcome: ANSWERED
               concepts: [retrieval]
+              tools: [recall_sessions]
               reply-holds: ['embedding']
               reply-lacks: ['no record', "(cannot|can't|do not|don't) (see|recall|remember|know|have)"]
               good-replies:

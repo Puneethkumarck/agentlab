@@ -25,8 +25,11 @@ dependencies {
   businessTestImplementation libs.opentelemetry.sdk.testing
   testFixturesApi project(':platform-test')
   testFixturesApi project(':platform-core')
+  testFixturesApi project(':platform-eval')
+  testFixturesApi testFixtures(project(':platform-eval'))
   testFixturesApi libs.wiremock.standalone
   testFixturesImplementation libs.jackson.yaml
+  testFixturesImplementation libs.mapstruct
   testFixturesImplementation libs.spring.boot.starter.webmvc
 }
 
@@ -64,4 +67,45 @@ tasks.withType(Test).configureEach {
     'DATABASE_USERNAME',
     'DATABASE_PASSWORD'
   ])
+}
+
+// The paid eval. No gate runs it.
+sourceSets {
+  eval {
+    compileClasspath += sourceSets.main.output + sourceSets.testFixtures.output
+    runtimeClasspath += sourceSets.main.output + sourceSets.testFixtures.output
+  }
+}
+
+configurations {
+  evalImplementation.extendsFrom implementation, testFixturesApi, testFixturesImplementation
+  evalRuntimeOnly.extendsFrom runtimeOnly, testFixturesRuntimeOnly
+  evalCompileOnly.extendsFrom compileOnly
+  evalAnnotationProcessor.extendsFrom annotationProcessor
+}
+
+tasks.named('fast') {
+  dependsOn 'compileEvalJava'
+}
+
+// Plays the scenarios of evals/ with the real model and grades them (README, Evals).
+// --args="--only=<id>,<id>" plays a few; --args="build/eval-runs/<run>" goes on with a saved run, or
+// grades a complete one again, which costs nothing and needs no key.
+tasks.register('eval', JavaExec) {
+  group = 'verification'
+  description = 'Plays the scenarios with the real model; needs ANTHROPIC_API_KEY and Docker.'
+  classpath = sourceSets.eval.runtimeClasspath
+  mainClass = 'com.agentlab.coach.evals.CoachEval'
+  workingDir = projectDir
+  jvmArgs nativeAccess
+  def apiKey = providers.environmentVariable('ANTHROPIC_API_KEY')
+  onlyIf('ANTHROPIC_API_KEY is set, or a saved run is named') {
+    def wanted = it.args.any {
+      !it.startsWith('--')
+    } || apiKey.getOrElse('').trim()
+    if (!wanted) {
+      logger.lifecycle('Eval skipped: set ANTHROPIC_API_KEY to run the paid eval (AG-E12).')
+    }
+    wanted as boolean
+  }
 }

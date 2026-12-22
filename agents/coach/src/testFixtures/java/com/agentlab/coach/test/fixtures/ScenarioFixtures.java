@@ -10,6 +10,7 @@ import com.agentlab.coach.test.eval.ScenarioSet;
 
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +26,10 @@ public final class ScenarioFixtures {
         .map(found -> found.sessions().getFirst().steps().getFirst())
         .findFirst()
         .orElseThrow();
+  }
+
+  public static ScenarioSet scenarioSet(Scenario... scenarios) {
+    return new ScenarioSet(BigDecimal.valueOf(5), new BigDecimal("0.8"), List.of(scenarios));
   }
 
   public static Scenario scenario(StudySession... sessions) {

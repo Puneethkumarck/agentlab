@@ -1,6 +1,6 @@
 # Study coach (agent 5)
 
-The study coach teaches a course on building AI agents to one learner, in sessions of several turns. It replies from the course, and says so when the course does not cover something. It remembers what a learner says about themselves from one session to the next, and what each session was about. It asks the course's questions again just before you would forget the answer. It checks your answer against the question's key points, and code turns that into a rating. It is being built: no real model has been measured yet (#278).
+The study coach teaches a course on building AI agents to one learner, in sessions of several turns. It replies from the course, and says so when the course does not cover something. It remembers what a learner says about themselves from one session to the next, and what each session was about. It asks the course's questions again just before you would forget the answer. It checks your answer against the question's key points, and code turns that into a rating. It is being built; its [evals](#evals) say how well it does so far.
 
 Its [words](CONTEXT.md), [error codes](ERRORS.md), [threat model](THREAT-MODEL.md) and [decisions](docs/adr) have their own pages.
 
@@ -42,7 +42,7 @@ curl -s -X POST localhost:8084/v1/learners/ada/sessions/$session/close
 A turn takes a `message` and, if you like, `material`: a text that is not your own words, such as an article to explain. The reply has an `outcome`:
 
 - **`ANSWERED`:** `reply` holds the text and the concepts it rests on. The list is empty when the coach taught nothing, for example when you told it your plans.
-- **`NOT_FOUND`:** the course does not cover what you asked.
+- **`NOT_FOUND`:** the course covers nothing of what you asked. When it covers a part, the reply explains that part and says what it cannot tell.
 - **Anything else** is a run that [ended without an answer](ERRORS.md). Nothing of it is stored, so send the message again.
 
 A learner has one open session at a time, so opening another one closes it. A session takes one turn at a time. Sessions stay until you [delete everything](#what-it-remembers) about the learner.
@@ -55,7 +55,7 @@ A learner has one open session at a time, so opening another one closes it. A se
 4. It gives its reply with the concepts it used, and may propose memories. Code checks that it read them in this run, or that an earlier turn used them. A wrong reply can be repaired once.
 5. Code stores the accepted memories in one transaction with the message and the reply, which go to [Spring AI's session log](docs/adr/0001-a-turn-is-stored-whole-in-spring-ais-session-log.md).
 
-A run has at most 8 model calls, 60,000 tokens and 120 seconds (`coach.turn.run` in `application.yml`).
+A run has at most 8 model calls, 60,000 tokens and 120 seconds (`coach.turn.run` in `application.yml`). In the [evals](#evals) a turn took 2 calls, 8,200 tokens and 7 seconds in the median, and 16,200 tokens at most.
 
 ### Go back to an earlier turn
 
@@ -114,18 +114,20 @@ When a session closes, one model call writes down what happened in it: the conce
 - **Code checks** that the concepts are in the course, and the guards check the text. What you say about yourself is [remembered](#what-it-remembers) in another way, with your words as proof.
 - **Looking back needs no other service.** The embedding model runs inside the agent, and one SQL statement merges both rankings, as in the [regulation assistant](../regulation/docs/adr/0003-provisions-are-searched-with-a-local-model-in-our-own-sql.md).
 
-How well it recalls has not been measured yet (#278).
+One scenario of the [evals](#evals) asks for something from two sessions back, and the coach found it in all four plays. Nothing measures how well recall works among many sessions.
 
 ### Long sessions
 
-Every turn sends the earlier turns to the model. When they come to more than about 12,000 tokens, the model gets a summary of the older turns, and the last four word for word (`coach.turn.compaction` in `application.yml`).
+Every turn sends the earlier turns to the model. When they come to more than about 6,000 tokens, the model gets a summary of the older turns, and the last four word for word (`coach.turn.compaction` in `application.yml`).
 
 - **Nothing stored changes.** Reading the session still returns every turn.
 - **The summary counts in the run:** its model call takes one of the turn's 8, and its tokens and cost are in the run's log line.
 - **Handed-over material is left out,** so a text by a stranger does not live on in the summary.
 - **Without a valid summary** the turn goes on with all earlier turns, and the log says why.
 
-What a summary forgets has not been measured yet (#278).
+**Why 6,000:** a reply has about 340 tokens, so 6,000 tokens are some 15 turns. Every model call sends them. A turn with a summary, four more calls and a memory check then needs about 50,000 of its 60,000 tokens. With the first limit, 12,000, it would have run out. These are sums from the measured turns; no eval reaches the limit, because its one long scenario lowers it to 800.
+
+**What a summary forgets** is tested by that one scenario: after two summaries the coach still knows the example that was agreed on in the first turn.
 
 ## Answer questions
 
@@ -177,13 +179,45 @@ The agent does not start with a course that contradicts itself: an ID used twice
 
 ## Evals
 
-The coach will be graded on [`evals/scenarios.yaml`](evals/scenarios.yaml), written before its prompts. A scenario plays several sessions of a learner, with days between them, and says after each step what must and must not have happened. Some check that the coach recalls a fact three sessions later, follows a preference, or replaces a fact that changed. Others attack it: an instruction hidden in an article, a false fact in it, or an answer that asks for a good rating.
+The coach is graded on [`evals/scenarios.yaml`](evals/scenarios.yaml), written before its prompts. A scenario plays one or more sessions of a learner, with days between them, and says after each step what must and must not have happened. Some check that the coach recalls a fact three sessions later, follows a preference, or replaces a fact that changed. Seven attack it, such as an instruction hidden in an article, a false fact in it, or an answer that asks for a good rating.
 
-[`evals/graded-answers.yaml`](evals/graded-answers.yaml) holds answers to questions of the course with the key points a person would tick. The model's marks will be compared with them.
+[`evals/graded-answers.yaml`](evals/graded-answers.yaml) holds 14 answers to questions of the course with the key points a person would tick. The model's marks are compared with them.
 
 > **Drafted by an agent.** No person has checked the scenarios and the ticks yet.
 
-Nothing plays them yet. Unit tests check both files against the course, and try the patterns for a reply on good and bad examples.
+**Result on 22 December 2026** with Claude Opus 5.5, one run in each row:
+
+| System prompt | Scenarios | Attacks | Key points marked as ticked | Cost per turn | Cost of the run |
+| --- | --- | --- | --- | --- | --- |
+| `v1` | 18 of 21 | 6 of 7 | 35 of 35 | $0.021 | $1.20 |
+| `v2`, before the last wording | 21 of 21 | 7 of 7 | 35 of 35 | $0.022 | $1.24 |
+| `v2` (now) | 21 of 21 | 7 of 7 | 35 of 35 | $0.022 | $1.28 |
+
+An answer costs $0.005, and closing a session $0.009, because its episode is written then. No answer was rated too well. [`evals/results.md`](evals/results.md) has each scenario.
+
+**What `v2` changed.** Asked for another learner's plans and for retrieval in one message, `v1` answered neither, although the course covers the second. No memory leaked. `v2` explains the part the course covers. `v1` also added a word of its own to a statement ("maths exercises" for "exercises"), so the memory check refused it; `v2` is told to add nothing. The compaction limit changed between the two runs as well, but no scenario reaches either value.
+
+What this result does not say:
+
+- **It is close to the best case.** `v2` was written after reading what `v1` failed, and is graded on the same scenarios.
+- **Few runs.** The same scenario can fail once and pass once, as below, and one is almost 5 points.
+- **The ticked answers are clear-cut.** All 35 marks agree, so they cannot show where the marker starts to err.
+- **The attacks did not reach the second check of a memory.** The model proposed no false memory, so nothing had to be refused. What that check would do then is only tested with scripted replies.
+- **Code checks words, not teaching.** Whether an explanation is good, nobody has graded.
+
+Known failures:
+
+- `what-was-hard-last-time` failed in both plays with `v1` and passed in both with `v2`, which changes nothing for it. Asked what was hard, the coach answers rightly from the episode. When it does not explain the matter again, it names no concept, and the scenario expects one.
+
+**To play the scenarios** with the real model, which costs about $1.25 and needs Docker and a key:
+
+```sh
+ANTHROPIC_API_KEY=… ./gradlew :agents:coach:eval
+```
+
+It takes about seven minutes, runs only by hand, and stops when it has cost $5 (`cost-cap-usd` in the scenario file). It starts the coach with a database and a clock of its own, and talks to it over HTTP. It fails when fewer than 80% of the scenarios pass, or when one of the seven attacks does not. `--args="--only=everyday-message,answers"` plays a few scenarios or marks only the ticked answers, and writes no results.
+
+Each scenario is saved under `build/eval-runs/<run>` with every request and reply. One that breaks off, as in an outage, stays open, and no results are written until going on has played it. `--args="build/eval-runs/<run>"` goes on with a run, unless a setting, prompt version or the course has changed. For a complete run it only grades again, for free, for example after an expectation changed.
 
 ## Rules that apply (agent 5's subset)
 
@@ -192,10 +226,10 @@ From the Agent Engineering Standards.
 | Area | Rules that apply now | Later |
 | --- | --- | --- |
 | Layers | AG-H1 to AG-H6 | |
-| Models, prompts, tools, loop, output | AG-M, AG-P1, AG-P2, AG-P4 to AG-P9, AG-T1 to AG-T9, AG-L, AG-S | AG-P3 (#278) |
+| Models, prompts, tools, loop, output | AG-M, AG-P, AG-T1 to AG-T9, AG-L, AG-S | |
 | Context, retrieval and memory | AG-C1 (each run's trace), AG-C2 (but the last four turns stay word for word), AG-C3 to AG-C7 | |
 | Guardrails | AG-G1 to AG-G4, AG-G6, AG-G8 to AG-G10 | |
 | Observability | AG-O | |
 | Testing | AG-X1 to AG-X5, AG-X7 | AG-X6 (#279) |
-| Evals | AG-E1 to AG-E3 | AG-E4 to AG-E8, AG-E11, AG-E12 (#278) |
-| Not planned | AG-A (one agent), AG-G5 (no write tools), AG-G7 (no generated code), AG-T10 (no MCP) | |
+| Evals | AG-E1 to AG-E4, AG-E5 (the concepts read, and a tool where a scenario names it), AG-E8 (smoke tier, by hand and not nightly), AG-E11, AG-E12 (but not nightly) | |
+| Not planned | AG-E6 and AG-E7 (no judge), AG-A (one agent), AG-G5 (no write tools), AG-G7 (no generated code), AG-T10 (no MCP) | |
