@@ -39,6 +39,10 @@ Reading a US public law SHALL fail, naming the act and the place, when it finds 
 - **WHEN** a section has text where the parser does not expect it
 - **THEN** reading fails and names the section
 
+#### Scenario: Section inside a title
+- **WHEN** a section stands inside a title or a chapter instead of directly in the act
+- **THEN** the file is refused, because such an act would be held only in part
+
 ### Requirement: The GENIUS Act is held
 The default corpus SHALL hold Public Law 119-27 of 2025-07-18 with the key `genius`, as the unchanged official XML from govinfo. The list of acts SHALL carry a notice that a US public law is held as enacted, without later amendments.
 

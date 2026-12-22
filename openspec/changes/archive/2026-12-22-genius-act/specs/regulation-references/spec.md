@@ -46,3 +46,7 @@ Each term the file marks inside a definition SHALL be a defined term of the act 
 #### Scenario: Term of another law
 - **WHEN** the GENIUS Act is read
 - **THEN** "security", which § 17 adds to other laws, is no defined term
+
+#### Scenario: Mark without a definition
+- **WHEN** a marked provision only mentions the term, as in "the scope of the term"
+- **THEN** it does not become a definition of the term
