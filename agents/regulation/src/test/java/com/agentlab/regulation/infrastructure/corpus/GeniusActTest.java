@@ -172,6 +172,6 @@ class GeniusActTest {
     var references = writtenFrom(law, from);
 
     // then
-    assertThat(references).containsExactly(targets.split(";"));
+    assertThat(references).containsExactly(targets.split(";(?! )"));
   }
 }

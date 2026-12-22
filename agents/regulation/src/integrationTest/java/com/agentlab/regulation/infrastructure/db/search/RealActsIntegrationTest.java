@@ -44,6 +44,37 @@ class RealActsIntegrationTest extends RegulationIntegrationTest {
     assertThat(found).extracting(result -> result.address().article()).contains(article);
   }
 
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "What may back a payment stablecoin as reserves?|4",
+        "Who counts as a digital asset service provider?|2",
+        "May a foreign issuer offer payment stablecoins in the United States?|18",
+      })
+  void shouldFindOnlyUsLawWhenTheSearchIsLimitedToIt(String words, String section) {
+    // when
+    var found = handler.search(new SearchQuery(words, List.of("genius"), 5));
+
+    // then
+    assertThat(found)
+        .hasSize(5)
+        .allMatch(result -> result.pinpoint().startsWith("GENIUS Act § "))
+        .extracting(result -> result.address().article())
+        .contains(section);
+  }
+
+  @Test
+  void shouldFindWhereTheGeniusActNamesItsOwnProvision() {
+    // when
+    var references = structure.into(ProvisionAddress.parse("genius:4(a)(1)(A)"));
+
+    // then
+    assertThat(references)
+        .extracting(reference -> reference.from().toString())
+        .contains("genius:4(a)(2)", "genius:16(c)(2)");
+  }
+
   @Test
   void shouldFindWhereMicaNamesAnArticleOfTheDirective() {
     // when

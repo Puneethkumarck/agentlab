@@ -7,11 +7,11 @@
 
 ## 2. The law
 
-- [ ] 2.1 Parser for US public laws: made-up act and the real file, tests first
-- [ ] 2.2 Defined terms from the file's marks, tests first
-- [ ] 2.3 Reference reader for US public laws, tests first
+- [x] 2.1 Parser for US public laws: made-up act and the real file, tests first
+- [x] 2.2 Defined terms from the file's marks, tests first
+- [x] 2.3 Reference reader for US public laws, tests first
 - [ ] 2.4 The act in the corpus; the real corpus stored and searched, limited to it, integration test first
-- [ ] 2.5 Read every resolved reference of the act once against the text
+- [x] 2.5 Read every resolved reference of the act once against the text
 
 ## 3. The eval
 
