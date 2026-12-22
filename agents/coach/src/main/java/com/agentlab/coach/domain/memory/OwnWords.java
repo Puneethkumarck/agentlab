@@ -1,5 +1,7 @@
 package com.agentlab.coach.domain.memory;
 
+import com.agentlab.coach.domain.text.Wording;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -64,14 +66,6 @@ final class OwnWords {
   }
 
   private static String level(String text) {
-    return text.replace('\u2018', '\'')
-        .replace('\u2019', '\'')
-        .replace('\u201c', '"')
-        .replace('\u201d', '"')
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&amp;", "&")
-        .replaceAll("[\\s\u00a0]+", " ")
-        .strip();
+    return Wording.unescaped(Wording.level(text));
   }
 }

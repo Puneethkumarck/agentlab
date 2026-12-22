@@ -1,12 +1,16 @@
 package com.agentlab.coach;
 
+import static com.agentlab.coach.test.fixtures.AnswerFixtures.fullAnswer;
+import static com.agentlab.coach.test.fixtures.AnswerFixtures.markedAsMaking;
 import static com.agentlab.coach.test.fixtures.ReplyFixtures.reply;
 import static com.agentlab.coach.test.fixtures.ReplyFixtures.summary;
 
 import com.agentlab.coach.api.model.ApiError;
+import com.agentlab.coach.api.model.ReviewResponse;
 import com.agentlab.coach.api.model.SessionResponse;
 import com.agentlab.coach.test.config.CoachClient;
 import com.agentlab.coach.test.config.TestProperties;
+import com.agentlab.coach.test.fixtures.AnswerFixtures;
 import com.agentlab.platform.guard.Fence;
 import com.agentlab.platform.test.wiremock.AnthropicStubs;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
@@ -66,6 +70,13 @@ abstract class BusinessTest {
     coach.send(session, "Message 1.", material);
     coach.sendMessages(session, 2, 3);
     return session;
+  }
+
+  protected ReviewResponse review(String question, int asking, int keyPointsMade) {
+    var asked = AnswerFixtures.question(question);
+    forgetEarlierModelCalls();
+    anthropic.stubConversation(markedAsMaking(asked, keyPointsMade));
+    return coach.answer(learner, question, asking, fullAnswer(asked)).review();
   }
 
   protected JsonNode toolResult(int request) {
