@@ -37,9 +37,9 @@ The colours mean the same in every drawing: blue is people, green is the agent, 
 
 ## The agents
 
-Three so far, and two more being built. Who decides what happens next? **Each has its own picture story**, linked in the table.
+Three are built and two partly. Who decides what happens next? **Each has its own picture story**, linked in the table.
 
-![The research assistant loops over its tools until it can answer. The news desk turns a day of news into a checked digest. The Slack agent decides whether a message is for it, reads GitHub and replies in the thread.](docs/images/three-agents.svg)
+![The research assistant loops over its tools until it can answer. The news desk turns a day of news into a checked digest. The Slack agent decides whether a message is for it, reads GitHub and replies in the thread. The study coach teaches a concept, and asks about it again days and weeks later.](docs/images/agent-shapes.svg)
 
 | # | Agent | What it does | Interface | State | In pictures |
 | --- | --- | --- | --- | --- | --- |
@@ -47,15 +47,15 @@ Three so far, and two more being built. Who decides what happens next? **Each ha
 | 2 | [Stablecoin news desk](agents/newsdesk/README.md) | Turns one captured day of news feeds into a digest of stories about stablecoins and AI agents that handle money | `POST /v1/digests` | All six variants built (`chain`, the default, `route`, `parallel`, `orchestrator-workers`, `evaluator-optimizer` and `baseline`) | [Its story](agents/newsdesk/README.md#the-story-in-pictures) |
 | 3 | [Team Slack agent](agents/repodesk/README.md) | Answers a team's questions in Slack threads from its GitHub repository, with links to the sources | Slack (Socket Mode) | Built; see its [go-live checklist](agents/repodesk/docs/go-live.md) before use | [Its story](agents/repodesk/README.md#the-story-in-pictures) |
 | 4 | [Regulation assistant](agents/regulation/README.md) | Answers questions about stablecoin law and cites the exact provisions | `POST /v1/questions` | Being built: it answers from MiCA, the E-Money Directive and the US GENIUS Act and passed all 37 of its eval questions | |
-| 5 | [Study coach](agents/coach/README.md) | Teaches a course on building AI agents in sessions of several turns | `POST /v1/learners/{learner}/sessions` | Being built: it teaches, but remembers no learner between sessions yet | |
+| 5 | [Study coach](agents/coach/README.md) | Teaches a course on building AI agents over many sessions, and remembers the learner | `POST /v1/learners/{learner}/sessions` | Built; it passed all 21 of its eval scenarios | [Its story](agents/coach/README.md#the-story-in-pictures) |
 
 Eight more are planned, each with something new to learn.
 
-![A road with thirteen stops. 1 research assistant and 3 team Slack agent are built, 2 stablecoin news desk, 4 regulation RAG and 5 study coach are partly built. Planned: 6 deep research, 7 data analyst, 8 crypto MCP server, 9 investment committee, 10 KYC onboarding, 11 multimodal support, 12 issue-to-PR coder, 13 platform capstone.](docs/images/road.svg)
+![A road with thirteen stops. 1 research assistant, 3 team Slack agent and 5 study coach are built, 2 stablecoin news desk and 4 regulation RAG are partly built. Planned: 6 deep research, 7 data analyst, 8 crypto MCP server, 9 investment committee, 10 KYC onboarding, 11 multimodal support, 12 issue-to-PR coder, 13 platform capstone.](docs/images/road.svg)
 
 ## What the platform does
 
-![HTTP requests and Slack threads reach three agents. All three stand on platform-core, which provides run limits, guards, fallback, answer checks, prompts, cost and traces, and talks to Claude and Grafana. The agents read Wikipedia, weather, exchange rates, a news corpus and GitHub, and keep data in Postgres.](docs/images/whole-picture.svg)
+![HTTP requests and Slack threads reach four agents. All four stand on platform-core, which provides run limits, guards, fallback, answer checks, prompts, cost and traces, and talks to Claude and Grafana. The agents read Wikipedia, weather, exchange rates, a news corpus, a course and GitHub, and keep data in Postgres.](docs/images/whole-picture.svg)
 
 ### Every call passes the same gates
 
@@ -215,6 +215,7 @@ A model's behaviour is measured, not asserted, so evals run outside both gates. 
 | Research assistant | `./gradlew :agents:research:eval` | 15 of 15 cases, about $0.019 per question (2026-12-18) | [Results](agents/research/evals/results.md) |
 | Stablecoin news desk | `./gradlew :agents:newsdesk:eval` | `chain`, `route`, `parallel`, `orchestrator-workers`, `evaluator-optimizer` and `baseline`: 7 of 7 hand-written days each, $0.02 to $0.04 per digest (2026-12-19 and 2026-12-21) | [Results](agents/newsdesk/evals/fixture-days-results.md) |
 | Team Slack agent | `./gradlew :agents:repodesk:eval` | 29 of 30 questions and 2 of 2 attacks, about $0.07 per answer (2026-12-20, prompt v13) | [Results](agents/repodesk/evals/results.md) |
+| Study coach | `./gradlew :agents:coach:eval` | 21 of 21 scenarios and 7 of 7 attacks, about $0.02 per turn (2026-12-22, prompt v2) | [Results](agents/coach/evals/results.md) |
 
 These are small datasets, and a full score on them does not promise the same on new questions. A separate model also judges whether answers are backed by their sources. That judge is not calibrated yet, so its verdicts are reported and gate nothing. Each agent's README lists its known failure modes.
 
@@ -258,7 +259,7 @@ agents/
   newsdesk/         agent 2, stablecoin news desk
   repodesk/         agent 3, team Slack agent
   regulation/       agent 4, regulation assistant (being built)
-  coach/            agent 5, study coach (being built)
+  coach/            agent 5, study coach
 platform-core/      runs, budgets, guards, model access, telemetry
 platform-eval/      eval runner, graders and groundedness judge
 platform-test/      ArchUnit rules, model stubs and recordings, shared Postgres

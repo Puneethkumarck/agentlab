@@ -1,0 +1,298 @@
+{
+  "scenario" : "older-turns-summarised",
+  "question" : "Message: How do I see that the wind is right for a kite?\nMessage: Why should the wind be steady?\nMessage: And how do I stand when I launch the kite?",
+  "model" : "claude-opus-5-5",
+  "recordedAt" : "2026-12-22",
+  "replies" : [ {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_1",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "tool_use",
+      "id" : "toolu_01RGoZsSjnpUGUVK9maC3eys",
+      "name" : "read_concept",
+      "input" : {
+        "concept" : "wind"
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 4,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 3018,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 50,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_2",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "tool_use",
+      "id" : "toolu_01Ad3QQvJQbCFwidqnQ3rqDm",
+      "name" : "final_answer",
+      "input" : {
+        "reply" : "The key is steady wind. A kite flies when the wind is steady, not when it comes in short gusts and then stops.\n\nA simple way to check: look at the leaves on the trees around you.\n\n- If the leaves move all the time, that's a good sign. The wind is steady enough for your kite.\n- If they flutter for a moment and then hang still, the wind isn't steady, and your kite will have a hard time staying up.\n\nSo before you unroll your line, stand still for a moment and watch the leaves. If they keep moving, you're ready to try a launch.\n\nThat's all this part of the course says about reading the wind. It doesn't say anything about exact wind speeds, for example.",
+        "concepts" : [ "wind" ],
+        "memories" : [ ]
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 2,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 3151,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 306,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_3",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "CAQSwwUKEAgkGAI4AUIIdGhpbmtpbmcSDH+pO6nv4nZ2pZiYVxoMPxxLdv39SsTShgLVIjDce4KtejtJT/f56vT2c3ka+MLdeRLbg5DkGIfGW0EvBXOCgOGUm/4M+ab/dwybXE0q4ASmOFkLa6fj1+WElpi2rWAsLdKATGatdEA8866RWjUL18A19YbTPE8wUuA8ndq8DedKLtSs8FBWCd1q++bFYVSfT77Nc+IdEE3Qps4UbsqlhWQSDyEknilHrVNnjpmnD+V38lKm7dZHuyMw0pUwMzd+DcJxkannZs2Xa+qITA46QuOwcWZAgc5hd7QozlrNRh1Xbpee9WhBSExG2jTZ3BDoUkdh3jLTWN/aEGJgbfD2sJS+vnP/6UWxySt5l9OK5+FiHuqqbxIWOSKIlxK4qcqh0QocwbSjLdEnvlZJCX3QozBWtPn4WmzmIxCLouCZkFgHcNnZ4WpK+kMNt5oa0xCGVXwi5AaRHIKIjZ3nsl1SKyenjRqqF0z6sSF6fZgvUObvZghn4vSd07Qw8UhbJaodoQKe/5lj8MJSrvZLtH4RhMMWjy9CaXqD6VB7R/Ci22rjW06Ung4GnQMgCLp4o2vJXIBIbKoC0LZGwGTzGKxsavdTLJ2BtG87wkca8o/52JBEppiFogk8jteyxftVSPSbUc9m9ODBZ6z72GAS8Jt9uKNuWCBRlQbjz1Gkf4DlGrNIOZvCTUUnV5enI+030ZhUoNX4nFcZzLiBgbWFAHTb0yhGdHiLvCguSTis+m3QUXZFNvLUtJiAxhyz+Dj1F+QY65GODGHiYSWh0GVXy5DvqD8750A0KaMT/s1sQg+qAJJzgifpi78Iq9NxRD+Pi7D+QceqmKRGu5OBbzyDY/7DnPwplTBxXrPhCtdOSNDM5Ef6jhlLpPufsVVRqjv4OnuKRnRNOT42PMqsxjyqoAVgBRgB"
+    }, {
+      "type" : "tool_use",
+      "id" : "toolu_019Cv53iqCHmubuD1bYH6NV5",
+      "name" : "read_concept",
+      "input" : {
+        "concept" : "wind"
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 4,
+      "cache_creation_input_tokens" : 565,
+      "cache_read_input_tokens" : 2729,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 565,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 77,
+      "output_tokens_details" : {
+        "thinking_tokens" : 26
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_4",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "tool_use",
+      "id" : "toolu_01R8CncECkRnLNUCQP5K6BHV",
+      "name" : "final_answer",
+      "input" : {
+        "reply" : "Good question! The course says it simply: a kite flies when the wind is steady. That's why steady wind is the thing to look for before you start.\n\nHere's one way to picture it: if the wind keeps blowing, your kite has something to fly on the whole time. If the wind blows hard for a moment and then stops, the kite has nothing to fly on in that quiet moment. So when you check the leaves, you want to see them moving all the time, not just now and then.\n\nBut I can't tell you the reasons behind this, like what the wind actually does to the kite to keep it up. The course doesn't explain that part.",
+        "concepts" : [ "wind" ]
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 2,
+      "cache_creation_input_tokens" : 160,
+      "cache_read_input_tokens" : 3294,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 160,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 260,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_5",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "text",
+      "text" : "{\"summary\":\"The learner asked how to tell whether the wind is right for flying a kite. This is off the course topic of building AI agents, but the coach answered it. The coach explained that a kite needs steady wind, not short gusts that stop. The check the coach gave is to stand still and watch the leaves on nearby trees. If they keep moving all the time, the wind is steady enough to try a launch. If they flutter briefly and then hang still, the wind is not steady and the kite will struggle to stay up. The coach noted that this part of the course says nothing more about reading the wind, for example nothing about exact wind speeds. The learner has not yet said anything about themselves, their plans or how they like to learn. Nothing was agreed, no difficulty or mistake has shown up, no questions are open, and the coach made no promises.\"}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 906,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 0,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 264,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_6",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "tool_use",
+      "id" : "toolu_01XEy33DW3GWxudfaUSxJ47d",
+      "name" : "read_concept",
+      "input" : {
+        "concept" : "launch"
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 4,
+      "cache_creation_input_tokens" : 842,
+      "cache_read_input_tokens" : 2729,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 842,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 50,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_7",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "tool_use",
+      "id" : "toolu_01DcyxM3dPsFKL3uf7EH69nj",
+      "name" : "final_answer",
+      "input" : {
+        "reply" : "When you launch, stand with your back to the wind. That means the wind comes from behind you and blows past you toward where the kite will go.\n\nThen let the line out slowly, not all at once.\n\nHere's how it fits with what we covered before. First check the leaves to see if the wind is steady. If they keep moving all the time, turn so the wind is at your back. Then let the line out a little at a time.\n\nThe course doesn't say more about launching than this, so I can't tell you things like where to hold your hands or how far to walk.",
+        "concepts" : [ "launch", "wind" ],
+        "memories" : [ ]
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 2,
+      "cache_creation_input_tokens" : 124,
+      "cache_read_input_tokens" : 3571,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 124,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 259,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_8",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "text",
+      "text" : "{\"concepts\":[\"wind\",\"launch\"],\"hard\":\"The learner asked why the wind must be steady. The coach could only say that the kite needs wind to fly on the whole time, since the course does not explain what the wind does to keep the kite up.\",\"nextStep\":\"The coach has just covered launching: stand with the wind at your back and let the line out slowly. The coach noted the course says nothing on hand position or how far to walk, so a next step is to check that the learner can link the leaf check to the launch steps.\"}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 1609,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 0,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 161,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  } ]
+}

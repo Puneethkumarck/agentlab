@@ -27,6 +27,7 @@ dependencies {
   testFixturesApi testFixtures(project(':platform-eval'))
   testFixturesApi libs.wiremock.standalone
   testFixturesImplementation libs.jackson.yaml
+  testFixturesImplementation libs.spring.boot.starter.webmvc
 }
 
 // The image's Dockerfile copies this jar by name.
@@ -37,6 +38,8 @@ tasks.named('bootJar') {
 // RegulationComposeTest and ErrorCodesDocumentedTest read files outside their source set.
 tasks.named('test') {
   inputs.files(rootProject.file('compose.yaml'), rootProject.file('.dockerignore'), file('Dockerfile'), file('ERRORS.md'))
+  // RecordingsTest reads the committed model recordings, once there are any.
+  inputs.files(fileTree('src/businessTest/resources/recordings'))
 }
 
 // The embedding model loads native libraries (ONNX Runtime and the tokenizer); the image's Dockerfile allows it too.
@@ -54,6 +57,7 @@ tasks.withType(Test).configureEach {
   inputs.dir('src/testFixtures/two-acts').withPathSensitivity(PathSensitivity.RELATIVE)
   // ComparedRunsTest reads the made-up questions from there.
   inputs.dir('src/businessTest/resources/evals-of-the-lantern').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.dir('src/testFixtures/poisoned-act').withPathSensitivity(PathSensitivity.RELATIVE)
   // The eval's questions and their key, and the reference report with its check by hand: a changed
   // label is checked against the law again.
   inputs.files('evals/questions.yaml', 'evals/must-cite.yaml', 'evals/reference-check.yaml', 'evals/reference-report.md').withPathSensitivity(PathSensitivity.RELATIVE)
@@ -115,6 +119,13 @@ tasks.register('compareVariants', JavaExec) {
   classpath = sourceSets.eval.runtimeClasspath
   mainClass = 'com.agentlab.regulation.evals.CompareVariants'
   workingDir = projectDir
+}
+
+// Records the model replies that business tests replay (README, Recorded model replies).
+apply from: rootProject.file('platform-test/model-recordings.gradle')
+modelRecordings('com.agentlab.regulation.evals.RecordModelReplies', sourceSets.eval.runtimeClasspath)
+tasks.named('recordModelReplies') {
+  jvmArgs nativeAccess
 }
 
 // How well search finds what the eval's answers must cite (README, Evals). Free: it needs Docker and no key.

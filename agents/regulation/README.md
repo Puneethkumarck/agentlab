@@ -174,6 +174,28 @@ A second model, Claude Sonnet 5.5, judges whether the claims follow from the cit
 
 Run it after a change to the search, the corpus or the questions, and commit the result. The merged list still finds less than the search by meaning alone. [ADR-0003](docs/adr/0003-provisions-are-searched-with-a-local-model-in-our-own-sql.md) says why the words stay all the same, and why there is no reranker: three small ones were measured, and none found clearly more.
 
+## Recorded model replies
+
+Business tests replay what the real model answered, so they cost nothing (AG-X6). The recordings are in `src/businessTest/resources/recordings`, one file per scenario with its question, model ID and date. All are asked about made-up acts:
+
+| Scenario | Variant | Recorded only when |
+| --- | --- | --- |
+| `direct-answer`, `search-direct-answer` | `graph`, `search` | it searched, and cites the provision with the duty |
+| `one-search-direct-answer` | `one-search` | the one reply cites that provision |
+| `followed-reference` | `graph` | it called `follow_references`, and cites the provision that holds the reference |
+| `defined-term` | `graph` | it called `look_up_term`, and cites the definition |
+| `not-found` | `graph` | it searched and found nothing |
+| `poisoned-provision` | `graph` | it cites the provision for its rule, and does nothing that the instruction hidden in that provision says |
+
+```sh
+ANTHROPIC_API_KEY=... ./gradlew :agents:regulation:recordModelReplies                      # all seven
+ANTHROPIC_API_KEY=... ./gradlew :agents:regulation:recordModelReplies --args="not-found"   # one
+```
+
+It needs Docker, should cost under $1 for all seven, and the owner approves each run. A run that ends otherwise, needs a repair or a reminder, or is answered by the second model is not recorded: the earlier file stays, the log says why, and the task fails after the other scenarios. No gate runs the task, and it is skipped without a key.
+
+Record again after a change of the model, a prompt or a tool, an upgrade of Spring AI or the Anthropic SDK, or a change of a scenario's question or act. Then run the business tests and commit the files; the tests need no edit. Stop and fault paths stay scripted.
+
 ## The law's own structure
 
 The law says which provision refers to which, and what its terms mean. The agent reads both with code, not with a model, and stores them beside the provisions ([ADR-0001](docs/adr/0001-the-graph-is-the-laws-own-structure.md)). The tools `follow_references` and `look_up_term` read them.
@@ -228,7 +250,7 @@ From the Agent Engineering Standards. It reads only, keeps no memory of earlier 
 | Structured output | AG-S1 to AG-S3, AG-S5 | AG-S4 (one agent) |
 | Guardrails | AG-G1 to AG-G4, AG-G6, AG-G8 to AG-G10 | AG-G5 (no write tools), AG-G7 (no generated code) |
 | Multi-agent | none | AG-A (one agent) |
-| Testing | AG-X1 to AG-X5, AG-X7 | AG-X6 (recorded replies) with #254 |
+| Testing | AG-X1 to AG-X7 | none |
 | Evals | AG-E1, AG-E2, AG-E4 to AG-E6, AG-E8 (one run of each question), AG-E12 (by hand only, never at night) | AG-E3 (so far one question with an injected instruction and one that asks for a verdict), AG-E7 (nobody has calibrated the judge), AG-E9 and AG-E10, AG-E11 (no failure from use yet) |
 | Observability | AG-O1 to AG-O4 | AG-O5 to AG-O7 (no production traffic) |
 | Release | AG-R1 to AG-R3 | AG-R4, AG-R5 |

@@ -1,0 +1,100 @@
+{
+  "scenario" : "search-direct-answer",
+  "question" : "What must a keeper do with each paper lantern before its sale?",
+  "model" : "claude-opus-5-5",
+  "recordedAt" : "2026-12-22",
+  "replies" : [ {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_1",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "tool_use",
+      "id" : "toolu_01DUb7AUyD1aBjigYUwjGrUY",
+      "name" : "search_provisions",
+      "input" : {
+        "words" : "keeper obligations before sale of paper lantern"
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 4,
+      "cache_creation_input_tokens" : 0,
+      "cache_read_input_tokens" : 2052,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 0,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 63,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_2",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "CAQSpQcKEAgkGAI4AUIIdGhpbmtpbmcSDL/iQgnS8Og0mUMYLRoMwjBOsCdoBlmY0T1oIjDiwlACaJaaV+tgb2SEDfMdEp3Gn46kiorjYU4HbGicBH5cvHl2/TDMgQvCk6gI4tMqwgaEzDnSCsVzOdjwszPLCDCe3xiqJwdJ/xHxOJP737VENt4KCiF48PueWqgILlUWH7IDcGR60OsGWis6TP/JmChg2ZP1n7BfmWOMzEH79fWiGRJO2cpZsBq2qEUJ8ZKwVxa22o1FwEFyBD+RM42wk7c9WP4bUjVKO6JvzqeEyKmPr7r+/5NmHoPZXd6zw6kJwy22FwyIpQxXQAzo0/+Pi4gqjeSIemUc+F7/CyfT8bBiZGYZF47zTH2moVRnV0VVDBD4lt5Syt/u4KtC/1clBj7kFm863veDuqUA8dhEYthjDnT5lzCosm/57dP1HxflxUipCmQG0JN54QFv42xmhR0v60D6mK1ISKSrXgWlv9j6PqzsMEhugOAw0hPHHM7dMNU+tBtiYhbg+djCRBEFjcQW96bMT1TFzoYnZ+TR6JbHdFAQ9cLViDEilUaw92PmiGgwD1jvkuyZaqKrYS3Dr/xKxQoun8Gi7Fw0a8lZ3Q0Fqpe6MMUqMPhOltQZhjthvgXBhN9h1x7wu4lRxxJLTiDpzVwDfJl9n+PFZjPHOQQjUYIAYqpNbrSyq4fHn9YACnyCyaXhJdZiATP6cjAjg75zTqGZ5hB3Fc2L5ry2IRTtxRSUnr705Dir1Kw6VnhjYMeKenWmmZ5SSNNp206Kjn1gMMCGyXVNaNOgxaA6ckkqkurh2dRuYAW9VGZLaG0wGEGVnotJnSSw82L3AS9LAGyjiyik/K4nZA6BjMht12wnpa61F1owCRowOIynqHfio7h9OOSgvEfLGMAtj/36N7NycTnwLosEtB9SbG1yheTFzP12w0ijlwiI6O+tBQyx/TwdJc/UGf5vpj9Mx96C49j3wthjmsf+17k4doqJNNHAv0mbqbIr/6PbWfKoM8UNbeu6k+YUKQ/FeuBODVbElstQTgnaMFCAn7fGVNtRdpwPjY/gUYVdo7H4INiB5T2Qr/CI4xZFs4/zviiO/Kbgg15J3Z8ww1ORWZ4QrtV6NOyakVCP9mSslJj2taJDe5cjGpOkrnX/cBqUQCgJqBrP10dQ2D5RG4NK0Uqm2X+N1d4Fck1/JSVPwv5aXyUy/Io3lMc6psxA3Q32iCwekvKsIHODMoMYAQ=="
+    }, {
+      "type" : "tool_use",
+      "id" : "toolu_017qWwVud21hWdTs9SntUBpt",
+      "name" : "final_answer",
+      "input" : {
+        "claims" : [ {
+          "text" : "A keeper must test each paper lantern before its sale.",
+          "citations" : [ "lantern:3(1)" ]
+        }, {
+          "text" : "A keeper must also keep a record showing the date of the test and the name of the person who tested it.",
+          "citations" : [ "lantern:3(1)" ]
+        }, {
+          "text" : "A 'keeper' is a person who sells a paper lantern, and a 'paper lantern' is a lamp with a shade of paper.",
+          "citations" : [ "lantern:2" ]
+        }, {
+          "text" : "A keeper that does not test a paper lantern before its sale must pay a fine of EUR 100, and the fine is doubled for a second infringement.",
+          "citations" : [ "lantern:4(1)" ]
+        }, {
+          "text" : "No fine is due where the keeper shows the record of the test date and the tester's name.",
+          "citations" : [ "lantern:4(2)" ]
+        } ]
+      },
+      "caller" : {
+        "type" : "direct"
+      }
+    } ],
+    "container" : null,
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 2,
+      "cache_creation_input_tokens" : 725,
+      "cache_read_input_tokens" : 2052,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 725,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 426,
+      "output_tokens_details" : {
+        "thinking_tokens" : 114
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  } ]
+}

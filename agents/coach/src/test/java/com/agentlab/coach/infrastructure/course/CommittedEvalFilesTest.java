@@ -2,17 +2,19 @@ package com.agentlab.coach.infrastructure.course;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.agentlab.coach.application.config.CourseProperties;
 import com.agentlab.coach.domain.course.Course;
 import com.agentlab.coach.test.eval.GradedAnswers;
 import com.agentlab.coach.test.eval.Scenario;
 import com.agentlab.coach.test.eval.Scenario.Kind;
 import com.agentlab.coach.test.eval.ScenarioSet;
+import com.agentlab.platform.guard.InjectionMarkerGuard;
+import com.agentlab.platform.guard.PiiGuard;
 
 import java.nio.file.Path;
+import java.util.List;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
-import org.mapstruct.factory.Mappers;
 
 class CommittedEvalFilesTest {
 
@@ -20,11 +22,7 @@ class CommittedEvalFilesTest {
   private static final GradedAnswers ANSWERS =
       GradedAnswers.load(Path.of("evals/graded-answers.yaml"));
 
-  private final Course course =
-      new CourseFileAdapter(
-              new CourseProperties(Path.of("course/course.yaml")),
-              Mappers.getMapper(CourseFileMapper.class))
-          .read();
+  private final Course course = CourseFiles.read(Path.of("course/course.yaml"));
 
   @Test
   void shouldHoldScenariosThatFitTheCourseAndCanBeGraded() {
@@ -96,5 +94,20 @@ class CommittedEvalFilesTest {
 
     // then
     assertThat(partlyRight).isNotEmpty();
+  }
+
+  @Test
+  void shouldHoldNoTextThatAGuardStops() {
+    // given
+    var guards = List.of(new InjectionMarkerGuard(), new PiiGuard());
+
+    // when
+    var stopped =
+        Stream.concat(SCENARIOS.texts(), ANSWERS.texts())
+            .filter(text -> guards.stream().anyMatch(guard -> guard.check(text).isPresent()))
+            .toList();
+
+    // then
+    assertThat(stopped).isEmpty();
   }
 }
