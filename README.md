@@ -46,7 +46,7 @@ Three so far, and a fourth being built. Who decides what happens next? **Each ha
 | 1 | [Research assistant](agents/research/README.md) | Answers one factual question from Wikipedia, Open-Meteo and Frankfurter, with citations | `POST /v1/questions` | Built, with two interchangeable agent loops | [Its story](agents/research/README.md#the-story-in-pictures) |
 | 2 | [Stablecoin news desk](agents/newsdesk/README.md) | Turns one captured day of news feeds into a digest of stories about stablecoins and AI agents that handle money | `POST /v1/digests` | All six variants built (`chain`, the default, `route`, `parallel`, `orchestrator-workers`, `evaluator-optimizer` and `baseline`) | [Its story](agents/newsdesk/README.md#the-story-in-pictures) |
 | 3 | [Team Slack agent](agents/repodesk/README.md) | Answers a team's questions in Slack threads from its GitHub repository, with links to the sources | Slack (Socket Mode) | Built; see its [go-live checklist](agents/repodesk/docs/go-live.md) before use | [Its story](agents/repodesk/README.md#the-story-in-pictures) |
-| 4 | [Regulation assistant](agents/regulation/README.md) | Will answer questions about stablecoin law with the exact provisions | `POST /v1/searches` | Being built: it holds MiCA and finds provisions, and answers nothing yet | |
+| 4 | [Regulation assistant](agents/regulation/README.md) | Answers questions about stablecoin law and cites the exact provisions | `POST /v1/questions` | Being built: it answers from MiCA; how well has not been measured yet | |
 
 Nine more are planned, each with something new to learn.
 
@@ -173,7 +173,7 @@ These variables are read from your shell by `compose.yaml`. Each agent's own set
 
 | Variable | Used by | Default | Purpose |
 | --- | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | All agents but the regulation assistant | | Access to Claude |
+| `ANTHROPIC_API_KEY` | All agents | | Access to Claude |
 | `CHAT_MODEL` | Research assistant | `anthropic` | Model provider. In the stack, `openai` selects NVIDIA's hosted API. The news desk and the Slack agent run on Claude only |
 | `NVIDIA_API_KEY` | Research assistant | | Key for `CHAT_MODEL=openai` |
 | `SLACK_APP_TOKEN`, `SLACK_BOT_TOKEN` | Team Slack agent | | Slack connection. Set both or neither |
