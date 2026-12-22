@@ -2,6 +2,8 @@ package com.agentlab.coach.domain.session;
 
 import static java.util.stream.Collectors.toCollection;
 
+import com.agentlab.coach.domain.exceptions.TurnNotFoundException;
+
 import lombok.Builder;
 
 import java.time.Instant;
@@ -19,7 +21,8 @@ public record StudySession(
     Instant openedAt,
     @Nullable Instant closedAt,
     List<Turn> turns,
-    @Nullable Summary summary) {
+    @Nullable Summary summary,
+    @Nullable ForkPoint forkedFrom) {
 
   public StudySession {
     turns = List.copyOf(turns);
@@ -32,6 +35,20 @@ public record StudySession(
 
   public int nextTurnNumber() {
     return turns.size() + 1;
+  }
+
+  public StudySession forkedAfter(int turn, UUID forkId, Instant now) {
+    if (turn < 1 || turn > turns.size()) {
+      throw TurnNotFoundException.of(id, turn);
+    }
+    return StudySession.builder()
+        .id(forkId)
+        .learner(learner)
+        .openedAt(now)
+        .turns(turns.subList(0, turn))
+        .summary(summary != null && summary.lastTurn() < turn ? summary : null)
+        .forkedFrom(new ForkPoint(id, turn))
+        .build();
   }
 
   public Set<String> usedConcepts() {

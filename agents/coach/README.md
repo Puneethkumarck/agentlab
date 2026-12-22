@@ -57,6 +57,19 @@ A learner has one open session at a time, and a session takes one turn at a time
 
 A run has at most 8 model calls, 60,000 tokens and 120 seconds (`coach.turn.run` in `application.yml`).
 
+### Go back to an earlier turn
+
+Fork the session after a turn, and go on from there. `afterTurn` is the turn's number, as reading the session shows it.
+
+```sh
+curl -s localhost:8084/v1/learners/ada/sessions/$session/forks \
+  -H 'Content-Type: application/json' -d '{"afterTurn": 1}'
+```
+
+The reply is a new session with copies of the turns up to there. `forkedFrom` names where it came from. It is now the open session, and the one that was open is closed. The first session keeps all its turns.
+
+A fork changes no memories and no reviews, because you did say it and did answer (both are still to be built: #272, #275).
+
 ### Long sessions
 
 Every turn sends the earlier turns to the model. When they come to more than about 12,000 tokens, the model gets a summary of the older turns, and the last four word for word (`coach.turn.compaction` in `application.yml`).
