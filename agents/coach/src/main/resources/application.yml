@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: coach
+  # What the coach stores: the local stack's Postgres, shared with other agents (docs/adr/0004).
+  datasource:
+    url: jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:agentlab}
+    username: ${DATABASE_USERNAME:agentlab}
+    password: ${DATABASE_PASSWORD:agentlab}
+    hikari:
+      # Milliseconds.
+      connection-timeout: 2000
+      maximum-pool-size: ${DATABASE_POOL_SIZE:5}
+      data-source-properties:
+        # Seconds.
+        connectTimeout: 2
+        socketTimeout: 5
+  flyway:
+    # A schema and history of its own: other agents may use the same database.
+    locations: classpath:db/coach
+    default-schema: coach
+    table: coach_schema_history
+  jooq:
+    sql-dialect: postgres
+
+# platform-core prices every run, so it needs the pinned model although no request calls one yet.
+agentlab:
+  model:
+    ids:
+      anthropic: claude-opus-5-5
+    fallback-ids:
+      anthropic: claude-sonnet-5-5
+    # USD per million tokens (platform.claude.com/docs/en/about-claude/pricing).
+    prices:
+      "[claude-opus-5-5]": { input: 4, output: 20, cache-read: 0.20, cache-write: 5 }
+      "[claude-sonnet-5-5]": { input: 2, output: 10, cache-read: 0.10, cache-write: 2.50 }
+
+coach:
+  course:
+    # The YAML file with the concepts and their questions, relative to the module.
+    file: ${COACH_COURSE_FILE:course/course.yaml}
+
+application:
+  api:
+    error-docs-url: https://github.com/Puneethkumarck/agentlab/blob/main/agents/coach/ERRORS.md
