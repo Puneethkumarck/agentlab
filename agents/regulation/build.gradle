@@ -1,0 +1,49 @@
+plugins {
+  id 'org.springframework.boot'
+}
+
+description = 'Agent 4: regulation assistant (answers questions about stablecoin law with cited provisions).'
+
+dependencies {
+  implementation project(':platform-core')
+  implementation libs.spring.boot.starter.webmvc
+  implementation libs.spring.boot.starter.validation
+  implementation libs.spring.boot.starter.actuator
+  implementation libs.spring.boot.starter.opentelemetry
+  implementation libs.spring.boot.starter.jooq
+  implementation libs.spring.boot.starter.flyway
+  runtimeOnly libs.flyway.postgresql
+  runtimeOnly libs.postgresql
+  implementation libs.jsoup
+  annotationProcessor libs.spring.boot.configuration.processor
+
+  testImplementation project(':platform-test')
+  testImplementation testFixtures(project(':platform-test'))
+  testImplementation libs.jackson.yaml
+  testFixturesApi project(':platform-test')
+}
+
+// The image's Dockerfile copies this jar by name.
+tasks.named('bootJar') {
+  archiveFileName = 'regulation.jar'
+}
+
+// RegulationComposeTest and ErrorCodesDocumentedTest read files outside their source set.
+tasks.named('test') {
+  inputs.files(rootProject.file('compose.yaml'), rootProject.file('.dockerignore'), file('Dockerfile'), file('ERRORS.md'))
+}
+
+tasks.withType(Test).configureEach {
+  // The corpus (the default folder) sits outside every source set: a change to it reruns the tests.
+  inputs.dir('corpus').withPathSensitivity(PathSensitivity.RELATIVE)
+  // A developer's settings would point the tests at another corpus, or at the owner's database.
+  environment.keySet().removeAll([
+    'REGULATION_CORPUS_DIR',
+    'DATABASE_HOST',
+    'DATABASE_PORT',
+    'DATABASE_NAME',
+    'DATABASE_POOL_SIZE',
+    'DATABASE_USERNAME',
+    'DATABASE_PASSWORD'
+  ])
+}

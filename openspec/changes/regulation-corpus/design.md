@@ -10,7 +10,7 @@ The agent's ADR-0001 decides that the graph is read by code and kept in ordinary
 - **Which parts are provisions.** An article, a numbered paragraph, a labelled point. An article without numbered paragraphs has its points directly below it. A dash item, a footnote, a version marker (▼B) and a quoted amendment (from ‘ to ’) are no provisions. Dash items and quoted amendments stay in the text of the provision that holds them.
 - **Text.** A provision's text is everything it says, its points included, so it can be read and cited alone. Its opening is what stands before its first point, which a later issue shows above a single point. Footnote marks are left out of both. Each paragraph, point and dash item starts on a line of its own.
 - **A parser that cannot be sure fails.** Two provisions with one address, an article without a number or title, or no article at all stop the start. A silently missing article would later look like "not found".
-- **Hash.** SHA-256 over the parser's version, the manifest and each file's own SHA-256, which is checked against the manifest first.
+- **Hash.** SHA-256 over the parser's version and the manifest. The manifest holds each file's SHA-256, and every file is checked against it first.
 - **Storing once.** One transaction takes a Postgres advisory lock, compares the stored hash, and replaces everything when it differs. A second instance waits for the lock, then finds the hash it wants. Loading runs before the readiness probe turns green.
 - **Manifest as JSON**, read with the Jackson that Spring Boot brings.
 - **Corpus as files next to the module** (`agents/regulation/corpus`), copied into the image, like the news desk's fixture days. `regulation.corpus.directory` moves it.

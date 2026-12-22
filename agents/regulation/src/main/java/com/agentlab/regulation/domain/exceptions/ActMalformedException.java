@@ -1,0 +1,21 @@
+package com.agentlab.regulation.domain.exceptions;
+
+public class ActMalformedException extends InternalException {
+
+  private ActMalformedException(String message) {
+    super(message);
+  }
+
+  public static ActMalformedException noArticle(String act) {
+    return new ActMalformedException("The act %s has no article".formatted(act));
+  }
+
+  public static ActMalformedException articleWithoutNumberOrTitle(String act, String element) {
+    return new ActMalformedException(
+        "The act %s has an article without a number or a title at %s".formatted(act, element));
+  }
+
+  public static ActMalformedException repeatedAddress(String address) {
+    return new ActMalformedException("Two provisions have the address %s".formatted(address));
+  }
+}

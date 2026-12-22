@@ -1,0 +1,54 @@
+package com.agentlab.regulation;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.agentlab.regulation.api.model.ActResponse;
+
+import java.net.URI;
+import java.time.LocalDate;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.HttpMethod;
+
+class ActsBusinessTest extends BusinessTest {
+
+  ActsBusinessTest(@LocalServerPort int port) {
+    super(port);
+  }
+
+  @Test
+  void shouldListTheActsItHoldsAndSayThatTheyHaveNoLegalEffect() {
+    // when
+    var response = acts();
+
+    // then
+    assertThat(response.acts())
+        .containsExactly(
+            new ActResponse(
+                "lantern",
+                "Lantern Regulation",
+                "Regulation on paper lanterns, made up for tests",
+                "TEST-LANTERN",
+                LocalDate.parse("2026-01-31"),
+                URI.create("https://example.org/lantern"),
+                "Made up for tests",
+                14));
+    assertThat(response.notice()).contains("no legal effect", "Official Journal", "authentic");
+  }
+
+  @ParameterizedTest
+  @CsvSource({"DELETE,/v1/acts,405", "GET,/v1/nothing,404"})
+  void shouldAnswerAWrongRequestWithItsErrorCode(String method, String path, int status) {
+    // when
+    var response = refused(HttpMethod.valueOf(method), path);
+
+    // then
+    assertThat(response.getStatusCode().value()).isEqualTo(status);
+    assertThat(response.getBody().code()).isEqualTo("AGL-REG-0003");
+    assertThat(response.getBody().details().documentLink())
+        .endsWith("agents/regulation/ERRORS.md#agl-reg-0003");
+  }
+}

@@ -1,0 +1,170 @@
+package com.agentlab.regulation.infrastructure.corpus;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
+
+import com.agentlab.regulation.application.config.CorpusProperties;
+import com.agentlab.regulation.domain.corpus.ActDetails;
+import com.agentlab.regulation.domain.exceptions.CorpusUnreadableException;
+
+import java.io.IOException;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.mapstruct.factory.Mappers;
+
+class CorpusFolderAdapterTest {
+
+  private static final Path LANTERN = Path.of("src/testFixtures/corpus");
+
+  @TempDir private Path folder;
+
+  private CorpusFolderAdapter files;
+
+  @BeforeEach
+  void copyTheLanternRegulation() throws IOException {
+    Files.copy(LANTERN.resolve("manifest.json"), folder.resolve("manifest.json"));
+    Files.copy(LANTERN.resolve("lantern.xhtml"), folder.resolve("lantern.xhtml"));
+    files =
+        new CorpusFolderAdapter(
+            new CorpusProperties(folder),
+            new EuActParser(),
+            Mappers.getMapper(ManifestMapper.class));
+  }
+
+  @Test
+  void shouldReadEachActWithItsDetailsAndProvisions() {
+    // given
+    var expected =
+        ActDetails.builder()
+            .key("lantern")
+            .shortName("Lantern Regulation")
+            .title("Regulation on paper lanterns, made up for tests")
+            .identifier("TEST-LANTERN")
+            .version(LocalDate.parse("2026-01-31"))
+            .origin(URI.create("https://example.org/lantern"))
+            .licence("Made up for tests")
+            .build();
+
+    // when
+    var acts = files.read();
+
+    // then
+    assertThat(acts)
+        .singleElement()
+        .satisfies(act -> {
+          assertThat(act.details()).isEqualTo(expected);
+          assertThat(act.provisions())
+              .extracting(provision -> provision.address().toString())
+              .containsExactly(
+                  "lantern:1",
+                  "lantern:2",
+                  "lantern:2(1)",
+                  "lantern:2(2)",
+                  "lantern:3",
+                  "lantern:3(1)",
+                  "lantern:3(1)(a)",
+                  "lantern:3(1)(b)",
+                  "lantern:3(1)(b)(i)",
+                  "lantern:3(1)(b)(ii)",
+                  "lantern:3(2)",
+                  "lantern:4",
+                  "lantern:4(1)",
+                  "lantern:4(2)");
+        });
+  }
+
+  @Test
+  void shouldKeepItsHashWhileNothingChanges() {
+    // when
+    var hash = files.hash();
+
+    // then
+    assertThat(hash).hasSize(64).isEqualTo(files.hash());
+  }
+
+  @Test
+  void shouldChangeItsHashWithTheManifest() throws IOException {
+    // given
+    var before = files.hash();
+    var manifest = folder.resolve("manifest.json");
+    Files.writeString(manifest, Files.readString(manifest).replace("2026-01-31", "2026-02-28"));
+
+    // when
+    var after = files.hash();
+
+    // then
+    assertThat(after).isNotEqualTo(before);
+  }
+
+  @Test
+  void shouldRefuseAFileThatDiffersFromItsManifest() throws IOException {
+    // given
+    var act = folder.resolve("lantern.xhtml");
+    Files.writeString(act, Files.readString(act).replace("EUR 100", "EUR 900"));
+
+    // when
+    var thrown = catchThrowable(files::hash);
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(CorpusUnreadableException.class)
+        .hasMessageContaining("lantern.xhtml")
+        .hasMessageContaining("SHA-256");
+  }
+
+  @Test
+  void shouldRefuseAMissingFile() throws IOException {
+    // given
+    Files.delete(folder.resolve("lantern.xhtml"));
+
+    // when
+    var thrown = catchThrowable(files::hash);
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(CorpusUnreadableException.class)
+        .hasMessageContaining("lantern.xhtml");
+  }
+
+  @Test
+  void shouldRefuseAManifestThatLeavesOutTheLicence() throws IOException {
+    // given
+    var manifest = folder.resolve("manifest.json");
+    Files.writeString(manifest, Files.readString(manifest).replace("\"licence\"", "\"other\""));
+
+    // when
+    var thrown = catchThrowable(files::hash);
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(CorpusUnreadableException.class)
+        .hasMessageContaining("manifest.json");
+  }
+
+  @Test
+  void shouldHoldMicaInTheDefaultFolder() {
+    // given
+    var defaults =
+        new CorpusFolderAdapter(
+            new CorpusProperties(Path.of("corpus")),
+            new EuActParser(),
+            Mappers.getMapper(ManifestMapper.class));
+
+    // when
+    var acts = defaults.read();
+
+    // then
+    assertThat(acts)
+        .singleElement()
+        .satisfies(act ->
+            assertThat(act.details())
+                .returns("02023R1114-20240109", ActDetails::identifier)
+                .returns(LocalDate.parse("2024-01-09"), ActDetails::version));
+  }
+}
