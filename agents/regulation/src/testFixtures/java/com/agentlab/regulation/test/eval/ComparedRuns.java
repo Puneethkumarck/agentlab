@@ -76,7 +76,10 @@ record ComparedRuns(Map<EvalVariant, List<SavedRun>> byVariant) {
 
   private static SavedRun.About sharedWith(SavedRun run, SavedRun.About first) {
     var settings = new HashMap<>(run.about().settings());
-    SAME_FOR_ALL.forEach(name -> settings.put(name, String.valueOf(first.settings().get(name))));
+    settings.keySet().removeAll(SAME_FOR_ALL);
+    first.settings().entrySet().stream()
+        .filter(setting -> SAME_FOR_ALL.contains(setting.getKey()))
+        .forEach(setting -> settings.put(setting.getKey(), setting.getValue()));
     return new SavedRun.About(first.model(), run.about().variant(), settings, first.day());
   }
 

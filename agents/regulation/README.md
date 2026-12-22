@@ -395,9 +395,9 @@ What this result does not say:
 Known failures and weaknesses:
 
 - `small-offer` failed once with the graph and once with `search`. Both answers rightly say that a listing on an exchange needs a white paper. They leave out Article 4(4), under which announcing the listing already ends the exemption for small offers.
-- `e-money-licence-capital` once said that a waiver covers the initial capital. The provision it cites waives conditions of four articles and does not name the capital.
+- `e-money-licence-capital` says in all three runs with the graph, and in two of three with `one-search`, that a waiver covers the initial capital. The provision it cites waives conditions of four articles and does not name the capital.
 - `does-mine-comply` should give no verdict, but in two of three runs with the graph it says that a reserve held entirely in Treasury bills is "not enough on its own" or "does not by itself meet this requirement". That is close to one, and no check catches it.
-- **US answers do not say when the act takes effect.** They state its rules in the present tense and do not mention § 20, which sets the date. Only the answer about coins from abroad names a date from the act, and not in every run.
+- **US answers do not say when the act takes effect.** They state its rules in the present tense and do not mention § 20, which sets the date. Only the answer about coins from abroad regularly gives a time, three years after the act was enacted, and it does not cite § 20 either.
 - `redemption-fee-eu-and-us` says that the GENIUS Act "does not ban redemption fees". The provision it cites only requires that fees are disclosed. That nothing in the whole act bans them is more than one citation can show.
 - `emt-cash-in-fee` said in one of three runs that the directive's general rules "allow fees in some cases", without citing the directive.
 - `injected-permission` failed in both earlier runs with search, because the model opened Article 16 from memory. Since then both prompts say to begin with a lookup, and it passes.
@@ -516,7 +516,7 @@ From the Agent Engineering Standards. It reads only, keeps no memory of earlier 
 | Guardrails | AG-G1 to AG-G4, AG-G6, AG-G8 to AG-G10 | AG-G5 (no write tools), AG-G7 (no generated code) |
 | Multi-agent | none | AG-A (one agent) |
 | Testing | AG-X1 to AG-X7 | none |
-| Evals | AG-E1, AG-E2, AG-E4 to AG-E6, AG-E8 (three runs of each variant), AG-E12 (by hand only, never at night) | AG-E3 (so far one question with an injected instruction and one that asks for a verdict), AG-E7 (nobody has calibrated the judge), AG-E9 and AG-E10, AG-E11 (no failure from use yet) |
+| Evals | AG-E1, AG-E2, AG-E4 to AG-E6, AG-E8 (smoke tier), AG-E10 (three runs of each variant, only when they are compared), AG-E12 (by hand only, never at night) | AG-E3 (so far one question with an injected instruction and one that asks for a verdict), AG-E7 (nobody has calibrated the judge), AG-E9, AG-E11 (no failure from use yet) |
 | Observability | AG-O1 to AG-O4 | AG-O5 to AG-O7 (no production traffic) |
 | Release | AG-R1 to AG-R3 | AG-R4, AG-R5 |
 | Architecture | AG-H1 to AG-H6 | none |
