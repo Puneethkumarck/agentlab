@@ -6,6 +6,7 @@ import static java.util.stream.Collectors.toList;
 
 import com.agentlab.regulation.api.model.ApiError;
 import com.agentlab.regulation.application.config.ApiProperties;
+import com.agentlab.regulation.domain.exceptions.SearchTooLongException;
 import com.agentlab.regulation.domain.exceptions.UnknownActException;
 
 import lombok.RequiredArgsConstructor;
@@ -37,7 +38,6 @@ public class RegulationExceptionHandler {
 
   @ExceptionHandler(MethodArgumentNotValidException.class)
   ResponseEntity<ApiError> invalidRequest(MethodArgumentNotValidException exception) {
-    log.info("Rejected request: {}", exception.getMessage());
     var errors =
         exception.getBindingResult().getFieldErrors().stream()
             .collect(
@@ -47,6 +47,7 @@ public class RegulationExceptionHandler {
                         error ->
                             Objects.requireNonNullElse(error.getDefaultMessage(), "is invalid"),
                         toList())));
+    log.info("Rejected request fields={}", errors.keySet());
     return badRequest(ErrorCodes.INVALID_REQUEST, "Request validation failed", errors);
   }
 
@@ -54,6 +55,13 @@ public class RegulationExceptionHandler {
   ResponseEntity<ApiError> unreadableRequest(HttpMessageNotReadableException exception) {
     log.info("Rejected unreadable request: {}", exception.getMessage());
     return badRequest(ErrorCodes.INVALID_REQUEST, "Malformed request body", null);
+  }
+
+  @ExceptionHandler(SearchTooLongException.class)
+  ResponseEntity<ApiError> searchTooLong(SearchTooLongException exception) {
+    log.info("Refused request: {}", exception.getMessage());
+    return badRequest(
+        ErrorCodes.INVALID_REQUEST, Objects.requireNonNull(exception.getMessage()), null);
   }
 
   @ExceptionHandler(UnknownActException.class)

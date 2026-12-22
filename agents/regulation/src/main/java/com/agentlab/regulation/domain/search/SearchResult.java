@@ -6,7 +6,7 @@ import lombok.Builder;
 
 import org.jspecify.annotations.Nullable;
 
-@Builder
+@Builder(toBuilder = true)
 public record SearchResult(
     ProvisionAddress address,
     String pinpoint,

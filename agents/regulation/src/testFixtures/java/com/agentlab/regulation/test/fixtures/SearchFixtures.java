@@ -1,13 +1,19 @@
 package com.agentlab.regulation.test.fixtures;
 
+import static java.util.stream.Collectors.toMap;
 import static lombok.AccessLevel.PRIVATE;
 
+import com.agentlab.regulation.domain.corpus.Provision;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
+import com.agentlab.regulation.domain.corpus.ProvisionKind;
 import com.agentlab.regulation.domain.search.Embedding;
+import com.agentlab.regulation.domain.search.SearchEntry;
 import com.agentlab.regulation.domain.search.SearchResult;
+import com.agentlab.regulation.domain.search.SearchableAct;
 
 import lombok.NoArgsConstructor;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.IntStream;
 
@@ -23,6 +29,23 @@ public final class SearchFixtures {
         .text("Text of " + address)
         .meaningRank(1)
         .build();
+  }
+
+  public static SearchableAct provisionsAt(String act, int count) {
+    var provisions =
+        IntStream.rangeClosed(1, count)
+            .mapToObj(number -> ProvisionAddress.ofArticle(act, String.valueOf(number)))
+            .map(address -> ActFixtures.written(address, ProvisionKind.ARTICLE, "glass", "glass"))
+            .toArray(Provision[]::new);
+    var entries =
+        Arrays.stream(provisions)
+            .map(Provision::address)
+            .collect(
+                toMap(
+                    address -> address,
+                    address ->
+                        new SearchEntry("glass", atAngle(Integer.parseInt(address.article())))));
+    return new SearchableAct(ActFixtures.actOf(act, provisions), entries);
   }
 
   public static Embedding atAngle(double degrees) {

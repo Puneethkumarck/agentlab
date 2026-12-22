@@ -81,6 +81,25 @@ class SearchTextsTest {
   }
 
   @Test
+  void shouldSearchWhatAnArticleSaysBeforeItsFirstParagraph() {
+    // given
+    var act =
+        actOf(
+            "shop",
+            written(ARTICLE_1, ARTICLE, "In winter:\n1. Sell.", "In winter:"),
+            written(PARAGRAPH_1, PARAGRAPH, "Sell.", "Sell."));
+
+    // when
+    var texts = SearchTexts.of(act, text -> true);
+
+    // then
+    assertThat(texts)
+        .containsExactly(
+            new SearchText(ARTICLE_1, "Scope\nIn winter:"),
+            new SearchText(PARAGRAPH_1, "Scope\nSell."));
+  }
+
+  @Test
   void shouldRefuseATextThatFitsInNoWay() {
     // given
     var act =
@@ -93,6 +112,8 @@ class SearchTextsTest {
     var thrown = catchThrowable(() -> SearchTexts.of(act, text -> false));
 
     // then
-    assertThat(thrown).isInstanceOf(ActMalformedException.class).hasMessageContaining("shop:1(1)");
+    assertThat(thrown)
+        .isInstanceOf(ActMalformedException.class)
+        .hasMessage("The embedding model cannot read the own words of shop:1(1) whole");
   }
 }

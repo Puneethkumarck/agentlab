@@ -8,6 +8,8 @@ public interface TextEmbedder {
 
   boolean fits(String text);
 
+  boolean fitsSearch(String words);
+
   List<Embedding> embedProvisions(List<String> texts);
 
   Embedding embedSearch(String words);

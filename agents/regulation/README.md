@@ -32,7 +32,7 @@ The agent has no login, so keep its port on your own machine.
 
 ## Search
 
-`POST /v1/searches` takes `words` (at most 400 characters) and, optionally, `acts`, a list of act keys such as `mica`. It returns up to 20 provisions, the best first. No model is called and nothing leaves your machine.
+`POST /v1/searches` takes `words` (at most 400 characters) and, optionally, `acts`, a list of at most 20 act keys such as `mica`. It returns up to 20 provisions, the best first. No model is called and nothing leaves your machine.
 
 Each provision is found in two ways, and the two lists are merged:
 
@@ -55,7 +55,7 @@ A paragraph is searched whole, with the title of its article in front. The few t
 
 **How a provision is addressed.** `mica:36(1)(a)` is point (a) of paragraph 1 of Article 36. A paragraph's text includes its points and the unnumbered sentences after it, so each provision can be read alone. What MiCA inserts into other laws (Articles 146 and 147) is text of those articles, not provisions of its own.
 
-**When it is stored.** At the start, before the agent reports ready. It compares a hash of the manifest, the parser's version and the embedding model with the stored one, and replaces everything in one transaction when they differ. A file whose SHA-256 is not the one in [`manifest.json`](corpus/manifest.json) stops the start.
+**When it is stored.** At the start, before the agent reports ready. It compares a hash of the manifest, the parser's version, the way provisions are split for search and the embedding model with the stored one, and replaces everything in one transaction when they differ. A file whose SHA-256 is not the one in [`manifest.json`](corpus/manifest.json) stops the start.
 
 **To add or replace an act:** put the official file in `corpus`, add its entry to `manifest.json` with its SHA-256 (`shasum -a 256`), and raise `EuActParser.VERSION` if the parser changed. Consolidated EU acts come from the Publications Office:
 

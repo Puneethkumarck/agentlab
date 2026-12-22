@@ -45,6 +45,7 @@ class SearchHandlerTest {
     var results = List.of(result("lamps:1(1)"));
     given(repository.heldActs())
         .willReturn(List.of(new HeldAct(details("lamps"), 2), new HeldAct(details("bells"), 2)));
+    given(embedder.fitsSearch("stock")).willReturn(true);
     given(embedder.embedSearch("stock")).willReturn(embedding);
     given(provisions.search(query, embedding)).willReturn(results);
 

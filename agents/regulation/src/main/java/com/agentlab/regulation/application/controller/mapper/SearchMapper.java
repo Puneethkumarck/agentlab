@@ -14,11 +14,10 @@ import org.mapstruct.Mapper;
 @Mapper
 public interface SearchMapper {
 
-  int RESULTS = 20;
-
   default SearchQuery toQuery(SearchRequest request) {
     var acts = request.acts();
-    return new SearchQuery(request.words(), acts == null ? List.of() : acts, RESULTS);
+    return new SearchQuery(
+        request.words(), acts == null ? List.of() : acts, SearchQuery.DEFAULT_LIMIT);
   }
 
   default SearchResponse toResponse(List<SearchResult> results) {

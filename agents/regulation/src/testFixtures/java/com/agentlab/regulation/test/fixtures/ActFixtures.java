@@ -71,7 +71,7 @@ public final class ActFixtures {
         .kind(kind)
         .articleTitle("Scope")
         .text("Text of " + address)
-        .ownText("Text of " + address)
+        .ownText(kind == ProvisionKind.ARTICLE ? "" : "Text of " + address)
         .opening("Text of " + address)
         .build();
   }

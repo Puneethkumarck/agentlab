@@ -4,12 +4,12 @@ import static com.agentlab.regulation.domain.corpus.ProvisionKind.ARTICLE;
 import static com.agentlab.regulation.test.fixtures.ActFixtures.actOf;
 import static com.agentlab.regulation.test.fixtures.ActFixtures.written;
 import static com.agentlab.regulation.test.fixtures.SearchFixtures.atAngle;
-import static java.util.stream.Collectors.toMap;
+import static com.agentlab.regulation.test.fixtures.SearchFixtures.provisionsAt;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.agentlab.regulation.RegulationIntegrationTest;
 import com.agentlab.regulation.domain.corpus.CorpusRepository;
-import com.agentlab.regulation.domain.corpus.Provision;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.domain.search.ProvisionSearch;
 import com.agentlab.regulation.domain.search.SearchEntry;
@@ -19,7 +19,6 @@ import com.agentlab.regulation.domain.search.SearchableAct;
 
 import java.util.List;
 import java.util.Map;
-import java.util.stream.IntStream;
 
 import org.jooq.DSLContext;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,7 +48,7 @@ class ProvisionSearchIntegrationTest extends RegulationIntegrationTest {
                 written(GLASS, ARTICLE, "glass", "glass"),
                 written(UNSEARCHED, ARTICLE, "oil", "oil")),
             Map.of(
-                OIL, new SearchEntry("Keepers store oil", atAngle(30)),
+                OIL, new SearchEntry("Keepers store oil", atAngle(5)),
                 WICK, new SearchEntry("Keepers trim the wick", atAngle(10)),
                 GLASS, new SearchEntry("Glass is cleaned", atAngle(20))));
     var bells =
@@ -68,9 +67,9 @@ class ProvisionSearchIntegrationTest extends RegulationIntegrationTest {
     // then
     assertThat(found)
         .containsExactly(
-            new SearchResult(OIL, "The lamps act Art. 1", "Scope", "oil", 3, 1),
-            new SearchResult(WICK, "The lamps act Art. 2", "Scope", "wick", 1, null),
-            new SearchResult(GLASS, "The lamps act Art. 3", "Scope", "glass", 2, null));
+            new SearchResult(OIL, "The lamps act Art. 1", "Scope", "oil", 1, 1),
+            new SearchResult(WICK, "The lamps act Art. 2", "Scope", "wick", 2, null),
+            new SearchResult(GLASS, "The lamps act Art. 3", "Scope", "glass", 3, null));
   }
 
   @Test
@@ -88,7 +87,7 @@ class ProvisionSearchIntegrationTest extends RegulationIntegrationTest {
   }
 
   @Test
-  void shouldOrderEqualScoresByAddress() {
+  void shouldRankEqualDistancesByAddress() {
     // when
     var found = provisions.search(new SearchQuery("the", List.of(), 20), atAngle(20));
 
@@ -120,34 +119,37 @@ class ProvisionSearchIntegrationTest extends RegulationIntegrationTest {
   }
 
   @Test
-  void shouldRankTwentyByMeaning() {
+  void shouldOrderEqualScoresByAddress() {
     // given
-    var addresses =
-        IntStream.rangeClosed(1, 25)
-            .mapToObj(number -> ProvisionAddress.ofArticle("many", String.valueOf(number)))
-            .toList();
-    var many =
+    var byWordsOnly = ProvisionAddress.ofArticle("words", "1");
+    var words =
         new SearchableAct(
-            actOf(
-                "many",
-                addresses.stream()
-                    .map(address -> written(address, ARTICLE, "text", "text"))
-                    .toArray(Provision[]::new)),
-            addresses.stream()
-                .collect(
-                    toMap(
-                        address -> address,
-                        address ->
-                            new SearchEntry(
-                                "text", atAngle(Integer.parseInt(address.article()))))));
-    repository.replaceUnlessStored("many", () -> List.of(many));
+            actOf("words", written(byWordsOnly, ARTICLE, "oil", "oil")),
+            Map.of(byWordsOnly, new SearchEntry("Keepers store oil", atAngle(90))));
+    repository.replaceUnlessStored("tie", () -> List.of(words, provisionsAt("meaning", 20)));
 
     // when
-    var found = provisions.search(new SearchQuery("nothing", List.of(), 100), atAngle(0));
+    var found = provisions.search(new SearchQuery("oil", List.of(), 2), atAngle(0));
 
     // then
     assertThat(found)
-        .extracting(SearchResult::address)
-        .containsExactlyElementsOf(addresses.subList(0, 20));
+        .extracting(
+            result -> result.address().toString(),
+            SearchResult::meaningRank,
+            SearchResult::wordRank)
+        .containsExactly(tuple("meaning:1", 1, null), tuple("words:1", null, 1));
+  }
+
+  @Test
+  void shouldRankTwentyByEachWay() {
+    // given
+    repository.replaceUnlessStored("many", () -> List.of(provisionsAt("many", 25)));
+
+    // when
+    var found = provisions.search(new SearchQuery("glass", List.of(), 100), atAngle(90));
+
+    // then
+    assertThat(found).filteredOn(result -> result.meaningRank() != null).hasSize(20);
+    assertThat(found).filteredOn(result -> result.wordRank() != null).hasSize(20);
   }
 }

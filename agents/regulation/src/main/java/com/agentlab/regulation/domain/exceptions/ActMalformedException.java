@@ -21,7 +21,7 @@ public class ActMalformedException extends InternalException {
 
   public static ActMalformedException tooLongToSearch(String address) {
     return new ActMalformedException(
-        "The embedding model cannot read %s whole, and it has no points".formatted(address));
+        "The embedding model cannot read the own words of %s whole".formatted(address));
   }
 
   public static ActMalformedException notAnAddress(String address) {

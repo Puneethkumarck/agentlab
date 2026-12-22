@@ -37,21 +37,21 @@ public final class SearchTexts {
   }
 
   private Stream<SearchText> ofArticle(Provision article) {
-    var below = childrenOf(article);
-    return below.stream().anyMatch(child -> child.kind() == ProvisionKind.PARAGRAPH)
-        ? below.stream().flatMap(this::ofProvision)
+    return childrenOf(article).stream().anyMatch(child -> child.kind() == ProvisionKind.PARAGRAPH)
+        ? inParts(article)
         : ofProvision(article);
   }
 
   private Stream<SearchText> ofProvision(Provision provision) {
     var whole = searchText(provision, provision.text());
-    if (fits.test(whole.text())) {
-      return Stream.of(whole);
-    }
-    var points = childrenOf(provision).stream().flatMap(this::ofProvision);
+    return fits.test(whole.text()) ? Stream.of(whole) : inParts(provision);
+  }
+
+  private Stream<SearchText> inParts(Provision provision) {
+    var parts = childrenOf(provision).stream().flatMap(this::ofProvision);
     return provision.ownText().isBlank()
-        ? points
-        : Stream.concat(Stream.of(ownWords(provision)), points);
+        ? parts
+        : Stream.concat(Stream.of(ownWords(provision)), parts);
   }
 
   private SearchText ownWords(Provision provision) {

@@ -10,6 +10,7 @@ import dev.langchain4j.model.embedding.onnx.bgesmallenv15q.BgeSmallEnV15Quantize
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.SequenceInputStream;
 import java.io.UncheckedIOException;
 import java.security.DigestOutputStream;
 import java.security.MessageDigest;
@@ -52,6 +53,11 @@ class BgeTextEmbedderAdapter implements TextEmbedder {
   }
 
   @Override
+  public boolean fitsSearch(String words) {
+    return fits(SEARCH_PREFIX + words);
+  }
+
+  @Override
   public List<Embedding> embedProvisions(List<String> texts) {
     return model.embedAll(texts.stream().map(TextSegment::from).toList()).content().stream()
         .map(embedding -> new Embedding(embedding.vectorAsList()))
@@ -78,9 +84,9 @@ class BgeTextEmbedderAdapter implements TextEmbedder {
   }
 
   private static String sha256OfTheModel() {
-    try (var file = resource(MODEL_FILE)) {
+    try (var files = new SequenceInputStream(resource(MODEL_FILE), resource(TOKENIZER_FILE))) {
       var digest = MessageDigest.getInstance("SHA-256");
-      file.transferTo(new DigestOutputStream(OutputStream.nullOutputStream(), digest));
+      files.transferTo(new DigestOutputStream(OutputStream.nullOutputStream(), digest));
       return HexFormat.of().formatHex(digest.digest());
     } catch (IOException failure) {
       throw new UncheckedIOException(failure);

@@ -1,6 +1,7 @@
 package com.agentlab.regulation.application.search;
 
 import com.agentlab.regulation.domain.corpus.CorpusRepository;
+import com.agentlab.regulation.domain.exceptions.SearchTooLongException;
 import com.agentlab.regulation.domain.exceptions.UnknownActException;
 import com.agentlab.regulation.domain.search.ProvisionSearch;
 import com.agentlab.regulation.domain.search.SearchQuery;
@@ -23,6 +24,9 @@ public class SearchHandler {
 
   public List<SearchResult> search(SearchQuery query) {
     refuseUnknownActs(query.acts());
+    if (!embedder.fitsSearch(query.words())) {
+      throw SearchTooLongException.forTheModel();
+    }
     return provisions.search(query, embedder.embedSearch(query.words()));
   }
 
