@@ -1,0 +1,2 @@
+agents/regulation/corpus/** -text linguist-vendored
+agents/regulation/src/testFixtures/corpus/** -text

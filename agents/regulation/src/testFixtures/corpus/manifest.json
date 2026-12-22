@@ -1,0 +1,15 @@
+{
+  "acts": [
+    {
+      "key": "lantern",
+      "shortName": "Lantern Regulation",
+      "title": "Regulation on paper lanterns, made up for tests",
+      "identifier": "TEST-LANTERN",
+      "version": "2026-01-31",
+      "origin": "https://example.org/lantern",
+      "licence": "Made up for tests",
+      "file": "lantern.xhtml",
+      "sha256": "6a7bd603d9fad7a63ef52fc54a0aa5aa4fbcb095aeff7f219f748ad8fd02e2e5"
+    }
+  ]
+}
