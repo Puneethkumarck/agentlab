@@ -71,6 +71,7 @@ class FirstSearchTest {
         arguments("a".repeat(400) + " bc", "a".repeat(400)),
         arguments("a".repeat(398) + " bc", "a".repeat(398)),
         arguments("a".repeat(2_000), "a".repeat(400)),
+        arguments("a" + "🏮".repeat(200), "a" + "🏮".repeat(199)),
         arguments("too many words", "too many"),
         arguments("toolong", "tool"),
         arguments(" oil\0lamp\n\nand  wick ", "oil lamp and wick"));

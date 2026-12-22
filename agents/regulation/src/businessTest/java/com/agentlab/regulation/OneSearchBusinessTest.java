@@ -1,5 +1,6 @@
 package com.agentlab.regulation;
 
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.refusal;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.QUESTION;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.TEST_CITED;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.answered;
@@ -12,6 +13,8 @@ import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.regulation.test.config.TestProperties;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.TestPropertySource;
 
@@ -48,6 +51,69 @@ class OneSearchBusinessTest extends BusinessTest {
             "address: lantern:3(1)",
             "test each paper lantern before its sale;",
             "address: bell:1");
+  }
+
+  @Test
+  void shouldAskThePinnedModelForAWrittenAnswer() {
+    // given
+    anthropic.stubConversation(writtenClaims("lantern:3(1)(a)"));
+
+    // when
+    ask(QUESTION);
+
+    // then
+    var request = anthropic.messageRequests().getFirst();
+    assertThat(request.get("model").asString()).isEqualTo("claude-opus-5-5");
+    assertThat(request.get("max_tokens").asInt()).isEqualTo(8192);
+    assertThat(request.at("/output_config/effort").asString()).isEqualTo("medium");
+    assertThat(request.propertyNames()).doesNotContain("temperature", "top_p", "top_k");
+    assertThat(request.at("/output_config/format/type").asString()).isEqualTo("json_schema");
+    var schema = request.at("/output_config/format/schema");
+    assertThat(schema.get("properties").propertyNames())
+        .containsExactly("claims", "notFound", "outsideAct");
+    assertThat(schema.at("/properties/claims/items/properties").propertyNames())
+        .containsExactly("text", "citations");
+    assertThat(schema.toString()).doesNotContain("tool");
+  }
+
+  @Test
+  void shouldAnswerWithTheSecondModelWhenTheFirstFails() {
+    // given
+    anthropic.stubFailureFor("claude-opus-5-5", 500);
+    anthropic.stubConversationFor("claude-sonnet-5-5", writtenClaims("lantern:3(1)(a)"));
+
+    // when
+    var response = ask(QUESTION);
+
+    // then
+    assertThat(response).isEqualTo(answered(response.runId(), TEST_CITED));
+  }
+
+  @ParameterizedTest
+  @CsvSource({"503, 503, AGL-REG-0002", "400, 500, AGL-REG-0004"})
+  void shouldReportAModelThatFails(int modelStatus, int status, String code) {
+    // given
+    anthropic.stubFailure(modelStatus);
+
+    // when
+    var response = refusedQuestion(QUESTION);
+
+    // then
+    assertThat(response.getStatusCode().value()).isEqualTo(status);
+    assertThat(response.getBody().code()).isEqualTo(code);
+  }
+
+  @Test
+  void shouldEndWhenTheModelRefuses() {
+    // given
+    anthropic.stubConversation(refusal());
+
+    // when
+    var response = ask(QUESTION);
+
+    // then
+    assertThat(response)
+        .isEqualTo(ended(response.runId(), RunOutcome.MODEL_REFUSED, "AGL-REG-0011"));
   }
 
   @Test

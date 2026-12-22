@@ -105,8 +105,8 @@ class RetrievalReportTest {
 
             | Among the first | Median question | Largest |
             |---|---|---|
-            | 5 | 1235 | 1235 |
-            | 20 | 1735 | 1735 |
+            | 5 | 622 | 1235 |
+            | 20 | 872 | 1735 |
 
             ## Each question
 
@@ -132,6 +132,15 @@ class RetrievalReportTest {
             |---|---|---|---|---|---|
             | bank | yes | mica:35(1) | 6 | not found | 3 |
             """);
+  }
+
+  @Test
+  void shouldGiveNoSizeWithoutQuestions() {
+    // when
+    var text = new RetrievalReport(List.of()).asMarkdown();
+
+    // then
+    assertThat(text).contains("| 5 | none | none |", "| 20 | none | none |");
   }
 
   @Test
