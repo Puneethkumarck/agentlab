@@ -1,9 +1,12 @@
 package com.agentlab.regulation.test.eval;
 
 import static com.agentlab.regulation.test.fixtures.ActFixtures.act;
+import static com.agentlab.regulation.test.fixtures.ActFixtures.actWithAStructure;
 import static com.agentlab.regulation.test.fixtures.EvalFixtures.datasetOf;
 import static com.agentlab.regulation.test.fixtures.EvalFixtures.evalCase;
 import static com.agentlab.regulation.test.fixtures.EvalFixtures.keyed;
+import static com.agentlab.regulation.test.fixtures.EvalFixtures.nearMiss;
+import static com.agentlab.regulation.test.fixtures.EvalFixtures.overReferences;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -218,5 +221,112 @@ class AnswerKeyTest {
 
     // then
     assertThat(problems).containsExactly("case one: " + problem);
+  }
+
+  @Test
+  void shouldReadAPathAndASimilarProvision() throws IOException {
+    // given
+    var file = folder.resolve("must-cite.yaml");
+    Files.writeString(
+        file,
+        """
+        answers:
+          far:
+            kind: two-references
+            decides: true
+            path: ["lamps:1", "lamps:2", "lamps:3"]
+            must-cite:
+              - {provision: "lamps:3", quote: Text}
+          near:
+            kind: near-miss
+            similar: ["lamps:4"]
+            must-cite:
+              - {provision: "lamps:3", quote: Text}
+        """);
+
+    // when
+    var key = AnswerKey.load(file);
+
+    // then
+    assertThat(key.answers())
+        .isEqualTo(
+            Map.of(
+                "far", overReferences("lamps:3", true, "lamps:1", "lamps:2", "lamps:3"),
+                "near", nearMiss("lamps:3", "lamps:4")));
+  }
+
+  @Test
+  void shouldNameEveryProblemOfAPathOrASimilarProvision() {
+    // given
+    var key =
+        new AnswerKey(
+            Map.of(
+                "far", overReferences("lamps:3", true, "lamps:1", "lamps:2", "lamps:3(1)"),
+                "short", overReferences("lamps:3", true, "lamps:1", "lamps:3"),
+                "elsewhere", overReferences("lamps:3", true, "lamps:3", "lamps:2", "lamps:1"),
+                "unmarked", overReferences("lamps:3", false, "lamps:1", "lamps:2", "lamps:3"),
+                "near", nearMiss("lamps:3", "lamps:4"),
+                "alone", nearMiss("lamps:3"),
+                "same", nearMiss("lamps:3(1)", "lamps:3")));
+
+    // when
+    var problems =
+        key.problemsWith(
+            datasetOf(
+                evalCase("far", "ANSWERED"),
+                evalCase("short", "ANSWERED"),
+                evalCase("elsewhere", "ANSWERED"),
+                evalCase("unmarked", "ANSWERED"),
+                evalCase("near", "ANSWERED"),
+                evalCase("alone", "ANSWERED"),
+                evalCase("same", "ANSWERED")));
+
+    // then
+    assertThat(problems)
+        .containsExactly(
+            "case short: its path has fewer than three provisions",
+            "case elsewhere: its path does not end at a provision it must cite",
+            "case unmarked: leads over two references, but is not marked as deciding",
+            "case alone: is a near-miss, but names no similar provision",
+            "case same: names a similar provision that overlaps one it must cite");
+  }
+
+  @Test
+  void shouldFollowALinkOfAPathEitherWay() {
+    // given
+    var key =
+        new AnswerKey(
+            Map.of("far", overReferences("lamps:1", true, "lamps:1(1)", "bells:1", "lamps:1")));
+
+    // when
+    var problems = key.problemsWith(List.of(actWithAStructure("lamps", "bells"), act("bells")));
+
+    // then
+    assertThat(problems).isEmpty();
+  }
+
+  @Test
+  void shouldNameEveryLinkAndProvisionTheLawDoesNotHold() {
+    // given
+    var key =
+        new AnswerKey(
+            Map.of(
+                "broken", overReferences("bells:1", true, "lamps:1", "cords:1", "bells:1"),
+                "gone", overReferences("bells:1", true, "lamps:9", "lamps:1", "bells:1"),
+                "similar", nearMiss("bells:1", "bells:9")));
+
+    // when
+    var problems =
+        key.problemsWith(
+            List.of(actWithAStructure("lamps", "bells"), act("bells"), act("cords")));
+
+    // then
+    assertThat(problems)
+        .containsExactly(
+            "case broken: no reference links lamps:1 and cords:1",
+            "case broken: no reference links cords:1 and bells:1",
+            "case gone: the corpus holds no lamps:9",
+            "case gone: no reference links lamps:9 and lamps:1",
+            "case similar: the corpus holds no bells:9");
   }
 }

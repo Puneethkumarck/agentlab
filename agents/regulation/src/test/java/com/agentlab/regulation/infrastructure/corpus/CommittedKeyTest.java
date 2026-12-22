@@ -2,6 +2,8 @@ package com.agentlab.regulation.infrastructure.corpus;
 
 import static java.util.stream.Collectors.counting;
 import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.mapping;
+import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toSet;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -14,6 +16,9 @@ import com.agentlab.regulation.test.eval.KeyedQuestion.Kind;
 
 import java.math.BigDecimal;
 import java.nio.file.Path;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -56,6 +61,26 @@ class CommittedKeyTest {
     assertThat(kinds.get(Kind.SECOND_PROVISION)).isGreaterThanOrEqualTo(5);
     assertThat(kinds.get(Kind.NOT_FOUND)).isGreaterThanOrEqualTo(3);
     assertThat(kinds).containsKeys(Kind.values());
+  }
+
+  @Test
+  void shouldHoldTwelveHarderQuestionsOfWhichOnlySixDecide() {
+    // given
+    var harder = EnumSet.of(Kind.TWO_REFERENCES, Kind.DATE, Kind.NEAR_MISS);
+
+    // when
+    var marks =
+        KEY.answers().values().stream()
+            .filter(answer -> harder.contains(answer.kind()))
+            .collect(groupingBy(KeyedQuestion::kind, mapping(KeyedQuestion::decides, toList())));
+
+    // then
+    assertThat(marks)
+        .isEqualTo(
+            Map.of(
+                Kind.TWO_REFERENCES, Collections.nCopies(6, true),
+                Kind.DATE, Collections.nCopies(3, false),
+                Kind.NEAR_MISS, Collections.nCopies(3, false)));
   }
 
   @Test
