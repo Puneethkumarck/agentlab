@@ -1,0 +1,31 @@
+# Tasks
+
+Each group: tests first, in a commit of their own, then the code.
+
+## 1. Provisions in pieces
+
+- [ ] 1.1 `ProvisionText`: pieces, parts within a limit, what each part holds; unit tests, and all of MiCA
+- [ ] 1.2 `CorpusRepository`: a provision with those below it, and the opening words above; integration tests
+- [ ] 1.3 `ProvisionAddress`: read a model's address without an exception
+
+## 2. What may be cited
+
+- [ ] 2.1 `GivenProvisions`: pieces by step, provisions given in full, whether a text named an act
+- [ ] 2.2 `AnswerValidator`: every problem of the requirement "An invalid answer is repaired once", and outside acts
+
+## 3. Lookups
+
+- [ ] 3.1 `ProvisionLookup`: search with whole and shortened results, read by part, the limit to acts
+- [ ] 3.2 `SearchHandler` uses it
+
+## 4. The loop
+
+- [ ] 4.1 Spring AI's Anthropic starter, settings, `compose.yaml` with `RegulationComposeTest` first; start without a key
+- [ ] 4.2 Tools, tool errors, final answer with its field order, prompts, run context, adapter
+- [ ] 4.3 Guards find nothing in the real corpus and the eval questions
+
+## 5. The endpoint
+
+- [ ] 5.1 Business tests with a scripted model on made-up acts: answer, repaired and invented citation, same-reply read, long provision, not found with an outside act, refused run, each budget stop, limit to acts, both models down, request on the wire, trace and cost
+- [ ] 5.2 Controller, mapper, error codes and `ERRORS.md`
+- [ ] 5.3 README: asking, settings, the rules table
