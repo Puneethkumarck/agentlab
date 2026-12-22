@@ -185,6 +185,16 @@ class RecordingCheckTest {
   }
 
   @Test
+  void shouldAcceptTheFineAsASecondCitationOfTheDuty() {
+    // when
+    var problems =
+        check.problems(DIRECT_ANSWER, answered(DIRECT_ANSWER, "lantern:3(1)(a)", "lantern:4(1)"));
+
+    // then
+    assertThat(problems).isEmpty();
+  }
+
+  @Test
   void shouldRefuseWhatMayIdentifyTheAccount() {
     // given
     var run =
