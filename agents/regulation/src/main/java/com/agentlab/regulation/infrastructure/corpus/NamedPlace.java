@@ -1,0 +1,203 @@
+package com.agentlab.regulation.infrastructure.corpus;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+record NamedPlace(
+    List<Token> tokens,
+    Map<TokenType, List<Token>> levels,
+    Optional<Token> that,
+    Optional<Token> act) {
+
+  private static final Set<TokenType> LEVELS =
+      Set.of(
+          TokenType.ARTICLE,
+          TokenType.PARAGRAPH,
+          TokenType.POINT,
+          TokenType.TITLE,
+          TokenType.CHAPTER,
+          TokenType.SECTION,
+          TokenType.ANNEX,
+          TokenType.THIS_DIVISION);
+  private static final Set<TokenType> ITEMS =
+      Set.of(
+          TokenType.NUMBER,
+          TokenType.LABELS,
+          TokenType.ROMAN,
+          TokenType.AND,
+          TokenType.COMMA,
+          TokenType.TO);
+  private static final Set<TokenType> ACTS =
+      Set.of(TokenType.ACT, TokenType.THIS_ACT, TokenType.THAT_ACT);
+
+  private static final String LIST = "[nli](?:[&,>][nli])*";
+  private static final String SUBPARAGRAPH = "(?:,s)?";
+  private static final String POINTS = "O" + LIST;
+  private static final String PARAGRAPHS = "P" + LIST + SUBPARAGRAPH + "(?:," + POINTS + ")?";
+  private static final String ARTICLES =
+      "A" + LIST + SUBPARAGRAPH + "(?:," + PARAGRAPHS + "|," + POINTS + ")?";
+  private static final String TITLES = "T" + LIST + "(?:,C" + LIST + ")?";
+  private static final String OTHERS = "C" + LIST + "|S(?:," + POINTS + ")?|X(?:" + LIST + ")?|h|v";
+  private static final String CONTAINER =
+      "(?:s|w|h|v|R|r|q|A"
+          + LIST
+          + SUBPARAGRAPH
+          + "|P"
+          + LIST
+          + SUBPARAGRAPH
+          + "|T"
+          + LIST
+          + "|X(?:"
+          + LIST
+          + ")?)";
+  private static final Pattern PLACE =
+      Pattern.compile(
+          "(?:"
+              + String.join("|", ARTICLES, PARAGRAPHS, POINTS, TITLES, OTHERS)
+              + ")"
+              + "(?:,?(?:y,?)?[f>]"
+              + CONTAINER
+              + ")*"
+              + SUBPARAGRAPH);
+
+  static Optional<List<NamedPlace>> allIn(Stretch stretch) {
+    var codes = stretch.codes();
+    var place = PLACE.matcher(codes);
+    var places = new ArrayList<NamedPlace>();
+    var from = 0;
+    while (place.region(from, codes.length()).lookingAt()) {
+      var named = of(stretch.tokens().subList(from, place.end()));
+      if (named.isEmpty()) {
+        return Optional.empty();
+      }
+      places.add(named.get());
+      if (place.end() == codes.length()) {
+        return leavesALowerLevelOpen(places)
+            ? Optional.empty()
+            : Optional.of(underTheirAct(places));
+      }
+      if (codes.charAt(place.end()) != '&' && codes.charAt(place.end()) != ',') {
+        return Optional.empty();
+      }
+      from = place.end() + 1;
+    }
+    return Optional.empty();
+  }
+
+  boolean names(TokenType level) {
+    return levels.containsKey(level);
+  }
+
+  int start() {
+    return tokens.getFirst().start();
+  }
+
+  int end() {
+    return tokens.getLast().end();
+  }
+
+  int endBeforeAct() {
+    var ending =
+        tokens.stream()
+            .filter(token -> act.filter(token::equals).isPresent())
+            .findFirst()
+            .map(tokens::indexOf)
+            .orElse(tokens.size());
+    while (ending < tokens.size() && ending > 1 && connects(tokens.get(ending - 1))) {
+      ending--;
+    }
+    return tokens.get(ending - 1).end();
+  }
+
+  private static boolean connects(Token token) {
+    return Set.of(TokenType.OF, TokenType.TO, TokenType.COMMA, TokenType.RESPECTIVELY)
+        .contains(token.type());
+  }
+
+  private static Optional<NamedPlace> of(List<Token> tokens) {
+    var levels = new EnumMap<TokenType, List<Token>>(TokenType.class);
+    for (var index = 0; index < tokens.size(); index++) {
+      var token = tokens.get(index);
+      if (LEVELS.contains(token.type())
+          && levels.put(token.type(), itemsAfter(token, tokens, index)) != null) {
+        return Optional.empty();
+      }
+    }
+    return Optional.of(
+        new NamedPlace(
+            List.copyOf(tokens),
+            levels,
+            tokens.stream().filter(token -> token.is(TokenType.THAT_PROVISION)).findFirst(),
+            tokens.stream().filter(token -> ACTS.contains(token.type())).findFirst()));
+  }
+
+  private static List<Token> itemsAfter(Token level, List<Token> tokens, int index) {
+    if (level.is(TokenType.SECTION) || level.is(TokenType.THIS_DIVISION)) {
+      return List.of(level);
+    }
+    var items =
+        new ArrayList<>(
+            tokens.subList(index + 1, tokens.size()).stream()
+                .takeWhile(token -> ITEMS.contains(token.type()))
+                .toList());
+    while (!items.isEmpty() && connectsItems(items.getLast())) {
+      items.removeLast();
+    }
+    return List.copyOf(items);
+  }
+
+  private static boolean connectsItems(Token token) {
+    return token.is(TokenType.AND) || token.is(TokenType.COMMA) || token.is(TokenType.TO);
+  }
+
+  private static boolean leavesALowerLevelOpen(List<NamedPlace> places) {
+    var deepest = Integer.MAX_VALUE;
+    for (var place : places) {
+      var level = place.highestLevel();
+      if (!place.saysWhereItIs() && level > deepest) {
+        return true;
+      }
+      deepest = Math.min(deepest, level);
+    }
+    return false;
+  }
+
+  private int highestLevel() {
+    if (names(TokenType.ARTICLE)) {
+      return 0;
+    }
+    if (names(TokenType.PARAGRAPH)) {
+      return 1;
+    }
+    return names(TokenType.POINT) ? 2 : 0;
+  }
+
+  private boolean saysWhereItIs() {
+    return tokens.stream()
+        .anyMatch(
+            token -> token.is(TokenType.THIS_PROVISION) || token.is(TokenType.THAT_PROVISION));
+  }
+
+  private static List<NamedPlace> underTheirAct(List<NamedPlace> places) {
+    var named = new ArrayList<NamedPlace>();
+    Optional<Token> after = Optional.empty();
+    for (var place : places.reversed()) {
+      var governed =
+          place.act().isEmpty() && place.that().isEmpty() && place.standsInAnAct()
+              ? after
+              : place.act();
+      named.addFirst(new NamedPlace(place.tokens(), place.levels(), place.that(), governed));
+      after = place.standsInAnAct() ? governed : Optional.empty();
+    }
+    return List.copyOf(named);
+  }
+
+  private boolean standsInAnAct() {
+    return names(TokenType.ARTICLE) || names(TokenType.TITLE) || names(TokenType.ANNEX);
+  }
+}

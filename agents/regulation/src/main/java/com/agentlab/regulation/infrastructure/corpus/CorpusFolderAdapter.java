@@ -4,6 +4,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 import com.agentlab.regulation.application.config.CorpusProperties;
 import com.agentlab.regulation.domain.corpus.Act;
+import com.agentlab.regulation.domain.corpus.ActStructure;
 import com.agentlab.regulation.domain.corpus.CorpusFiles;
 import com.agentlab.regulation.domain.exceptions.CorpusUnreadableException;
 
@@ -36,6 +37,7 @@ class CorpusFolderAdapter implements CorpusFiles {
 
   private final CorpusProperties properties;
   private final EuActParser parser;
+  private final EuDivisionParser divisionParser;
   private final ManifestMapper mapper;
 
   @Override
@@ -49,12 +51,26 @@ class CorpusFolderAdapter implements CorpusFiles {
 
   @Override
   public List<Act> read() {
-    return manifest().acts().stream().map(this::act).toList();
+    var acts = manifest().acts().stream().map(this::act).toList();
+    var reader = new ReferenceReader(acts);
+    return acts.stream().map(act -> withReferences(act, reader)).toList();
   }
 
   private Act act(Manifest.Entry entry) {
     var xhtml = new String(unchangedBytes(entry), UTF_8);
-    return new Act(mapper.toDetails(entry), parser.parse(entry.key(), xhtml));
+    var provisions = parser.parse(entry.key(), xhtml);
+    var structure =
+        new ActStructure(
+            divisionParser.parse(entry.key(), xhtml), List.of(), DefinedTerms.in(provisions));
+    return new Act(mapper.toDetails(entry), provisions, structure);
+  }
+
+  private static Act withReferences(Act act, ReferenceReader reader) {
+    var structure = act.structure();
+    return new Act(
+        act.details(),
+        act.provisions(),
+        new ActStructure(structure.divisions(), reader.read(act), structure.terms()));
   }
 
   private Manifest manifest() {

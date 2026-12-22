@@ -15,6 +15,11 @@ public class ActMalformedException extends InternalException {
         "The act %s has an article without a number or a title at %s".formatted(act, element));
   }
 
+  public static ActMalformedException divisionWithoutName(String act, String element) {
+    return new ActMalformedException(
+        "The act %s has a title or chapter without a number at %s".formatted(act, element));
+  }
+
   public static ActMalformedException notReadWhole(String address, String reason) {
     return new ActMalformedException("Could not read all of %s: %s".formatted(address, reason));
   }
