@@ -107,7 +107,7 @@ public final class FixtureDays {
                   10,
                   "tollgate",
                   "mapletree-palm",
-                  "Grocer Mapletree tests pay-by-palm",
+                  "Grocer Mapletree lets shopping agents pay by card",
                   "Twelve stores take part until June.",
                   "2026-02-10T19:45:00Z",
                   "2026-02-11T06:00:00Z")));
@@ -472,7 +472,7 @@ public final class FixtureDays {
                   "tollgate",
                   "larkspur-appeal",
                   "Larkspur Pay drops its appeal",
-                  "The payment firm accepts the fine over late refunds.",
+                  "The issuer accepts the fine over late redemptions.",
                   "2026-03-10T15:00:00Z",
                   "2026-03-11T06:00:00Z"),
               dated(
@@ -541,8 +541,8 @@ public final class FixtureDays {
                   1,
                   "settlements",
                   "wholesale-trial",
-                  "Results of a wholesale settlement trial",
-                  "Six central banks settled tokenised deposits on one ledger.",
+                  "Wholesale settlement network adopts new signatures",
+                  "The six central banks that settle on its shared ledger must renew their keys by June.",
                   "2026-03-24T00:00:00Z",
                   "2026-03-24T12:00:00Z"),
               dated(

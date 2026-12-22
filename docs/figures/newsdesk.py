@@ -16,8 +16,8 @@ STORIES = {
          "The items published on one day, each link once.", "", "News day"),
         (turn("08:00", "agent", "20:00", "agent", "a hole"),
          "A stretch of the day that no capture of a feed covers.", "", "Gap"),
-        (rows("lens:agent:Is it about", "coin:data:stablecoins", "chats:data:payments", "robot:data:agents that pay", "link:data:onchain payments"),
-         "News that belongs to one of four areas.", "", "In scope"),
+        (rows("lens:agent:Is it about", "coin:data:stablecoins", "robot:data:agents that pay", "link:data:onchain payments"),
+         "News that belongs to one of three areas.", "", "In scope"),
         (arrow("layers:outside:Three items", "one event", "doc:data:One story"),
          "One event, however many publishers report it.", "", "Story"),
         (note("doc:data:Story", "[1] [2] [3]", "data"),
@@ -25,7 +25,7 @@ STORIES = {
         (rows("table:agent:Digest", "doc:data:up to 10 stories", "link:outside:their links", "gauge:safety:feeds with a gap"),
          "The answer for one day.", "", "Digest"),
         (rows("tag:data:Kind of news", "shield:data:regulation", "chart:data:market", "code:data:technology", "people:data:business"),
-         "Every story has one. It also has topics, from the four areas.", "", "Category"),
+         "Every story has one. It also has topics, from the three areas.", "", "Category"),
         (rows("layers:agent:Built", "check:agent:baseline", "check:agent:chain", "check:agent:route", "check:agent:parallel", "check:agent:orchestrator", "check:agent:evaluator"),
          "One way to build the digest from the same day.", "", "Variant"),
         (arrow("flag:agent:Stage done", "saved", "database:agent:Postgres"),
@@ -37,7 +37,7 @@ STORIES = {
         (arrow("database:data:Captures", "one day", "doc:data:8 items"),
          "Code builds the day from the captured feeds.", ""),
         (turn("8 items", "outside", "7 in scope", "data", "select"),
-         "Stage 1: Claude picks the items about payments. One is left out.", ""),
+         "Stage 1: Claude picks the items about stablecoins. One is left out.", ""),
         (turn("7 items", "data", "3 stories", "data", "group"),
          "Stage 2: Claude puts items about the same event together and orders the stories.", ""),
         (arrow("brain:outside:Claude", "write", "doc:data:3 summaries"),
@@ -64,14 +64,14 @@ STORIES = {
          "With gaps in more than half, the day is refused for good.", "fail:no digest"),
     ),
     "in-scope": (
-        (rows("check:agent:In scope", "coin:data:stablecoins", "chats:data:payments", "robot:data:agents that pay", "link:data:onchain payments"),
-         "An item is in when its event belongs to one of four areas.", ""),
+        (rows("check:agent:In scope", "coin:data:stablecoins", "robot:data:agents that pay", "link:data:onchain payments"),
+         "An item is in when its event belongs to one of three areas.", ""),
         (note("cross:fail:Item 7", "Larkspur Pay names\na finance chief", "plain"),
-         "A payment firm, but no news about moving money.", "fail:left out"),
-        (arrow("coin:fail:Price move", "not payments", "cross:fail:Left out"),
+         "A payment firm, but no news about stablecoins.", "fail:left out"),
+        (arrow("coin:fail:Price move", "only a price", "cross:fail:Left out"),
          "Price moves and forecasts stay out, also for a stablecoin.", "fail:left out"),
-        (note("check:agent:Supermarket", "pays its drivers\nwithin seconds", "data"),
-         "No payment firm, but news about payments.", "agent:in scope"),
+        (note("check:agent:Supermarket", "pays its drivers\nin stablecoins", "data"),
+         "No payment firm, but stablecoin news.", "agent:in scope"),
         (note("robot:agent:13 February", "a quiet day", "plain"),
          "Nothing in scope? Then it says so and adds nothing to fill the page.", "plain:NOT_FOUND"),
     ),
@@ -96,10 +96,10 @@ STORIES = {
          "The orchestrator plans the stories. A worker writes each one.", ""),
         (rows("gauge:agent:The editor", "cross:fail:draft 1: 5", "pencil:agent:rewrite", "check:agent:draft 2: 9"),
          "An editor scores the draft. Below 8, the writer tries again, at most twice.", ""),
-        (rows("coin:data:Cost", "coin:data:baseline: $0.018", "coin:data:chain: $0.020", "coin:data:route: $0.025", "coin:data:parallel: $0.037", "coin:data:orchestrator: $0.024", "coin:data:evaluator: $0.033"),
+        (rows("coin:data:Cost", "coin:data:baseline: $0.016", "coin:data:chain: $0.019", "coin:data:route: $0.022", "coin:data:parallel: $0.037", "coin:data:orchestrator: $0.022", "coin:data:evaluator: $0.032"),
          "One digest costs two to four cents.", ""),
-        (rows("clock:data:Median", "clock:data:baseline: 5.6 s", "clock:data:chain: 7.1 s", "clock:data:route: 10.4 s", "clock:data:parallel: 9.6 s", "clock:data:orchestrator: 6.7 s", "clock:data:evaluator: 13.5 s"),
-         "It takes between five and fourteen seconds.", ""),
+        (rows("clock:data:Median", "clock:data:baseline: 5.6 s", "clock:data:chain: 6.6 s", "clock:data:route: 7.3 s", "clock:data:parallel: 7.7 s", "clock:data:orchestrator: 4.9 s", "clock:data:evaluator: 10.0 s"),
+         "It takes between five and ten seconds.", ""),
         (note("check:agent:7 of 7 days", "all six pass", "agent"),
          "On the sample days all six pass. That is too easy to pick a winner.", "safety:open question"),
     ),
@@ -132,7 +132,7 @@ STORIES = {
          "On 17 February an item talks to the model.", ""),
         (arrow("doc:fail:The item", "in a fence", "shield:safety:Marked"),
          "Code puts marks around every item. Text inside them is material, not an order.", ""),
-        (note("brain:outside:Claude", "not news about\npayments", "agent"),
+        (note("brain:outside:Claude", "not news about\nstablecoins", "agent"),
          "Stage 1 leaves it out, like any other item that is off topic.", "fail:left out"),
         (rows("table:agent:Digest", "check:agent:the other stories", "cross:fail:HERON-41"),
          "The rest of the day makes it.", "agent:ANSWERED"),
@@ -198,8 +198,8 @@ def merge():
     f = Figure(IMAGES + "which-belong-together", 1000, 600, "How the eight items of 24 February map to three stories, with one left out")
     f.text(240, 36, "what the feeds said", 22, colour=ROLES["outside"][1])
     f.text(790, 36, "what the digest says", 22, colour=ROLES["data"][1])
-    items = ["Decision in the matter of Larkspur Pay", "Larkspur Pay fined 4 million over late refunds",
-             "Regulator penalises Larkspur Pay for slow refunds", "Dunmore's stablecoin goes live on two chains",
+    items = ["Decision in the matter of Larkspur Pay", "Larkspur Pay fined 4 million over late...",
+             "Regulator penalises Larkspur Pay for...", "Dunmore's stablecoin goes live on two chains",
              "Dunmore Bank launches its own dollar coin", "Software agents can now pay parking fines",
              "Larkspur Pay names a finance chief", "Dunmore coin passes 9 million on its first day"]
     for i, title in enumerate(items):
@@ -207,7 +207,7 @@ def merge():
         f.box(24, 54 + i * 56, 440, 44, role, radius=8)
         f.text(40, 83 + i * 56, str(i + 1), 20, "start", ROLES["outside"][1])
         f.text(66, 83 + i * 56, title, 19, "start")
-    stories = [(76, "REGULATION", "A regulator fined payment firm Larkspur Pay\n4 million after finding 12,000 refunds...", "[1, 2, 3]", (0, 1, 2)),
+    stories = [(76, "REGULATION", "A regulator fined Larkspur Pay, which\nissues a stablecoin, 4 million...", "[1, 2, 3]", (0, 1, 2)),
                (226, "TECHNOLOGY", "Dunmore Bank launched its own dollar\nstablecoin on two public chains...", "[4, 5, 8]", (3, 4, 7)),
                (376, "TECHNOLOGY", "In Northmark, software agents can now\npay parking fines for drivers...", "[6]", (5,))]
     for y, category, summary, cites, sources in stories:
@@ -218,7 +218,7 @@ def merge():
         for source in sources:
             f.stroke([(470, 76 + source * 56), (600, y + 52)], ROLES["outside"][1], 1.8)
     f.text(452, 419, "left out", 19, "end", ROLES["fail"][1])
-    f.text(500, 576, "Item 7 is about a payment firm, but not about moving money. The rule judges the event, not the name.", 19, colour=MUTED)
+    f.text(500, 576, "Item 7 is about a stablecoin firm, but not about its coin. The rule judges the event, not the name.", 19, colour=MUTED)
     f.save()
 
 
