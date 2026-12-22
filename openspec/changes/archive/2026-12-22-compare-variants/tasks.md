@@ -13,4 +13,4 @@
 
 - [x] 3.1 The README with pictures, threshold, pass rate, cost and known failures
 - [x] 3.2 The main README, its road picture and the stack table
-- [ ] 3.3 The result for ADR-0002 in a pull request of its own, labelled `ready-for-human`
+- [x] 3.3 The result for ADR-0002 in a pull request of its own, labelled `ready-for-human`
