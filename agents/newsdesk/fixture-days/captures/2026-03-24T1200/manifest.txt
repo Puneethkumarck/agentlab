@@ -1,2 +1,2 @@
 2026-03-24T12:00:01Z 200 1717 ledger https://ledger.example/rss 02aa63618b35ea9af2007297b480c4df425936e2f00b7e24b9b003e7ec77701d
-2026-03-24T12:00:02Z 200 1172 settlements https://settlements.example/rss 5e43ef0f983fdb83b18b75eb6eacebb4c1db3c03f3819615dea8634199996fc8
+2026-03-24T12:00:02Z 200 1212 settlements https://settlements.example/rss bc5d87442bcb1b2c81d588a6b0f06a0e59b3c81ae09c9796db3816d365881b92

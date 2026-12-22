@@ -129,7 +129,7 @@ class DigestEvalBusinessTest extends BusinessTest {
         .containsExactly(
             Map.of(
                 SelectionGrader.PRECISION, 1.0,
-                SelectionGrader.RECALL, 2 / 4.0,
+                SelectionGrader.RECALL, 2 / 5.0,
                 CategoryGrader.ACCURACY, 1 / 2.0),
             Map.of(),
             Map.of(

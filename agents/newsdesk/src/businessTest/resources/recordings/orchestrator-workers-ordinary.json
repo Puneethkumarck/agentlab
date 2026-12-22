@@ -8,16 +8,19 @@
     "input" : "items=1,2,3,4,5,6,7,8,9,10"
   }, {
     "stage" : "write-story",
-    "input" : "stories=1"
+    "input" : "stories=4"
   }, {
     "stage" : "write-story",
-    "input" : "stories=3"
+    "input" : "stories=5"
   }, {
     "stage" : "write-story",
     "input" : "stories=2"
   }, {
     "stage" : "write-story",
-    "input" : "stories=4"
+    "input" : "stories=3"
+  }, {
+    "stage" : "write-story",
+    "input" : "stories=1"
   } ],
   "replies" : [ {
     "model" : "claude-opus-5-5",
@@ -27,26 +30,26 @@
     "content" : [ {
       "type" : "thinking",
       "thinking" : "",
-      "signature" : "CAQShwoKEAgkGAI4AUIIdGhpbmtpbmcSDFiPuWVDXfZnSCrzoBoMa26uMSH70J+DjDpKIjCH3ei7QqQRNzLZttE07w/Wsi/qm0e4MeRx95t/ER+vdGBCgRO48rV0+U+AohDIR+IqpAmNUJYnhBF/JiZWNxZ4X3DvjIFNgxs37kIkTVnTZG5UpeNDJu+iD941YEQLC9kTdywD0+4Ho2rBUR1rztHgNu9yDlDJGDWUb1Ks+XvqULnTOLTwfbDO9H/hfpKByqyWS3WsBO6RZjzPtgJMGlVpnEuenrM4TUr6yStCsYdkz+qNc1AKiF1FP4Ft34S1eO1kj0dUEQ2hjvXJZd4oscI3EqHYhiem9uxN77AS2kWDJqqVyeuyR9CWpR/RJ12u6vnwziU/WxGSNyZOs04rws0WrXuIVc91aLW+PMf3A7Uf0Bx6BGjXoC4+SYrBBJg2uaw36m7n9PTAMmgcJVUF9uP1puoINHFiPJqOW1xqHt7+dzdgv4aNTbpgl4I0pUrsn3zc1PYuPX6i1cUIGay0Q0vSXAcSlAV0Aj/SNDUbK6nj8XEyPj/ntC8ZeHS/cSuYb1kDNUEltJruSHNfpXfa4dW4mW8S6SKy3VAbnvwZM96cK/GpY5WJ9ISAhl18kjl67hkfmRFs6hOn9aYqGmTJL5q8+14IqgcZ968c5MJcO9IP/VFKM9jnclUDWMRrVR3Et6fGHpGKLOMRYBRQ7XGLiAZ93ckrkgIyuxhcdoIQdH9ycwC+0/Voayxaf9zjAOlx7z3kdz06tjYkGwj7FsHy60mIlm/W+mvpCcfFb7vvMZYGUOjbfAVd6wgoQy368V1Z3qx5R3HIOqO8NiIN1P8E9FOz09T4wHFT+IZBADlFjm/T4CBKAtSMJjneHp3vHJLwZVbASf0H+FqIqN/ztxdkFDjXZfoJpTp0yVsJeP+PoGJYJUIbcyMmaSDuTLfUUbArwXZb/KvAuzaDoYyZiF/Gje7ZR2qfnoOPVd/oVh0Oxh84XjzIjC8u2Q1suFPUVCQDX1I3e5JZ27bTECOETsutzXODW/DuWYbmV9l1UhZZY+k08adaf/1ZyrK27A+SJRi25v3GkD/liJ2nI2ZD9d9/d+65jnJbKCVipNbXpO8aL+B28WaUmdZLMPplRjOqJiVjFL9isAN1wVC/qQShahrppTjgcqtMqo8fO7gT4y6sEJP1a/C0eYzk4jPjSKzXYAPNJgxGpZUcYb9zt4NpuPYkHdnqDwJBQl7F0lrNb6k0yEJVXCrds/9w0C+8xt0xapkbseCEX7FMzeVcPT8qclLBZrXgrh0QzwpqZs4o3e1URERRBj24R/B5ecW+LlQWR/9xWxkbC8EH0Hf4RsLoiizkc9k44FfAL2qpYbqZrtS08XjONGGgfz8U2yyxTOomIqABV9jSo1WAqPPHcpGjVVXGXMvcdQ3+uINJvZJeGlrS/Y6BnJSlTBV0VzFXDQnxQRx16M/x3lGfKFIP3qWDgEo3vHmkIdaiVoUArH4FCVglZbc/96Z5CRBRqySu/4cqMgvF/962f1RNH533+XtkBWiZgchsDJLfHO63A5ajSWpKT9CjNGal6KFNV5elbqGjMb7E0cV0sSdmvGJp1s9ihq7E6lA6SAoF1FHuuIrqB6nTQL8hgXMB95yp28cfqUbT8SSWXyFyQrdM1iC0TxNyu1JxjzFbANMbHQj62yJoXOOCycfaRRURLgJQLCgYAQ=="
+      "signature" : "CAQS7goKEAgkGAI4AUIIdGhpbmtpbmcSDIBxbYxI+pCA+EAIThoMhVZMJgLUeOTSAfesIjDJt6bNc4kz5/Xbr5SX2WRypHn7xmUD+ieCwl4jEzPmrzzgXGrGYugKQI6lwFm6+TUqiwrHpcfksu9CbGaawiCdzDJvT/iWciIxpPZunXMitiTwp4njKcD+fig/SpsK0psIv3E5sMqboSyVbRO4r2rLqQ0nJy6Opu3X/u9298mLc6L6ShILFf0gPhNAUlCWmp18F9qCaS8UGFhO0NvoFthZZEGiJLGmP5lkk96zEtpyrth6ohDGUSqtv5NmUD85hSZ0RF1mTK5urSqOs94uPWaeB5JLvIwfsXrk3elvEDg4nYS2YP3+YxUrOQ4E9oFSWf/ch0gBCfCBaHgKvFduXABWSAjpzVFzzL3n1Nt1o1ICB+0tGjAMSmM+zBrQ8nb8P0UjlCKLmEItN2BV8vKY5G25a5PyDSwhFNxpNUW4oF9ksZhpU2g53Yr7QZuRhMQFGPAmqfOWQJsF4aUrZCRC3NhOAHsIaMGYuBi90QBJKANnHTuqOVen9uhaoh6zcCEMX10E55M6m8sN7XeMZf+c7xCW1kd02cX+TF5BibeRotNEnh7rBEw/BiGpKTNyvuH1H3q+oZc6wU49/J3XZvAtmVpJ5dod8x/QY6JAniN9t647cpS9kz1XWq7RErzKag7xZGEfnTF/qnRBtyVL72B9iBVJh6VsXk8axKzPdz/UR0VZUf5Z/33ZtQAKd228m/vkR/egpHIYAopn61urYchUVr//qgVLT0rKfQbjYCMyOeh/M5ag/WFX46O0TbNuwNDwOAqFo8rwUaeM2FUiSdGcXVJOZtugPGEiV0kBFL05vhGUu9UkCWCG2wdMSUKV7xA6Wj6DFVAY6gSSOwK4M6HlKzr+pYDj0vzsz1w1giJfhjQSGwT1GlB9Outb/DDMVzGFzkGyLA8B43nGOXm7sfAooTQcGstUjRAwmBVrsX+zMfI+L3kYz8Ynk9/CapjVT+O+WX72/Nbz2pppFF0eQEF54Od17eLz+zbZ4tdUvdhjc6Uwh1hRvdT6YDPA1TxL0XKr+DgMWeZSFwGOcWob+ztojm1JcrWp5HQVpzDfWykt6dtaQ/r5hYzrCDgD8te2pa5lGLI25hRVKOhjYGlhcT56dv6qrkTglOlzUFZYDCb79dLSF5zUT30cQeqJqf4shJOYkef6UsK6epDfM2PHh6UZwNJm3xHXJ2ExhNvqZ7J2iihpE0BXOd5fZ6kQBef2kGh5I1NAJM+tSI2WzACBLW0WlYCcWCuuQZZiAigmPlE9DZrhRwW4y0/4jnxrPShYRusxdnVU9TWWISegjhwsgfXstGvkNhoC5+caFav2zb6/EtXxC3UV+MRRqG7RyOAR0TRfweuH/FknncZ08MqRiX9n+/eMKWcWHlt/a87PdMGpGZSqsiWZQ8HSMzqgH8vw4yG3bg8+G1S40XAyBqNXSR5ZEkzMBGJTmpXmGodm0BOtVVEMplOdv0Q8maOvhvLwBiut3Tc7ziuuIGLDvmZjRdZwIZ+FcdevmUVZ9ZCiCb0jNlBUTUV0kBcm4SPHbl4QD6IDv8wZxPyD9gy4R0eUyfs463gJi+wuQ4W9VFYP5VhOC4uEsVQ7HrKBukULXRHVaayQ/v+wxSApkUO+zAyk4iPTQkNKci04d/xtrX/pxXhLNDB5a/CV7ZISO5PyhlURw1VriqqtDpulmA5GxsM5smkjPWgWhdZT+SkuwoCwJrWiDPVTj8zm8hw8/aKoNJe5fXVpHdAoj9FeIMyvdqYYX7HonLMgycyTNqh6MPVKOO/BGmiLJYih30VlI+LlXygrgt1OGAE="
     }, {
       "type" : "text",
-      "text" : "{\"stories\":[{\"items\":[2],\"category\":\"REGULATION\"},{\"items\":[3],\"category\":\"REGULATION\"},{\"items\":[9],\"category\":\"BUSINESS\"},{\"items\":[6],\"category\":\"TECHNOLOGY\"}]}"
+      "text" : "{\"stories\":[{\"items\":[2],\"category\":\"REGULATION\"},{\"items\":[3],\"category\":\"REGULATION\"},{\"items\":[9],\"category\":\"BUSINESS\"},{\"items\":[6],\"category\":\"TECHNOLOGY\"},{\"items\":[10],\"category\":\"TECHNOLOGY\"}]}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 626,
-      "cache_creation_input_tokens" : 2088,
+      "input_tokens" : 629,
+      "cache_creation_input_tokens" : 2279,
       "cache_read_input_tokens" : 0,
       "cache_creation" : {
-        "ephemeral_5m_input_tokens" : 2088,
+        "ephemeral_5m_input_tokens" : 2279,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 383,
+      "output_tokens" : 470,
       "output_tokens_details" : {
-        "thinking_tokens" : 296
+        "thinking_tokens" : 361
       },
       "service_tier" : "standard",
       "inference_geo" : "global",
@@ -60,21 +63,21 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "text",
-      "text" : "{\"topics\":[\"STABLECOIN\"],\"summary\":\"A regulator's office has set the rules for the reserves that a bank must hold behind its stablecoin, with the rule taking effect in July.\"}"
+      "text" : "{\"topics\":[\"STABLECOIN\",\"AGENTIC_PAYMENTS\"],\"summary\":\"Quillpay lets owners set a weekly spending cap for shopping agents, the software that pays in stablecoins on their behalf.\"}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 100,
-      "cache_creation_input_tokens" : 1633,
+      "input_tokens" : 113,
+      "cache_creation_input_tokens" : 1824,
       "cache_read_input_tokens" : 0,
       "cache_creation" : {
-        "ephemeral_5m_input_tokens" : 1633,
+        "ephemeral_5m_input_tokens" : 1824,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 66,
+      "output_tokens" : 80,
       "output_tokens_details" : {
         "thinking_tokens" : 0
       },
@@ -90,21 +93,21 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "text",
-      "text" : "{\"topics\":[\"STABLECOIN\"],\"summary\":\"Fernbank is settling payroll in stablecoins, letting staff at 40 firms take part of their pay onchain.\"}"
+      "text" : "{\"topics\":[\"AGENTIC_PAYMENTS\"],\"summary\":\"Grocer Mapletree is letting shopping agents pay by card, with twelve stores taking part until June.\"}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 103,
-      "cache_creation_input_tokens" : 1633,
+      "input_tokens" : 99,
+      "cache_creation_input_tokens" : 1824,
       "cache_read_input_tokens" : 0,
       "cache_creation" : {
-        "ephemeral_5m_input_tokens" : 1633,
+        "ephemeral_5m_input_tokens" : 1824,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 61,
+      "output_tokens" : 64,
       "output_tokens_details" : {
         "thinking_tokens" : 0
       },
@@ -120,7 +123,7 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "text",
-      "text" : "{\"topics\":[\"STABLECOIN\"],\"summary\":\"The issuer of the Corvid Dollar stablecoin has won a licence in Northmark that lets it offer the stablecoin to shops there.\"}"
+      "text" : "{\"topics\":[\"STABLECOIN\"],\"summary\":\"The issuer of the Corvid Dollar stablecoin has won a licence in Northmark that allows it to offer the stablecoin to shops there.\"}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
@@ -128,13 +131,13 @@
     "stop_details" : null,
     "usage" : {
       "input_tokens" : 113,
-      "cache_creation_input_tokens" : 1633,
+      "cache_creation_input_tokens" : 1824,
       "cache_read_input_tokens" : 0,
       "cache_creation" : {
-        "ephemeral_5m_input_tokens" : 1633,
+        "ephemeral_5m_input_tokens" : 1824,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 69,
+      "output_tokens" : 70,
       "output_tokens_details" : {
         "thinking_tokens" : 0
       },
@@ -150,21 +153,51 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "text",
-      "text" : "{\"topics\":[\"AGENTIC_PAYMENTS\",\"STABLECOIN\"],\"summary\":\"Quillpay now lets owners set a weekly spending cap for shopping agents, the software that pays in stablecoins on their behalf.\"}"
+      "text" : "{\"topics\":[\"STABLECOIN\"],\"summary\":\"Fernbank settles payroll in stablecoins, letting staff at 40 firms take part of their pay onchain.\"}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 113,
-      "cache_creation_input_tokens" : 1633,
+      "input_tokens" : 103,
+      "cache_creation_input_tokens" : 1824,
       "cache_read_input_tokens" : 0,
       "cache_creation" : {
-        "ephemeral_5m_input_tokens" : 1633,
+        "ephemeral_5m_input_tokens" : 1824,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 81,
+      "output_tokens" : 60,
+      "output_tokens_details" : {
+        "thinking_tokens" : 0
+      },
+      "service_tier" : "standard",
+      "inference_geo" : "global",
+      "speed" : "standard"
+    },
+    "diagnostics" : null
+  }, {
+    "model" : "claude-opus-5-5",
+    "id" : "msg_recorded_6",
+    "type" : "message",
+    "role" : "assistant",
+    "content" : [ {
+      "type" : "text",
+      "text" : "{\"topics\":[\"STABLECOIN\"],\"summary\":\"An office has set rules for a bank's stablecoin reserves, taking effect in July.\"}"
+    } ],
+    "container" : null,
+    "stop_reason" : "end_turn",
+    "stop_sequence" : null,
+    "stop_details" : null,
+    "usage" : {
+      "input_tokens" : 100,
+      "cache_creation_input_tokens" : 1824,
+      "cache_read_input_tokens" : 0,
+      "cache_creation" : {
+        "ephemeral_5m_input_tokens" : 1824,
+        "ephemeral_1h_input_tokens" : 0
+      },
+      "output_tokens" : 50,
       "output_tokens_details" : {
         "thinking_tokens" : 0
       },

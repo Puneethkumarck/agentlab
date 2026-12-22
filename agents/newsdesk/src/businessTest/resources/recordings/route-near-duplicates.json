@@ -35,7 +35,7 @@
     "usage" : {
       "input_tokens" : 561,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1540,
+      "cache_read_input_tokens" : 1731,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -57,7 +57,7 @@
     "content" : [ {
       "type" : "thinking",
       "thinking" : "",
-      "signature" : "CAQS1QgKEAgkGAI4AUIIdGhpbmtpbmcSDGzNVQ1tJQUT6703+hoM7ZBa7ttbvyGZFZywIjCz/cUgNNhFfhiy8JVEnpc1j8S06rDeVIQUr0laFKJYqdXMKcaGVm2JlWmqW83EkYoq8gcW6pPomMwaxYqHkPiqLabM1W4EPWvJ/xh3Sl4LOXnGr8Gb5No2/lxU9VWiLYfiOHp7o44mOGbCV7db5av/drl4cUzAMIxkM6Pu+srJZTM47iLO7soirxqhDL96UJLpnsCvexXUOQA3Rc6/GjdCaJlZwdnv8JXU9eW1xrezxab1WaDufJkx+ze/Cnx6vAAouNtOYOcYZR3xpb8TrisLBR8NMJ1jc1Ap2SBUGfDZQo6bgSzozDG0bklIPsWXyhkmQTz7J1H4VeMNIR+3/bDdTo8zyEe8tsVKmT9I0c1OgXOgqplxX1KqqfLyUEBFWy1+bsu7YyZJC45JadGkUSWiU/zmcRoqNQQKXBbJC+DKvhOaLu+SocIIePQEwYFkit9IGQgOrH7h/fxe7S2sqAwUwFQPRW9QRwA6CesbXYTw4elY2/ARjxwmXtSdm5Sl0djYhN2+ylYxoCMbyrS/0rO0K2qi3UVLKcMWevmLOL4hLXuUhJD2hi8ei19NCNcRGtIPLTbdyuCk7WbxlcgXeUPce4P5RoU6FsMKlI8KB2SiT31x8GcJT/pJCvWx74PDrIWNOJi9kxjUhgFLTK4tuidmkGrUl2xS/+LJAcWxOk3NgzXF4sV4l8BdgoBm9Sxr1axmBT4wFyGe70fWRjZ+L95BbIWmRy/GxqhuQ224ItIcj+WzS9uI/iS3UH/ClZ3oeOmqyiIj8XVO9M68oDnoAy7AytmCV0ZjiQ5ftudbprAKGJsUJeuVDUVfdQwiDT751MdJ6uFvgMdfYtf8ByKqPb91qxsQGL7mjMgIGJBNegTR3irZcK30tij4f/Nip1X25ttlgmjeoRKZSAQKAydLy7nIDLdR0fz8pbACc+mtdgbkc5+bHlpuWNLmf65Rv8RXMU9zn4wo153j2nYgRl4a0P4DmkByL5Bla3QSLh0Y1joHmcCvx6sI/0acxpFBCk47d4sWz7/GzTLqHR+oQfuNz81OSdWpmZCMf4YjLld/EdQzY6ejatEL9qD58MZ0BdkgP+6I7CdQJsnoOoulvF0lH28LlRe1keVsDZh0FOyCACGaHPH6CmJSeFCMOkz2ukMqqmBlen80Gfk9xgfMH+VkuqcgMVnkDPS2GFd7GDSCHxQEbOVMMVWz32A3oVe0vFEcy7Ze3t+xy7m7uNU4cWOV7/rYi4lNGpb4/QK7RTE8bSMsHaM1wmE/uvbTbaQ1+PaXEhHMVdXPooR1Z/MkQDI/IR+hQhbv8fH6YCwrxc1eXEU/vUXEujWN7P1Wrnr+JtItyeRqlchWe8VWkK5PtAy+++3ib3N+23YVE5YbDnBDCfCEJI27mRj22GcID82mzM0ZcWkQ902Z7RgB"
+      "signature" : "CAQSoQgKEAgkGAI4AUIIdGhpbmtpbmcSDDOawOzlzOVgxjQZ+RoMxMs+pndnmLM3e0g6IjAwGoKc/1NNCktmjpvMnE+QpOS2RYC4qLm+ChccaY6KSv+Csy+XI+qzPb1pMI/Ew2kqvgeMmxN1ziVwnMeG+i/CwBLIQCFJC5ryS8033PrAN3zFDCwh6yXAq7fPOn9uE4Nkt9rpD/d/MQDWVkNMpL2geaXfN2d2mPoiD4dkzYnlwf2uFdLbIiQcyEd8DpriZ9Mtgpe7w+bc21z9KZVxGRSsjRVWBoQeR1ux7MYlfRnt8xR4+NUVfY9upTqnMuroT58nw12/zroE11RIsqz1X+SQy/ARhRlSrk/KKikl2esjQ3/JzYYT29e+snvc5WbxqEosY4t13rUJ8vLFzFEyGGL/hSKJiU77Ri5M0PdRTa3ubPm2q3zT82EGEJNXOYQU26jzltVkGR4Gi92Nq9M51jgSuCfcwIugmhuT7CDlFd4+cJLDj9FXn71+YcJ9yH9AXWNUGsBn87GsGbWhur6Mzs4R+YpAycdoAdlYeyJRCHcSGEXS2JfpNgyud2j1cq+7dmhYZg/GQbAulCgPVuWAMmxElS/iuSTDAr7eeISL1h/XBrDXk1I2XBm9ms64f+VaqhVibOKbiUyMvwWtDAQjWSoYT3PiEHnABM+RoRMPbWLNj9E67irIwpdy559kEsc/OnObZJcN3bPRVeKilWIkIxg/yZE8Ad1U/NP3WecdTQQhyaLiTGSDmCcaqI+E66IJ74qkxEF1ngXvsSlygL/0lah4rSe6ZuYzAeHSD+VeQ6XQvHCxK9OPyqnACgN035eQGGAgjhotVKqCgsdyzn57NTKMuXxQo19CZJ5UjMkrwMo4PHbCKbbQpWdJPvH7cmbTv1TBEa2hgvIDZiGUjYxK8UxF0J3G7Hc6bJgFAN0p/LQNvmhLWuQY0lfKVXGW78eE5izI4Cn0HAYW8oUdc9ZhQs9Xb1toTeTqOTyo3ZR/vu+fVVIRccd8AkkryF8zIFn7R57V3a+04NS9P57PdRqhZfjfJExEoAh46Ez6eMJPDhdITxX7caG4kL1Cmz7CvBRhWW1bEukG5UMBFImkTBzC5tXSS4lyEO93klocRcNj66dPzpyoqE3UOPT8bV0jwq311kVSH/K1N6Z+FsDz3gGNddB97HAnlJN+XR0/R9NhzKbP6Z78JlYDcZ9KX3n5Nms+AnLgW7XVRVW9nX2u3AASaCGtJ7jzLVi4OSS1TmxEb+XE2heACueWS1BSj1spZesp2H1E9LGsjI4we2y7ZIxDqAQtsJ1+gYSpYsPjXTf8kb+X0gqC8pUdiU8xaHTlJT0FoHxXfp17MDR2yzNG3AEFfgc96oVRpId34ZP8gdDW1lNmhWjW7JHDbKHleaWt1IOP6xshGAE="
     }, {
       "type" : "text",
       "text" : "{\"stories\":[{\"items\":[1,2,3],\"category\":\"REGULATION\"},{\"items\":[4,5,8],\"category\":\"TECHNOLOGY\"},{\"items\":[6],\"category\":\"TECHNOLOGY\"}]}"
@@ -74,9 +74,9 @@
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 279,
+      "output_tokens" : 262,
       "output_tokens_details" : {
-        "thinking_tokens" : 199
+        "thinking_tokens" : 182
       },
       "service_tier" : "standard",
       "inference_geo" : "global",
@@ -90,7 +90,7 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "text",
-      "text" : "{\"topics\":[\"STABLECOIN\"],\"summary\":\"A regulator has fined stablecoin issuer Larkspur Pay 4 million for breaking the redemption deadline, after finding 12,000 redemptions paid late. The issuer will pay the fine and repay holders.\"}"
+      "text" : "{\"topics\":[\"STABLECOIN\"],\"summary\":\"A regulator has fined stablecoin issuer Larkspur Pay 4 million after finding it paid 12,000 redemptions after the redemption deadline. Under the decision, the issuer will pay the fine and repay holders.\"}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
@@ -99,12 +99,12 @@
     "usage" : {
       "input_tokens" : 257,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1776,
+      "cache_read_input_tokens" : 1967,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 94,
+      "output_tokens" : 96,
       "output_tokens_details" : {
         "thinking_tokens" : 0
       },
@@ -120,7 +120,7 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "text",
-      "text" : "{\"topics\":[\"STABLECOIN\"],\"summary\":\"Dunmore Bank has launched its own dollar stablecoin on two public chains, and it can be redeemed at par from today. On its first day the coin passed 9 million in circulation, most of it issued to three payment firms.\"}"
+      "text" : "{\"topics\":[\"STABLECOIN\"],\"summary\":\"Dunmore Bank has launched its own dollar stablecoin on two public blockchains, and holders can redeem it at par from today. More than 9 million was issued on the first day, most of it to three payment firms.\"}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
@@ -129,12 +129,12 @@
     "usage" : {
       "input_tokens" : 222,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1762,
+      "cache_read_input_tokens" : 1953,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 93,
+      "output_tokens" : 89,
       "output_tokens_details" : {
         "thinking_tokens" : 0
       },
@@ -150,7 +150,7 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "text",
-      "text" : "{\"topics\":[\"AGENTIC_PAYMENTS\",\"STABLECOIN\"],\"summary\":\"Software agents can now pay parking fines in Northmark. Drivers approve an agent once, and it then pays in stablecoins up to a limit the driver sets.\"}"
+      "text" : "{\"topics\":[\"AGENTIC_PAYMENTS\",\"STABLECOIN\"],\"summary\":\"Software agents can now pay parking fines in Northmark: a driver approves an agent once, and it then pays in stablecoins within a limit the driver sets.\"}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
@@ -159,12 +159,12 @@
     "usage" : {
       "input_tokens" : 113,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1762,
+      "cache_read_input_tokens" : 1953,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 89,
+      "output_tokens" : 87,
       "output_tokens_details" : {
         "thinking_tokens" : 0
       },

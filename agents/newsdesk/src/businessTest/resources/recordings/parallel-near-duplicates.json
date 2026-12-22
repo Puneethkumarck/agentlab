@@ -5,7 +5,7 @@
   "recordedAt" : "2026-12-22",
   "requests" : [ {
     "stage" : "vote",
-    "input" : "items=1"
+    "input" : "items=2"
   }, {
     "stage" : "vote",
     "input" : "items=2"
@@ -17,7 +17,7 @@
     "input" : "items=1"
   }, {
     "stage" : "vote",
-    "input" : "items=2"
+    "input" : "items=1"
   }, {
     "stage" : "vote",
     "input" : "items=2"
@@ -96,9 +96,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 102,
+      "input_tokens" : 106,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -128,7 +128,7 @@
     "usage" : {
       "input_tokens" : 106,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -158,7 +158,7 @@
     "usage" : {
       "input_tokens" : 102,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -188,7 +188,7 @@
     "usage" : {
       "input_tokens" : 102,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -216,9 +216,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 106,
+      "input_tokens" : 102,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -248,7 +248,7 @@
     "usage" : {
       "input_tokens" : 106,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -278,7 +278,7 @@
     "usage" : {
       "input_tokens" : 107,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -308,7 +308,7 @@
     "usage" : {
       "input_tokens" : 107,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -338,7 +338,7 @@
     "usage" : {
       "input_tokens" : 107,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -368,7 +368,7 @@
     "usage" : {
       "input_tokens" : 94,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -398,7 +398,7 @@
     "usage" : {
       "input_tokens" : 94,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -428,7 +428,7 @@
     "usage" : {
       "input_tokens" : 94,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -458,7 +458,7 @@
     "usage" : {
       "input_tokens" : 91,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -488,7 +488,7 @@
     "usage" : {
       "input_tokens" : 91,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -518,7 +518,7 @@
     "usage" : {
       "input_tokens" : 91,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -548,7 +548,7 @@
     "usage" : {
       "input_tokens" : 105,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -578,7 +578,7 @@
     "usage" : {
       "input_tokens" : 105,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -608,7 +608,7 @@
     "usage" : {
       "input_tokens" : 105,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -638,7 +638,7 @@
     "usage" : {
       "input_tokens" : 85,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -668,7 +668,7 @@
     "usage" : {
       "input_tokens" : 85,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -698,7 +698,7 @@
     "usage" : {
       "input_tokens" : 85,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -728,7 +728,7 @@
     "usage" : {
       "input_tokens" : 95,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -758,7 +758,7 @@
     "usage" : {
       "input_tokens" : 95,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -788,7 +788,7 @@
     "usage" : {
       "input_tokens" : 95,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1465,
+      "cache_read_input_tokens" : 1656,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -810,7 +810,7 @@
     "content" : [ {
       "type" : "thinking",
       "thinking" : "",
-      "signature" : "CAQSrggKEAgkGAI4AUIIdGhpbmtpbmcSDHOVQ8hr/cBvTHdIZxoMVL1ExmkkPMfUY4rAIjC6IcLR0yAo+oLYkqNk0mM8rjg0UJF2FLFwqjZKkVtKh7DAr4l4GKoKzyRvunSvzFgqywel+2+AHSNdHTMS7mX8KK+S5+MzGo6DycEah4FwydFRJ7+Zll5uMLlTtqh9CdV94AB3NRM3IbDivaeX+dVH/RYMFbdk7P0rl0sKNlGvsrDtLyANe2yCESsMvovCCAm1pHZ7Kd5YA5+yXTgvzw7A0RmOTWQwEo/DN5TO7h9+2aE03C1z1bWV7ATQ7ryNEF/Cxu0cPdBOswLmUmGlnb3Fy9EsCpVTJD98/E187s4flqJ5tmhJYuKez4hc6IEoI1aXdsDrgaIS0vtc9CJNBd9zD9MnMITaGBDtQTtES1EvNvgBSw3z/G1aKNR0IZr8XXgX667OSYmhnk0u+gJ0MxdbUtKfeDepLuOfww5AMmOUXISuOeguX1Cbgb2SQI0Gq0LP7ECenbvMKiRFcGxe2SKJpUoKkESbi9da2AypWCfNluSYiD8ea4cWo/pNjhinMjmyDXfc6K2/P0BxPu3N4W1JgTlezu7gFBIdlxjlZl0NuXA1g+3ON5anFvDsd/KfouzWDURPi2aGXc5N5GaoKfbViU5dpmWiE9J/ItzFhTAMRUrqacd+a3h1KBGb87HAJ2AL1N2WRtBSKV0YwI9IjpNPqB7PsG37YtXj+iODbPmhRctZz2e7Wwfb78Rg4e04Aunrb++T6Kd2BJTySjo0Zai1G7OENYR+BgETbYvjL1LqZx1jkNvIrvHqd5vIVL0yi4w+sfE5d6qbn6ysPa7Z+Qw1e70mFRxOyZPlCd+BXA4NSH6+xGb+0Zq2VTS7/NxMLvlabzDUATJLGWlHppr36+YsYX24dt4JFLibetD4VERYTuCNlvfG5h5fuSbAvrMJEj5AiTI95ORmiz4aMi77sJAzipaNNxCQjgnsUv3Blk/mRhHFZ44orKgVLFGODs0LhDKUANo/0s5BOAu0ZRM0mXfkqIHy76/D/DWfkUTitRAHa+jJPyS95fUPKlSN4h+DcDCSR+JkMzg5egFJcMaKy1MgzSMTxlQeEPVqc3myruOeTX7Yvr8sDEcDNJXosFKHMwQW8iZ4OpNNqZbqx9NYWadfQjndH177h25KvU3ysgTvUo80TNn7tE11Yl1BQDYsqUas55eD8Ps36BWS1tojz8E7+mB38f//BGY/iH4fR1r3/NpyMeu3U4YKuVDYnFxiLfvRDHoNAkuSPKj1ltFkxkjrutZVwNV25T9mjvr3ntHF3yUtQLhtJH1uTX2fqokMQpP0KzfmXeMXvHsTJ5/Mn0obgXNUcobwLnWISt5W4tEhUIoIHb2XrR6hDpwmMDgJz/lfr2CjWs38mLOUToFlWBgB"
+      "signature" : "CAQSqwgKEAgkGAI4AUIIdGhpbmtpbmcSDK/AtSmpkuL3GQBavxoMe0+pdjdB1BFeTiOnIjDel9Dmf6KJD/SunolCGFWFG8Y4Lrx0FLHK0OuKevas37NHQn815+cPjX3JFGhaRwAqyAdIJ1lExQA8BkBCX6c48ouistyMlYOZHJY/ekxf7p1+bsuOji+0hxmd/iePfssMTDH46x9zDjcybtmysVoH0xCs/nu3rmzeH92XoEBFvemhu0kRfNdiYewewxI1SM5OZyRBHmhYZYzjX/OjPiAdN7n3W89MAoLLy78bhr05gC8lXbrWDTLRElqtIM7rLTqlfFMlEdn3KdJ/sMf0VVieHN6l7AX4z+clCs4wIoepXeBcrdgOMBJA7donKV0zNqgkiBX6jHPvtmBTVIb4Rdq6Utp8h5IOCD17LQbSnazjnzw8iUIwDJmkZvyLRQLNsteYa382K5Rt8o5nyMGG+5PuVMwxYNfbFNtNeFb1iLeO9KA2rAqr3pzQ++xM51FhNBrunRk9KLNHnRhLsVP1MmkenMpqx0K/Bx+CBs8EUvL3UsHSZqs1vtK30BqIOX/rM9DupNmtKwGB81xTf9N4+rmxNU6TEJgCDCFFC0EZYMC/mLcQzvRjLUAvPagV2nT6abwAlI6OPSKzaqUVcQJKhp3mjJKTMdeufn+1T2wW3izEs5kicLmVg4HwIx/nSIZexV1c3HH4YkVnTkxm7aWAzkERh7zfjZyuAvFUCrrzvGRU7dTpx1BEWKqAoC+ms6EXpJftQ4PtGHdg5YAx//X4XnxjSh3ETBIXsOWo0V+pJI2s2opDhbDyloWSn3xZ57A/BLQxDlD9V7Rsw6w/x6XegNmsRrPYmRBuzlIMRQ2osaAYbaMV6uRm4+VZ4OjADqOb5WYX+26+b0bvopEAv92oWW2AXmsUZN90jMA81WwqGjp7hdc7nk1HVFbLCltCT+0JmDkDdxQDJyHNVrUc3+T7MJwnBT1tYX0fZrKA01QK0fwEJSKKTM1cUfFcIOHDndhnrUen89KTQ+czPmsCsPMNHxyuLVMdOiLaa9MLRosN+/dyzZSLUXdyeQht8LxsDH5hh2wz3vm7fafXdwo2hPIHljntDOFsUizn+H/LFPSSwqtkPf5p/U1NlLwKQzXUnVZRAjG2YTJBwD2Rez2UL1v+n5Q+SflF4DGDBYbc/nXgucQK94XfGQFTsnK7KIsjtkoRMr+enqS/yzxNorBhbUA7daFty/zCYk7JtLpimi6A9aCWs7JTPNXVD6jwHJglWjdQPUUNqSK9bOgQH9Z+KmXRaO+xVR+Pgi3A5m3HRCjLZhoUl5G6FQ/9S+EJXG3SM9nsdRIm8YstuhTwiKG3gNGODtJKAdkaF8s0Z0lxz7Hthh+8XvT9/9yEKrNLqCLeHR4AsZf7nzBMK0erEJIiAhgB"
     }, {
       "type" : "text",
       "text" : "{\"stories\":[{\"items\":[1,2,3],\"category\":\"REGULATION\"},{\"items\":[4,5,8],\"category\":\"TECHNOLOGY\"},{\"items\":[6],\"category\":\"TECHNOLOGY\"}]}"
@@ -827,9 +827,9 @@
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 262,
+      "output_tokens" : 260,
       "output_tokens_details" : {
-        "thinking_tokens" : 182
+        "thinking_tokens" : 180
       },
       "service_tier" : "standard",
       "inference_geo" : "global",
@@ -843,7 +843,7 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "text",
-      "text" : "{\"stories\":[{\"story\":1,\"topics\":[\"STABLECOIN\"],\"summary\":\"A regulator fined stablecoin issuer Larkspur Pay 4 million after finding 12,000 redemptions paid after the deadline. The issuer must also repay holders.\"},{\"story\":2,\"topics\":[\"STABLECOIN\"],\"summary\":\"Dunmore Bank launched its own dollar stablecoin on two public chains, redeemable at par from launch. The coin passed 9 million on its first day, with most issued to three payment firms.\"},{\"story\":3,\"topics\":[\"STABLECOIN\",\"AGENTIC_PAYMENTS\"],\"summary\":\"In Northmark, software agents can now pay parking fines in stablecoins. Drivers approve an agent once, and it pays within the limit they set.\"}]}"
+      "text" : "{\"stories\":[{\"story\":1,\"topics\":[\"STABLECOIN\"],\"summary\":\"A regulator fined stablecoin issuer Larkspur Pay 4 million after finding 12,000 redemptions paid after the deadline. The issuer will also repay holders.\"},{\"story\":2,\"topics\":[\"STABLECOIN\"],\"summary\":\"Dunmore Bank launched its own dollar stablecoin on two public chains, redeemable at par from launch day. The coin passed 9 million on its first day, mostly issued to three payment firms.\"},{\"story\":3,\"topics\":[\"STABLECOIN\",\"AGENTIC_PAYMENTS\"],\"summary\":\"In Northmark, software agents can now pay parking fines in stablecoins. Drivers approve an agent once, and it pays within the limit they set.\"}]}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
@@ -852,12 +852,12 @@
     "usage" : {
       "input_tokens" : 524,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1775,
+      "cache_read_input_tokens" : 1966,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 267,
+      "output_tokens" : 269,
       "output_tokens_details" : {
         "thinking_tokens" : 0
       },

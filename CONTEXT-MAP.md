@@ -5,7 +5,7 @@
 - [Platform](./platform-core/CONTEXT.md): the words every agent shares (run, step, budget), used by `platform-core`, `platform-test` and `platform-eval`
 - [Research assistant](./agents/research/CONTEXT.md): agent 1, answers one factual question from public sources and cites them
 
-- [Stablecoin news desk](./agents/newsdesk/CONTEXT.md): agent 2, turns one captured day of news feeds into a digest of stablecoin stories, built as six variants
+- [Stablecoin news desk](./agents/newsdesk/CONTEXT.md): agent 2, turns one captured day of news feeds into a digest of stories about stablecoins and AI agents that handle money, built as six variants
 - [Team Slack agent](./agents/repodesk/CONTEXT.md): agent 3, answers a team's questions in Slack threads from its GitHub repository
 - [Regulation assistant](./agents/regulation/CONTEXT.md): agent 4, answers questions about stablecoin and crypto-asset law and cites the exact provisions
 
