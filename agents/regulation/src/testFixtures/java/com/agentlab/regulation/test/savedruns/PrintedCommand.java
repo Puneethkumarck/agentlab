@@ -1,12 +1,12 @@
 package com.agentlab.regulation.test.savedruns;
 
+import com.agentlab.platform.test.postgres.TestDatabase;
+
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.time.ZoneOffset;
 import java.util.List;
-
-import com.agentlab.platform.test.postgres.TestDatabase;
 
 public record PrintedCommand(TestDatabase database) {
 

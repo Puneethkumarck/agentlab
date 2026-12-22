@@ -25,6 +25,8 @@ final class SavedRunTable {
 
   static final Table<Record> RUNS = table(name("regulation", "saved_run"));
   static final Field<String> ID = field(name("id"), String.class);
+  static final Field<String> QUESTION = field(name("question"), String.class);
+  static final Field<String[]> ACTS = field(name("acts"), String[].class);
   static final Field<String> QUESTION_HASH = field(name("question_hash"), String.class);
   static final Field<String> VERSIONS = field(name("versions"), String.class);
   static final Field<String> OUTCOME = field(name("outcome"), String.class);

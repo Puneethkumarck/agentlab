@@ -362,6 +362,20 @@ The claims and `missingPart` are the model's words. Code writes the rest, so a c
 
 The most a question has used in the evals is 55,324 tokens, for one that ended as "not found". So the limit is close for a question that needs many lookups, and one that goes over it ends without an answer. How good the answers are is under [Evals](#evals).
 
+## Look back at a run
+
+`langgraph` saves each step of a run, and a local command shows them. It only reads the database: it starts no agent, needs no key and calls no model.
+
+```sh
+./gradlew -q :agents:regulation:savedRuns --args="list"                          # the newest first
+./gradlew -q :agents:regulation:savedRuns --args="show <id>"                     # one run, step by step
+./gradlew -q :agents:regulation:savedRuns --args="show <id> --file=build/run.md" # the same, in a new file
+```
+
+`list` gives when each run began, its ID, its outcome and its question. `GOING` is a run that still holds its ID, and `STOPPED` one that ended without an outcome. `show` gives what the model asked for in each step, what each lookup returned, the tokens of each model call, and at the end the answer with the provisions it cites. A path is taken from `agents/regulation`, and a file that exists is never overwritten.
+
+It uses the same `DATABASE_*` settings as the agent, and the agent must have started once on that database. The question of a run saved before 22 December 2026 was not kept, so it shows as `(not kept)`. The model's reasoning is saved but not shown.
+
 ## Search
 
 `POST /v1/searches` takes `words` (at most 400 characters) and, optionally, `acts`, a list of at most 20 act keys such as `mica`. It returns up to 20 provisions, the best first. No model is called and nothing leaves your machine.

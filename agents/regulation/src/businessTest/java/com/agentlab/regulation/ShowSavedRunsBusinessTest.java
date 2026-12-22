@@ -8,16 +8,20 @@ import static com.agentlab.regulation.test.fixtures.QuestionFixtures.read;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.time.Duration;
-
 import com.agentlab.platform.test.postgres.SharedPostgres;
 import com.agentlab.platform.test.postgres.TestDatabase;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.regulation.test.config.OtherVariant;
 import com.agentlab.regulation.test.config.SavedRunRows;
 import com.agentlab.regulation.test.savedruns.PrintedCommand;
+import com.agentlab.regulation.test.savedruns.SavedRunsCommand;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.ZoneOffset;
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -247,6 +251,24 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
   }
 
   @Test
+  void shouldSayThatPostgresDoesNotAnswer() {
+    // given
+    var nowhere =
+        new SavedRunsCommand(
+            SavedRunsCommand.database("jdbc:postgresql://127.0.0.1:1/agentlab", "a", "b"),
+            System.out,
+            ZoneOffset.UTC);
+
+    // when
+    var thrown = catchThrowable(() -> nowhere.run(List.of("list")));
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageStartingWith("Postgres does not answer; start it, or check DATABASE_*: ");
+  }
+
+  @Test
   void shouldSayThatNoAgentHasPreparedTheDatabase() {
     // when
     var thrown = catchThrowable(() -> command.run("list"));
@@ -254,7 +276,7 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
     // then
     assertThat(thrown)
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage("The database holds no table of saved runs; start the agent on it once");
+        .hasMessage("The database is not ready for saved runs; start the agent on it once");
   }
 
   @ParameterizedTest
