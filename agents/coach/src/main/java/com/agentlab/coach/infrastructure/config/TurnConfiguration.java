@@ -83,7 +83,7 @@ class TurnConfiguration {
   }
 
   @Bean
-  MemoryRules memoryRules(Guardrails guardrails) {
-    return new MemoryRules(guardrails::passesOutput);
+  MemoryRules memoryRules() {
+    return new MemoryRules();
   }
 }

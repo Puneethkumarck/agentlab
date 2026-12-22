@@ -61,7 +61,9 @@ class MemoryHandlerTest {
     given(memories.delete(ADA, ID)).willReturn(false);
 
     // when / then
-    assertThatThrownBy(() -> handler.delete(ADA, ID)).isInstanceOf(MemoryNotFoundException.class);
+    assertThatThrownBy(() -> handler.delete(ADA, ID))
+        .isInstanceOf(MemoryNotFoundException.class)
+        .hasMessage("The learner has no memory " + ID);
   }
 
   @Test

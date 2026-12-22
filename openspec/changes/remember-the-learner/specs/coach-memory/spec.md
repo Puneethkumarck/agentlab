@@ -34,8 +34,12 @@ The quote SHALL stand word for word in this turn's message, outside quoted lines
 - **WHEN** the model quotes "an expert" from "I am not an expert."
 - **THEN** the stored quote is "I am not an expert."
 
+#### Scenario: Abbreviation before the words
+- **WHEN** the model quotes "an expert" from "I am not... an expert."
+- **THEN** the stored quote is the whole message
+
 ### Requirement: A memory is short, safe and new
-A statement SHALL have 1 to 200 characters. The platform's guards SHALL pass the statement and the quote. An identical current memory SHALL NOT be stored twice. At most five proposals of a turn SHALL be considered.
+A statement SHALL have 1 to 200 characters. The platform's guards SHALL pass the statement and the quote. A statement that equals a current one, letter case aside, SHALL NOT be stored twice. At most five proposals of a turn SHALL be considered.
 
 #### Scenario: Reasons
 - **WHEN** a proposal has another kind, a blank or long statement, an instruction to a model or personal data, the text of a current memory, or is the sixth of its turn
@@ -54,6 +58,10 @@ A proposal SHALL be able to name a memory that this run was shown. The older one
 
 #### Scenario: Unknown memory
 - **WHEN** a proposal names a memory that this run was not shown
+- **THEN** it is refused with `UNKNOWN_MEMORY`
+
+#### Scenario: Memory replaced twice
+- **WHEN** a second proposal of a turn replaces the same memory
 - **THEN** it is refused with `UNKNOWN_MEMORY`
 
 ### Requirement: Memories reach the model as data
@@ -87,7 +95,7 @@ A learner SHALL be able to list their memories with quote, session and turn, and
 - **THEN** the reply is a 409 with `AGL-COA-0204`, and nothing is deleted
 
 ### Requirement: Refused memories are audited without their text
-Each refused proposal SHALL be in the audit log with its run, kind and reason, and without statement or quote.
+Each refused proposal SHALL be in the audit log with its run, kind and reason, and without statement or quote. The guards' decisions on it SHALL be audited too.
 
 #### Scenario: Audit entry
 - **WHEN** a proposal is refused

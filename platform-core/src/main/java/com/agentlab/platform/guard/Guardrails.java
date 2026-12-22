@@ -43,11 +43,19 @@ public class Guardrails implements AutoCloseable {
     return check(run, GuardStage.OUTPUT, output, text);
   }
 
-  public boolean passesOutput(String text) {
-    return output.stream().allMatch(guard -> decide(guard, text).verdict() == GuardVerdict.PASSED);
+  public boolean passesOutput(RunContext run, String text) {
+    return passes(run, GuardStage.OUTPUT, output, text);
   }
 
   private boolean check(RunContext run, GuardStage stage, List<Guard> guards, String text) {
+    var passed = passes(run, stage, guards, text);
+    if (!passed) {
+      run.tripGuard();
+    }
+    return passed;
+  }
+
+  private boolean passes(RunContext run, GuardStage stage, List<Guard> guards, String text) {
     var answeredRun = run.parentId().orElse(run.id()).toString();
     for (var guard : guards) {
       var decision = decide(guard, text);
@@ -62,7 +70,6 @@ public class Guardrails implements AutoCloseable {
             guard.name(),
             decision.verdict(),
             decision.rule());
-        run.tripGuard();
         return false;
       }
     }

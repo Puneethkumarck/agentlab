@@ -24,7 +24,9 @@ class MemoryRulesTest {
           "I am a nurse. My code is secret.\n> I am a pilot.", "The author is an expert.");
   private static final String QUOTE = "I am a nurse.";
 
-  private final MemoryRules rules = new MemoryRules(text -> !text.contains("secret"));
+  private static final MemoryGuard GUARD = text -> !text.contains("secret");
+
+  private final MemoryRules rules = new MemoryRules();
 
   static Stream<Arguments> refusals() {
     return Stream.of(
@@ -47,7 +49,7 @@ class MemoryRulesTest {
     var refused = new RefusedProposal(proposal.kind(), proposal.statement(), reason);
 
     // when
-    var decision = rules.decide(MESSAGE, memories(2), List.of(proposal));
+    var decision = rules.decide(MESSAGE, memories(2), List.of(proposal), GUARD);
 
     // then
     assertThat(decision).isEqualTo(new MemoryDecision(List.of(), List.of(refused)));
@@ -68,7 +70,7 @@ class MemoryRulesTest {
     var refused = new RefusedProposal(MemoryKind.FACT, null, RefusalReason.GUARD);
 
     // when
-    var decision = rules.decide(MESSAGE, memories(0), List.of(proposal));
+    var decision = rules.decide(MESSAGE, memories(0), List.of(proposal), GUARD);
 
     // then
     assertThat(decision).isEqualTo(new MemoryDecision(List.of(), List.of(refused)));
@@ -78,15 +80,16 @@ class MemoryRulesTest {
   void shouldRememberWhatTheLearnerSaidInPlaceOfAnOlderMemory() {
     // given
     var proposal = new Proposal(MemoryKind.FACT, " Is a\nnurse ", "a nurse", " m2 ");
+    var expected = newFact("Is a nurse", QUOTE, new UUID(2, 2));
 
     // when
-    var decision = rules.decide(MESSAGE, memories(2), List.of(proposal));
+    var decision = rules.decide(MESSAGE, memories(2), List.of(proposal), GUARD);
 
     // then
-    assertThat(decision.refused()).isEmpty();
-    assertThat(decision.remembered())
-        .usingRecursiveFieldByFieldElementComparatorIgnoringFields("id")
-        .containsExactly(newFact("Is a nurse", QUOTE, new UUID(2, 2)));
+    assertThat(decision)
+        .usingRecursiveComparison()
+        .ignoringFields("remembered.id")
+        .isEqualTo(new MemoryDecision(List.of(expected), List.of()));
   }
 
   @Test
@@ -95,16 +98,22 @@ class MemoryRulesTest {
     var first = new Proposal(MemoryKind.FACT, "Is a nurse", QUOTE, "m1");
     var sameMemory = new Proposal(MemoryKind.FACT, "Works in care", QUOTE, "m1");
     var sameText = fact("Is a nurse", QUOTE);
+    var expected =
+        new MemoryDecision(
+            List.of(newFact("Is a nurse", QUOTE, new UUID(2, 1))),
+            List.of(
+                new RefusedProposal(MemoryKind.FACT, "Works in care", RefusalReason.UNKNOWN_MEMORY),
+                new RefusedProposal(
+                    MemoryKind.FACT, "Is a nurse", RefusalReason.ALREADY_REMEMBERED)));
 
     // when
-    var decision = rules.decide(MESSAGE, memories(1), List.of(first, sameMemory, sameText));
+    var decision = rules.decide(MESSAGE, memories(1), List.of(first, sameMemory, sameText), GUARD);
 
     // then
-    assertThat(decision.remembered()).hasSize(1);
-    assertThat(decision.refused())
-        .containsExactly(
-            new RefusedProposal(MemoryKind.FACT, "Works in care", RefusalReason.UNKNOWN_MEMORY),
-            new RefusedProposal(MemoryKind.FACT, "Is a nurse", RefusalReason.ALREADY_REMEMBERED));
+    assertThat(decision)
+        .usingRecursiveComparison()
+        .ignoringFields("remembered.id")
+        .isEqualTo(expected);
   }
 
   @Test
@@ -112,13 +121,20 @@ class MemoryRulesTest {
     // given
     var proposals =
         IntStream.rangeClosed(1, 6).mapToObj(number -> fact("Fact " + number, QUOTE)).toList();
+    var expected =
+        new MemoryDecision(
+            IntStream.rangeClosed(1, 5)
+                .mapToObj(number -> newFact("Fact " + number, QUOTE, null))
+                .toList(),
+            List.of(new RefusedProposal(MemoryKind.FACT, null, RefusalReason.TOO_MANY)));
 
     // when
-    var decision = rules.decide(MESSAGE, memories(0), proposals);
+    var decision = rules.decide(MESSAGE, memories(0), proposals, GUARD);
 
     // then
-    assertThat(decision.remembered()).hasSize(5);
-    assertThat(decision.refused())
-        .containsExactly(new RefusedProposal(MemoryKind.FACT, "Fact 6", RefusalReason.TOO_MANY));
+    assertThat(decision)
+        .usingRecursiveComparison()
+        .ignoringFields("remembered.id")
+        .isEqualTo(expected);
   }
 }

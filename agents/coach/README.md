@@ -53,7 +53,7 @@ A learner has one open session at a time, and a session takes one turn at a time
 2. In a long session, the model first writes a [summary](#long-sessions) of the older turns.
 3. The model gets the course's list of concepts, what the coach [remembers](#what-it-remembers) of the learner, the earlier turns and the new message. It reads the notes it needs, one tool call for each.
 4. It gives its reply with the concepts it used, and may propose memories. Code checks that it read them in this run, or that an earlier turn used them. A wrong reply can be repaired once.
-5. Code stores the message, the reply and the accepted memories together, in [Spring AI's session log](docs/adr/0001-a-turn-is-stored-whole-in-spring-ais-session-log.md).
+5. Code stores the accepted memories in one transaction with the message and the reply, which go to [Spring AI's session log](docs/adr/0001-a-turn-is-stored-whole-in-spring-ais-session-log.md).
 
 A run has at most 8 model calls, 60,000 tokens and 120 seconds (`coach.turn.run` in `application.yml`).
 
@@ -85,8 +85,8 @@ The model proposes a memory with your words that support it, and [code decides](
 | `NOT_SHORT` | is empty or longer than 200 characters |
 | `UNKNOWN_KIND` | is neither a fact nor a preference |
 | `UNKNOWN_MEMORY` | replaces a memory that this run was not shown, or that another proposal replaced |
-| `ALREADY_REMEMBERED` | says the same as a current memory |
-| `TOO_MANY` | is the sixth or a later one of its turn |
+| `ALREADY_REMEMBERED` | says the same as a current memory, letter case aside |
+| `TOO_MANY` | is the sixth or a later one of its turn; its text is not repeated |
 
 An article that you paste into `message` counts as your own words, so hand it over as `material`. Nothing checks yet whether the quote really supports the memory (#273).
 

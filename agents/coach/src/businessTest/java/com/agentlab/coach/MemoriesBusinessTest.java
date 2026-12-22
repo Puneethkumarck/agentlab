@@ -117,16 +117,29 @@ class MemoriesBusinessTest extends BusinessTest {
     coach.send(session, EVENINGS_SAID);
     coach.send(session, MORNINGS_SAID);
 
+    var before = coach.memories(learner);
+
     // when
     coach.send(session, "Hello.");
 
     // then
-    var memories = coach.memories(learner);
-    var mornings = memories.getLast();
-    assertThat(memories).extracting(MemoryResponse::statement).containsExactly(EVENINGS, MORNINGS);
-    assertThat(memories.getFirst().supersededBy()).isEqualTo(mornings.id());
-    assertThat(memories.getFirst().endedAt()).isEqualTo(mornings.rememberedAt());
-    assertThat(mornings.endedAt()).isNull();
+    var evenings = before.getFirst();
+    var mornings = before.getLast();
+    assertThat(coach.memories(learner))
+        .isEqualTo(before)
+        .containsExactly(
+            evenings.toBuilder()
+                .statement(EVENINGS)
+                .endedAt(mornings.rememberedAt())
+                .supersededBy(mornings.id())
+                .build(),
+            mornings.toBuilder()
+                .statement(MORNINGS)
+                .quote(MORNINGS_SAID)
+                .turn(2)
+                .endedAt(null)
+                .supersededBy(null)
+                .build());
     assertThat(textOf(anthropic.messageRequests().getLast()))
         .contains("\n" + MORNINGS + "\n</memory>")
         .doesNotContain(EVENINGS);
@@ -153,18 +166,18 @@ class MemoriesBusinessTest extends BusinessTest {
     // given
     anthropic.stubConversation(
         proposing("toolu_1", "Noted.", EVENINGS_PROPOSED), reply("toolu_2", "Hello."));
-    coach.close(coach.open(learner));
     var session = coach.open(learner);
     var memory = coach.send(session, EVENINGS_SAID).remembered().getFirst().id();
     coach.close(session);
+    var deleted = coach.delete(memoryPath(learner, memory));
+    var later = coach.open(learner);
 
     // when
-    var deleted = coach.delete(memoryPath(learner, memory));
+    coach.send(later, "Hello.");
 
     // then
     assertThat(deleted.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
     assertThat(coach.memories(learner)).isEmpty();
-    coach.send(coach.open(learner), "Hello.");
     assertThat(textOf(anthropic.messageRequests().getLast())).doesNotContain(EVENINGS);
   }
 
@@ -314,7 +327,7 @@ class MemoriesBusinessTest extends BusinessTest {
 
     // then
     assertThat(first.refused())
-        .containsExactly(new RefusedMemoryResponse("PREFERENCE", "Wish 6", "TOO_MANY"));
+        .containsExactly(new RefusedMemoryResponse("PREFERENCE", null, "TOO_MANY"));
     assertThat(second.refused())
         .containsExactly(new RefusedMemoryResponse("PREFERENCE", "Wish 1", "ALREADY_REMEMBERED"));
     assertThat(coach.memories(learner))

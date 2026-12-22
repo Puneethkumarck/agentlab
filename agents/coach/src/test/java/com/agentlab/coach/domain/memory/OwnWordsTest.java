@@ -46,6 +46,23 @@ class OwnWordsTest {
   @ParameterizedTest
   @ValueSource(
       strings = {
+        "I am not... an expert.",
+        "I am not\u2026 an expert.",
+        "I would not call myself e.g. an expert.",
+        "Nobody at St. Mary would call me an expert.",
+        "I never said, approx. a year ago, that I am an expert."
+      })
+  void shouldNotCutANegationOffAtAnAbbreviationOrEllipsis(String message) {
+    // when
+    var sentences = OwnWords.of(message).sentencesAround("an expert");
+
+    // then
+    assertThat(sentences).contains(message);
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
         "",
         " ",
         "I am a pilot",

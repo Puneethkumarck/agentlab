@@ -9,7 +9,8 @@ final class OwnWords {
 
   private static final Pattern CODE_FENCE = Pattern.compile("^\\s*(```|~~~).*");
   private static final Pattern QUOTED_LINE = Pattern.compile("^\\s*>.*");
-  private static final Pattern SENTENCE_END = Pattern.compile("[.!?\u2026]+[\"')\\]]*\\s");
+  private static final Pattern SENTENCE_END =
+      Pattern.compile("(?:(?<=\\p{L}{4})\\.|[!?]+)[\"')\\]]*\\s(?=\\p{Lu})");
 
   private final List<String> pieces;
 

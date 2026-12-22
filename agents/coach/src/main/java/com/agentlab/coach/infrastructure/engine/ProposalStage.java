@@ -8,6 +8,7 @@ import com.agentlab.coach.domain.memory.RefusedProposal;
 import com.agentlab.coach.domain.session.LearnerMessage;
 import com.agentlab.platform.audit.AuditEvent;
 import com.agentlab.platform.audit.AuditLog;
+import com.agentlab.platform.guard.Guardrails;
 import com.agentlab.platform.run.RunContext;
 
 import lombok.RequiredArgsConstructor;
@@ -21,11 +22,13 @@ import org.springframework.stereotype.Component;
 class ProposalStage {
 
   private final MemoryRules rules;
+  private final Guardrails guardrails;
   private final AuditLog audit;
 
   MemoryDecision decide(
       RunContext run, LearnerMessage message, CurrentMemories current, List<Proposal> proposals) {
-    var decision = rules.decide(message, current, proposals);
+    var decision =
+        rules.decide(message, current, proposals, text -> guardrails.passesOutput(run, text));
     decision.refused().forEach(refused -> audit.record(event(run, refused)));
     return decision;
   }
