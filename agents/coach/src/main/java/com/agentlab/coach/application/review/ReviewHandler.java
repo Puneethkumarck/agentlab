@@ -1,6 +1,7 @@
 package com.agentlab.coach.application.review;
 
 import com.agentlab.coach.domain.course.Course;
+import com.agentlab.coach.domain.mastery.Progress;
 import com.agentlab.coach.domain.review.AnswerMarker;
 import com.agentlab.coach.domain.review.AnswerResult;
 import com.agentlab.coach.domain.review.MarkingRun;
@@ -27,6 +28,10 @@ public class ReviewHandler {
 
   public NextQuestion next(Learner learner) {
     return new ReviewPlan(course, reviews.all(learner)).next(clock.instant());
+  }
+
+  public Progress progress(Learner learner) {
+    return new ReviewPlan(course, reviews.all(learner)).progress(clock.instant());
   }
 
   public String hint(Learner learner, String question, int asking) {

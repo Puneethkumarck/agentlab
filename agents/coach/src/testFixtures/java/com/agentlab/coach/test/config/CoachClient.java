@@ -7,6 +7,7 @@ import com.agentlab.coach.api.model.ForkSessionRequest;
 import com.agentlab.coach.api.model.HintResponse;
 import com.agentlab.coach.api.model.MemoryResponse;
 import com.agentlab.coach.api.model.NextQuestionResponse;
+import com.agentlab.coach.api.model.ProgressResponse;
 import com.agentlab.coach.api.model.SendTurnRequest;
 import com.agentlab.coach.api.model.SessionResponse;
 import com.agentlab.coach.api.model.ShowHintRequest;
@@ -124,6 +125,14 @@ public final class CoachClient {
 
   public ResponseEntity<ApiError> refusedAnswer(String learner, String question, Object request) {
     return post(learner, question, "answers", request).toEntity(ApiError.class);
+  }
+
+  public ProgressResponse progress(String learner) {
+    return client
+        .get()
+        .uri("/v1/learners/{learner}/progress", learner)
+        .retrieve()
+        .body(ProgressResponse.class);
   }
 
   public HintResponse hint(String learner, String question, int asking) {

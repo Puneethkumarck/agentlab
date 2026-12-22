@@ -12,6 +12,10 @@ import com.agentlab.coach.domain.course.Question;
 import com.agentlab.coach.domain.exceptions.QuestionAlreadyAnsweredException;
 import com.agentlab.coach.domain.exceptions.QuestionNotAskedException;
 import com.agentlab.coach.domain.exceptions.QuestionNotFoundException;
+import com.agentlab.coach.domain.mastery.ConceptProgress;
+import com.agentlab.coach.domain.mastery.ConceptState;
+import com.agentlab.coach.domain.mastery.KnowledgeTracing;
+import com.agentlab.coach.domain.mastery.Progress;
 
 import java.time.Duration;
 import java.util.List;
@@ -27,6 +31,8 @@ class ReviewPlanTest {
   private static final Question STEADY = COURSE.concept("wind").questions().getLast();
   private static final Question STAND = COURSE.concept("launch").questions().getFirst();
   private static final Review SIGN_GOOD = review("wind-sign", 1, Rating.GOOD, Duration.ZERO);
+  private static final Review STEADY_GOOD =
+      review("wind-steady", 1, Rating.GOOD, Duration.ofMinutes(1));
   private static final Review STEADY_AGAIN =
       review("wind-steady", 1, Rating.AGAIN, Duration.ofMinutes(1));
   private static final Review STAND_GOOD =
@@ -46,9 +52,9 @@ class ReviewPlanTest {
   }
 
   @Test
-  void shouldAskAConceptWhenWhatItNeedsWasReviewed() {
+  void shouldAskAConceptWhenWhatItNeedsIsMastered() {
     // given
-    var plan = new ReviewPlan(COURSE, List.of(SIGN_GOOD, STEADY_AGAIN));
+    var plan = new ReviewPlan(COURSE, List.of(SIGN_GOOD, STEADY_GOOD));
 
     // when
     var next = plan.next(MONDAY.plus(Duration.ofMinutes(2)));
@@ -58,15 +64,28 @@ class ReviewPlanTest {
   }
 
   @Test
-  void shouldAskADueQuestionBeforeANewOne() {
+  void shouldAskNothingNewWhileWhatItNeedsIsNotMastered() {
     // given
     var plan = new ReviewPlan(COURSE, List.of(SIGN_GOOD, STEADY_AGAIN));
 
     // when
-    var next = plan.next(MONDAY.plus(Duration.ofMinutes(11)));
+    var next = plan.next(MONDAY.plus(Duration.ofMinutes(2)));
 
     // then
-    assertThat(next).isEqualTo(new NextQuestion.Asked(new Asking("wind", STEADY, 2)));
+    assertThat(next).isEqualTo(new NextQuestion.NothingDue(MONDAY.plus(Duration.ofMinutes(11))));
+  }
+
+  @Test
+  void shouldAskADueQuestionBeforeANewOne() {
+    // given
+    var signAgain = SIGN_GOOD.toBuilder().rating(Rating.AGAIN).build();
+    var plan = new ReviewPlan(COURSE, List.of(signAgain));
+
+    // when
+    var next = plan.next(MONDAY.plus(Duration.ofMinutes(10)));
+
+    // then
+    assertThat(next).isEqualTo(new NextQuestion.Asked(new Asking("wind", SIGN, 2)));
   }
 
   @Test
@@ -159,5 +178,48 @@ class ReviewPlanTest {
     assertThatThrownBy(() -> plan.requireAsked("sailing", 1, MONDAY))
         .isInstanceOf(QuestionNotFoundException.class)
         .hasMessage("The course has no question sailing");
+  }
+
+  @Test
+  void shouldTakeAnAnswerToANewQuestionOfAMasteredConcept() {
+    // given
+    var signGoodAgain = review("wind-sign", 2, Rating.GOOD, Duration.ofDays(5));
+    var plan = new ReviewPlan(COURSE, List.of(SIGN_GOOD, signGoodAgain));
+
+    // when
+    var asked = plan.requireAsked("wind-steady", 1, MONDAY.plus(Duration.ofDays(5)));
+
+    // then
+    assertThat(asked).isEqualTo(STEADY);
+  }
+
+  @Test
+  void shouldShowTheProgressOfEveryConcept() {
+    // given
+    var plan = new ReviewPlan(COURSE, List.of(SIGN_GOOD, STEADY_AGAIN));
+
+    // when
+    var progress = plan.progress(MONDAY.plus(Duration.ofMinutes(11)));
+
+    // then
+    assertThat(progress)
+        .isEqualTo(
+            new Progress(
+                List.of(
+                    ConceptProgress.builder()
+                        .concept(COURSE.concept("wind"))
+                        .mastery(KnowledgeTracing.mastery(List.of(Rating.GOOD, Rating.AGAIN)))
+                        .state(ConceptState.READY)
+                        .waitsFor(List.of())
+                        .dueQuestions(1)
+                        .build(),
+                    ConceptProgress.builder()
+                        .concept(COURSE.concept("launch"))
+                        .mastery(0.2)
+                        .state(ConceptState.WAITING)
+                        .waitsFor(List.of("wind"))
+                        .dueQuestions(0)
+                        .build())));
+    assertThat(progress.dueQuestions()).isEqualTo(1);
   }
 }

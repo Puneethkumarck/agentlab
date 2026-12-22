@@ -127,7 +127,7 @@ curl -s localhost:8084/v1/learners/ada/questions/agent-loop-difference/answers \
   -H 'Content-Type: application/json' -d '{"asking": 1, "answer": "An agent can act and look at the result."}'
 ```
 
-- **What comes next:** the question that has been due longest. When none is due, a new one, from the first concept whose needed concepts you have answered a question of. When there is none either, `nextDueAt` says when to come back.
+- **What comes next:** the question that has been due longest. When none is due, a new one from a concept that is [ready](#see-your-progress). When there is none either, `nextDueAt` says when to come back.
 - **What the model does:** one call says for each key point of the question whether your answer makes it, and with which words. Code checks that the words are in your answer. When they are not, the model gets one more try. The model never sees a rating.
 - **What code does:** all key points is `GOOD`, all but one is `HARD`, and anything less is `AGAIN`. A question with one key point is `GOOD` or `AGAIN`.
 - **The hint** is optional. It is recorded, and the best rating for this asking is then `HARD`.
@@ -137,6 +137,19 @@ curl -s localhost:8084/v1/learners/ada/questions/agent-loop-difference/answers \
 - **The text of your answer is not stored.** It is in the local trace, as every prompt.
 
 **When a question comes back** is decided by [FSRS-7](docs/adr/0003-reviews-are-scheduled-by-fsrs-7-in-our-own-code.md). From your reviews, it estimates how likely you still know the answer, and asks when that falls to 90%. Only the reviews are stored; everything else is computed from them. The code is a port of `fsrs-rs`, tested against [288 steps](reference/fsrs/README.md) of the original.
+
+## See your progress
+
+```sh
+curl -s localhost:8084/v1/learners/ada/progress
+```
+
+The reply has every concept of the course with its due questions and:
+
+- **`mastery`:** the estimated chance that you know the concept, from your reviews alone ([Bayesian knowledge tracing](https://en.wikipedia.org/wiki/Bayesian_knowledge_tracing)). It starts at 0.2. A `GOOD` answer raises it; `HARD` and `AGAIN` count as wrong. Its settings are common values, not fitted to you, so read it as a rough guide.
+- **`state`:** `MASTERED` from 0.95, which takes two good answers in a row at the start. `READY` when everything it needs first is mastered. Otherwise `WAITING`, and `waitsFor` says for what.
+
+In a session, ask the coach how you are doing or what to study next: it can look up the same numbers. Telling it that you know something changes nothing. Answer the questions instead.
 
 ## The course
 

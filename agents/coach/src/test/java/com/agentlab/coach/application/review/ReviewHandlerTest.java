@@ -16,6 +16,7 @@ import com.agentlab.coach.domain.review.MarkingRun;
 import com.agentlab.coach.domain.review.NextQuestion;
 import com.agentlab.coach.domain.review.QuestionReviews;
 import com.agentlab.coach.domain.review.Rating;
+import com.agentlab.coach.domain.review.ReviewPlan;
 import com.agentlab.coach.domain.review.ReviewRepository;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.run.RunOutcome;
@@ -61,6 +62,20 @@ class ReviewHandlerTest {
     // then
     assertThat(next)
         .isEqualTo(new NextQuestion.Asked(new Asking("wind", question("wind-sign"), 2)));
+  }
+
+  @Test
+  void shouldGiveTheProgressOfTheLearner() {
+    // given
+    var stored = List.of(review("wind-sign", 1, Rating.GOOD, Duration.ZERO));
+    given(reviews.all(ADA)).willReturn(stored);
+
+    // when
+    var progress = handler.progress(ADA);
+
+    // then
+    assertThat(progress)
+        .isEqualTo(new ReviewPlan(kiteCourse(), stored).progress(MONDAY.plus(Duration.ofDays(7))));
   }
 
   @Test

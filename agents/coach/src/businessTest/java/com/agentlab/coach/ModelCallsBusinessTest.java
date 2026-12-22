@@ -44,7 +44,7 @@ class ModelCallsBusinessTest extends BusinessTest {
           assertThat(request.get("output_config").get("effort").asString()).isEqualTo("medium");
           assertThat(request.propertyNames()).doesNotContain("temperature", "top_p", "top_k");
           assertThat(request.get("tools").valueStream().map(tool -> tool.get("name").asString()))
-              .containsExactly("final_answer", "read_concept");
+              .containsExactly("final_answer", "read_concept", "show_progress");
           assertThat(request.get("system").get(0).get("cache_control").get("type").asString())
               .isEqualTo("ephemeral");
         });

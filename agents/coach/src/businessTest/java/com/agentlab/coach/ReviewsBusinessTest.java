@@ -65,7 +65,7 @@ class ReviewsBusinessTest extends BusinessTest {
   void shouldAskEveryNewQuestionAndThenSayWhenTheNextOneIsDue() {
     // given
     review("wind-sign", 1, 1);
-    var steady = review("wind-steady", 1, 1);
+    var steady = review("wind-steady", 1, 2);
     var beforeTheLast = coach.nextQuestion(learner);
     review("launch-stand", 1, 1);
 
@@ -80,10 +80,10 @@ class ReviewsBusinessTest extends BusinessTest {
   @Test
   void shouldAskLessOftenOverTheWeeksAndSoonAgainWhatWasForgotten() {
     // given
+    var last = review("wind-sign", 1, 1);
     review("wind-steady", 1, 2);
     review("launch-stand", 1, 1);
     var waits = new ArrayList<Duration>();
-    var last = review("wind-sign", 1, 1);
     for (var asking = 2; asking <= 4; asking++) {
       waits.add(Duration.between(last.reviewedAt(), last.dueAt()));
       clock.advance(waits.getLast());
