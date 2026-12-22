@@ -53,8 +53,8 @@ The parts are those of [Inside platform-core](../context/l3-platform-core.md).
 | Step | Part | Code |
 | --- | --- | --- |
 | Start a run | `run`, `telemetry` | `RunContext.start`, `RunContext.startWorkflow`, `RunTelemetry.start` |
-| Tool loop | Agent, `advisor`, `answer`, `tool` | `FrameworkLoopResearchAdapter`, `HandWrittenLoopResearchAdapter`, `ToolLoopAnswerAdapter` |
-| Workflow | Agent, `stage`, `advisor` | `WorkflowDigestAdapter`, `BaselineWorkflow` |
+| Tool loop | Agent, `advisor`, `answer`, `tool` | `FrameworkLoopResearchAdapter`, `HandWrittenLoopResearchAdapter`, `ToolLoopAnswerAdapter`, `ToolLoop` |
+| Workflow | Agent, `stage`, `advisor` | `WorkflowDigestAdapter`, `BaselineWorkflow`, `OneSearch` |
 | Fence and count tool results | `guard`, `telemetry` | `FencingToolCallingManager`, `MeteredToolCallingManager` |
 | Stop rules | `run` | `StopRules` |
 | Finish | `telemetry` | `RunSpan.finish` |

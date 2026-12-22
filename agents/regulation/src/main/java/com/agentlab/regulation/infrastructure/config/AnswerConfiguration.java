@@ -2,9 +2,11 @@ package com.agentlab.regulation.infrastructure.config;
 
 import static com.agentlab.regulation.infrastructure.engine.RegulationToolErrors.CODES;
 
+import com.agentlab.platform.advisor.GuardAdvisor;
 import com.agentlab.platform.advisor.ModelFallbackAdvisor;
 import com.agentlab.platform.answer.RepairingToolCallingManager;
 import com.agentlab.platform.prompt.PromptRegistry;
+import com.agentlab.platform.stage.StageCaller;
 import com.agentlab.platform.telemetry.ToolCallingManagerDecorator;
 import com.agentlab.platform.tool.ToolErrorCodes;
 import com.agentlab.platform.tool.ToolErrorRule;
@@ -14,6 +16,7 @@ import com.agentlab.regulation.domain.exceptions.InvalidLookupException;
 import com.agentlab.regulation.domain.exceptions.ProvisionNotHeldException;
 import com.agentlab.regulation.domain.exceptions.SearchTooLongException;
 import com.agentlab.regulation.domain.exceptions.UnknownActException;
+import com.agentlab.regulation.infrastructure.engine.ModelOptionsFactory;
 import com.agentlab.regulation.infrastructure.engine.RegulationToolErrors;
 
 import java.util.List;
@@ -72,5 +75,14 @@ public class AnswerConfiguration {
   @Bean
   ChatClient regulationChatClient(ChatClient.Builder builder, ModelFallbackAdvisor fallback) {
     return builder.defaultAdvisors(fallback).build();
+  }
+
+  @Bean
+  StageCaller stageCaller(
+      ChatClient.Builder builder,
+      ModelFallbackAdvisor fallback,
+      GuardAdvisor guard,
+      ModelOptionsFactory options) {
+    return new StageCaller(builder, fallback, guard, options.forOneSearch());
   }
 }

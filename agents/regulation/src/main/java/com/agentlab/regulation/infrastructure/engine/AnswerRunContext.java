@@ -16,6 +16,7 @@ import com.agentlab.regulation.domain.answer.GivenProvisions;
 import com.agentlab.regulation.domain.answer.LookupSizes;
 import com.agentlab.regulation.domain.answer.Question;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -30,6 +31,7 @@ final class AnswerRunContext {
   private final Question question;
   private final CitableActs acts;
   private final GivenProvisions given = new GivenProvisions();
+  private final AnswerValidator validator;
   private final RunAnswer<FinalAnswer> finalAnswer;
   private volatile int answeredInStep;
 
@@ -38,11 +40,11 @@ final class AnswerRunContext {
     this.run = run;
     this.question = question;
     this.acts = acts;
-    this.finalAnswer =
-        new RunAnswer<>(run, answer -> validator.problems(answer, given, answeredInStep));
+    this.validator = validator;
+    this.finalAnswer = new RunAnswer<>(run, this::problems);
   }
 
-  static AnswerRunContext start(
+  static AnswerRunContext startLoop(
       Question question,
       CitableActs acts,
       RunBudget budget,
@@ -53,6 +55,16 @@ final class AnswerRunContext {
         question,
         acts,
         validator);
+  }
+
+  static AnswerRunContext startWorkflow(
+      Question question,
+      CitableActs acts,
+      RunBudget budget,
+      AuditLog audit,
+      AnswerValidator validator) {
+    return new AnswerRunContext(
+        RunContext.startWorkflow(RunId.random(), budget, audit), question, acts, validator);
   }
 
   static AnswerRunContext from(ToolContext context) {
@@ -96,20 +108,32 @@ final class AnswerRunContext {
     finalAnswer.record(answer);
   }
 
+  private List<String> problems(FinalAnswer answer) {
+    return validator.problems(answer, given, answeredInStep);
+  }
+
+  List<String> problems() {
+    return finalAnswer.problems();
+  }
+
+  AnswerRun stopped(RunOutcome outcome) {
+    return new AnswerRun.Stopped(id(), outcome);
+  }
+
   AnswerRun outcome() {
     var stop = run.stopOutcome();
     if (stop.filter(RunOutcome.GUARD_TRIPPED::equals).isPresent()) {
-      return new AnswerRun.Stopped(id(), RunOutcome.GUARD_TRIPPED);
+      return stopped(RunOutcome.GUARD_TRIPPED);
     }
     return finalAnswer
         .answer()
         .map(this::ended)
-        .orElseGet(() -> new AnswerRun.Stopped(id(), stop.orElse(RunOutcome.INVALID_ANSWER)));
+        .orElseGet(() -> stopped(stop.orElse(RunOutcome.INVALID_ANSWER)));
   }
 
   private AnswerRun ended(FinalAnswer answer) {
     if (!finalAnswer.problems().isEmpty()) {
-      return new AnswerRun.Stopped(id(), RunOutcome.INVALID_ANSWER);
+      return stopped(RunOutcome.INVALID_ANSWER);
     }
     var missingPart = answer.missingPart();
     return missingPart == null

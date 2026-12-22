@@ -14,13 +14,16 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-class ModelOptionsFactory {
+public class ModelOptionsFactory {
 
   private static final AnthropicCacheOptions WHOLE_CONVERSATION =
       AnthropicCacheOptions.builder()
           .strategy(AnthropicCacheStrategy.CONVERSATION_HISTORY)
           .cacheToolResults(true)
           .build();
+
+  private static final AnthropicCacheOptions STABLE_PREFIX =
+      AnthropicCacheOptions.builder().strategy(AnthropicCacheStrategy.SYSTEM_ONLY).build();
 
   private final AgentModelProperties model;
 
@@ -29,11 +32,19 @@ class ModelOptionsFactory {
   }
 
   AnthropicChatOptions.Builder forAnswers() {
+    return options()
+        .toolChoice(ToolChoice.ofAuto(ToolChoiceAuto.builder().build()))
+        .cacheOptions(WHOLE_CONVERSATION);
+  }
+
+  public AnthropicChatOptions forOneSearch() {
+    return options().cacheOptions(STABLE_PREFIX).build();
+  }
+
+  private AnthropicChatOptions.Builder options() {
     return AnthropicChatOptions.builder()
         .model(modelId())
         .maxTokens(model.maxTokens())
-        .effort(OutputConfig.Effort.of(model.effort()))
-        .toolChoice(ToolChoice.ofAuto(ToolChoiceAuto.builder().build()))
-        .cacheOptions(WHOLE_CONVERSATION);
+        .effort(OutputConfig.Effort.of(model.effort()));
   }
 }

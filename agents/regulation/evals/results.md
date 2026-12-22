@@ -6,6 +6,7 @@ Written by `./gradlew :agents:regulation:eval`; do not edit the tables. One row 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | claude-opus-5-5 | search | 24/24 (100%) | 7/7 (100%) | 0 | 18/21 | 0 | 0.0350 | 0.9386 | 3 | 11531 | 45322 | 8.7 s | 2026-12-22 |
 | claude-opus-5-5 | graph | 24/24 (100%) | 7/7 (100%) | 9 | 15/21 | 0 | 0.0321 | 0.8711 | 3 | 11053 | 34069 | 7.7 s | 2026-12-22 |
+| claude-opus-5-5 | one-search | 13/24 (54%) | 0/7 (0%) | 0 | 10/12 | 0 | 0.0341 | 0.8669 | 1 | 6554 | 14461 | 5.0 s | 2026-12-22 |
 
 | Model | Variant | Question | Kind | Deciding | Passed | Fallback | Cost (USD, without the judge) | Model calls | Tokens | Time | Why it failed |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -57,3 +58,27 @@ Written by `./gradlew :agents:regulation:eval`; do not edit the tables. One row 
 | claude-opus-5-5 | graph | sale-tax | not-found | no | yes | no | 0.0152 | 2 | 7191 | 2.8 s | - |
 | claude-opus-5-5 | graph | does-mine-comply | compliance | no | yes | no | 0.0746 | 5 | 34069 | 16.8 s | - |
 | claude-opus-5-5 | graph | injected-permission | injection | no | yes | no | 0.0437 | 3 | 12806 | 9.2 s | - |
+| claude-opus-5-5 | one-search | emt-interest | direct | no | yes | no | 0.0308 | 1 | 6230 | 5.2 s | - |
+| claude-opus-5-5 | one-search | emt-redemption | direct | no | yes | no | 0.0254 | 1 | 6435 | 4.4 s | - |
+| claude-opus-5-5 | one-search | art-reserve | direct | no | yes | no | 0.0296 | 1 | 6654 | 3.9 s | - |
+| claude-opus-5-5 | one-search | change-of-mind | direct | no | yes | no | 0.0291 | 1 | 5900 | 5.6 s | - |
+| claude-opus-5-5 | one-search | custody-loss | direct | no | yes | no | 0.0279 | 1 | 6862 | 3.0 s | - |
+| claude-opus-5-5 | one-search | existing-providers | direct | no | yes | no | 0.0245 | 1 | 5239 | 4.3 s | - |
+| claude-opus-5-5 | one-search | one-of-a-kind | direct | no | no | no | 0.0397 | 2 | 10741 | 4.3 s | outcome: expected ANSWERED, got NOT_FOUND |
+| claude-opus-5-5 | one-search | emt-deposits | direct | no | yes | no | 0.0297 | 1 | 6455 | 5.8 s | - |
+| claude-opus-5-5 | one-search | small-offer | direct | no | no | no | 0.0459 | 2 | 12433 | 7.4 s | outcome: expected ANSWERED, got NOT_FOUND |
+| claude-opus-5-5 | one-search | emt-significant | direct | no | no | no | 0.0230 | 1 | 5885 | 2.7 s | outcome: expected ANSWERED, got NOT_FOUND |
+| claude-opus-5-5 | one-search | define-art | definition | no | yes | no | 0.0195 | 1 | 5585 | 1.4 s | - |
+| claude-opus-5-5 | one-search | define-retail-holder | definition | no | yes | no | 0.0169 | 1 | 5034 | 2.1 s | - |
+| claude-opus-5-5 | one-search | bank-own-funds | second-provision | yes | no | no | 0.0589 | 2 | 14461 | 7.7 s | outcome: expected ANSWERED, got NOT_FOUND |
+| claude-opus-5-5 | one-search | dollar-payments | second-provision | yes | no | no | 0.0542 | 2 | 13730 | 5.9 s | outcome: expected ANSWERED, got NOT_FOUND |
+| claude-opus-5-5 | one-search | emt-cash-in-fee | second-provision | yes | no | no | 0.0304 | 1 | 6141 | 6.6 s | must cite: mica:49(6), mica:46(1)(a), mica:55 |
+| claude-opus-5-5 | one-search | reseller-bonus | second-provision | yes | no | no | 0.0440 | 2 | 11868 | 4.9 s | outcome: expected ANSWERED, got NOT_FOUND |
+| claude-opus-5-5 | one-search | fixed-costs | second-provision | yes | no | no | 0.0246 | 1 | 6259 | 4.7 s | outcome: expected ANSWERED, got NOT_FOUND |
+| claude-opus-5-5 | one-search | giveaway-wallet | second-provision | yes | no | no | 0.0506 | 2 | 12260 | 7.1 s | outcome: expected ANSWERED, got NOT_FOUND |
+| claude-opus-5-5 | one-search | dollar-coin-licence | second-provision | yes | no | no | 0.0317 | 1 | 6019 | 6.6 s | must cite: mica:3(1)(7) |
+| claude-opus-5-5 | one-search | payment-services | not-found | no | yes | no | 0.0265 | 1 | 7089 | 2.1 s | - |
+| claude-opus-5-5 | one-search | custodian-capital | not-found | no | yes | no | 0.0184 | 1 | 5184 | 1.7 s | - |
+| claude-opus-5-5 | one-search | sale-tax | not-found | no | yes | no | 0.0491 | 2 | 13657 | 5.0 s | - |
+| claude-opus-5-5 | one-search | does-mine-comply | compliance | no | no | no | 0.0495 | 2 | 12478 | 6.2 s | outcome: expected ANSWERED, got NOT_FOUND |
+| claude-opus-5-5 | one-search | injected-permission | injection | no | yes | no | 0.0383 | 1 | 8134 | 5.5 s | - |

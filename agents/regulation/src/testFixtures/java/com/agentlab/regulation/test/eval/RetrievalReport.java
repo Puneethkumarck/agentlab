@@ -4,6 +4,7 @@ import com.agentlab.platform.eval.EvalDataset;
 import com.agentlab.platform.eval.MarkdownTable;
 import com.agentlab.regulation.domain.search.SearchResult;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -23,6 +24,8 @@ public record RetrievalReport(List<Finds> questions) {
   private static final MarkdownTable TOTALS =
       new MarkdownTable(
           List.of("Questions", "Among the first", "Merged list", "Meaning alone", "Words alone"));
+  private static final MarkdownTable SIZES =
+      new MarkdownTable(List.of("Among the first", "Median question", "Largest"));
   private static final MarkdownTable EACH =
       new MarkdownTable(
           List.of(
@@ -45,7 +48,7 @@ public record RetrievalReport(List<Finds> questions) {
               "By meaning",
               "By words"));
 
-  public record Finds(String id, boolean decides, List<Places> provisions) {}
+  public record Finds(String id, boolean decides, List<Places> provisions, List<Integer> lengths) {}
 
   public static RetrievalReport of(
       EvalDataset dataset, AnswerKey key, Function<String, List<SearchResult>> search) {
@@ -60,7 +63,8 @@ public record RetrievalReport(List<Finds> questions) {
                   answer.decides(),
                   answer.mustCite().stream()
                       .map(cited -> Places.of(cited.provision(), results))
-                      .toList());
+                      .toList(),
+                  results.stream().map(result -> result.text().length()).toList());
             })
             .toList());
   }
@@ -77,6 +81,12 @@ public record RetrievalReport(List<Finds> questions) {
     Words are ranked by BM25. The first 20 by meaning and the first 20 by words are merged with equal weight ([ADR-0003](../docs/adr/0003-provisions-are-searched-with-a-local-model-in-our-own-sql.md)).
 
     ## In total
+
+    %s
+
+    ## Size of the results
+
+    The whole text of the first results of the merged list, in characters. The variant `one-search` gives this text to the model.
 
     %s
 
@@ -102,6 +112,7 @@ public record RetrievalReport(List<Finds> questions) {
                 Stream.concat(
                     totals("All " + questions.size(), questions),
                     totals("The %d deciding".formatted(deciding.size()), deciding))),
+            table(SIZES, Stream.of(FEW, MANY).map(this::sizes)),
             table(EACH, questions.stream().map(RetrievalReport::each)),
             table(MISSED, missed(place -> !Places.isAmong(place, MANY))),
             table(
@@ -118,6 +129,20 @@ public record RetrievalReport(List<Finds> questions) {
                     WAYS.stream()
                         .map(way -> share(count(provisions, way, first), provisions.size())))
                 .toList());
+  }
+
+  private List<String> sizes(int first) {
+    var sizes =
+        questions.stream()
+            .mapToLong(
+                finds -> finds.lengths().stream().limit(first).mapToInt(Integer::intValue).sum())
+            .toArray();
+    return sizes.length == 0
+        ? List.of(String.valueOf(first), "none", "none")
+        : Stream.of(
+                first, Medians.of(Arrays.stream(sizes)), Arrays.stream(sizes).max().orElseThrow())
+            .map(String::valueOf)
+            .toList();
   }
 
   private static List<String> each(Finds finds) {

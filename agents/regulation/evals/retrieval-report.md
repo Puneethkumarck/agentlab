@@ -15,6 +15,15 @@ Words are ranked by BM25. The first 20 by meaning and the first 20 by words are 
 | The 7 deciding | 5 | 4 of 16 (25%) | 4 of 16 (25%) | 4 of 16 (25%) |
 | The 7 deciding | 20 | 6 of 16 (38%) | 8 of 16 (50%) | 4 of 16 (25%) |
 
+## Size of the results
+
+The whole text of the first results of the merged list, in characters. The variant `one-search` gives this text to the model.
+
+| Among the first | Median question | Largest |
+|---|---|---|
+| 5 | 3066 | 4365 |
+| 20 | 11099 | 16026 |
+
 ## Each question
 
 | Question | Deciding | Provisions | Merged, 5 | Merged, 20 | Meaning, 5 | Meaning, 20 | Words, 5 | Words, 20 |

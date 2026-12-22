@@ -142,9 +142,7 @@ final class AnswerResultsTable {
   }
 
   private static long median(List<CaseResult> results, ToLongFunction<CaseResult> value) {
-    var sorted = results.stream().mapToLong(value).sorted().toArray();
-    var upper = sorted.length / 2;
-    return sorted.length % 2 == 1 ? sorted[upper] : (sorted[upper - 1] + sorted[upper]) / 2;
+    return Medians.of(results.stream().mapToLong(value));
   }
 
   private static long tokens(CaseResult result) {

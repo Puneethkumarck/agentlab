@@ -25,7 +25,7 @@ An answer SHALL hold one or more claims, each with its text and at least one cit
 - **THEN** the reply holds the claim, the pinpoint "Lantern Regulation Art. 3(1)(a)", the provision's text, the act's version date and the notice
 
 ### Requirement: Only what the model was given in full can be cited
-A citation SHALL be valid only when all of the provision's text was given to the model in this run, in a read or in a search result shown whole, before the reply that holds the answer. A shortened result, a provision only named, and the words above a provision SHALL NOT count. A provision inside one given whole SHALL count.
+A citation SHALL be valid only when all of the provision's text was given to the model in this run, in a read, in a search result shown whole or with the question, before the reply that holds the answer. A shortened result, a provision only named, and the words above a provision SHALL NOT count. A provision inside one given whole SHALL count.
 
 #### Scenario: Point of a paragraph that was read
 - **WHEN** the model reads `lantern:3(1)` and cites `lantern:3(1)(b)(i)`
@@ -44,7 +44,7 @@ A citation SHALL be valid only when all of the provision's text was given to the
 - **THEN** the citation is valid
 
 ### Requirement: An invalid answer is repaired once
-An answer with a citation that is not valid or not an address, a claim without text or citation, or neither or both of claims and a missing part SHALL be returned to the model once, as tool error `AGL-REG-0108` that names each problem. A second invalid answer SHALL end the run as `INVALID_ANSWER` with `AGL-REG-0001`, without the answer.
+An answer with a citation that is not valid or not an address, a claim without text or citation, or neither or both of claims and a missing part SHALL be returned to the model once with each problem named: as tool error `AGL-REG-0108`, or as a message with `one-search`. A second invalid answer SHALL end the run as `INVALID_ANSWER` with `AGL-REG-0001`, without the answer.
 
 #### Scenario: Repaired citation
 - **WHEN** the model cites a provision it only saw named, reads it after the error, and answers again
@@ -57,6 +57,10 @@ An answer with a citation that is not valid or not an address, a claim without t
 #### Scenario: Not an address
 - **WHEN** the model cites "Article 3"
 - **THEN** the model gets the same error, not a failed run
+
+#### Scenario: Tokens used up
+- **WHEN** the first reply of `one-search` is wrong and has used up the tokens
+- **THEN** the model is not asked again, and the outcome is `BUDGET_EXHAUSTED`
 
 ### Requirement: The model searches provisions
 The tool `search_provisions` SHALL return the 8 best provisions for some words, each with address, pinpoint and article title. In that order, each text that still fits into 4,000 characters in all SHALL be shown whole. The others SHALL be shortened to their first 200 characters and marked as shortened. Words the search cannot take SHALL be a tool error.
@@ -206,7 +210,7 @@ The tool `look_up_term` SHALL return each definition of a term in the acts the q
 - **THEN** it gets no definition, and "paper lantern" as a term that is defined
 
 ### Requirement: The variant is a setting
-`regulation.variant` SHALL choose the tools and the system prompt together: `graph`, the default, has all four lookups, and `search` has only `search_provisions` and `read_provision`. A prompt SHALL name only tools its variant has. An unknown variant SHALL stop the start.
+`regulation.variant` SHALL choose the tools and the system prompt together: `graph`, the default, has all four lookups, `search` has only `search_provisions` and `read_provision`, and `one-search` has no tools. A prompt SHALL name only tools its variant has. An unknown variant SHALL stop the start.
 
 #### Scenario: Default
 - **WHEN** a question is asked without the setting
@@ -215,3 +219,44 @@ The tool `look_up_term` SHALL return each definition of a term in the acts the q
 #### Scenario: Search only
 - **WHEN** the agent runs with the variant `search`
 - **THEN** the request offers neither `follow_references` nor `look_up_term`, and its prompt names neither
+
+#### Scenario: No tools
+- **WHEN** the agent runs with the variant `one-search`
+- **THEN** the request offers no tools, and its prompt names none
+
+### Requirement: One search can answer
+With the variant `one-search`, code SHALL search once with the question, within its limit to acts, and give the model the first provisions with their whole text, fenced as data, in one call without tools. The number of provisions SHALL be the setting `regulation.one-search.provisions`, from 1 to 20. The reply SHALL have the same form and checks as in the other variants: citations, one repair, "not found", outside act and notice.
+
+#### Scenario: Answered in one call
+- **WHEN** a question is asked with the variant `one-search`
+- **THEN** one request goes to the model, it offers no tools and holds the provisions found, and the answer cites one of them
+
+#### Scenario: Wrong citation
+- **WHEN** the model cites a provision it was not given
+- **THEN** it is told so once, and a second wrong answer ends the run as `INVALID_ANSWER`
+
+#### Scenario: Not found
+- **WHEN** the model says that the provisions do not answer the question and names an outside act that one of them names
+- **THEN** the outcome is `NOT_FOUND`, with the missing part and that act
+
+#### Scenario: Limited to an act
+- **WHEN** the question is limited to one act
+- **THEN** the model gets provisions of that act only
+
+### Requirement: The first search takes any question
+The first search SHALL use the longest beginning of the question, cut at a space, that has at most 400 characters and that the embedding model can read. The model SHALL still get the whole question.
+
+#### Scenario: Long question
+- **WHEN** a question has 2,000 characters
+- **THEN** it is searched for by its beginning and answered
+
+### Requirement: The question is checked before the first search
+With the variant `one-search`, the guards SHALL check the question before the search and before any model call. The limits on tokens and time SHALL hold as in the other variants.
+
+#### Scenario: Injected instruction
+- **WHEN** a question trips a guard
+- **THEN** the outcome is `GUARD_TRIPPED`, and no request goes to the model
+
+#### Scenario: Time is up
+- **WHEN** the reply comes after the time limit
+- **THEN** the outcome is `TIMEOUT`, and no answer is given
