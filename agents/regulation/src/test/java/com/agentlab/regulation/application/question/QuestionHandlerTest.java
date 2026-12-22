@@ -5,16 +5,22 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.never;
 
 import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.regulation.domain.answer.AnswerEngine;
 import com.agentlab.regulation.domain.answer.AnswerRun;
 import com.agentlab.regulation.domain.answer.Question;
+import com.agentlab.regulation.domain.answer.SavedRun;
+import com.agentlab.regulation.domain.answer.SavedRunId;
+import com.agentlab.regulation.domain.answer.SavedRunRepository;
+import com.agentlab.regulation.domain.exceptions.SavedRunRefusedException;
 import com.agentlab.regulation.domain.exceptions.UnknownActException;
 import com.agentlab.regulation.domain.search.ProvisionLookup;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,23 +32,26 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class QuestionHandlerTest {
 
   private static final Question QUESTION = new Question("What is a lamp?", List.of("lamps"));
+  private static final SavedRunId ID = new SavedRunId("my-run");
+  private static final AnswerRun RUN = new AnswerRun.Stopped(RunId.random(), RunOutcome.TIMEOUT);
 
   @Mock private ProvisionLookup lookup;
   @Mock private AnswerEngine engine;
+  @Mock private SavedRunRepository savedRuns;
   @InjectMocks private QuestionHandler handler;
 
   @Test
   void shouldAnswerAQuestionAboutActsThatAreHeld() {
     // given
-    var run = new AnswerRun.Stopped(RunId.random(), RunOutcome.TIMEOUT);
-    given(engine.answer(QUESTION)).willReturn(run);
+    given(engine.answer(QUESTION, null)).willReturn(RUN);
 
     // when
-    var ended = handler.ask(QUESTION);
+    var ended = handler.ask(QUESTION, null);
 
     // then
-    assertThat(ended).isEqualTo(run);
+    assertThat(ended).isEqualTo(RUN);
     then(lookup).should().refuseUnknownActs(List.of("lamps"));
+    then(savedRuns).shouldHaveNoInteractions();
   }
 
   @Test
@@ -52,10 +61,99 @@ class QuestionHandlerTest {
     willThrow(unknown).given(lookup).refuseUnknownActs(List.of("lamps"));
 
     // when
-    var thrown = catchThrowable(() -> handler.ask(QUESTION));
+    var thrown = catchThrowable(() -> handler.ask(QUESTION, null));
 
     // then
     assertThat(thrown).isEqualTo(unknown);
     then(engine).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldRefuseAnIdWhenNoRunIsSaved() {
+    // when
+    var thrown = catchThrowable(() -> handler.ask(QUESTION, ID));
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(SavedRunRefusedException.class)
+        .hasMessageContaining("saves no runs");
+    then(engine).should(never()).answer(QUESTION, ID);
+  }
+
+  @Test
+  void shouldStartARunUnderANewId() {
+    // given
+    given(engine.savesRuns()).willReturn(true);
+    given(savedRuns.find(ID)).willReturn(Optional.empty());
+    given(engine.answer(QUESTION, ID)).willReturn(RUN);
+
+    // when
+    var ended = handler.ask(QUESTION, ID);
+
+    // then
+    assertThat(ended).isEqualTo(RUN);
+  }
+
+  @Test
+  void shouldRefuseTheIdOfAnotherQuestion() {
+    // given
+    var other = new Question("What is a bell?", List.of("lamps"));
+    given(engine.savesRuns()).willReturn(true);
+    given(savedRuns.find(ID)).willReturn(Optional.of(SavedRun.begun(ID, other, "v1")));
+
+    // when
+    var thrown = catchThrowable(() -> handler.ask(QUESTION, ID));
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(SavedRunRefusedException.class)
+        .hasMessageContaining("another question");
+  }
+
+  @Test
+  void shouldGiveTheSavedOutcomeWhateverIsInUseNow() {
+    // given
+    var ended = SavedRun.begun(ID, QUESTION, "v1").endedWith(RUN);
+    given(engine.savesRuns()).willReturn(true);
+    given(savedRuns.find(ID)).willReturn(Optional.of(ended));
+
+    // when
+    var outcome = handler.ask(QUESTION, ID);
+
+    // then
+    assertThat(outcome).isEqualTo(RUN);
+    then(lookup).shouldHaveNoInteractions();
+    then(engine).should(never()).versions();
+  }
+
+  @Test
+  void shouldGoOnWithAnUnfinishedRunOfTheSameVersions() {
+    // given
+    given(engine.savesRuns()).willReturn(true);
+    given(engine.versions()).willReturn("v1");
+    given(savedRuns.find(ID)).willReturn(Optional.of(SavedRun.begun(ID, QUESTION, "v1")));
+    given(engine.goOn(QUESTION, ID)).willReturn(RUN);
+
+    // when
+    var ended = handler.ask(QUESTION, ID);
+
+    // then
+    assertThat(ended).isEqualTo(RUN);
+  }
+
+  @Test
+  void shouldStartAnewWhenTheVersionsDiffer() {
+    // given
+    given(engine.savesRuns()).willReturn(true);
+    given(engine.versions()).willReturn("v2");
+    given(savedRuns.find(ID)).willReturn(Optional.of(SavedRun.begun(ID, QUESTION, "v1")));
+    given(engine.answer(QUESTION, ID)).willReturn(RUN);
+
+    // when
+    var ended = handler.ask(QUESTION, ID);
+
+    // then
+    assertThat(ended).isEqualTo(RUN);
+    then(engine).should(never()).goOn(QUESTION, ID);
   }
 }

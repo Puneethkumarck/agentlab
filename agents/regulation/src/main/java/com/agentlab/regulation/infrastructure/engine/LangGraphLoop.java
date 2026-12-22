@@ -4,26 +4,35 @@ import static org.bsc.langgraph4j.action.AsyncEdgeAction.edge_async;
 import static org.bsc.langgraph4j.action.AsyncNodeActionWithConfig.node_async;
 
 import com.agentlab.platform.advisor.ModelReplies;
+import com.agentlab.platform.guard.Guardrails;
 import com.agentlab.regulation.application.config.AnswerProperties;
 import com.agentlab.regulation.domain.answer.AnswerRun;
+import com.agentlab.regulation.domain.answer.SavedRun;
+import com.agentlab.regulation.domain.answer.SavedRunId;
+import com.agentlab.regulation.domain.answer.SavedRunRepository;
 
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
+import javax.sql.DataSource;
 
 import org.bsc.langgraph4j.CompileConfig;
 import org.bsc.langgraph4j.CompiledGraph;
 import org.bsc.langgraph4j.GraphDefinition;
 import org.bsc.langgraph4j.GraphInput;
+import org.bsc.langgraph4j.GraphInterruptException;
 import org.bsc.langgraph4j.GraphRunnerException;
-import org.bsc.langgraph4j.GraphStateException;
 import org.bsc.langgraph4j.RunnableConfig;
 import org.bsc.langgraph4j.StateGraph;
-import org.springframework.ai.chat.client.AdvisorParams;
+import org.bsc.langgraph4j.checkpoint.PostgresSaverV2;
+import org.bsc.langgraph4j.state.StateSnapshot;
+import org.jspecify.annotations.Nullable;
+import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
@@ -43,74 +52,144 @@ class LangGraphLoop {
 
   private final LoopRequests requests;
   private final ToolCallingManager toolCalling;
+  private final Guardrails guardrails;
+  private final SavedRunRepository savedRuns;
   private final CompiledGraph<LoopState> graph;
 
-  LangGraphLoop(LoopRequests requests, ToolCallingManager toolCalling, AnswerProperties properties)
-      throws GraphStateException {
+  LangGraphLoop(
+      LoopRequests requests,
+      ToolCallingManager toolCalling,
+      Guardrails guardrails,
+      SavedRunRepository savedRuns,
+      DataSource database,
+      AnswerProperties properties)
+      throws Exception {
     this.requests = requests;
     this.toolCalling = toolCalling;
+    this.guardrails = guardrails;
+    this.savedRuns = savedRuns;
+    var serializer = LoopState.serializer();
     this.graph =
-        new StateGraph<>(LoopState.serializer())
-            .addNode(ASK, node_async((state, config) -> ask(state, runOf(config))))
-            .addNode(LOOK_UP, node_async((state, config) -> lookUp(state, runOf(config))))
+        new StateGraph<>(serializer)
+            .addNode(ASK, node_async(this::ask))
+            .addNode(LOOK_UP, node_async(this::lookUp))
             .addEdge(GraphDefinition.START, ASK)
             .addConditionalEdges(
                 ASK,
-                edge_async(
-                    state -> state.askedLookups().isPresent() ? LOOK_UP : GraphDefinition.END),
-                Map.of(LOOK_UP, LOOK_UP, GraphDefinition.END, GraphDefinition.END))
+                edge_async(LangGraphLoop::afterAsking),
+                Map.of(ASK, ASK, LOOK_UP, LOOK_UP, GraphDefinition.END, GraphDefinition.END))
             .addConditionalEdges(
                 LOOK_UP,
-                edge_async(state -> state.isOver() ? GraphDefinition.END : ASK),
+                edge_async(state -> state.outcome().isPresent() ? GraphDefinition.END : ASK),
                 Map.of(ASK, ASK, GraphDefinition.END, GraphDefinition.END))
             .compile(
                 CompileConfig.builder()
+                    .checkpointSaver(
+                        PostgresSaverV2.builder()
+                            .datasource(database)
+                            .stateSerializer(serializer)
+                            .createTables(false)
+                            .build())
+                    .releaseThread(false)
                     .recursionLimit(aboveTheBudget(properties.run().maxSteps()))
                     .build());
   }
 
-  AnswerRun answer(AnswerRunContext run) {
-    var config =
-        RunnableConfig.builder().putMetadata(RUN, run).emitterExecutor(Runnable::run).build();
+  Optional<RunProgress> progressOf(SavedRunId id) {
+    return graph.stateOf(on(id).build()).map(StateSnapshot::state).map(LoopState::progress);
+  }
+
+  AnswerRun answer(AnswerRunContext run, SavedRun saved) {
+    if (!guardrails.checkInput(run.platform(), run.question().text())) {
+      return run.outcome();
+    }
+    savedRuns.begin(saved);
+    return answer(
+        run,
+        saved.id(),
+        GraphInput.args(LoopState.goingOn(requests.firstMessages(run), run.progress())));
+  }
+
+  AnswerRun goOn(AnswerRunContext run, SavedRunId id) {
+    log.info("run {} goes on after {}", run.id(), run.platform().usage());
+    return answer(run, id, GraphInput.resume());
+  }
+
+  private AnswerRun answer(AnswerRunContext run, SavedRunId id, GraphInput input) {
+    var config = on(id).putMetadata(RUN, run).emitterExecutor(Runnable::run).build();
     try {
-      graph.invoke(GraphInput.args(LoopState.startingWith(requests.firstMessages(run))), config);
+      graph.invoke(input, config);
     } catch (CompletionException wrapped) {
       throw causeOf(wrapped);
     }
-    return run.outcome();
+    var ended = graph.stateOf(config).map(StateSnapshot::state).flatMap(LoopState::outcome);
+    ended.ifPresent(outcome -> savedRuns.end(id, outcome));
+    return ended.orElseGet(run::outcome);
   }
 
-  private Map<String, Object> ask(LoopState state, AnswerRunContext run) {
-    var reply =
-        requests
-            .toAsk(run, state.messages())
-            .advisors(AdvisorParams.toolCallingAdvisorAutoRegister(false))
-            .call()
-            .chatResponse();
+  private Map<String, Object> ask(LoopState state, RunnableConfig config)
+      throws GraphInterruptException {
+    var run = runOf(config);
+    if (run.isOutOfTime()) {
+      throw pause(config);
+    }
+    var before = run.progress();
+    var received = new ReceivedReply(state.lateReply());
+    var reply = requests.toAskOnce(run, state.messages(), received).call().chatResponse();
+    if (run.isOutOfTime()) {
+      var late = received.toKeep().orElseThrow(() -> pause(config));
+      return LoopState.outOfTime(state.messages(), run.progress().beforeTheCallOf(before), late);
+    }
+    return requests
+        .remind(run, state.messages(), reply)
+        .map(reminded -> LoopState.goingOn(reminded, run.progress()))
+        .orElseGet(() -> afterReply(state, run, reply));
+  }
+
+  private static Map<String, Object> afterReply(
+      LoopState state, AnswerRunContext run, @Nullable ChatResponse reply) {
     var messages = new ArrayList<>(state.messages());
-    ModelReplies.output(reply).ifPresent(messages::add);
-    return Map.of(LoopState.MESSAGES, messages);
+    var output = ModelReplies.output(reply);
+    output.ifPresent(messages::add);
+    return output.filter(AssistantMessage::hasToolCalls).isPresent()
+        ? LoopState.goingOn(messages, run.progress())
+        : LoopState.ended(messages, run.progress(), run.outcome());
   }
 
-  private Map<String, Object> lookUp(LoopState state, AnswerRunContext run) {
+  private static String afterAsking(LoopState state) {
+    if (state.outcome().isPresent()) {
+      return GraphDefinition.END;
+    }
+    return state.askedLookups().isPresent() ? LOOK_UP : ASK;
+  }
+
+  private Map<String, Object> lookUp(LoopState state, RunnableConfig config) {
+    var run = runOf(config);
     var asked = state.askedLookups().orElseThrow();
     var before = List.<Message>copyOf(state.messages().subList(0, state.messages().size() - 1));
     try {
       var result =
           toolCalling.executeToolCalls(
               requests.toLookUp(run, before), new ChatResponse(List.of(new Generation(asked))));
-      return Map.of(
-          LoopState.MESSAGES,
-          new ArrayList<>(result.conversationHistory()),
-          LoopState.OVER,
-          result.returnDirect());
+      var messages = result.conversationHistory();
+      return result.returnDirect()
+          ? LoopState.ended(messages, run.progress(), run.outcome())
+          : LoopState.goingOn(messages, run.progress());
     } catch (ToolCallLimitExceededException exception) {
       log.info(
           "run {} ended after too many calls of one tool, limit {}",
           run.id(),
           exception.getLimit());
-      return Map.of(LoopState.OVER, true);
+      return LoopState.ended(state.messages(), run.progress(), run.outcome());
     }
+  }
+
+  private static GraphInterruptException pause(RunnableConfig config) {
+    return new GraphInterruptException(config, "The time of the run is up");
+  }
+
+  private static RunnableConfig.Builder on(SavedRunId id) {
+    return RunnableConfig.builder().threadId(id.value());
   }
 
   private static AnswerRunContext runOf(RunnableConfig config) {

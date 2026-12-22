@@ -51,4 +51,21 @@ class LoopStateTest {
     assertThat(((AssistantMessage) copy.messages().get(2)).getParts())
         .containsExactly(signed, hidden, TextPart.of("I look."), ToolCallPart.of(call));
   }
+
+  @Test
+  void shouldKeepALateReplyWholeWhenTheStateIsCopied() throws Exception {
+    // given
+    var call = new AssistantMessage.ToolCall("toolu_1", "function", "read_provision", "{}");
+    var signed =
+        new ReasoningPart(
+            "I read it.", null, new OpaquePayload("anthropic", "signature", "c2ln"), Map.of());
+    var message = AssistantMessage.builder().parts(List.of(signed, ToolCallPart.of(call))).build();
+    var late = new LateReply(message, "tool_use", 120);
+
+    // when
+    var copy = LoopState.serializer().cloneObject(Map.of(LoopState.LATE_REPLY, List.of(late)));
+
+    // then
+    assertThat(copy.lateReply()).isEqualTo(late);
+  }
 }

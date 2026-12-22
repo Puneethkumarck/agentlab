@@ -18,6 +18,7 @@ dependencies {
   implementation libs.jsoup
   implementation libs.langchain4j.bge.small.en
   implementation libs.langgraph4j.core
+  implementation libs.langgraph4j.postgres.saver
   implementation libs.langgraph4j.spring.ai
   annotationProcessor libs.spring.boot.configuration.processor
 
@@ -30,6 +31,7 @@ dependencies {
   testFixturesApi testFixtures(project(':platform-eval'))
   testFixturesApi libs.wiremock.standalone
   testFixturesImplementation libs.jackson.yaml
+  testFixturesImplementation libs.spring.jdbc
   testFixturesImplementation libs.opentelemetry.sdk.testing
   testFixturesImplementation libs.spring.boot.starter.webmvc
 }

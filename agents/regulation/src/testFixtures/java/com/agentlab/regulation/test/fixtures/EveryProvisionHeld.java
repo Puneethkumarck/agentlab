@@ -21,6 +21,11 @@ public final class EveryProvisionHeld implements CorpusRepository {
   }
 
   @Override
+  public String hash() {
+    return "every-provision";
+  }
+
+  @Override
   public boolean replaceUnlessStored(String hash, Supplier<List<SearchableAct>> searchable) {
     return false;
   }

@@ -364,4 +364,51 @@ class RunContextTest {
     // then
     assertThat(stop).contains(RunOutcome.BUDGET_EXHAUSTED);
   }
+
+  @Test
+  void shouldGoOnWithTheStepsAndTokensUsedBefore() {
+    // given
+    var budget = new RunBudget(3, 1_000, Duration.ofSeconds(10));
+    var run =
+        RunContext.goOn(
+            id, budget, GOAL, RunStopListener.NONE, new SavedLoop(2, 250, null, false, List.of()));
+    run.reserveStep();
+    run.afterModelCall(100, SEARCH);
+
+    // when
+    var stop = run.reserveStep();
+
+    // then
+    assertThat(stop).contains(RunOutcome.STEP_LIMIT);
+    assertThat(run.loop()).isEqualTo(new SavedLoop(3, 350, SEARCH, false, List.of()));
+    assertThat(run.ownSteps()).isEqualTo(1);
+  }
+
+  @Test
+  void shouldNoticeTheSameLookupsAcrossAStop() {
+    // given
+    var before = new SavedLoop(1, 100, SEARCH, false, List.of());
+    var run = RunContext.goOn(id, RunBudget.defaults(), GOAL, RunStopListener.NONE, before);
+    run.reserveStep();
+
+    // when
+    var stop = run.afterModelCall(100, SEARCH);
+
+    // then
+    assertThat(stop).contains(RunOutcome.STAGNATED);
+  }
+
+  @Test
+  void shouldStayOnTheFallbackModelWithItsThinking() {
+    // given
+    var before = new SavedLoop(1, 100, SEARCH, true, List.of("its thinking"));
+
+    // when
+    var run = RunContext.goOn(id, RunBudget.defaults(), GOAL, RunStopListener.NONE, before);
+
+    // then
+    assertThat(run.onFallbackModel()).isTrue();
+    assertThat(run.isFallbackThinking("its thinking")).isTrue();
+    assertThat(run.loop()).isEqualTo(before);
+  }
 }

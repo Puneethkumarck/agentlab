@@ -14,6 +14,7 @@ import com.agentlab.regulation.domain.answer.AnswerRun;
 import com.agentlab.regulation.domain.answer.Citation;
 import com.agentlab.regulation.domain.answer.CitedClaim;
 import com.agentlab.regulation.domain.answer.Question;
+import com.agentlab.regulation.domain.answer.SavedRunId;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 
 import java.util.List;
@@ -29,10 +30,28 @@ class QuestionMapperTest {
   @Test
   void shouldUseEveryActWhenTheRequestNamesNone() {
     // when
-    var question = mapper.toDomain(new AskQuestionRequest("Why?", null));
+    var question = mapper.toDomain(new AskQuestionRequest("Why?", null, null));
 
     // then
     assertThat(question).isEqualTo(new Question("Why?", List.of()));
+  }
+
+  @Test
+  void shouldReadTheIdOfASavedRun() {
+    // when
+    var id = mapper.toSavedRunId("my-run");
+
+    // then
+    assertThat(id).isEqualTo(new SavedRunId("my-run"));
+  }
+
+  @Test
+  void shouldLeaveOutAnIdThatWasNotSent() {
+    // when
+    var id = mapper.toSavedRunId(null);
+
+    // then
+    assertThat(id).isNull();
   }
 
   @Test

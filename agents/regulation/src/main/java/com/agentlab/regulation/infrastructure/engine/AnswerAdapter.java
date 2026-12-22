@@ -1,13 +1,17 @@
 package com.agentlab.regulation.infrastructure.engine;
 
 import com.agentlab.platform.audit.AuditLog;
+import com.agentlab.platform.run.RunBudget;
 import com.agentlab.platform.telemetry.RunTelemetry;
 import com.agentlab.regulation.application.config.AnswerProperties;
+import com.agentlab.regulation.application.config.AnswerProperties.Variant;
 import com.agentlab.regulation.domain.answer.AnswerEngine;
 import com.agentlab.regulation.domain.answer.AnswerRun;
 import com.agentlab.regulation.domain.answer.AnswerValidator;
 import com.agentlab.regulation.domain.answer.CitableActs;
 import com.agentlab.regulation.domain.answer.Question;
+import com.agentlab.regulation.domain.answer.SavedRun;
+import com.agentlab.regulation.domain.answer.SavedRunId;
 import com.agentlab.regulation.domain.corpus.HeldAct;
 import com.agentlab.regulation.domain.exceptions.ModelServerException;
 import com.agentlab.regulation.domain.exceptions.ModelUnavailableException;
@@ -18,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.function.Function;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -27,6 +32,7 @@ public class AnswerAdapter implements AnswerEngine {
   private final ToolLoop toolLoop;
   private final LangGraphLoop langGraphLoop;
   private final OneSearch oneSearch;
+  private final RunVersions versions;
   private final RegulationPrompts prompts;
   private final ModelOptionsFactory options;
   private final ProvisionLookup lookup;
@@ -36,23 +42,54 @@ public class AnswerAdapter implements AnswerEngine {
   private final RunTelemetry telemetry;
 
   @Override
-  public AnswerRun answer(Question question) {
-    var acts = new CitableActs(lookup.heldActs().stream().map(HeldAct::details).toList());
-    var budget = properties.run().budget();
+  public boolean savesRuns() {
+    return properties.variant() == Variant.LANGGRAPH;
+  }
+
+  @Override
+  public String versions() {
+    return versions.inUse();
+  }
+
+  @Override
+  public AnswerRun answer(Question question, @Nullable SavedRunId savedRunId) {
     return switch (properties.variant()) {
       case ONE_SEARCH ->
           answer(
-              AnswerRunContext.startWorkflow(question, acts, budget, audit, validator),
+              AnswerRunContext.startWorkflow(question, acts(), budget(), audit, validator),
               oneSearch::answer);
-      case SEARCH, GRAPH ->
-          answer(
-              AnswerRunContext.startLoop(question, acts, budget, audit, validator),
-              toolLoop::answer);
-      case LANGGRAPH ->
-          answer(
-              AnswerRunContext.startLoop(question, acts, budget, audit, validator),
-              langGraphLoop::answer);
+      case SEARCH, GRAPH -> answer(startLoop(question), toolLoop::answer);
+      case LANGGRAPH -> answerAndSave(startLoop(question), savedRunId);
     };
+  }
+
+  @Override
+  public AnswerRun goOn(Question question, SavedRunId savedRunId) {
+    return langGraphLoop
+        .progressOf(savedRunId)
+        .map(before ->
+            AnswerRunContext.goOn(
+                before, question, acts(), budget(), audit, validator, lookup::text))
+        .map(run -> answer(run, goingOn -> langGraphLoop.goOn(goingOn, savedRunId)))
+        .orElseGet(() -> answerAndSave(startLoop(question), savedRunId));
+  }
+
+  private AnswerRun answerAndSave(AnswerRunContext run, @Nullable SavedRunId savedRunId) {
+    var id = savedRunId == null ? new SavedRunId(run.id().toString()) : savedRunId;
+    var saved = SavedRun.begun(id, run.question(), versions.inUse());
+    return answer(run, started -> langGraphLoop.answer(started, saved));
+  }
+
+  private AnswerRunContext startLoop(Question question) {
+    return AnswerRunContext.startLoop(question, acts(), budget(), audit, validator);
+  }
+
+  private CitableActs acts() {
+    return new CitableActs(lookup.heldActs().stream().map(HeldAct::details).toList());
+  }
+
+  private RunBudget budget() {
+    return properties.run().budget();
   }
 
   private AnswerRun answer(AnswerRunContext run, Function<AnswerRunContext, AnswerRun> way) {

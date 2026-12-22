@@ -136,4 +136,21 @@ class GivenProvisionsTest {
     // then
     assertThat(named).isEmpty();
   }
+
+  @Test
+  void shouldKnowAfterAStopWhatWasGivenBefore() {
+    // given
+    given.add(duties(), duties().parts(IN_PARTS).get(1), 1);
+    given.addShown(OTHER_LAW.text());
+
+    // when
+    var after = GivenProvisions.goOn(given.soFar(), address -> duties());
+
+    // then
+    assertThat(after.inFullBefore(2, ProvisionAddress.parse("lantern:3(1)(a)"))).isPresent();
+    assertThat(after.inFullBefore(1, ProvisionAddress.parse("lantern:3(1)(a)"))).isEmpty();
+    assertThat(after.inFullBefore(2, ProvisionAddress.parse("lantern:3(1)"))).isEmpty();
+    assertThat(after.outsideAct("Regulation (EU) 2023/1114")).contains("Regulation (EU) 2023/1114");
+    assertThat(after.soFar()).isEqualTo(given.soFar());
+  }
 }

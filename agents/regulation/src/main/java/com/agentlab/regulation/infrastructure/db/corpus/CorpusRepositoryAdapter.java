@@ -88,6 +88,11 @@ public class CorpusRepositoryAdapter implements CorpusRepository {
   }
 
   @Override
+  public String hash() {
+    return database.select(HASH).from(CORPUS).fetchSingle(HASH);
+  }
+
+  @Override
   public List<HeldAct> heldActs() {
     var held =
         database

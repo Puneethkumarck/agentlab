@@ -99,6 +99,23 @@ public final class RunContext {
     return new RunContext(id, budget, goalTool, System::nanoTime, stopListener);
   }
 
+  public static RunContext goOn(
+      RunId id, RunBudget budget, String goalTool, RunStopListener stopListener, SavedLoop saved) {
+    var run =
+        new RunContext(
+            id,
+            budget,
+            System::nanoTime,
+            stopListener,
+            Objects.requireNonNull(goalTool, "goalTool"),
+            new PaidUsage(saved.steps(), saved.tokens()),
+            StageOutputs.NONE);
+    run.previous = saved.lastStep();
+    run.switchedToFallback = saved.onFallbackModel();
+    run.fallbackThinking.addAll(saved.fallbackThinking());
+    return run;
+  }
+
   public static RunContext startWorkflow(RunId id, RunBudget budget, RunStopListener stopListener) {
     return startWorkflow(id, budget, stopListener, PaidUsage.NONE, StageOutputs.NONE);
   }
@@ -187,6 +204,11 @@ public final class RunContext {
     return parent == null
         ? new PaidUsage(carried.steps() + calls.size(), tokens)
         : parent.paidUsage();
+  }
+
+  public synchronized SavedLoop loop() {
+    return new SavedLoop(
+        steps, tokens, previous, switchedToFallback, List.copyOf(fallbackThinking));
   }
 
   public synchronized int ownSteps() {

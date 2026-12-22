@@ -38,6 +38,10 @@ public class ProvisionLookup {
     return repository.heldActs();
   }
 
+  public String corpusHash() {
+    return repository.hash();
+  }
+
   public ProvisionText text(ProvisionAddress address) {
     var held = repository.withAllBelow(address);
     if (held.isEmpty()) {

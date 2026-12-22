@@ -33,6 +33,10 @@ class SchemaIntegrationTest extends RegulationIntegrationTest {
             "regulation.division_article",
             "regulation.reference",
             "regulation.defined_term",
+            "regulation.saved_run",
+            "regulation.lg4jthread",
+            "regulation.lg4jthreadtag",
+            "regulation.lg4jcheckpoint",
             "regulation.regulation_schema_history");
   }
 }

@@ -33,6 +33,14 @@ public final class RunAnswer<A> {
 
   private record Reminder(int afterMessages, List<Message> messages) {}
 
+  public static <A> RunAnswer<A> goOn(
+      RunContext run, Function<A, List<String>> validator, @Nullable A answer, boolean repairUsed) {
+    var held = new RunAnswer<>(run, validator);
+    held.answer.set(answer);
+    held.repaired.set(repairUsed);
+    return held;
+  }
+
   static Optional<RunAnswer<?>> from(Prompt prompt) {
     return prompt.getOptions() instanceof ToolCallingChatOptions options
             && options.getToolContext() != null
@@ -57,6 +65,10 @@ public final class RunAnswer<A> {
 
   public List<String> problems() {
     return answer().map(validator).orElse(List.of(UNREADABLE));
+  }
+
+  public boolean isRepairUsed() {
+    return repaired.get();
   }
 
   RunId runId() {
