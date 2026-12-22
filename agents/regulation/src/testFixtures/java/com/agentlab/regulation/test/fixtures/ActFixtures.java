@@ -4,6 +4,7 @@ import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.regulation.domain.corpus.Act;
 import com.agentlab.regulation.domain.corpus.ActDetails;
+import com.agentlab.regulation.domain.corpus.ActFormat;
 import com.agentlab.regulation.domain.corpus.ActStructure;
 import com.agentlab.regulation.domain.corpus.DefinedTerm;
 import com.agentlab.regulation.domain.corpus.Division;
@@ -37,6 +38,7 @@ public final class ActFixtures {
         .version(LocalDate.parse("2026-01-31"))
         .origin(URI.create("https://example.org/" + key))
         .licence("Made up for tests")
+        .format(ActFormat.CONSOLIDATED_EU_ACT)
         .build();
   }
 
@@ -107,6 +109,28 @@ public final class ActFixtures {
       provision(article.child("10"), ProvisionKind.PARAGRAPH),
       provision(ProvisionAddress.ofArticle("lamps", "10"), ProvisionKind.ARTICLE)
     };
+  }
+
+  public static Act usActWithEveryLevel(String key) {
+    var section = ProvisionAddress.ofArticle(key, "1");
+    var subsection = section.child("a");
+    var paragraph = subsection.child("1");
+    var subparagraph = paragraph.child("A");
+    var clause = subparagraph.child("i");
+    var subclause = clause.child("I");
+    var provisions =
+        List.of(
+            provision(section, ProvisionKind.SECTION),
+            provision(subsection, ProvisionKind.SUBSECTION),
+            provision(paragraph, ProvisionKind.PARAGRAPH),
+            provision(subparagraph, ProvisionKind.SUBPARAGRAPH),
+            provision(clause, ProvisionKind.CLAUSE),
+            provision(subclause, ProvisionKind.SUBCLAUSE),
+            provision(subclause.child("aa"), ProvisionKind.ITEM));
+    return new Act(
+        details(key).toBuilder().format(ActFormat.US_PUBLIC_LAW).build(),
+        provisions,
+        ActStructure.none());
   }
 
   public static Act actWithARepeatedAddress(String key) {

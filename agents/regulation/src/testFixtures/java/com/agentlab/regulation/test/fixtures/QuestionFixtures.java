@@ -18,6 +18,7 @@ import com.agentlab.regulation.api.model.CitedActResponse;
 import com.agentlab.regulation.api.model.ClaimResponse;
 import com.agentlab.regulation.api.model.QuestionResponse;
 import com.agentlab.regulation.domain.corpus.ActDetails;
+import com.agentlab.regulation.domain.corpus.ActFormat;
 
 import com.github.tomakehurst.wiremock.stubbing.StubMapping;
 import lombok.NoArgsConstructor;
@@ -102,6 +103,7 @@ public final class QuestionFixtures {
         .version(LocalDate.parse("2026-01-31"))
         .origin(URI.create("https://example.org/lantern"))
         .licence("Made up for tests")
+        .format(ActFormat.CONSOLIDATED_EU_ACT)
         .build();
   }
 

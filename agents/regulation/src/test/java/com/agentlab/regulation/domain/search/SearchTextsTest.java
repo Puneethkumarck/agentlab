@@ -3,6 +3,8 @@ package com.agentlab.regulation.domain.search;
 import static com.agentlab.regulation.domain.corpus.ProvisionKind.ARTICLE;
 import static com.agentlab.regulation.domain.corpus.ProvisionKind.PARAGRAPH;
 import static com.agentlab.regulation.domain.corpus.ProvisionKind.POINT;
+import static com.agentlab.regulation.domain.corpus.ProvisionKind.SECTION;
+import static com.agentlab.regulation.domain.corpus.ProvisionKind.SUBSECTION;
 import static com.agentlab.regulation.test.fixtures.ActFixtures.actOf;
 import static com.agentlab.regulation.test.fixtures.ActFixtures.written;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,6 +40,27 @@ class SearchTextsTest {
         .containsExactly(
             new SearchText(PARAGRAPH_1, "Scope\nSell:\n(a) lamps."),
             new SearchText(ARTICLE_1.child("2"), "Scope\nRest."));
+  }
+
+  @Test
+  void shouldSearchEachSubsectionWholeUnderItsSectionsHeading() {
+    // given
+    var act =
+        actOf(
+            "shop",
+            written(ARTICLE_1, SECTION, "(a) Sell:\n(1) lamps.\n(b) Rest.", ""),
+            written(ARTICLE_1.child("a"), SUBSECTION, "Sell:\n(1) lamps.", "Sell:"),
+            written(ARTICLE_1.child("a").child("1"), PARAGRAPH, "lamps.", "lamps."),
+            written(ARTICLE_1.child("b"), SUBSECTION, "Rest.", "Rest."));
+
+    // when
+    var texts = SearchTexts.of(act, text -> true);
+
+    // then
+    assertThat(texts)
+        .containsExactly(
+            new SearchText(ARTICLE_1.child("a"), "Scope\nSell:\n(1) lamps."),
+            new SearchText(ARTICLE_1.child("b"), "Scope\nRest."));
   }
 
   @Test

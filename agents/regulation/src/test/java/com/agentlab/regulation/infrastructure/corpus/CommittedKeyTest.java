@@ -7,7 +7,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.eval.EvalDataset;
 import com.agentlab.platform.eval.EvalDatasets;
-import com.agentlab.regulation.application.config.CorpusProperties;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.test.eval.AnswerKey;
 import com.agentlab.regulation.test.eval.KeyedQuestion;
@@ -19,7 +18,6 @@ import java.util.Objects;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
-import org.mapstruct.factory.Mappers;
 
 class CommittedKeyTest {
 
@@ -38,12 +36,7 @@ class CommittedKeyTest {
   @Test
   void shouldListOnlyProvisionsThatHoldTheirQuote() {
     // given
-    var corpus =
-        new CorpusFolderAdapter(
-            new CorpusProperties(Path.of("corpus")),
-            new EuActParser(),
-            new EuDivisionParser(),
-            Mappers.getMapper(ManifestMapper.class));
+    var corpus = CorpusFolders.reading(Path.of("corpus"));
 
     // when
     var problems = KEY.problemsWith(corpus.read());

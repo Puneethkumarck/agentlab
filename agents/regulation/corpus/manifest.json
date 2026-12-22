@@ -8,6 +8,7 @@
       "version": "2024-01-09",
       "origin": "http://publications.europa.eu/resource/celex/02023R1114-20240109",
       "licence": "CC BY 4.0, © European Union, from EUR-Lex, unchanged",
+      "format": "CONSOLIDATED_EU_ACT",
       "file": "mica-2024-01-09.xhtml",
       "sha256": "078da6ed766fe117be60ff63536f25101ec21f2dec175394eef7bf82c02ffe19"
     },
@@ -19,6 +20,7 @@
       "version": "2018-01-13",
       "origin": "http://publications.europa.eu/resource/celex/02009L0110-20180113",
       "licence": "CC BY 4.0, © European Union, from EUR-Lex, unchanged",
+      "format": "CONSOLIDATED_EU_ACT",
       "file": "emoney-directive-2018-01-13.xhtml",
       "sha256": "01184dc6854892bf295ed6ed2b0308f6b1d0b4992db47c1493ff3c2eb6a13e0b"
     }

@@ -11,6 +11,8 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.agentlab.regulation.RegulationIntegrationTest;
+import com.agentlab.regulation.domain.corpus.Act;
+import com.agentlab.regulation.domain.corpus.ActFormat;
 import com.agentlab.regulation.domain.corpus.CorpusRepository;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.domain.search.ProvisionSearch;
@@ -64,6 +66,23 @@ class ProvisionSearchIntegrationTest extends RegulationIntegrationTest {
             Map.of(BRONZE, new SearchEntry("Bells are bronze", atAngle(20))));
     sql.execute("DELETE FROM regulation.corpus");
     repository.replaceUnlessStored("by hand", () -> List.of(lamps, bells));
+  }
+
+  @Test
+  void shouldWriteThePinpointInTheFormOfTheActsFormat() {
+    // given
+    var harbour = provisionsAt("harbour", 1);
+    var details = harbour.act().details().toBuilder().format(ActFormat.US_PUBLIC_LAW).build();
+    var law = new Act(details, harbour.act().provisions(), harbour.act().structure());
+    repository.replaceUnlessStored("us", () -> List.of(new SearchableAct(law, harbour.entries())));
+
+    // when
+    var found = provisions.search(new SearchQuery("glass", List.of("harbour"), 5), atAngle(0));
+
+    // then
+    assertThat(found)
+        .extracting(result -> result.pinpoint())
+        .containsExactly("The harbour act § 1");
   }
 
   @Test
