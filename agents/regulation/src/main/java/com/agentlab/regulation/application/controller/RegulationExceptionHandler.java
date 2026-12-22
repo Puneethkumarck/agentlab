@@ -7,6 +7,7 @@ import static java.util.stream.Collectors.toList;
 import com.agentlab.regulation.api.model.ApiError;
 import com.agentlab.regulation.application.config.ApiProperties;
 import com.agentlab.regulation.domain.exceptions.ModelUnavailableException;
+import com.agentlab.regulation.domain.exceptions.SavedRunRefusedException;
 import com.agentlab.regulation.domain.exceptions.SearchTooLongException;
 import com.agentlab.regulation.domain.exceptions.UnknownActException;
 
@@ -60,6 +61,13 @@ public class RegulationExceptionHandler {
 
   @ExceptionHandler(SearchTooLongException.class)
   ResponseEntity<ApiError> searchTooLong(SearchTooLongException exception) {
+    log.info("Refused request: {}", exception.getMessage());
+    return badRequest(
+        ErrorCodes.INVALID_REQUEST, Objects.requireNonNull(exception.getMessage()), null);
+  }
+
+  @ExceptionHandler(SavedRunRefusedException.class)
+  ResponseEntity<ApiError> savedRunRefused(SavedRunRefusedException exception) {
     log.info("Refused request: {}", exception.getMessage());
     return badRequest(
         ErrorCodes.INVALID_REQUEST, Objects.requireNonNull(exception.getMessage()), null);

@@ -14,6 +14,8 @@ spring:
         # Seconds. The second one also bounds the wait for another instance that is storing the corpus.
         connectTimeout: 2
         socketTimeout: 60
+        # LangGraph4j names its tables without a schema; the vector type is in public.
+        currentSchema: regulation,public
   flyway:
     # A schema and history of its own: other agents may use the same database.
     locations: classpath:db/regulation
@@ -48,7 +50,7 @@ regulation:
   # How it looks things up: graph (search, read, follow references, look up terms), search (only
   # the first two) or one-search (code searches once, the model has no tools). Each has a prompt that
   # names its own tools (docs/adr/0002). langgraph is graph, prompt included, with the loop run by
-  # LangGraph4j (docs/adr/0004).
+  # LangGraph4j, and saves its runs (docs/adr/0004).
   variant: ${REGULATION_VARIANT:graph}
   prompt:
     system-versions:

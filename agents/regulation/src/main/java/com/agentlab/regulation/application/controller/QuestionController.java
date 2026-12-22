@@ -25,6 +25,7 @@ public class QuestionController {
 
   @PostMapping(produces = MediaType.APPLICATION_JSON_VALUE)
   public QuestionResponse ask(@Valid @RequestBody AskQuestionRequest request) {
-    return mapper.toResponse(handler.ask(mapper.toDomain(request)));
+    return mapper.toResponse(
+        handler.ask(mapper.toDomain(request), mapper.toSavedRunId(request.savedRunId())));
   }
 }

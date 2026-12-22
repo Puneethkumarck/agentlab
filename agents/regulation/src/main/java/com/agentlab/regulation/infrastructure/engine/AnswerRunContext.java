@@ -15,10 +15,13 @@ import com.agentlab.regulation.domain.answer.FinalAnswer;
 import com.agentlab.regulation.domain.answer.GivenProvisions;
 import com.agentlab.regulation.domain.answer.LookupSizes;
 import com.agentlab.regulation.domain.answer.Question;
+import com.agentlab.regulation.domain.corpus.ProvisionAddress;
+import com.agentlab.regulation.domain.corpus.ProvisionText;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.model.ToolContext;
@@ -30,18 +33,30 @@ final class AnswerRunContext {
   private final RunContext run;
   private final Question question;
   private final CitableActs acts;
-  private final GivenProvisions given = new GivenProvisions();
+  private final GivenProvisions given;
   private final AnswerValidator validator;
   private final RunAnswer<FinalAnswer> finalAnswer;
   private volatile int answeredInStep;
 
   private AnswerRunContext(
       RunContext run, Question question, CitableActs acts, AnswerValidator validator) {
+    this(run, question, acts, validator, new GivenProvisions(), null, false);
+  }
+
+  private AnswerRunContext(
+      RunContext run,
+      Question question,
+      CitableActs acts,
+      AnswerValidator validator,
+      GivenProvisions given,
+      @Nullable FinalAnswer answer,
+      boolean repairUsed) {
     this.run = run;
     this.question = question;
     this.acts = acts;
     this.validator = validator;
-    this.finalAnswer = new RunAnswer<>(run, this::problems);
+    this.given = given;
+    this.finalAnswer = RunAnswer.goOn(run, this::problems, answer, repairUsed);
   }
 
   static AnswerRunContext startLoop(
@@ -55,6 +70,28 @@ final class AnswerRunContext {
         question,
         acts,
         validator);
+  }
+
+  static AnswerRunContext goOn(
+      RunProgress before,
+      Question question,
+      CitableActs acts,
+      RunBudget budget,
+      AuditLog audit,
+      AnswerValidator validator,
+      Function<ProvisionAddress, ProvisionText> texts) {
+    var run =
+        new AnswerRunContext(
+            RunContext.goOn(
+                before.runId(), budget, FinalAnswerCallback.NAME, audit, before.used().toLoop()),
+            question,
+            acts,
+            validator,
+            GivenProvisions.goOn(before.given(), texts),
+            before.answer(),
+            before.repairUsed());
+    run.answeredInStep = before.answeredInStep();
+    return run;
   }
 
   static AnswerRunContext startWorkflow(
@@ -73,6 +110,20 @@ final class AnswerRunContext {
 
   Map<String, Object> asToolContext() {
     return Map.of(KEY, this, RunContext.KEY, run, RunAnswer.KEY, finalAnswer);
+  }
+
+  RunProgress progress() {
+    return new RunProgress(
+        id(),
+        RunProgress.Used.of(run.loop()),
+        given.soFar(),
+        finalAnswer.answer().orElse(null),
+        finalAnswer.isRepairUsed(),
+        answeredInStep);
+  }
+
+  boolean isOutOfTime() {
+    return run.stopOutcome().filter(RunOutcome.TIMEOUT::equals).isPresent();
   }
 
   RunContext platform() {

@@ -30,7 +30,7 @@
 
 **The store's lock** makes saves of parallel runs wait for each other, for milliseconds each. Accepted at this agent's load.
 
-**The database fails during a run:** the run fails with an internal error, as when a lookup cannot reach it, and can go on from the last save.
+**The database fails during a run:** a step that cannot be saved ends the run with an internal error, and it can go on from the last save. (A lookup that cannot reach the database is a tool error for the model, as in `graph`.)
 
 **The run ID stays the same after going on,** so the ID in a 503 and in the logs leads to one run. A crash leaves the first part without a run summary.
 

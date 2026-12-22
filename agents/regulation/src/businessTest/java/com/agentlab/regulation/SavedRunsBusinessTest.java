@@ -64,6 +64,20 @@ class SavedRunsBusinessTest extends BusinessTest {
   }
 
   @Test
+  void shouldAskTheModelForEveryStepWhenAQuestionComesAgainWithoutAnId() {
+    // given
+    anthropic.stubConversation(notFound("toolu_1", "the fee"), notFound("toolu_2", "the fee"));
+    var first = agent.ask(QUESTION);
+
+    // when
+    var second = agent.ask(QUESTION);
+
+    // then
+    assertThat(second.runId()).isNotEqualTo(first.runId());
+    assertThat(anthropic.messageRequests()).hasSize(2);
+  }
+
+  @Test
   void shouldKeepTheTablesOfTheLibraryInTheSchemaOfTheAgent() {
     // when
     var tables = rows.schemasWithTablesOfTheLibrary();
@@ -118,17 +132,19 @@ class SavedRunsBusinessTest extends BusinessTest {
     // given
     anthropic.stubConversation(
         follow("toolu_1", "lantern:4", "out"), claims("toolu_2", "lantern:3(1)(a)"));
-    rows.takeTheReferencesAway();
+    rows.breakOffBeforeSaving("look-up");
     var broken = agent.refused(QUESTION, "broken-off");
-    rows.putTheReferencesBack();
+    rows.saveAgain();
 
     // when
     var response = freshAgent.ask(QUESTION, "broken-off");
 
     // then
     assertThat(broken.getStatusCode().value()).isEqualTo(500);
-    assertThat(response.outcome()).isEqualTo(RunOutcome.ANSWERED);
+    assertThat(response).isEqualTo(answered(response.runId(), TEST_CITED));
     assertThat(anthropic.messageRequests()).hasSize(2);
+    assertThat(rows.stepsOf("broken-off"))
+        .containsExactly("__START__", "ask", "look-up", "ask", "look-up");
   }
 
   @Test
@@ -220,7 +236,13 @@ class SavedRunsBusinessTest extends BusinessTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"", "my run", "a/b", "12345678901234567890123456789012345678901234567890123456789012345"})
+  @ValueSource(
+      strings = {
+        "",
+        "my run",
+        "a/b",
+        "12345678901234567890123456789012345678901234567890123456789012345"
+      })
   void shouldRefuseAMalformedId(String savedRunId) {
     // when
     var refused = agent.refused(QUESTION, savedRunId);

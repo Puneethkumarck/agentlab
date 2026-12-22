@@ -14,8 +14,7 @@ public final class SavedRunRows {
   public SavedRunRows(TestDatabase database) {
     this.database =
         JdbcClient.create(
-            new DriverManagerDataSource(
-                database.url(), database.username(), database.password()));
+            new DriverManagerDataSource(database.url(), database.username(), database.password()));
   }
 
   public List<String> stepsOf(String id) {
@@ -50,11 +49,20 @@ public final class SavedRunRows {
         .list();
   }
 
-  public void takeTheReferencesAway() {
-    database.sql("ALTER TABLE regulation.reference RENAME TO reference_away").update();
+  public void breakOffBeforeSaving(String step) {
+    database
+        .sql(
+            """
+            CREATE FUNCTION regulation.break_off() RETURNS trigger LANGUAGE plpgsql AS
+            $$ BEGIN RAISE EXCEPTION 'broken off'; END $$;
+            CREATE TRIGGER break_off BEFORE INSERT ON regulation.lg4jcheckpoint
+            FOR EACH ROW WHEN (NEW.node_id = '%s') EXECUTE FUNCTION regulation.break_off()
+            """
+                .formatted(step))
+        .update();
   }
 
-  public void putTheReferencesBack() {
-    database.sql("ALTER TABLE regulation.reference_away RENAME TO reference").update();
+  public void saveAgain() {
+    database.sql("DROP FUNCTION regulation.break_off() CASCADE").update();
   }
 }

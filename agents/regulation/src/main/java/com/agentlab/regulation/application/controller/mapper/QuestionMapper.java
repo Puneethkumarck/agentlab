@@ -9,9 +9,11 @@ import com.agentlab.regulation.application.controller.ErrorCodes;
 import com.agentlab.regulation.domain.answer.AnswerRun;
 import com.agentlab.regulation.domain.answer.Citation;
 import com.agentlab.regulation.domain.answer.Question;
+import com.agentlab.regulation.domain.answer.SavedRunId;
 import com.agentlab.regulation.domain.corpus.ActDetails;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 
+import org.jspecify.annotations.Nullable;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -25,6 +27,10 @@ public interface QuestionMapper {
   @Mapping(target = "text", source = "question")
   @Mapping(target = "acts", source = "acts", defaultExpression = "java(java.util.List.of())")
   Question toDomain(AskQuestionRequest request);
+
+  default @Nullable SavedRunId toSavedRunId(@Nullable String savedRunId) {
+    return savedRunId == null ? null : new SavedRunId(savedRunId);
+  }
 
   default QuestionResponse toResponse(AnswerRun run) {
     var response =

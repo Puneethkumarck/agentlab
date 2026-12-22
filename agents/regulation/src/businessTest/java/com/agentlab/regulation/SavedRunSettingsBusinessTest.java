@@ -46,8 +46,7 @@ class SavedRunSettingsBusinessTest extends BusinessTest {
   @Test
   void shouldUseAReplyThatCameAfterTheTimeWasUp() {
     // given
-    try (var hurried =
-        OtherVariant.startOn(database, "langgraph", "--regulation.run.timeout=1s")) {
+    try (var hurried = OtherVariant.startOn(database, "langgraph", "--regulation.run.timeout=1s")) {
       anthropic.stubSlowConversation(TOO_LATE, read("toolu_1", "lantern:3(1)(a)"));
       assertThat(hurried.ask(QUESTION, "late").outcome()).isEqualTo(RunOutcome.TIMEOUT);
     }

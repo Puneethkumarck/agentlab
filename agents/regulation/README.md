@@ -234,6 +234,7 @@ In the code: `RecordedReplyBusinessTest`, `AnswerEval`. The details: [Evals](#ev
 | `QuestionHandler` | Takes one question and returns how it ended | [1. One question, start to finish](#1-one-question-start-to-finish) |
 | `ToolLoop` | Lets the model look things up until it answers | [1. One question, start to finish](#1-one-question-start-to-finish) |
 | `LangGraphLoop` | The same loop, drawn as a graph of steps with LangGraph4j | [Ask a question](#ask-a-question) |
+| `SavedRuns`, `RunProgress` | Which runs are saved, and what a run knows beside its messages | [Ask a question](#ask-a-question) |
 | `GivenProvisions` | Remembers which provisions the model was given whole | [1. One question, start to finish](#1-one-question-start-to-finish) |
 | `AnswerValidator` | Checks the citations | [5. Tricks and mistakes](#5-tricks-and-mistakes) |
 | `ProvisionTools` | Searches, and reads a provision by its address | [6. Three ways to look things up](#6-three-ways-to-look-things-up) |
@@ -310,6 +311,15 @@ Claude Opus 5.5 gets four tools and decides itself what to look up and when it h
 The last two are the graph. With `REGULATION_VARIANT=search` the agent has only the first two, and a prompt that names only those. With `one-search` it has none: code searches once with the question and gives the model the first 20 provisions whole, and the model answers in one call. With `langgraph` it has all four tools and the prompt of `graph`; only the engine that runs the loop differs. The answer has the same form and passes the same checks in every variant. The [evals](#evals) compare the first three; `langgraph` has not been measured yet.
 
 `langgraph` runs the loop as a graph of steps with [LangGraph4j](https://github.com/langgraph4j/langgraph4j), a Java library modelled on LangGraph: ask the model, run the lookups it asked for, and ask again until the run ends. This graph holds the agent's steps. It has nothing to do with the graph of the law, which both variants follow. A test gives both engines the same replies and compares every request they send to the model. The code is in `LangGraphLoop`, and [ADR-0004](docs/adr/0004-a-variant-on-langgraph4j-that-saves-its-runs.md) says why it exists and what is still to come.
+
+**Saved runs.** Only `langgraph` saves its runs, in Postgres after each step. Send a `savedRunId` of your own with the question (1 to 64 letters, digits, hyphens or underscores), and the run can go on:
+
+- A run that stopped because the time was up, no model was available or the agent went down goes on from its last saved step when you send the same ID and question again. No model reply that was saved is paid for twice. The run keeps what it had read and the steps and tokens it had used, and gets fresh time.
+- A run that has ended gives its saved outcome again, without asking the model.
+- A run that has not ended starts anew when the model, the prompt or the corpus has changed since.
+- An ID that belongs to another question, or to other acts, is refused. So is any ID while another variant is in use.
+
+Without an ID, the run is saved under its `runId`. A question that the guard stops is not saved. Saved runs hold the question, what was looked up and the answer, and nothing deletes them yet ([#313](https://github.com/Puneethkumarck/agentlab/issues/313)). Do not send one ID twice at the same time: the two runs would mix ([#312](https://github.com/Puneethkumarck/agentlab/issues/312)).
 
 A question longer than the search takes is searched for by its beginning. The setting `regulation.one-search.provisions` holds the number of provisions. It is 20, the most that the search returns, because [the first 20 hold more of what an answer needs than the first 5](evals/retrieval-report.md), and their text is still at most about 29,000 characters.
 
