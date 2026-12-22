@@ -12,4 +12,4 @@ To know what that costs, the agent has three variants on the same questions: one
 ## Consequences
 
 - A simple question costs several model calls. The README shows what each variant costs.
-- The model proposes and code decides: every lookup goes through the platform's limits, and only provisions read in full in the same run can be cited.
+- The model proposes and code decides: every lookup goes through the platform's limits, and only provisions the model was given in full in the same run can be cited.

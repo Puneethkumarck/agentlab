@@ -49,7 +49,7 @@ What the provisions say about the question, each claim with a citation, together
 _Avoid_: advice, opinion, report (agent 1's word)
 
 **Citation**:
-A pointer from a claim to a provision whose full text was read in the same run. A provision seen only as a search result cannot be cited.
+A pointer from a claim to a provision whose full text the model was given in the same run, by reading it or as a search result shown whole. A provision seen shortened, or only named, cannot be cited.
 _Avoid_: footnote, source, reference
 
 **Not found**:
