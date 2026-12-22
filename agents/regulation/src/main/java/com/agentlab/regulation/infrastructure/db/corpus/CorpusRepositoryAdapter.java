@@ -9,6 +9,7 @@ import static org.jooq.impl.DSL.table;
 import com.agentlab.regulation.domain.corpus.ActDetails;
 import com.agentlab.regulation.domain.corpus.CorpusRepository;
 import com.agentlab.regulation.domain.corpus.HeldAct;
+import com.agentlab.regulation.domain.corpus.HeldProvision;
 import com.agentlab.regulation.domain.corpus.Provision;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.domain.search.Embedding;
@@ -25,7 +26,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
+import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Query;
@@ -95,6 +98,39 @@ public class CorpusRepositoryAdapter implements CorpusRepository {
         .from(ACTS)
         .orderBy(POSITION)
         .fetch(row -> new HeldAct(details(row), row.get(held)));
+  }
+
+  @Override
+  public List<HeldProvision> withAllBelow(ProvisionAddress address) {
+    return provisions(ADDRESS.eq(address.toString()).or(ADDRESS.startsWith(address + "(")));
+  }
+
+  @Override
+  public List<HeldProvision> above(ProvisionAddress address) {
+    var above =
+        Stream.iterate(
+                address.parent(),
+                Optional::isPresent,
+                below -> below.flatMap(ProvisionAddress::parent))
+            .flatMap(Optional::stream)
+            .map(ProvisionAddress::toString)
+            .toList();
+    return provisions(ADDRESS.in(above));
+  }
+
+  private List<HeldProvision> provisions(Condition which) {
+    return database
+        .select(ADDRESS, ARTICLE_TITLE, TEXT, OPENING)
+        .from(PROVISIONS)
+        .where(which)
+        .orderBy(POSITION)
+        .fetch(row ->
+            HeldProvision.builder()
+                .address(ProvisionAddress.parse(row.get(ADDRESS)))
+                .articleTitle(row.get(ARTICLE_TITLE))
+                .text(row.get(TEXT))
+                .opening(row.get(OPENING))
+                .build());
   }
 
   private static void replace(DSLContext transaction, String hash, List<SearchableAct> acts) {

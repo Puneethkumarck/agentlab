@@ -4,9 +4,9 @@ Each group: tests first, in a commit of their own, then the code.
 
 ## 1. Provisions in pieces
 
-- [ ] 1.1 `ProvisionText`: pieces, parts within a limit, what each part holds; unit tests, and all of MiCA
-- [ ] 1.2 `CorpusRepository`: a provision with those below it, and the opening words above; integration tests
-- [ ] 1.3 `ProvisionAddress`: read a model's address without an exception
+- [x] 1.1 `ProvisionText`: pieces, parts within a limit, what each part holds; unit tests, and all of MiCA
+- [x] 1.2 `CorpusRepository`: a provision with those below it, and the opening words above; integration tests
+- [x] 1.3 `ProvisionAddress`: read a model's address without an exception
 
 ## 2. What may be cited
 
@@ -16,7 +16,7 @@ Each group: tests first, in a commit of their own, then the code.
 ## 3. Lookups
 
 - [ ] 3.1 `ProvisionLookup`: search with whole and shortened results, read by part, the limit to acts
-- [ ] 3.2 `SearchHandler` uses it
+- [ ] 3.2 It replaces `SearchHandler`, also for the search endpoint
 
 ## 4. The loop
 

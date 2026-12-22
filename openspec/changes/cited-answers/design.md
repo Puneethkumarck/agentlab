@@ -20,7 +20,7 @@ Research (agent 1) and the team Slack agent (agent 3) already run the platform's
 
 **The outside act is checked against shown text.** The model writes the name; code accepts it only when its number (such as 2023/1114), or the whole name when it has no number, stands in a text the run showed. The stored references would miss acts in places the reference reader did not understand.
 
-**Lookups are a domain service.** Infrastructure may not use the application layer (ArchUnit), so `ProvisionLookup` in the domain searches and reads for the tools. `SearchHandler` keeps the check of acts for HTTP and uses the same service.
+**Lookups are a domain service.** Infrastructure may not use the application layer (ArchUnit), so `SearchHandler` moves there as `ProvisionLookup`, which also reads. The search endpoint and the tools use the same service.
 
 **Addresses from the model are read without exceptions.** `ProvisionAddress.parse` throws an internal error, right for a stored address and wrong for a model's. A second method returns an empty result.
 

@@ -60,7 +60,7 @@ class ProvisionTextTest {
     var text = duties();
 
     // when
-    var parts = text.parts(60);
+    var parts = text.parts(59);
 
     // then
     assertThat(parts)
@@ -90,8 +90,9 @@ class ProvisionTextTest {
     var parts = text.parts(1);
 
     // then
-    assertThat(parts).extracting(ProvisionPart::text).contains(
-        "(a) test each paper lantern before its sale;");
+    assertThat(parts)
+        .extracting(ProvisionPart::text)
+        .contains("(a) test each paper lantern before its sale;");
   }
 
   @Test
@@ -121,6 +122,8 @@ class ProvisionTextTest {
     var thrown = catchThrowable(() -> ProvisionText.of(List.of(paragraph, point)));
 
     // then
-    assertThat(thrown).isInstanceOf(ActMalformedException.class).hasMessageContaining("lamps:1(1)(a)");
+    assertThat(thrown)
+        .isInstanceOf(ActMalformedException.class)
+        .hasMessageContaining("lamps:1(1)(a)");
   }
 }
