@@ -117,7 +117,7 @@ What a better order could move up.
 
 ## With a reranker
 
-Measured once, on 22 December 2026, and not measured again when this report is written. A small model reordered the first 20 of the merged list. The corpus held MiCA, the E-Money Directive and the GENIUS Act, and there were 34 questions.
+Measured once, on 22 December 2026, and not measured again when this report is written. A small model reordered the first 20 of the merged list. The corpus held MiCA, the E-Money Directive and the GENIUS Act, and there were 34 questions. Each question was scored with its 20 provisions in one batch; scored one by one, these 8-bit models give counts that differ by up to 2.
 
 | Order | All, among the first 5 | Deciding, among the first 5 | Added to a search, median | Longest |
 |---|---|---|---|---|
