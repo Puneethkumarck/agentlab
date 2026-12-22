@@ -2,7 +2,11 @@ package com.agentlab.regulation;
 
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.withUsage;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.QUESTION;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.TEST_CITED;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.answered;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.claims;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.ended;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.inOneReply;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.read;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -30,6 +34,21 @@ class RunLimitsBusinessTest extends BusinessTest {
 
     // then
     assertThat(response).isEqualTo(ended(response.runId(), RunOutcome.STEP_LIMIT, "AGL-REG-0006"));
+    assertThat(anthropic.messageRequests()).hasSize(2);
+  }
+
+  @Test
+  void shouldKeepAValidAnswerGivenInTheLastStep() {
+    // given
+    anthropic.stubConversation(
+        read("toolu_1", "lantern:3(1)(a)"),
+        inOneReply(claims("toolu_2", "lantern:3(1)(a)"), read("toolu_3", "lantern:1")));
+
+    // when
+    var response = ask(QUESTION);
+
+    // then
+    assertThat(response).isEqualTo(answered(response.runId(), TEST_CITED));
     assertThat(anthropic.messageRequests()).hasSize(2);
   }
 

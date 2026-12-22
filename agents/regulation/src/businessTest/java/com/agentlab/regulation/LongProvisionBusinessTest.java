@@ -5,9 +5,14 @@ import static com.agentlab.regulation.test.fixtures.QuestionFixtures.claims;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.read;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.readPart;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.searchFor;
+import static com.agentlab.regulation.test.fixtures.ToolResultFixtures.DUTIES_FIRST_PART;
+import static com.agentlab.regulation.test.fixtures.ToolResultFixtures.DUTIES_SECOND_PART;
+import static com.agentlab.regulation.test.fixtures.ToolResultFixtures.DUTIES_SHORTENED;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunOutcome;
+import com.agentlab.regulation.infrastructure.engine.ReadToolResult;
+import com.agentlab.regulation.infrastructure.engine.SearchToolResult;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -34,16 +39,8 @@ class LongProvisionBusinessTest extends BusinessTest {
 
     // then
     assertThat(response.outcome()).isEqualTo(RunOutcome.ANSWERED);
-    var first = toolResult(1);
-    assertThat(first.get("part").asInt()).isEqualTo(1);
-    assertThat(first.get("text").asString())
-        .isEqualTo("A keeper shall:\n(a) test each paper lantern before its sale;");
-    var other = first.get("otherParts");
-    assertThat(other).hasSize(1);
-    assertThat(other.get(0).get("part").asInt()).isEqualTo(2);
-    assertThat(other.get(0).get("holds").valueStream().map(address -> address.asString()))
-        .containsExactly("lantern:3(1)(b)");
-    assertThat(toolResult(2).get("text").asString()).startsWith("(b) keep a record that shows:");
+    assertThat(toolResult(1, ReadToolResult.class)).isEqualTo(DUTIES_FIRST_PART);
+    assertThat(toolResult(2, ReadToolResult.class)).isEqualTo(DUTIES_SECOND_PART);
   }
 
   @Test
@@ -59,12 +56,11 @@ class LongProvisionBusinessTest extends BusinessTest {
 
     // then
     assertThat(response.outcome()).isEqualTo(RunOutcome.INVALID_ANSWER);
-    assertThat(toolResult(1).get("results").valueStream())
-        .filteredOn(result -> result.get("address").asString().equals("lantern:3(1)"))
-        .singleElement()
-        .satisfies(result -> {
-          assertThat(result.get("shortened").asBoolean()).isTrue();
-          assertThat(result.get("text").asString()).isEqualTo("A keeper shall:\n(a) …");
-        });
+    var shown = toolResult(1, SearchToolResult.class);
+    assertThat(shown.results()).contains(DUTIES_SHORTENED);
+    assertThat(shown.note())
+        .isEqualTo(
+            "A shortened text is only a lead. Read the provision with read_provision before you cite"
+                + " it.");
   }
 }

@@ -13,10 +13,8 @@ import com.agentlab.regulation.domain.corpus.HeldAct;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.domain.exceptions.ProvisionNotHeldException;
 import com.agentlab.regulation.domain.exceptions.UnknownActException;
-import com.agentlab.regulation.test.fixtures.SearchFixtures;
 
 import java.util.List;
-import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -71,29 +69,6 @@ class ProvisionLookupTest {
         .isInstanceOf(UnknownActException.class)
         .hasMessage("Not held: psd2. The acts held are: lamps");
     then(provisions).shouldHaveNoInteractions();
-  }
-
-  @Test
-  void shouldGiveWholeEachResultThatStillFits() {
-    // given
-    var query = new SearchQuery("stock", List.of(), 3);
-    var embedding = new Embedding(List.of(1f, 0f));
-    var found = Stream.of("aaaa", "bbbbbbbb", "cc").map(SearchFixtures::saying).toList();
-    given(embedder.fitsSearch("stock")).willReturn(true);
-    given(embedder.embedSearch("stock")).willReturn(embedding);
-    given(provisions.search(query, embedding)).willReturn(found);
-    found.forEach(result ->
-        given(repository.withAllBelow(result.address()))
-            .willReturn(List.of(heldProvision(result.address().toString(), result.text()))));
-
-    // when
-    var results = lookup.find(query, 6);
-
-    // then
-    assertThat(results).extracting(FoundProvision::result).isEqualTo(found);
-    assertThat(results)
-        .extracting(result -> result.whole() == null ? null : result.whole().text())
-        .containsExactly("aaaa", null, "cc");
   }
 
   @Test

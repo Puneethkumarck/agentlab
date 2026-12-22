@@ -81,7 +81,8 @@ class ProvisionAddressTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"", "Article 3", "MiCA Art. 36(1)", "mica:36(1"})
+  @ValueSource(
+      strings = {"", "Article 3", "MiCA Art. 36(1)", "mica:36(1", "mica:3\0(1)", "mica:3(\0)"})
   void shouldReadNothingFromWhatIsNoAddress(String text) {
     // when
     var read = ProvisionAddress.read(text);

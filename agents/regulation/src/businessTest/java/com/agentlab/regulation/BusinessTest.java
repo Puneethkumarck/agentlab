@@ -72,6 +72,10 @@ abstract class BusinessTest {
         .toEntity(ApiError.class);
   }
 
+  protected <T> T toolResult(int request, Class<T> type) {
+    return JSON.treeToValue(toolResult(request), type);
+  }
+
   protected JsonNode toolResult(int request) {
     var messages = anthropic.messageRequests().get(request).get("messages");
     var results = messages.get(messages.size() - 1).get("content");

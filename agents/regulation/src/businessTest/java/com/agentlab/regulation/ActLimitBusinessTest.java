@@ -6,6 +6,7 @@ import static com.agentlab.regulation.test.fixtures.QuestionFixtures.QUESTION;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.claims;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.notFound;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.read;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.searchFor;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunOutcome;
@@ -53,6 +54,19 @@ class ActLimitBusinessTest extends BusinessTest {
     assertThat(toolResult(1).get("results").valueStream())
         .isNotEmpty()
         .allSatisfy(result -> assertThat(result.get("address").asString()).startsWith("lantern:"));
+  }
+
+  @Test
+  void shouldFindTheSameWordsInTheOtherActWithoutALimit() {
+    // given
+    anthropic.stubConversation(
+        searchFor("toolu_1", "ring a bell before its sale"), notFound("toolu_2", "the bell"));
+
+    // when
+    ask(QUESTION);
+
+    // then
+    assertThat(toolResult(1).get("results").get(0).get("address").asString()).isEqualTo("bell:1");
   }
 
   @Test

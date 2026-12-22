@@ -11,9 +11,13 @@ import static com.agentlab.regulation.test.fixtures.QuestionFixtures.inOneReply;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.notFound;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.read;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.searchFor;
+import static com.agentlab.regulation.test.fixtures.ToolResultFixtures.DATE_READ;
+import static com.agentlab.regulation.test.fixtures.ToolResultFixtures.DUTIES_FOUND;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunOutcome;
+import com.agentlab.regulation.infrastructure.engine.ReadToolResult;
+import com.agentlab.regulation.infrastructure.engine.SearchToolResult;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -50,10 +54,10 @@ class AnswerBusinessTest extends BusinessTest {
 
     // then
     assertThat(response).isEqualTo(answered(response.runId(), TEST_CITED));
-    var first = toolResult(1).get("results").get(0);
-    assertThat(first.get("address").asString()).isEqualTo("lantern:3(1)");
-    assertThat(first.get("pinpoint").asString()).isEqualTo("Lantern Regulation Art. 3(1)");
-    assertThat(first.get("shortened").asBoolean()).isFalse();
+    assertThat(toolResult(1, SearchToolResult.class))
+        .returns(null, SearchToolResult::note)
+        .extracting(result -> result.results().getFirst())
+        .isEqualTo(DUTIES_FOUND);
   }
 
   @Test
@@ -66,10 +70,7 @@ class AnswerBusinessTest extends BusinessTest {
     ask(QUESTION);
 
     // then
-    var result = toolResult(1);
-    assertThat(result.get("text").asString()).isEqualTo("the date of the test; and");
-    assertThat(result.get("above").valueStream().map(above -> above.get("opening").asString()))
-        .containsExactly("A keeper shall:", "keep a record that shows:");
+    assertThat(toolResult(1, ReadToolResult.class)).isEqualTo(DATE_READ);
   }
 
   @Test
@@ -125,6 +126,7 @@ class AnswerBusinessTest extends BusinessTest {
     assertThat(response)
         .isEqualTo(ended(response.runId(), RunOutcome.INVALID_ANSWER, "AGL-REG-0001"));
     assertThat(anthropic.messageRequests()).hasSize(3);
+    assertThat(toolResult(2).get("error").get("code").asString()).isEqualTo("AGL-REG-0108");
   }
 
   @Test
@@ -185,6 +187,7 @@ class AnswerBusinessTest extends BusinessTest {
         "read_provision|{\"address\":\"lantern:99\"}|AGL-REG-0102",
         "read_provision|{\"address\":\"Article 3\"}|AGL-REG-0101",
         "read_provision|{}|AGL-REG-0101",
+        "read_provision|{\"address\":\"lantern:3\\u0000(1)\"}|AGL-REG-0101",
         "read_provision|{\"address\":\"lantern:3(1)\",\"part\":2}|AGL-REG-0101",
         "read_provision|{\"address\":\"lantern:3(1)\",\"part\":0}|AGL-REG-0101",
         "search_provisions|{\"words\":\" \"}|AGL-REG-0101",

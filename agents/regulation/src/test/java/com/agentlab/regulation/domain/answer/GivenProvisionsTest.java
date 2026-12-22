@@ -5,9 +5,6 @@ import static com.agentlab.regulation.test.fixtures.ProvisionTextFixtures.duties
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
-import com.agentlab.regulation.domain.corpus.ProvisionText;
-
-import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -93,24 +90,50 @@ class GivenProvisionsTest {
   }
 
   @ParameterizedTest
-  @CsvSource({
-    "Regulation (EU) 2023/1114,true",
-    "MiCA (2023/1114),true",
-    "a regulation (eu),true",
-    "Directive (EU) 2015/2366,false",
-    "Regulation (EU) 2023/11,false",
-    "the Bell Act,false"
-  })
-  void shouldKnowWhichActsTheShownTextsName(String act, boolean expected) {
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "Regulation (EU) 2023/1114|Regulation (EU) 2023/1114",
+        "MiCA (2023/1114), which I would like to say a lot more about|Regulation (EU) 2023/1114",
+        "Regulation (EU) No 575/2013|Regulation (EU) No 575/2013",
+        "Directive 2014/65/EU|2014/65/EU",
+        "the securities act of 1933|the Securities Act of 1933"
+      })
+  void shouldNameAnOutsideActAsTheLawWritesIt(String act, String expected) {
     // given
-    var text = ProvisionText.of(List.of(OTHER_LAW));
-    given.add(text, text.parts(WHOLE).getFirst(), 1);
-    given.addShown("What a  Regulation\n(EU) is.");
+    given.addShown(OTHER_LAW.text());
+    given.addShown("Directives 2013/36/EU and\n2014/65/EU and Regulation (EU) No 575/2013 apply.");
+    given.addShown("As defined in the  Securities Act of 1933.");
 
     // when
-    var named = given.names(act);
+    var named = given.outsideAct(act);
 
     // then
-    assertThat(named).isEqualTo(expected);
+    assertThat(named).contains(expected);
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "Directive (EU) 2015/2366",
+        "Regulation (EU) 2023/11",
+        "Regulation (EU) 2023/1114 and Directive (EU) 2015/2366",
+        "the Bell Act",
+        "Act",
+        "a",
+        "a keeper",
+        "this Regulation",
+        "securities act of 1933 and more"
+      })
+  void shouldNotNameAnActThatNoShownTextNames(String act) {
+    // given
+    given.addShown(OTHER_LAW.text());
+    given.addShown("Under this Regulation a keeper follows the Securities Act of 1933.");
+
+    // when
+    var named = given.outsideAct(act);
+
+    // then
+    assertThat(named).isEmpty();
   }
 }

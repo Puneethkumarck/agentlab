@@ -8,6 +8,8 @@ import com.agentlab.regulation.domain.corpus.ProvisionPart;
 import com.agentlab.regulation.domain.corpus.ProvisionText;
 import com.agentlab.regulation.test.fixtures.ProvisionTextFixtures;
 
+import tools.jackson.dataformat.yaml.YAMLMapper;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -47,10 +49,17 @@ class MicaPartsTest {
 
   @Test
   void shouldKeepEveryPartWithinTheAgentsLimit() {
+    // given
+    var limit =
+        new YAMLMapper()
+            .readTree(Path.of("src/main/resources/application.yml").toFile())
+            .at("/regulation/tools/result-max-chars")
+            .asInt();
+
     // when
-    var parts = texts.stream().flatMap(text -> text.parts(4_000).stream());
+    var parts = texts.stream().flatMap(text -> text.parts(limit).stream());
 
     // then
-    assertThat(parts).allSatisfy(part -> assertThat(part.text()).hasSizeLessThanOrEqualTo(4_000));
+    assertThat(parts).allSatisfy(part -> assertThat(part.text()).hasSizeLessThanOrEqualTo(limit));
   }
 }

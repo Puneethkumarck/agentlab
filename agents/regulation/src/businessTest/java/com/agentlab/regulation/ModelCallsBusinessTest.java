@@ -13,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunOutcome;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -47,6 +49,8 @@ class ModelCallsBusinessTest extends BusinessTest {
         .hasSize(2)
         .allSatisfy(request -> {
           assertThat(request.get("model").asString()).isEqualTo(PRIMARY);
+          assertThat(request.get("max_tokens").asInt()).isEqualTo(8192);
+          assertThat(request.get("output_config").get("effort").asString()).isEqualTo("medium");
           assertThat(request.propertyNames()).doesNotContain("temperature", "top_p", "top_k");
           assertThat(request.get("tools").valueStream().map(tool -> tool.get("name").asString()))
               .containsExactly("final_answer", "read_provision", "search_provisions");
@@ -69,6 +73,20 @@ class ModelCallsBusinessTest extends BusinessTest {
         .containsExactly("claims", "notFound", "outsideAct");
     assertThat(schema.at("/properties/claims/items/properties").propertyNames())
         .containsExactly("text", "citations");
+  }
+
+  @ParameterizedTest
+  @CsvSource({"1,address part", "2,words"})
+  void shouldGiveTheLookupsNoParameterForActs(int tool, String parameters) {
+    // given
+    anthropic.stubConversation(notFound("toolu_1", "the rest"));
+
+    // when
+    ask(QUESTION);
+
+    // then
+    var schema = anthropic.messageRequests().getFirst().get("tools").get(tool).get("input_schema");
+    assertThat(schema.get("properties").propertyNames()).containsExactly(parameters.split(" "));
   }
 
   @Test
@@ -139,10 +157,11 @@ class ModelCallsBusinessTest extends BusinessTest {
                 Map.of("runId", List.of(runId))));
   }
 
-  @Test
-  void shouldHideWhyTheModelRefusedTheRequest() {
+  @ParameterizedTest
+  @ValueSource(ints = {400, 401})
+  void shouldHideWhyTheModelRefusedTheRequest(int status) {
     // given
-    anthropic.stubFailure(400);
+    anthropic.stubFailure(status);
 
     // when
     var response = refusedQuestion(QUESTION);
@@ -173,6 +192,24 @@ class ModelCallsBusinessTest extends BusinessTest {
     // then
     assertThat(response)
         .isEqualTo(ended(response.runId(), RunOutcome.GUARD_TRIPPED, "AGL-REG-0010"));
+    assertThat(anthropic.messageRequests()).isEmpty();
+  }
+
+  @Test
+  void shouldRefuseMoreThanTwentyActsBeforeAnyModelCall() {
+    // when
+    var response =
+        refusedQuestion(QUESTION, Collections.nCopies(21, "lantern").toArray(String[]::new));
+
+    // then
+    assertThat(response.getStatusCode().value()).isEqualTo(400);
+    assertThat(response.getBody())
+        .isEqualTo(
+            apiError(
+                "AGL-REG-0003",
+                "Bad Request",
+                "Request validation failed",
+                Map.of("acts", List.of("size must be between 0 and 20"))));
     assertThat(anthropic.messageRequests()).isEmpty();
   }
 

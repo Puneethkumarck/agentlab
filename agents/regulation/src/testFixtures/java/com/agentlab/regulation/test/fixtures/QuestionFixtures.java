@@ -10,6 +10,7 @@ import com.agentlab.regulation.api.model.CitationResponse;
 import com.agentlab.regulation.api.model.CitedActResponse;
 import com.agentlab.regulation.api.model.ClaimResponse;
 import com.agentlab.regulation.api.model.QuestionResponse;
+import com.agentlab.regulation.domain.corpus.ActDetails;
 
 import lombok.NoArgsConstructor;
 import tools.jackson.databind.json.JsonMapper;
@@ -73,6 +74,18 @@ public final class QuestionFixtures {
     var reply = (ObjectNode) JSON.readTree(first);
     ((ArrayNode) reply.get("content")).add(JSON.readTree(second).get("content").get(0));
     return JSON.writeValueAsString(reply);
+  }
+
+  public static ActDetails lantern() {
+    return ActDetails.builder()
+        .key("lantern")
+        .shortName("Lantern Regulation")
+        .title("Regulation on paper lanterns, made up for tests")
+        .identifier("TEST-LANTERN")
+        .version(LocalDate.parse("2026-01-31"))
+        .origin(URI.create("https://example.org/lantern"))
+        .licence("Made up for tests")
+        .build();
   }
 
   public static QuestionResponse answered(UUID runId, CitationResponse... citations) {
