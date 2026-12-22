@@ -20,6 +20,13 @@ The results table SHALL show for each run how many questions used at least one l
 - **WHEN** a run of `graph` answers every question by search
 - **THEN** the table shows 0 questions that used the graph
 
+### Requirement: The default variant must pass 80%
+The eval SHALL fail when `graph` passes less than 80% of its questions, after it has written the results. Other variants SHALL only be reported.
+
+#### Scenario: Default below the threshold
+- **WHEN** the loop with the graph passes 18 of 24 questions
+- **THEN** the row is written and the task fails
+
 ## MODIFIED Requirements
 
 ### Requirement: Each variant has its own path rules
@@ -34,12 +41,8 @@ The rules for the path SHALL belong to a variant. There SHALL be a lookup, and o
 - **THEN** the path rule is met
 
 ### Requirement: The results table compares variants
-A committed table SHALL hold one row for each model and variant: the pass rate for all and for the deciding questions, the judge's count, the number of questions the fallback model answered, the cost per question without the judge, what the run cost in all, the median number of model calls, the median and highest number of tokens, the median time and the day. A second table SHALL hold each question with its result and the reasons it failed. The eval SHALL fail when `graph` passes less than 80%; other variants are only reported.
+A committed table SHALL hold one row for each model and variant: the pass rate for all and for the deciding questions, the judge's count, the number of questions the fallback model answered, the cost per question without the judge, what the run cost in all, the median number of model calls, the median and highest number of tokens, the median time and the day. A second table SHALL hold each question with its result and the reasons it failed.
 
 #### Scenario: Low pass rate
 - **WHEN** the loop with search passes half of its questions
 - **THEN** the row is written and the task succeeds
-
-#### Scenario: Default below the threshold
-- **WHEN** the loop with the graph passes 18 of 24 questions
-- **THEN** the row is written and the task fails
