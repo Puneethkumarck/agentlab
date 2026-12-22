@@ -36,7 +36,7 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.web.client.RestClientException;
 
 @Slf4j
-final class ScenarioPlayer {
+public final class ScenarioPlayer {
 
   private static final String MASTERED = "MASTERED";
   private static final int FIRST_ASKING = 1;
@@ -50,7 +50,7 @@ final class ScenarioPlayer {
   private final Course course;
   private final Spending spending;
 
-  ScenarioPlayer(StartedCoach coach, Spending spending) {
+  public ScenarioPlayer(StartedCoach coach, Spending spending) {
     var context = coach.context();
     this.client = coach.client();
     this.clock = context.getBean(MovableClock.class);
@@ -62,7 +62,7 @@ final class ScenarioPlayer {
     this.spending = spending;
   }
 
-  PlayedScenario play(Scenario scenario, BigDecimal lostBefore) {
+  public PlayedScenario play(Scenario scenario, BigDecimal lostBefore) {
     var steps = new ArrayList<PlayedStep>();
     clock.reset();
     recorder.reset();

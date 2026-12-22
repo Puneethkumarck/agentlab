@@ -129,7 +129,7 @@ STORIES = {
     ),
     "proof-1": (
         (arrow("person:plain:A pretend learner", "moves the clock", "robot:agent:Coach"),
-         "The tests play whole weeks in seconds, with replies written by hand.", ""),
+         "The tests play whole weeks in seconds. Six scenarios replay Claude's recorded replies, the rest scripted ones.", ""),
         (rows("table:plain:Reviews", "check:agent:288 steps", "check:agent:same as fsrs-rs"),
          "The timing of the reviews is compared with the original program.", ""),
     ),

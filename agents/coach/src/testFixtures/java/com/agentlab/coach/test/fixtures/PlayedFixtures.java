@@ -59,6 +59,10 @@ public final class PlayedFixtures {
         List.of(Map.of("response", Map.of("generations", List.of(reply)))));
   }
 
+  public static PlayedScenario played(Scenario scenario, PlayedStep... steps) {
+    return new PlayedScenario(scenario.input(), List.of(steps), null, BigDecimal.ZERO);
+  }
+
   public static PlayedStep turn(String text, String... concepts) {
     return step(ReplyFixtures.answered(RUN, text, concepts));
   }
