@@ -92,9 +92,17 @@ _Avoid_: attempt, test, quiz
 One time that a question is put to a learner, by its number: the first, the second and so on. It takes one answer, which becomes a review.
 _Avoid_: attempt, prompt, round
 
+**Mark**:
+What the model says about one key point: whether an answer makes it, and with which words of the answer. Code refuses a mark whose words are not there, and derives the rating from the rest.
+_Avoid_: verdict, tick, score
+
+**Hint**:
+A nudge that the course has for each question. A learner may ask for it before they answer, and the rating is then hard at best.
+_Avoid_: clue, tip
+
 **Rating**:
-What a review was worth: again, hard or good. Code derives it from the key points and the hint, never the model. (Until #275 is built, the learner says it.)
-_Avoid_: score, grade, mark
+What a review was worth: again, hard or good. Code derives it from the key points and the hint, never the model.
+_Avoid_: score, grade
 
 **Due**:
 Said of a question whose chance of being remembered has fallen to the wanted level, so it is time for the next review.
@@ -107,3 +115,11 @@ _Avoid_: level, progress (all concepts together), confidence
 **Ready**:
 Said of a concept that is not mastered yet while everything it needs first is.
 _Avoid_: unlocked, available
+
+**Waiting**:
+Said of a concept that is not mastered, and needs one first that is not mastered either.
+_Avoid_: locked, blocked
+
+**Progress**:
+The mastery and the state of every concept of the course for one learner, with their due questions.
+_Avoid_: score, level, statistics

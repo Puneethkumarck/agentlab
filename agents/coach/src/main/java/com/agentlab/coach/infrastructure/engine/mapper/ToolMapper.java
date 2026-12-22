@@ -1,11 +1,15 @@
 package com.agentlab.coach.infrastructure.engine.mapper;
 
 import com.agentlab.coach.domain.course.Concept;
+import com.agentlab.coach.domain.mastery.ConceptProgress;
+import com.agentlab.coach.domain.mastery.Progress;
 import com.agentlab.coach.domain.memory.MemoryKind;
 import com.agentlab.coach.domain.memory.Proposal;
 import com.agentlab.coach.domain.turn.FinalReply;
 import com.agentlab.coach.infrastructure.engine.ConceptToolResult;
 import com.agentlab.coach.infrastructure.engine.FinalAnswerArguments;
+import com.agentlab.coach.infrastructure.engine.ProgressToolResult;
+import com.agentlab.coach.infrastructure.engine.ProgressToolResult.ConceptResult;
 import com.agentlab.coach.infrastructure.engine.ProposalArguments;
 
 import java.util.List;
@@ -27,6 +31,18 @@ public interface ToolMapper {
   FinalReply toDomain(FinalAnswerArguments arguments);
 
   ConceptToolResult toResult(Concept concept);
+
+  @Mapping(target = "dueQuestions", expression = "java(progress.dueQuestions())")
+  ProgressToolResult toResult(Progress progress);
+
+  @Mapping(target = "id", source = "concept.id")
+  @Mapping(target = "masteryPercent", source = "mastery", qualifiedByName = "wholePercent")
+  ConceptResult toResult(ConceptProgress progress);
+
+  @Named("wholePercent")
+  default int wholePercent(double probability) {
+    return (int) Math.floor(probability * 100);
+  }
 
   @Named("proposals")
   default List<Proposal> proposals(@Nullable List<@Nullable ProposalArguments> memories) {

@@ -35,6 +35,10 @@ public final class ReplyFixtures {
     return toolUse(id, "read_concept", "{\"concept\":\"" + concept + "\"}");
   }
 
+  public static String showProgress(String id) {
+    return toolUse(id, "show_progress", "{}");
+  }
+
   public static String reply(String id, String text, String... concepts) {
     var used = Stream.of(concepts).map("\"%s\""::formatted).collect(joining(",", "[", "]"));
     return toolUse(id, "final_answer", "{\"reply\":\"" + text + "\",\"concepts\":" + used + "}");

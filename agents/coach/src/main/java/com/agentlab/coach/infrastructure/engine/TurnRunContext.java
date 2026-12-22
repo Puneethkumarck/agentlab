@@ -4,6 +4,7 @@ import com.agentlab.coach.domain.memory.MemoryDecision;
 import com.agentlab.coach.domain.memory.Proposal;
 import com.agentlab.coach.domain.session.CoachReply;
 import com.agentlab.coach.domain.session.HeldSession;
+import com.agentlab.coach.domain.session.Learner;
 import com.agentlab.coach.domain.session.Summary;
 import com.agentlab.coach.domain.turn.FinalReply;
 import com.agentlab.coach.domain.turn.GivenConcepts;
@@ -29,12 +30,15 @@ final class TurnRunContext {
 
   private static final String KEY = "coach-run";
 
+  private final Learner learner;
   private final RunContext run;
   private final GivenConcepts given;
   private final RunAnswer<FinalReply> finalAnswer;
   private volatile int answeredInStep;
 
-  private TurnRunContext(RunContext run, GivenConcepts given, ReplyValidator validator) {
+  private TurnRunContext(
+      Learner learner, RunContext run, GivenConcepts given, ReplyValidator validator) {
+    this.learner = learner;
     this.run = run;
     this.given = given;
     this.finalAnswer =
@@ -44,6 +48,7 @@ final class TurnRunContext {
   static TurnRunContext start(
       HeldSession held, RunBudget budget, AuditLog audit, ReplyValidator validator) {
     return new TurnRunContext(
+        held.session().learner(),
         RunContext.start(held.runId(), budget, FinalAnswerCallback.NAME, audit),
         new GivenConcepts(held.session().usedConcepts()),
         validator);
@@ -55,6 +60,10 @@ final class TurnRunContext {
 
   Map<String, Object> asToolContext() {
     return Map.of(KEY, this, RunContext.KEY, run, RunAnswer.KEY, finalAnswer);
+  }
+
+  Learner learner() {
+    return learner;
   }
 
   RunContext platform() {

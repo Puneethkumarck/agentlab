@@ -32,6 +32,10 @@ public class ModelOptionsFactory {
     return pinned().build();
   }
 
+  public AnthropicChatOptions forMarking() {
+    return pinned().build();
+  }
+
   public AnthropicChatOptions forMemoryChecks() {
     return pinned().effort(OutputConfig.Effort.LOW).build();
   }
