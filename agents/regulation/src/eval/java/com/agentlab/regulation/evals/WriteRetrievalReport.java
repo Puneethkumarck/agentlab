@@ -3,7 +3,7 @@ package com.agentlab.regulation.evals;
 import com.agentlab.platform.eval.EvalDatasets;
 import com.agentlab.platform.test.postgres.SharedPostgres;
 import com.agentlab.regulation.RegulationApplication;
-import com.agentlab.regulation.application.search.SearchHandler;
+import com.agentlab.regulation.domain.search.ProvisionLookup;
 import com.agentlab.regulation.domain.search.SearchQuery;
 import com.agentlab.regulation.test.eval.AnswerKey;
 import com.agentlab.regulation.test.eval.RetrievalReport;
@@ -36,7 +36,7 @@ public final class WriteRetrievalReport {
                         "--server.port=0",
                         "--management.otlp.metrics.export.enabled=false",
                         "--regulation.corpus.directory=corpus"))) {
-      var handler = context.getBean(SearchHandler.class);
+      var handler = context.getBean(ProvisionLookup.class);
       var report =
           RetrievalReport.of(
               dataset,

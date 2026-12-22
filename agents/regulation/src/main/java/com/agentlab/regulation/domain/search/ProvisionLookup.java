@@ -1,12 +1,12 @@
-package com.agentlab.regulation.application.search;
+package com.agentlab.regulation.domain.search;
 
 import com.agentlab.regulation.domain.corpus.CorpusRepository;
+import com.agentlab.regulation.domain.corpus.HeldAct;
+import com.agentlab.regulation.domain.corpus.ProvisionAddress;
+import com.agentlab.regulation.domain.corpus.ProvisionText;
+import com.agentlab.regulation.domain.exceptions.ProvisionNotHeldException;
 import com.agentlab.regulation.domain.exceptions.SearchTooLongException;
 import com.agentlab.regulation.domain.exceptions.UnknownActException;
-import com.agentlab.regulation.domain.search.ProvisionSearch;
-import com.agentlab.regulation.domain.search.SearchQuery;
-import com.agentlab.regulation.domain.search.SearchResult;
-import com.agentlab.regulation.domain.search.TextEmbedder;
 
 import lombok.RequiredArgsConstructor;
 
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class SearchHandler {
+public class ProvisionLookup {
 
   private final CorpusRepository repository;
   private final TextEmbedder embedder;
@@ -30,7 +30,23 @@ public class SearchHandler {
     return provisions.search(query, embedder.embedSearch(query.words()));
   }
 
-  private void refuseUnknownActs(List<String> acts) {
+  public ProvisionReading read(ProvisionAddress address) {
+    return new ProvisionReading(text(address), repository.above(address));
+  }
+
+  public List<HeldAct> heldActs() {
+    return repository.heldActs();
+  }
+
+  public ProvisionText text(ProvisionAddress address) {
+    var held = repository.withAllBelow(address);
+    if (held.isEmpty()) {
+      throw ProvisionNotHeldException.at(address.toString());
+    }
+    return ProvisionText.of(held);
+  }
+
+  public void refuseUnknownActs(List<String> acts) {
     if (acts.isEmpty()) {
       return;
     }

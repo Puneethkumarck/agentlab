@@ -10,4 +10,8 @@ public interface CorpusRepository {
   boolean replaceUnlessStored(String hash, Supplier<List<SearchableAct>> acts);
 
   List<HeldAct> heldActs();
+
+  List<HeldProvision> withAllBelow(ProvisionAddress address);
+
+  List<HeldProvision> above(ProvisionAddress address);
 }
