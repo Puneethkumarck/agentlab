@@ -15,11 +15,15 @@ ADR-0001 of the agent says that we use the library's log and its compaction, wit
 - **Material is left out** of what is summarised, so a text by a stranger does not live on as the session's own memory. The coach's reply about it stays.
 - **Code lists the concepts of the summarised turns** beside the summary. A reply may rest on a concept that an earlier turn used, and the model must be able to see which these are.
 - **A summary has at most 4,000 characters.** A longer one is refused like a wrong reply; otherwise it could be as long as what it replaces.
+- **The prompt asks for about 300 words**, well under the limit, so that a repair is rare.
+- **A summary that a guard refuses is in the audit log** under the turn's run, although the turn may end with an answer. That is what happened.
 - **The prompts of a turn change in place, as version 1.** No real model has seen them, and no eval has run.
 
 ## Departure
 
 AG-C2 asks for "one summary plus the new turn, nothing older replayed". The spec keeps the last four turns, because a learner refers to what was just said ("and the second one?"). The rule protects thinking blocks, which Claude checks against the history. Our earlier turns are text in a new user message, without thinking or tool calls, so nothing is edited that Claude would check.
+
+This is to be recorded in ADR-0001 as well, in a pull request of its own for the owner.
 
 ## Risks
 

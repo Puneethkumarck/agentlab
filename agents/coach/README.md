@@ -97,7 +97,7 @@ From the Agent Engineering Standards.
 | Area | Rules that apply now | Later |
 | --- | --- | --- |
 | Layers | AG-H1 to AG-H6 | |
-| Models, prompts, tools, loop, output | AG-M, AG-P, AG-T1 to AG-T9, AG-L, AG-S | |
+| Models, prompts, tools, loop, output | AG-M, AG-P1, AG-P2, AG-P4 to AG-P9, AG-T1 to AG-T9, AG-L, AG-S | AG-P3 (#278) |
 | Context, retrieval and memory | AG-C1 (each run's trace), AG-C2 (but the last four turns stay word for word), AG-C3, AG-C4, AG-C5, AG-C7 | AG-C6 (#277) |
 | Guardrails | AG-G1 to AG-G4, AG-G6, AG-G8, AG-G9 | AG-G10 (#273) |
 | Observability | AG-O | |

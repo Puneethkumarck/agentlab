@@ -8,10 +8,12 @@ import com.agentlab.coach.domain.session.Turn;
 import com.agentlab.platform.advisor.ModelUnavailableException;
 import com.agentlab.platform.guard.Guardrails;
 import com.agentlab.platform.run.RunContext;
+import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.stage.StageCaller;
 import com.agentlab.platform.stage.StageInput;
 import com.agentlab.platform.stage.StageOutput;
 import com.agentlab.platform.stage.StageReply;
+import com.agentlab.platform.telemetry.RunTelemetry;
 
 import com.anthropic.errors.AnthropicException;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +39,7 @@ class SummaryStage {
   private final TokenCountEstimator tokens;
   private final Guardrails guardrails;
   private final TurnProperties properties;
+  private final RunTelemetry telemetry;
 
   Optional<Summary> before(RunContext run, StudySession session, LearnerMessage message) {
     var older = session.shownBeforeTheLast(properties.compaction().turnsKept());
@@ -59,17 +62,32 @@ class SummaryStage {
   private Optional<Summary> summary(
       RunContext child, RunContext run, StudySession session, List<Turn> older) {
     var input = new StageInput("turns", older.stream().map(Turn::number).toList());
+    var span = telemetry.startChild(child);
+    var outcome = RunTelemetry.ERROR;
     try {
-      return switch (stages.call(child, prompts.summary(session, older), input, OUTPUT)) {
-        case StageReply.Valid<SummaryReply>(var reply) ->
-            Optional.of(new Summary(reply.summary(), older.getLast().number()));
+      var reply = stages.call(child, prompts.summary(session, older), input, OUTPUT);
+      outcome = outcomeOf(reply).name();
+      return switch (reply) {
+        case StageReply.Valid<SummaryReply>(var written) ->
+            Optional.of(new Summary(written.summary(), older.getLast().number()));
         case StageReply.Invalid<SummaryReply>(var problems) ->
             withoutSummary(run, String.join("; ", problems));
-        case StageReply.Stopped<SummaryReply>(var outcome) -> withoutSummary(run, outcome.name());
+        case StageReply.Stopped<SummaryReply>(var stop) -> withoutSummary(run, stop.name());
       };
     } catch (ModelUnavailableException | AnthropicException failure) {
+      span.fail(failure);
       return withoutSummary(run, failure.getClass().getSimpleName());
+    } finally {
+      span.finish(outcome);
     }
+  }
+
+  private static RunOutcome outcomeOf(StageReply<SummaryReply> reply) {
+    return switch (reply) {
+      case StageReply.Valid<SummaryReply> valid -> RunOutcome.ANSWERED;
+      case StageReply.Invalid<SummaryReply> invalid -> RunOutcome.INVALID_ANSWER;
+      case StageReply.Stopped<SummaryReply>(var stop) -> stop;
+    };
   }
 
   private static Optional<Summary> withoutSummary(RunContext run, String reason) {

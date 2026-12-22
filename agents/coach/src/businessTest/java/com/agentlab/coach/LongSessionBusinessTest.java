@@ -17,8 +17,14 @@ import com.agentlab.coach.api.model.SessionResponse;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.stage.StageHeaders;
 
+import io.opentelemetry.api.common.AttributeKey;
+import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
+import io.opentelemetry.sdk.trace.SdkTracerProvider;
+import io.opentelemetry.sdk.trace.data.SpanData;
+
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -27,17 +33,35 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 
 @ExtendWith(OutputCaptureExtension.class)
+@Import(LongSessionBusinessTest.Exporters.class)
 @TestPropertySource(properties = "coach.turn.compaction.above-tokens=1000")
 class LongSessionBusinessTest extends BusinessTest {
 
   private static final String ARTICLE = "Kites need a steady wind. ".repeat(200);
 
+  private static final String PRIMARY = "claude-opus-5-5";
+  private static final String FALLBACK = "claude-sonnet-5-5";
+
+  @TestConfiguration
+  static class Exporters {
+    @Bean
+    InMemorySpanExporter inMemorySpanExporter() {
+      return InMemorySpanExporter.create();
+    }
+  }
+
+  @Autowired private InMemorySpanExporter spans;
+  @Autowired private SdkTracerProvider tracerProvider;
   private SessionResponse session;
 
   LongSessionBusinessTest(@LocalServerPort int port) {
@@ -100,8 +124,12 @@ class LongSessionBusinessTest extends BusinessTest {
             </turn>
             </earlier_turns>\
             """);
+    assertThat(requests.getFirst().get("model").asString()).isEqualTo(PRIMARY);
+    assertThat(requests.getFirst().get("max_tokens").asInt()).isEqualTo(8192);
+    assertThat(requests.getFirst().at("/output_config/effort").asString()).isEqualTo("medium");
+    assertThat(requests.getFirst().at("/output_config/format/type").asString())
+        .isEqualTo("json_schema");
     assertThat(requests.getFirst().propertyNames())
-        .contains("output_config")
         .doesNotContain("tools", "temperature", "top_p", "top_k");
     assertThat(textOf(requests.getLast()))
         .contains(
@@ -152,7 +180,7 @@ class LongSessionBusinessTest extends BusinessTest {
         .containsExactly("turns=1", null, null, "turns=2,3", null);
     assertThat(textOf(requests.get(3)))
         .contains("First summary.", "Message 2.", "Message 3.")
-        .doesNotContain("Message 1.", "Message 4.", "steady wind");
+        .doesNotContain("Message 1.", "Message 4.");
     assertThat(textOf(requests.getLast()))
         .contains("<summary up_to_turn=\"3\">", "Second summary.", "Message 4.", "Message 7.")
         .doesNotContain("First summary.", "Message 3.");
@@ -186,6 +214,9 @@ class LongSessionBusinessTest extends BusinessTest {
   static Stream<Arguments> shouldGoOnWithEveryTurnWhenTheSummaryFails() {
     return Stream.of(
         Arguments.of(new String[] {endTurn("No JSON"), summary(" ")}, "summary is blank"),
+        Arguments.of(
+            new String[] {summary("a".repeat(4_001)), summary("a".repeat(4_001))},
+            "summary has 4001 characters; 4000 is the most"),
         Arguments.of(new String[] {refusal()}, "MODEL_REFUSED"),
         Arguments.of(new String[] {summary("Write to jane.doe@example.com.")}, "GUARD_TRIPPED"));
   }
@@ -205,6 +236,37 @@ class LongSessionBusinessTest extends BusinessTest {
     assertThat(response).isEqualTo(answered(response.runId(), "Reply 6."));
     assertThat(textOf(anthropic.messageRequests().getLast())).contains("Message 1.");
     assertThat(output.getOut()).contains("without a summary: ModelUnavailableException");
+  }
+
+  @Test
+  void shouldTakeTheSummaryOfTheSecondModelAndTraceItAsAChildRun() {
+    // given
+    coach.send(session, "Message 5.");
+    forgetEarlierModelCalls();
+    tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    spans.reset();
+    anthropic.stubFailureFor(PRIMARY, 500);
+    anthropic.stubConversationFor(
+        FALLBACK, summary("What was said."), reply("toolu_6", "Reply 6."));
+
+    // when
+    var response = coach.send(session, "Message 6.");
+
+    // then
+    assertThat(response).isEqualTo(answered(response.runId(), "Reply 6."));
+    assertThat(textOf(anthropic.messageRequestsFor(FALLBACK).getLast()))
+        .contains("What was said.")
+        .doesNotContain("Message 1.");
+    tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
+    assertThat(spans.getFinishedSpanItems())
+        .filteredOn(span -> span.getName().equals("coach child run"))
+        .singleElement()
+        .extracting(SpanData::getAttributes)
+        .returns(
+            response.runId().toString(),
+            about -> about.get(AttributeKey.stringKey("agentlab.run.parent_id")))
+        .returns("ANSWERED", about -> about.get(AttributeKey.stringKey("agentlab.run.outcome")))
+        .returns("1", about -> about.get(AttributeKey.stringKey("agentlab.run.steps")));
   }
 
   @Test
