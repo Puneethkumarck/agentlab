@@ -36,7 +36,7 @@ class RunStopsBusinessTest extends BusinessTest {
     return Stream.of(
         arguments(endTurn(reply(0, storiesCiting(99, 99))), RunOutcome.STEP_LIMIT, "AGL-NWS-0006"),
         arguments(
-            withUsage(endTurn(reply(0, storiesCiting(1, 1))), 43_000, 1_001),
+            withUsage(endTurn(reply(0, storiesCiting(1, 1))), 45_000, 1_001),
             RunOutcome.BUDGET_EXHAUSTED,
             "AGL-NWS-0007"),
         arguments(
@@ -66,7 +66,7 @@ class RunStopsBusinessTest extends BusinessTest {
   @Test
   void shouldAnswerJustUnderTheDaysTokenBudget() {
     // given
-    anthropic.stubConversation(withUsage(endTurn(reply(0, storiesCiting(1, 1))), 43_000, 999));
+    anthropic.stubConversation(withUsage(endTurn(reply(0, storiesCiting(1, 1))), 45_000, 999));
 
     // when
     var response = baselineOf("2026-02-10");

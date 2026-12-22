@@ -14,7 +14,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class StoryTextTest {
 
   static Stream<Arguments> texts() {
-    var topics = List.of(Topic.PAYMENTS);
+    var topics = List.of(Topic.STABLECOIN);
     return Stream.of(
         arguments(new StoryText(3, topics, SUMMARY), List.of()),
         arguments(new StoryText(3, List.of(), SUMMARY), List.of("story 3 has no topic")),

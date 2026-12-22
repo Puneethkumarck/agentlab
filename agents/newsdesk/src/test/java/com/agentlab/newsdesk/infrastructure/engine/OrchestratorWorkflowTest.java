@@ -56,7 +56,7 @@ class OrchestratorWorkflowTest {
     var plan = text(grouped(storyWith(4), storyWith(2)));
     var story = text(writtenStory());
     var invalid = text("{}");
-    var leaking = text("{\"topics\":[\"PAYMENTS\"],\"summary\":\"Ask jane@example.com\"}");
+    var leaking = text("{\"topics\":[\"STABLECOIN\"],\"summary\":\"Ask jane@example.com\"}");
     var answered =
         new DigestRun.Answered(
             ANY, new DraftDigest(List.of(draft(4), draft(2)), 0).citing(dayOf(QUIET_DAY), false));

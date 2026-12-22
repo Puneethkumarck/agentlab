@@ -39,7 +39,7 @@ class OrchestratorBusinessTest extends BusinessTest {
   @Test
   void shouldShowEveryWorkersStoryInTheOrderOfThePlan() {
     // given
-    var other = endTurn("{\"topics\":[\"PAYMENTS\"],\"summary\":\"Another story.\"}");
+    var other = endTurn("{\"topics\":[\"STABLECOIN\"],\"summary\":\"Another story.\"}");
     var plan = grouped(storyOf(Category.BUSINESS, 3, 9), storyOf(Category.REGULATION, 2));
     anthropic.replay(
         votes()

@@ -433,7 +433,7 @@ class DigestPromptsTest {
             story 1
             items: 9, 4
             category: BUSINESS
-            topics: PAYMENTS
+            topics: STABLECOIN
             summary: A bank moved money.
             </draft>
 

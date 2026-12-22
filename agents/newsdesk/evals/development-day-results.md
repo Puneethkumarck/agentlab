@@ -6,18 +6,18 @@ The columns are those of [`fixture-days-results.md`](fixture-days-results.md). W
 
 | Variant | Model | Passes | Precision | Recall | Category accuracy | Groundedness (uncalibrated) | Cost per digest (USD) | Median latency | Slowest | Cache read tokens | Cache write tokens | Editor pass rate | Rewrites per run | Complete | Run |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| baseline | claude-opus-5-5 | 0/1 | 0.67 | 0.50 | 0.00 | 1/1 | 0.0326 | 7.8 s | 7.8 s | 0 | 1828 | - | - | yes | 2026-12-22 |
-| chain | claude-opus-5-5 | 0/1 | 0.67 | 0.50 | 0.00 | 1/1 | 0.0504 | 11.3 s | 11.3 s | 0 | 3309 | - | - | yes | 2026-12-22 |
-| route | claude-opus-5-5 | 0/1 | 0.67 | 0.50 | 0.00 | 1/1 | 0.0422 | 10.4 s | 10.4 s | 3298 | 2516 | - | - | yes | 2026-12-22 |
-| parallel | claude-opus-5-5 | 0/1 | 0.67 | 0.50 | 0.50 | 1/1 | 0.1109 | 19.3 s | 19.3 s | 55319 | 947 | - | - | yes | 2026-12-22 |
-| orchestrator-workers | claude-opus-5-5 | 0/1 | 0.50 | 0.25 | 0.00 | 1/1 | 0.0461 | 9.0 s | 9.0 s | 0 | 3822 | - | - | yes | 2026-12-22 |
-| evaluator-optimizer | claude-opus-5-5 | 0/1 | 0.67 | 0.50 | 0.00 | 0/1 | 0.0714 | 14.5 s | 14.5 s | 0 | 3763 | 1.00 | 0.00 | yes | 2026-12-22 |
+| baseline | claude-opus-5-5 | 1/1 | 1.00 | 1.00 | 0.75 | 1/1 | 0.0374 | 7.8 s | 7.8 s | 0 | 2348 | - | - | yes | 2026-12-22 |
+| chain | claude-opus-5-5 | 1/1 | 1.00 | 1.00 | 0.50 | 1/1 | 0.0478 | 6.8 s | 6.8 s | 0 | 4344 | - | - | yes | 2026-12-22 |
+| route | claude-opus-5-5 | 1/1 | 1.00 | 1.00 | 0.50 | 1/1 | 0.0529 | 8.0 s | 8.0 s | 2558 | 5323 | - | - | yes | 2026-12-22 |
+| parallel | claude-opus-5-5 | 1/1 | 1.00 | 1.00 | 0.50 | 1/1 | 0.1268 | 13.7 s | 13.7 s | 78984 | 7325 | - | - | yes | 2026-12-22 |
+| orchestrator-workers | claude-opus-5-5 | 1/1 | 1.00 | 1.00 | 0.75 | 1/1 | 0.0624 | 5.7 s | 5.7 s | 0 | 7020 | - | - | yes | 2026-12-22 |
+| evaluator-optimizer | claude-opus-5-5 | 1/1 | 1.00 | 1.00 | 0.75 | 1/1 | 0.1400 | 31.2 s | 31.2 s | 4803 | 4803 | 1.00 | 1.00 | yes | 2026-12-22 |
 
 | Variant | Model | Day | Passed | Precision | Recall | Category accuracy |
 |---|---|---|---|---|---|---|
-| baseline | claude-opus-5-5 | 2026-12-19 | no | 0.67 | 0.50 | 0.00 |
-| chain | claude-opus-5-5 | 2026-12-19 | no | 0.67 | 0.50 | 0.00 |
-| route | claude-opus-5-5 | 2026-12-19 | no | 0.67 | 0.50 | 0.00 |
-| parallel | claude-opus-5-5 | 2026-12-19 | no | 0.67 | 0.50 | 0.50 |
-| orchestrator-workers | claude-opus-5-5 | 2026-12-19 | no | 0.50 | 0.25 | 0.00 |
-| evaluator-optimizer | claude-opus-5-5 | 2026-12-19 | no | 0.67 | 0.50 | 0.00 |
+| baseline | claude-opus-5-5 | 2026-12-19 | yes | 1.00 | 1.00 | 0.75 |
+| chain | claude-opus-5-5 | 2026-12-19 | yes | 1.00 | 1.00 | 0.50 |
+| route | claude-opus-5-5 | 2026-12-19 | yes | 1.00 | 1.00 | 0.50 |
+| parallel | claude-opus-5-5 | 2026-12-19 | yes | 1.00 | 1.00 | 0.50 |
+| orchestrator-workers | claude-opus-5-5 | 2026-12-19 | yes | 1.00 | 1.00 | 0.75 |
+| evaluator-optimizer | claude-opus-5-5 | 2026-12-19 | yes | 1.00 | 1.00 | 0.75 |

@@ -55,7 +55,7 @@ class WritingTest {
         new Writing(
             List.of(
                 new StoryText(2, List.of(Topic.STABLECOIN), "Second."),
-                new StoryText(1, List.of(Topic.PAYMENTS), SUMMARY)));
+                new StoryText(1, List.of(Topic.STABLECOIN), SUMMARY)));
 
     // when
     var draft = writing.draft(grouping);
@@ -66,7 +66,7 @@ class WritingTest {
             new DraftDigest(
                 List.of(
                     new DraftStory(
-                        List.of(4, 5), Category.BUSINESS, List.of(Topic.PAYMENTS), SUMMARY),
+                        List.of(4, 5), Category.BUSINESS, List.of(Topic.STABLECOIN), SUMMARY),
                     new DraftStory(
                         List.of(1), Category.BUSINESS, List.of(Topic.STABLECOIN), "Second.")),
                 0));

@@ -7,7 +7,7 @@
 
 - [x] 2.1 Round 1: all six variants on the development day with the prompts as they are
 - [x] 2.2 `relevance-rule/v3` (v2 is #239's) with paraphrased borderline examples; the prompt tests cover it for every variant and check that it holds no fixture item's text
-- [ ] 2.3 Round 2, and round 3 only if a kind of item still goes wrong
+- [x] 2.3 Round 2: every kind of item goes right, so round 3 is not run
 - [ ] 2.4 Token budgets, timeouts, the concurrency cap and the pass mark from the last round
 - [ ] 2.5 The fixture-day eval for all six variants
 
