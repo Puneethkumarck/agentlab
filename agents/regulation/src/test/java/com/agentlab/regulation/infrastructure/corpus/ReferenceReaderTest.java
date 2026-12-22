@@ -4,6 +4,7 @@ import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.reference;
 import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.shopAct;
 import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.toProvision;
 import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.withArticleTitle;
+import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.yardAct;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.regulation.test.fixtures.ReferenceFixtures;
@@ -39,6 +40,8 @@ class ReferenceReaderTest {
         "under paragraph 1 of Article 5|5(1)",
         "under point (a) of the first subparagraph of paragraph 1|4(1)(a)",
         "under point (a) of Article 3(1)|3(1)(a)",
+        "under paragraph 1(b) of this Article|4(1)(b)",
+        "under paragraph 1(b)|4(1)(b)",
       })
   void shouldReadASingleProvision(String text, String expected) {
     // given
@@ -62,6 +65,8 @@ class ReferenceReaderTest {
         "Article 3(1) or Article 5(2)|3(1);5(2)",
         "Article 3(1), points (a) and (c), and Article 1|3(1)(a);3(1)(c);1",
         "paragraphs 1 and 3 of this Article|4(1);4(3)",
+        "Article 1, the sixth subparagraph of Article 3(3), Article 5(2) and Article 2|1;3(3);5(2);2",
+        "Article 5(1) and the first subparagraph of paragraph 1|5(1);4(1)",
         "paragraph 1 of this Article and Article 5(1)|4(1);5(1)",
         "Articles 3 to 5|3;4;5",
         "Articles 1, 110 to 111|1;110;110a;111",
@@ -227,6 +232,60 @@ class ReferenceReaderTest {
 
     // when
     var references = new ReferenceReader(List.of(act)).read(act);
+
+    // then
+    assertThat(references)
+        .extracting(ReferenceFixtures::written)
+        .containsExactly(expected.split(";"));
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "Article 7 of Decision 1999/468/EC applies, with regard to Article 5 thereof"
+            + "|Decision 1999/468/EC: Article 7;Decision 1999/468/EC: Article 5",
+        "Article 1 of Directive 2014/65/EU, with acts under Article 3(1), Article 4 and Article 5 thereof"
+            + "|Directive 2014/65/EU: Article 1;Directive 2014/65/EU: Article 3(1);"
+            + "Directive 2014/65/EU: Article 4;Directive 2014/65/EU: Article 5",
+        "Directive 2014/65/EU applies. Article 5 thereof does not.|not understood: Article 5 thereof",
+        "Directive 2014/65/EU and this Regulation apply, but not Article 5 thereof"
+            + "|not understood: Article 5 thereof",
+        "Directive 2014/65/EU applies, and Regulation (EU) 2018/9 with Article 5 thereof"
+            + "|Regulation (EU) 2018/9: Article 5",
+      })
+  void shouldReadThereofAsTheActNamedBeforeItInTheSentence(String text, String expected) {
+    // given
+    var act = shopAct(Map.of("4(2)", text));
+
+    // when
+    var references = new ReferenceReader(List.of(act)).read(act);
+
+    // then
+    assertThat(references)
+        .extracting(ReferenceFixtures::written)
+        .containsExactly(expected.split(";"));
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "Article 1(1) of Directive (EU) 2018/9|yard:1(1)",
+        "Articles 1 and 2 of Directive (EU) 2018/9|yard:1;yard:2",
+        "Title I of Directive (EU) 2018/9|Title I",
+        "Directive (EU) 2018/9 applies, without Article 2 of that Directive|yard:2",
+        "Directive (EU) 2018/9 applies, without Article 2 thereof|yard:2",
+        "Article 5 of Directive (EU) 2018/9|not understood: Article 5 of Directive (EU) 2018/9",
+        "Article 1(2) of Directive (EU) 2018/9|not understood: Article 1(2) of Directive (EU) 2018/9",
+        "Article 1 of Regulation (EU) 2018/9|Regulation (EU) 2018/9: Article 1",
+      })
+  void shouldLeadIntoAnotherHeldActOnlyWhereItHoldsTheProvision(String text, String expected) {
+    // given
+    var act = shopAct(Map.of("4(2)", text));
+
+    // when
+    var references = new ReferenceReader(List.of(act, yardAct())).read(act);
 
     // then
     assertThat(references)

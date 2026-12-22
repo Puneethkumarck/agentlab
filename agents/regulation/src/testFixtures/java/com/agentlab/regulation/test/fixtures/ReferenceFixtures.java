@@ -67,6 +67,16 @@ public final class ReferenceFixtures {
     return new Act(details, provisions, new ActStructure(divisions, List.of(), List.of()));
   }
 
+  public static Act yardAct() {
+    var provisions =
+        Stream.of("yard:1", "yard:1(1)", "yard:2")
+            .map(place -> provision(place, Map.of()))
+            .toList();
+    var divisions = List.of(new Division("yard", "Title I", "YARDS", List.of("1", "2")));
+    var details = ActFixtures.details("yard").toBuilder().identifier("02018L0009-20200101").build();
+    return new Act(details, provisions, new ActStructure(divisions, List.of(), List.of()));
+  }
+
   public static Act withArticleTitle(Act act, String title) {
     var provisions =
         act.provisions().stream()
