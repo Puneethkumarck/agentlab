@@ -1,11 +1,18 @@
 package com.agentlab.regulation.domain.corpus;
 
+import com.agentlab.regulation.domain.exceptions.ActMalformedException;
+
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public record ProvisionAddress(String act, String article, List<String> labels) {
+
+  private static final Pattern FORM =
+      Pattern.compile("(?<act>[^:]+):(?<article>[^:()]+)(?<labels>(\\([^()]+\\))*)");
+  private static final Pattern LABEL = Pattern.compile("\\(([^()]+)\\)");
 
   public ProvisionAddress {
     labels = List.copyOf(labels);
@@ -13,6 +20,15 @@ public record ProvisionAddress(String act, String article, List<String> labels) 
 
   public static ProvisionAddress ofArticle(String act, String article) {
     return new ProvisionAddress(act, article, List.of());
+  }
+
+  public static ProvisionAddress parse(String address) {
+    var parts = FORM.matcher(address);
+    if (!parts.matches()) {
+      throw ActMalformedException.notAnAddress(address);
+    }
+    var labels = LABEL.matcher(parts.group("labels")).results().map(label -> label.group(1));
+    return new ProvisionAddress(parts.group("act"), parts.group("article"), labels.toList());
   }
 
   public ProvisionAddress child(String label) {
@@ -26,10 +42,16 @@ public record ProvisionAddress(String act, String article, List<String> labels) 
         : Optional.of(new ProvisionAddress(act, article, labels.subList(0, labels.size() - 1)));
   }
 
+  public String pinpointIn(String shortName) {
+    return "%s Art. %s%s".formatted(shortName, article, bracketed());
+  }
+
   @Override
   public String toString() {
-    return labels.stream()
-        .map("(%s)"::formatted)
-        .collect(Collectors.joining("", act + ":" + article, ""));
+    return act + ":" + article + bracketed();
+  }
+
+  private String bracketed() {
+    return labels.stream().map("(%s)"::formatted).collect(Collectors.joining());
   }
 }

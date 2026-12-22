@@ -3,6 +3,7 @@ package com.agentlab.regulation.infrastructure.db.corpus;
 import static com.agentlab.regulation.test.fixtures.ActFixtures.act;
 import static com.agentlab.regulation.test.fixtures.ActFixtures.actWithARepeatedAddress;
 import static com.agentlab.regulation.test.fixtures.ActFixtures.details;
+import static com.agentlab.regulation.test.fixtures.ActFixtures.searchable;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.awaitility.Awaitility.await;
@@ -33,7 +34,8 @@ class CorpusRepositoryIntegrationTest extends RegulationIntegrationTest {
   @BeforeEach
   void storeAnEarlierCorpus() {
     sql.execute("DELETE FROM regulation.corpus");
-    repository.replaceUnlessStored("earlier", () -> List.of(act("lamps"), act("bells")));
+    repository.replaceUnlessStored(
+        "earlier", () -> List.of(searchable(act("lamps")), searchable(act("bells"))));
   }
 
   @Test
@@ -104,7 +106,7 @@ class CorpusRepositoryIntegrationTest extends RegulationIntegrationTest {
   @Test
   void shouldReplaceTheWholeCorpusWhenTheHashDiffers() {
     // when
-    var stored = repository.replaceUnlessStored("later", () -> List.of(act("bells")));
+    var stored = repository.replaceUnlessStored("later", () -> List.of(searchable(act("bells"))));
 
     // then
     assertThat(stored).isTrue();
@@ -119,7 +121,10 @@ class CorpusRepositoryIntegrationTest extends RegulationIntegrationTest {
     var thrown =
         catchThrowable(() ->
             repository.replaceUnlessStored(
-                "broken", () -> List.of(act("bells"), actWithARepeatedAddress("lamps"))));
+                "broken",
+                () ->
+                    List.of(
+                        searchable(act("bells")), searchable(actWithARepeatedAddress("lamps")))));
 
     // then
     assertThat(thrown).isInstanceOf(DuplicateKeyException.class);
@@ -142,7 +147,7 @@ class CorpusRepositoryIntegrationTest extends RegulationIntegrationTest {
                   await()
                       .until(
                           () -> sql.fetchSingle(LOCK_WAITERS).get("waiting", Integer.class) == 1);
-                  return List.of(act("bells"));
+                  return List.of(searchable(act("bells")));
                 });
 
     try (var starts = Executors.newFixedThreadPool(2)) {

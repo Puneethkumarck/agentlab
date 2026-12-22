@@ -15,6 +15,7 @@ dependencies {
   runtimeOnly libs.flyway.postgresql
   runtimeOnly libs.postgresql
   implementation libs.jsoup
+  implementation libs.langchain4j.bge.small.en
   annotationProcessor libs.spring.boot.configuration.processor
 
   testImplementation project(':platform-test')
@@ -33,7 +34,14 @@ tasks.named('test') {
   inputs.files(rootProject.file('compose.yaml'), rootProject.file('.dockerignore'), file('Dockerfile'), file('ERRORS.md'))
 }
 
+// The embedding model loads native libraries (ONNX Runtime and the tokenizer); the image's Dockerfile allows it too.
+def nativeAccess = '--enable-native-access=ALL-UNNAMED'
+tasks.named('bootRun') {
+  jvmArgs nativeAccess
+}
+
 tasks.withType(Test).configureEach {
+  jvmArgs nativeAccess
   // The corpus (the default folder) sits outside every source set: a change to it reruns the tests.
   inputs.dir('corpus').withPathSensitivity(PathSensitivity.RELATIVE)
   // The made-up act that the tests load instead.

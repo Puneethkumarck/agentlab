@@ -1,10 +1,15 @@
 package com.agentlab.regulation.domain.corpus;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
+
+import com.agentlab.regulation.domain.exceptions.ActMalformedException;
 
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ProvisionAddressTest {
 
@@ -42,5 +47,39 @@ class ProvisionAddressTest {
 
     // then
     assertThat(parent).isEmpty();
+  }
+
+  @Test
+  void shouldReadBackWhatItWrites() {
+    // given
+    var point = new ProvisionAddress("mica", "110a", List.of("1", "a", "ii"));
+
+    // when
+    var parsed = ProvisionAddress.parse(point.toString());
+
+    // then
+    assertThat(parsed).isEqualTo(point);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"", "mica", "mica:", ":36", "mica:36(1", "mica:36(1)a", "mica:36()"})
+  void shouldRefuseWhatIsNoAddress(String text) {
+    // when
+    var thrown = catchThrowable(() -> ProvisionAddress.parse(text));
+
+    // then
+    assertThat(thrown).isInstanceOf(ActMalformedException.class);
+  }
+
+  @Test
+  void shouldWriteItsPinpointWithTheActsShortName() {
+    // given
+    var point = new ProvisionAddress("mica", "36", List.of("1", "a"));
+
+    // when
+    var pinpoint = point.pinpointIn("MiCA");
+
+    // then
+    assertThat(pinpoint).isEqualTo("MiCA Art. 36(1)(a)");
   }
 }

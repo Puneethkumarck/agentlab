@@ -6,12 +6,14 @@ import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.name;
 import static org.jooq.impl.DSL.table;
 
-import com.agentlab.regulation.domain.corpus.Act;
 import com.agentlab.regulation.domain.corpus.ActDetails;
 import com.agentlab.regulation.domain.corpus.CorpusRepository;
 import com.agentlab.regulation.domain.corpus.HeldAct;
 import com.agentlab.regulation.domain.corpus.Provision;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
+import com.agentlab.regulation.domain.search.Embedding;
+import com.agentlab.regulation.domain.search.SearchEntry;
+import com.agentlab.regulation.domain.search.SearchableAct;
 
 import lombok.RequiredArgsConstructor;
 
@@ -19,6 +21,8 @@ import java.net.URI;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
@@ -59,12 +63,14 @@ public class CorpusRepositoryAdapter implements CorpusRepository {
   private static final Field<String> ARTICLE_TITLE = field(name("article_title"), String.class);
   private static final Field<String> TEXT = field(name("text"), String.class);
   private static final Field<String> OPENING = field(name("opening"), String.class);
+  private static final Field<String> SEARCH_TEXT = field(name("search_text"), String.class);
+  private static final Field<String> EMBEDDING = field(name("embedding"), String.class);
   private static final Field<Integer> HELD = field(name("held"), Integer.class);
 
   private final DSLContext database;
 
   @Override
-  public boolean replaceUnlessStored(String hash, Supplier<List<Act>> acts) {
+  public boolean replaceUnlessStored(String hash, Supplier<List<SearchableAct>> acts) {
     return database.transactionResult(configuration -> {
       var transaction = configuration.dsl();
       transaction.execute("SELECT pg_advisory_xact_lock(?)", STORING);
@@ -91,7 +97,7 @@ public class CorpusRepositoryAdapter implements CorpusRepository {
         .fetch(row -> new HeldAct(details(row), row.get(held)));
   }
 
-  private static void replace(DSLContext transaction, String hash, List<Act> acts) {
+  private static void replace(DSLContext transaction, String hash, List<SearchableAct> acts) {
     transaction.deleteFrom(CORPUS).execute();
     transaction.deleteFrom(ACTS).execute();
     IntStream.range(0, acts.size())
@@ -103,7 +109,8 @@ public class CorpusRepositoryAdapter implements CorpusRepository {
         .execute();
   }
 
-  private static void insert(DSLContext transaction, int position, Act act) {
+  private static void insert(DSLContext transaction, int position, SearchableAct searchable) {
+    var act = searchable.act();
     var details = act.details();
     transaction
         .insertInto(ACTS)
@@ -120,24 +127,39 @@ public class CorpusRepositoryAdapter implements CorpusRepository {
     transaction
         .batch(
             IntStream.range(0, provisions.size())
-                .mapToObj(
-                    index -> insertion(transaction, details.key(), index, provisions.get(index)))
+                .mapToObj(index ->
+                    insertion(transaction, index, provisions.get(index), searchable.entries()))
                 .toList())
         .execute();
   }
 
   private static Query insertion(
-      DSLContext transaction, String act, int position, Provision provision) {
+      DSLContext transaction,
+      int position,
+      Provision provision,
+      Map<ProvisionAddress, SearchEntry> entries) {
+    var entry = Optional.ofNullable(entries.get(provision.address()));
     return transaction
         .insertInto(PROVISIONS)
         .set(ADDRESS, provision.address().toString())
-        .set(ACT, act)
+        .set(ACT, provision.address().act())
         .set(POSITION, position)
         .set(PARENT, provision.address().parent().map(ProvisionAddress::toString).orElse(null))
         .set(KIND, provision.kind().name())
         .set(ARTICLE_TITLE, provision.articleTitle())
         .set(TEXT, provision.text())
-        .set(OPENING, provision.opening());
+        .set(OPENING, provision.opening())
+        .set(SEARCH_TEXT, entry.map(SearchEntry::text).orElse(null))
+        .set(
+            EMBEDDING,
+            field(
+                "CAST(? AS public.vector)",
+                String.class,
+                entry
+                    .map(SearchEntry::embedding)
+                    .map(Embedding::values)
+                    .map(Object::toString)
+                    .orElse(null)));
   }
 
   private static ActDetails details(Record row) {

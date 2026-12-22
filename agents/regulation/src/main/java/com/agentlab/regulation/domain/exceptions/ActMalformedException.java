@@ -19,6 +19,15 @@ public class ActMalformedException extends InternalException {
     return new ActMalformedException("Could not read all of %s: %s".formatted(address, reason));
   }
 
+  public static ActMalformedException tooLongToSearch(String address) {
+    return new ActMalformedException(
+        "The embedding model cannot read %s whole, and it has no points".formatted(address));
+  }
+
+  public static ActMalformedException notAnAddress(String address) {
+    return new ActMalformedException("%s is not a provision's address".formatted(address));
+  }
+
   public static ActMalformedException repeatedAddress(String address) {
     return new ActMalformedException("Two provisions have the address %s".formatted(address));
   }
