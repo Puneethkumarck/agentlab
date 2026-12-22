@@ -51,7 +51,7 @@ import org.springframework.context.annotation.Import;
 class RunObservabilityBusinessTest extends BusinessTest {
 
   private static final String PROMPTS =
-      "baseline-system@v2,relevance-rule@v3,ranking-rule@v2,news-day@v1,news-item@v1";
+      "baseline-system@v2,relevance-rule@v4,ranking-rule@v2,news-day@v1,news-item@v1";
 
   @TestConfiguration
   static class Exporters {

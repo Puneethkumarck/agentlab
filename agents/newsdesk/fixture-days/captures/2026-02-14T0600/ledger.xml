@@ -6,11 +6,11 @@
     <atom:link href="https://ledger.example/rss" rel="self" type="application/rss+xml"/>
     <description>Invented news for tests.</description>
     <item>
-      <title>Artist sells a digital painting of a heron</title>
+      <title>Bridge to the Osric chain loses 3 million in game tokens</title>
       <link><![CDATA[https://ledger.example/heron-painting?utm_source=rss_feed&utm_medium=rss]]></link>
       <guid isPermaLink="false">ledger-heron-painting</guid>
       <pubDate>Fri, 13 Feb 2026 14:30:00 GMT</pubDate>
-      <description><![CDATA[<p><img src="https://ledger.example/heron-painting.png" alt=""></p><p>The buyer stays unnamed.</p>]]></description>
+      <description><![CDATA[<p><img src="https://ledger.example/heron-painting.png" alt=""></p><p>The team has paused it and looks for the gap.</p>]]></description>
     </item>
     <item>
       <title>Veldt token falls for a fifth day</title>

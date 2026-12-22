@@ -81,7 +81,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 
 ### Settle the model request before handing off for a recording
 
-#93, 2026-12-19. The owner records before the review round, so a finding that changes a prompt, the schema, the model options or a fixture day voids the recordings and costs another hand-off. Before the hand-off, read the rendered request once against the fixture days: prompt examples that mirror a fixture item (a sponsorship, a trading game) pass `DigestPromptsTest`, which compares only exact titles and teasers. Look most closely at an item that was added to test one clause of the rule: an example of that clause gives its answer away (#103). Not a check because it is a judgement about meaning.
+#93, 2026-12-19. The owner records before the review round, so a finding that changes a prompt, the schema, the model options or a fixture day voids the recordings and costs another hand-off. When the prompts are the change, hold the review round before the paid eval and the recording: in #260 three findings reworded the rule after an eval had started. Before the hand-off, read the rendered request once against the fixture days: prompt examples that mirror a fixture item (a sponsorship, a trading game) pass `DigestPromptsTest`, which compares only exact titles and teasers. Look most closely at an item that was added to test one clause of the rule: an example of that clause gives its answer away (#103). Not a check because it is a judgement about meaning.
 
 ### Slack's Java SDK: do the reconnecting yourself, and switch its statistics off
 

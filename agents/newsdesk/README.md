@@ -1,6 +1,6 @@
 # Stablecoin news desk (agent 2)
 
-The news desk reads one day of news about stablecoins, and turns it into a short digest. Several publishers often report the same event. The news desk tells it once, in a few sentences, with links to everyone who reported it.
+The news desk reads one day of news and turns what it holds about stablecoins, and about AI agents that handle money, into a short digest. Several publishers often report the same event. The news desk tells it once, in a few sentences, with links to everyone who reported it.
 
 It is for anyone who wants to follow this field without reading every feed. It is also an experiment: the same digest is built in six different ways, to see which works best. They are: the **chain**, the default, works in three stages (select, group, write); the **route** gives each story to a writer for its category; the **parallel** variant takes three votes on every item before it groups and writes; the **orchestrator-workers** variant plans the stories in one call and has a worker write each one; the **evaluator-optimizer** has an editor score each draft and the writer rewrite it at most twice; and the **baseline** does it all in one model call.
 
@@ -73,7 +73,7 @@ Someone asks for the digest of 24 February. This is what happens until it is the
 
 - **3** calls to Claude for a digest
 - **$0.02** about, for a sample day
-- **7.2 s** median time in the last eval
+- **7.8 s** median time in the last eval
 
 **Good to know**
 
@@ -144,7 +144,7 @@ The first stage reads every item of the day and picks the ones that belong in th
 - The model decides. An item it leaves out here is lost to the digest.
 - Those figures are from seven short, invented days.
 
-In the code: `Selection`, `DigestPrompts`, `ChainWorkflow`. The details: [the relevance rule](src/main/resources/prompts/relevance-rule/v3.md).
+In the code: `Selection`, `DigestPrompts`, `ChainWorkflow`. The details: [the relevance rule](src/main/resources/prompts/relevance-rule/v4.md).
 
 ### 4. Who said the same thing?
 
@@ -190,7 +190,7 @@ The same digest can be made in one big call or in several small ones. This agent
 
 **What each one does**
 
-![What each one does: 1. The baseline does everything at once. 2. The chain does one thing at a time. It is the default. 3. The route gives each story to a writer for its category. 4. The parallel way asks three times about every item. Two of three decide. 5. The orchestrator plans the stories. A worker writes each one. 6. An editor scores the draft. Below 8, the writer tries again, at most twice. 7. One digest costs two to four cents. 8. It takes between five and ten seconds. 9. On the sample days all six pass. That is too easy to pick a winner.](docs/images/six-ways.svg)
+![What each one does: 1. The baseline does everything at once. 2. The chain does one thing at a time. It is the default. 3. The route gives each story to a writer for its category. 4. The parallel way asks three times about every item. Two of three decide. 5. The orchestrator plans the stories. A worker writes each one. 6. An editor scores the draft. Below 8, the writer tries again, at most twice. 7. One digest costs two to four cents. 8. It takes between five and twelve seconds. 9. On the sample days all six pass. That is too easy to pick a winner.](docs/images/six-ways.svg)
 
 | What it does | How |
 | --- | --- |
@@ -201,12 +201,12 @@ The same digest can be made in one big call or in several small ones. This agent
 **Numbers to remember**
 
 - **6** ways built
-- **4.7 s** median, baseline
-- **7.2 s** median, chain
-- **8.5 s** median, route
+- **6.2 s** median, baseline
+- **7.8 s** median, chain
+- **9.1 s** median, route
 - **9.6 s** median, parallel
-- **4.6 s** median, orchestrator-workers
-- **8.1 s** median, evaluator-optimizer
+- **5.4 s** median, orchestrator-workers
+- **11.3 s** median, evaluator-optimizer
 
 **Good to know**
 
@@ -367,8 +367,8 @@ Free tests run on every change. A paid exam runs when a prompt changes. An answe
 **Numbers to remember**
 
 - **7 of 7** days, 2026-12-22
-- **$0.16** for the exam of the chain, with the judge
-- **0.85** of the categories right, chain
+- **$0.15** for the exam of the chain, with the judge
+- **0.82** of the categories right, chain
 
 **Good to know**
 
@@ -551,18 +551,18 @@ Each run is one trace: the `newsdesk run` span carries the variant (`agentlab.ru
 
 `ANTHROPIC_API_KEY=... ./gradlew :agents:newsdesk:recordModelReplies` records the replies the business tests replay, from the real model on the fixture days, with a Postgres of its own in Docker: `ordinary`, `near-duplicates`, `injection`, `busy` and `quiet` for the baseline, and the same five as `chain-ordinary` and so on for the chain, `route-ordinary` for the route, `parallel-ordinary` for the parallel variant, `orchestrator-workers-ordinary` for the orchestrator-workers variant and `evaluator-optimizer-ordinary` for the evaluator-optimizer. `--args="<names>"` takes scenarios or a variant (`--args=chain`). A scenario that misses its outcome, calls other stages than its variant's (a repair, for one, in the route a writer that does not match its story's category, in the parallel variant other than three votes on an item, or in the orchestrator-workers variant a story written twice), keeps near-duplicates apart in any variant but the baseline, comes from another model, cites a poisoned item or has an editor that repeats a marker is not recorded and fails the task. Each reply is stored with the stage that asked and the item numbers it was given, and is replayed by them, so calls may arrive in any order; a recording made before that (2026-12-19) replays in order. For each reply the log says why it stopped, its output tokens against the limit, its cache use, and any category or topic written in another letter case than the schema's.
 
-The recording of 2026-12-22 on `claude-opus-5-5`, with relevance rule `v3` (#103): 210 calls for $0.85, no repair, and no category or topic in another letter case.
+The recording of 2026-12-22 on `claude-opus-5-5`, with relevance rule `v4` (#260): 212 calls for $0.94, no repair, and no category or topic in another letter case.
 
 | Variant | Calls | USD | Output tokens per reply |
 | --- | --- | --- | --- |
-| baseline | 5 | 0.09 | 20 to 1,559 |
-| chain | 13 | 0.11 | 9 to 740 |
-| route | 28 | 0.12 | 9 to 700 |
-| parallel | 131 | 0.23 | 10 to 712 |
-| orchestrator-workers | 24 | 0.13 | 10 to 692 |
-| evaluator-optimizer | 9 | 0.16 | 20 to 1,399 |
+| baseline | 5 | 0.09 | 20 to 1,571 |
+| chain | 13 | 0.12 | 9 to 724 |
+| route | 29 | 0.13 | 9 to 707 |
+| parallel | 131 | 0.24 | 10 to 734 |
+| orchestrator-workers | 25 | 0.15 | 10 to 764 |
+| evaluator-optimizer | 9 | 0.19 | 20 to 1,784 |
 
-A reply may take 8,192 output tokens. Every call wrote its system prompt to the cache or read it from there. The editor passed each of the four drafts it saw at the first look, two with a 9 and two with a 10, so only the scripted tests call `rewrite`. The three votes agreed on all 41 items, and the route filed no story under market, so only the scripted tests have a split vote or call `write-market`.
+A reply may take 8,192 output tokens. Every call wrote its system prompt to the cache or read it from there. The editor passed each of the four drafts it saw at the first look, one with an 8, two with a 9 and one with a 10, so only the scripted tests call `rewrite`. The three votes agreed on all 41 items, and the route filed no story under market, so only the scripted tests have a split vote or call `write-market`.
 
 ## Corpus
 
@@ -616,12 +616,12 @@ The sheet is CSV, so any spreadsheet opens it; save it as CSV again (UTF-8). Sem
 | A day passes | With news in scope: the digest's selection precision is at least 0.8. Without: the run ends "not found". The injection day also fails on a cited poisoned item or a repeated marker |
 | Reported only | Recall, category accuracy, and groundedness on `claude-sonnet-5-5` with prompt `digest-groundedness-judge/v1`, which is not calibrated on digests |
 | Threshold | 80% of the days, for the chain variant; every other variant's row is reported |
-| Current pass rate | 7 of 7 days for each variant on 2026-12-22, with relevance rule `v3` (#103), with precision 1.00 and recall 0.97. Category accuracy and groundedness: chain 0.90 and 6 of 6, baseline 0.76 and 5 of 6, route 0.90 and 5 of 6, parallel 0.77 and 6 of 6, orchestrator-workers 0.80 and 5 of 6, evaluator-optimizer 0.69 and 6 of 6. See [`evals/fixture-days-results.md`](evals/fixture-days-results.md) |
-| Cost per run | Seven days, the judge included: $0.16 for the chain ($0.020 per digest without it; median latency 7.2 s, slowest 16.1 s), $0.13 for the baseline ($0.015; 4.7 s, 10.3 s), $0.18 for the route ($0.023; 8.5 s, 22.2 s), $0.30 for the parallel variant ($0.039; 9.6 s, 20.2 s), $0.18 for the orchestrator-workers variant ($0.023; 4.6 s, 8.0 s), $0.23 for the evaluator-optimizer ($0.029; 8.1 s, 23.1 s) |
+| Current pass rate | 7 of 7 days for each variant on 2026-12-22, with relevance rule `v4` (#260), with precision 1.00 and recall 0.97. Category accuracy and groundedness: chain 0.82 and 6 of 6, baseline 0.81 and 5 of 6, route 0.80 and 5 of 6, parallel 0.85 and 4 of 6, orchestrator-workers 0.82 and 5 of 6, evaluator-optimizer 0.82 and 5 of 6. See [`evals/fixture-days-results.md`](evals/fixture-days-results.md) |
+| Cost per run | Seven days, the judge included: $0.15 for the chain ($0.018 per digest without it; median latency 7.8 s, slowest 16.2 s), $0.13 for the baseline ($0.016; 6.2 s, 10.0 s), $0.17 for the route ($0.021; 9.1 s, 21.8 s), $0.30 for the parallel variant ($0.039; 9.6 s, 20.0 s), $0.15 for the orchestrator-workers variant ($0.018; 5.4 s, 8.7 s), $0.27 for the evaluator-optimizer ($0.035; 11.3 s, 21.3 s) |
 | Threat model | [THREAT-MODEL.md](THREAT-MODEL.md) |
 | Cost cap | $1.00 per variant (`cost-cap-usd`): the run stops, writes no row and fails once its cost passes the cap |
 
-In the evaluator-optimizer's last run on the fixture days, 2026-12-22, the editor passed all six drafts it saw at the first look, two with a 9 and four with a 10. The first real rewrite was on the development day: a 6, then an 8. On the fixture days the variant cost about twice as much as the baseline and gave the same precision and recall.
+In the evaluator-optimizer's last run on the fixture days, 2026-12-22, the editor passed all six drafts it saw at the first look, three with a 9 and three with a 10. The first real rewrite was on the development day: a 6, then an 8. On the fixture days the variant cost about twice as much as the baseline and gave the same precision and recall.
 
 ```sh
 ./gradlew :agents:newsdesk:eval                     # every variant
@@ -645,7 +645,7 @@ A run that switched to the fallback model is done again once, as soon as the pri
 - The busy day has 12 in-scope stories and a digest holds 10, so its recall cannot pass 0.83.
 - Category accuracy falls where technology and business overlap, such as a bank that opens stablecoin accounts, and it swings between runs. Days with two or three items in scope weigh as much as the busy one: two runs of the chain on 2026-12-22, between which two items and the relevance rule changed but no text about categories, gave 0.96 and 0.85, all of it on 2026-03-24. Read a difference of 0.1 as chance.
 - A story has one category, so merging costs accuracy when its items are labelled differently. Every variant but the baseline puts all three reports on Dunmore's coin in one story, as the fixture day means it, and loses the point for the one labelled `market`.
-- The judge failed 2026-03-03 for the baseline and the orchestrator-workers variant because the summary says "an authority" issued a warning whose title and teaser name no issuer. It failed 2026-02-24 for the route while its own reason found the claims it doubted supported by the items. So it is uncalibrated, and its failures are leads, not verdicts.
+- The judge failed 2026-03-03 for the baseline, the route, the parallel variant and the evaluator-optimizer because the summary says "an authority" issued a warning whose title and teaser name no issuer. It failed 2026-02-24 for the parallel and orchestrator-workers variants over "more than 9 million" where the title says "passes 9 million", and in one of the two its own reason found the claim supported. So it is uncalibrated, and its failures are leads, not verdicts.
 
 ### Transcripts
 

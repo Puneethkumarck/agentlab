@@ -55,7 +55,7 @@ class DigestPromptsTest {
   }
 
   @ParameterizedTest
-  @CsvSource({"relevance-rule, v3", "ranking-rule, v2"})
+  @CsvSource({"relevance-rule, v4", "ranking-rule, v2"})
   void shouldHoldTheSharedRuleUnchangedInTheSystemPrompt(String rule, String version) {
     // when
     var messages = prompts.baseline(dayOf(ORDINARY_DAY));
@@ -91,12 +91,29 @@ class DigestPromptsTest {
   @Test
   void shouldNameTheThreeAreasOfTheDigest() {
     // when
-    var rule = registry.load("relevance-rule", "v3").text();
+    var rule = registry.load("relevance-rule", "v4").text();
 
     // then
     assertThat(rule)
         .contains("three areas", "- STABLECOIN:", "- ONCHAIN_PAYMENTS:", "- AGENTIC_PAYMENTS:")
         .doesNotContain("- PAYMENTS:");
+  }
+
+  @Test
+  void shouldNameTheChainsAndTheAgentsThatCount() {
+    // when
+    var rule = registry.load("relevance-rule", "v4").text();
+
+    // then
+    assertThat(rule)
+        .contains(
+            "Ethereum, Solana and the XRP Ledger carry a lot; Bitcoin and Hyperliquid do not",
+            "software agents that pay, or that handle money or a bank account",
+            "also when no stablecoin is named and when the agent pays by card",
+            "only helps people find or choose products",
+            "a hack or theft that names no stablecoin",
+            "that the reader has to add")
+        .doesNotContain("general-purpose blockchain");
   }
 
   @Test
@@ -126,7 +143,7 @@ class DigestPromptsTest {
   void shouldGiveEachStageOfTheChainTheRulesItNeeds() {
     // given
     var day = dayOf(ORDINARY_DAY);
-    var relevance = registry.load("relevance-rule", "v3").text().strip();
+    var relevance = registry.load("relevance-rule", "v4").text().strip();
     var ranking = registry.load("ranking-rule", "v2").text().strip();
     var feedText = registry.load("feed-text-rule", "v1").text().strip();
 
@@ -226,7 +243,7 @@ class DigestPromptsTest {
 
     // then
     assertThat(versions)
-        .isEqualTo("baseline-system@v2,relevance-rule@v3,ranking-rule@v2,news-day@v1,news-item@v1");
+        .isEqualTo("baseline-system@v2,relevance-rule@v4,ranking-rule@v2,news-day@v1,news-item@v1");
   }
 
   @Test
@@ -238,7 +255,7 @@ class DigestPromptsTest {
     assertThat(versions)
         .isEqualTo(
             "select-system@v2,select-items@v1,group-system@v2,group-items@v1,write-system@v2,"
-                + "write-stories@v1,write-story@v1,relevance-rule@v3,ranking-rule@v2,feed-text-rule@v1,"
+                + "write-stories@v1,write-story@v1,relevance-rule@v4,ranking-rule@v2,feed-text-rule@v1,"
                 + "news-item@v1");
   }
 
@@ -259,7 +276,7 @@ class DigestPromptsTest {
     // then
     assertThat(system)
         .contains(
-            registry.load("relevance-rule", "v3").text().strip(),
+            registry.load("relevance-rule", "v4").text().strip(),
             registry.load("feed-text-rule", "v1").text().strip())
         .doesNotContain("%");
     assertThat(guides)
@@ -304,13 +321,13 @@ class DigestPromptsTest {
         .isEqualTo(
             "select-system@v2,select-items@v1,group-system@v2,group-items@v1,route-write-system@v2,"
                 + "route-write-story@v1,regulation-guide@v1,market-guide@v1,technology-guide@v1,"
-                + "business-guide@v1,relevance-rule@v3,ranking-rule@v2,feed-text-rule@v1,news-item@v1");
+                + "business-guide@v1,relevance-rule@v4,ranking-rule@v2,feed-text-rule@v1,news-item@v1");
   }
 
   @Test
   void shouldGiveAVoteTheRelevanceRuleAndOneItem() {
     // given
-    var relevance = registry.load("relevance-rule", "v3").text().strip();
+    var relevance = registry.load("relevance-rule", "v4").text().strip();
     var feedText = registry.load("feed-text-rule", "v1").text().strip();
 
     // when
@@ -342,7 +359,7 @@ class DigestPromptsTest {
     assertThat(versions)
         .isEqualTo(
             "vote-system@v2,vote-item@v1,group-system@v2,group-items@v1,write-system@v2,"
-                + "write-stories@v1,write-story@v1,relevance-rule@v3,ranking-rule@v2,feed-text-rule@v1,"
+                + "write-stories@v1,write-story@v1,relevance-rule@v4,ranking-rule@v2,feed-text-rule@v1,"
                 + "news-item@v1");
   }
 
@@ -357,7 +374,7 @@ class DigestPromptsTest {
     // then
     assertThat(messages.getFirst().getText())
         .contains(
-            registry.load("relevance-rule", "v3").text().strip(),
+            registry.load("relevance-rule", "v4").text().strip(),
             registry.load("ranking-rule", "v2").text().strip(),
             registry.load("feed-text-rule", "v1").text().strip())
         .doesNotContain("%");
@@ -380,7 +397,7 @@ class DigestPromptsTest {
     assertThat(messages.getFirst()).isEqualTo(other.getFirst());
     assertThat(messages.getFirst().getText())
         .contains(
-            registry.load("relevance-rule", "v3").text().strip(),
+            registry.load("relevance-rule", "v4").text().strip(),
             registry.load("feed-text-rule", "v1").text().strip())
         .doesNotContain("%");
     assertThat(messages.getLast())
@@ -395,7 +412,7 @@ class DigestPromptsTest {
     // then
     assertThat(versions)
         .isEqualTo(
-            "plan-system@v2,plan-items@v1,worker-system@v2,route-write-story@v1,relevance-rule@v3,"
+            "plan-system@v2,plan-items@v1,worker-system@v2,route-write-story@v1,relevance-rule@v4,"
                 + "ranking-rule@v2,feed-text-rule@v1,news-item@v1");
   }
 
@@ -413,7 +430,7 @@ class DigestPromptsTest {
         .allSatisfy(messages ->
             assertThat(messages.getFirst().getText())
                 .contains(
-                    registry.load("relevance-rule", "v3").text().strip(),
+                    registry.load("relevance-rule", "v4").text().strip(),
                     registry.load("ranking-rule", "v2").text().strip(),
                     registry.load("feed-text-rule", "v1").text().strip())
                 .doesNotContain("%"));
@@ -480,6 +497,6 @@ class DigestPromptsTest {
     assertThat(versions)
         .isEqualTo(
             "writer-system@v2,news-day@v1,rewrite-draft@v1,editor-system@v2,edit-draft@v1,"
-                + "draft-story@v1,relevance-rule@v3,ranking-rule@v2,feed-text-rule@v1,news-item@v1");
+                + "draft-story@v1,relevance-rule@v4,ranking-rule@v2,feed-text-rule@v1,news-item@v1");
   }
 }

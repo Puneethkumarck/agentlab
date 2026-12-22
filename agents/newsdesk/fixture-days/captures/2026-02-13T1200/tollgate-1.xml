@@ -6,10 +6,10 @@
 	<link>https://tollgate.example/</link>
 	<description>Invented news for tests.</description>
 	<item>
-		<title>Grocer Mapletree opens bakeries</title>
+		<title>Grocer Mapletree lets software agents browse its shelves</title>
 		<link>https://tollgate.example/mapletree-bakery</link>
 		<pubDate>Fri, 13 Feb 2026 10:00:00 +0000</pubDate>
-		<description><![CDATA[<p>Forty stores will sell fresh bread.</p>]]></description>
+		<description><![CDATA[<p>They compare prices for shoppers, who pay at the till.</p>]]></description>
 		<media:content medium="image" url="https://tollgate.example/mapletree-bakery.png?w=400&quality=80" />
 	</item>
 </channel>
