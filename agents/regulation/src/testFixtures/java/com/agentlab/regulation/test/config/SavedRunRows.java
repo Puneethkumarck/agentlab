@@ -93,6 +93,38 @@ public final class SavedRunRows {
         .list();
   }
 
+  public void sayVersions(String id, String versions) {
+    database
+        .sql("UPDATE regulation.saved_run SET versions = ? WHERE id = ?")
+        .param(versions)
+        .param(id)
+        .update();
+  }
+
+  public void forgetTheQuestion(String id) {
+    database
+        .sql("UPDATE regulation.saved_run SET question = NULL, acts = NULL WHERE id = ?")
+        .param(id)
+        .update();
+  }
+
+  public List<String> everythingOf(String id) {
+    return database
+        .sql(
+            """
+            SELECT run::text FROM regulation.saved_run run WHERE id = :id
+            UNION ALL
+            SELECT step::text
+            FROM regulation.lg4jcheckpoint step
+            JOIN regulation.lg4jthread thread ON thread.thread_id = step.thread_id
+            WHERE thread.thread_name = :id
+            ORDER BY 1
+            """)
+        .param("id", id)
+        .query(String.class)
+        .list();
+  }
+
   public void leaveHeld(String id, int secondsLeft) {
     database
         .sql(
