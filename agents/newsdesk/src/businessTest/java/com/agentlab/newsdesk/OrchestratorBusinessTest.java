@@ -190,7 +190,7 @@ class OrchestratorBusinessTest extends BusinessTest {
   @Test
   void shouldSendEachWorkerOnlyItsOwnFencedItemsUnderOneCachedPrompt() {
     // given
-    var relevance = new PromptRegistry().load("relevance-rule", "v2").text().strip();
+    var relevance = new PromptRegistry().load("relevance-rule", "v3").text().strip();
     anthropic.replay(
         votes()
             .stage("plan", "items=1,2,3,4,5", endTurn(grouped(storyWith(2), storyWith(3))))
