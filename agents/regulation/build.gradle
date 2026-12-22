@@ -52,6 +52,8 @@ tasks.withType(Test).configureEach {
   // The made-up acts that the tests load instead.
   inputs.dir('src/testFixtures/corpus').withPathSensitivity(PathSensitivity.RELATIVE)
   inputs.dir('src/testFixtures/two-acts').withPathSensitivity(PathSensitivity.RELATIVE)
+  // ComparedRunsTest reads the made-up questions from there.
+  inputs.dir('src/businessTest/resources/evals-of-the-lantern').withPathSensitivity(PathSensitivity.RELATIVE)
   // The eval's questions and their key, and the reference report with its check by hand: a changed
   // label is checked against the law again.
   inputs.files('evals/questions.yaml', 'evals/must-cite.yaml', 'evals/reference-check.yaml', 'evals/reference-report.md').withPathSensitivity(PathSensitivity.RELATIVE)
@@ -104,6 +106,15 @@ tasks.register('eval', JavaExec) {
     }
     wanted as boolean
   }
+}
+
+// Compares three saved runs of each variant (README, Evals). Free: no key, no Docker.
+tasks.register('compareVariants', JavaExec) {
+  group = 'verification'
+  description = 'Compares three saved eval runs of each variant and writes evals/comparison.md; needs no key and no Docker.'
+  classpath = sourceSets.eval.runtimeClasspath
+  mainClass = 'com.agentlab.regulation.evals.CompareVariants'
+  workingDir = projectDir
 }
 
 // How well search finds what the eval's answers must cite (README, Evals). Free: it needs Docker and no key.

@@ -1,8 +1,8 @@
 ## 1. Comparison
 
-- [ ] 1.1 Tests, then code: read nine saved runs, refuse incomplete, repeated or unlike ones
-- [ ] 1.2 Tests, then code: the report with its table, the questions that differ and the rule for the default
-- [ ] 1.3 The `compareVariants` task and its program, compiled by the fast gate
+- [x] 1.1 Tests, then code: read nine saved runs, refuse incomplete, repeated or unlike ones
+- [x] 1.2 Tests, then code: the report with its table, the questions that differ and the rule for the default
+- [x] 1.3 The `compareVariants` task and its program, compiled by the fast gate
 
 ## 2. Measurement
 

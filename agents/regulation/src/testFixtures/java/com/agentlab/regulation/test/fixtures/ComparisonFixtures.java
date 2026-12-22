@@ -53,8 +53,8 @@ public final class ComparisonFixtures {
     return Stream.of(EvalVariant.values())
         .flatMap(variant ->
             IntStream.rangeClosed(1, 3)
-                .mapToObj(run ->
-                    savedRun(directory.resolve(variant + "-" + run), variant, SETTINGS, 3)))
+                .mapToObj(
+                    run -> savedRun(directory.resolve(variant + "-" + run), variant, SETTINGS, 3)))
         .toList();
   }
 
@@ -68,8 +68,17 @@ public final class ComparisonFixtures {
         .mapToObj(index ->
             new CaseResult(
                 new EvalCase(
-                    LANTERN_IDS.get(index), LANTERN_QUESTIONS.get(index), "ANSWERED", null, null,
-                    null, null, false, null, null, null),
+                    LANTERN_IDS.get(index),
+                    LANTERN_QUESTIONS.get(index),
+                    "ANSWERED",
+                    null,
+                    null,
+                    null,
+                    null,
+                    false,
+                    null,
+                    null,
+                    null),
                 asked(variant),
                 List.of()))
         .forEach(saved::save);
