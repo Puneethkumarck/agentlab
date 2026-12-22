@@ -5,13 +5,13 @@
 | <a id="agl-reg-0001"></a>AGL-REG-0001 | 200 | `INVALID_ANSWER`: the model's answer broke the rules, and so did its one repair, such as a citation to a provision the run did not give it in full. The answer is not returned. |
 | <a id="agl-reg-0002"></a>AGL-REG-0002 | 503 | Both models failed. Try again later. `details.errors.runId` holds the run ID. |
 | <a id="agl-reg-0003"></a>AGL-REG-0003 | 400 | The request was malformed or failed validation, such as search words that are blank, longer than 400 characters or longer than the embedding model reads, a question that is blank or longer than 2,000 characters, or more than 20 `acts`. `details.errors` names the fields. A wrong path, method or content type, or an `Accept` without JSON, carries this code with its own HTTP status (404, 405, 415 or 406). The error itself is always JSON. |
-| <a id="agl-reg-0004"></a>AGL-REG-0004 | 500 | Any other internal failure, such as a Postgres that cannot be reached. |
+| <a id="agl-reg-0004"></a>AGL-REG-0004 | 500 | Any other internal failure, such as a Postgres that cannot be reached. The same code comes back when Anthropic refuses the request, for example because `ANTHROPIC_API_KEY` is missing or wrong; the log says which. |
 | <a id="agl-reg-0005"></a>AGL-REG-0005 | 200 | `NOT_FOUND`: the provisions do not answer some part of the question. `missingPart` names it, and `outsideAct` the law that would, when a provision points to one. |
 | <a id="agl-reg-0006"></a>AGL-REG-0006 | 200 | `STEP_LIMIT`: the run used all its model calls. |
 | <a id="agl-reg-0007"></a>AGL-REG-0007 | 200 | `BUDGET_EXHAUSTED`: the run used all its tokens. |
 | <a id="agl-reg-0008"></a>AGL-REG-0008 | 200 | `TIMEOUT`: the run took too long. |
 | <a id="agl-reg-0009"></a>AGL-REG-0009 | 200 | `STAGNATED`: the model asked for the same lookup twice in a row. |
-| <a id="agl-reg-0010"></a>AGL-REG-0010 | 200 | `GUARD_TRIPPED`: the question or the answer held an instruction to the model or personal data. |
+| <a id="agl-reg-0010"></a>AGL-REG-0010 | 200 | `GUARD_TRIPPED`: the question or the answer held an instruction to the model or personal data, or a guard failed or took too long. |
 | <a id="agl-reg-0011"></a>AGL-REG-0011 | 200 | `MODEL_REFUSED`: the model declined to answer. |
 | <a id="agl-reg-0200"></a>AGL-REG-0200 | 400 | A search or a question named an act that is not held. The message lists the acts that are. |
 

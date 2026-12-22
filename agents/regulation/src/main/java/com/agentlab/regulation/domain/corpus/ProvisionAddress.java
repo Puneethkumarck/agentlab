@@ -11,7 +11,8 @@ import java.util.stream.Stream;
 public record ProvisionAddress(String act, String article, List<String> labels) {
 
   private static final Pattern FORM =
-      Pattern.compile("(?<act>[^:\\s]+):(?<article>[^:()\\s]+)(?<labels>(\\([^()]+\\))*)");
+      Pattern.compile(
+          "(?<act>[^:\\s\\p{Cntrl}]+):(?<article>[^:()\\s\\p{Cntrl}]+)(?<labels>(\\([^()\\p{Cntrl}]+\\))*)");
   private static final Pattern LABEL = Pattern.compile("\\(([^()]+)\\)");
 
   public ProvisionAddress {

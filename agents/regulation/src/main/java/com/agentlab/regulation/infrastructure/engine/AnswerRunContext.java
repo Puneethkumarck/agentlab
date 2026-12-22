@@ -9,13 +9,17 @@ import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.regulation.domain.answer.AnswerRun;
 import com.agentlab.regulation.domain.answer.AnswerValidator;
+import com.agentlab.regulation.domain.answer.Asking;
 import com.agentlab.regulation.domain.answer.CitableActs;
 import com.agentlab.regulation.domain.answer.FinalAnswer;
 import com.agentlab.regulation.domain.answer.GivenProvisions;
+import com.agentlab.regulation.domain.answer.LookupSizes;
 import com.agentlab.regulation.domain.answer.Question;
 
 import java.util.Map;
+import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.model.ToolContext;
 
 final class AnswerRunContext {
@@ -79,6 +83,10 @@ final class AnswerRunContext {
     return given;
   }
 
+  Asking asking(LookupSizes sizes) {
+    return new Asking(question, given, step(), sizes);
+  }
+
   int step() {
     return run.usage().steps();
   }
@@ -105,7 +113,11 @@ final class AnswerRunContext {
     }
     var missingPart = answer.missingPart();
     return missingPart == null
-        ? acts.of(id(), answer, given, answeredInStep)
-        : new AnswerRun.NotFound(id(), missingPart, answer.outsideAct());
+        ? acts.answered(id(), answer, given, answeredInStep)
+        : new AnswerRun.NotFound(id(), missingPart, outsideAct(answer));
+  }
+
+  private @Nullable String outsideAct(FinalAnswer answer) {
+    return Optional.ofNullable(answer.outsideAct()).flatMap(given::outsideAct).orElse(null);
   }
 }

@@ -15,7 +15,7 @@ Each group: tests first, in a commit of their own, then the code.
 
 ## 3. Lookups
 
-- [x] 3.1 `ProvisionLookup`: search with whole and shortened results, read by part, the limit to acts
+- [x] 3.1 `ProvisionLookup` and `ModelLookup`: search with whole and shortened results, read by part, the limit to acts
 - [x] 3.2 It replaces `SearchHandler`, also for the search endpoint
 
 ## 4. The loop

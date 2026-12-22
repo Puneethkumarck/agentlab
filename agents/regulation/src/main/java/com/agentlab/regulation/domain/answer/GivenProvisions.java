@@ -1,7 +1,5 @@
 package com.agentlab.regulation.domain.answer;
 
-import static java.util.stream.Collectors.toUnmodifiableSet;
-
 import com.agentlab.regulation.domain.corpus.HeldProvision;
 import com.agentlab.regulation.domain.corpus.PieceId;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
@@ -9,16 +7,12 @@ import com.agentlab.regulation.domain.corpus.ProvisionPart;
 import com.agentlab.regulation.domain.corpus.ProvisionText;
 
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
-import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
 public final class GivenProvisions {
 
-  private static final Pattern ACT_NUMBER = Pattern.compile("\\d+/\\d+");
   private static final Pattern SPACES = Pattern.compile("\\s+");
 
   private final Map<ProvisionAddress, ProvisionText> known = new HashMap<>();
@@ -42,18 +36,11 @@ public final class GivenProvisions {
         .map(ProvisionText::provision);
   }
 
-  public synchronized boolean names(String act) {
-    var numbers = numbers(act);
-    return numbers.isEmpty()
-        ? shown.indexOf(normal(act)) >= 0
-        : numbers(shown).containsAll(numbers);
-  }
-
-  private static Set<String> numbers(CharSequence text) {
-    return ACT_NUMBER.matcher(text).results().map(MatchResult::group).collect(toUnmodifiableSet());
+  public synchronized Optional<String> outsideAct(String act) {
+    return OutsideActNames.asWritten(normal(act), shown.toString());
   }
 
   private static String normal(String text) {
-    return SPACES.matcher(text.strip()).replaceAll(" ").toLowerCase(Locale.ROOT);
+    return SPACES.matcher(text.strip()).replaceAll(" ");
   }
 }

@@ -20,7 +20,7 @@ _Avoid_: chunk, passage, node, clause
 
 **Division**:
 A numbered part of an act that groups articles: a title, or a chapter of a title. The law refers to divisions as a whole ("this Title"), so a reference can lead to one. It has no text of its own.
-_Avoid_: section (a US act's word for an article), part, group
+_Avoid_: section (a US act's word for an article), group
 
 **Pinpoint**:
 The written address of a provision, such as "MiCA Art. 36(1)(a)" or "GENIUS Act § 4(a)(1)". Code writes it, never the model.
@@ -46,11 +46,23 @@ _Avoid_: query (the words of one search), prompt, request
 
 **Search**:
 Finding provisions by meaning and by words together, ranked into one list. A question may take several.
-_Avoid_: retrieval, lookup
+_Avoid_: retrieval
+
+**Lookup**:
+One use of a tool by the model: a search, or reading one provision by its address.
+_Avoid_: retrieval, fetch
+
+**Part**:
+A stretch of a provision too long for one lookup, cut only between its paragraphs and points, never inside a sentence. The model can cite a provision only once it has every part of it.
+_Avoid_: chunk, page, section
 
 **Answer**:
 What the provisions say about the question, each claim with a citation, together with the version date of every act it cites and the notice that it is not legal advice. It says what the law requires and never whether someone complies.
 _Avoid_: advice, opinion, report (agent 1's word)
+
+**Claim**:
+One statement of an answer, in the model's words, with at least one citation.
+_Avoid_: finding, sentence
 
 **Citation**:
 A pointer from a claim to a provision whose full text the model was given in the same run, by reading it or as a search result shown whole. A provision seen shortened, or only named, cannot be cited.

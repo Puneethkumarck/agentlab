@@ -23,7 +23,7 @@ public record CitableActs(List<ActDetails> acts) {
             .orElseThrow());
   }
 
-  public AnswerRun of(RunId runId, FinalAnswer answer, GivenProvisions given, int step) {
+  public AnswerRun answered(RunId runId, FinalAnswer answer, GivenProvisions given, int step) {
     var claims =
         answer.claims().stream()
             .map(claim -> new CitedClaim(claim.text().strip(), citations(claim, given, step)))

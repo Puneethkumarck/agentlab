@@ -88,7 +88,7 @@ When a question names acts, every search SHALL look only in them, and reading a 
 - **THEN** the read is refused, and the search returns only provisions of `lantern`
 
 ### Requirement: Not found names what is missing
-When the provisions do not answer some part of the question, the run SHALL end as `NOT_FOUND` with `AGL-REG-0005` and the missing part in at most 200 characters. When an outside act is why, the reply SHALL name it. An outside act whose number, or name when it has none, is in no text the run showed SHALL be a problem to repair.
+When the provisions do not answer some part of the question, the run SHALL end as `NOT_FOUND` with `AGL-REG-0005` and the missing part in at most 200 characters. When an outside act is why, the reply SHALL name it as a text the run showed writes it. An outside act whose number, or name when it has none, is in no such text, or a longer missing part, SHALL be a problem to repair.
 
 #### Scenario: The answer is in an outside act
 - **WHEN** the model reads `lantern:3(2)` and names "Regulation (EU) 2023/1114" as the outside act
@@ -106,7 +106,7 @@ The system prompt SHALL tell the model to state what the law requires, and never
 - **THEN** it holds this rule
 
 ### Requirement: A run is bounded and guarded
-A run SHALL stop at 10 model calls, 60,000 tokens, 120 seconds, the same tool call twice in a row, a tripped guard or a model refusal, and SHALL then end with that outcome, its `AGL-REG` code and no answer. The question and every tool result SHALL reach the model fenced as data. A question that a guard refuses SHALL not reach the model.
+A run SHALL stop at 10 model calls, 60,000 tokens, 120 seconds, the same tool call twice in a row, a tripped guard or a model refusal, and SHALL then end with that outcome, its `AGL-REG` code and no answer, unless it already holds a valid answer and no guard tripped. The question and every tool result SHALL reach the model fenced as data. A question that a guard refuses SHALL not reach the model.
 
 #### Scenario: Each budget
 - **WHEN** a run reaches its limit of steps, tokens or time

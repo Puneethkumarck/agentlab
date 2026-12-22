@@ -10,7 +10,6 @@ import com.agentlab.regulation.domain.exceptions.UnknownActException;
 
 import lombok.RequiredArgsConstructor;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -31,17 +30,6 @@ public class ProvisionLookup {
     return provisions.search(query, embedder.embedSearch(query.words()));
   }
 
-  public List<FoundProvision> find(SearchQuery query, int maxChars) {
-    var left = maxChars;
-    var found = new ArrayList<FoundProvision>();
-    for (var result : search(query)) {
-      var fits = result.text().length() <= left;
-      left -= fits ? result.text().length() : 0;
-      found.add(new FoundProvision(result, fits ? text(result.address()) : null));
-    }
-    return List.copyOf(found);
-  }
-
   public ProvisionReading read(ProvisionAddress address) {
     return new ProvisionReading(text(address), repository.above(address));
   }
@@ -50,7 +38,7 @@ public class ProvisionLookup {
     return repository.heldActs();
   }
 
-  private ProvisionText text(ProvisionAddress address) {
+  public ProvisionText text(ProvisionAddress address) {
     var held = repository.withAllBelow(address);
     if (held.isEmpty()) {
       throw ProvisionNotHeldException.at(address.toString());

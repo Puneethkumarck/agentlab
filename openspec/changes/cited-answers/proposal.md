@@ -25,7 +25,7 @@ None. The search endpoint and the corpus keep their requirements.
 
 ## Impact
 
-- `agents/regulation`: a domain package for answers, an engine in infrastructure, prompts, settings, error codes, the README and the rules table.
+- `agents/regulation`: a domain package for answers, an engine in infrastructure, prompts, settings, error codes, the README, the rules table and a threat model.
 - New dependency: Spring AI's Anthropic starter. No other provider: the agent pins Claude models only, as the team Slack agent does.
 - `compose.yaml`: the service gets `ANTHROPIC_API_KEY`.
 - No migration: the stored corpus already holds all that is needed.

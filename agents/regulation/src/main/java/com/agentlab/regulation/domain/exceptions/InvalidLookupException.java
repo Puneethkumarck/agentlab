@@ -17,7 +17,6 @@ public class InvalidLookupException extends RuntimeException {
   }
 
   public static InvalidLookupException part(String address, int parts) {
-    return new InvalidLookupException(
-        "%s has the parts 1 to %d in this form".formatted(address, parts));
+    return new InvalidLookupException("%s has the parts 1 to %d".formatted(address, parts));
   }
 }

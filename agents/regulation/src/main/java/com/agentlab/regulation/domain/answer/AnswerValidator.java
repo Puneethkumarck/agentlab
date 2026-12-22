@@ -44,7 +44,7 @@ public class AnswerValidator {
     if (answer.missingPart() == null) {
       return Optional.of("outsideAct goes only with notFound");
     }
-    return given.names(act)
+    return given.outsideAct(act).isPresent()
         ? Optional.empty()
         : Optional.of(
             "outsideAct \"%s\" is in no text this run showed you; name an act as a provision writes it, or leave it out"

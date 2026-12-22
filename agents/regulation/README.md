@@ -61,7 +61,7 @@ Claude Opus 5.5 gets two tools: one searches the provisions, the other reads one
 }
 ```
 
-The claims are the model's words. Everything else is written by code, so a citation always shows the text that is really in the law.
+The claims and `missingPart` are the model's words. Code writes the rest, so a citation always shows the text that is really in the law, and `outsideAct` is written as the law writes it.
 
 **What it may cite.** Only a provision whose whole text the model was given during this question, before it answered. When it cites anything else, it is told so and may correct itself once. A second wrong answer is not returned; the run ends as `INVALID_ANSWER`. This proves that the model had the cited text, not that the claim is right: read the citation.
 
@@ -69,7 +69,7 @@ The claims are the model's words. Everything else is written by code, so a citat
 
 **It gives no verdict.** Asked whether a token complies, it says what the law requires and leaves the judgement to you.
 
-**What a question can cost.** A run stops after 10 model calls, 60,000 tokens or 120 seconds. One lookup returns at most 4,000 characters of law; a longer provision comes in parts, and each part says what is in the others. These limits are in [`application.yml`](src/main/resources/application.yml), under `regulation`.
+**What a question can cost.** A run stops after 10 model calls, 60,000 tokens or 120 seconds. One lookup shows at most 4,000 characters of whole provisions. A search adds the first 200 characters of each result that did not fit, and a read adds the opening words of what the provision stands in. A longer provision comes in parts, and each part says what is in the others. These limits are in [`application.yml`](src/main/resources/application.yml), under `regulation`.
 
 How good the answers are has not been measured yet; that is [#247](https://github.com/Puneethkumarck/agentlab/issues/247).
 
@@ -154,8 +154,8 @@ From the Agent Engineering Standards. It reads only, keeps no memory of earlier 
 | Structured output | AG-S1 to AG-S3, AG-S5 | AG-S4 (one agent) |
 | Guardrails | AG-G1 to AG-G4, AG-G6, AG-G8 to AG-G10 | AG-G5 (no write tools), AG-G7 (no generated code) |
 | Multi-agent | none | AG-A (one agent) |
-| Testing | AG-X1 to AG-X7 | recorded replies come with #254 |
+| Testing | AG-X1 to AG-X5, AG-X7 | AG-X6 (recorded replies) with #254 |
 | Evals | AG-E1, AG-E2 | AG-E3 to AG-E8, AG-E11 and AG-E12 with #247 |
 | Observability | AG-O1 to AG-O4 | AG-O5 to AG-O7 (no production traffic) |
-| Release | AG-R1 to AG-R3 | AG-R4, AG-R5 |
+| Release | AG-R1, AG-R2 | AG-R3 (stated pass rate) with #247; AG-R4, AG-R5 |
 | Architecture | AG-H1 to AG-H6 | none |
