@@ -19,14 +19,15 @@ record PathGrader(EvalVariant variant) implements Grader {
     if (lookups.isEmpty()) {
       return Optional.of("no lookup");
     }
-    var foreign = lookups.stream().filter(tool -> !variant.tools().contains(tool)).findFirst();
+    var foreign = lookups.stream().filter(tool -> !variant.has(tool)).findFirst();
     if (foreign.isPresent()) {
       return Optional.of(
           "used %s, which the variant %s does not have".formatted(foreign.get(), variant));
     }
-    return lookups.getFirst().equals(variant.firstLookup())
+    return variant.mayBeginWith(lookups.getFirst())
         ? Optional.empty()
         : Optional.of(
-            "the first lookup is %s, not %s".formatted(lookups.getFirst(), variant.firstLookup()));
+            "the first lookup is %s, not one of %s"
+                .formatted(lookups.getFirst(), variant.firstLookups()));
   }
 }

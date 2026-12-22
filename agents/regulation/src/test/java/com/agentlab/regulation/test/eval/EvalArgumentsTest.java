@@ -27,7 +27,7 @@ class EvalArgumentsTest {
     var arguments = EvalArguments.parse(List.of(), NEW, true);
 
     // then
-    assertThat(arguments).isEqualTo(new EvalArguments(NEW, List.of(), true));
+    assertThat(arguments).isEqualTo(new EvalArguments(NEW, List.of(), EvalVariant.GRAPH, true));
   }
 
   @Test
@@ -39,7 +39,33 @@ class EvalArgumentsTest {
     var arguments = EvalArguments.parse(List.of("--only=a,b", folder.toString()), NEW, false);
 
     // then
-    assertThat(arguments).isEqualTo(new EvalArguments(folder, List.of("a", "b"), false));
+    assertThat(arguments)
+        .isEqualTo(new EvalArguments(folder, List.of("a", "b"), EvalVariant.SEARCH, false));
+  }
+
+  @Test
+  void shouldTakeTheVariantItIsGiven() {
+    // when
+    var arguments = EvalArguments.parse(List.of("--variant=search"), NEW, true);
+
+    // then
+    assertThat(arguments).isEqualTo(new EvalArguments(NEW, List.of(), EvalVariant.SEARCH, true));
+  }
+
+  @Test
+  void shouldRefuseAnotherVariantForASavedRun() {
+    // given
+    SavedRun.start(folder, new About("opus", "search", LocalDate.parse("2026-12-22")));
+
+    // when
+    var thrown =
+        catchThrowable(
+            () -> EvalArguments.parse(List.of("--variant=graph", folder.toString()), NEW, true));
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("The run in %s was made with search, not graph".formatted(folder));
   }
 
   @ParameterizedTest
@@ -48,6 +74,9 @@ class EvalArgumentsTest {
       value = {
         "--only a,b|Unknown argument --only",
         "--olny=x|Unknown argument --olny=x",
+        "--variant=vector|Unknown variant vector, not one of [search, graph]",
+        "--variant=|Unknown variant , not one of [search, graph]",
+        "--variant=search --variant=graph|Name one variant, not [search, graph]",
         "--only=|--only names no question",
         "build/eval-runs/typo|No saved run in build/eval-runs/typo",
         "one two|Name one saved run, not [one, two]",

@@ -13,6 +13,7 @@ import com.agentlab.regulation.domain.exceptions.ActNotAllowedException;
 import com.agentlab.regulation.domain.exceptions.InvalidLookupException;
 import com.agentlab.regulation.domain.exceptions.ProvisionNotHeldException;
 import com.agentlab.regulation.domain.exceptions.SearchTooLongException;
+import com.agentlab.regulation.domain.exceptions.UnknownActException;
 import com.agentlab.regulation.infrastructure.engine.RegulationToolErrors;
 
 import java.util.List;
@@ -39,6 +40,10 @@ public class AnswerConfiguration {
                   List.of(ProvisionNotHeldException.class),
                   CODES.notFound(),
                   "Search first, and read an address from the results."),
+              new ToolErrorRule(
+                  List.of(UnknownActException.class),
+                  CODES.invalidArgument(),
+                  "Leave the act out, or give the key of an act that is held."),
               new ToolErrorRule(
                   List.of(ActNotAllowedException.class),
                   RegulationToolErrors.ACT_NOT_ALLOWED,

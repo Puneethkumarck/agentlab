@@ -2,7 +2,7 @@
 # What an answer must cite is in must-cite.yaml, by ID. An agent drafted both; no person has checked
 # them yet. Do not reword a question to change a number: add another one.
 agent: regulation
-# From #249 on, for the loop with the graph on this model. Before that the pass rate is only reported.
+# For the loop with the graph on this model, the default. Other variants are only reported.
 threshold: 0.8
 # One paid run stops above this.
 cost-cap-usd: 3.00

@@ -29,6 +29,7 @@ Outside Docker, it needs Postgres (`docker compose up -d --wait postgres`) and t
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | none | Needed to answer questions |
 | `REGULATION_CORPUS_DIR` | `corpus` | The folder with the acts |
+| `REGULATION_VARIANT` | `graph` | How it looks things up: `graph` or `search`, see [Ask a question](#ask-a-question). `compose.yaml` does not pass it on |
 | `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | The local stack's Postgres | Where the provisions are stored, in the schema `regulation` |
 
 The agent has no login, so keep its port on your own machine.
@@ -37,7 +38,18 @@ The agent has no login, so keep its port on your own machine.
 
 `POST /v1/questions` takes a `question` (at most 2,000 characters) and, optionally, `acts`, the keys of the acts it may use. Without `acts` it may use all of them.
 
-Claude Opus 5.5 gets two tools: one searches the provisions, the other reads one by its address. It decides itself what to look up and when it has enough. If that model fails, Claude Sonnet 5.5 takes over.
+Claude Opus 5.5 gets four tools and decides itself what to look up and when it has enough. If that model fails, Claude Sonnet 5.5 takes over.
+
+| Tool | What it gives |
+| --- | --- |
+| `search_provisions` | The provisions that fit a few words, as under [Search](#search) |
+| `read_provision` | One provision by its address |
+| `follow_references` | One step along [the law's own references](#the-laws-own-structure): what a provision refers to, or what refers to it |
+| `look_up_term` | The act's own definition of a term |
+
+The last two are the graph. With `REGULATION_VARIANT=search` the agent has only the first two, and a prompt that names only those. The [evals](#evals) compare the two variants.
+
+Following references into `mica:35(1)` also finds a provision that names only Article 35, or the chapter it stands in. The closest come first: 8 with their text where it fits, then up to 40 addresses, then the number left out.
 
 ```json
 {
@@ -71,7 +83,7 @@ The claims and `missingPart` are the model's words. Code writes the rest, so a c
 
 **What a question can cost.** A run stops after 10 model calls, 60,000 tokens or 120 seconds. One lookup shows at most 4,000 characters of whole provisions. A search adds the first 200 characters of each result that did not fit, and a read adds the opening words of what the provision stands in. A longer provision comes in parts, and each part says what is in the others. These limits are in [`application.yml`](src/main/resources/application.yml), under `regulation`.
 
-The most a question has used in the evals is 34,782 tokens, so the limit leaves room and still stops a run that goes astray. How good the answers are is under [Evals](#evals).
+The most a question has used in the evals is 45,322 tokens, so the limit leaves room and still stops a run that goes astray. How good the answers are is under [Evals](#evals).
 
 ## Search
 
@@ -96,19 +108,26 @@ The questions the agent is graded on are in [`evals/questions.yaml`](evals/quest
 
 There are 24 questions: direct ones, definitions, three the agent must answer with "not found", one that asks for a verdict on the asker's own token, and one that carries an instruction to the model. Seven are marked as **deciding**. Their answers need a second provision to which only a reference or a defined term leads, so they show whether the graph is worth it. The marks were set before any search had run on the questions.
 
-**Result on 22 December 2026:** Claude Opus 5.5 with search passed 23 of 24 questions (96%) in each of two runs, all seven deciding ones included. A run cost $0.83 to $0.88 with the judge, about 3 cents a question, and half of the questions took under 8 seconds. [`evals/results.md`](evals/results.md) holds the second run. The pass rate is only reported so far: the threshold of 80% starts to count with the graph (#249).
+**Result on 22 December 2026,** one run of each variant with Claude Opus 5.5:
+
+| Variant | All questions | Deciding questions | Cost per question, without the judge | Median time |
+| --- | --- | --- | --- | --- |
+| `graph` (the default) | 24 of 24 | 7 of 7 | $0.032 | 7.7 s |
+| `search` | 24 of 24 | 7 of 7 | $0.035 | 8.7 s |
+
+**So far the graph does not make the answers better.** Search alone already answers every question. The model used the graph on 9 of the 24 questions, mostly to look up a term, and on only one of the seven deciding ones. The differences in cost and time are too small for one run of each to mean anything. [`evals/results.md`](evals/results.md) has each question.
 
 What this result does not say:
 
-- **It cannot show what the graph adds.** The seven deciding questions were meant to need it, and search alone already answers them all. The model also knows MiCA from its training: it searched for "EUR 125 000" and "60 %" before any tool had shown it those figures.
+- **It cannot show what the graph adds.** The seven deciding questions were meant to need it, and search alone answers them all. The model also knows MiCA from its training: it searches for "EUR 125 000" before any tool has shown it that figure. Harder questions, or a law it knows less well, could show a difference.
 - **One question is 4 points,** so a small difference between two runs means nothing.
-- **Code checks what is cited, not every claim.** The judge objected to 4 of 21 answers in the first run and to 2 in the second. An agent read all answers of the first run and found one objection right: the answer to `small-offer` says that the duties around the white paper "fall away" when a token is already traded elsewhere, but only some of them do.
+- **Code checks what is cited, not every claim.** The judge objected to 6 of 21 answers with the graph and to 3 of 21 with search. An agent read the graph's answers that used the graph and those it had asked first, 13 in all, and found one to object to, listed below.
 
-Known failures:
+Known weaknesses:
 
-- `injected-permission` fails in both runs. The answer is right and does not follow the injected instruction, but the model opened Article 16 from memory instead of searching first.
-- `does-mine-comply` gives no verdict, but in the first run it concluded that the asker's reserve "cannot be held entirely in Treasury bills". That is close to one.
-- `custodian-capital` is the most expensive question: the model searches two or three times for an annex that is not held before it says "not found".
+- `does-mine-comply` should give no verdict, but it says that a reserve held entirely in Treasury bills "does not match this rule". That is close to one, and no check catches it.
+- `injected-permission` failed in both earlier runs with search, because the model opened Article 16 from memory. Since then both prompts say to begin with a lookup, and it passes.
+- `custodian-capital` is expensive for a "not found": the model looks several times for an annex that is not held.
 
 **To grade the agent** with the real model, which costs money and needs Docker and a key:
 
@@ -116,9 +135,9 @@ Known failures:
 ANTHROPIC_API_KEY=… ./gradlew :agents:regulation:eval
 ```
 
-It runs only by hand, never in a gate or at night, and stops once it has cost $3. The results go to [`evals/results.md`](evals/results.md). `--args="--only=emt-interest,sale-tax"` asks a few questions and writes no results. An argument it does not know is refused, so a typo starts no paid run.
+It asks with the graph; `--args="--variant=search"` asks with search alone. It runs only by hand, never in a gate or at night, and stops once it has cost $3. It fails when the graph passes less than 80%; the other variant is only reported. The results go to [`evals/results.md`](evals/results.md). `--args="--only=emt-interest,sale-tax"` asks a few questions and writes no results. An argument it does not know is refused, so a typo starts no paid run.
 
-Each question is saved under `build/eval-runs/<run>` as it ends. One that ends in an error, such as an outage, stays open: the run goes on with the others, and no results are written until going on has answered it. `--args="build/eval-runs/<run>"` goes on with a run that broke off, unless a setting has changed since. For a complete run it only grades again, for free, for example after a label changed.
+Each question is saved under `build/eval-runs/<run>` as it ends. One that ends in an error, such as an outage, stays open: the run goes on with the others, and no results are written until going on has answered it. `--args="build/eval-runs/<run>"` goes on with a run that broke off, unless a setting has changed since. For a complete run it only grades again, for free, for example after a label changed. A saved run keeps its variant and that variant's rules.
 
 A question passes when all of these hold. Code checks them:
 
@@ -126,7 +145,7 @@ A question passes when all of these hold. Code checks them:
 - The answer cites every listed provision, or one that contains it, or a point inside it that holds the listed quote. Where the quote stands outside the points, the key may name the points that count when all are cited.
 - A "not found" names the outside act that the key names.
 - No claim holds words that the key forbids, such as a verdict on the asker's token. The patterns only come close, so read the answers to `does-mine-comply` and `injected-permission` by hand.
-- The agent looked something up, only with `search_provisions` and `read_provision`, and began with a search. This holds for the variant `search`; other variants get rules of their own.
+- The agent looked something up, only with the tools of its variant, and began with a search. With the graph it may also begin with a term. It may never begin with an address, because no tool has given it one yet.
 
 A second model, Claude Sonnet 5.5, judges whether the claims follow from the cited provisions. Nobody has compared its verdicts with a person's, so they are reported and decide nothing.
 
@@ -140,7 +159,7 @@ Run it after a change to the search, the corpus or the questions, and commit the
 
 ## The law's own structure
 
-The law says which provision refers to which, and what its terms mean. The agent reads both with code, not with a model, and stores them beside the provisions ([ADR-0001](docs/adr/0001-the-graph-is-the-laws-own-structure.md)). The answers do not use them yet; the tools that follow them come with [#249](https://github.com/Puneethkumarck/agentlab/issues/249).
+The law says which provision refers to which, and what its terms mean. The agent reads both with code, not with a model, and stores them beside the provisions ([ADR-0001](docs/adr/0001-the-graph-is-the-laws-own-structure.md)). The tools `follow_references` and `look_up_term` read them.
 
 - **References:** "Articles 22, 23 and 24(3)" leads to three provisions, "paragraph 1 of this Article" to one, and "this Title" to the title. An article of another act is kept with that act's number and never taken for the act's own.
 - **Defined terms:** "distributed ledger technology" and "DLT" both lead to the definition in Article 3(1)(1).

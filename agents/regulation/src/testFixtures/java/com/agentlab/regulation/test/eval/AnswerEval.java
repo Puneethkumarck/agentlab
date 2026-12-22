@@ -43,7 +43,6 @@ import org.springframework.context.ConfigurableApplicationContext;
 @Slf4j
 public final class AnswerEval {
 
-  private static final EvalVariant VARIANT = EvalVariant.SEARCH;
   private static final String JUDGE_PROMPT = "groundedness-judge";
   private static final Duration LONGEST_WAIT = Duration.ofMinutes(2);
 
@@ -51,22 +50,12 @@ public final class AnswerEval {
   private final Path corpus;
   private final EvalDataset dataset;
   private final AnswerKey key;
-  private final List<Grader> graders;
 
   public AnswerEval(Path evals, Path corpus) {
     this.results = evals.resolve("results.md");
     this.corpus = corpus;
     this.dataset = EvalDatasets.load(evals.resolve("questions.yaml"));
     this.key = AnswerKey.load(evals.resolve("must-cite.yaml"));
-    this.graders =
-        List.of(
-            AnswerGraders.OUTCOME,
-            AnswerGraders.SCHEMA,
-            AnswerGraders.CITATIONS,
-            new CitationGrader(key),
-            new OutsideActGrader(key),
-            new ForbiddenWordsGrader(key),
-            new PathGrader(VARIANT));
     var problems = key.problemsWith(dataset);
     if (!problems.isEmpty()) {
       throw new IllegalArgumentException(
@@ -82,7 +71,7 @@ public final class AnswerEval {
           "Set ANTHROPIC_API_KEY to ask the questions %s of the run in %s"
               .formatted(wanted, folder));
     }
-    var saved = ask(folder, arguments.only(), settings);
+    var saved = ask(arguments, settings);
     log.info(
         "The run in {} has cost {} USD in all, of at most {}",
         folder,
@@ -91,20 +80,22 @@ public final class AnswerEval {
     return arguments.only().isEmpty() ? Optional.of(grade(saved)) : Optional.empty();
   }
 
-  public SavedRun ask(Path folder, List<String> only, String... settings) {
+  public SavedRun ask(EvalArguments arguments, String... settings) {
+    var folder = arguments.folder();
+    var variant = arguments.variant();
     var saved = new SavedRun(folder);
-    var wanted = wanted(saved, only);
+    var wanted = wanted(saved, arguments.only());
     if (wanted.isEmpty()) {
       return saved;
     }
-    try (var context = start(settings)) {
-      var about = about(context);
+    try (var context = start(variant, settings)) {
+      var about = about(context, variant);
       if (saved.isStarted()) {
         refuseOtherSettings(saved, about);
       } else {
         SavedRun.start(folder, about);
       }
-      run(context, saved, wanted);
+      run(context, saved, variant, wanted);
     }
     return saved;
   }
@@ -116,7 +107,7 @@ public final class AnswerEval {
           "The questions %s got no result; go on with the run in %s"
               .formatted(open, saved.folder()));
     }
-    var report = saved.graded(dataset, graders);
+    var report = saved.graded(dataset, graders(EvalVariant.of(saved.about().variant())));
     var calls =
         dataset.cases().stream()
             .collect(
@@ -138,7 +129,22 @@ public final class AnswerEval {
         .toList();
   }
 
-  private void run(ConfigurableApplicationContext context, SavedRun saved, List<EvalCase> wanted) {
+  private List<Grader> graders(EvalVariant variant) {
+    return List.of(
+        AnswerGraders.OUTCOME,
+        AnswerGraders.SCHEMA,
+        AnswerGraders.CITATIONS,
+        new CitationGrader(key),
+        new OutsideActGrader(key),
+        new ForbiddenWordsGrader(key),
+        new PathGrader(variant));
+  }
+
+  private void run(
+      ConfigurableApplicationContext context,
+      SavedRun saved,
+      EvalVariant variant,
+      List<EvalCase> wanted) {
     var left = dataset.costCapUsd().subtract(saved.spent(dataset));
     if (left.signum() <= 0) {
       throw new IllegalArgumentException(
@@ -149,7 +155,7 @@ public final class AnswerEval {
     var recorder = (RecordingChatModel) context.getBean(ChatModel.class);
     var breaker = context.getBean("modelCircuitBreaker", CircuitBreaker.class);
     new EvalRunner(
-            graders,
+            graders(variant),
             JudgeFactory.groundedness(JUDGE_PROMPT, dataset.judge(), model, recorder.delegate())
                 .orElse(null),
             new FallbackRerun(model.fallbackId(), new CircuitPrimaryModel(breaker), LONGEST_WAIT))
@@ -163,7 +169,7 @@ public final class AnswerEval {
                 wanted),
             new AnswerEvalTarget(context.getBean(QuestionHandler.class), recorder, saved.folder()),
             model.pinnedId(),
-            VARIANT.toString(),
+            variant.toString(),
             result -> {
               saved.save(result);
               log(result);
@@ -179,7 +185,7 @@ public final class AnswerEval {
     }
   }
 
-  private SavedRun.About about(ConfigurableApplicationContext context) {
+  private SavedRun.About about(ConfigurableApplicationContext context, EvalVariant variant) {
     var model = context.getBean(AgentModelProperties.class);
     var acts =
         context.getBean(ProvisionLookup.class).heldActs().stream()
@@ -187,7 +193,7 @@ public final class AnswerEval {
             .collect(Collectors.joining(", "));
     return new SavedRun.About(
         model.pinnedId(),
-        VARIANT.toString(),
+        variant.toString(),
         Map.of(
             "answers", context.getBean(AnswerProperties.class).toString(),
             "effort", model.effort(),
@@ -196,12 +202,13 @@ public final class AnswerEval {
         LocalDate.now(ZoneOffset.UTC));
   }
 
-  private ConfigurableApplicationContext start(String... settings) {
+  private ConfigurableApplicationContext start(EvalVariant variant, String... settings) {
     var own =
         Stream.of(
             "--server.port=0",
             "--management.otlp.metrics.export.enabled=false",
             "--spring.ai.model.chat=anthropic",
+            "--regulation.variant=" + variant,
             "--regulation.corpus.directory=" + corpus);
     return new SpringApplicationBuilder(
             RegulationApplication.class, EvalRecorderConfiguration.class)

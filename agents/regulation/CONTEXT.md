@@ -49,7 +49,7 @@ Finding provisions by meaning and by words together, ranked into one list. A que
 _Avoid_: retrieval
 
 **Lookup**:
-One use of a tool by the model: a search, or reading one provision by its address.
+One use of a tool by the model: a search, reading one provision by its address, following references one step, or looking up a defined term.
 _Avoid_: retrieval, fetch
 
 **Part**:
@@ -65,7 +65,7 @@ One statement of an answer, in the model's words, with at least one citation.
 _Avoid_: finding, sentence
 
 **Citation**:
-A pointer from a claim to a provision whose full text the model was given in the same run, by reading it or as a search result shown whole. A provision seen shortened, or only named, cannot be cited.
+A pointer from a claim to a provision whose full text the model was given in the same run, by reading it, or shown whole as the result of a search, a followed reference or a looked-up term. A provision seen shortened, or only named, cannot be cited.
 _Avoid_: footnote, source, reference
 
 **Not found**:
