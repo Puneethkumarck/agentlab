@@ -42,7 +42,7 @@ class CorpusFolderAdapter implements CorpusFiles {
   public String hash() {
     manifest().acts().forEach(this::unchangedBytes);
     var digest = sha256();
-    digest.update("parser %d%n".formatted(EuActParser.VERSION).getBytes(UTF_8));
+    digest.update("parser %d\n".formatted(EuActParser.VERSION).getBytes(UTF_8));
     digest.update(bytes(properties.directory().resolve(MANIFEST)));
     return HexFormat.of().formatHex(digest.digest());
   }

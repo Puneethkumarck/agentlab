@@ -19,14 +19,16 @@ class EuActParser {
   static final int VERSION = 1;
 
   private static final Pattern ARTICLE_NUMBER = Pattern.compile("Article (\\d+[a-z]*)");
-  private static final Pattern POINT = Pattern.compile("\\(?(?<label>[0-9a-z]+)[.)]");
+  private static final Pattern POINT = Pattern.compile("\\(?(?<label>[0-9A-Za-z]+)[.)]");
   private static final String NUMBER_LINE = "title-article-norm";
   private static final String TITLE_LINE = "stitle-article-norm";
-  private static final String PARAGRAPH_NUMBER = "> span.no-parag";
+  private static final String PARAGRAPH_NUMBER = "span.no-parag";
+  private static final String FOOTNOTE_MARKS = "a[href^=#E]";
+  private static final String VERSION_MARKERS = ".modref";
 
   List<Provision> parse(String act, String xhtml) {
     var document = Jsoup.parse(xhtml);
-    document.select("a[href^=#E]").remove();
+    document.select(FOOTNOTE_MARKS + ", " + VERSION_MARKERS).remove();
     var articles = document.select("div.eli-subdivision[id^=art_]");
     if (articles.isEmpty()) {
       throw ActMalformedException.noArticle(act);
@@ -43,18 +45,29 @@ class EuActParser {
       throw ActMalformedException.articleWithoutNumberOrTitle(act, article.id());
     }
     article.select("." + NUMBER_LINE + ", ." + TITLE_LINE).remove();
-    var draft =
-        new ProvisionDraft(
-            ProvisionAddress.ofArticle(act, number.group(1)), ProvisionKind.ARTICLE, title);
+    var address = ProvisionAddress.ofArticle(act, number.group(1));
+    if (article.select(ActText.LIST_ITEMS).stream().anyMatch(item -> item.childrenSize() != 2)) {
+      throw ActMalformedException.notReadWhole(
+          address.toString(), "a list item is not a label and its text");
+    }
+    var whole = ActText.withoutSpaces(ActText.of(article));
+    var draft = new ProvisionDraft(address, ProvisionKind.ARTICLE, title);
     var current = draft;
     for (var block : article.children()) {
-      var paragraph = block.selectFirst(PARAGRAPH_NUMBER);
+      var paragraph = block.selectFirst("> " + PARAGRAPH_NUMBER);
       if (paragraph != null) {
         var label = ActText.of(paragraph);
         current = draft.child(label.replace(".", ""), label, ProvisionKind.PARAGRAPH);
         paragraph.remove();
       }
       add(block, current);
+    }
+    if (article.selectFirst(PARAGRAPH_NUMBER) != null) {
+      throw ActMalformedException.notReadWhole(
+          address.toString(), "a paragraph number is not where it is expected");
+    }
+    if (!ActText.withoutSpaces(draft.text()).equals(whole)) {
+      throw ActMalformedException.notReadWhole(address.toString(), "text would be lost");
     }
     return draft;
   }
@@ -72,8 +85,8 @@ class EuActParser {
   private static void addListItem(Element item, ProvisionDraft draft) {
     var label = ActText.labelOf(item);
     var point = POINT.matcher(label);
-    if (draft.isQuotedFrom(label)) {
-      draft.quote(ActText.linesOf(item));
+    if (draft.isQuoting(label)) {
+      draft.lines(ActText.linesOf(item));
     } else if (point.matches()) {
       add(item.child(1), draft.child(point.group("label"), label, ProvisionKind.POINT));
     } else {

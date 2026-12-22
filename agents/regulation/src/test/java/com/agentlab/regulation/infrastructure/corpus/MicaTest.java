@@ -53,6 +53,8 @@ class MicaTest {
         "mica:2(4)(b)|deposits, including structured deposits;",
         "mica:142(2)(b)|an assessment of the necessity and feasibility of regulating lending and borrowing"
             + " of crypto-assets;",
+        "mica:54(a)|at least 30 % of the funds received is always deposited in separate accounts in"
+            + " credit institutions;",
       })
   void shouldHoldAProvisionWordForWord(String address, String text) {
     // when
@@ -79,6 +81,22 @@ class MicaTest {
             The reserve of assets shall be composed and managed in such a way that:
             (a) the risks associated to the assets referenced by the asset-referenced tokens are covered; and
             (b) the liquidity risks associated to the permanent rights of redemption of the holders are addressed.\
+            """,
+            Provision::text);
+  }
+
+  @Test
+  void shouldHoldAnArticleWithoutNumberedParagraphs() {
+    // when
+    var provision = provisions.get("mica:54");
+
+    // then
+    assertThat(provision)
+        .returns(
+            """
+            Funds received by issuers of e-money tokens in exchange for e-money tokens and safeguarded in accordance with Article 7(1) of Directive 2009/110/EC shall comply with the following:
+            (a) at least 30 % of the funds received is always deposited in separate accounts in credit institutions;
+            (b) the remaining funds received are invested in secure, low-risk assets that qualify as highly liquid financial instruments with minimal market risk, credit risk and concentration risk, in accordance with Article 38(1) of this Regulation, and are denominated in the same official currency as the one referenced by the e-money token.\
             """,
             Provision::text);
   }
@@ -114,7 +132,7 @@ class MicaTest {
     var texts = provisions.values().stream().map(Provision::text);
 
     // then
-    assertThat(texts).noneMatch(text -> text.matches("(?s).*(▼|\\( |\\(\\)|\\(\\*| [,;.)]).*"));
+    assertThat(texts).noneMatch(text -> text.matches("(?s).*([►◄▼]|\\( |\\(\\)|\\(\\*| [,;.)]).*"));
   }
 
   @Test

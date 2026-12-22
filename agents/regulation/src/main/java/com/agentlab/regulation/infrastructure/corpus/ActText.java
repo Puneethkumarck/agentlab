@@ -12,13 +12,14 @@ import org.jsoup.nodes.Element;
 @NoArgsConstructor(access = PRIVATE)
 final class ActText {
 
-  private static final String LIST_ITEM = "grid-container";
-  private static final String VERSION_MARKER = "modref";
+  static final String LIST_ITEMS = ".grid-container";
+  private static final String CORRECTION_MARK = "►[A-Z]\\d*|◄";
 
   static String of(Element element) {
     return element
         .text()
         .replace('\u00a0', ' ')
+        .replaceAll(CORRECTION_MARK, "")
         .replaceAll("\\s*\\(\\s*\\)", "")
         .replaceAll("\\s+", " ")
         .replaceAll(" ([,;.)])", "$1")
@@ -26,15 +27,15 @@ final class ActText {
   }
 
   static boolean isListItem(Element block) {
-    return block.hasClass(LIST_ITEM);
-  }
-
-  static boolean isVersionMarker(Element block) {
-    return block.hasClass(VERSION_MARKER);
+    return block.is(LIST_ITEMS);
   }
 
   static boolean holdsBlocks(Element element) {
     return element.children().stream().anyMatch(child -> child.nameIs("p") || child.nameIs("div"));
+  }
+
+  static String withoutSpaces(String text) {
+    return text.replaceAll("\\s", "");
   }
 
   static String labelOf(Element listItem) {
@@ -42,9 +43,6 @@ final class ActText {
   }
 
   static List<String> linesOf(Element block) {
-    if (isVersionMarker(block)) {
-      return List.of();
-    }
     if (isListItem(block)) {
       var lines = new ArrayList<>(linesOf(block.child(1)));
       lines.set(0, labelOf(block) + " " + lines.getFirst());

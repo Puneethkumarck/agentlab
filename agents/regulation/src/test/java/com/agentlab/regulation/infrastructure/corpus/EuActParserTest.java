@@ -138,6 +138,65 @@ class EuActParserTest {
   }
 
   @Test
+  void shouldKeepAQuoteOpenPastAQuotedTermAtTheEndOfALine() {
+    // given
+    var act =
+        article(
+            "4",
+            "<p class=\"norm\">The following is inserted:</p>"
+                + point("‘15. ", "<p class=\"norm\">Issuing what is called ‘e-money’;</p>")
+                + point("16. ", "<p class=\"norm\">Issuing tokens.’.</p>"));
+
+    // when
+    var provisions = parser.parse("shop", act);
+
+    // then
+    assertThat(provisions)
+        .singleElement()
+        .returns(
+            "The following is inserted:\n‘15. Issuing what is called ‘e-money’;\n16. Issuing tokens.’.",
+            Provision::text);
+  }
+
+  @Test
+  void shouldKeepAQuoteThatOpensInAPlainParagraph() {
+    // given
+    var act =
+        article(
+            "4",
+            "<p class=\"norm\">‘3. Member States shall:</p>"
+                + point("(a) ", "<p class=\"norm\">sell; and</p>")
+                + point("(b) ", "<p class=\"norm\">buy.’.</p>"));
+
+    // when
+    var provisions = parser.parse("shop", act);
+
+    // then
+    assertThat(provisions)
+        .singleElement()
+        .returns("‘3. Member States shall:\n(a) sell; and\n(b) buy.’.", Provision::text);
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "<div class=\"norm\">Shops shall: <p class=\"norm\">sell.</p></div>",
+        "<div><div class=\"norm\"><span class=\"no-parag\">1. </span><p>Text.</p></div></div>",
+        "<div class=\"grid-container\"><div><span>(a) </span></div></div>",
+        "<div class=\"grid-container\"><div><span>(a) </span></div><div></div></div>"
+      })
+  void shouldRefuseAnArticleItCannotReadWhole(String body) {
+    // given
+    var act = article("7", body);
+
+    // when
+    var thrown = catchThrowable(() -> parser.parse("shop", act));
+
+    // then
+    assertThat(thrown).isInstanceOf(ActMalformedException.class).hasMessageContaining("shop:7");
+  }
+
+  @Test
   void shouldLeaveOutFootnoteMarksAndVersionMarkers() {
     // given
     var act =
@@ -145,8 +204,8 @@ class EuActParserTest {
             "5",
             """
             <p class="modref"><a class="arrow">▼M1</a></p>
-            <p class="norm">Directive 2009/138/EC (<a href="#E0001" id="src.E0001"> <span class="superscript">1</span> </a>) applies
-              here (<a href="#E0002"><span>*13</span></a>).</p>
+            <p class="norm"><span class="boldface">►C1</span> Directive 2009/138/EC (<a href="#E0001" id="src.E0001"> <span class="superscript">1</span> </a>) applies
+              here (<a href="#E0002"><span>*13</span></a>). <span class="boldface"> ◄ </span></p>
             """);
 
     // when

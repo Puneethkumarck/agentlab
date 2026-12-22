@@ -1,5 +1,6 @@
 package com.agentlab.regulation;
 
+import static com.agentlab.regulation.test.fixtures.ApiErrorFixtures.apiError;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.regulation.api.model.ActResponse;
@@ -40,15 +41,14 @@ class ActsBusinessTest extends BusinessTest {
   }
 
   @ParameterizedTest
-  @CsvSource({"DELETE,/v1/acts,405", "GET,/v1/nothing,404"})
-  void shouldAnswerAWrongRequestWithItsErrorCode(String method, String path, int status) {
+  @CsvSource({"DELETE,/v1/acts,405,Method Not Allowed", "GET,/v1/nothing,404,Not Found"})
+  void shouldAnswerAWrongRequestWithItsErrorCode(
+      String method, String path, int status, String reason) {
     // when
     var response = refused(HttpMethod.valueOf(method), path);
 
     // then
     assertThat(response.getStatusCode().value()).isEqualTo(status);
-    assertThat(response.getBody().code()).isEqualTo("AGL-REG-0003");
-    assertThat(response.getBody().details().documentLink())
-        .endsWith("agents/regulation/ERRORS.md#agl-reg-0003");
+    assertThat(response.getBody()).isEqualTo(apiError("AGL-REG-0003", reason));
   }
 }

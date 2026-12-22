@@ -31,11 +31,15 @@ Every article, numbered paragraph and labelled point of a consolidated EU act SH
 - **THEN** the points that Articles 146 and 147 add to other laws are text of those articles and not provisions
 
 ### Requirement: A file that cannot be read whole is refused
-Reading an act SHALL fail, naming the act and the place, when it finds no article, an article without a number or a title, or two provisions with one address.
+Reading an act SHALL fail, naming the act and the place, when it finds no article, an article without a number or a title, two provisions with one address, a provision without text, or text that would be in no provision.
 
 #### Scenario: Same paragraph twice
 - **WHEN** a file has two paragraphs numbered 1 in one article
 - **THEN** reading fails and names the address
+
+#### Scenario: Text would be lost
+- **WHEN** an article has text or a paragraph number where the parser does not expect it
+- **THEN** reading fails and names the article
 
 ### Requirement: The corpus is stored once and kept current
 At startup, before it reports ready, the agent SHALL store the acts in its own Postgres schema when the stored corpus differs from the folder's files, manifest or the parser's version, replacing the old one in one transaction. When nothing differs it SHALL leave the tables alone. Agents that start together SHALL store it once. A failure SHALL leave the earlier corpus in place.

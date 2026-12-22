@@ -20,6 +20,7 @@ import org.jooq.DSLContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 
 class CorpusRepositoryIntegrationTest extends RegulationIntegrationTest {
 
@@ -121,7 +122,7 @@ class CorpusRepositoryIntegrationTest extends RegulationIntegrationTest {
                 "broken", () -> List.of(act("bells"), actWithARepeatedAddress("lamps"))));
 
     // then
-    assertThat(thrown).isNotNull();
+    assertThat(thrown).isInstanceOf(DuplicateKeyException.class);
     assertThat(repository.heldActs())
         .containsExactly(new HeldAct(details("lamps"), 2), new HeldAct(details("bells"), 2));
     assertThat(sql.fetch("SELECT hash FROM regulation.corpus").getValues("hash"))
