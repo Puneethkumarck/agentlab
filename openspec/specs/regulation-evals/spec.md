@@ -116,7 +116,7 @@ A question SHALL pass when every check passes: the outcome is the expected one; 
 - **THEN** that is no verdict
 
 ### Requirement: Each variant has its own path rules
-The rules for the path SHALL belong to a variant. For `one-search` the model makes no lookup. For the others there SHALL be a lookup, and only the variant's tools are used: for `search` the first is a search, for `graph` a search or a term looked up. Reading or following an address that no lookup returned SHALL be allowed after that, since the law's text names provisions.
+The rules for the path SHALL belong to a variant. For `one-search` the model makes no lookup. For the others there SHALL be a lookup, and only the variant's tools are used: for `search` the first is a search, for `graph` and `langgraph` a search or a term looked up. Reading or following an address that no lookup returned SHALL be allowed after that, since the law's text names provisions.
 
 #### Scenario: Answer from memory
 - **WHEN** the model reads an address, or follows its references, before any search or term
@@ -169,6 +169,10 @@ The results table SHALL show for each run how many questions called at least one
 - **WHEN** a run of `graph` answers every question by search
 - **THEN** the table shows 0 questions that used the graph
 
+#### Scenario: Same lookups on another engine
+- **WHEN** a run of `langgraph` looks up a term
+- **THEN** that question counts as one that used the graph
+
 ### Requirement: The default variant must pass 80%
 The eval SHALL fail when `graph` passes less than 80% of its questions, after it has written the results. Other variants SHALL only be reported.
 
@@ -220,7 +224,7 @@ The retrieval report SHALL show, for each reranking model that was measured, how
 - **THEN** the numbers of the measurement stay, with their date, and are not mixed with the new totals
 
 ### Requirement: Variants are compared over three runs each
-A free task SHALL compare saved runs and write a committed report. It SHALL take exactly three complete runs of each variant, SHALL call no model, and SHALL refuse runs that lack a question, a run named twice, and runs whose model, acts, effort, judge or, within a variant, other settings differ. A question SHALL count as passed by a variant when it passed in at least 2 of its 3 runs.
+A free task SHALL compare saved runs and write a committed report. It SHALL take exactly three complete runs of each of the variants `one-search`, `search` and `graph`, SHALL call no model, and SHALL refuse runs of another variant, runs that lack a question, a run named twice, and runs whose model, acts, effort, judge or, within a variant, other settings differ. A question SHALL count as passed by a variant when it passed in at least 2 of its 3 runs.
 
 #### Scenario: Passed twice
 - **WHEN** a question passed in 2 of the 3 runs of `search`
@@ -233,6 +237,10 @@ A free task SHALL compare saved runs and write a committed report. It SHALL take
 #### Scenario: Other acts
 - **WHEN** one run was made with fewer acts than the others
 - **THEN** the task refuses and names the difference
+
+#### Scenario: Run of `langgraph`
+- **WHEN** one of the runs was made with `langgraph`
+- **THEN** the task refuses, names the variant, and the report stays as it was
 
 ### Requirement: The comparison shows what each variant adds and costs
 For each variant the report SHALL show the pass rate on all and on the deciding questions, the passes of each single run, how many answers used the graph, the judge's count, the cost per question without the judge, the median time and the median tokens over all three runs. It SHALL name each question on which the variants differ, or that a variant did not pass every time, with its passes for each variant and the reasons it failed.
