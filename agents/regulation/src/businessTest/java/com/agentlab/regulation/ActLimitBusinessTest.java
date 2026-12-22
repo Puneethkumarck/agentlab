@@ -4,6 +4,8 @@ import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.agentlab.regulation.test.fixtures.ApiErrorFixtures.apiError;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.QUESTION;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.claims;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.follow;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.lookUp;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.notFound;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.read;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.searchFor;
@@ -13,6 +15,8 @@ import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.regulation.test.config.TestProperties;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.TestPropertySource;
 
@@ -35,6 +39,34 @@ class ActLimitBusinessTest extends BusinessTest {
     var result = toolResult(1);
     assertThat(result.get("error").get("code").asString()).isEqualTo("AGL-REG-0109");
     assertThat(result.toString()).doesNotContain("ring a bell");
+  }
+
+  @Test
+  void shouldNotFollowFromAnActOutsideTheLimit() {
+    // given
+    anthropic.stubConversation(
+        follow("toolu_1", "bell:1", "out"), notFound("toolu_2", "the bell"));
+
+    // when
+    ask(QUESTION, "lantern");
+
+    // then
+    assertThat(toolResult(1).get("error").get("code").asString()).isEqualTo("AGL-REG-0109");
+  }
+
+  @ParameterizedTest
+  @CsvSource({"bell, AGL-REG-0109", "psd2, AGL-REG-0101"})
+  void shouldNotLookUpATermInAnotherAct(String act, String code) {
+    // given
+    anthropic.stubConversation(
+        lookUp("toolu_1", "keeper", act), notFound("toolu_2", "the bell"));
+    var limit = act.equals("bell") ? new String[] {"lantern"} : new String[0];
+
+    // when
+    ask(QUESTION, limit);
+
+    // then
+    assertThat(toolResult(1).get("error").get("code").asString()).isEqualTo(code);
   }
 
   @Test

@@ -124,4 +124,20 @@ public final class QuestionFixtures {
                 .atPriority(1)
                 .willReturn(aResponse().withStatus(400)));
   }
+
+  public static String follow(String id, String address, String direction) {
+    return toolUse(
+        id,
+        "follow_references",
+        "{\"address\":\"%s\",\"direction\":\"%s\"}".formatted(address, direction));
+  }
+
+  public static String lookUp(String id, String term) {
+    return toolUse(id, "look_up_term", "{\"term\":\"%s\"}".formatted(term));
+  }
+
+  public static String lookUp(String id, String term, String act) {
+    return toolUse(
+        id, "look_up_term", "{\"term\":\"%s\",\"act\":\"%s\"}".formatted(term, act));
+  }
 }
