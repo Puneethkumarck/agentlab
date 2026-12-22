@@ -69,7 +69,7 @@ public final class EngineFixtures {
 
   public static final PromptProperties CURRENT_PROMPTS =
       new PromptProperties(
-          "v2",
+          "v3",
           "v2",
           "v2",
           "v1",

@@ -93,12 +93,12 @@ class DraftDigestTest {
                 List.of(
                     new Story(
                         Category.BUSINESS,
-                        List.of(Topic.PAYMENTS),
+                        List.of(Topic.STABLECOIN),
                         SUMMARY,
                         List.of(item(BUSY_DAY, 5), item(BUSY_DAY, 2))),
                     new Story(
                         Category.BUSINESS,
-                        List.of(Topic.PAYMENTS),
+                        List.of(Topic.STABLECOIN),
                         SUMMARY,
                         List.of(item(BUSY_DAY, 1)))),
                 0,

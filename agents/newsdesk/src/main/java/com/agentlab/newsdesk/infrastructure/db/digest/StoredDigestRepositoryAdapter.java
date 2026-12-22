@@ -15,6 +15,7 @@ import com.agentlab.platform.run.RunId;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
@@ -57,10 +58,19 @@ public class StoredDigestRepositoryAdapter implements StoredDigestRepository {
         .selectFrom(STORED)
         .where(REQUEST.eq(key.request()))
         .and(VERSIONS.eq(key.versions()))
-        .fetchOptional(row ->
-            new StoredDigest(
-                run(new RunId(row.get(RUN_ID)), row.get(DIGEST), day),
-                row.get(BUILT_AT).toInstant()));
+        .fetchOptional()
+        .flatMap(row -> stored(row, day));
+  }
+
+  private Optional<StoredDigest> stored(Record row, NewsDay day) {
+    var runId = new RunId(row.get(RUN_ID));
+    try {
+      return Optional.of(
+          new StoredDigest(run(runId, row.get(DIGEST), day), row.get(BUILT_AT).toInstant()));
+    } catch (JacksonException unreadable) {
+      log.warn("The stored result of run {} can no longer be read", runId, unreadable);
+      return Optional.empty();
+    }
   }
 
   @Override

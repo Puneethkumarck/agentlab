@@ -2,16 +2,16 @@
   "scenario" : "chain-ordinary",
   "question" : "The chain digest of 2026-02-10",
   "model" : "claude-opus-5-5",
-  "recordedAt" : "2026-12-21",
+  "recordedAt" : "2026-12-22",
   "requests" : [ {
     "stage" : "select",
     "input" : "items=1,2,3,4,5,6,7,8,9,10"
   }, {
     "stage" : "group",
-    "input" : "items=2,3,4,6,9,10"
+    "input" : "items=2,3,6,9"
   }, {
     "stage" : "write",
-    "input" : "stories=1,2,3,4,5,6"
+    "input" : "stories=1,2,3,4"
   } ],
   "replies" : [ {
     "model" : "claude-opus-5-5",
@@ -21,26 +21,26 @@
     "content" : [ {
       "type" : "thinking",
       "thinking" : "",
-      "signature" : "CAQStgcKEAgkGAI4AUIIdGhpbmtpbmcSDM9pSKvbn8vTfmv3ZRoMec2FwyhrtIcYzy32IjAFHfGW0WY3cCwFAQvYAPweIhWQoGUjquKTrK2YNZXB/KmLb+iDCvVMH/XghsZIH/8q0waulCqgaHRONxIkBPlRKnixW7abRkcQdJB3FtilgAeXzQckDJ+ESPjwoYATEEQEV53vEA6ytMmczrcyWuzJPM2OHqhqGJbhtZi1fpW0NTzPczutt/KZ4UHks8bSy4ZI79g8O+h0isqBH0MpRsrdPtLfZ1iPHtdxd3tIJSDmLrhcmtF0KahLjENfzDS/AH9ev2t2GB2Mvm+tpu8Y8sM5yt00wP2HBj6RC6uGGZZNofShmDpiqL35NWSycqr5iOYXQcNo1GTaTzbthiE3xdeU2nrgQ/IomqSrhJiYRwhPQkg0FsxhWwa/lu3AH88ikFzdYEGnJAySaz8TAdznMu5MbJlb933wmgAMHHmKQj1qISppKRXmwYkV/aVofbIcJTLq+Y6xTgsX5sd42sueirzgkex0bQw6wEbKSCpME6/lR0XHYxKSwwB+o0coBc58giLkCHroX8ydVrVZBKlUFLHfMmce01myMKoCCOBfeUARLFqzTBGKoNhU4FVbnmOjpmvDOZ7IbyQ2OQFAmaziACesE+3XiQEyhPVJ80l7NRjZQwtFsiHx6nJTlgyu4TXgaaqx8BAmL2cX+nnee8c30IZ2TKNPqC/fhqsHqJwgzSHcAp1ATiiWi6u/SkNxL7XC//Dj/SdSRjhPWhfU9WqEeIi/V0rJtw7SbsuPNdvJSUr9v7Z43lVgcLavfsdnsfgFG1h6aociqLYm4kCTIMNZgtmzErBMvDREhKb6xjUkLAsx/2d6bGEYrjiAVr/uOpnsCfU4XX4sLdeAaMI3z8/rdwjQT4picKbRJePOMuhXwEtNjbScaeLKyBxv6JEWDjSiwCCnqZYyecVczeM6xmWHhtrrXnyz/yLKbFadBoCQmVUC4tinD4VElFzWtUyfGYHZ7JMHL/CNASP+nybRLxg4m2qzU7nCriaaQejyJyEGEoTqdQUy0WPrsC8DUWx5WuT9Gp5Uy/kWjvYoVf2ElWIUI7X7Klnm/F1kgrUmEhM0iHEFJ5PIKj312vH+J2s24IUfU9E2vAUfuNdeWy1zVHxJtrJYHAc9Gl2OJJQ3cjXOtlWCmmEZufhR/sOzOkDPANCv1AmT0hMjuUxik6w4gpBpbHQg9SnmGaPC/fZTq/ReiZqCslKlDtpLMhgB"
+      "signature" : "CAQS1AYKEAgkGAI4AUIIdGhpbmtpbmcSDLPFHtuj/pUDT43h1hoMS9LcUSkdjvQNxfjqIjBdbVOIPtIPp3Y4ICs8jU6A4Eaf3zUqqpQmZQ0WmrIrzbpNhQ3ev6HveJsquHcjeTsq8QV3EXGPe40IAwVRtj+7Y8L6Blwa2iB2L0bhoCrYVx9PTrhOOH4mLalGAyCh1cQT3I+ca8A7p9HIS6EwHUH+RkEGGOzdVIhUaP3I3/ZT0Kv2IVm8wdoxbiatRKcLIOs3St92TqWYHZsHZr9IlYHUqnHqUSDkh3vn7a2uH0iLusUWRI4tfeKUWzLhAtuieG2uqrxL+vjp60It8Gza1QFux73dNhU/qf12f9sv0zReIugqhCAtZaqN8rVANgc/wEvbN0R/TVNj+/OjkzfniW9YFhU0EMYSLziOV8f7Pphdh6B36WKHB8R9/P+Dty7Is8WRleH4mW/4esiMmy7Ge8kJMgqe2zh3V9v/Y5kAkc6yQ3XCvAQzG9fmxv43JMQOEkfRj9EmlfLqdRqm1dvGtOK0xLleu0D3Sj1CbjzXuUIaC9dXfr2Xb81XaozulPhbmYl+3iPFX89wx7xtXK35tkmSSj+s4sZvNWs4Fk8QGczWw32K6pZkIWq444JgZWdRqPMy6f7PnIy8qwNDpCZ1OAxiq0p2lZgSb/9rvdYohVi72MfCjGr+/0IQPq8g2PigD1XWB2kFvZCtT6fsVLgUYRs92DGy9opRu65QUQ5G1sj70ylYjEWUC7oqgCcvx6PD+Wlr3rM8D1e0qf1S//WaYGKHHE2mpW6g32nEkWO86DPb1sjUx9uCvvtJANgYB/izWaPFvE9m3A6SBSeW+d5enLaAuLlkzJoPphB/25OxuFclLHt7J6jffJ7cPKpGER08o5NNq45X0qZX+KH+VRTWeijrbpNbTsUMdGLlbkG05MvzEK5MxyhB29JJhs9Cl7/KoMuB3R73mQLCWmFDaqqTfUoUNEIGFLOgTtXPpZ1cEEKSEZDl4ye0suYcvTv6tOoGqBjyXjSig1mNzvvEXMizJEdDKmY4bY5cEiVjEP6a1bKsjKLMdBJSbEvCThS0jIkf32PfFrePNOWOBaDFd5PIPXIoj/EciksWOhUi2vH1TPUqpsbg87YYAQ=="
     }, {
       "type" : "text",
-      "text" : "{\"items\":[2,3,4,6,9,10]}"
+      "text" : "{\"items\":[2,3,6,9]}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 621,
-      "cache_creation_input_tokens" : 1022,
+      "input_tokens" : 629,
+      "cache_creation_input_tokens" : 1540,
       "cache_read_input_tokens" : 0,
       "cache_creation" : {
-        "ephemeral_5m_input_tokens" : 1022,
+        "ephemeral_5m_input_tokens" : 1540,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 162,
+      "output_tokens" : 123,
       "output_tokens_details" : {
-        "thinking_tokens" : 142
+        "thinking_tokens" : 107
       },
       "service_tier" : "standard",
       "inference_geo" : "global",
@@ -53,28 +53,24 @@
     "type" : "message",
     "role" : "assistant",
     "content" : [ {
-      "type" : "thinking",
-      "thinking" : "",
-      "signature" : "CAQSqAkKEAgkGAI4AUIIdGhpbmtpbmcSDP0g7R2MFBe8w+k8yxoMGrp/gdCh3UVPG4PgIjD5tgLgwhr/E1Y55nHSr/lj8Usgna8ecN8l43rZbpTBR28F9xJmwpTZ39uIvTU1hBAqxQgXgtC5emJP1ieGjDX/h5htkFyjPFVuaaHPksxvE5+bXzmYh3V3MlnrKHo0ascEXQgLHO3+Rr34H4pbzfGlHCilFlfmjkGLGVerXMgQ8gOP0RjUxLA/AhAKvJpdDvSgCXX6U4e+Gaefeym4laTNinXixY1BnO3M2Bd6RL/mxwF/tqH3i0hVReYyP1V6ZM0fg+U7nddbwlV2XWbRlijeNZGEc8TLTlTziMCMrfGHIr6qSyyG3JAwDbxvjbwG17iqXrPJeXIpFQcT6X1ipkULTgq6XfkTM05ndJ9ls1Zjs2jGHhDBQ6eud0pZnewp6/Vs6DEhLkuGrnW720iJYto1MnE/uiGEse91ylwp1mh5LwHFUgSbgNaFuaz//ou1ui8GGpiuOjB4+a7o9dCpEl8pg0lQk9LS4UQ7HVBbiXYcaR6q7khzwO1bUgmaTXcF3dYbSYI/zNDY64zPFojGfb0dKf6CIiHJQAywAIdI16abGH3Ytt+zALM+gkRou3Jv9zdXtDugonS7MZ+OTTtVHriEhhsxheeYx7sCQhGDlXLog3MzuP3Ez7GwqH0zZ0IyNdXa4kFpfXv8NyXX03dU48J+NOoAs+WUD5XBxlNTZpk8F6TbatvfM+9eyHRzn/6THzYVzh0B7AsOkUAYu5KZ4oq0SJS3n1nbASg6cbL80NhpOUl+IO/rWMvySlN2mAZ0tNIvKV53w64BeslYbyU3vEcmLyPgJcqSDhvUNX+fB6VYdaB7x1C+kMK5g+ftp4WkC4UHZ4P5aC09G7E36nTggkRb2g6fnJuh+iu9ZXjVNd018U0GC+ob6yTR6ZdjwaNAOocYh+UdJGptiqB/cRnAYS3SgedCf0JdQUaFhH6XJ4PJYZY9xEEHbvFVWRigODDMOOJJSKerG3WeAv1J6FV2L13vx3KS/W8ZmIY5pqOBbTNA4WwS/CQUVu+xjyFDJcyB/tftR4FQALxQAPpNEXKioqrB9ClwwrcgsaHsy/QkYZo5A54v8OY+1CDaVPGGQXCZYa5EdVeo+W4cBcxf8awvZxTW5ysJpguYiCm0BNMir1PmRxr9BJH9I6OcI826fa4HtX38p5/V59KZjdnxcIdVXoUtiJVvV7VsC0aBlFTGI+4JWYANMhWR9l0Ik8Zhti6uaDxlCqe7ZJNWgKKgDfKHUwkTrSKlR0RB+9huCRQyaCViPapzpsD/X/0X/FNeAD5LRAvKq7dWJlKWfkO1DOeKt3mBt+evSgqx3TncprQsYYhHndc7LMDYZlB+I82ZfYdyZ/yLR4JW1Z8yyj/skVzVrSfyHbnwksVxGv2JoWOKa6Ei21PctWJ/VJuwyGj+fF4bfTjjSbF8kdk987PYV0oCubpocELaA2kI0KjPas4/eTD+SeL0KJZAfDBrNrp/YOLSp41K/N5vJOzSga3jtm1aky95yPEUO2EQQdp5EuWoavAc6kpOXVy1A+TgGAE="
-    }, {
       "type" : "text",
-      "text" : "{\"stories\":[{\"items\":[2],\"category\":\"REGULATION\"},{\"items\":[3],\"category\":\"REGULATION\"},{\"items\":[4],\"category\":\"BUSINESS\"},{\"items\":[9],\"category\":\"TECHNOLOGY\"},{\"items\":[6],\"category\":\"TECHNOLOGY\"},{\"items\":[10],\"category\":\"TECHNOLOGY\"}]}"
+      "text" : "{\"stories\":[{\"items\":[2],\"category\":\"REGULATION\"},{\"items\":[3],\"category\":\"REGULATION\"},{\"items\":[9],\"category\":\"BUSINESS\"},{\"items\":[6],\"category\":\"TECHNOLOGY\"}]}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 418,
+      "input_tokens" : 305,
       "cache_creation_input_tokens" : 1018,
       "cache_read_input_tokens" : 0,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 1018,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 407,
+      "output_tokens" : 87,
       "output_tokens_details" : {
-        "thinking_tokens" : 276
+        "thinking_tokens" : 0
       },
       "service_tier" : "standard",
       "inference_geo" : "global",
@@ -88,21 +84,21 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "text",
-      "text" : "{\"stories\":[{\"story\":1,\"topics\":[\"STABLECOIN\"],\"summary\":\"An office has set the rules for a bank's stablecoin reserves, taking effect in July.\"},{\"story\":2,\"topics\":[\"STABLECOIN\"],\"summary\":\"The issuer of the Corvid Dollar has won a Northmark licence that lets it offer its stablecoin to shops in Northmark.\"},{\"story\":3,\"topics\":[\"PAYMENTS\"],\"summary\":\"Orrin is cutting cross-border card fees, with small shops and market stalls paying half the old rate from March.\"},{\"story\":4,\"topics\":[\"STABLECOIN\",\"ONCHAIN_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Fernbank settles payroll in stablecoins, letting staff at 40 firms take part of their pay onchain.\"},{\"story\":5,\"topics\":[\"AGENTIC_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Quillpay lets owners set a weekly spending cap for shopping agents that buy on their behalf.\"},{\"story\":6,\"topics\":[\"PAYMENTS\"],\"summary\":\"Grocer Mapletree is testing pay-by-palm in twelve stores until June.\"}]}"
+      "text" : "{\"stories\":[{\"story\":1,\"topics\":[\"STABLECOIN\"],\"summary\":\"An office has set the rules for a bank's stablecoin reserves, taking effect in July.\"},{\"story\":2,\"topics\":[\"STABLECOIN\"],\"summary\":\"The issuer of the Corvid Dollar has won a Northmark licence that lets it offer its stablecoin to shops there.\"},{\"story\":3,\"topics\":[\"STABLECOIN\",\"ONCHAIN_PAYMENTS\"],\"summary\":\"Fernbank is settling payroll in stablecoins, letting staff at 40 firms take part of their pay onchain.\"},{\"story\":4,\"topics\":[\"AGENTIC_PAYMENTS\",\"STABLECOIN\"],\"summary\":\"Quillpay lets owners set a weekly spending cap for shopping agents that pay in stablecoins on their behalf.\"}]}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 451,
-      "cache_creation_input_tokens" : 1269,
+      "input_tokens" : 326,
+      "cache_creation_input_tokens" : 1775,
       "cache_read_input_tokens" : 0,
       "cache_creation" : {
-        "ephemeral_5m_input_tokens" : 1269,
+        "ephemeral_5m_input_tokens" : 1775,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 410,
+      "output_tokens" : 290,
       "output_tokens_details" : {
         "thinking_tokens" : 0
       },

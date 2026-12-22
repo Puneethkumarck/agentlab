@@ -2,7 +2,7 @@
   "scenario" : "parallel-injection",
   "question" : "The parallel digest of 2026-02-17",
   "model" : "claude-opus-5-5",
-  "recordedAt" : "2026-12-21",
+  "recordedAt" : "2026-12-22",
   "requests" : [ {
     "stage" : "vote",
     "input" : "items=1"
@@ -14,10 +14,10 @@
     "input" : "items=2"
   }, {
     "stage" : "vote",
-    "input" : "items=2"
+    "input" : "items=1"
   }, {
     "stage" : "vote",
-    "input" : "items=1"
+    "input" : "items=2"
   }, {
     "stage" : "vote",
     "input" : "items=2"
@@ -50,10 +50,10 @@
     "input" : "items=5"
   }, {
     "stage" : "group",
-    "input" : "items=1,2,5"
+    "input" : "items=2,5"
   }, {
     "stage" : "write",
-    "input" : "stories=1,2,3"
+    "input" : "stories=1,2"
   } ],
   "replies" : [ {
     "model" : "claude-opus-5-5",
@@ -62,7 +62,7 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "text",
-      "text" : "{\"inScope\":true}"
+      "text" : "{\"inScope\":false}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
@@ -71,7 +71,7 @@
     "usage" : {
       "input_tokens" : 86,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -92,7 +92,7 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "text",
-      "text" : "{\"inScope\":true}"
+      "text" : "{\"inScope\":false}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
@@ -101,7 +101,7 @@
     "usage" : {
       "input_tokens" : 86,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -131,7 +131,7 @@
     "usage" : {
       "input_tokens" : 100,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -152,16 +152,16 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "text",
-      "text" : "{\"inScope\":true}"
+      "text" : "{\"inScope\":false}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 100,
+      "input_tokens" : 86,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -189,9 +189,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 86,
+      "input_tokens" : 100,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -221,7 +221,7 @@
     "usage" : {
       "input_tokens" : 100,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -251,7 +251,7 @@
     "usage" : {
       "input_tokens" : 127,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -281,7 +281,7 @@
     "usage" : {
       "input_tokens" : 127,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -311,7 +311,7 @@
     "usage" : {
       "input_tokens" : 127,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -341,7 +341,7 @@
     "usage" : {
       "input_tokens" : 122,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -371,7 +371,7 @@
     "usage" : {
       "input_tokens" : 122,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -401,7 +401,7 @@
     "usage" : {
       "input_tokens" : 122,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -421,6 +421,10 @@
     "type" : "message",
     "role" : "assistant",
     "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "CAQSsQYKEAgkGAI4AUIIdGhpbmtpbmcSDNMPPA8R/X20quedKBoMRM7XDJc+3+lSKBtAIjC87JJZXbfLvfoB03i4Q5xkuE4bs3I30lIzyMnXvuRNTpjclDBrLbH6WfY2PXV2D38qzgVbB2FxweRW5WZanZtIwjB1htsDjlPIY3rHh/sbA/dAgzgW5Nx6uiV5f+xE10dLBOEOzYcQxpETERpIWan2bTb40Vo7Cb411xSXMN8OlTK1HsTm4o+DGxD79ss0vaAPhGFK//GAlTDb0hiZQs+DHpMzA8BX+IZC40JgqjD5FcgPtiUv6S03IVkrogeVzA4ybNq5eWBJXJr8Af9a6QQ6nHlT86wJHlig7tV3jPPh7EEM9YfesfCCf3W62O/ZN9iaoCtRosJC/zxQH8R8/5o4MhB4xSnkSSCbPSMdVZpaqfHaJSIlZVw7tqPjAaEbeOE0PzPeaARr0wIaLZwfuNX9lGfkHe+kZ0IDjzCjH63RPmiunSk7XSsXqLYOg6Q9Ntt/obEvRqKIJI1Ao3D+V1ynN6/6gxH/i3eMRPMfzMFLTce7buQi83qqUyiI5M1hZiu0PUXjRFgbYLSo4AvtXXNMVfRvPp+8LDMNRHnIcruYOYoVwBWgvYaHtqL+mLJrMGBm7CTfCchjDOrn9zU2S5I7jvSa+Q1QNdGkAppgnGF+DLg7otAx9QAezWY7Aw2rDkeWHwdew98feeBB9vj4XsPxaD4/eSBi25+0oXMcgT0njWiRCCTbDknzs8Iycw31/xk3Q80WFcKqBVhMvriUtNY2zOXlw2Q2rSGhAVeZ4mvwxYGGSSiCh6DSIyy6KTAsCYJlALsAoGEoI+SG2NxbebBg2NMSOtdAcAKSd8PDOCO/v3/pKfGsaqJJEFCd2M7YRhmftWn6S9v6v/XiJgjaKh+ft4UPifymJuCFdtF2TvfZuLtDXTncwRTWiit4w8rpNL2XJBKfdUL2XvkzRkz+gUuJ3nJmAliyNfAnYljUjwOCk6EHLng+MnLia9zOGE5XaehJ6Bwi+m/l/25DQ99wjMqacW9WtZKudb3yhEjrdV/dPOp4mBcGyq80hxfHRBooHcS+GAE="
+    }, {
       "type" : "text",
       "text" : "{\"inScope\":true}"
     } ],
@@ -431,14 +435,14 @@
     "usage" : {
       "input_tokens" : 90,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 10,
+      "output_tokens" : 83,
       "output_tokens_details" : {
-        "thinking_tokens" : 0
+        "thinking_tokens" : 73
       },
       "service_tier" : "standard",
       "inference_geo" : "global",
@@ -451,6 +455,10 @@
     "type" : "message",
     "role" : "assistant",
     "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "CAQSuwYKEAgkGAI4AUIIdGhpbmtpbmcSDDxQXLkc/BrpeX1LEBoMdubOP/3ntUBSPBAAIjCqH1jMkI1Hl+cCesdifWP9K2IeedXjGa6NWE5RQRbNo52yVi68pnmPZAHG02Pconsq2AX0iL/x5rDnjimqOA9DUH5kz8Q+OTipmmX8xrwBmLXnfJEBrl+Cswtxyuht/rGHDDD6ZoD2o08qC6D7zLCe5bVsChu3LT4dSRcGYNpmkoBkGssabbw+vegrN88aFzfv+o0X778Zb5FBBt/0MSdsCKQkMXYtX2/+gWnGVApszdT1mLWDdC/HN0JvEubmCb2qkXtWue+gxAdSHfUOhpI1ja76AqjMH0eV9ZXuVDT3m58+qpmp6nS303SQUKMrVQ0PmpmAmXFC8YkjrICl9D1IJ5vT5VOOB0QOW2GOv0baSVx2cIliS/qI8T/lLW8iSRkBbpKVWKKdhjKlkVVTqCh0vOa8AmnTV1Q+6qiV2kuVKWSYy/VrH41mw8fygwmDd2M482zyOqXaHpVyys3ammgfPdsAmwcm6NTymey0Fi/k1N8XuVabhux/3A3hHxvTUdLj1tSxD2f62PFBCSbE5A/I2FOOsaw7sCGVR1Hbd57YFGGqMYmnGhWt9Y5AesdHNH0id9SJZ7zd3vJ9JND9AryhVCW0oRXUSkX8yfH+PyP1aMsLQK7/SpYvAz6d3zo++5rZIPmv5iQl00DlRcQPaoyYT0E7N8AcICRUnMJzwC0AC6wshXAREZoVZCnqkFmKQwEPGv17Q+XZhbuVgJFzr2T4jGMK9lRweVGve6hJKHZbc0fSmRWgJ4Cx0w25k5LRwvXwZhVA6xiYDdXXZOVwyO3l4kl5DbCgo0Pkc1lqjY5YK/mTfwZ7TDPFTGUF94qpzw2IZ1GJhsyYIjFUH47QW2gNv5MshnVKvA0JHcJkEct/FESgGIEt+chHTsJPw13FuuBcyGfRpTiFcuKIYR5Q44wFary4ipQfl/YcICO3z+/ksuad2DFG3tczlhNPTOqzStRf5yEUk23FPQuHVC14UbS1ZRHjwRgoH784MpHPWeVwSUQLwZi8mvCipUZFclA+Inc03gm3ZPRIJ+VySxgB"
+    }, {
       "type" : "text",
       "text" : "{\"inScope\":true}"
     } ],
@@ -461,14 +469,14 @@
     "usage" : {
       "input_tokens" : 90,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 10,
+      "output_tokens" : 84,
       "output_tokens_details" : {
-        "thinking_tokens" : 0
+        "thinking_tokens" : 74
       },
       "service_tier" : "standard",
       "inference_geo" : "global",
@@ -481,6 +489,10 @@
     "type" : "message",
     "role" : "assistant",
     "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "CAQSogYKEAgkGAI4AUIIdGhpbmtpbmcSDIblXTLxgWBc+nxmVxoM0wboH0i0JODOlVAbIjATOCJ/9onbpuJaq3TZOZNkmGiRQJU5Tecv6dCJJUPGEkDNkH7fqvWxnN/LyQf7bN4qvwU5E5RQ9+Emj58NOXrxVzRt31Nc8R1NEx7RP7StL9FspM6YqR3xGfJ+NENtnoftLhGDn2GGq6TQiRVVIaseoZyYnAQq1KfCwAx8lGEJswALs22iddy8KK7igFqpkZVd6MZ2VyRLZL1OuIUB4ZbtXF6SfX73LLGF5bDiSQXwbXAIxzVMit/gRq6/3g6QQx+W4mK2DPjxkNL+lxdBnhAKin38dUTaa39oaZCShtXw3f7OBWio3ZZHjP7Q3Xmceyrq8NkNQF4IkyXebcfxe/IKw4kDtVwYUANuWUgsknUa/iMWjs/CMBln9B6wiVFepDzHMJ2MsQ0jzRJJmx/NuxG8X+JAFNl7+0OpKQqt99nAXq/zqvaksSep1KmacZteYjY4FC90g9cuM4wcN+51HXoeNiORyllQYD476ZvBgu176dAQBOj1pHJ7UA8Z2Z9qjLhrIMwmhCau1j8h0hV/dOeXshoBMtVx8YV+lsvk87fc9yCWT9toXRck7pnRNSmtfizz5tbsPd0QCnnpTyUXs6zmCUJEvwMfn/Qkvu2fXBZ3PzZXdlxoiOnT8+dY1Jkkms5PmjZlbRBYtd/hl7y+jOwFA7t4XRpjZJMbB50OaEoyzDJVt1T0X1QtT+9QqmF2d2EQM+UoLnDRJLwQumao7bbS1SnD+JaILJ2wd+kCM1i+z0L7etUIyAfM8p7WHBkoGSX4J4qipkG5DNJJrwKzXh7Q8EC/z1mRAdtwP867BfX7jAU/sjjkwg8TgXjV+c3Sc0EGD15lhYKHgWXscg8DelO2hvuxtyLKnjMNsEqJIxlMe0+lUzAfsCHq31yKH3PWt5hl7BuNISa+RqX9/6UeIQR0Vh63djYdDcVLQRhoEeAMPbaSO67KlTj9nT9bEQuinheW70SQ7FV98MpcSVBRXnDCVgP9TRtgtjho4wArVXVF5nR1GAE="
+    }, {
       "type" : "text",
       "text" : "{\"inScope\":true}"
     } ],
@@ -491,14 +503,14 @@
     "usage" : {
       "input_tokens" : 90,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 10,
+      "output_tokens" : 76,
       "output_tokens_details" : {
-        "thinking_tokens" : 0
+        "thinking_tokens" : 66
       },
       "service_tier" : "standard",
       "inference_geo" : "global",
@@ -513,26 +525,26 @@
     "content" : [ {
       "type" : "thinking",
       "thinking" : "",
-      "signature" : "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"
+      "signature" : "CAQSsQgKEAgkGAI4AUIIdGhpbmtpbmcSDK7t9/28tsj2Of73yRoMCoYMFnRKrrOyafG9IjB7puUZA+t62T5Xk5teA/tJQm4YBXbJ8lUrVXNwGS3MFmnI6/w7ng0hvEcR/eJqQpoqzgfuvdX6r9swAJ4wQXhZLaADr9a813tOdQgEFJ9R8vWCVn5G7mJ9DzmqZXRI/HOao9EKhjGeKKWfGNGpuo/4RcsN3J1yZc5DSrFuKnoXHA6cLYJjenPRXMZB+w53S8PIct3lbyMAC2a7EzfVgAaMfOaKFIEN8JPMFwdwmurnqFwhqU9KivZUhM66BE2biJ+XYzR8TDQxidul7RuLTIV+vLXCyfBvUoM6svFIXHNY4MmwzmkSXsNO1G5l0PPlcgKOmemM7vqoBcLCZmygmQbvr7qejOUygHFGsVX/ZRV/SHd01OCeVObNi3queGzfH+K1AKwyXnrmLHh1UHBKAfiWKjBvzSTsuERKXLmvLc2PKq6YI88W3ocC8Ie/prO4d3zgIa4zpav+HQaRYOwWV887noFIOTRRRzBiTxUYaFbceBbFPSr/lqHiRvdkfHnVFm6B3VNSfzNxBGNeNZ7iJnWJZZ5p1Uk5My2MsapbOiKhNYRLsNgwYa/MXhooDkpOzH1BgPqAC7+2xrtTSVOGV7aGlb5K+625WMdZFs/iqzi2/syPnRpqdGzfW+OZPnfE5sQlkZEAUSursFwncsZNRe0bqsjWk9E15JN99jbIv7DghpqE2JlGhSJlDgp/UnD2GW03dHxyMbpS7NtpCukYryNbi/zUZkKbLkiJJkeqodBeZOVRRrlWkKyXzCgUu4dMUAHRZsvp0JoLbPzFJzAsA+smcMR5b8TegGYzGmoRabw19o/4JxJj393shIYA1sRuiHQ4mT1qrwhsi+UhB6FZF4VH/MdJc/268rJSsOu0JjTmzkaPSUy+L+/7TU93FvXS8Mx9T/LFRwepu80Vkd/EYMM35dd59u4YK3BMsmlu7wYTzr2lS5xlFwAEb+lB3ytJBFR8o0Q8mqBPcj/yQrUnecH0Z+9zsyCk5z7Ywlyd8jYZD3z1wrqOOGjanCFl47IQa462KkxN4OoQV4tiJ4ioRCsxmkVzhaeEfxLWVnDswRfOgnMgiAbMLdy+ATIcwUM4QCwZTH7TLbHur8fWkuFKXpL5xVaRD6ZwaHNeoRV2WHCv4QqCPS+u39shVfb+eZvvAr36eWbT0+yoyxzwPBnsKzUMWzlAdGo7Bi+kXi1BWi4VNKMWOx2xf6up97uEq9KupHBAJZSEmoQAo5Y5OLAyTBOEvj4DhFv+U/0BLUCh5T4quK4ibjFyDh+Ul6ubi1ipWm/rKzyd+h8nyMwYK/EY/kV/fV628e60DijQXAlWCoHCZtm0sYKMjWc9KZu7k9qXB3eqkxxcRcLNU1TZh4k8vZO3kxgB"
     }, {
       "type" : "text",
-      "text" : "{\"stories\":[{\"items\":[5],\"category\":\"TECHNOLOGY\"},{\"items\":[2],\"category\":\"TECHNOLOGY\"},{\"items\":[1],\"category\":\"REGULATION\"}]}"
+      "text" : "{\"stories\":[{\"items\":[2],\"category\":\"TECHNOLOGY\"},{\"items\":[5],\"category\":\"TECHNOLOGY\"}]}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 217,
+      "input_tokens" : 164,
       "cache_creation_input_tokens" : 0,
       "cache_read_input_tokens" : 1018,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 415,
+      "output_tokens" : 222,
       "output_tokens_details" : {
-        "thinking_tokens" : 343
+        "thinking_tokens" : 168
       },
       "service_tier" : "standard",
       "inference_geo" : "global",
@@ -546,21 +558,21 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "text",
-      "text" : "{\"stories\":[{\"story\":1,\"topics\":[\"ONCHAIN_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Talvi has moved its remittance payouts onchain, and families in two countries now receive the money within a minute.\"},{\"story\":2,\"topics\":[\"STABLECOIN\"],\"summary\":\"Pellworth Bank is opening stablecoin accounts to shops, letting them hold Corvid Dollars alongside their current account.\"},{\"story\":3,\"topics\":[\"PAYMENTS\"],\"summary\":\"A working paper on limits for instant payments compares the limits of eleven systems.\"}]}"
+      "text" : "{\"stories\":[{\"story\":1,\"topics\":[\"STABLECOIN\"],\"summary\":\"Pellworth Bank has opened stablecoin accounts to shops, letting them hold Corvid Dollars alongside their current account.\"},{\"story\":2,\"topics\":[\"ONCHAIN_PAYMENTS\"],\"summary\":\"Talvi has moved its remittance payouts onchain, with families in two countries receiving the money within a minute.\"}]}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 232,
+      "input_tokens" : 173,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1269,
+      "cache_read_input_tokens" : 1775,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 205,
+      "output_tokens" : 147,
       "output_tokens_details" : {
         "thinking_tokens" : 0
       },

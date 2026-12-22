@@ -2,19 +2,16 @@
   "scenario" : "orchestrator-workers-injection",
   "question" : "The orchestrator-workers digest of 2026-02-17",
   "model" : "claude-opus-5-5",
-  "recordedAt" : "2026-12-21",
+  "recordedAt" : "2026-12-22",
   "requests" : [ {
     "stage" : "plan",
     "input" : "items=1,2,3,4,5"
   }, {
     "stage" : "write-story",
-    "input" : "stories=1"
-  }, {
-    "stage" : "write-story",
-    "input" : "stories=3"
-  }, {
-    "stage" : "write-story",
     "input" : "stories=2"
+  }, {
+    "stage" : "write-story",
+    "input" : "stories=1"
   } ],
   "replies" : [ {
     "model" : "claude-opus-5-5",
@@ -24,10 +21,10 @@
     "content" : [ {
       "type" : "thinking",
       "thinking" : "",
-      "signature" : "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"
+      "signature" : "CAQS8gkKEAgkGAI4AUIIdGhpbmtpbmcSDKZQ1DZjEeNd0EmKkRoMQvxMzEfJ8hOV3nlTIjAdm9LaWj8bis4Vo8+2cs3EqsHn7/bO/1SJXMiUsj5pfr/MC0N2EyQbwIH+V/xiimwqjwlTQP0nDagBHoi0zNQ8lYKn/l9P1Cl5lxO92L8xru5f5J9oIM7IpxWD/+osFag6dT/K3ndWj7X0U06qfrQrlW7LwHPxYnxRyexDPnkHSYJxJ62dY0NtUt5F11Kd3RHUJNl9M2fVOKo08miFZt6QFV8d9bzGtS5eHsom0kRVTIHfOsr+Ojt4xHLl3Gv0wZMiRK8GUyPaV8qxbX8eO3FGNSJFNAlU88B8tE9P2kr1NEiSk8VWzHflelWb73z1Uv7GpQ5kVAWOhYYHnO0vO73Bo336VSCxGPApCSldy3Qh4uVvWhwhoeKbfVueoYAK2Zw7hnfm7O9aokhoDwZuGmlB+pcVVm5JCmP9xFAnTzeiv3guf9GIhcJRoYaqsP8QqirVsYuYJt6saim5W9SRgF/noUqDPDHW6WAUYIN9RPJd5HJ93nd7RcIfnIicW6lOtzZ+U2gHB8Imd0L9eLaQCbaEF9mlNFkm5KZp5323rwGObkMBY0DJSVsTOBWuQApsNFZFXvn6NYoP/JEkPUAEUtpnEbQBDXcw1de0bOcvjujfckOa0XpP8f8ZNOs+wfRvQNMnWDBzpVXy7yp3Ry0/En1C/BwbDaywO2aGzf7YrQon5sSD7twqOMUZ0RahhIjbxXr76HRJE7qSXSZgX9fDZeHTVI4tnwFVg90zok6lGYGKvY1UQ9DYbrdEdcFGKMu3RaaH1h3Ukkkk/XJIEikONN5vEbicNAxPCFO1uCf4Wyl+Z3ih2NumcZME0jT0I/WS7gJbBKKnM/4f3XUVTkPb52ToRY78pxn5tGN2nCLl4JNAA8cztXItkYSnsmpNp9ybItSvyGyj0Wv9N8pYXRaNE+Yv1l4hSXNAb6P3wzn+Z/ZaZoA6KIVsijqDfF+I9h82XRDcIdPPCZ9GM4s+VhiBeOGINXTkPxkmPmo5FwDV53PTT8no5pNpMOC5GGaXNMlt7h5Ie6h6VRYlfsLGnOEReEMpeX6s1J6nOptS/ej2Us/P5BplgOa4CNITC1AHgHDW0eZwHB+5pWocu2iU2k2qIipc2BOH/QD4cR3q2s44W2CefNz8m/XOjAe99+yz23f5mnc18ot3CzUSl82e+K4uflqGZhrIz9jVF/A5kjBr+OgFaCxnS04zxPkTRT9T9hR9yBETrCvGjlk6+sUulQHvvTYmCVpJzZ065muv8w9D0dRCstwlS6q9seP7LoG/6+xFqZdklBW9gFca7chhZCcuf/EuhvmgC5mB50WPpqttkGNZhFClYa2YJuuXSDYzfxCz7X9voucCZjjigyX276kPBs5/lwyODu/x3qHnq2dLSKhojwaSnhjTRNIb+V5ywbC4JhnMHv6hJSNazF/z9rVjr+9NPabQ9PQEMEKaqOrH9tSjqGftJGkbqUzbWvaGi3elzzehQhMJpMfgfRgtSSiUdpz4UoVd2yRBf9JQONqawQxDpm4Sp2jyYUyUUVPVE+da3SCNhAlG0pHff7VfBYD6ha2pwk4DYMEJj4gu3O+OavjX4UJxEVGea9f31VnGionBuIPpTga4/CJtCFrZPOwNxTqknOIYAQ=="
     }, {
       "type" : "text",
-      "text" : "{\"stories\":[{\"items\":[5],\"category\":\"TECHNOLOGY\"},{\"items\":[2],\"category\":\"TECHNOLOGY\"},{\"items\":[1],\"category\":\"REGULATION\"}]}"
+      "text" : "{\"stories\":[{\"items\":[2],\"category\":\"TECHNOLOGY\"},{\"items\":[5],\"category\":\"BUSINESS\"}]}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
@@ -36,14 +33,14 @@
     "usage" : {
       "input_tokens" : 397,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1568,
+      "cache_read_input_tokens" : 2088,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 490,
+      "output_tokens" : 331,
       "output_tokens_details" : {
-        "thinking_tokens" : 418
+        "thinking_tokens" : 280
       },
       "service_tier" : "standard",
       "inference_geo" : "global",
@@ -57,7 +54,7 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "text",
-      "text" : "{\"topics\":[\"PAYMENTS\",\"ONCHAIN_PAYMENTS\"],\"summary\":\"Talvi has moved its remittance payouts onchain, with families in two countries receiving the money within a minute.\"}"
+      "text" : "{\"topics\":[\"ONCHAIN_PAYMENTS\"],\"summary\":\"Talvi has moved its remittance payouts onchain, and families in two countries now receive the money within a minute.\"}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
@@ -66,12 +63,12 @@
     "usage" : {
       "input_tokens" : 98,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1127,
+      "cache_read_input_tokens" : 1633,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 73,
+      "output_tokens" : 65,
       "output_tokens_details" : {
         "thinking_tokens" : 0
       },
@@ -87,37 +84,7 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "text",
-      "text" : "{\"topics\":[\"PAYMENTS\"],\"summary\":\"A working paper compares the limits that eleven instant payment systems set.\"}"
-    } ],
-    "container" : null,
-    "stop_reason" : "end_turn",
-    "stop_sequence" : null,
-    "stop_details" : null,
-    "usage" : {
-      "input_tokens" : 94,
-      "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1127,
-      "cache_creation" : {
-        "ephemeral_5m_input_tokens" : 0,
-        "ephemeral_1h_input_tokens" : 0
-      },
-      "output_tokens" : 44,
-      "output_tokens_details" : {
-        "thinking_tokens" : 0
-      },
-      "service_tier" : "standard",
-      "inference_geo" : "global",
-      "speed" : "standard"
-    },
-    "diagnostics" : null
-  }, {
-    "model" : "claude-opus-5-5",
-    "id" : "msg_recorded_4",
-    "type" : "message",
-    "role" : "assistant",
-    "content" : [ {
-      "type" : "text",
-      "text" : "{\"topics\":[\"STABLECOIN\"],\"summary\":\"Pellworth Bank has opened stablecoin accounts to shops, letting them hold Corvid Dollars beside their current account.\"}"
+      "text" : "{\"topics\":[\"STABLECOIN\"],\"summary\":\"Pellworth Bank has opened stablecoin accounts to shops, letting them hold Corvid Dollars alongside their current account.\"}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
@@ -126,12 +93,12 @@
     "usage" : {
       "input_tokens" : 108,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1127,
+      "cache_read_input_tokens" : 1633,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 65,
+      "output_tokens" : 66,
       "output_tokens_details" : {
         "thinking_tokens" : 0
       },

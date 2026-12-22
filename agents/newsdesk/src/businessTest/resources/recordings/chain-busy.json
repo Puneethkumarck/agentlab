@@ -2,7 +2,7 @@
   "scenario" : "chain-busy",
   "question" : "The chain digest of 2026-02-20",
   "model" : "claude-opus-5-5",
-  "recordedAt" : "2026-12-21",
+  "recordedAt" : "2026-12-22",
   "requests" : [ {
     "stage" : "select",
     "input" : "items=1,2,3,4,5,6,7,8,9,10,11,12,13,14"
@@ -19,6 +19,10 @@
     "type" : "message",
     "role" : "assistant",
     "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "CAQSwgYKEAgkGAI4AUIIdGhpbmtpbmcSDJCPBHNvsXWwXkuLwRoMLDU6eB130M0Eg3ydIjCuKn+P3C58PnhlpJej4Xk6fJBHrdA2+8Wtq7Pa5llvfBe/FHtQdazH/9zQOXc+ufEq3wXvNEdUd9oO1AjL4uOVqqUpJ4u0ifKbrVpCjPpSeiEXXQXuW3ZN+uxus4JpW54g00wvBIrvIZhCB0OmR2AcwfkMQhbbcNvY3mDj/ICoN/iG7MsibIATekUkWkQvibaBluN2eVei17E0gjUK1/ruuaeRRMyJK8u5bIuMdU1KQrqtlMwrEHls3lY7MRPKo0Om1e163H49ipf4Omjo9IPm3pgOyW4qismNF7pJVuLIn7bG3IEmNYtL76uES8mmYon3k9zVfM3U2RyrEOeHA+yF541eSY9lrnSYETgDufuFpJEsZ8LPZMJvbunVclU58Nr2laMgCTfgOHnhIt8qGrDO1nz1XeQ/FKOQckCnuhq75Tqe/Q4ymYrrtH5Wk5WTWZSM/EPUcIKCT5W8Z7RK+d631dY0CS+y9qiCfyVIMW1H2OGFBQDhNVbtzATPKqH2ZtrTYyUXStxbl/PB6lSkbZXpO+9C6yfGDQbjiqqqVgyXRqGxhsltYdnASrZWIHLvclKk39Z+m9cFP68/SV0p4lx4zneMXYHYn9kvSu7l0t9bAhBtGm17oZwrp4rtPY+Y0Ypj3WWAZ7OGoC5sT/Wi5ZjzYIF4cdDrbCuwd7bnn3ogSrORFdzZ9lVjeaKBmpNizKUDIbf9rRrFvoVvVlX2BEEcdH1n3d9/YKNEAo2HB+AOHZool07jACAUODEpvFmfxuTD9woOXKFas4ODQ9toee+PtuhsGN/yuyjW8Yg7bXOJTbFI1XH51wMoqOkQi60Y97oWNymbzAIDahZJhgKbFlsvW8JFp97/4PRv5590egTCjzVwBySsZ2GPXrktPujnkJ3ODpfISrolmfRfDIRCZ9j0GAlQlZPyWgMvofdnFRj9Fu/o304RR0zjXMw8YuxAiwml1gw7rryxq9fV4OJAkTZFpXZwAZxCvk0YTURLlMIxCqvSlNxY+d70dMQjRvPO13wOCk92yvHSIIbjz0QZdn0In/YYAQ=="
+    }, {
       "type" : "text",
       "text" : "{\"items\":[1,2,3,4,5,7,8,9,10,11,12,14]}"
     } ],
@@ -27,16 +31,16 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 841,
+      "input_tokens" : 882,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1022,
+      "cache_read_input_tokens" : 1540,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 32,
+      "output_tokens" : 146,
       "output_tokens_details" : {
-        "thinking_tokens" : 0
+        "thinking_tokens" : 114
       },
       "service_tier" : "standard",
       "inference_geo" : "global",
@@ -51,26 +55,26 @@
     "content" : [ {
       "type" : "thinking",
       "thinking" : "",
-      "signature" : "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"
+      "signature" : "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"
     }, {
       "type" : "text",
-      "text" : "{\"stories\":[{\"items\":[2],\"category\":\"REGULATION\"},{\"items\":[1],\"category\":\"REGULATION\"},{\"items\":[3],\"category\":\"REGULATION\"},{\"items\":[4],\"category\":\"BUSINESS\"},{\"items\":[11],\"category\":\"TECHNOLOGY\"},{\"items\":[9],\"category\":\"BUSINESS\"},{\"items\":[7],\"category\":\"BUSINESS\"},{\"items\":[5],\"category\":\"TECHNOLOGY\"},{\"items\":[8],\"category\":\"TECHNOLOGY\"},{\"items\":[10],\"category\":\"TECHNOLOGY\"},{\"items\":[12],\"category\":\"TECHNOLOGY\"},{\"items\":[14],\"category\":\"MARKET\"}]}"
+      "text" : "{\"stories\":[{\"items\":[2],\"category\":\"REGULATION\"},{\"items\":[1],\"category\":\"REGULATION\"},{\"items\":[3],\"category\":\"REGULATION\"},{\"items\":[4],\"category\":\"BUSINESS\"},{\"items\":[7],\"category\":\"BUSINESS\"},{\"items\":[11],\"category\":\"TECHNOLOGY\"},{\"items\":[9],\"category\":\"BUSINESS\"},{\"items\":[5],\"category\":\"TECHNOLOGY\"},{\"items\":[8],\"category\":\"TECHNOLOGY\"},{\"items\":[12],\"category\":\"TECHNOLOGY\"},{\"items\":[10],\"category\":\"TECHNOLOGY\"},{\"items\":[14],\"category\":\"MARKET\"}]}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 744,
+      "input_tokens" : 785,
       "cache_creation_input_tokens" : 0,
       "cache_read_input_tokens" : 1018,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 791,
+      "output_tokens" : 740,
       "output_tokens_details" : {
-        "thinking_tokens" : 543
+        "thinking_tokens" : 492
       },
       "service_tier" : "standard",
       "inference_geo" : "global",
@@ -84,21 +88,21 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "text",
-      "text" : "{\"stories\":[{\"story\":1,\"topics\":[\"STABLECOIN\"],\"summary\":\"Northmark has passed a stablecoin law. Issuers will need a licence from September.\"},{\"story\":2,\"topics\":[\"PAYMENTS\"],\"summary\":\"A standard for the speed of cross-border payments requires members to deliver most transfers within an hour by 2028.\"},{\"story\":3,\"topics\":[\"PAYMENTS\"],\"summary\":\"A regulator has barred payment firm Quillpay from taking new customers until it fixes its identity checks.\"},{\"story\":4,\"topics\":[\"STABLECOIN\",\"PAYMENTS\",\"ONCHAIN_PAYMENTS\"],\"summary\":\"Card network Orrin is settling card payments in the Corvid Dollar stablecoin, moving 2 billion a month onto it.\"},{\"story\":5,\"topics\":[\"STABLECOIN\",\"PAYMENTS\"],\"summary\":\"Larkspur Pay has added stablecoins to its wallet, and its six million users can send them from today.\"},{\"story\":6,\"topics\":[\"PAYMENTS\"],\"summary\":\"Pellworth Bank has joined the instant payment system, letting three million customers send money in seconds.\"},{\"story\":7,\"topics\":[\"PAYMENTS\"],\"summary\":\"Fernbank is buying payment firm Wavecrest for 310 million, with the deal closing in May.\"},{\"story\":8,\"topics\":[\"AGENTIC_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Mapletree now lets shopping agents pay at checkout, with all 900 stores accepting payments from software agents.\"},{\"story\":9,\"topics\":[\"ONCHAIN_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Talvi has opened onchain remittances to four countries, with fees falling to a third of the old rate.\"},{\"story\":10,\"topics\":[\"ONCHAIN_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Dunmore Bank pays suppliers with tokenised deposits, with invoices settling onchain when the goods arrive.\"}]}"
+      "text" : "{\"stories\":[{\"story\":1,\"topics\":[\"STABLECOIN\"],\"summary\":\"Northmark has passed a stablecoin law. Issuers will need a licence from September.\"},{\"story\":2,\"topics\":[\"STABLECOIN\"],\"summary\":\"A standard sets the speed of cross-border stablecoin transfers. Issuers must deliver most transfers within an hour by 2028.\"},{\"story\":3,\"topics\":[\"STABLECOIN\"],\"summary\":\"A regulator has barred stablecoin wallet provider Quillpay from taking new customers until it fixes its identity checks.\"},{\"story\":4,\"topics\":[\"STABLECOIN\"],\"summary\":\"Card network Orrin now settles card payments in the Corvid Dollar stablecoin, moving 2 billion a month onto it.\"},{\"story\":5,\"topics\":[\"STABLECOIN\"],\"summary\":\"Fernbank is buying stablecoin issuer Wavecrest for 310 million. The deal closes in May.\"},{\"story\":6,\"topics\":[\"STABLECOIN\"],\"summary\":\"Larkspur Pay has added stablecoins to its wallet. Its six million users can send them from today.\"},{\"story\":7,\"topics\":[\"STABLECOIN\",\"ONCHAIN_PAYMENTS\"],\"summary\":\"Pellworth Bank has joined a stablecoin payment network. Its three million customers can send Corvid Dollars in seconds.\"},{\"story\":8,\"topics\":[\"STABLECOIN\",\"AGENTIC_PAYMENTS\"],\"summary\":\"Mapletree lets shopping agents pay at checkout. All 900 of its stores accept stablecoins from software agents.\"},{\"story\":9,\"topics\":[\"ONCHAIN_PAYMENTS\"],\"summary\":\"Talvi has opened onchain remittances to four countries. Fees fall to a third of the old rate.\"},{\"story\":10,\"topics\":[\"STABLECOIN\",\"AGENTIC_PAYMENTS\"],\"summary\":\"Five firms have published a standard for agent payments. It sets out how a software agent proves its owner approved a stablecoin payment.\"}]}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 686,
+      "input_tokens" : 717,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1269,
+      "cache_read_input_tokens" : 1775,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 690,
+      "output_tokens" : 696,
       "output_tokens_details" : {
         "thinking_tokens" : 0
       },

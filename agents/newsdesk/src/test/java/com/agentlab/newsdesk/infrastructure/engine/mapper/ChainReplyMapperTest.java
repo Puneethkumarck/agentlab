@@ -54,7 +54,7 @@ class ChainReplyMapperTest {
   @Test
   void shouldMapAWriting() {
     // given
-    var topics = List.of(Topic.STABLECOIN, Topic.PAYMENTS);
+    var topics = List.of(Topic.STABLECOIN, Topic.ONCHAIN_PAYMENTS);
     var reply = new WritingReply(List.of(new WritingReply.TextReply(2, topics, "A bank moved.")));
 
     // when

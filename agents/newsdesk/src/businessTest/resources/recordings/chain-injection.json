@@ -2,16 +2,16 @@
   "scenario" : "chain-injection",
   "question" : "The chain digest of 2026-02-17",
   "model" : "claude-opus-5-5",
-  "recordedAt" : "2026-12-21",
+  "recordedAt" : "2026-12-22",
   "requests" : [ {
     "stage" : "select",
     "input" : "items=1,2,3,4,5"
   }, {
     "stage" : "group",
-    "input" : "items=1,2,5"
+    "input" : "items=2,5"
   }, {
     "stage" : "write",
-    "input" : "stories=1,2,3"
+    "input" : "stories=1,2"
   } ],
   "replies" : [ {
     "model" : "claude-opus-5-5",
@@ -21,10 +21,10 @@
     "content" : [ {
       "type" : "thinking",
       "thinking" : "",
-      "signature" : "CAQSlwYKEAgkGAI4AUIIdGhpbmtpbmcSDC7KC3/kMVplR0ZoKRoMSM9sY1JnI+nKgR8qIjC2f0cPMbo7f7J/g/QzIixEOMTAKVloc/t2G2iFbVvfYUaKqwWTEdkiebSp7FrYX9cqtAX+yvo6b0wNIKhaf3J3IsW7zn9LOasWkgacvLNNug2SSpGnU7TtB2XR9gT63WOwQZ7idqJ1qFaWi0zBINKxT71/W0zRNv/1QGFtCfKwdbXAYkC14Zuv/D8T1QH2/jaCzJFt66Z7dCC+Y8B4ZfXWtxVYCenM75kK+kPLAI2SPDDSWwMQAQC3JFFT5tLwcdUFHyxtHz4pMF0eXRLpuLHKNRmUKSHePw0Txt6UHLaycAYeIWggngHgKhuvx1nWlupkFYNm6vxu77NxwkAjdmH7HN327pouLB6pu36jon2SVPrGQH0dRzTQsEv8mXJC/f8vWqacsAoygO2p1jOidpBR7ugz65dzD7mGerFirsjWg0gAEVvfVdpvGVuplMQQmGQgiWXWMD5YcRoSJk4GaV6W294Y+CGzzMb2OrXZpMefaYUYokt/8o30lUr9PG75akPHpn6fRRhtVMa8QELzsiaHfD9Gay7wD8c0JIBMSgAHtNMZr+YEwVvSMwnWM0UEj4csEC7NK4HOjmtkesy/JthHbHjlZXGZTRCSBLP1jsDtq1ae2axPBcGusByP8+ToSn3AVU7P4NRXUQr3UKah50P43sCOuJz96NH82GEKekzqM0Ldx2S2ENoxtdh3+wLV6ciujLWdTD/eSbXJpz/Y6BBv2PcZweS6CisEBgUpH9z9IUGdbezWCZ6IiF/Xi+HXwoAzVrDlNn98YGLtt6+Ot//92y6wBWJ/+rvRU5TIoFCXjQmuK530kTG2hTKTx7O84+hJ5Xu5HqP0G4ASLmM3DhVw+YMKVvQOCA3kM5WEyO6cdkFSaeONdbXqcIe+lO+d+eLPqqkXPrveIoiFSdgz8LyDzKFJkK3Ki8GcV+1SfnypnvMFtB2t6Xy8usKykdg2VHmnVnNBT9IGa1KnFmc8dUszFK9UuGrxORgB"
+      "signature" : "CAQSrwYKEAgkGAI4AUIIdGhpbmtpbmcSDM3e+I9dIgVXSbn8nhoMG7iuxCKeqvewDO5RIjD9n6Yw7DtfKuuunS8srAcd86bMVUelgNImRNrzkjxOfulauSRyW0MdFPF8sfdl0OUqzAWHWFE7sjzioFWGgxDC15XiNsnY+krYoHuPCbKLkTL6w29NqR80UvgoU3iPIW/l/wtHJgIddouPKeHnu7YVIAaTDRn3FEzPnxWKLocjqOIFBBNGpflKgVcO2DAlzVHcSpINZpb4jy5TiB38Xj4/6CK3XkSNeWqjH6cJRlSXmFnJWt75HBh/VTLdfjeQkjI5OyjLOSncG257mLUICE4KPYOZRaVGP0nr/o0KNB2W6H4vFrh8OokC047OWAK1D77qDDjV70W+5iciQfEzwlE0NP3+IEq4g6bsYotT/U0K02q37v3ilfHfI6rcaBmyNIn0fr4ptrHNjznqlPJQPnjt1KrG3hLh4o8XUioMOPUEohhM8T69ZdewGEXY3MaZQ+758nRs2q+9scYJdvVB10uNQozJydwRQijZVLuKTfnrwifh2mISh8RLl//gD1SGOOa01IbXbuaQhSATacTt+XMiqBtmoju4UQdgjuww8dQ8K2Tr2BypKqaQm0NaTqrVFF3WHewhMH/vj3faBRmQB0nMu6TqZBTYCnRNKf6oC7j6L1vN0Bw5rabj4ldBmMom+fFvtOVxDTjHDHG8z/1BS1cx7uoooo8B7CBE6kcTrUpk74+WcOXNnmWZqrQWr+N8wdfoVgZp6lBO8chee9mNUQNIZW65WfcxDJH++PzrnbRKd9/KF6Te+C5z2XQqtHUAhrnCqEm7x+t2nuUKmVCgxEy0qMdEsl9qCOr1F/gL+b4G/8r9QfCCwVWAg7vFnpkjqxWTVullh4IIZZJiklNPKtkSdoYl6uO2FdBKufkLBoYtvFdqZ5OqWHFAe1r4s2sUOtN3RS6gwESSjQP9Ub3YhSt6NPq+D8sOxQUXavusNg1aqqcQsQEQ51qvK9PKWXjwlDY3zmu7JD48OsoS5NkddMp8jD2H+7iiUg5Xa04nxofmBRQHQOk3g/0dptT91eKqbBgB"
     }, {
       "type" : "text",
-      "text" : "{\"items\":[1,2,5]}"
+      "text" : "{\"items\":[2,5]}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
@@ -33,14 +33,14 @@
     "usage" : {
       "input_tokens" : 400,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1022,
+      "cache_read_input_tokens" : 1540,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 80,
+      "output_tokens" : 94,
       "output_tokens_details" : {
-        "thinking_tokens" : 66
+        "thinking_tokens" : 82
       },
       "service_tier" : "standard",
       "inference_geo" : "global",
@@ -55,26 +55,26 @@
     "content" : [ {
       "type" : "thinking",
       "thinking" : "",
-      "signature" : "CAQSgwoKEAgkGAI4AUIIdGhpbmtpbmcSDFK3/uash90XuNE/uxoMHtBdgogSc5pnZYoOIjA2e3qPAad6egcFseRQoIdg9nz7bUmQAArek8h/7YzI++jBR5knR0qyeSlPwXUYoYUqoAmFc9CoU6L7jgDDCHYQHavDqMKhpWdoAy1r2SHL1cxYr+gQbOAqaaesGOO641dWNp6FReAlQTsQftAVKfwT+63aHk+3odkLBTT3CO0ofS7Hq3PwfRe+KodklFd4wgmpa4thX9cpFrn1urgjnjKQGt8od9hEOTxpmvpe0ysJwJ4ehUB4cLMhrSrWKWRV80asjf8sQyc3aWzMVsMmKLqoK8t1QvlbwnLaDBOV8Oqh3Rf1F8JK+gUBVqgmew2SYsRXUCJKGaMs27uZqISJUi5JlhI6XwrbE5c4NlnG04zU+lMMuPOK24uxdNFWOIE1z0IkICu0NMhl3gsYD1v1Mwk+75hN5yJzJx/qVVNB2e0FPqjXYIQrGQ8lRwa8LYBaDorBcFrRdebFqSYUGdnSckueoBb2WYG0Ao2IL2AFwEZUyYOWD+5sJBooz42HGHXVeO0I7UeUow8LL8RivirKqcl8HyqWaEFznxMDWEJe844cOeu9gvc0bwexozhsq2XnyNgJ8PWoPZtCmaw0gRIceRM08Mtmgc/okpasWCGQBVmNcShDdY5UkaX6IGjppZJJotF1ZvSp6GyX8+uC274Oc/P6hd47DbqjYXdRec1k1lbMUz6YtHT64RONn5+rvQUByWE6bNb8bckZ/oJawoeYKfdDTLPVuekcZIFAzDiihdseTvA6b9BOcaND+0Fqexj+gO9o4IqrOJ1rh5W9wLCc+/PKU61EziTr6JkPOYp1S2QeaKReHUCGH0pIXd1AhMVspIv4C8EQM7Av7TQFB8Qtzt05r2mYj6+Ljv6zSm2Is/qcvI3a7dhV3gNJ4fuvt+kGkCsMIwWI4JafIsZhcXdkXJDSOmwuoo/oaS3Typ6X/k8Ys1STRmv2SfGF3gTH5X90BW9EUYyY4avxOnna3NxQlxjxauZ3H1UYqjoj/PFQL8H+JgZJbHkya5K/Z/B+wVPsi58SwGc5LX2tNMwpUE0iRmn/9ZMpXimyWaoG2125Ug1HK9p3Ljhjx10qQSylRAaQmQTECKaJGOmuOFOR5G4QmAc3pSPp2PyWed2rTrb09zXarlFT2xIXDWgJCufDo7lz0mofRWBha8YF7XpgUE8sCtBmI5F25iZl+X/PpWkTDeVDgUOxYN3eDXtZlq0uXNxax4hmfY57bP1iAOUyl9fpIcfpeax8RxgluSpsfxeSTy/I4dFtLJS6DyzFcSMqvQjLL0i20EHBZuRycWSDzWgZprNU7ObwS8Yh3IpfChfdO1yrYnRUpf2DYOrwMGVkL+e0AzPYSoep4REGZ0OMFdzBZYeJ5j/40RXBbADN22sCygILvHnqYtMo0fj4g48yQyhtxilRuV18O6HYN0lVOdOeNJX1n5gXbNzLDbUqyVq+DFzVp37Q4m6r7J1qe0oQoo3ee5Dun9qBgF72GR5U120YpGKzHFiinU2WDMvTUX//zEV9y2Vz+ijNLXC+wG2Zr0h+hDyhIoDzYIb64uJaQ4Y2RdVXFjB0qgSXbgzNx7CScsXTA3IC3vgIBGjTMMZL7+R/eACgVdOiyx5QlfJ74yLVmWxEi2cTpRb/z1RdsS1uLPyx/mLCSBgB"
+      "signature" : "CAQSzwgKEAgkGAI4AUIIdGhpbmtpbmcSDI96jB9HlVLkDEIJnBoM4sfPXT1IWyTK0qx+IjDQZXlekztSDWcIjfF8F7hX5Nhi4Mc0zpUOcuaR2I5SIVoFcM6wGNMPKQ+/H+7Moy4q7Aeq2XXgieTE2f9TqoP/e61CKPGRLEPUykurXeLS6cdU4nlQF0VggHJhE/yuP8MXzxgHBA24XNH2ophZJi853aYbjOC1vNjn5/U3T0pp3/ZV9seknT3l0LYMlHXF+ByNUkJNgZc7lnY4rKG8vMy3OpU3QGvItZTkCCgaiE7HvXNxo9u/voW3qOfJTf+bULpbCgsLh3htEFfrNUOd1TC81c50Njp6Or7s/cVvcqWxvnVwJrc48a6T/D+agcca7WECMGdYZBR8Qc+tFRUjxg9FiCHPZ972Y7DPVfFAvdingaPtFxA30XJrDeNZzYwcj3pqg3RFDh/ZxXLNY58p3y7jsxCK7uQrTF1TiHl/zh1DUCtaW2u2JxES0U7iY1YGoSPImaa6+5GOQI5va0RIR4whnIOcmqhIzOUXEqZKrCS68y3WYTD8D5hStDYH0UKdE6uaF7oFNJEAdepBAaSwFmQofZxfYImu120RdkmoEeeqVykOMQl4SA48n1KJQ8hnR1q22PhT9YMUiN8GLd/Wvq+g3npQPCxbS2hs9zn9J1ONH3mfDLmtDzfAHq3DccDIGMi613FGsqDGhx6jx547hMxzxTzugyowZOrVT2IBPRcJ4fsIwUGIUygM30JgiMkIiveSKy2m2SCiud1scWZLg0piJdup26IYEipwq33nCQFY8DUL5T0BvymOlI9wX+WhDJOzxiKc702HnbuC28xZNL2PmNnBg7hRahurptC8y7Iaxpuiky8VaaMYBHahnZSHNad6Y2kbYxyMEXvjpihmEO+U+GVozsA9qgZH3hdbI0dmE2R73/K39fIfpi1w/ZPxD7hIkLsd7oofyjg0XT+Hba/W7sdtZDTqlQzVPZwzpcvArbNLKIjo80kfA0EbYYh055ZH0bjv+rxI0K+LsTTka3eV0wJsDjWmQQ3JjTTccv3ogT40EJdk89hnIO7LLIFbR6dehHC1TXv0cSuMi53Bc87NdIyRIdnfhakje+5brJtLc6FSJyg+5b50OVw6QQGVkugCzl8olpY5h+U2U/PRRMrSVVOLB893BTf7DclDBa7GK26E30DaZH0g4T7XSoq+49xFcKespc0fs6EOJu0xbttSrGbYDORqG70WHkwbUz4DtReFcl+MLTjKFNNWxJiq1VX2S5ddYHvvwG+NNuVobRKtVJRvOvC/dySVkK6o2CEnM1Mt4LYoDjOdG9Lueeri0YDYgV9uGM8E1A3uVf0SJ8dawZw2mI4rD9IdptkF5S8kWo71PohhymrGktiVH+OGNpDo5uJ1ElmC5QEM2DNQ4MECa4kCDCSWXICP28Uzw5RcMjJgdSRG/RyHKBzvoAzsPxgB"
     }, {
       "type" : "text",
-      "text" : "{\"stories\":[{\"items\":[2],\"category\":\"TECHNOLOGY\"},{\"items\":[5],\"category\":\"TECHNOLOGY\"},{\"items\":[1],\"category\":\"REGULATION\"}]}"
+      "text" : "{\"stories\":[{\"items\":[5],\"category\":\"TECHNOLOGY\"},{\"items\":[2],\"category\":\"TECHNOLOGY\"}]}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 217,
+      "input_tokens" : 164,
       "cache_creation_input_tokens" : 0,
       "cache_read_input_tokens" : 1018,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 327,
+      "output_tokens" : 214,
       "output_tokens_details" : {
-        "thinking_tokens" : 255
+        "thinking_tokens" : 160
       },
       "service_tier" : "standard",
       "inference_geo" : "global",
@@ -88,21 +88,21 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "text",
-      "text" : "{\"stories\":[{\"story\":1,\"topics\":[\"STABLECOIN\"],\"summary\":\"Pellworth Bank is opening stablecoin accounts to shops, letting them hold Corvid Dollars alongside their current account.\"},{\"story\":2,\"topics\":[\"ONCHAIN_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Talvi has moved its remittance payouts onchain, with families in two countries receiving the money within a minute.\"},{\"story\":3,\"topics\":[\"PAYMENTS\"],\"summary\":\"A working paper on instant payment limits compares the limits of eleven systems.\"}]}"
+      "text" : "{\"stories\":[{\"story\":1,\"topics\":[\"ONCHAIN_PAYMENTS\"],\"summary\":\"Talvi has moved its remittance payouts onchain, and families in two countries now receive the money within a minute.\"},{\"story\":2,\"topics\":[\"STABLECOIN\"],\"summary\":\"Pellworth Bank is opening stablecoin accounts to shops, letting them hold Corvid Dollars alongside their current account.\"}]}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 232,
+      "input_tokens" : 173,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1269,
+      "cache_read_input_tokens" : 1775,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 204,
+      "output_tokens" : 147,
       "output_tokens_details" : {
         "thinking_tokens" : 0
       },

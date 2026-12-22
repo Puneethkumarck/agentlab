@@ -2,7 +2,11 @@
   "scenario" : "quiet",
   "question" : "The baseline digest of 2026-02-13",
   "model" : "claude-opus-5-5",
-  "recordedAt" : "2026-12-19",
+  "recordedAt" : "2026-12-22",
+  "requests" : [ {
+    "stage" : "digest",
+    "input" : "items=1,2,3,4"
+  } ],
   "replies" : [ {
     "model" : "claude-opus-5-5",
     "id" : "msg_recorded_1",
@@ -19,7 +23,7 @@
     "usage" : {
       "input_tokens" : 243,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1828,
+      "cache_read_input_tokens" : 2337,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0

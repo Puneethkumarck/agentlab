@@ -2,15 +2,12 @@
   "scenario" : "parallel-busy",
   "question" : "The parallel digest of 2026-02-20",
   "model" : "claude-opus-5-5",
-  "recordedAt" : "2026-12-21",
+  "recordedAt" : "2026-12-22",
   "requests" : [ {
     "stage" : "vote",
     "input" : "items=1"
   }, {
     "stage" : "vote",
-    "input" : "items=2"
-  }, {
-    "stage" : "vote",
     "input" : "items=1"
   }, {
     "stage" : "vote",
@@ -23,6 +20,9 @@
     "input" : "items=2"
   }, {
     "stage" : "vote",
+    "input" : "items=2"
+  }, {
+    "stage" : "vote",
     "input" : "items=3"
   }, {
     "stage" : "vote",
@@ -57,9 +57,6 @@
   }, {
     "stage" : "vote",
     "input" : "items=6"
-  }, {
-    "stage" : "vote",
-    "input" : "items=7"
   }, {
     "stage" : "vote",
     "input" : "items=7"
@@ -69,6 +66,9 @@
   }, {
     "stage" : "vote",
     "input" : "items=8"
+  }, {
+    "stage" : "vote",
+    "input" : "items=7"
   }, {
     "stage" : "vote",
     "input" : "items=8"
@@ -150,9 +150,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 92,
+      "input_tokens" : 100,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -180,9 +180,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 83,
+      "input_tokens" : 100,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -210,9 +210,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 92,
+      "input_tokens" : 83,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -240,9 +240,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 83,
+      "input_tokens" : 100,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -270,9 +270,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 92,
+      "input_tokens" : 83,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -302,7 +302,7 @@
     "usage" : {
       "input_tokens" : 83,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -330,9 +330,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 92,
+      "input_tokens" : 98,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -360,9 +360,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 92,
+      "input_tokens" : 98,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -390,9 +390,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 92,
+      "input_tokens" : 98,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -422,7 +422,7 @@
     "usage" : {
       "input_tokens" : 98,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -452,7 +452,7 @@
     "usage" : {
       "input_tokens" : 98,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -482,7 +482,7 @@
     "usage" : {
       "input_tokens" : 98,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -510,9 +510,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 93,
+      "input_tokens" : 96,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -540,9 +540,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 93,
+      "input_tokens" : 96,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -570,9 +570,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 93,
+      "input_tokens" : 96,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -602,7 +602,7 @@
     "usage" : {
       "input_tokens" : 83,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -632,7 +632,7 @@
     "usage" : {
       "input_tokens" : 83,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -662,7 +662,7 @@
     "usage" : {
       "input_tokens" : 83,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -690,9 +690,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 95,
+      "input_tokens" : 99,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -720,9 +720,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 95,
+      "input_tokens" : 99,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -742,6 +742,10 @@
     "type" : "message",
     "role" : "assistant",
     "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "CAQS6gYKEAgkGAI4AUIIdGhpbmtpbmcSDLhiY9XWM69LlyZxcBoMy/MlQiaIUF4BOQlhIjA6iupep1Tf4/CNZMVr4wAjszg+fgW8gVdXlGtWBlfTeATCieO2EkqLRdhRWDYKva0qhwadHmsSPEO2GTSCwuMUHcXWU8SiNkAAbxHPZtK5y13gtzoc22XDOBfwermY2NtxtZB+FqjGhSNdM2UwadpSaf6cQ/36pTYfcTVab/kmi3aIc4Qnhpu9pvgoT39CCqBzU24yiHMGVA9hrI37lpFv+7SGG1qLUZxosYG5bDTBtEm1a7MytdWmYVuHI1DjYcr2CueqXeWute70aJ13aHmXEUl8AtYwGwjxZ6qRRa/tfIynnZFZN7EyYtMZ+eeqgszN1Jk+5LV7A29fOD+ckRiJy71fsnw3sqHl2eKw8dV5k/TElaqge22xYm4NhI5xPECPwMqyIb6OjelbriNOnIpmgkqUUsLVGH0R7iuCcYV7nr/yzKyU5R2wEVHMeXPkD5xpv4W+4SVJIMXDz/7oBtUDP+9taJBRHiXPLl45K5uS9iHIrvmlvsj1npzf/LnAFgfeTZSBhYUj/4+8mWzaAtfy2+ZQNtgibjkPVtZyck3IC9OSsXm6nyUSIchHZBhayDq33TxaoLL+q2XjmIrkHdGlREKS3mQSUcVl0wgtN5LiCGySHYn2S+/SxJdIgjmh4Jwzw8RWrGSbN/JeSwID50fROi+w+QjOol6mbHRqsVGBKOLat/4s8n4csVjq9OY0YbT+bVs12byRMKrrJAMNr+cElKez7Cb/3GraXEYuomf4ChrhQa/hvJkVDhEoKnjQrvL5IbQSAclenCrS+8TAIpg3Bnr4i54yEADgI0yhvyAXF0Y0zTLT6VrNp7QR5zXE5JsxTCzdGEV07mj84glxILQScx+lenSHcXhvyAwN0T/KaOT1qc8k1qBQAbSVtVNUePnNPyIrzFd9ObcdQYFnJ3I22M7mvXMH68fDnDOCtzfo+piT3CepujY4Vm/DZjaYx+LDi9YOPDdkjQM60ssIkzT+qE7labFI5jL+rBc0GT31/z860fjJ0v898mPDE7Siw37cLOBzyLMuCQCvsvuRYzsbLST9xO9M5u1/fUBMlYlwwiuiZKl8AQ8SQlLmQeh+ZaIkxcyUwJOII+EdGAE="
+    }, {
       "type" : "text",
       "text" : "{\"inScope\":true}"
     } ],
@@ -750,16 +754,16 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 95,
+      "input_tokens" : 89,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 10,
+      "output_tokens" : 100,
       "output_tokens_details" : {
-        "thinking_tokens" : 0
+        "thinking_tokens" : 90
       },
       "service_tier" : "standard",
       "inference_geo" : "global",
@@ -780,9 +784,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 89,
+      "input_tokens" : 99,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -802,6 +806,10 @@
     "type" : "message",
     "role" : "assistant",
     "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "CAQS0QYKEAgkGAI4AUIIdGhpbmtpbmcSDM55WRIywHNrYLaILhoMWSWXyfpzPWnSolXfIjDE1vNImQLCK1PkKnI3nD/swxi6MnWK7oB0SgQwfn/AaycEG7qbeALh7wPvKbqdBtIq7gUNrHXiTZmDoeF65UMxHq0Q4KeoLmI+QcRmQZcBG9Q8OfX06Q7Ux9SAHkNoDKk+VLkG0TYKGgbD+BASxw1w5qtmXM5p9QYH6SVH/e1ZtKBIl3YQzFwHr32ljDlXRJmNBnD15mA5HeHntvgU8zVspPS1LIO1VXotRvUzzmcCAMD1fzgT/5Of39k8NZ4VZoTxadBzIXFJ1yoJjM7xoFVVmCdkjfq4xSyLGE5D1jcRP0YUoVxEwPgFYbuAimWMseocz2kK0aNzDgM5M9jaNemHxaXrwznPNeuagNdLCYXzZElkbyvE3tizjEP+zXks1L7v/04bGs+2wMUk8TGWArAp7UzArIEEGoBM/98G7T0yyprOg9JJCg1DlZZ21TAx2il5NOGxtxKpGCnDv2975RE1rPEV7jg7Qc3lnjD7VanWeohQFqOhCchQNQYN8tNKUaTqYnb3iK80JjYZ2RzWG6ycRu15bVbC4gpe8Y4KnR7K/9cfGbSr890UZ8FLiw87/T7CU3gft0Ttl/GducBs0Qe0etxMe5+Zyzoq48wSNif3lqxva4x7IeS4/Ga7eOiq2hVW4+aNSDD2ifOAv7ExolJkRvxF3vQ2KACNSbTqzLMk+5I7POAsRTqW5JF7I7AoC5MGapKr429HmqNVMwKuiJ42IbvN/Ll7n3rPCFxhkMAch3gSGpV48ZBRJfnHVrK7I527K4bBHQlXzE5RPMY+YdzFGo+Ke5bVj+BEJqti1NSW6rbcJK08+PM6VSm3Lx3SIj8cgJoL0jutqlDyb+77f0G1Xk32I0UsUR+YbaY3pDrEkjwaqrKCZLs9PIi+6OyKfVJ/zft3dOwg1x/MF0Nn0enSam+4wMKbcYfFoUThSZpn1raA9PmVaVKxv8Ns0loK5JoDCP66VHloTtf5WNQHmkF9i2dm5dz54OjWtcNqOyznADYVtePQ5fvrKkpZWDhPM8J9L3W2Ok3RdY3kZ8V2BaktJvYlka80Rv3sbv4QB5SO+mQYAQ=="
+    }, {
       "type" : "text",
       "text" : "{\"inScope\":true}"
     } ],
@@ -812,14 +820,14 @@
     "usage" : {
       "input_tokens" : 89,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 10,
+      "output_tokens" : 87,
       "output_tokens_details" : {
-        "thinking_tokens" : 0
+        "thinking_tokens" : 77
       },
       "service_tier" : "standard",
       "inference_geo" : "global",
@@ -832,6 +840,10 @@
     "type" : "message",
     "role" : "assistant",
     "content" : [ {
+      "type" : "thinking",
+      "thinking" : "",
+      "signature" : "CAQSrQYKEAgkGAI4AUIIdGhpbmtpbmcSDCDyPuIvgHrMxR3NxxoM8njfH1R8cR8ncxNVIjBD1R7yC2X+gLzb0FfJwV+3J5vWmm9NM6gKtraXnBlxsKXFnOpEwzCEGzSKnDMANc8qygVDzFxcIglxSFSQyyDQRBsyUGsXoAfP8kVA00sQFmPbsxNcITLMKxHiNQ6ptTCfmOiDCxZFc1vPueWtI+GVxy2RtXmua/+r+VgQSdXGfwQ7RHOw0jWlhrKmVPAsVzQ73cMshR6XSSxTfHnhYr3oXt8Ig0J3HEdA7sZY1U9z2Fpat2FB1b/TpXx5sWYnxQo87Gto/Krcbre3CGjqBMDe4GklpLO4HcPT2mGq4AOLjWMZABnbojMzjC54n+C1xGVpY9geqSY3thcZeMMb7cAJS17WtAAjkdenfKhPiQ0g7+AjwvTO1eJ34rpcfd0yLaYUyOoy/v9iVUqgl3iGP2F0RcLvKRCjM6MLmEfJBhaay1Ax8sg7BN4vWRXGSPSTQxNdCuXfvSxzqSwcPL7ZPOt92V+KVlh/6hZyWxxZmSd45iDCqsgc8cxbr9JnLiO67TiKHz6Sk1+MhtLEFh19uqw+9wdhtVB/mjbAIJq4qTdf7lpd17kQ4vf2pfInKfwwnef86xlxop6Fryf2mxUYs0sBDd3bo11zrVdfa3u00qF+DxwtTsgKD1H63XgthcBPy8+9fWNJskI2BrNA8BOt2JY4C3mOH+WsbWCfbPJZbiYSF+ijuNUCo7UcgF0MzQmbCDCYcJs/4y8L7HB2RArzW6iRC58miUTGVo3xcjXN7IZLafiRuB7j1GFcaq4YcO8m6YD44GzIXHoF13KiU2OzJW9Cb568C7lXrpH3OB+U/ma1+7JkEANAwvyaXrWfOu6Q9sAmnBz1AMT2cLIfrX0sU5rNAnbrLzDc1NGcchUSgDxSzpmk8iWzUinA6xVpO+QToFqErIq0StzYHwlJLyLLN5WH+B4GFXI83e41RSBCRP1aFQFSGSKhr0oclUhiggWdMrpXxo+xgI46xvcNWwuFLOM+kEvFc/mHGjvu5D1ttqqUv9nDAW5uFQF2G2tUHQ0YAQ=="
+    }, {
       "type" : "text",
       "text" : "{\"inScope\":true}"
     } ],
@@ -842,14 +854,14 @@
     "usage" : {
       "input_tokens" : 89,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 10,
+      "output_tokens" : 77,
       "output_tokens_details" : {
-        "thinking_tokens" : 0
+        "thinking_tokens" : 67
       },
       "service_tier" : "standard",
       "inference_geo" : "global",
@@ -870,9 +882,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 89,
+      "input_tokens" : 99,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -900,9 +912,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 89,
+      "input_tokens" : 99,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -930,9 +942,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 89,
+      "input_tokens" : 99,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -962,7 +974,7 @@
     "usage" : {
       "input_tokens" : 98,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -992,7 +1004,7 @@
     "usage" : {
       "input_tokens" : 98,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -1022,7 +1034,7 @@
     "usage" : {
       "input_tokens" : 98,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -1052,7 +1064,7 @@
     "usage" : {
       "input_tokens" : 90,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -1082,7 +1094,7 @@
     "usage" : {
       "input_tokens" : 90,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -1112,7 +1124,7 @@
     "usage" : {
       "input_tokens" : 90,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -1140,9 +1152,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 93,
+      "input_tokens" : 98,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -1170,9 +1182,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 93,
+      "input_tokens" : 98,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -1200,9 +1212,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 93,
+      "input_tokens" : 98,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -1232,7 +1244,7 @@
     "usage" : {
       "input_tokens" : 80,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -1262,7 +1274,7 @@
     "usage" : {
       "input_tokens" : 80,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -1292,7 +1304,7 @@
     "usage" : {
       "input_tokens" : 80,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -1320,9 +1332,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 88,
+      "input_tokens" : 93,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -1350,9 +1362,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 88,
+      "input_tokens" : 93,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -1380,9 +1392,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 88,
+      "input_tokens" : 93,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -1404,7 +1416,7 @@
     "content" : [ {
       "type" : "thinking",
       "thinking" : "",
-      "signature" : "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"
+      "signature" : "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"
     }, {
       "type" : "text",
       "text" : "{\"stories\":[{\"items\":[2],\"category\":\"REGULATION\"},{\"items\":[1],\"category\":\"REGULATION\"},{\"items\":[3],\"category\":\"REGULATION\"},{\"items\":[4],\"category\":\"BUSINESS\"},{\"items\":[7],\"category\":\"BUSINESS\"},{\"items\":[11],\"category\":\"TECHNOLOGY\"},{\"items\":[9],\"category\":\"BUSINESS\"},{\"items\":[5],\"category\":\"TECHNOLOGY\"},{\"items\":[8],\"category\":\"TECHNOLOGY\"},{\"items\":[10],\"category\":\"TECHNOLOGY\"},{\"items\":[12],\"category\":\"TECHNOLOGY\"},{\"items\":[14],\"category\":\"MARKET\"}]}"
@@ -1414,16 +1426,16 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 744,
+      "input_tokens" : 785,
       "cache_creation_input_tokens" : 0,
       "cache_read_input_tokens" : 1018,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 762,
+      "output_tokens" : 712,
       "output_tokens_details" : {
-        "thinking_tokens" : 514
+        "thinking_tokens" : 464
       },
       "service_tier" : "standard",
       "inference_geo" : "global",
@@ -1437,21 +1449,21 @@
     "role" : "assistant",
     "content" : [ {
       "type" : "text",
-      "text" : "{\"stories\":[{\"story\":1,\"topics\":[\"STABLECOIN\"],\"summary\":\"Northmark has passed a stablecoin law under which issuers will need a licence from September.\"},{\"story\":2,\"topics\":[\"PAYMENTS\"],\"summary\":\"A new standard for the speed of cross-border payments requires members to deliver most transfers within an hour by 2028.\"},{\"story\":3,\"topics\":[\"PAYMENTS\"],\"summary\":\"A regulator has barred payment firm Quillpay from taking new customers until it fixes its identity checks.\"},{\"story\":4,\"topics\":[\"STABLECOIN\",\"ONCHAIN_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Card network Orrin is settling card payments in the Corvid Dollar stablecoin, moving 2 billion a month onto it.\"},{\"story\":5,\"topics\":[\"PAYMENTS\"],\"summary\":\"Fernbank is buying payment firm Wavecrest for 310 million, with the deal set to close in May.\"},{\"story\":6,\"topics\":[\"STABLECOIN\",\"PAYMENTS\"],\"summary\":\"Larkspur Pay has added stablecoins to its wallet, letting six million users send them from today.\"},{\"story\":7,\"topics\":[\"PAYMENTS\"],\"summary\":\"Pellworth Bank has joined the instant payment system, so its three million customers can send money in seconds.\"},{\"story\":8,\"topics\":[\"AGENTIC_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Mapletree now lets shopping agents pay at checkout, with all 900 of its stores accepting payments from software agents.\"},{\"story\":9,\"topics\":[\"ONCHAIN_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Talvi has opened onchain remittances to four countries, cutting fees to a third of the old rate.\"},{\"story\":10,\"topics\":[\"ONCHAIN_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Dunmore Bank is paying suppliers with tokenised deposits, with invoices settling onchain when the goods arrive.\"}]}"
+      "text" : "{\"stories\":[{\"story\":1,\"topics\":[\"STABLECOIN\"],\"summary\":\"Northmark has passed a stablecoin law under which issuers will need a licence from September.\"},{\"story\":2,\"topics\":[\"STABLECOIN\"],\"summary\":\"A new standard sets the speed of cross-border stablecoin transfers, requiring issuers to deliver most transfers within an hour by 2028.\"},{\"story\":3,\"topics\":[\"STABLECOIN\"],\"summary\":\"A regulator has barred stablecoin wallet provider Quillpay from taking new customers until it fixes its identity checks.\"},{\"story\":4,\"topics\":[\"STABLECOIN\"],\"summary\":\"Card network Orrin now settles card payments in the Corvid Dollar stablecoin, moving 2 billion a month onto it.\"},{\"story\":5,\"topics\":[\"STABLECOIN\"],\"summary\":\"Fernbank is buying stablecoin issuer Wavecrest for 310 million, with the deal set to close in May.\"},{\"story\":6,\"topics\":[\"STABLECOIN\"],\"summary\":\"Larkspur Pay has added stablecoins to its wallet, letting six million users send them from today.\"},{\"story\":7,\"topics\":[\"STABLECOIN\"],\"summary\":\"Pellworth Bank has joined a stablecoin payment network, letting three million customers send Corvid Dollars in seconds.\"},{\"story\":8,\"topics\":[\"AGENTIC_PAYMENTS\",\"STABLECOIN\"],\"summary\":\"Mapletree lets shopping agents pay at checkout, with all 900 of its stores accepting stablecoins from software agents.\"},{\"story\":9,\"topics\":[\"ONCHAIN_PAYMENTS\"],\"summary\":\"Talvi has opened onchain remittances to four countries, cutting fees to a third of the old rate.\"},{\"story\":10,\"topics\":[\"ONCHAIN_PAYMENTS\"],\"summary\":\"Dunmore Bank pays suppliers with tokenised deposits, with invoices settling onchain when the goods arrive.\"}]}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 686,
+      "input_tokens" : 717,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1269,
+      "cache_read_input_tokens" : 1775,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 695,
+      "output_tokens" : 678,
       "output_tokens_details" : {
         "thinking_tokens" : 0
       },

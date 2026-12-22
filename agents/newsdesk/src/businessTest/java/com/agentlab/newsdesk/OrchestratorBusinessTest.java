@@ -39,7 +39,7 @@ class OrchestratorBusinessTest extends BusinessTest {
   @Test
   void shouldShowEveryWorkersStoryInTheOrderOfThePlan() {
     // given
-    var other = endTurn("{\"topics\":[\"PAYMENTS\"],\"summary\":\"Another story.\"}");
+    var other = endTurn("{\"topics\":[\"STABLECOIN\"],\"summary\":\"Another story.\"}");
     var plan = grouped(storyOf(Category.BUSINESS, 3, 9), storyOf(Category.REGULATION, 2));
     anthropic.replay(
         votes()
@@ -190,7 +190,7 @@ class OrchestratorBusinessTest extends BusinessTest {
   @Test
   void shouldSendEachWorkerOnlyItsOwnFencedItemsUnderOneCachedPrompt() {
     // given
-    var relevance = new PromptRegistry().load("relevance-rule", "v2").text().strip();
+    var relevance = new PromptRegistry().load("relevance-rule", "v3").text().strip();
     anthropic.replay(
         votes()
             .stage("plan", "items=1,2,3,4,5", endTurn(grouped(storyWith(2), storyWith(3))))
