@@ -2,11 +2,11 @@ package com.agentlab.newsdesk.evals;
 
 import com.agentlab.newsdesk.NewsdeskApplication;
 import com.agentlab.newsdesk.domain.digest.DigestEngine;
-import com.agentlab.newsdesk.domain.digest.Variant;
 import com.agentlab.newsdesk.domain.label.LabelSheetRepository;
 import com.agentlab.newsdesk.domain.newsday.NewsDayProvider;
 import com.agentlab.newsdesk.test.eval.DigestEval;
 import com.agentlab.newsdesk.test.eval.DigestResultsTable;
+import com.agentlab.newsdesk.test.eval.EvalPlan;
 import com.agentlab.newsdesk.test.eval.LabelledDays;
 import com.agentlab.platform.eval.CaseResult;
 import com.agentlab.platform.eval.EvalDatasets;
@@ -19,11 +19,9 @@ import com.agentlab.platform.test.postgres.SharedPostgres;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import lombok.extern.slf4j.Slf4j;
 
-import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import org.springframework.ai.chat.model.ChatModel;
@@ -32,18 +30,11 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 @Slf4j
 public final class NewsdeskEval {
 
-  private static final Path DATASET = Path.of("evals/fixture-days.yaml");
-  private static final Path RESULTS = Path.of("evals/fixture-days-results.md");
-  private static final Path TRANSCRIPTS = Path.of("build/eval-transcripts");
-
   private NewsdeskEval() {}
 
   public static void main(String[] args) {
-    var variants =
-        args.length == 0
-            ? List.of(Variant.values())
-            : Arrays.stream(args).map(Variant::of).toList();
-    var dataset = EvalDatasets.load(DATASET);
+    var plan = EvalPlan.of(List.of(args), System.getenv("NEWSDESK_CORPUS_DIR"));
+    var dataset = EvalDatasets.load(plan.dataset());
     var missed = new ArrayList<String>();
     try (var postgres = SharedPostgres.forThisProgram();
         var context =
@@ -53,7 +44,7 @@ public final class NewsdeskEval {
                         "--server.port=0",
                         "--management.otlp.metrics.export.enabled=false",
                         "--spring.ai.model.chat=anthropic",
-                        "--newsdesk.corpus.directory=fixture-days"))) {
+                        "--newsdesk.corpus.directory=" + plan.corpus()))) {
       var days =
           new LabelledDays(
                   context.getBean(NewsDayProvider.class),
@@ -65,12 +56,12 @@ public final class NewsdeskEval {
               (RecordingChatModel) context.getBean(ChatModel.class),
               context.getBean("modelCircuitBreaker", CircuitBreaker.class),
               context.getBean(AgentModelProperties.class));
-      for (var variant : variants) {
-        var report = eval.run(dataset, days, variant, TRANSCRIPTS);
+      for (var variant : plan.variants()) {
+        var report = eval.run(dataset, days, variant, plan.transcripts());
         report.results().forEach(NewsdeskEval::log);
-        DigestResultsTable.write(RESULTS, report, LocalDate.now(ZoneOffset.UTC));
+        DigestResultsTable.write(plan.results(), report, LocalDate.now(ZoneOffset.UTC));
         var verdict = PassRateGate.check(dataset, report);
-        log.info("{}: {}; results in {}", variant.id(), verdict.message(), RESULTS);
+        log.info("{}: {}; results in {}", variant.id(), verdict.message(), plan.results());
         if (!verdict.passed()) {
           missed.add(verdict.message());
         }

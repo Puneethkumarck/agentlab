@@ -43,7 +43,7 @@ agentlab:
 
 newsdesk:
   prompts:
-    relevance-rule: v2
+    relevance-rule: v3
     ranking-rule: v2
     baseline-system: v2
     news-day: v1
@@ -82,46 +82,46 @@ newsdesk:
       edit-draft: v1
       draft-story: v1
   variants:
-    # Starting numbers, tuned on the development day (#103). The token budget is base-tokens plus
-    # tokens-per-item for each item of the day.
+    # Measured on the development day (#103, the README says how). The token budget is base-tokens plus
+    # tokens-per-item for each item of the day; tokens-per-item is about twice the measured use.
     baseline:
       max-steps: 2
       base-tokens: 40000
-      tokens-per-item: 400
-      timeout: 240s
+      tokens-per-item: 600
+      timeout: 120s
     # Three calls and a repair for each. An item is sent up to three times, once per stage.
     chain:
       max-steps: 6
       base-tokens: 80000
-      tokens-per-item: 1200
-      timeout: 360s
+      tokens-per-item: 900
+      timeout: 180s
     # Up to twelve calls (select, group and a writer for each of 10 stories) and a repair for each.
     route:
       max-steps: 24
       base-tokens: 120000
-      tokens-per-item: 1200
-      timeout: 480s
+      tokens-per-item: 1300
+      timeout: 240s
     # Three votes for each item, group, write, and repair-calls for all of them together. Every vote
     # sends the whole relevance rule, and cached tokens count.
     parallel:
       repair-calls: 30
       base-tokens: 80000
-      tokens-per-item: 8000
-      timeout: 600s
+      tokens-per-item: 10400
+      timeout: 300s
     # One plan and a worker for each of 10 stories, and a repair for each. The workers share the
     # tokens the plan left.
     orchestrator-workers:
       max-steps: 22
       base-tokens: 120000
       tokens-per-item: 1200
-      timeout: 360s
+      timeout: 180s
     # Three drafts, a review of each, and a repair for each. An item is sent with every call. The
     # editor scores from 1 to 10; a draft at the pass mark or above is the answer.
     evaluator-optimizer:
       max-steps: 12
       base-tokens: 150000
-      tokens-per-item: 1200
-      timeout: 600s
+      tokens-per-item: 2600
+      timeout: 480s
       pass-mark: 8
   calls:
     # Model calls the votes and workers of all runs may have in flight together. No more than the

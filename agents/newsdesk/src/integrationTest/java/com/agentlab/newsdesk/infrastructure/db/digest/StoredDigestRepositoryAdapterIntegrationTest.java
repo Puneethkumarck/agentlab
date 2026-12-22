@@ -122,6 +122,20 @@ class StoredDigestRepositoryAdapterIntegrationTest extends NewsdeskIntegrationTe
   }
 
   @Test
+  void shouldFindNothingWhenTheStoredDigestNamesATopicThatIsGone() {
+    // given
+    digests.save(KEY, ANSWERED);
+    sql.execute(
+        "UPDATE newsdesk.stored_digest SET digest = replace(digest::text, 'STABLECOIN', 'PAYMENTS')::jsonb");
+
+    // when
+    var stored = digests.find(KEY, DAY);
+
+    // then
+    assertThat(stored).isEmpty();
+  }
+
+  @Test
   void shouldFailToFindButNotToSaveWhenTheDatabaseIsDown() {
     // given
     var nowhere = new DriverManagerDataSource("jdbc:postgresql://localhost:1/none");

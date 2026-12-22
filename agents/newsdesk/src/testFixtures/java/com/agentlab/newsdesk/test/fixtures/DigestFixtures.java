@@ -44,7 +44,7 @@ public final class DigestFixtures {
   }
 
   public static DraftStory draft(Integer... items) {
-    return new DraftStory(List.of(items), Category.BUSINESS, List.of(Topic.PAYMENTS), SUMMARY);
+    return new DraftStory(List.of(items), Category.BUSINESS, List.of(Topic.STABLECOIN), SUMMARY);
   }
 
   public static List<DraftStory> drafts(int count) {
@@ -58,7 +58,7 @@ public final class DigestFixtures {
   }
 
   public static DraftStory draftOf(Category category, Integer... items) {
-    return new DraftStory(List.of(items), category, List.of(Topic.PAYMENTS), SUMMARY);
+    return new DraftStory(List.of(items), category, List.of(Topic.STABLECOIN), SUMMARY);
   }
 
   public static StoryGroup groupOf(Category category, Integer... items) {
@@ -70,7 +70,7 @@ public final class DigestFixtures {
   }
 
   public static String writtenStory() {
-    return "{\"topics\":[\"PAYMENTS\"],\"summary\":\"%s\"}".formatted(SUMMARY);
+    return "{\"topics\":[\"STABLECOIN\"],\"summary\":\"%s\"}".formatted(SUMMARY);
   }
 
   public static StoryGroup group(Integer... items) {
@@ -82,7 +82,7 @@ public final class DigestFixtures {
   }
 
   public static StoryText storyText(int story) {
-    return new StoryText(story, List.of(Topic.PAYMENTS), SUMMARY);
+    return new StoryText(story, List.of(Topic.STABLECOIN), SUMMARY);
   }
 
   public static List<StoryText> storyTexts(int count) {
@@ -95,7 +95,7 @@ public final class DigestFixtures {
   }
 
   public static String story(String summary, int... items) {
-    return "{\"citations\":[%s],\"category\":\"BUSINESS\",\"topics\":[\"PAYMENTS\"],\"summary\":\"%s\"}"
+    return "{\"citations\":[%s],\"category\":\"BUSINESS\",\"topics\":[\"STABLECOIN\"],\"summary\":\"%s\"}"
         .formatted(Arrays.stream(items).mapToObj(String::valueOf).collect(joining(",")), summary);
   }
 
@@ -140,7 +140,7 @@ public final class DigestFixtures {
     return grouped(
         IntStream.rangeClosed(1, stories)
             .mapToObj(
-                "{\"story\":%d,\"topics\":[\"PAYMENTS\"],\"summary\":\"A bank moved money.\"}"
+                "{\"story\":%d,\"topics\":[\"STABLECOIN\"],\"summary\":\"A bank moved money.\"}"
                     ::formatted)
             .toArray(String[]::new));
   }
@@ -148,7 +148,7 @@ public final class DigestFixtures {
   public static StoryResponse storyOf(NewsDayState state, String summary, int... items) {
     return new StoryResponse(
         "BUSINESS",
-        List.of("PAYMENTS"),
+        List.of("STABLECOIN"),
         summary,
         Arrays.stream(items).mapToObj(number -> citation(item(state, number))).toList());
   }

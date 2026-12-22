@@ -14,8 +14,8 @@ class SchemaReportTest {
       delimiter = '|',
       quoteCharacter = '~',
       value = {
-        "{\"stories\":[{\"category\":\"Regulation\",\"topics\":[\"STABLECOIN\",\"payments\"]}]}"
-            + " | [Regulation, payments]",
+        "{\"stories\":[{\"category\":\"Regulation\",\"topics\":[\"STABLECOIN\",\"onchain_payments\"]}]}"
+            + " | [Regulation, onchain_payments]",
         "{\"stories\":[{\"category\":\"REGULATION\",\"topics\":[\"STABLECOIN\"]}]} | []",
         "no JSON | []"
       })

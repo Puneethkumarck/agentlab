@@ -17,7 +17,7 @@ class RouteReplyMapperTest {
   @Test
   void shouldGiveTheReplyTheNumberOfItsStory() {
     // given
-    var topics = List.of(Topic.STABLECOIN, Topic.PAYMENTS);
+    var topics = List.of(Topic.STABLECOIN, Topic.ONCHAIN_PAYMENTS);
 
     // when
     var text = mapper.toDomain(4, new StoryReply(topics, "A bank moved."));
