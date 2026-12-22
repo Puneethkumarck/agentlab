@@ -294,11 +294,33 @@ class AnswerGradersOfTheLawTest {
         arguments(List.of(), "path: no lookup"),
         arguments(
             List.of("read_provision", "search_provisions"),
-            "path: the first lookup is read_provision, not search_provisions"),
+            "path: the first lookup is read_provision, not one of [search_provisions]"),
         arguments(
             List.of("search_provisions", "follow_references"),
             "path: used follow_references, which the variant search does not have"),
         arguments(Collections.nCopies(12, "search_provisions"), null));
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      nullValues = "none",
+      value = {
+        "search_provisions follow_references read_provision|none",
+        "look_up_term follow_references|none",
+        "follow_references search_provisions|path: the first lookup is follow_references, not one of"
+            + " [look_up_term, search_provisions]",
+        "search_provisions run_sql|path: used run_sql, which the variant graph does not have",
+      })
+  void shouldLetARunOfTheGraphBeginWithASearchOrATerm(String tools, String expected) {
+    // given
+    var grader = new PathGrader(EvalVariant.GRAPH);
+
+    // when
+    var failure = grader.failure(CASE, lookingUp(List.of(tools.split(" "))));
+
+    // then
+    assertThat(failure.orElse(null)).isEqualTo(expected);
   }
 
   @ParameterizedTest

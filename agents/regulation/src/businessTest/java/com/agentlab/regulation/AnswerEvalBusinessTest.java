@@ -3,9 +3,13 @@ package com.agentlab.regulation;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.claims;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.failQuestion;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.follow;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.lookUp;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.notFound;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.read;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.searchFor;
+import static com.agentlab.regulation.test.eval.EvalVariant.GRAPH;
+import static com.agentlab.regulation.test.eval.EvalVariant.SEARCH;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
@@ -74,7 +78,7 @@ class AnswerEvalBusinessTest {
   void shouldAskGradeAndReportEachQuestion() throws IOException {
     // given
     var eval = new AnswerEval(evals, CORPUS);
-    var saved = eval.ask(run, List.of(), SCRIPTED_MODEL);
+    var saved = eval.ask(new EvalArguments(run, List.of(), SEARCH, true), SCRIPTED_MODEL);
 
     // when
     var report = eval.grade(saved);
@@ -85,7 +89,7 @@ class AnswerEvalBusinessTest {
         .containsExactly(List.of(), List.of("must cite: lantern:2(2)"), List.of());
     assertThat(Files.readString(evals.resolve("results.md")))
         .contains(
-            "| claude-opus-5-5 | search | 2/3 (67%) | 0/1 (0%) | 1/2 | 0 | 0.0021 | 0.0072 | 3 | 360 | 360 |",
+            "| claude-opus-5-5 | search | 2/3 (67%) | 0/1 (0%) | 0 | 1/2 | 0 | 0.0021 | 0.0072 | 3 | 360 | 360 |",
             "| claude-opus-5-5 | search | before-sale | direct | no | yes | no | 0.0016 | 2 | 240 |",
             "| claude-opus-5-5 | search | interest | not-found | no | yes | no | 0.0024 | 3 | 360 |");
     assertThat(anthropic.messageRequestsFor(SONNET).getFirst().get("messages").toString())
@@ -99,7 +103,7 @@ class AnswerEvalBusinessTest {
   void shouldGradeASavedRunAgainWithoutAModel() throws IOException {
     // given
     var eval = new AnswerEval(evals, CORPUS);
-    eval.run(new EvalArguments(run, List.of(), true), SCRIPTED_MODEL);
+    eval.run(new EvalArguments(run, List.of(), SEARCH, true), SCRIPTED_MODEL);
     var key = evals.resolve("must-cite.yaml");
     Files.writeString(
         key,
@@ -112,7 +116,7 @@ class AnswerEvalBusinessTest {
     var relabelled = new AnswerEval(evals, CORPUS);
 
     // when
-    relabelled.run(new EvalArguments(run, List.of(), false));
+    relabelled.run(new EvalArguments(run, List.of(), SEARCH, false));
 
     // then
     assertThat(Files.readString(evals.resolve("results.md")))
@@ -125,11 +129,11 @@ class AnswerEvalBusinessTest {
   void shouldGoOnWithTheQuestionsTheRunLacks() {
     // given
     var eval = new AnswerEval(evals, CORPUS);
-    eval.ask(run, List.of("before-sale", "record"), SCRIPTED_MODEL);
+    eval.ask(new EvalArguments(run, List.of("before-sale", "record"), SEARCH, true), SCRIPTED_MODEL);
     SharedWireMock.server().resetRequests();
 
     // when
-    var report = eval.run(new EvalArguments(run, List.of(), true), SCRIPTED_MODEL);
+    var report = eval.run(new EvalArguments(run, List.of(), SEARCH, true), SCRIPTED_MODEL);
 
     // then
     assertThat(anthropic.messageRequestsFor(OPUS)).hasSize(3);
@@ -140,11 +144,11 @@ class AnswerEvalBusinessTest {
   void shouldNotGoOnWithoutAKey() {
     // given
     var eval = new AnswerEval(evals, CORPUS);
-    eval.ask(run, List.of("before-sale", "record"), SCRIPTED_MODEL);
+    eval.ask(new EvalArguments(run, List.of("before-sale", "record"), SEARCH, true), SCRIPTED_MODEL);
 
     // when
     var thrown =
-        catchThrowable(() -> eval.run(new EvalArguments(run, List.of(), false), SCRIPTED_MODEL));
+        catchThrowable(() -> eval.run(new EvalArguments(run, List.of(), SEARCH, false), SCRIPTED_MODEL));
 
     // then
     assertThat(thrown)
@@ -159,7 +163,7 @@ class AnswerEvalBusinessTest {
     var eval = new AnswerEval(evals, CORPUS);
 
     // when
-    var report = eval.run(new EvalArguments(run, List.of("before-sale"), true), SCRIPTED_MODEL);
+    var report = eval.run(new EvalArguments(run, List.of("before-sale"), SEARCH, true), SCRIPTED_MODEL);
 
     // then
     assertThat(report).isEmpty();
@@ -171,13 +175,13 @@ class AnswerEvalBusinessTest {
   void shouldNotGoOnWithAnotherTokenBudget() {
     // given
     var eval = new AnswerEval(evals, CORPUS);
-    eval.ask(run, List.of("before-sale"), SCRIPTED_MODEL);
+    eval.ask(new EvalArguments(run, List.of("before-sale"), SEARCH, true), SCRIPTED_MODEL);
     var settings =
         Stream.concat(Stream.of(SCRIPTED_MODEL), Stream.of("--regulation.run.token-budget=90000"))
             .toArray(String[]::new);
 
     // when
-    var thrown = catchThrowable(() -> eval.ask(run, List.of(), settings));
+    var thrown = catchThrowable(() -> eval.ask(new EvalArguments(run, List.of(), SEARCH, true), settings));
 
     // then
     assertThat(thrown)
@@ -193,7 +197,7 @@ class AnswerEvalBusinessTest {
     var eval = new AnswerEval(evals, CORPUS);
 
     // when
-    var thrown = catchThrowable(() -> eval.ask(run, List.of("befor-sale"), SCRIPTED_MODEL));
+    var thrown = catchThrowable(() -> eval.ask(new EvalArguments(run, List.of("befor-sale"), SEARCH, true), SCRIPTED_MODEL));
 
     // then
     assertThat(thrown)
@@ -207,11 +211,11 @@ class AnswerEvalBusinessTest {
     var questions = evals.resolve("questions.yaml");
     Files.writeString(questions, Files.readString(questions).replace("1.00", "0.003"));
     var eval = new AnswerEval(evals, CORPUS);
-    eval.ask(run, List.of("before-sale"), SCRIPTED_MODEL);
+    eval.ask(new EvalArguments(run, List.of("before-sale"), SEARCH, true), SCRIPTED_MODEL);
 
     // when
     var thrown =
-        catchThrowable(() -> eval.run(new EvalArguments(run, List.of(), true), SCRIPTED_MODEL));
+        catchThrowable(() -> eval.run(new EvalArguments(run, List.of(), SEARCH, true), SCRIPTED_MODEL));
 
     // then
     assertThat(thrown).isInstanceOf(CostCapExceededException.class);
@@ -231,7 +235,7 @@ class AnswerEvalBusinessTest {
 
     // when
     var thrown =
-        catchThrowable(() -> eval.run(new EvalArguments(run, List.of(), true), SCRIPTED_MODEL));
+        catchThrowable(() -> eval.run(new EvalArguments(run, List.of(), SEARCH, true), SCRIPTED_MODEL));
 
     // then
     assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("[record]");
@@ -247,17 +251,71 @@ class AnswerEvalBusinessTest {
         OPUS, Stream.of(BEFORE_SALE, INTEREST).flatMap(Stream::of).toArray(String[]::new));
     var failure = failQuestion("What does the record of a keeper show?");
     var eval = new AnswerEval(evals, CORPUS);
-    eval.ask(run, List.of(), SCRIPTED_MODEL);
+    eval.ask(new EvalArguments(run, List.of(), SEARCH, true), SCRIPTED_MODEL);
     SharedWireMock.server().removeStub(failure);
     SharedWireMock.server().resetScenarios();
     anthropic.stubConversationFor(OPUS, RECORD);
 
     // when
-    var report = eval.run(new EvalArguments(run, List.of(), true), SCRIPTED_MODEL);
+    var report = eval.run(new EvalArguments(run, List.of(), SEARCH, true), SCRIPTED_MODEL);
 
     // then
     assertThat(report.orElseThrow().results())
         .extracting(result -> result.run().outcome())
         .containsExactly("ANSWERED", "ANSWERED", "NOT_FOUND");
+  }
+
+  @Test
+  void shouldGradeTheGraphByItsOwnPathAndCountItsUse() throws IOException {
+    // given
+    SharedWireMock.server().resetAll();
+    anthropic.stubConversationFor(
+        OPUS,
+        lookUp("toolu_1", "paper lantern"),
+        follow("toolu_2", "lantern:4", "out"),
+        claims("toolu_3", "lantern:3(1)(a)"),
+        searchFor("toolu_4", "record of the keeper"),
+        read("toolu_5", "lantern:3(1)(b)"),
+        claims("toolu_6", "lantern:3(1)(b)"),
+        follow("toolu_7", "lantern:3(2)", "out"),
+        notFound("toolu_8", "interest", "Regulation (EU) 2023/1114"));
+    anthropic.stubConversationFor(
+        SONNET, endTurn("{\"verdict\":\"pass\",\"reason\":\"The point says so.\"}"));
+    var eval = new AnswerEval(evals, CORPUS);
+
+    // when
+    var report = eval.run(new EvalArguments(run, List.of(), GRAPH, true), SCRIPTED_MODEL);
+
+    // then
+    assertThat(report.orElseThrow().results())
+        .extracting(CaseResult::failures)
+        .containsExactly(
+            List.of(),
+            List.of("must cite: lantern:2(2)"),
+            List.of(
+                "path: the first lookup is follow_references, not one of [look_up_term,"
+                    + " search_provisions]"));
+    assertThat(Files.readString(evals.resolve("results.md")))
+        .contains("| claude-opus-5-5 | graph | 1/3 (33%) | 0/1 (0%) | 2 |");
+  }
+
+  @Test
+  void shouldNotGoOnWithAnotherVariant() {
+    // given
+    var eval = new AnswerEval(evals, CORPUS);
+    eval.ask(new EvalArguments(run, List.of("before-sale"), SEARCH, true), SCRIPTED_MODEL);
+    SharedWireMock.server().resetRequests();
+
+    // when
+    var thrown =
+        catchThrowable(
+            () -> eval.ask(new EvalArguments(run, List.of(), GRAPH, true), SCRIPTED_MODEL));
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("search")
+        .hasMessageContaining("graph");
+    assertThat(anthropic.messageRequests()).isEmpty();
   }
 }
