@@ -151,6 +151,42 @@ answers:
       - provision: mica:48(1)
         quote: is authorised as a credit institution or as an electronic money institution
 
+  # With the e-money directive (#251).
+  e-money-definition:
+    kind: definition
+    must-cite:
+      - provision: emd:2(2)
+        quote: stored monetary value as represented by a claim on the issuer
+  prepaid-card-fee:
+    kind: direct
+    must-cite:
+      - provision: emd:11(4)
+        quote: only if stated in the contract in accordance with paragraph 3
+  e-money-licence-capital:
+    kind: direct
+    must-cite:
+      - provision: emd:4
+        quote: of not less than EUR 350 000
+  # MiCA's Article 48(4) lifts its licence for issuers exempt under the directive's Article 9(1),
+  # and only that article holds the amount.
+  small-token-issuer:
+    kind: second-provision
+    decides: true
+    must-cite:
+      - provision: mica:48(4)
+        quote: shall not apply to issuers of e-money tokens exempted
+      - provision: emd:9(1)(a)
+        quote: amounts to no more than EUR 5 000 000
+  # MiCA's Article 54 speaks of funds safeguarded under the directive's Article 7(1), which sets the time.
+  paid-by-card:
+    kind: second-provision
+    decides: true
+    must-cite:
+      - provision: mica:54(a)
+        quote: at least 30 % of the funds received
+      - provision: emd:7(1)
+        quote: safeguarded by no later than five business days
+
   payment-services:
     kind: not-found
     outside-act: Directive (EU) 2015/2366

@@ -25,7 +25,7 @@ Agent 4 answers one question about the law from the acts it holds. This page cov
 | Invented law | The model cites a provision that does not exist, or that it never read | Code checks each citation against the text the run gave the model, and writes the pinpoint and the text itself. One repair, then no answer. | `GivenProvisionsTest`, `AnswerValidatorTest`, `AnswerBusinessTest` |
 | Wider scope than asked | The model looks into an act that the question leaves out | The limit is applied in code. `look_up_term` may name one act, which can only narrow the limit. A reference into another act shows its address without the text. | `ActLimitBusinessTest`, `GraphLookupTest`, `OneSearchBusinessTest` |
 | Runaway cost | The model keeps looking things up | Limits on steps, tokens, time and repeated calls, and on the size of each result | `RunLimitsBusinessTest`, `RunTimeoutBusinessTest`, `OneSearchLimitsBusinessTest`, `LongProvisionBusinessTest` |
-| Data leaks | Personal data in a question reaches a log or a trace | The platform's guards and masking, as in the research assistant. The law itself passes both unchanged. | `MicaGuardsTest`, and platform-core's own tests |
+| Data leaks | Personal data in a question reaches a log or a trace | The platform's guards and masking, as in the research assistant. The law itself passes both unchanged. | `CorpusGuardsTest`, and platform-core's own tests |
 
 ## Known limits
 

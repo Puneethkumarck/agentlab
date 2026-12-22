@@ -2,11 +2,13 @@ package com.agentlab.regulation.infrastructure.corpus;
 
 import static java.util.stream.Collectors.counting;
 import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.toSet;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.eval.EvalDataset;
 import com.agentlab.platform.eval.EvalDatasets;
 import com.agentlab.regulation.application.config.CorpusProperties;
+import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.test.eval.AnswerKey;
 import com.agentlab.regulation.test.eval.KeyedQuestion;
 import com.agentlab.regulation.test.eval.KeyedQuestion.Kind;
@@ -14,6 +16,7 @@ import com.agentlab.regulation.test.eval.KeyedQuestion.Kind;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
@@ -60,6 +63,26 @@ class CommittedKeyTest {
     assertThat(kinds.get(Kind.SECOND_PROVISION)).isGreaterThanOrEqualTo(5);
     assertThat(kinds.get(Kind.NOT_FOUND)).isGreaterThanOrEqualTo(3);
     assertThat(kinds).containsKeys(Kind.values());
+  }
+
+  @Test
+  void shouldAskAboutTheEMoneyDirectiveAloneAndTogetherWithMica() {
+    // when
+    var actsOfEachAnswer =
+        KEY.answers().values().stream()
+            .map(answer ->
+                answer.mustCite().stream()
+                    .map(cited -> ProvisionAddress.parse(cited.provision()).act())
+                    .collect(toSet()))
+            .toList();
+
+    // then
+    assertThat(actsOfEachAnswer)
+        .filteredOn(acts -> acts.contains("emd"))
+        .hasSizeGreaterThanOrEqualTo(4);
+    assertThat(actsOfEachAnswer)
+        .filteredOn(acts -> acts.equals(Set.of("mica", "emd")))
+        .hasSizeGreaterThanOrEqualTo(2);
   }
 
   @Test

@@ -8,10 +8,9 @@ import com.agentlab.platform.guard.Guard;
 import com.agentlab.platform.guard.InjectionMarkerGuard;
 import com.agentlab.platform.guard.PiiGuard;
 import com.agentlab.platform.masking.PiiMasker;
+import com.agentlab.regulation.application.config.CorpusProperties;
 import com.agentlab.regulation.domain.corpus.Provision;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
@@ -20,15 +19,21 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mapstruct.factory.Mappers;
 
-class MicaGuardsTest {
+class CorpusGuardsTest {
 
   private static List<Provision> provisions;
 
   @BeforeAll
-  static void parse() throws IOException {
+  static void read() {
     provisions =
-        new EuActParser().parse("mica", Files.readString(Path.of("corpus/mica-2024-01-09.xhtml")));
+        new CorpusFolderAdapter(
+                new CorpusProperties(Path.of("corpus")),
+                new EuActParser(),
+                new EuDivisionParser(),
+                Mappers.getMapper(ManifestMapper.class))
+            .read().stream().flatMap(act -> act.provisions().stream()).toList();
   }
 
   static Stream<Guard> guards() {

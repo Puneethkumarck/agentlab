@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 @Component
 class EuActParser {
 
-  static final int VERSION = 2;
+  static final int VERSION = 3;
 
   private static final Pattern ARTICLE_NUMBER = Pattern.compile("Article (\\d+[a-z]*)");
   private static final Pattern POINT = Pattern.compile("\\(?(?<label>[0-9A-Za-z]+)[.)]");
