@@ -38,7 +38,7 @@ public class SessionHandler {
 
   public StudySession close(Learner learner, UUID id) {
     var closed = sessions.close(learner, id).orElseThrow(() -> SessionNotFoundException.of(id));
-    episodes.writeMissing(learner);
+    episodes.writeUntried(learner);
     return closed;
   }
 }

@@ -36,6 +36,9 @@ public record Episode(
     if (concepts.stream().distinct().count() < concepts.size()) {
       problems.add("concepts names a concept twice");
     }
+    if ((hard + nextStep).indexOf('\0') >= 0) {
+      problems.add("the episode holds a NUL character");
+    }
     if (nextStep.isBlank()) {
       problems.add("nextStep is blank");
     }
@@ -44,7 +47,7 @@ public record Episode(
     return List.copyOf(problems);
   }
 
-  public String searchText(Course course) {
+  public String recallText(Course course) {
     var titles = concepts.stream().map(concept -> course.concept(concept).title() + ".");
     return Stream.concat(titles, Stream.of(hard, nextStep))
         .filter(part -> !part.isBlank())

@@ -19,6 +19,8 @@ public interface StudySessionRepository {
 
   List<StudySession> takeWithoutEpisode(Learner learner);
 
+  List<StudySession> takeWithUntriedEpisode(Learner learner);
+
   Optional<HeldSession> hold(Learner learner, UUID id, Duration lease);
 
   void store(HeldSession held, @Nullable Summary summary, Turn turn);

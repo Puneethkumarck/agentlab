@@ -37,6 +37,10 @@ When no episode can be written, the session SHALL be closed all the same. The ep
 - **WHEN** no model is available while a session is closed, and the learner then opens another one
 - **THEN** the session is closed, and its episode is written before the new session is returned
 
+#### Scenario: Closed twice
+- **WHEN** a learner closes a session again whose episode has failed
+- **THEN** no model is called, and no attempt is used up
+
 #### Scenario: Given up
 - **WHEN** an episode has failed three times
 - **THEN** no model is asked for it again

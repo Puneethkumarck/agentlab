@@ -31,7 +31,7 @@ public class EpisodeRepositoryAdapter implements EpisodeRepository {
         UPDATE coach.learner_session SET episode_attempts_left = 0
         WHERE id = (SELECT id FROM session)
       )
-      INSERT INTO coach.episode (session_id, learner, closed_at, concepts, hard, next_step, search_text, embedding)
+      INSERT INTO coach.episode (session_id, learner, closed_at, concepts, hard, next_step, recall_text, embedding)
       SELECT id, learner, closed_at, CAST(? AS text[]), ?, ?, ?, CAST(? AS public.vector) FROM session
       ON CONFLICT DO NOTHING
       """;
@@ -91,7 +91,7 @@ public class EpisodeRepositoryAdapter implements EpisodeRepository {
   private final DSLContext database;
 
   @Override
-  public boolean add(Learner learner, Episode episode, String searchText, Embedding embedding) {
+  public boolean add(Learner learner, Episode episode, String recallText, Embedding embedding) {
     return database.execute(
             ADD,
             episode.session().toString(),
@@ -99,7 +99,7 @@ public class EpisodeRepositoryAdapter implements EpisodeRepository {
             episode.concepts().toArray(String[]::new),
             episode.hard(),
             episode.nextStep(),
-            searchText,
+            recallText,
             embedding.values().toString())
         == 1;
   }
@@ -112,7 +112,7 @@ public class EpisodeRepositoryAdapter implements EpisodeRepository {
   }
 
   @Override
-  public List<Episode> search(Learner learner, RecallQuery query, Embedding embedding) {
+  public List<Episode> recall(Learner learner, RecallQuery query, Embedding embedding) {
     return database
         .fetch(RANKED, embedding.values().toString(), query.words(), learner.name())
         .map(EpisodeRepositoryAdapter::episode);

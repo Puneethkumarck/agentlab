@@ -39,6 +39,6 @@ public class RecallTool {
       ToolContext context) {
     var learner = TurnRunContext.from(context).learner();
     var recall = new RecallQuery(Objects.requireNonNullElse(query, ""));
-    return mapper.toResult(episodes.search(learner, recall, embedder.embedQuery(recall)));
+    return mapper.toResult(episodes.recall(learner, recall, embedder.embedQuery(recall)));
   }
 }

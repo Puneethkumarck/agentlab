@@ -190,11 +190,12 @@ class EpisodesBusinessTest extends BusinessTest {
     anthropic.stubConversation(
         episodeReply(GUSTS, TREES, "wind"), reply("toolu_2", "Hello again."));
 
-    // when
     var next = coach.open(learner);
 
-    // then
+    // when
     coach.send(next, "I am back.");
+
+    // then
     assertThat(closed.closedAt()).isNotNull();
     assertThat(coach.read(session)).isEqualTo(closed);
     assertThat(textOf(anthropic.messageRequests().getLast())).contains(GUSTS);
@@ -313,13 +314,48 @@ class EpisodesBusinessTest extends BusinessTest {
     anthropic.stubConversationFor(
         FALLBACK, episodeReply(GUSTS, TREES, "wind"), reply("toolu_2", "Hello again."));
 
+    var next = coach.open(learner);
+
     // when
-    coach.close(session);
+    coach.send(next, "I am back.");
 
     // then
     assertThat(output.getOut())
         .containsPattern("\"model\":\"" + FALLBACK + "\"[^\n]*coach-episode@v1");
-    coach.send(coach.open(learner), "I am back.");
     assertThat(textOf(anthropic.messageRequestsFor(FALLBACK).getLast())).contains(GUSTS);
+  }
+
+  @Test
+  void shouldNotTryAgainWhenAClosedSessionIsClosedAgain() {
+    // given
+    anthropic.stubConversation(reply("toolu_1", "Hello."), refusal());
+    var session = coach.open(learner);
+    coach.send(session, "Hello.");
+    var closed = coach.close(session);
+
+    // when
+    var again = coach.close(session);
+
+    // then
+    assertThat(again).isEqualTo(closed);
+    assertThat(anthropic.messageRequests()).hasSize(2);
+  }
+
+  @Test
+  void shouldRepairAnEpisodeThatPostgresCannotStore() {
+    // given
+    anthropic.stubConversation(
+        reply("toolu_1", "Hello."),
+        episodeReply("", "Go\0on."),
+        episodeReply(GUSTS, TREES, "wind"),
+        reply("toolu_2", "Hello again."));
+    coach.send(coach.open(learner), "Hello.");
+    var next = coach.open(learner);
+
+    // when
+    coach.send(next, "I am back.");
+
+    // then
+    assertThat(textOf(anthropic.messageRequests().getLast())).contains(GUSTS);
   }
 }

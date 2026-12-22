@@ -156,6 +156,23 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
   }
 
   @Test
+  void shouldGiveASessionWithAnUntriedEpisodeOnce() {
+    // given
+    var session = sessions.open(learner);
+    storeNext(sessions, session, null, turn(1));
+    var closed = sessions.close(learner, session.id()).orElseThrow();
+
+    // when
+    var taken =
+        IntStream.range(0, 2)
+            .mapToObj(attempt -> sessions.takeWithUntriedEpisode(learner))
+            .toList();
+
+    // then
+    assertThat(taken).containsExactly(List.of(closed), List.of());
+  }
+
+  @Test
   void shouldGiveTheSessionThatWasClosedLastFirst() {
     // given
     var first = sessions.open(learner);

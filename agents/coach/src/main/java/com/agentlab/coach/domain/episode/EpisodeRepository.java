@@ -7,9 +7,9 @@ import java.util.Optional;
 
 public interface EpisodeRepository {
 
-  boolean add(Learner learner, Episode episode, String searchText, Embedding embedding);
+  boolean add(Learner learner, Episode episode, String recallText, Embedding embedding);
 
   Optional<Episode> newest(Learner learner);
 
-  List<Episode> search(Learner learner, RecallQuery query, Embedding embedding);
+  List<Episode> recall(Learner learner, RecallQuery query, Embedding embedding);
 }

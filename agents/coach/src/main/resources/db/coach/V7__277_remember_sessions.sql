@@ -7,7 +7,7 @@ ALTER TABLE learner_session
     ADD COLUMN episode_attempts_left INTEGER NOT NULL DEFAULT 0 CHECK (episode_attempts_left >= 0),
     ADD CONSTRAINT episode_after_closing CHECK (episode_attempts_left = 0 OR closed_at IS NOT NULL);
 
--- What happened in a closed session. search_text is what words and embedding are made from.
+-- What happened in a closed session. recall_text is what words and embedding are made from.
 CREATE TABLE episode (
     session_id  VARCHAR(255)       PRIMARY KEY REFERENCES learner_session (id) ON DELETE CASCADE,
     learner     VARCHAR(64)        NOT NULL,
@@ -15,8 +15,8 @@ CREATE TABLE episode (
     concepts    TEXT[]             NOT NULL,
     hard        TEXT               NOT NULL,
     next_step   TEXT               NOT NULL,
-    search_text TEXT               NOT NULL,
-    words       TSVECTOR           NOT NULL GENERATED ALWAYS AS (to_tsvector('english', search_text)) STORED,
+    recall_text TEXT               NOT NULL,
+    words       TSVECTOR           NOT NULL GENERATED ALWAYS AS (to_tsvector('english', recall_text)) STORED,
     embedding   public.vector(384) NOT NULL
 );
 

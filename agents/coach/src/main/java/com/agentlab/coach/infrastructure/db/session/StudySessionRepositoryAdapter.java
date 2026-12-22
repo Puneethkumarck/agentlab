@@ -124,15 +124,13 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
   @Override
   @Transactional
   public List<StudySession> takeWithoutEpisode(Learner learner) {
-    return database
-        .update(SESSIONS)
-        .set(EPISODE_ATTEMPTS_LEFT, EPISODE_ATTEMPTS_LEFT.minus(1))
-        .where(LEARNER.eq(learner.name()))
-        .and(EPISODE_ATTEMPTS_LEFT.gt(0))
-        .returning(ID, LEARNER, OPENED_AT, CLOSED_AT, FORKED_FROM, FORKED_AFTER_TURN)
-        .fetch()
-        .sortDesc(CLOSED_AT)
-        .map(this::session);
+    return take(learner, EPISODE_ATTEMPTS_LEFT.gt(0));
+  }
+
+  @Override
+  @Transactional
+  public List<StudySession> takeWithUntriedEpisode(Learner learner) {
+    return take(learner, EPISODE_ATTEMPTS_LEFT.eq(EPISODE_ATTEMPTS));
   }
 
   @Override
@@ -200,6 +198,18 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
             });
     database.deleteFrom(SESSIONS).where(ID.in(ids)).execute();
     ids.forEach(sessionLog::delete);
+  }
+
+  private List<StudySession> take(Learner learner, Condition owing) {
+    return database
+        .update(SESSIONS)
+        .set(EPISODE_ATTEMPTS_LEFT, EPISODE_ATTEMPTS_LEFT.minus(1))
+        .where(LEARNER.eq(learner.name()))
+        .and(owing)
+        .returning(ID, LEARNER, OPENED_AT, CLOSED_AT, FORKED_FROM, FORKED_AFTER_TURN)
+        .fetch()
+        .sortDesc(CLOSED_AT)
+        .map(this::session);
   }
 
   private boolean endHold(HeldSession held) {

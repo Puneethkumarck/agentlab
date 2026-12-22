@@ -195,7 +195,7 @@ class TurnsBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldRefuseTheSecondOfTwoTurnsAndACloseWhileTheFirstRuns() {
+  void shouldRefuseAnotherTurnAnotherSessionAndACloseWhileATurnRuns() {
     // given
     anthropic.stubSlowConversation(Duration.ofSeconds(2), reply("toolu_1", "Hello."));
     var session = coach.open(learner);
@@ -206,6 +206,7 @@ class TurnsBusinessTest extends BusinessTest {
     var responses =
         List.of(
             coach.refusedTurn(session, ASK_WIND),
+            refused(HttpMethod.POST, "/v1/learners/" + learner + "/sessions"),
             refused(HttpMethod.POST, CoachClient.path(session) + "/close"));
 
     // then
@@ -222,6 +223,7 @@ class TurnsBusinessTest extends BusinessTest {
         });
     assertThat(first.join().outcome()).isEqualTo(RunOutcome.ANSWERED);
     assertThat(anthropic.messageRequests()).hasSize(1);
+    assertThat(coach.read(session).closedAt()).isNull();
     assertThat(messagesOf(coach.read(session))).containsExactly("Good morning");
   }
 }

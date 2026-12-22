@@ -49,7 +49,7 @@ class EpisodeRepositoryAdapterIntegrationTest extends EpisodeIntegrationTest {
   @Test
   void shouldFindNothingForALearnerWithoutEpisodes() {
     // when
-    var found = episodes.search(learner, GUST, pointingAt(1));
+    var found = episodes.recall(learner, GUST, pointingAt(1));
 
     // then
     assertThat(found).isEmpty();
@@ -65,7 +65,7 @@ class EpisodeRepositoryAdapterIntegrationTest extends EpisodeIntegrationTest {
     var neither = add(learner, "a tree", between(1, 2, 0.6f));
 
     // when
-    var found = episodes.search(learner, GUST, pointingAt(1));
+    var found = episodes.recall(learner, GUST, pointingAt(1));
 
     // then
     assertThat(found).containsExactly(both, words, nearest, neither);
@@ -78,7 +78,7 @@ class EpisodeRepositoryAdapterIntegrationTest extends EpisodeIntegrationTest {
     add(other, "a gust", pointingAt(1));
 
     // when
-    var found = episodes.search(learner, GUST, pointingAt(1));
+    var found = episodes.recall(learner, GUST, pointingAt(1));
 
     // then
     assertThat(found).containsExactly(own);
@@ -93,7 +93,7 @@ class EpisodeRepositoryAdapterIntegrationTest extends EpisodeIntegrationTest {
             .toList();
 
     // when
-    var found = episodes.search(learner, GUST, pointingAt(1));
+    var found = episodes.recall(learner, GUST, pointingAt(1));
 
     // then
     assertThat(found).isEqualTo(added.subList(0, 5));

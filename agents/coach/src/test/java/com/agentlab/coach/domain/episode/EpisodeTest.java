@@ -30,6 +30,7 @@ class EpisodeTest {
         Arguments.of(
             List.of("wind", "wind"), "", "Go on.", List.of("concepts names a concept twice")),
         Arguments.of(List.of(), "", " ", List.of("nextStep is blank")),
+        Arguments.of(List.of(), "", "Go\0on.", List.of("the episode holds a NUL character")),
         Arguments.of(
             List.of(),
             "h".repeat(501),
@@ -56,7 +57,7 @@ class EpisodeTest {
     var episode = episode(new UUID(0, 1), MONDAY);
 
     // when
-    var text = episode.searchText(COURSE);
+    var text = episode.recallText(COURSE);
 
     // then
     assertThat(text).isEqualTo("Reading the wind. " + GUSTS + " " + TREES);
@@ -68,7 +69,7 @@ class EpisodeTest {
     var episode = episode(new UUID(0, 1), MONDAY).toBuilder().hard("").build();
 
     // when
-    var text = episode.searchText(COURSE);
+    var text = episode.recallText(COURSE);
 
     // then
     assertThat(text).isEqualTo("Reading the wind. " + TREES);

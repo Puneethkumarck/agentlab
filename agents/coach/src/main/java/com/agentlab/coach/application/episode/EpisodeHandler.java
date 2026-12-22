@@ -14,6 +14,7 @@ import com.agentlab.coach.domain.session.StudySessionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.core.NestedRuntimeException;
 import org.springframework.stereotype.Service;
 
 @Slf4j
@@ -31,6 +32,10 @@ public class EpisodeHandler {
     sessions.takeWithoutEpisode(learner).forEach(this::write);
   }
 
+  public void writeUntried(Learner learner) {
+    sessions.takeWithUntriedEpisode(learner).forEach(this::write);
+  }
+
   private void write(StudySession session) {
     try {
       switch (writer.write(session)) {
@@ -42,13 +47,13 @@ public class EpisodeHandler {
                 session.id(),
                 stopped.outcome());
       }
-    } catch (ModelUnavailableException | ModelServerException failure) {
+    } catch (ModelUnavailableException | ModelServerException | NestedRuntimeException failure) {
       log.warn("The session {} has no episode", session.id(), failure);
     }
   }
 
   private void store(StudySession session, EpisodeRun.Written written) {
-    var text = written.episode().searchText(course);
+    var text = written.episode().recallText(course);
     if (!episodes.add(session.learner(), written.episode(), text, embedder.embedText(text))) {
       log.info(
           "The episode of run {} was not stored: the session {} has one already or was deleted",

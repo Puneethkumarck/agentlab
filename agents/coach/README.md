@@ -112,7 +112,7 @@ When a session closes, one model call writes down what happened in it: the conce
 - **When it cannot be written,** the session is closed all the same. It is tried again when the next session opens, three times in all.
 - **Handed-over material is left out,** as in a summary. A session without a turn has nothing to write down, and neither has a fork without a new turn.
 - **Code checks** that the concepts are in the course, and the guards check the text. What you say about yourself is [remembered](#what-it-remembers) in another way, with your words as proof.
-- **The search needs no other service.** The embedding model runs inside the agent, and one SQL statement merges both rankings, as in the [regulation assistant](../regulation/docs/adr/0003-provisions-are-searched-with-a-local-model-in-our-own-sql.md).
+- **Looking back needs no other service.** The embedding model runs inside the agent, and one SQL statement merges both rankings, as in the [regulation assistant](../regulation/docs/adr/0003-provisions-are-searched-with-a-local-model-in-our-own-sql.md).
 
 How well it recalls has not been measured yet (#278).
 

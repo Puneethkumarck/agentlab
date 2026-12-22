@@ -33,6 +33,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 @ExtendWith(MockitoExtension.class)
 class EpisodeHandlerTest {
@@ -108,5 +109,39 @@ class EpisodeHandlerTest {
 
     // then
     then(episodes).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldGoOnWithTheNextSessionWhenAnEpisodeCannotBeStored() {
+    // given
+    var second = episode(SECOND.id(), MONDAY.plusSeconds(1200));
+    var first = episode(FIRST.id(), MONDAY.plusSeconds(600));
+    given(sessions.takeWithoutEpisode(ADA)).willReturn(List.of(SECOND, FIRST));
+    given(writer.write(SECOND)).willReturn(new EpisodeRun.Written(RUN, second));
+    given(writer.write(FIRST)).willReturn(new EpisodeRun.Written(RUN, first));
+    given(embedder.embedText(TEXT)).willReturn(pointingAt(1));
+    given(episodes.add(ADA, second, TEXT, pointingAt(1)))
+        .willThrow(new DataIntegrityViolationException("refused"));
+
+    // when
+    handler.writeMissing(ADA);
+
+    // then
+    then(episodes).should().add(ADA, first, TEXT, pointingAt(1));
+  }
+
+  @Test
+  void shouldWriteOnlyUntriedEpisodesWhenAskedForThose() {
+    // given
+    var first = episode(FIRST.id(), MONDAY.plusSeconds(600));
+    given(sessions.takeWithUntriedEpisode(ADA)).willReturn(List.of(FIRST));
+    given(writer.write(FIRST)).willReturn(new EpisodeRun.Written(RUN, first));
+    given(embedder.embedText(TEXT)).willReturn(pointingAt(1));
+
+    // when
+    handler.writeUntried(ADA);
+
+    // then
+    then(episodes).should().add(ADA, first, TEXT, pointingAt(1));
   }
 }

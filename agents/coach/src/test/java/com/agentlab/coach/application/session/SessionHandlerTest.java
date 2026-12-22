@@ -1,7 +1,6 @@
 package com.agentlab.coach.application.session;
 
 import static com.agentlab.coach.test.fixtures.SessionFixtures.ADA;
-import static com.agentlab.coach.test.fixtures.SessionFixtures.MONDAY;
 import static com.agentlab.coach.test.fixtures.SessionFixtures.emptySession;
 import static com.agentlab.coach.test.fixtures.SessionFixtures.sessionOfTurns;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,34 +31,44 @@ class SessionHandlerTest {
   @InjectMocks private SessionHandler handler;
 
   @Test
-  void shouldWriteMissingEpisodesBeforeItGivesANewSession() {
+  void shouldWriteMissingEpisodesWhenASessionOpens() {
     // given
     given(sessions.open(ADA)).willReturn(emptySession());
 
     // when
-    var opened = handler.open(ADA);
+    handler.open(ADA);
 
     // then
-    assertThat(opened).isEqualTo(emptySession());
     then(episodes).should().writeMissing(ADA);
   }
 
   @Test
-  void shouldWriteTheEpisodeOfTheSessionThatItCloses() {
+  void shouldWriteOnlyAnUntriedEpisodeWhenASessionCloses() {
     // given
-    var closed = sessionOfTurns(1).toBuilder().closedAt(MONDAY).build();
-    given(sessions.close(ADA, ID)).willReturn(Optional.of(closed));
+    given(sessions.close(ADA, ID)).willReturn(Optional.of(sessionOfTurns(1)));
 
     // when
-    var given = handler.close(ADA, ID);
+    handler.close(ADA, ID);
 
     // then
-    assertThat(given).isEqualTo(closed);
+    then(episodes).should().writeUntried(ADA);
+    then(episodes).shouldHaveNoMoreInteractions();
+  }
+
+  @Test
+  void shouldWriteMissingEpisodesWhenASessionIsForked() {
+    // given
+    given(sessions.fork(ADA, ID, 1)).willReturn(Optional.of(sessionOfTurns(1)));
+
+    // when
+    handler.fork(ADA, ID, 1);
+
+    // then
     then(episodes).should().writeMissing(ADA);
   }
 
   @Test
-  void shouldGiveTheForkAndWriteTheEpisodeOfTheSessionThatItCloses() {
+  void shouldGiveTheFork() {
     // given
     var fork = sessionOfTurns(1);
     given(sessions.fork(ADA, ID, 1)).willReturn(Optional.of(fork));
@@ -69,7 +78,6 @@ class SessionHandlerTest {
 
     // then
     assertThat(given).isEqualTo(fork);
-    then(episodes).should().writeMissing(ADA);
   }
 
   @Test
