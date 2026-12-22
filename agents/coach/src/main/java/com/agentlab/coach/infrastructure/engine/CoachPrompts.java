@@ -82,11 +82,9 @@ class CoachPrompts {
   }
 
   private static String turns(StudySession session, List<Turn> turns, boolean withMaterial) {
-    var summary = session.summary();
     var summarised =
-        summary == null
-            ? Stream.<String>empty()
-            : Stream.of(
+        session.summary().stream()
+            .map(summary ->
                 tagged(
                     "summary up_to_turn=\"%d\"".formatted(summary.lastTurn()),
                     fenced("text", summary.text()) + concepts(session.summarisedConcepts())));

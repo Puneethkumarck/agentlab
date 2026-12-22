@@ -2,13 +2,17 @@ package com.agentlab.coach.domain.session;
 
 import static java.util.stream.Collectors.toCollection;
 
+import com.agentlab.coach.domain.exceptions.TurnNotFoundException;
+
 import lombok.Builder;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
 
@@ -19,19 +23,45 @@ public record StudySession(
     Instant openedAt,
     @Nullable Instant closedAt,
     List<Turn> turns,
-    @Nullable Summary summary) {
+    List<Summary> summaries,
+    @Nullable ForkPoint forkedFrom) {
 
   public StudySession {
     turns = List.copyOf(turns);
-    if (summary != null && summary.lastTurn() >= turns.size()) {
+    summaries = List.copyOf(summaries);
+    if (!summaries.isEmpty() && summaries.getLast().lastTurn() >= turns.size()) {
       throw new IllegalArgumentException(
           "A summary up to turn %d leaves none of %d turns to show"
-              .formatted(summary.lastTurn(), turns.size()));
+              .formatted(summaries.getLast().lastTurn(), turns.size()));
     }
+  }
+
+  public Optional<Summary> summary() {
+    return summaries.isEmpty() ? Optional.empty() : Optional.of(summaries.getLast());
+  }
+
+  public StudySession summarisedBy(Summary summary) {
+    return toBuilder()
+        .summaries(Stream.concat(summaries.stream(), Stream.of(summary)).toList())
+        .build();
   }
 
   public int nextTurnNumber() {
     return turns.size() + 1;
+  }
+
+  public StudySession forkedAfter(int turn, UUID forkId, Instant now) {
+    if (turn < 1 || turn > turns.size()) {
+      throw TurnNotFoundException.of(id, turn);
+    }
+    return StudySession.builder()
+        .id(forkId)
+        .learner(learner)
+        .openedAt(now)
+        .turns(turns.subList(0, turn))
+        .summaries(summaries.stream().filter(summary -> summary.lastTurn() < turn).toList())
+        .forkedFrom(new ForkPoint(id, turn))
+        .build();
   }
 
   public Set<String> usedConcepts() {
@@ -52,7 +82,7 @@ public record StudySession(
   }
 
   private int summarisedTurns() {
-    return summary == null ? 0 : summary.lastTurn();
+    return summary().map(Summary::lastTurn).orElse(0);
   }
 
   private static Set<String> conceptsOf(List<Turn> turns) {

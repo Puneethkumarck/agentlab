@@ -14,7 +14,10 @@ public record SessionResponse(
     String learner,
     Instant openedAt,
     @Nullable Instant closedAt,
-    List<StoredTurnResponse> turns) {
+    List<StoredTurnResponse> turns,
+    @Nullable ForkPointResponse forkedFrom) {
+
+  public record ForkPointResponse(UUID session, int turn) {}
 
   @Builder
   public record StoredTurnResponse(

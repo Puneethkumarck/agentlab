@@ -25,6 +25,10 @@ public class SessionHandler {
     return sessions.read(learner, id).orElseThrow(() -> SessionNotFoundException.of(id));
   }
 
+  public StudySession fork(Learner learner, UUID id, int afterTurn) {
+    return sessions.fork(learner, id, afterTurn).orElseThrow(() -> SessionNotFoundException.of(id));
+  }
+
   public StudySession close(Learner learner, UUID id) {
     return sessions.close(learner, id).orElseThrow(() -> SessionNotFoundException.of(id));
   }
