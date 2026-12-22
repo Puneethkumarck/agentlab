@@ -381,7 +381,7 @@ The bar for the default is 80%. [`evals/comparison.md`](evals/comparison.md) nam
 
 **Letting the model choose its lookups is what makes the difference.** With one search it answers about half of the questions, for the same money and about 4 seconds faster. It failed the same 18 questions in all three runs, mostly with a "not found" for something that is there.
 
-**The graph does not make the answers better.** With and without it, the model passes every deciding question in every run. It used the graph in 51 of 111 answers, mostly to look up a term, and followed a reference in 20. On the deciding questions it used the graph in 12 of 33 answers. Cost and time are too close to tell the two apart. The rule for this was [fixed before the first run](docs/adr/0002-the-model-chooses-its-lookups.md): if the default is not better on the deciding questions, the owner decides on the default again. Until then it stays `graph`.
+**The graph does not make the answers better.** With and without it, the model passes every deciding question in every run. It used the graph in 51 of 111 answers, mostly to look up a term, and followed a reference in 20. On the deciding questions it used the graph in 12 of 33 answers. Cost and time are too close to tell the two apart. The rule for this was [fixed before the first run](docs/adr/0002-the-model-chooses-its-lookups.md): if the default is not better on the deciding questions, the owner decides on the default again. The owner kept `graph`, which is the design they asked for, and not because of this result.
 
 **It keeps the acts apart where they differ,** as on redemption fees, which MiCA forbids for e-money tokens, the directive allows for other electronic money, and the GENIUS Act wants disclosed.
 

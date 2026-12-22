@@ -25,5 +25,7 @@ Three runs of each variant on 37 questions with three acts; a question counts as
 | A loop that also follows references and terms (the default) | 37 of 37 | 11 of 11 | $0.041 | 8.6 s |
 
 - **The loop is worth it.** One search costs the same and fails half of the questions. That the model chooses its lookups stands.
-- **The graph is not better on the deciding questions,** so by the rule above the choice of default is open again, and the owner decides it.
+- **The graph is not better on the deciding questions,** so by the rule above the choice of default was open again, for the owner to decide.
 - **This does not show that the graph is useless.** Both loops pass everything, so the questions may be too easy to tell them apart.
+
+**Decided by the owner on 22 December 2026: the default stays the loop with the graph.** The measurement does not favour it. Agentic graph RAG is what the owner asked this agent to be, and it costs and takes about the same. The usual practice would be the simpler loop with search only, which stays one setting away (`REGULATION_VARIANT=search`). Measure again when harder questions, or a question from use, tell the two apart.
