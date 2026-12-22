@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import javax.sql.DataSource;
@@ -25,10 +24,6 @@ import com.agentlab.regulation.domain.answer.SavedRunRepository;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.domain.exceptions.RunStillGoingException;
 import com.agentlab.regulation.domain.exceptions.SavedRunTakenException;
-import org.bsc.langgraph4j.RunnableConfig;
-import org.bsc.langgraph4j.checkpoint.Checkpoint;
-import org.bsc.langgraph4j.serializer.std.ObjectStreamStateSerializer;
-import org.bsc.langgraph4j.state.AgentState;
 import org.jooq.DSLContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,15 +40,16 @@ class SavedRunRepositoryIntegrationTest extends RegulationIntegrationTest {
   private static final RunHold FIRST = new RunHold(ID, UUID.randomUUID(), LONG);
   private static final RunHold SECOND = new RunHold(ID, UUID.randomUUID(), LONG);
   private static final RunHold FIRST_AT_ITS_END = new RunHold(ID, FIRST.holder(), Duration.ZERO);
-  private static final Checkpoint STEP =
-      Checkpoint.builder().nodeId("ask").nextNodeId("look-up").state(Map.of("a", "b")).build();
 
   @Autowired private SavedRunRepository repository;
   @Autowired private DSLContext database;
   @Autowired private DataSource dataSource;
 
+  private SavedSteps steps;
+
   @BeforeEach
   void deleteTheRuns() {
+    steps = new SavedSteps(dataSource, database);
     database.execute("DELETE FROM regulation.saved_run");
   }
 
@@ -103,7 +99,7 @@ class SavedRunRepositoryIntegrationTest extends RegulationIntegrationTest {
     // given
     var again = SavedRun.begun(ID, QUESTION, "v2");
     repository.begin(RUN, FIRST);
-    save(FIRST);
+    steps.save(FIRST);
     repository.free(FIRST);
 
     // when
@@ -111,7 +107,7 @@ class SavedRunRepositoryIntegrationTest extends RegulationIntegrationTest {
 
     // then
     assertThat(repository.find(ID)).contains(again.stillGoing());
-    assertThat(steps()).isZero();
+    assertThat(steps.count()).isZero();
   }
 
   @Test
@@ -130,14 +126,14 @@ class SavedRunRepositoryIntegrationTest extends RegulationIntegrationTest {
   void shouldNotBeginARunWhoseIdIsHeld() throws Exception {
     // given
     repository.begin(RUN, FIRST);
-    save(FIRST);
+    steps.save(FIRST);
 
     // when
     var thrown = catchThrowable(() -> repository.begin(RUN, SECOND));
 
     // then
     assertThat(thrown).isInstanceOf(RunStillGoingException.class);
-    assertThat(steps()).isOne();
+    assertThat(steps.count()).isOne();
   }
 
   @Test
@@ -210,42 +206,51 @@ class SavedRunRepositoryIntegrationTest extends RegulationIntegrationTest {
     repository.begin(RUN, FIRST_AT_ITS_END);
 
     // when
-    save(FIRST);
+    steps.save(FIRST);
 
     // then
     assertThat(repository.find(ID)).contains(RUN.stillGoing());
-    assertThat(steps()).isOne();
+    assertThat(steps.count()).isOne();
   }
 
   @Test
-  void shouldSaveNothingOfARunThatLostItsId() {
+  void shouldSaveNoStepOfARunThatLostItsId() {
     // given
     repository.begin(RUN, FIRST_AT_ITS_END);
     repository.takeOver(RUN, SECOND);
 
     // when
-    var step = catchThrowable(() -> save(FIRST));
-    var end = catchThrowable(() -> repository.end(FIRST, OUTCOME));
-    repository.free(FIRST);
+    var thrown = catchThrowable(() -> steps.save(FIRST));
 
     // then
-    assertThat(step).isInstanceOf(RunStillGoingException.class);
-    assertThat(end).isInstanceOf(RunStillGoingException.class);
-    assertThat(steps()).isZero();
+    assertThat(thrown).isInstanceOf(RunStillGoingException.class);
+    assertThat(steps.count()).isZero();
+  }
+
+  @Test
+  void shouldSaveNoOutcomeOfARunThatLostItsId() {
+    // given
+    repository.begin(RUN, FIRST_AT_ITS_END);
+    repository.takeOver(RUN, SECOND);
+
+    // when
+    var thrown = catchThrowable(() -> repository.end(FIRST, OUTCOME));
+
+    // then
+    assertThat(thrown).isInstanceOf(RunStillGoingException.class);
     assertThat(repository.find(ID)).contains(RUN.stillGoing());
   }
 
-  private void save(RunHold hold) throws Exception {
-    var config =
-        RunnableConfig.builder()
-            .threadId(ID.value())
-            .putMetadata(HeldRunSaver.HOLD, hold)
-            .build();
-    HeldRunSaver.on(dataSource, new ObjectStreamStateSerializer<>(AgentState::new))
-        .put(config, STEP);
-  }
+  @Test
+  void shouldNotFreeAnIdThatAnotherRunHolds() {
+    // given
+    repository.begin(RUN, FIRST_AT_ITS_END);
+    repository.takeOver(RUN, SECOND);
 
-  private int steps() {
-    return database.fetchCount(database.selectFrom("regulation.lg4jcheckpoint"));
+    // when
+    repository.free(FIRST);
+
+    // then
+    assertThat(repository.find(ID)).contains(RUN.stillGoing());
   }
 }
