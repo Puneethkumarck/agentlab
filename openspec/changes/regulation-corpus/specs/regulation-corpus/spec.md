@@ -1,0 +1,68 @@
+## ADDED Requirements
+
+### Requirement: Acts are official files, kept unchanged
+The regulation assistant SHALL read its acts from a folder (`regulation.corpus.directory`) that holds a manifest and one file for each act. The manifest SHALL give each act a key, a short name, a title, an official identifier, a version date, an origin URL, a licence and the file's SHA-256. The agent SHALL never write to the folder. The start SHALL fail, naming the file, when a file is missing or its SHA-256 differs from the manifest's.
+
+#### Scenario: MiCA in the default folder
+- **WHEN** the default folder is read
+- **THEN** it holds MiCA (CELEX 02023R1114-20240109), version 2024-01-09, licensed CC BY 4.0, and the file's SHA-256 is the manifest's
+
+#### Scenario: File changed by a byte
+- **WHEN** an act's file differs from the manifest's SHA-256
+- **THEN** the agent does not start, and the message names the file
+
+### Requirement: An act becomes provisions
+Every article, numbered paragraph and labelled point of a consolidated EU act SHALL become a provision with an address that is unique in the corpus, its kind, the title of its article, its text and its parent. An unnumbered paragraph after a numbered one SHALL belong to the numbered one. Points of an article without numbered paragraphs SHALL belong to the article. A provision's text SHALL hold its points' text, and SHALL leave out footnote marks and version markers.
+
+#### Scenario: Paragraph with points
+- **WHEN** MiCA is read
+- **THEN** `mica:36(1)` holds its first sentence, the unnumbered sentence after it and points (a) and (b), and `mica:36(1)(a)` is a provision with `mica:36(1)` as its parent
+
+#### Scenario: Definition
+- **WHEN** MiCA is read
+- **THEN** each definition is a provision of its own, such as `mica:3(1)(7)` for "e-money token"
+
+#### Scenario: Nested point
+- **WHEN** MiCA is read
+- **THEN** `mica:17(1)(b)(ii)` is a provision, and its text holds both of its dash items
+
+#### Scenario: Quoted amendment
+- **WHEN** MiCA is read
+- **THEN** the points that Articles 146 and 147 add to other laws are text of those articles and not provisions
+
+### Requirement: A file that cannot be read whole is refused
+Reading an act SHALL fail, naming the act and the place, when it finds no article, an article without a number or a title, or two provisions with one address.
+
+#### Scenario: Same paragraph twice
+- **WHEN** a file has two paragraphs numbered 1 in one article
+- **THEN** reading fails and names the address
+
+### Requirement: The corpus is stored once and kept current
+At startup, before it reports ready, the agent SHALL store the acts in its own Postgres schema when the stored corpus differs from the folder's files, manifest or the parser's version, replacing the old one in one transaction. When nothing differs it SHALL leave the tables alone. Agents that start together SHALL store it once. A failure SHALL leave the earlier corpus in place.
+
+#### Scenario: Second start
+- **WHEN** the agent starts again with the same corpus
+- **THEN** nothing is stored
+
+#### Scenario: Act replaced
+- **WHEN** the agent starts with another version of an act
+- **THEN** only the new version's provisions are stored
+
+#### Scenario: Two at once
+- **WHEN** two agents load the same new corpus at the same time
+- **THEN** one stores it, and the other finds it stored
+
+#### Scenario: Loading fails halfway
+- **WHEN** storing a new corpus fails
+- **THEN** the earlier corpus is still complete
+
+### Requirement: A caller sees which acts are held
+`GET /v1/acts` SHALL list each act held, in the manifest's order, with its key, short name, title, identifier, version date, origin, licence and number of provisions, and a notice that consolidated EU texts have no legal effect and that only the Official Journal is authentic. A failure SHALL be an API error with an `AGL-REG` code.
+
+#### Scenario: Acts listed
+- **WHEN** a caller asks for the acts
+- **THEN** the reply lists them with version date and number of provisions, and carries the notice
+
+#### Scenario: Database down
+- **WHEN** Postgres cannot be reached
+- **THEN** the reply is status 500 with `AGL-REG-0004` and no internal detail
