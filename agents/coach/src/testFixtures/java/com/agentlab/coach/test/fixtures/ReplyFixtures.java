@@ -1,5 +1,6 @@
 package com.agentlab.coach.test.fixtures;
 
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static java.util.stream.Collectors.joining;
 import static lombok.AccessLevel.PRIVATE;
@@ -11,12 +12,15 @@ import com.agentlab.coach.api.model.TurnResponse;
 import com.agentlab.platform.run.RunOutcome;
 
 import lombok.NoArgsConstructor;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 @NoArgsConstructor(access = PRIVATE)
@@ -71,5 +75,20 @@ public final class ReplyFixtures {
 
   public static List<String> messagesOf(SessionResponse session) {
     return session.turns().stream().map(StoredTurnResponse::message).toList();
+  }
+
+  public static String summary(String text) {
+    return endTurn(JSON.writeValueAsString(Map.of("summary", text)));
+  }
+
+  public static String[] replies(int count) {
+    return IntStream.rangeClosed(1, count)
+        .mapToObj(number -> reply("toolu_" + number, "Reply " + number + "."))
+        .toArray(String[]::new);
+  }
+
+  public static String textOf(JsonNode request) {
+    var content = request.at("/messages/0/content");
+    return content.isString() ? content.asString() : content.at("/0/text").asString();
   }
 }

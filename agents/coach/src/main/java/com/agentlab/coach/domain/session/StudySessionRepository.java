@@ -4,6 +4,8 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
+
 public interface StudySessionRepository {
 
   StudySession open(Learner learner);
@@ -14,7 +16,7 @@ public interface StudySessionRepository {
 
   Optional<HeldSession> hold(Learner learner, UUID id, Duration lease);
 
-  void store(HeldSession held, Turn turn);
+  void store(HeldSession held, @Nullable Summary summary, Turn turn);
 
   void release(HeldSession held);
 }

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: The older turns of a long session are summarised for the model
-Before a turn, when the earlier turns that the model would see come to more than 12,000 tokens, the coach SHALL show the model a summary of the older turns and the last four turns word for word. Both numbers SHALL be settings. The summary SHALL be written from the previous summary, if there is one, and the turns that are no longer shown, without their material. The concepts of the summarised turns SHALL stay visible to the model. A summary that is blank or longer than 4,000 characters SHALL be refused like a wrong reply.
+Before a turn, when the earlier turns that the model would see come to more than 12,000 tokens, the coach SHALL show the model a summary of the older turns and the last four turns word for word. Both numbers SHALL be settings.
 
 #### Scenario: Below the limit
 - **WHEN** the earlier turns are not above the limit
@@ -10,6 +10,9 @@ Before a turn, when the earlier turns that the model would see come to more than
 #### Scenario: Above the limit
 - **WHEN** the earlier turns are above the limit and there are more than four
 - **THEN** the turn's request holds a summary of the older ones and the last four word for word
+
+### Requirement: What a summary is written from
+The summary SHALL be written from the previous summary, if there is one, and the turns that are no longer shown, without their material. The concepts of the summarised turns SHALL stay visible to the model. A summary that is blank or longer than 4,000 characters SHALL be refused like a wrong reply.
 
 #### Scenario: Second summary
 - **WHEN** the summary and the turns after it are above the limit again

@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-class ModelOptionsFactory {
+public class ModelOptionsFactory {
 
   private static final AnthropicCacheOptions WHOLE_CONVERSATION =
       AnthropicCacheOptions.builder()
@@ -28,12 +28,20 @@ class ModelOptionsFactory {
     return model.pinnedId();
   }
 
+  public AnthropicChatOptions forSummaries() {
+    return pinned().build();
+  }
+
   AnthropicChatOptions.Builder forAnswers() {
+    return pinned()
+        .toolChoice(ToolChoice.ofAuto(ToolChoiceAuto.builder().build()))
+        .cacheOptions(WHOLE_CONVERSATION);
+  }
+
+  private AnthropicChatOptions.Builder pinned() {
     return AnthropicChatOptions.builder()
         .model(modelId())
         .maxTokens(model.maxTokens())
-        .effort(OutputConfig.Effort.of(model.effort()))
-        .toolChoice(ToolChoice.ofAuto(ToolChoiceAuto.builder().build()))
-        .cacheOptions(WHOLE_CONVERSATION);
+        .effort(OutputConfig.Effort.of(model.effort()));
   }
 }

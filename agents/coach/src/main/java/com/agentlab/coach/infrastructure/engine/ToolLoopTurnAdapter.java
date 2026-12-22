@@ -34,6 +34,7 @@ public class ToolLoopTurnAdapter implements TurnEngine {
   private final CoachPrompts prompts;
   private final ModelOptionsFactory options;
   private final CoachTools tools;
+  private final SummaryStage summaries;
   private final ReplyValidator validator;
   private final TurnProperties properties;
   private final GuardAdvisor guard;
@@ -58,10 +59,13 @@ public class ToolLoopTurnAdapter implements TurnEngine {
   }
 
   private TurnRun reply(TurnRunContext run, HeldSession held, LearnerMessage message) {
+    var summary = summaries.before(run.platform(), held.session(), message).orElse(null);
+    var session =
+        summary == null ? held.session() : held.session().toBuilder().summary(summary).build();
     try {
       AgentTools.passTo(chatClient.prompt(), tools.getToolCallbacks())
           .system(prompts.system())
-          .user(prompts.user(held.session(), message))
+          .user(prompts.user(session, message))
           .options(options.forAnswers())
           .toolContext(run.asToolContext())
           .advisors(spec ->
@@ -74,6 +78,6 @@ public class ToolLoopTurnAdapter implements TurnEngine {
     } catch (AnthropicException exception) {
       throw ModelServerException.forRun(run.id(), exception);
     }
-    return run.outcome();
+    return run.outcome(summary);
   }
 }

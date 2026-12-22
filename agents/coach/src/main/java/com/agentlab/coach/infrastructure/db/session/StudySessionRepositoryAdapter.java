@@ -11,6 +11,7 @@ import com.agentlab.coach.domain.session.Learner;
 import com.agentlab.coach.domain.session.SessionState;
 import com.agentlab.coach.domain.session.StudySession;
 import com.agentlab.coach.domain.session.StudySessionRepository;
+import com.agentlab.coach.domain.session.Summary;
 import com.agentlab.coach.domain.session.Turn;
 import com.agentlab.platform.run.RunId;
 
@@ -23,6 +24,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -35,6 +37,7 @@ import org.jooq.Table;
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.session.EventFilter;
 import org.springframework.ai.session.Session;
+import org.springframework.ai.session.SessionEvent;
 import org.springframework.ai.session.jdbc.JdbcSessionRepository;
 import org.springframework.core.NestedRuntimeException;
 import org.springframework.stereotype.Component;
@@ -128,12 +131,18 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
 
   @Override
   @Transactional
-  public void store(HeldSession held, Turn turn) {
+  public void store(HeldSession held, @Nullable Summary summary, Turn turn) {
     if (!endHold(held)) {
       throw TurnNotStoredException.holdLost(held);
     }
     var id = held.session().id();
-    if (!sessionLog.appendEvents(id.toString(), TurnEvents.of(id, turn), held.version())) {
+    var events = new ArrayList<SessionEvent>();
+    if (summary != null) {
+      var view = sessionLog.findEvents(id.toString(), EventFilter.active());
+      events.addAll(SummaryEvents.of(held.session(), view, summary));
+    }
+    events.addAll(TurnEvents.of(id, turn));
+    if (!sessionLog.appendEvents(id.toString(), events, held.version())) {
       throw TurnNotStoredException.logChanged(held);
     }
   }
@@ -199,12 +208,14 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
   }
 
   private StudySession session(Record row) {
+    var events = sessionLog.findEvents(row.get(ID), EventFilter.all());
     return StudySession.builder()
         .id(UUID.fromString(row.get(ID)))
         .learner(new Learner(row.get(LEARNER)))
         .openedAt(row.get(OPENED_AT).toInstant())
         .closedAt(instant(row.get(CLOSED_AT)))
-        .turns(TurnEvents.turns(sessionLog.findEvents(row.get(ID), EventFilter.all())))
+        .turns(TurnEvents.turns(events))
+        .summary(SummaryEvents.newest(events).orElse(null))
         .build();
   }
 

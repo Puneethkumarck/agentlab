@@ -13,7 +13,13 @@ import com.agentlab.platform.prompt.PromptRegistry;
 
 import lombok.RequiredArgsConstructor;
 
-import org.jspecify.annotations.Nullable;
+import java.util.Collection;
+import java.util.List;
+import java.util.stream.Stream;
+
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.SystemMessage;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -22,6 +28,7 @@ class CoachPrompts {
 
   private static final String SYSTEM = "coach-system";
   private static final String TURN = "coach-turn";
+  private static final String SUMMARY = "coach-summary";
   private static final String COURSE_SLOT = "%COURSE%";
   private static final String CONCEPTS_SLOT = "%CONCEPTS%";
   private static final String TURNS_SLOT = "%EARLIER_TURNS%";
@@ -43,16 +50,30 @@ class CoachPrompts {
 
   String user(StudySession session, LearnerMessage message) {
     var template = prompts.load(TURN, properties.prompt().turnVersion()).text();
-    var turns = session.turns().stream().map(CoachPrompts::earlier).collect(joining("\n"));
     var head = template.substring(0, template.indexOf(MESSAGE_SLOT));
     var tail = template.substring(template.indexOf(MESSAGE_SLOT) + MESSAGE_SLOT.length());
-    return head.replace(TURNS_SLOT, turns) + said(message) + tail;
+    return head.replace(TURNS_SLOT, earlierTurns(session)) + said(message) + tail;
+  }
+
+  String earlierTurns(StudySession session) {
+    return turns(session, session.shownTurns(), true);
+  }
+
+  List<Message> summary(StudySession session, List<Turn> older) {
+    return List.of(
+        new SystemMessage(prompts.load(SUMMARY, properties.prompt().summaryVersion()).text()),
+        new UserMessage(tagged("earlier_turns", turns(session, older, false))));
   }
 
   String versions() {
-    return "%s@%s,%s@%s"
+    return "%s@%s,%s@%s,%s@%s"
         .formatted(
-            SYSTEM, properties.prompt().systemVersion(), TURN, properties.prompt().turnVersion());
+            SYSTEM,
+            properties.prompt().systemVersion(),
+            TURN,
+            properties.prompt().turnVersion(),
+            SUMMARY,
+            properties.prompt().summaryVersion());
   }
 
   private static String line(Concept concept) {
@@ -60,27 +81,44 @@ class CoachPrompts {
     return "- %s: %s%s".formatted(concept.id(), concept.title(), needs);
   }
 
-  private static String earlier(Turn turn) {
-    var concepts = turn.reply().concepts();
-    return "<turn number=\"%d\">\n%s\n%s\n</turn>"
-        .formatted(
-            turn.number(),
-            said(turn.message()),
-            fenced("coach_reply", turn.reply().text())
-                + (concepts.isEmpty()
-                    ? ""
-                    : "\n" + fenced("concepts_used", String.join(", ", concepts))));
+  private static String turns(StudySession session, List<Turn> turns, boolean withMaterial) {
+    var summary = session.summary();
+    var summarised =
+        summary == null
+            ? Stream.<String>empty()
+            : Stream.of(
+                tagged(
+                    "summary up_to_turn=\"%d\"".formatted(summary.lastTurn()),
+                    fenced("text", summary.text()) + concepts(session.summarisedConcepts())));
+    return Stream.concat(summarised, turns.stream().map(turn -> earlier(turn, withMaterial)))
+        .collect(joining("\n"));
+  }
+
+  private static String earlier(Turn turn, boolean withMaterial) {
+    var message = turn.message();
+    return tagged(
+        "turn number=\"%d\"".formatted(turn.number()),
+        (withMaterial ? said(message) : fenced("message", message.text()))
+            + "\n"
+            + fenced("coach_reply", turn.reply().text())
+            + concepts(turn.reply().concepts()));
   }
 
   private static String said(LearnerMessage message) {
-    return fenced("message", message.text()) + optional("material", message.material());
+    var material = message.material();
+    return fenced("message", message.text())
+        + (material == null ? "" : "\n" + fenced("material", material));
   }
 
-  private static String optional(String tag, @Nullable String text) {
-    return text == null ? "" : "\n" + fenced(tag, text);
+  private static String concepts(Collection<String> used) {
+    return used.isEmpty() ? "" : "\n" + fenced("concepts_used", String.join(", ", used));
   }
 
   private static String fenced(String tag, String text) {
-    return "<%s>\n%s\n</%s>".formatted(tag, Fence.escape(text), tag);
+    return tagged(tag, Fence.escape(text));
+  }
+
+  private static String tagged(String tag, String content) {
+    return "<%s>\n%s\n</%s>".formatted(tag, content, tag.split(" ", 2)[0]);
   }
 }

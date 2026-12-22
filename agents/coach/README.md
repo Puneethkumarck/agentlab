@@ -50,11 +50,23 @@ A learner has one open session at a time, and a session takes one turn at a time
 **How a turn works:**
 
 1. Code reserves the session for this run, so that a second turn is refused before it costs anything.
-2. The model gets the course's list of concepts, the earlier turns and the new message. It reads the notes it needs, one tool call for each.
-3. It gives its reply with the concepts it used. Code checks that it read them in this run, or that an earlier turn used them. A wrong reply can be repaired once.
-4. Code stores the message and the reply together, in [Spring AI's session log](docs/adr/0001-a-turn-is-stored-whole-in-spring-ais-session-log.md).
+2. In a long session, the model first writes a [summary](#long-sessions) of the older turns.
+3. The model gets the course's list of concepts, the earlier turns and the new message. It reads the notes it needs, one tool call for each.
+4. It gives its reply with the concepts it used. Code checks that it read them in this run, or that an earlier turn used them. A wrong reply can be repaired once.
+5. Code stores the message and the reply together, in [Spring AI's session log](docs/adr/0001-a-turn-is-stored-whole-in-spring-ais-session-log.md).
 
-A run has at most 8 model calls, 60,000 tokens and 120 seconds (`coach.turn.run` in `application.yml`). A long session makes each turn dearer, until older turns are summarised (#270).
+A run has at most 8 model calls, 60,000 tokens and 120 seconds (`coach.turn.run` in `application.yml`).
+
+### Long sessions
+
+Every turn sends the earlier turns to the model. When they come to more than about 12,000 tokens, the model gets a summary of the older turns, and the last four word for word (`coach.turn.compaction` in `application.yml`).
+
+- **Nothing stored changes.** Reading the session still returns every turn.
+- **The summary counts in the run:** its model call takes one of the turn's 8, and its tokens and cost are in the run's log line.
+- **Handed-over material is left out,** so a text by a stranger does not live on in the summary.
+- **Without a valid summary** the turn goes on with all earlier turns, and the log says why.
+
+What a summary forgets has not been measured yet (#278).
 
 ## The course
 
@@ -86,7 +98,7 @@ From the Agent Engineering Standards.
 | --- | --- | --- |
 | Layers | AG-H1 to AG-H6 | |
 | Models, prompts, tools, loop, output | AG-M, AG-P, AG-T1 to AG-T9, AG-L, AG-S | |
-| Context, retrieval and memory | AG-C1 (each run's trace), AG-C3, AG-C4, AG-C5, AG-C7 | AG-C2 (#270), AG-C6 (#277) |
+| Context, retrieval and memory | AG-C1 (each run's trace), AG-C2 (but the last four turns stay word for word), AG-C3, AG-C4, AG-C5, AG-C7 | AG-C6 (#277) |
 | Guardrails | AG-G1 to AG-G4, AG-G6, AG-G8, AG-G9 | AG-G10 (#273) |
 | Observability | AG-O | |
 | Testing | AG-X1 to AG-X5, AG-X7 | AG-X6 (#279) |
