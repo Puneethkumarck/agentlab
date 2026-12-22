@@ -90,6 +90,21 @@ class AnswerPropertiesTest {
                 ONE_SEARCH,
                 RUN),
             "prompt.complete"),
+        arguments(
+            new AnswerProperties(
+                Variant.LANGGRAPH,
+                new Prompt(
+                    Map.of(
+                        Variant.ONE_SEARCH, "v3",
+                        Variant.SEARCH, "v1",
+                        Variant.GRAPH, "v2",
+                        Variant.LANGGRAPH, "v1"),
+                    "v1",
+                    "v1"),
+                TOOLS,
+                ONE_SEARCH,
+                RUN),
+            "prompt.complete"),
         arguments(new AnswerProperties(null, PROMPT, TOOLS, ONE_SEARCH, RUN), "variant"),
         arguments(new AnswerProperties(Variant.GRAPH, PROMPT, null, ONE_SEARCH, RUN), "tools"),
         arguments(new AnswerProperties(Variant.GRAPH, PROMPT, TOOLS, ONE_SEARCH, null), "run"),

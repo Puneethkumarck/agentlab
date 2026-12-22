@@ -30,6 +30,7 @@ dependencies {
   testFixturesApi testFixtures(project(':platform-eval'))
   testFixturesApi libs.wiremock.standalone
   testFixturesImplementation libs.jackson.yaml
+  testFixturesImplementation libs.opentelemetry.sdk.testing
   testFixturesImplementation libs.spring.boot.starter.webmvc
 }
 

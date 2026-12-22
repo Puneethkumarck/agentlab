@@ -109,6 +109,21 @@ class SameRequestsBusinessTest extends BusinessTest {
   }
 
   @Test
+  void shouldSendTheReasoningBackWithItsSignature() {
+    // given
+    anthropic.stubConversation(SEVERAL_LOOKUPS);
+
+    // when
+    langGraph.ask(QUESTION);
+
+    // then
+    assertThat(anthropic.messageRequests().getLast().get("messages").toString())
+        .contains(
+            "{\"signature\":\"c2lnLTE=\",\"thinking\":\"I search first.\",\"type\":\"thinking\"}",
+            "{\"signature\":\"c2lnLTI=\",\"thinking\":\"I read and follow.\",\"type\":\"thinking\"}");
+  }
+
+  @Test
   void shouldSendTheSecondModelWhatGraphSends() {
     // given
     anthropic.stubFailureFor(PRIMARY, 500);
@@ -121,9 +136,9 @@ class SameRequestsBusinessTest extends BusinessTest {
 
     // when
     langGraph.ask(QUESTION);
+    var sent = anthropic.messageRequestsFor(FALLBACK);
 
     // then
-    var sent = anthropic.messageRequestsFor(FALLBACK);
     assertThat(sent)
         .extracting(Object::toString)
         .hasSameSizeAs(SEVERAL_LOOKUPS)
