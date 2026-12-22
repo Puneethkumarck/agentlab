@@ -4,6 +4,7 @@ import static com.agentlab.regulation.test.fixtures.QuestionFixtures.QUESTION;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.claims;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.read;
 import static com.agentlab.regulation.test.fixtures.TelemetryFixtures.counted;
+import static com.agentlab.regulation.test.fixtures.TelemetryFixtures.finishedSpans;
 import static com.agentlab.regulation.test.fixtures.TelemetryFixtures.namesBelow;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -60,10 +61,9 @@ abstract class RunTelemetryBusinessTest extends BusinessTest {
 
     // when
     ask(QUESTION);
-    tracerProvider.forceFlush().join(5, TimeUnit.SECONDS);
 
     // then
-    var finished = spans.getFinishedSpanItems();
+    var finished = finishedSpans(tracerProvider, spans);
     assertThat(namesBelow("regulation run", finished))
         .filteredOn(name -> name.startsWith("chat ") || name.startsWith("execute_tool "))
         .containsExactly(

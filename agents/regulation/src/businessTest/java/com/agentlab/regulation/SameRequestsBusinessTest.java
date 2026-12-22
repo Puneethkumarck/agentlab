@@ -136,13 +136,13 @@ class SameRequestsBusinessTest extends BusinessTest {
 
     // when
     langGraph.ask(QUESTION);
-    var sent = anthropic.messageRequestsFor(FALLBACK);
 
     // then
-    assertThat(sent)
+    assertThat(anthropic.messageRequestsFor(FALLBACK))
         .extracting(Object::toString)
         .hasSameSizeAs(SEVERAL_LOOKUPS)
         .containsExactlyElementsOf(sentByGraph.stream().map(Object::toString).toList());
-    assertThat(sent.getLast().toString()).contains("c2lnLTE=", "c2lnLTI=");
+    assertThat(anthropic.messageRequestsFor(FALLBACK).getLast().toString())
+        .contains("c2lnLTE=", "c2lnLTI=");
   }
 }
