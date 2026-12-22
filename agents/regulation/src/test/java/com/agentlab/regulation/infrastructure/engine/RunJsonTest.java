@@ -16,6 +16,7 @@ import com.agentlab.regulation.domain.answer.FinalAnswer;
 import com.agentlab.regulation.domain.answer.GivenSoFar;
 import com.agentlab.regulation.domain.answer.GivenSoFar.GivenPiece;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
+import com.agentlab.regulation.infrastructure.db.run.OutcomeJson;
 
 import java.util.List;
 import java.util.Map;
@@ -47,7 +48,7 @@ class RunJsonTest {
   @MethodSource("outcomes")
   void shouldReadAnOutcomeAsItWasWritten(AnswerRun outcome) {
     // when
-    var read = RunJson.outcome(RunJson.write(outcome));
+    var read = OutcomeJson.read(OutcomeJson.write(outcome));
 
     // then
     assertThat(read).isEqualTo(outcome);
@@ -63,7 +64,7 @@ class RunJsonTest {
     var progress =
         new RunProgress(
             ID,
-            RunProgress.Used.of(new SavedLoop(2, 300, lastStep, true, List.of(thinking))),
+            new SavedLoop(2, 300, lastStep, true, List.of(thinking)),
             new GivenSoFar(
                 List.of("lantern:1"), List.of(new GivenPiece("lantern:1", 0, 1)), "shown text"),
             new FinalAnswer(List.of(new Claim("Test it.", List.of("lantern:1"))), null, null),
@@ -75,7 +76,5 @@ class RunJsonTest {
 
     // then
     assertThat(read).isEqualTo(progress);
-    assertThat(read.used().toLoop())
-        .isEqualTo(new SavedLoop(2, 300, lastStep, true, List.of(thinking)));
   }
 }

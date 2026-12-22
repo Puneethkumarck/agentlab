@@ -53,6 +53,18 @@ public final class OtherVariant implements AutoCloseable {
                     .toArray(String[]::new)));
   }
 
+  public static QuestionResponse askOnce(
+      TestDatabase database,
+      String variant,
+      String question,
+      @Nullable String savedRunId,
+      @Nullable String act,
+      String... more) {
+    try (var agent = startOn(database, variant, more)) {
+      return agent.ask(question, savedRunId, act == null ? new String[0] : new String[] {act});
+    }
+  }
+
   public QuestionResponse ask(String question) {
     return ask(question, null);
   }

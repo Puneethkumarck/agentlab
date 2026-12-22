@@ -1,10 +1,14 @@
 package com.agentlab.regulation;
 
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.withUsage;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.QUESTION;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.TEST_CITED;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.answered;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.claims;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.ended;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.notFound;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.read;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.writtenClaims;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunOutcome;
@@ -13,12 +17,16 @@ import com.agentlab.platform.test.postgres.TestDatabase;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.regulation.test.config.OtherVariant;
 import com.agentlab.regulation.test.config.SavedRunRows;
+import com.agentlab.regulation.test.config.TestProperties;
 
 import java.time.Duration;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 class SavedRunSettingsBusinessTest extends BusinessTest {
@@ -46,10 +54,8 @@ class SavedRunSettingsBusinessTest extends BusinessTest {
   @Test
   void shouldUseAReplyThatCameAfterTheTimeWasUp() {
     // given
-    try (var hurried = OtherVariant.startOn(database, "langgraph", "--regulation.run.timeout=1s")) {
-      anthropic.stubSlowConversation(TOO_LATE, read("toolu_1", "lantern:3(1)(a)"));
-      assertThat(hurried.ask(QUESTION, "late").outcome()).isEqualTo(RunOutcome.TIMEOUT);
-    }
+    anthropic.stubSlowConversation(TOO_LATE, read("toolu_1", "lantern:3(1)(a)"));
+    var stopped = OtherVariant.askOnce(database, "langgraph", QUESTION, "late", null, "--regulation.run.timeout=1s");
     SharedWireMock.server().resetAll();
     anthropic.stubConversation(claims("toolu_2", "lantern:3(1)(a)"));
 
@@ -57,6 +63,7 @@ class SavedRunSettingsBusinessTest extends BusinessTest {
     var response = agent.ask(QUESTION, "late");
 
     // then
+    assertThat(stopped).isEqualTo(ended(response.runId(), RunOutcome.TIMEOUT, "AGL-REG-0008"));
     assertThat(response).isEqualTo(answered(response.runId(), TEST_CITED));
     assertThat(anthropic.messageRequests()).hasSize(1);
     assertThat(anthropic.messageRequests().getFirst().get("messages").toString())
@@ -64,21 +71,40 @@ class SavedRunSettingsBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldCountTheStepsUsedBeforeTheStop() {
+  void shouldGoOnWhenTheTimeWasUpBeforeACall() {
+    // given
+    var stopped = OtherVariant.askOnce(database, "langgraph", QUESTION, "no-time", null, "--regulation.run.timeout=1ns");
+    anthropic.stubConversation(
+        read("toolu_1", "lantern:3(1)(a)"), claims("toolu_2", "lantern:3(1)(a)"));
+
+    // when
+    var response = agent.ask(QUESTION, "no-time");
+
+    // then
+    assertThat(stopped).isEqualTo(ended(response.runId(), RunOutcome.TIMEOUT, "AGL-REG-0008"));
+    assertThat(response).isEqualTo(answered(response.runId(), TEST_CITED));
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "--regulation.run.max-steps=2, 2, STEP_LIMIT, AGL-REG-0006",
+    "--regulation.run.token-budget=1000, 1, BUDGET_EXHAUSTED, AGL-REG-0007"
+  })
+  void shouldCountWhatWasUsedBeforeTheStop(
+      String limit, int steps, RunOutcome outcome, String code) {
     // given
     anthropic.stubFailure(500);
-    anthropic.stubConversation(read("toolu_1", "lantern:1"));
-    agent.refused(QUESTION, "counted");
+    anthropic.stubConversation(withUsage(read("toolu_1", "lantern:1"), 900, 100));
+    agent.refused(QUESTION, "counted-" + steps);
     SharedWireMock.server().resetAll();
     anthropic.stubConversation(read("toolu_2", "lantern:2"), read("toolu_3", "lantern:4"));
 
     // when
-    try (var brief = OtherVariant.startOn(database, "langgraph", "--regulation.run.max-steps=2")) {
-      assertThat(brief.ask(QUESTION, "counted").outcome()).isEqualTo(RunOutcome.STEP_LIMIT);
-    }
+    var response = OtherVariant.askOnce(database, "langgraph", QUESTION, "counted-" + steps, null, limit);
 
     // then
-    assertThat(anthropic.messageRequests()).hasSize(1);
+    assertThat(response).isEqualTo(ended(response.runId(), outcome, code));
+    assertThat(anthropic.messageRequests()).hasSize(steps - 1);
   }
 
   @Test
@@ -92,16 +118,67 @@ class SavedRunSettingsBusinessTest extends BusinessTest {
         read("toolu_3", "lantern:3(1)(a)"), claims("toolu_4", "lantern:3(1)(a)"));
 
     // when
-    try (var changed =
-        OtherVariant.startOn(
-            database, "langgraph", "--regulation.prompt.system-versions.graph=v1")) {
-      assertThat(changed.ask(QUESTION, "changed").outcome()).isEqualTo(RunOutcome.ANSWERED);
-    }
+    var response = OtherVariant.askOnce(database, "langgraph", QUESTION, "changed", null, "--regulation.prompt.system-versions.graph=v1");
 
     // then
+    assertThat(response).isEqualTo(answered(response.runId(), TEST_CITED));
     assertThat(anthropic.messageRequests()).hasSize(2);
     assertThat(anthropic.messageRequests().getFirst().get("messages")).hasSize(1);
     assertThat(new SavedRunRows(database).stepsOf("changed"))
         .containsExactly("__START__", "ask", "look-up", "ask", "look-up");
+  }
+
+  @Test
+  void shouldStartAnewWhenTheStepsCanNoLongerBeRead() {
+    // given
+    anthropic.stubFailure(500);
+    anthropic.stubConversation(read("toolu_1", "lantern:3(1)(a)"));
+    agent.refused(QUESTION, "unreadable");
+    new SavedRunRows(database).makeUnreadable("unreadable");
+    SharedWireMock.server().resetAll();
+    anthropic.stubConversation(
+        read("toolu_2", "lantern:3(1)(a)"), claims("toolu_3", "lantern:3(1)(a)"));
+
+    // when
+    var response = OtherVariant.askOnce(database, "langgraph", QUESTION, "unreadable", null, "--regulation.prompt.system-versions.graph=v1");
+
+    // then
+    assertThat(response).isEqualTo(answered(response.runId(), TEST_CITED));
+  }
+
+  @Test
+  void shouldGiveTheSavedOutcomeWhenTheActIsNoLongerHeld() {
+    // given
+    var other = SharedPostgres.newDatabase();
+    anthropic.stubConversation(notFound("toolu_1", "the fee"));
+    var first =
+        OtherVariant.askOnce(
+            other, "langgraph", QUESTION, "gone", "bell", "--" + TestProperties.TWO_MADE_UP_ACTS);
+
+    // when
+    var second = OtherVariant.askOnce(other, "langgraph", QUESTION, "gone", "bell");
+
+    // then
+    assertThat(second).isEqualTo(first);
+    assertThat(second.outcome()).isEqualTo(RunOutcome.NOT_FOUND);
+    assertThat(anthropic.messageRequests()).hasSize(1);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"graph", "search", "one-search"})
+  void shouldSaveNothingWithAnotherVariant(String variant) {
+    // given
+    var other = SharedPostgres.newDatabase();
+    anthropic.stubConversation(
+        variant.equals("one-search")
+            ? writtenClaims("lantern:3(1)(a)")
+            : notFound("toolu_1", "the fee"));
+
+    // when
+    OtherVariant.askOnce(other, variant, QUESTION, null, null);
+
+    // then
+    assertThat(anthropic.messageRequests()).hasSize(1);
+    assertThat(new SavedRunRows(other).runs()).isZero();
   }
 }

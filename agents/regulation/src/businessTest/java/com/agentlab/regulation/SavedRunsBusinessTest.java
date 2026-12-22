@@ -2,6 +2,7 @@ package com.agentlab.regulation;
 
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.withThinking;
+import static com.agentlab.regulation.test.fixtures.ApiErrorFixtures.apiError;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.QUESTION;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.TEST_CITED;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.answered;
@@ -14,8 +15,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.test.postgres.SharedPostgres;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
+import com.agentlab.regulation.api.model.QuestionResponse;
 import com.agentlab.regulation.test.config.OtherVariant;
 import com.agentlab.regulation.test.config.SavedRunRows;
+
+import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -25,6 +30,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 class SavedRunsBusinessTest extends BusinessTest {
+
+  private static final String FALLBACK = "claude-sonnet-5-5";
 
   private static OtherVariant agent;
   private static OtherVariant freshAgent;
@@ -86,6 +93,7 @@ class SavedRunsBusinessTest extends BusinessTest {
     assertThat(tables)
         .containsExactly(
             "regulation.lg4jcheckpoint", "regulation.lg4jthread", "regulation.lg4jthreadtag");
+    assertThat(rows.indexesMadeByTheLibrary()).isEmpty();
   }
 
   @Test
@@ -125,6 +133,43 @@ class SavedRunsBusinessTest extends BusinessTest {
     assertThat(anthropic.messageRequests()).hasSize(1);
     assertThat(anthropic.messageRequests().getFirst().get("messages"))
         .isEqualTo(refusedRequest.get("messages"));
+  }
+
+  @Test
+  void shouldGoOnAfterTheVeryFirstCallFailed() {
+    // given
+    anthropic.stubFailure(500);
+    agent.refused(QUESTION, "first-call");
+    SharedWireMock.server().resetAll();
+    anthropic.stubConversation(
+        read("toolu_1", "lantern:3(1)(a)"), claims("toolu_2", "lantern:3(1)(a)"));
+
+    // when
+    var response = freshAgent.ask(QUESTION, "first-call");
+
+    // then
+    assertThat(response).isEqualTo(answered(response.runId(), TEST_CITED));
+    assertThat(anthropic.messageRequests()).hasSize(2);
+  }
+
+  @Test
+  void shouldStayOnTheSecondModelWithItsReasoning() {
+    // given
+    anthropic.stubFailure(500);
+    anthropic.stubConversationFor(
+        FALLBACK, withThinking(read("toolu_1", "lantern:3(1)(a)"), "I read it.", "c2lnLTE="));
+    agent.refused(QUESTION, "second-model");
+    SharedWireMock.server().resetAll();
+    anthropic.stubConversation(claims("toolu_2", "lantern:3(1)(a)"));
+
+    // when
+    var response = freshAgent.ask(QUESTION, "second-model");
+
+    // then
+    assertThat(response).isEqualTo(answered(response.runId(), TEST_CITED));
+    assertThat(anthropic.messageRequestsFor(FALLBACK)).hasSize(1);
+    assertThat(anthropic.messageRequests().getFirst().get("messages").toString())
+        .contains("I read it.", "c2lnLTE=");
   }
 
   @Test
@@ -198,8 +243,15 @@ class SavedRunsBusinessTest extends BusinessTest {
     var response = freshAgent.ask(QUESTION, "outside");
 
     // then
-    assertThat(response.outcome()).isEqualTo(RunOutcome.NOT_FOUND);
-    assertThat(response.outsideAct()).isEqualTo("Regulation (EU) 2023/1114");
+    assertThat(response)
+        .isEqualTo(
+            QuestionResponse.builder()
+                .outcome(RunOutcome.NOT_FOUND)
+                .errorCode("AGL-REG-0005")
+                .runId(response.runId())
+                .missingPart("interest")
+                .outsideAct("Regulation (EU) 2023/1114")
+                .build());
   }
 
   @Test
@@ -228,8 +280,13 @@ class SavedRunsBusinessTest extends BusinessTest {
 
     // then
     assertThat(refused.getStatusCode().value()).isEqualTo(400);
-    assertThat(refused.getBody().code()).isEqualTo("AGL-REG-0003");
-    assertThat(refused.getBody().message()).contains("another question");
+    assertThat(refused.getBody())
+        .isEqualTo(
+            apiError(
+                "AGL-REG-0003",
+                "Bad Request",
+                "savedRunId belongs to another question, or to the same one about other acts",
+                null));
     assertThat(agent.refused(QUESTION, "taken", "lantern").getStatusCode().value()).isEqualTo(400);
     assertThat(agent.ask(QUESTION, "taken")).isEqualTo(first);
     assertThat(anthropic.messageRequests()).hasSize(1);
@@ -249,8 +306,15 @@ class SavedRunsBusinessTest extends BusinessTest {
 
     // then
     assertThat(refused.getStatusCode().value()).isEqualTo(400);
-    assertThat(refused.getBody().code()).isEqualTo("AGL-REG-0003");
-    assertThat(refused.getBody().details().errors()).containsOnlyKeys("savedRunId");
+    assertThat(refused.getBody())
+        .isEqualTo(
+            apiError(
+                "AGL-REG-0003",
+                "Bad Request",
+                "Request validation failed",
+                Map.of(
+                    "savedRunId",
+                    List.of("must be 1 to 64 letters, digits, hyphens or underscores"))));
     assertThat(anthropic.messageRequests()).isEmpty();
   }
 
@@ -261,8 +325,13 @@ class SavedRunsBusinessTest extends BusinessTest {
 
     // then
     assertThat(refused.getStatusCode().value()).isEqualTo(400);
-    assertThat(refused.getBody().code()).isEqualTo("AGL-REG-0003");
-    assertThat(refused.getBody().message()).contains("saves no runs");
+    assertThat(refused.getBody())
+        .isEqualTo(
+            apiError(
+                "AGL-REG-0003",
+                "Bad Request",
+                "savedRunId cannot be used: the variant in use saves no runs",
+                null));
     assertThat(anthropic.messageRequests()).isEmpty();
   }
 }

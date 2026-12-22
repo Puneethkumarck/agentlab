@@ -49,6 +49,24 @@ public final class SavedRunRows {
         .list();
   }
 
+  public List<String> indexesMadeByTheLibrary() {
+    return database
+        .sql("SELECT indexname FROM pg_indexes WHERE indexname LIKE 'idx_lg4j%'")
+        .query(String.class)
+        .list();
+  }
+
+  public void makeUnreadable(String id) {
+    database
+        .sql(
+            """
+            UPDATE regulation.lg4jcheckpoint SET state_data = 'AAAA'
+            WHERE thread_id = (SELECT thread_id FROM regulation.lg4jthread WHERE thread_name = ?)
+            """)
+        .param(id)
+        .update();
+  }
+
   public void breakOffBeforeSaving(String step) {
     database
         .sql(
