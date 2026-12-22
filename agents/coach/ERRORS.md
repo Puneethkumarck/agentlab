@@ -21,7 +21,8 @@
 | <a id="agl-coa-0205"></a>AGL-COA-0205 | 404 | The session has no turn with this number, so it cannot be forked after it. Reading the session shows its turns. |
 | <a id="agl-coa-0206"></a>AGL-COA-0206 | 404 | The learner has no memory with this ID. A memory of another learner gets the same reply. |
 | <a id="agl-coa-0207"></a>AGL-COA-0207 | 404 | The course has no question with this ID. Get the next question to see which one to answer. |
-| <a id="agl-coa-0208"></a>AGL-COA-0208 | 409 | This asking has its answer already, or the question is not to be asked now: it is not due, or its concept needs another one first. Get the next question. |
+| <a id="agl-coa-0208"></a>AGL-COA-0208 | 409 | This asking has its answer already, and that one counts. |
+| <a id="agl-coa-0209"></a>AGL-COA-0209 | 409 | The question is not to be answered now: it is not due, its concept needs another one first, or the asking has not come yet. Get the next question. |
 
 A code with status 200 is the `errorCode` of a run that ended without an answer. Except after `NOT_FOUND`, nothing of the turn is stored, so the same message can be sent again.
 

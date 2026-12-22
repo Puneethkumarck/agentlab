@@ -19,11 +19,13 @@ import java.util.stream.Stream;
 
 import org.springframework.core.io.ClassPathResource;
 
-public record ReferenceCard(int number, List<ReferenceReview> reviews) {
+public record ReferenceQuestion(int number, List<ReferenceReview> reviews) {
 
   private static final String FILE = "fsrs7-reference.csv";
+  private static final double TOLERANCE = 0.001;
+  private static final double ONE_SECOND = 1.0 / 86_400;
 
-  public static Stream<ReferenceCard> all() {
+  public static Stream<ReferenceQuestion> all() {
     try {
       return new ClassPathResource(FILE)
               .getContentAsString(StandardCharsets.UTF_8)
@@ -37,10 +39,20 @@ public record ReferenceCard(int number, List<ReferenceReview> reviews) {
                       mapping(ReferenceReview::of, toList())))
               .entrySet()
               .stream()
-              .map(card -> new ReferenceCard(card.getKey(), card.getValue()));
+              .map(question -> new ReferenceQuestion(question.getKey(), question.getValue()));
     } catch (IOException exception) {
       throw new UncheckedIOException(exception);
     }
+  }
+
+  public static boolean isClose(double actual, double expected) {
+    return Math.abs(actual - expected) <= Math.abs(expected) * TOLERANCE;
+  }
+
+  public static boolean isCloseInterval(Object actual, Object expected) {
+    return actual instanceof Double days
+        && expected instanceof Double wanted
+        && (isClose(days, wanted) || Math.abs(days - wanted) <= ONE_SECOND);
   }
 
   public List<Step> replayed() {

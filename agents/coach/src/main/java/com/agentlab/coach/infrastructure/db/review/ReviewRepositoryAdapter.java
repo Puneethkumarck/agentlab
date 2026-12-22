@@ -8,6 +8,7 @@ import com.agentlab.coach.domain.review.Rating;
 import com.agentlab.coach.domain.review.Review;
 import com.agentlab.coach.domain.review.ReviewRepository;
 import com.agentlab.coach.domain.session.Learner;
+import com.agentlab.coach.infrastructure.db.LearnerLock;
 
 import lombok.RequiredArgsConstructor;
 
@@ -34,6 +35,7 @@ public class ReviewRepositoryAdapter implements ReviewRepository {
       field(name("reviewed_at"), OffsetDateTime.class);
 
   private final DSLContext database;
+  private final LearnerLock learnerLock;
 
   @Override
   public List<Review> all(Learner learner) {
@@ -49,6 +51,12 @@ public class ReviewRepositoryAdapter implements ReviewRepository {
                 .rating(Rating.valueOf(row.get(RATING)))
                 .at(row.get(REVIEWED_AT).toInstant())
                 .build());
+  }
+
+  @Override
+  public List<Review> allToAnswer(Learner learner) {
+    learnerLock.hold(learner);
+    return all(learner);
   }
 
   @Override

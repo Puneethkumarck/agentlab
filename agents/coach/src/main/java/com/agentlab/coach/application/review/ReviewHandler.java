@@ -1,7 +1,7 @@
 package com.agentlab.coach.application.review;
 
 import com.agentlab.coach.domain.course.Course;
-import com.agentlab.coach.domain.exceptions.QuestionNotAskedException;
+import com.agentlab.coach.domain.exceptions.QuestionAlreadyAnsweredException;
 import com.agentlab.coach.domain.review.NextQuestion;
 import com.agentlab.coach.domain.review.QuestionReviews;
 import com.agentlab.coach.domain.review.Rating;
@@ -18,6 +18,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -31,12 +32,13 @@ public class ReviewHandler {
     return new ReviewPlan(course, reviews.all(learner)).next(now());
   }
 
+  @Transactional
   public QuestionReviews answer(Learner learner, String question, int asking, Rating rating) {
-    var earlier = reviews.all(learner);
+    var earlier = reviews.allToAnswer(learner);
     var review = new Review(learner, question, asking, rating, now());
     new ReviewPlan(course, earlier).requireAsked(question, asking, review.at());
     if (!reviews.add(review)) {
-      throw QuestionNotAskedException.of(question, asking);
+      throw QuestionAlreadyAnsweredException.of(question, asking);
     }
     return new QuestionReviews(
         Stream.concat(

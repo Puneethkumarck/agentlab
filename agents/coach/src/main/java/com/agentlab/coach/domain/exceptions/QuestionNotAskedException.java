@@ -8,7 +8,6 @@ public final class QuestionNotAskedException extends RuntimeException {
 
   public static QuestionNotAskedException of(String question, int asking) {
     return new QuestionNotAskedException(
-        "Asking %d of the question %s is answered already, or it is not to be asked now"
-            .formatted(asking, question));
+        "Asking %d of the question %s is not to be answered now".formatted(asking, question));
   }
 }

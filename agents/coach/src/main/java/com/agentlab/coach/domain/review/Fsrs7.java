@@ -43,7 +43,7 @@ public final class Fsrs7 {
 
   private static RecallState first(Rating rating) {
     var stability = W[rating.ordinal()];
-    return new RecallState(stability, stability * 0.8, difficulty(firstDifficulty(grade(rating))));
+    return new RecallState(stability, stability * 0.8, difficulty(firstDifficulty(number(rating))));
   }
 
   private static RecallState after(RecallState state, Rating rating, double days) {
@@ -90,17 +90,17 @@ public final class Fsrs7 {
   }
 
   private static double difficultyAfter(double last, Rating rating, double retention) {
-    var change = -W[6] * (grade(rating) - 3);
+    var change = -W[6] * (number(rating) - 3);
     var weighted = rating == Rating.AGAIN ? change * (retention + 0.1) : change;
     var damped = last + (10 - last) * weighted / 9;
     return difficulty(firstDifficulty(EASY) * 0.01 + damped * 0.99);
   }
 
-  private static double firstDifficulty(int grade) {
-    return W[4] - Math.exp(W[5] * (grade - 1)) + 1;
+  private static double firstDifficulty(int number) {
+    return W[4] - Math.exp(W[5] * (number - 1)) + 1;
   }
 
-  private static int grade(Rating rating) {
+  private static int number(Rating rating) {
     return rating.ordinal() + 1;
   }
 

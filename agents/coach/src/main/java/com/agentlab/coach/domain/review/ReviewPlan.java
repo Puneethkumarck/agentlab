@@ -7,6 +7,7 @@ import static java.util.stream.Collectors.toList;
 import com.agentlab.coach.domain.course.Concept;
 import com.agentlab.coach.domain.course.Course;
 import com.agentlab.coach.domain.course.Question;
+import com.agentlab.coach.domain.exceptions.QuestionAlreadyAnsweredException;
 import com.agentlab.coach.domain.exceptions.QuestionNotAskedException;
 import com.agentlab.coach.domain.exceptions.QuestionNotFoundException;
 
@@ -50,6 +51,9 @@ public final class ReviewPlan {
             .filter(candidate -> candidate.question().id().equals(question))
             .findFirst()
             .orElseThrow(() -> QuestionNotFoundException.of(question));
+    if (number < asking.number()) {
+      throw QuestionAlreadyAnsweredException.of(question, number);
+    }
     var askedNow =
         reviewsOf(asking)
             .map(reviews -> !reviews.dueAt().isAfter(now))

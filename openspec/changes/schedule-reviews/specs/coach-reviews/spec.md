@@ -15,7 +15,7 @@ The scheduler SHALL be a pure function: state, rating and elapsed time in; new s
 Each review SHALL be stored with its learner, question, number, rating and time, and SHALL never be changed. The state of a question SHALL be computed from its reviews.
 
 #### Scenario: Computed again
-- **WHEN** the reviews of a question are read again after a restart
+- **WHEN** the reviews of a question are read from the store again
 - **THEN** its due time is the one that the answer gave
 
 ### Requirement: A learner gets the next question
@@ -46,7 +46,11 @@ An answer SHALL name the question and the asking. The reply SHALL say when the q
 
 #### Scenario: Not due
 - **WHEN** an answer names the next asking before the question is due
-- **THEN** the reply is a 409 with `AGL-COA-0208`
+- **THEN** the reply is a 409 with `AGL-COA-0209`
+
+#### Scenario: Rating as a number
+- **WHEN** a rating is a number
+- **THEN** the reply is a 400 with `AGL-COA-0003`, and nothing is stored
 
 #### Scenario: Forgotten question
 - **WHEN** a learner rates a question again after several good reviews
@@ -58,3 +62,7 @@ Deleting everything about a learner SHALL delete their reviews.
 #### Scenario: Deleted learner
 - **WHEN** everything about a learner is deleted
 - **THEN** the first question of the course is new to them again
+
+#### Scenario: Answer beside the deletion
+- **WHEN** an answer and the deletion arrive at once
+- **THEN** no review is left that names an earlier one

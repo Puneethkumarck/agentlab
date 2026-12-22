@@ -21,5 +21,6 @@ public final class ErrorCodes {
   public static final String TURN_NOT_FOUND = CODES.code(205);
   public static final String MEMORY_NOT_FOUND = CODES.code(206);
   public static final String QUESTION_NOT_FOUND = CODES.code(207);
-  public static final String QUESTION_NOT_ASKED = CODES.code(208);
+  public static final String QUESTION_ALREADY_ANSWERED = CODES.code(208);
+  public static final String QUESTION_NOT_ASKED = CODES.code(209);
 }

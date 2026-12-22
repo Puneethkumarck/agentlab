@@ -3,9 +3,11 @@ package com.agentlab.coach;
 import static com.agentlab.coach.test.fixtures.ApiErrorFixtures.apiError;
 import static com.agentlab.coach.test.fixtures.SessionFixtures.MONDAY;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.agentlab.coach.api.model.AnswerQuestionRequest;
 import com.agentlab.coach.api.model.AnswerQuestionRequest.OwnRating;
+import com.agentlab.coach.api.model.ApiError;
 import com.agentlab.coach.api.model.NextQuestionResponse;
 import com.agentlab.coach.api.model.NextQuestionResponse.AskedQuestionResponse;
 import com.agentlab.coach.api.model.ReviewResponse;
@@ -14,7 +16,6 @@ import com.agentlab.coach.test.config.MovableClockConfiguration;
 
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -22,10 +23,13 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
 @Import(MovableClockConfiguration.class)
 class ReviewsBusinessTest extends BusinessTest {
@@ -127,18 +131,18 @@ class ReviewsBusinessTest extends BusinessTest {
   void shouldStoreOneOfTwoAnswersToOneAsking() throws InterruptedException {
     // given
     var request = new AnswerQuestionRequest(1, OwnRating.GOOD);
-    Callable<HttpStatus> answer =
-        () ->
-            HttpStatus.valueOf(
-                coach.refusedAnswer(learner, "wind-sign", request).getStatusCode().value());
+    Callable<ResponseEntity<ApiError>> answer =
+        () -> coach.refusedAnswer(learner, "wind-sign", request);
     try (var requests = Executors.newVirtualThreadPerTaskExecutor()) {
       // when
       var answered = requests.invokeAll(Stream.generate(() -> answer).limit(2).toList());
 
       // then
       assertThat(answered)
-          .extracting(Future::get)
-          .containsExactlyInAnyOrder(HttpStatus.CREATED, HttpStatus.CONFLICT);
+          .extracting(Future::resultNow)
+          .extracting(ResponseEntity::getStatusCode, reply -> reply.getBody().code())
+          .containsExactlyInAnyOrder(
+              tuple(HttpStatus.CREATED, null), tuple(HttpStatus.CONFLICT, "AGL-COA-0208"));
     }
   }
 
@@ -156,10 +160,9 @@ class ReviewsBusinessTest extends BusinessTest {
     assertThat(refused.getBody())
         .isEqualTo(
             apiError(
-                "AGL-COA-0208",
+                "AGL-COA-0209",
                 "Conflict",
-                "Asking 2 of the question wind-sign is answered already, or it is not to be asked"
-                    + " now",
+                "Asking 2 of the question wind-sign is not to be answered now",
                 null));
   }
 
@@ -176,14 +179,22 @@ class ReviewsBusinessTest extends BusinessTest {
             apiError("AGL-COA-0207", "Not Found", "The course has no question sailing", null));
   }
 
-  @Test
-  void shouldRefuseTheRatingThatTheCoachNeverGives() {
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "{\"asking\": 1, \"rating\": \"EASY\"}",
+        "{\"asking\": 1, \"rating\": 2}",
+        "{\"asking\": 1, \"rating\": \"2\"}",
+        "{\"asking\": 1.9, \"rating\": \"GOOD\"}"
+      })
+  void shouldRefuseAnAnswerThatWouldHaveToBeGuessed(String request) {
     // when
-    var refused = coach.refusedAnswer(learner, "wind-sign", Map.of("asking", 1, "rating", "EASY"));
+    var refused = coach.refusedAnswer(learner, "wind-sign", request);
 
     // then
     assertThat(refused.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     assertThat(refused.getBody().code()).isEqualTo("AGL-COA-0003");
+    assertThat(coach.nextQuestion(learner)).isEqualTo(new NextQuestionResponse(SIGN, null));
   }
 
   @Test

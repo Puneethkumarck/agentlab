@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentlab.coach.domain.course.Course;
 import com.agentlab.coach.domain.course.Question;
+import com.agentlab.coach.domain.exceptions.QuestionAlreadyAnsweredException;
 import com.agentlab.coach.domain.exceptions.QuestionNotAskedException;
 import com.agentlab.coach.domain.exceptions.QuestionNotFoundException;
 
@@ -106,7 +107,7 @@ class ReviewPlanTest {
   }
 
   @ParameterizedTest
-  @CsvSource({"wind-sign, 1", "wind-sign, 2", "wind-steady, 2", "launch-stand, 2"})
+  @CsvSource({"wind-sign, 2", "wind-steady, 2", "launch-stand, 2"})
   void shouldRefuseAnAnswerToWhatIsNotAskedNow(String question, int asking) {
     // given
     var plan = new ReviewPlan(COURSE, List.of(SIGN_GOOD));
@@ -114,9 +115,18 @@ class ReviewPlanTest {
     // when / then
     assertThatThrownBy(() -> plan.requireAsked(question, asking, MONDAY.plusSeconds(60)))
         .isInstanceOf(QuestionNotAskedException.class)
-        .hasMessage(
-            "Asking %d of the question %s is answered already, or it is not to be asked now",
-            asking, question);
+        .hasMessage("Asking %d of the question %s is not to be answered now", asking, question);
+  }
+
+  @Test
+  void shouldRefuseASecondAnswerToOneAsking() {
+    // given
+    var plan = new ReviewPlan(COURSE, List.of(SIGN_GOOD));
+
+    // when / then
+    assertThatThrownBy(() -> plan.requireAsked("wind-sign", 1, MONDAY.plusSeconds(60)))
+        .isInstanceOf(QuestionAlreadyAnsweredException.class)
+        .hasMessage("Asking 1 of the question wind-sign has its answer already");
   }
 
   @Test
@@ -126,7 +136,8 @@ class ReviewPlanTest {
 
     // when / then
     assertThatThrownBy(() -> plan.requireAsked("launch-stand", 1, MONDAY))
-        .isInstanceOf(QuestionNotAskedException.class);
+        .isInstanceOf(QuestionNotAskedException.class)
+        .hasMessage("Asking 1 of the question launch-stand is not to be answered now");
   }
 
   @Test

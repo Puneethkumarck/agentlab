@@ -1,4 +1,4 @@
-card,review,days,rating,stability,fast_stability,difficulty,interval
+question,review,days,rating,stability,fast_stability,difficulty,interval
 1,1,0,1,0.1104,0.08832,6.1686,0.000038275626
 1,2,0.4,2,0.56342447,24.462961,7.66046,0.03858226
 1,3,0.007,3,0.77088326,31.657616,7.5861554,0.07428977

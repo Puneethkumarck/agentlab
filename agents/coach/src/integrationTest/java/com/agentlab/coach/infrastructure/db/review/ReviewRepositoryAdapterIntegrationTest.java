@@ -2,8 +2,10 @@ package com.agentlab.coach.infrastructure.db.review;
 
 import static com.agentlab.coach.test.fixtures.ReviewFixtures.review;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import com.agentlab.coach.CoachIntegrationTest;
+import com.agentlab.coach.application.memory.MemoryHandler;
 import com.agentlab.coach.domain.review.Rating;
 import com.agentlab.coach.domain.review.Review;
 import com.agentlab.coach.domain.review.ReviewRepository;
@@ -11,13 +13,19 @@ import com.agentlab.coach.domain.session.Learner;
 
 import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class ReviewRepositoryAdapterIntegrationTest extends CoachIntegrationTest {
 
   @Autowired private ReviewRepository reviews;
+  @Autowired private MemoryHandler handler;
+  @Autowired private TransactionTemplate transactions;
 
   private final Learner learner = new Learner("learner-" + UUID.randomUUID());
   private final Review first =
@@ -50,6 +58,24 @@ class ReviewRepositoryAdapterIntegrationTest extends CoachIntegrationTest {
     // then
     assertThat(added).isFalse();
     assertThat(reviews.all(learner)).containsExactly(first);
+  }
+
+  @Test
+  void shouldLetADeletionWaitForAnAnswerThatIsBeingStored() {
+    try (var threads = Executors.newVirtualThreadPerTaskExecutor()) {
+      // when
+      var beforeTheAnswerIsStored =
+          transactions.execute(status -> {
+            reviews.allToAnswer(learner);
+            reviews.add(first);
+            var deletion = threads.submit(() -> handler.deleteEverything(learner));
+            return catchThrowable(() -> deletion.get(500, TimeUnit.MILLISECONDS));
+          });
+
+      // then
+      assertThat(beforeTheAnswerIsStored).isInstanceOf(TimeoutException.class);
+    }
+    assertThat(reviews.all(learner)).isEmpty();
   }
 
   @Test

@@ -5,6 +5,7 @@ import com.agentlab.coach.application.config.ApiProperties;
 import com.agentlab.coach.domain.exceptions.ConceptNotFoundException;
 import com.agentlab.coach.domain.exceptions.MemoryNotFoundException;
 import com.agentlab.coach.domain.exceptions.ModelUnavailableException;
+import com.agentlab.coach.domain.exceptions.QuestionAlreadyAnsweredException;
 import com.agentlab.coach.domain.exceptions.QuestionNotAskedException;
 import com.agentlab.coach.domain.exceptions.QuestionNotFoundException;
 import com.agentlab.coach.domain.exceptions.SessionAlreadyOpenException;
@@ -104,6 +105,11 @@ public class CoachExceptionHandler {
   @ExceptionHandler(QuestionNotFoundException.class)
   ResponseEntity<ApiError> unknownQuestion(QuestionNotFoundException unknown) {
     return refused(HttpStatus.NOT_FOUND, ErrorCodes.QUESTION_NOT_FOUND, unknown, null);
+  }
+
+  @ExceptionHandler(QuestionAlreadyAnsweredException.class)
+  ResponseEntity<ApiError> questionAlreadyAnswered(QuestionAlreadyAnsweredException refused) {
+    return refused(HttpStatus.CONFLICT, ErrorCodes.QUESTION_ALREADY_ANSWERED, refused, null);
   }
 
   @ExceptionHandler(QuestionNotAskedException.class)
