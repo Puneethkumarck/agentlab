@@ -12,8 +12,8 @@
 
 ## 3. The eval
 
-- [ ] 3.1 Tests, then code: `langgraph` as an eval variant with the path rules of `graph`; the comparison refuses its runs
+- [x] 3.1 Tests, then code: `langgraph` as an eval variant with the path rules of `graph`; the comparison refuses its runs
 
 ## 4. Documents
 
-- [ ] 4.1 README (settings, variants), the comment in `application.yml`, and any other place that lists the variants
+- [x] 4.1 README (settings, variants), the comment in `application.yml`, and any other place that lists the variants

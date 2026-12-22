@@ -75,8 +75,8 @@ class EvalArgumentsTest {
       value = {
         "--only a,b|Unknown argument --only",
         "--olny=x|Unknown argument --olny=x",
-        "--variant=vector|Unknown variant vector, not one of [one-search, search, graph]",
-        "--variant=|Unknown variant , not one of [one-search, search, graph]",
+        "--variant=vector|Unknown variant vector, not one of [one-search, search, graph, langgraph]",
+        "--variant=|Unknown variant , not one of [one-search, search, graph, langgraph]",
         "--variant=search --variant=graph|Name one variant, not [search, graph]",
         "--only=|--only names no question",
         "build/eval-runs/typo|No saved run in build/eval-runs/typo",

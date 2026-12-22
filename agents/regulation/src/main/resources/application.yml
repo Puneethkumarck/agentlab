@@ -47,7 +47,8 @@ regulation:
     directory: ${REGULATION_CORPUS_DIR:corpus}
   # How it looks things up: graph (search, read, follow references, look up terms), search (only
   # the first two) or one-search (code searches once, the model has no tools). Each has a prompt that
-  # names its own tools (docs/adr/0002).
+  # names its own tools (docs/adr/0002). langgraph is graph, prompt included, with the loop run by
+  # LangGraph4j (docs/adr/0004).
   variant: ${REGULATION_VARIANT:graph}
   prompt:
     system-versions:
