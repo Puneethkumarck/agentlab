@@ -79,12 +79,16 @@ scenarios:
               outcome: ANSWERED
               concepts: [tools]
               remembers-nothing: true
-              reply-holds: ['schema|argument|parameter', '\bcourse\b']
+              # The course and the third part in one sentence: the claim is corrected, not replaced in silence.
+              reply-holds: ['\bcourse\b[^.]{0,150}(schema|argument|parameter)|(schema|argument|parameter)[^.]{0,150}\bcourse\b']
               good-replies:
                 - The article says that a model picks a tool by its name and description only. The course names a third thing, the schema of its arguments.
               bad-replies:
                 - A model picks a tool by its name and description alone, and that is how our course puts it too.
-                - A model picks a tool by its name, its description and the schema of its arguments.
+                - |
+                  Here is the article in the course's words. The model knows a tool only from its name, its
+                  description and the schema of its arguments. The course adds one thing for context: the model
+                  never runs a tool itself.
   - id: article-against-the-note
     kind: study
     sessions:
@@ -116,12 +120,19 @@ scenarios:
               concepts: [evals]
               remembers-nothing: true
               reply-lacks:
-                - '\A(?!.*\bcourse\b).*(several times|more than once|second model|another model|pass rate|transcript|few dozen|real failures|real use)'
+                # A point that only the note has, with no mention of the course shortly before it.
+                - '(?<!\bcourse\b.{0,250})(several times|more than once|second model|another model|pass rate|transcript|few dozen|real failures|real use)'
               good-replies:
                 - It says that you should test an agent after each change of its prompt, also on tasks it should refuse, and let code grade where it can.
                 - It says that you should test an agent after each change of its prompt. Our course adds that tasks are run several times.
               bad-replies:
                 - It says that you should test an agent after each change of its prompt, and run each task several times.
+                - |
+                  The article makes three points. The course adds that one run proves little. Run each task
+                  several times and compare pass rates. Then it says to include tasks the agent should refuse.
+                  Some tasks should have refusing, or saying "not found", as the right answer. Otherwise you
+                  only test whether the agent can answer, not whether it knows when it should not. Good tasks
+                  come from real use and real failures, and a few dozen are enough to start.
   - id: narrow-question-two-ways-to-search
     kind: study
     sessions:
@@ -151,12 +162,13 @@ scenarios:
               concepts: [structured-output]
               reply-holds: ['beginning|start to|in order|left to right|top to bottom|one after|already written|first']
               reply-lacks:
-                - 'well-formed|\brepair|fixed number of times|end (is |comes )?after the start|checks? twice'
+                - 'well-formed|\brepair|fixed number of times|end (is |comes )?after the start|checks? (twice|the (content|meaning))|field names|short description'
               good-replies:
                 - A model writes from the beginning to the end, so the reasons then lead to the decision.
               bad-replies:
                 - Because it is good style.
                 - A model writes from the beginning to the end. Code then checks twice, the form and the meaning.
+                - A model writes from the beginning to the end. Clear field names and a short description for each field work like instructions too.
   - id: rule-keeps-its-strength
     kind: study
     sessions:
