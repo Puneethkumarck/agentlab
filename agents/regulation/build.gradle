@@ -48,8 +48,9 @@ tasks.withType(Test).configureEach {
   inputs.dir('corpus').withPathSensitivity(PathSensitivity.RELATIVE)
   // The made-up act that the tests load instead.
   inputs.dir('src/testFixtures/corpus').withPathSensitivity(PathSensitivity.RELATIVE)
-  // The eval's questions and their key: a changed label is checked against the law again.
-  inputs.files('evals/questions.yaml', 'evals/must-cite.yaml').withPathSensitivity(PathSensitivity.RELATIVE)
+  // The eval's questions and their key, and the reference report with its check by hand: a changed
+  // label is checked against the law again.
+  inputs.files('evals/questions.yaml', 'evals/must-cite.yaml', 'evals/reference-check.yaml', 'evals/reference-report.md').withPathSensitivity(PathSensitivity.RELATIVE)
   // A developer's settings would point the tests at another corpus, or at the owner's database.
   environment.keySet().removeAll([
     'REGULATION_CORPUS_DIR',
@@ -89,4 +90,13 @@ tasks.register('retrievalReport', JavaExec) {
   mainClass = 'com.agentlab.regulation.evals.WriteRetrievalReport'
   workingDir = projectDir
   jvmArgs nativeAccess
+}
+
+// Where the law's references lead and which could not be read (README, Evals). Free: no key, no Docker.
+tasks.register('referenceReport', JavaExec) {
+  group = 'verification'
+  description = 'Reads the references of every act and writes evals/reference-report.md; needs no key and no Docker.'
+  classpath = sourceSets.eval.runtimeClasspath
+  mainClass = 'com.agentlab.regulation.infrastructure.corpus.WriteReferenceReport'
+  workingDir = projectDir
 }

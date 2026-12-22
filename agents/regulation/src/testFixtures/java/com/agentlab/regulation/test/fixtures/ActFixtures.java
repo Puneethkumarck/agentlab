@@ -4,9 +4,18 @@ import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.regulation.domain.corpus.Act;
 import com.agentlab.regulation.domain.corpus.ActDetails;
+import com.agentlab.regulation.domain.corpus.ActStructure;
+import com.agentlab.regulation.domain.corpus.DefinedTerm;
+import com.agentlab.regulation.domain.corpus.Division;
 import com.agentlab.regulation.domain.corpus.Provision;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.domain.corpus.ProvisionKind;
+import com.agentlab.regulation.domain.corpus.Reference;
+import com.agentlab.regulation.domain.corpus.ReferenceTarget.NotUnderstood;
+import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToAnnex;
+import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToDivision;
+import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToOutsideAct;
+import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToProvision;
 import com.agentlab.regulation.domain.search.SearchableAct;
 
 import lombok.NoArgsConstructor;
@@ -37,7 +46,36 @@ public final class ActFixtures {
         details(key),
         List.of(
             provision(article, ProvisionKind.ARTICLE),
-            provision(article.child("1"), ProvisionKind.PARAGRAPH)));
+            provision(article.child("1"), ProvisionKind.PARAGRAPH)),
+        ActStructure.none());
+  }
+
+  public static Act actWithAStructure(String key, String otherAct) {
+    var article = ProvisionAddress.ofArticle(key, "1");
+    var paragraph = article.child("1");
+    var references =
+        List.of(
+            new Reference(
+                paragraph,
+                3,
+                "Article 1",
+                new ToProvision(ProvisionAddress.ofArticle(otherAct, "1"))),
+            new Reference(paragraph, 20, "this Title", new ToDivision(key, "Title I")),
+            new Reference(
+                paragraph,
+                40,
+                "Article 2 of Directive 2014/65/EU",
+                new ToOutsideAct("Directive 2014/65/EU", "Article 2")),
+            new Reference(paragraph, 80, "Annex I", new ToAnnex("Annex I")),
+            new Reference(paragraph, 90, "Article 9", new NotUnderstood()));
+    var divisions =
+        List.of(
+            new Division(key, "Title I", "GENERAL", List.of("1")),
+            new Division(key, "Title I, Chapter 1", "Scope", List.of("1")));
+    return new Act(
+        details(key),
+        act(key).provisions(),
+        new ActStructure(divisions, references, List.of(new DefinedTerm("paper lamp", paragraph))));
   }
 
   public static SearchableAct searchable(Act act) {
@@ -45,7 +83,7 @@ public final class ActFixtures {
   }
 
   public static Act actOf(String key, Provision... provisions) {
-    return new Act(details(key), List.of(provisions));
+    return new Act(details(key), List.of(provisions), ActStructure.none());
   }
 
   public static Provision written(
@@ -62,7 +100,7 @@ public final class ActFixtures {
 
   public static Act actWithARepeatedAddress(String key) {
     var article = provision(ProvisionAddress.ofArticle(key, "1"), ProvisionKind.ARTICLE);
-    return new Act(details(key), List.of(article, article));
+    return new Act(details(key), List.of(article, article), ActStructure.none());
   }
 
   private static Provision provision(ProvisionAddress address, ProvisionKind kind) {

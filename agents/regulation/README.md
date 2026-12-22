@@ -61,6 +61,21 @@ There are 24 questions: direct ones, definitions, three the agent must answer wi
 
 Run it after a change to the search, the corpus or the questions, and commit the result. The first report shows a weakness: the word search prefers long provisions, so the merged list finds less than the search by meaning alone ([#261](https://github.com/Puneethkumarck/agentlab/issues/261)).
 
+## The law's own structure
+
+The law says which provision refers to which, and what its terms mean. The agent reads both with code, not with a model, and stores them beside the provisions ([ADR-0001](docs/adr/0001-the-graph-is-the-laws-own-structure.md)). Nothing uses them yet; the tools that follow them come with [#249](https://github.com/Puneethkumarck/agentlab/issues/249).
+
+- **References:** "Articles 22, 23 and 24(3)" leads to three provisions, "paragraph 1 of this Article" to one, and "this Title" to the title. An article of another act is kept with that act's number and never taken for the act's own.
+- **Defined terms:** "distributed ledger technology" and "DLT" both lead to the definition in Article 3(1)(1).
+
+**What the code could not read** is in [`evals/reference-report.md`](evals/reference-report.md), with a check of 40 references picked at random. An agent did that check, reading the law without seeing what the code had made of it; no person has checked it. To write the report again, which is free and needs neither a key nor Docker:
+
+```sh
+./gradlew :agents:regulation:referenceReport
+```
+
+A unit test fails when the committed report is out of date.
+
 ## The law it holds
 
 | Act | Official identifier | Version | Licence |

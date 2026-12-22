@@ -1,5 +1,6 @@
 package com.agentlab.regulation.infrastructure.corpus;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
@@ -11,7 +12,9 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.time.LocalDate;
+import java.util.HexFormat;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,6 +37,7 @@ class CorpusFolderAdapterTest {
         new CorpusFolderAdapter(
             new CorpusProperties(folder),
             new EuActParser(),
+            new EuDivisionParser(),
             Mappers.getMapper(ManifestMapper.class));
   }
 
@@ -86,6 +90,21 @@ class CorpusFolderAdapterTest {
 
     // then
     assertThat(hash).hasSize(64).isEqualTo(files.hash());
+  }
+
+  @Test
+  void shouldHashTheParsersVersionWithTheManifest() throws Exception {
+    // given
+    var hashed = "parser 2\n" + Files.readString(folder.resolve("manifest.json"));
+    var expected =
+        HexFormat.of()
+            .formatHex(MessageDigest.getInstance("SHA-256").digest(hashed.getBytes(UTF_8)));
+
+    // when
+    var hash = files.hash();
+
+    // then
+    assertThat(hash).isEqualTo(expected);
   }
 
   @Test
@@ -154,6 +173,7 @@ class CorpusFolderAdapterTest {
         new CorpusFolderAdapter(
             new CorpusProperties(Path.of("corpus")),
             new EuActParser(),
+            new EuDivisionParser(),
             Mappers.getMapper(ManifestMapper.class));
 
     // when

@@ -39,6 +39,7 @@ class CommittedKeyTest {
         new CorpusFolderAdapter(
             new CorpusProperties(Path.of("corpus")),
             new EuActParser(),
+            new EuDivisionParser(),
             Mappers.getMapper(ManifestMapper.class));
 
     // when
