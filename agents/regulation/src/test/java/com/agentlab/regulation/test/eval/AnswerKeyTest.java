@@ -117,17 +117,19 @@ class AnswerKeyTest {
     var key =
         new AnswerKey(
             Map.of(
-                "good", keyed(Kind.DIRECT, false, "lamps:1", "lamps:1(1)"),
-                "missing", keyed(Kind.DIRECT, false, "lamps:1(99)"),
+                "good",
+                keyed(Kind.DIRECT, false, "lamps:1", "lamps:1(1)"),
+                "missing",
+                keyed(Kind.DIRECT, false, "lamps:1(99)"),
                 "misquoted",
-                    new KeyedQuestion(
-                        Kind.DIRECT,
-                        false,
-                        null,
-                        List.of(new MustCite("lamps:1", "Text of lamps:1(1)"))),
+                new KeyedQuestion(
+                    Kind.DIRECT,
+                    false,
+                    null,
+                    List.of(new MustCite("lamps:1", "Text of lamps:1(1)"))),
                 "unquoted",
-                    new KeyedQuestion(
-                        Kind.DIRECT, false, null, List.of(new MustCite("lamps:1", " ")))));
+                new KeyedQuestion(
+                    Kind.DIRECT, false, null, List.of(new MustCite("lamps:1", " ")))));
 
     // when
     var problems = key.problemsWith(List.of(act("lamps")));
