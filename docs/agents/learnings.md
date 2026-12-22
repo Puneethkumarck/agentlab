@@ -174,3 +174,11 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### An 8-bit model's score for a text depends on the other texts in its batch
 
 #253, 2026-12-22. The quantised ONNX files measure the range of their numbers per batch, so the same question and provision scored 7.62 in a batch and 7.56 alone. Scored one by one instead of 20 at a time, two of three rerankers changed the order enough to move the result by 1 or 2 of 62 provisions. When such a model is measured or compared, fix the batch, write it down, and read a difference of that size as none. Not a check because it is about how a result is read.
+
+### LangGraph4j copies the state between steps, and its Spring AI serializer loses the model's reasoning
+
+#310, 2026-12-22. The copy goes through the serializer even when nothing is saved, so whatever the serializer leaves out is gone after one step. Register an own serializer for every type whose fields matter, as `LoopState` does, and compare a copied message with the original. Not a check because it is about one library. Report: `docs/upstream/langgraph4j-spring-ai-drops-reasoning.md`.
+
+### Tests borrowed from one engine must also show that the other engine ran
+
+#310, 2026-12-22. The new variant ran all business tests of the old one and compared every request with it. All of them would have stayed green had the setting still started the old engine, because sameness was all they asked for. Add one test on something only the new engine leaves behind, such as its spans (`LangGraphRunTelemetryBusinessTest`). Not a check because only the author knows what sets the engines apart.
