@@ -72,6 +72,25 @@ class EuActParserTest {
   }
 
   @Test
+  void shouldKeepAParagraphsOwnWordsBeforeAndAfterItsPoints() {
+    // given
+    var act =
+        article(
+            "7",
+            "<p class=\"norm\">The stock shall be:</p>"
+                + point("(a) ", "<p class=\"norm\">dry.</p>")
+                + "<p class=\"norm\">Point (a) does not apply to lamps.</p>");
+
+    // when
+    var provisions = parser.parse("shop", act);
+
+    // then
+    assertThat(provisions.getFirst())
+        .returns("The stock shall be:", Provision::opening)
+        .returns("The stock shall be:\nPoint (a) does not apply to lamps.", Provision::ownText);
+  }
+
+  @Test
   void shouldPutThePointsOfAnArticleWithoutParagraphsBelowTheArticle() {
     // given
     var act =

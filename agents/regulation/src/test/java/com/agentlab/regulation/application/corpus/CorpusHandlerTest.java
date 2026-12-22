@@ -8,14 +8,18 @@ import static org.mockito.ArgumentMatchers.assertArg;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 
-import com.agentlab.regulation.domain.corpus.Act;
 import com.agentlab.regulation.domain.corpus.CorpusFiles;
 import com.agentlab.regulation.domain.corpus.CorpusRepository;
 import com.agentlab.regulation.domain.corpus.HeldAct;
 import com.agentlab.regulation.domain.exceptions.CorpusUnreadableException;
+import com.agentlab.regulation.domain.search.Embedding;
+import com.agentlab.regulation.domain.search.SearchEntry;
+import com.agentlab.regulation.domain.search.SearchableAct;
+import com.agentlab.regulation.domain.search.TextEmbedder;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
 import org.junit.jupiter.api.Test;
@@ -29,26 +33,38 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class CorpusHandlerTest {
 
   @Mock private CorpusFiles files;
+  @Mock private TextEmbedder embedder;
   @Mock private CorpusRepository repository;
   @InjectMocks private CorpusHandler handler;
 
   @Test
-  void shouldGiveTheRepositoryTheHashAndAWayToReadTheActs() {
+  void shouldGiveTheRepositoryTheHashAndAWayToReadTheActsWithTheirVectors() {
     // given
-    var acts = List.of(act("lamps"));
+    var act = act("lamps");
+    var text = "Scope\nText of lamps:1(1)";
+    var embedding = new Embedding(List.of(0.5f, 0.25f));
     given(files.hash()).willReturn("a hash");
-    given(files.read()).willReturn(acts);
+    given(files.read()).willReturn(List.of(act));
+    given(embedder.version()).willReturn("a model");
+    given(embedder.fits(text)).willReturn(true);
+    given(embedder.embedProvisions(List.of(text))).willReturn(List.of(embedding));
 
     // when
     handler.load();
 
     // then
-    ArgumentCaptor<Supplier<List<Act>>> read = ArgumentCaptor.captor();
+    ArgumentCaptor<Supplier<List<SearchableAct>>> read = ArgumentCaptor.captor();
     then(repository)
         .should()
         .replaceUnlessStored(
-            assertArg(hash -> assertThat(hash).isEqualTo("a hash")), read.capture());
-    assertThat(read.getValue().get()).isEqualTo(acts);
+            assertArg(hash ->
+                assertThat(hash)
+                    .isEqualTo("files a hash, search texts 1, embedding model a model")),
+            read.capture());
+    assertThat(read.getValue().get())
+        .containsExactly(
+            new SearchableAct(
+                act, Map.of(act.provisions().get(1).address(), new SearchEntry(text, embedding))));
   }
 
   @Test

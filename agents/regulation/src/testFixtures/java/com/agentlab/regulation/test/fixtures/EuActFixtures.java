@@ -47,6 +47,7 @@ public final class EuActFixtures {
         .kind(kind)
         .articleTitle("Stock")
         .text(text)
+        .ownText(opening)
         .opening(opening)
         .build();
   }

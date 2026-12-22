@@ -48,7 +48,7 @@ Reading an act SHALL fail, naming the act and the place, when it finds no articl
 - **THEN** reading fails and names the article
 
 ### Requirement: The corpus is stored once and kept current
-At startup, before it reports ready, the agent SHALL store the acts in its own Postgres schema when the stored corpus differs from the folder's files, manifest or the parser's version, replacing the old one in one transaction. When nothing differs it SHALL leave the tables alone. Agents that start together SHALL store it once. A failure SHALL leave the earlier corpus in place.
+At startup, before it reports ready, the agent SHALL store the acts in its own Postgres schema when the stored corpus differs from the folder's files, manifest, the parser's version, the embedding model or the way provisions are split for search, replacing the old one in one transaction. When nothing differs it SHALL leave the tables alone. Agents that start together SHALL store it once. A failure SHALL leave the earlier corpus in place.
 
 #### Scenario: Second start
 - **WHEN** the agent starts again with the same corpus
@@ -65,6 +65,10 @@ At startup, before it reports ready, the agent SHALL store the acts in its own P
 #### Scenario: Loading fails halfway
 - **WHEN** storing a new corpus fails
 - **THEN** the earlier corpus is still complete
+
+#### Scenario: Other embedding model
+- **WHEN** the agent starts with another embedding model
+- **THEN** the corpus is stored again with new vectors
 
 ### Requirement: A caller sees which acts are held
 `GET /v1/acts` SHALL list each act held, in the manifest's order, with its key, short name, title, identifier, version date, origin, licence and number of provisions, and a notice that consolidated EU texts have no legal effect and that only the Official Journal is authentic. A failure SHALL be an API error with an `AGL-REG` code.

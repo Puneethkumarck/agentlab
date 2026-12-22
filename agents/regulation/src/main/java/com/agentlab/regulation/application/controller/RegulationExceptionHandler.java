@@ -1,18 +1,31 @@
 package com.agentlab.regulation.application.controller;
 
+import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.mapping;
+import static java.util.stream.Collectors.toList;
+
 import com.agentlab.regulation.api.model.ApiError;
 import com.agentlab.regulation.application.config.ApiProperties;
+import com.agentlab.regulation.domain.exceptions.SearchTooLongException;
+import com.agentlab.regulation.domain.exceptions.UnknownActException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
 import org.springframework.web.ErrorResponse;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -22,6 +35,40 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class RegulationExceptionHandler {
 
   private final ApiProperties properties;
+
+  @ExceptionHandler(MethodArgumentNotValidException.class)
+  ResponseEntity<ApiError> invalidRequest(MethodArgumentNotValidException exception) {
+    var errors =
+        exception.getBindingResult().getFieldErrors().stream()
+            .collect(
+                groupingBy(
+                    FieldError::getField,
+                    mapping(
+                        error ->
+                            Objects.requireNonNullElse(error.getDefaultMessage(), "is invalid"),
+                        toList())));
+    log.info("Rejected request fields={}", errors.keySet());
+    return badRequest(ErrorCodes.INVALID_REQUEST, "Request validation failed", errors);
+  }
+
+  @ExceptionHandler(HttpMessageNotReadableException.class)
+  ResponseEntity<ApiError> unreadableRequest(HttpMessageNotReadableException exception) {
+    log.info("Rejected unreadable request: {}", exception.getMessage());
+    return badRequest(ErrorCodes.INVALID_REQUEST, "Malformed request body", null);
+  }
+
+  @ExceptionHandler(SearchTooLongException.class)
+  ResponseEntity<ApiError> searchTooLong(SearchTooLongException exception) {
+    log.info("Refused request: {}", exception.getMessage());
+    return badRequest(
+        ErrorCodes.INVALID_REQUEST, Objects.requireNonNull(exception.getMessage()), null);
+  }
+
+  @ExceptionHandler(UnknownActException.class)
+  ResponseEntity<ApiError> unknownAct(UnknownActException exception) {
+    log.info("Refused request: {}", exception.getMessage());
+    return badRequest(ErrorCodes.UNKNOWN_ACT, Objects.requireNonNull(exception.getMessage()), null);
+  }
 
   @ExceptionHandler(Exception.class)
   ResponseEntity<ApiError> anyOther(Exception exception) {
@@ -36,15 +83,30 @@ public class RegulationExceptionHandler {
     return error(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCodes.INTERNAL_ERROR, HttpHeaders.EMPTY);
   }
 
+  private ResponseEntity<ApiError> badRequest(
+      String code, String message, @Nullable Map<String, List<String>> errors) {
+    return error(HttpStatus.BAD_REQUEST, code, HttpHeaders.EMPTY, message, errors);
+  }
+
   private ResponseEntity<ApiError> error(HttpStatus status, String code, HttpHeaders headers) {
+    return error(status, code, headers, status.getReasonPhrase(), null);
+  }
+
+  private ResponseEntity<ApiError> error(
+      HttpStatus status,
+      String code,
+      HttpHeaders headers,
+      String message,
+      @Nullable Map<String, List<String>> errors) {
     var body =
         ApiError.builder()
             .code(code)
             .status(status.getReasonPhrase())
-            .message(status.getReasonPhrase())
+            .message(message)
             .details(
                 ApiError.Detail.builder()
                     .documentLink(properties.errorDocsUrl() + "#" + code.toLowerCase(Locale.ROOT))
+                    .errors(errors)
                     .build())
             .build();
     return ResponseEntity.status(status)

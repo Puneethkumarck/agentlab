@@ -1,6 +1,6 @@
 # Regulation assistant (agent 4)
 
-The regulation assistant will answer questions about stablecoin law and cite the exact provisions its answer rests on. It is being built: today it holds the law and lists what it holds. It does not answer questions yet.
+The regulation assistant will answer questions about stablecoin law and cite the exact provisions its answer rests on. It is being built: today it holds the law and finds the provisions a question is about. It does not write answers yet.
 
 It holds one act so far, **MiCA**, the EU regulation on markets in crypto-assets, cut into 1,838 provisions: every article, numbered paragraph and point, each with its own address.
 
@@ -15,9 +15,11 @@ From the repository root. It needs no API key yet.
 ```sh
 docker compose up --build -d --wait regulation
 curl -s localhost:8083/v1/acts
+curl -s localhost:8083/v1/searches -H 'Content-Type: application/json' \
+  -d '{"words":"Can e-money token holders earn interest?"}'
 ```
 
-The answer lists each act with its version date, its origin and its number of provisions.
+The first reply lists each act with its version date, its origin and its number of provisions. The second is explained under [Search](#search). The first start takes some seconds longer than later ones, because it prepares the search.
 
 Outside Docker, it needs Postgres (`docker compose up -d --wait postgres`) and then `./gradlew :agents:regulation:bootRun`.
 
@@ -27,6 +29,21 @@ Outside Docker, it needs Postgres (`docker compose up -d --wait postgres`) and t
 | `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | The local stack's Postgres | Where the provisions are stored, in the schema `regulation` |
 
 The agent has no login, so keep its port on your own machine.
+
+## Search
+
+`POST /v1/searches` takes `words` (at most 400 characters) and, optionally, `acts`, a list of at most 20 act keys such as `mica`. It returns up to 20 provisions, the best first. No model is called and nothing leaves your machine.
+
+Each provision is found in two ways, and the two lists are merged:
+
+- **By meaning:** a small embedding model inside the agent turns the words and every paragraph into vectors and compares them. It finds "earn interest" when the law says "grant interest".
+- **By words:** Postgres looks for any of the words, whatever their ending. It finds exact terms.
+
+A result shows its rank in each list as `meaningRank` and `wordRank`; an empty one means that only the other list found it.
+
+A paragraph is searched whole, with the title of its article in front. The few that are longer than the model can read (512 tokens) are searched by their points, and by the sentences outside those points.
+
+[ADR-0003](docs/adr/0003-provisions-are-searched-with-a-local-model-in-our-own-sql.md) explains the choice of model and why the search is SQL of our own.
 
 ## The law it holds
 
@@ -38,7 +55,7 @@ The agent has no login, so keep its port on your own machine.
 
 **How a provision is addressed.** `mica:36(1)(a)` is point (a) of paragraph 1 of Article 36. A paragraph's text includes its points and the unnumbered sentences after it, so each provision can be read alone. What MiCA inserts into other laws (Articles 146 and 147) is text of those articles, not provisions of its own.
 
-**When it is stored.** At the start, before the agent reports ready. It compares a hash of the manifest and the parser's version with the stored one, and replaces everything in one transaction when they differ. A file whose SHA-256 is not the one in [`manifest.json`](corpus/manifest.json) stops the start.
+**When it is stored.** At the start, before the agent reports ready. It compares a hash of the manifest, the parser's version, the way provisions are split for search and the embedding model with the stored one, and replaces everything in one transaction when they differ. A file whose SHA-256 is not the one in [`manifest.json`](corpus/manifest.json) stops the start.
 
 **To add or replace an act:** put the official file in `corpus`, add its entry to `manifest.json` with its SHA-256 (`shasum -a 256`), and raise `EuActParser.VERSION` if the parser changed. Consolidated EU acts come from the Publications Office:
 
@@ -56,7 +73,7 @@ From the Agent Engineering Standards. The agent makes no model call yet, so most
 | Area | Rules that apply now | From the first answer on |
 | --- | --- | --- |
 | Layers | AG-H1, AG-H6 | AG-H2 to AG-H5 |
-| Context and retrieval | AG-C5 (the agent never writes to its corpus) | AG-C1 to AG-C3, AG-C6 |
+| Context and retrieval | AG-C5 (the agent never writes to its corpus), AG-C6 (without a tenant filter, ADR-0003) | AG-C1 to AG-C3 |
 | Guardrails | AG-G8 (no test reads a real key) | AG-G1 to AG-G4, AG-G6, AG-G9, AG-G10 |
 | Testing | AG-X1, AG-X7 | AG-X2 to AG-X6 |
 | Models, prompts, tools, loop, output, evals, observability, release | none | AG-M, AG-P, AG-T, AG-L, AG-S, AG-E, AG-O, AG-R |

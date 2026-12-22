@@ -25,6 +25,8 @@ class ErrorCodesDocumentedTest {
             .toList();
 
     // then
-    assertThat(documented).containsExactly(ErrorCodes.INVALID_REQUEST, ErrorCodes.INTERNAL_ERROR);
+    assertThat(documented)
+        .containsExactly(
+            ErrorCodes.INVALID_REQUEST, ErrorCodes.INTERNAL_ERROR, ErrorCodes.UNKNOWN_ACT);
   }
 }

@@ -8,4 +8,5 @@ public record Provision(
     ProvisionKind kind,
     String articleTitle,
     String text,
+    String ownText,
     String opening) {}

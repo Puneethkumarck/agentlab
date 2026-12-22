@@ -61,6 +61,7 @@ class ProvisionDraft {
             .kind(kind)
             .articleTitle(articleTitle)
             .text(text())
+            .ownText(ownText())
             .opening(opening())
             .build();
     var below =
@@ -73,6 +74,13 @@ class ProvisionDraft {
 
   String text() {
     return parts.stream().map(Part::text).collect(Collectors.joining("\n"));
+  }
+
+  private String ownText() {
+    return parts.stream()
+        .filter(Line.class::isInstance)
+        .map(Part::text)
+        .collect(Collectors.joining("\n"));
   }
 
   private String opening() {

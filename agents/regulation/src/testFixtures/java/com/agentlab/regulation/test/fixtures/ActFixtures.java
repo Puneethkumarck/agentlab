@@ -7,12 +7,14 @@ import com.agentlab.regulation.domain.corpus.ActDetails;
 import com.agentlab.regulation.domain.corpus.Provision;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.domain.corpus.ProvisionKind;
+import com.agentlab.regulation.domain.search.SearchableAct;
 
 import lombok.NoArgsConstructor;
 
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class ActFixtures {
@@ -38,6 +40,26 @@ public final class ActFixtures {
             provision(article.child("1"), ProvisionKind.PARAGRAPH)));
   }
 
+  public static SearchableAct searchable(Act act) {
+    return new SearchableAct(act, Map.of());
+  }
+
+  public static Act actOf(String key, Provision... provisions) {
+    return new Act(details(key), List.of(provisions));
+  }
+
+  public static Provision written(
+      ProvisionAddress address, ProvisionKind kind, String text, String ownText) {
+    return Provision.builder()
+        .address(address)
+        .kind(kind)
+        .articleTitle("Scope")
+        .text(text)
+        .ownText(ownText)
+        .opening(ownText)
+        .build();
+  }
+
   public static Act actWithARepeatedAddress(String key) {
     var article = provision(ProvisionAddress.ofArticle(key, "1"), ProvisionKind.ARTICLE);
     return new Act(details(key), List.of(article, article));
@@ -49,6 +71,7 @@ public final class ActFixtures {
         .kind(kind)
         .articleTitle("Scope")
         .text("Text of " + address)
+        .ownText(kind == ProvisionKind.ARTICLE ? "" : "Text of " + address)
         .opening("Text of " + address)
         .build();
   }
