@@ -34,6 +34,10 @@ public final class SearchFixtures {
         .build();
   }
 
+  public static SearchResult saying(String text) {
+    return result("lamps:" + text.charAt(0)).toBuilder().text(text).build();
+  }
+
   public static SearchResult ranked(
       String address, @Nullable Integer byMeaning, @Nullable Integer byWords) {
     return result(address).toBuilder().meaningRank(byMeaning).wordRank(byWords).build();
