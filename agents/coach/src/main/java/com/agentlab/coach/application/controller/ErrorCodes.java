@@ -18,4 +18,5 @@ public final class ErrorCodes {
   public static final String SESSION_ALREADY_OPEN = CODES.code(202);
   public static final String SESSION_CLOSED = CODES.code(203);
   public static final String TURN_IN_PROGRESS = CODES.code(204);
+  public static final String TURN_NOT_FOUND = CODES.code(205);
 }

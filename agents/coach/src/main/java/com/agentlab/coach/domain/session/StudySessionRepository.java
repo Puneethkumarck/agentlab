@@ -12,6 +12,8 @@ public interface StudySessionRepository {
 
   Optional<StudySession> read(Learner learner, UUID id);
 
+  Optional<StudySession> fork(Learner learner, UUID id, int afterTurn);
+
   Optional<StudySession> close(Learner learner, UUID id);
 
   Optional<HeldSession> hold(Learner learner, UUID id, Duration lease);

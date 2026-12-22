@@ -8,6 +8,7 @@ import com.agentlab.coach.domain.exceptions.SessionAlreadyOpenException;
 import com.agentlab.coach.domain.exceptions.SessionClosedException;
 import com.agentlab.coach.domain.exceptions.SessionNotFoundException;
 import com.agentlab.coach.domain.exceptions.TurnInProgressException;
+import com.agentlab.coach.domain.exceptions.TurnNotFoundException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -85,6 +86,11 @@ public class CoachExceptionHandler {
   @ExceptionHandler(SessionNotFoundException.class)
   ResponseEntity<ApiError> unknownSession(SessionNotFoundException unknown) {
     return refused(HttpStatus.NOT_FOUND, ErrorCodes.SESSION_NOT_FOUND, unknown, null);
+  }
+
+  @ExceptionHandler(TurnNotFoundException.class)
+  ResponseEntity<ApiError> unknownTurn(TurnNotFoundException unknown) {
+    return refused(HttpStatus.NOT_FOUND, ErrorCodes.TURN_NOT_FOUND, unknown, null);
   }
 
   @ExceptionHandler(SessionAlreadyOpenException.class)

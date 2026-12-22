@@ -14,6 +14,7 @@ import com.agentlab.coach.domain.exceptions.SessionClosedException;
 import com.agentlab.coach.domain.exceptions.TurnInProgressException;
 import com.agentlab.coach.domain.exceptions.TurnNotStoredException;
 import com.agentlab.coach.domain.session.CoachReply;
+import com.agentlab.coach.domain.session.ForkPoint;
 import com.agentlab.coach.domain.session.HeldSession;
 import com.agentlab.coach.domain.session.Learner;
 import com.agentlab.coach.domain.session.LearnerMessage;
@@ -64,6 +65,7 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
             .learner(learner)
             .openedAt(MONDAY)
             .turns(List.of())
+            .summaries(List.of())
             .build();
 
     // when
@@ -173,6 +175,7 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
         Stream.of(
                 sessions.read(other, id),
                 sessions.close(other, id),
+                sessions.fork(other, id, 1),
                 sessions.hold(other, id, LEASE))
             .flatMap(Optional::stream);
 
@@ -311,19 +314,22 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
     storeNext(sessions, session, summary, turn(4));
 
     // then
-    assertThat(sessions.read(learner, session.id()).orElseThrow())
-        .returns(List.of(turn(1, "wind"), turn(2), turn(3), turn(4)), StudySession::turns)
-        .returns(summary, StudySession::summary)
-        .returns(List.of(turn(2), turn(3), turn(4)), StudySession::shownTurns);
+    assertThat(sessions.read(learner, session.id()))
+        .contains(
+            session.toBuilder()
+                .turns(List.of(turn(1, "wind"), turn(2), turn(3), turn(4)))
+                .summaries(List.of(summary))
+                .build());
   }
 
   @Test
-  void shouldShowTheNewestOfTwoSummaries() {
+  void shouldKeepBothOfTwoSummaries() {
     // given
     var session = sessions.open(learner);
     storeNext(sessions, session, null, turn(1));
     storeNext(sessions, session, null, turn(2));
-    storeNext(sessions, session, new Summary("The first turn.", 1), turn(3));
+    var first = new Summary("The first turn.", 1);
+    storeNext(sessions, session, first, turn(3));
     storeNext(sessions, session, null, turn(4));
     var second = new Summary("The first three turns.", 3);
 
@@ -331,10 +337,12 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
     storeNext(sessions, session, second, turn(5));
 
     // then
-    assertThat(sessions.read(learner, session.id()).orElseThrow())
-        .returns(List.of(turn(1), turn(2), turn(3), turn(4), turn(5)), StudySession::turns)
-        .returns(second, StudySession::summary)
-        .returns(List.of(turn(4), turn(5)), StudySession::shownTurns);
+    assertThat(sessions.read(learner, session.id()))
+        .contains(
+            session.toBuilder()
+                .turns(List.of(turn(1), turn(2), turn(3), turn(4), turn(5)))
+                .summaries(List.of(first, second))
+                .build());
   }
 
   @Test
@@ -352,5 +360,156 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
     // then
     assertThat(refused).isInstanceOf(TurnNotStoredException.class);
     assertThat(sessions.read(learner, session.id())).contains(held.session());
+  }
+
+  @Test
+  void shouldForkWithTheSummariesThatCoverOnlyCopiedTurns() {
+    // given
+    var session = sessions.open(learner);
+    var sailing = turn(2).toBuilder().reply(CoachReply.outsideTheCourse("how to sail")).build();
+    var first = new Summary("The first turn.", 1);
+    var second = new Summary("The first two turns.", 2);
+    var third = new Summary("The first four turns.", 4);
+    storeNext(sessions, session, null, turn(1, "wind"));
+    storeNext(sessions, session, null, sailing);
+    storeNext(sessions, session, first, turn(3));
+    storeNext(sessions, session, second, turn(4));
+    storeNext(sessions, session, null, turn(5));
+    storeNext(sessions, session, third, turn(6));
+    clock.advance(Duration.ofHours(1));
+
+    // when
+    var fork = sessions.fork(learner, session.id(), 4).orElseThrow();
+
+    // then
+    var expected =
+        StudySession.builder()
+            .id(fork.id())
+            .learner(learner)
+            .openedAt(MONDAY.plus(Duration.ofHours(1)))
+            .turns(List.of(turn(1, "wind"), sailing, turn(3), turn(4)))
+            .summaries(List.of(first, second))
+            .forkedFrom(new ForkPoint(session.id(), 4))
+            .build();
+    assertThat(fork).isEqualTo(expected);
+    assertThat(sessions.read(learner, fork.id())).contains(expected);
+    assertThat(sessions.read(learner, session.id()))
+        .contains(
+            session.toBuilder()
+                .closedAt(MONDAY.plus(Duration.ofHours(1)))
+                .turns(List.of(turn(1, "wind"), sailing, turn(3), turn(4), turn(5), turn(6)))
+                .summaries(List.of(first, second, third))
+                .build());
+  }
+
+  @Test
+  void shouldGoOnWithAClosedSessionWhenNoneIsOpen() {
+    // given
+    var closed = sessions.open(learner);
+    storeNext(sessions, closed, null, turn(1));
+    sessions.close(learner, closed.id());
+    var fork = sessions.fork(learner, closed.id(), 1).orElseThrow();
+
+    // when
+    storeNext(sessions, fork, null, turn(2));
+
+    // then
+    assertThat(sessions.read(learner, fork.id()))
+        .contains(fork.toBuilder().turns(List.of(turn(1), turn(2))).build());
+  }
+
+  @Test
+  void shouldNotForkAClosedSessionWhileARunHoldsTheOpenOne() {
+    // given
+    var closed = sessions.open(learner);
+    storeNext(sessions, closed, null, turn(1));
+    sessions.close(learner, closed.id());
+    var open = sessions.open(learner);
+    sessions.hold(learner, open.id(), LEASE);
+
+    // when
+    var refused = catchThrowable(() -> sessions.fork(learner, closed.id(), 1));
+
+    // then
+    assertThat(refused)
+        .isInstanceOf(TurnInProgressException.class)
+        .hasMessageContaining(open.id().toString());
+  }
+
+  @Test
+  void shouldStoreTheNextTurnOfAFork() {
+    // given
+    var session = sessions.open(learner);
+    storeNext(sessions, session, null, turn(1));
+    storeNext(sessions, session, null, turn(2));
+    var fork = sessions.fork(learner, session.id(), 1).orElseThrow();
+
+    // when
+    storeNext(sessions, fork, null, turn(2, "wind"));
+
+    // then
+    assertThat(sessions.read(learner, fork.id()).orElseThrow().turns())
+        .containsExactly(turn(1), turn(2, "wind"));
+    assertThat(sessions.read(learner, session.id()).orElseThrow().turns())
+        .containsExactly(turn(1), turn(2));
+  }
+
+  @Test
+  void shouldCloseTheOpenSessionWhenAnOlderOneIsForked() {
+    // given
+    var old = sessions.open(learner);
+    storeNext(sessions, old, null, turn(1));
+    sessions.close(learner, old.id());
+    var open = sessions.open(learner);
+    clock.advance(Duration.ofHours(1));
+
+    // when
+    sessions.fork(learner, old.id(), 1);
+
+    // then
+    assertThat(sessions.read(learner, old.id()).orElseThrow().closedAt()).isEqualTo(MONDAY);
+    assertThat(sessions.read(learner, open.id()).orElseThrow().closedAt())
+        .isEqualTo(MONDAY.plus(Duration.ofHours(1)));
+  }
+
+  @Test
+  void shouldNotForkWhileARunHoldsTheOpenSession() {
+    // given
+    var session = sessions.open(learner);
+    storeNext(sessions, session, null, turn(1));
+    sessions.hold(learner, session.id(), LEASE);
+    var before = sql.fetchCount(sql.selectFrom("coach.ai_session"));
+
+    // when / then
+    assertThatThrownBy(() -> sessions.fork(learner, session.id(), 1))
+        .isInstanceOf(TurnInProgressException.class);
+    assertThat(sql.fetchCount(sql.selectFrom("coach.ai_session"))).isEqualTo(before);
+  }
+
+  @Test
+  void shouldLeaveOneSessionOpenAfterManyForksAtOnce() throws InterruptedException {
+    // given
+    var session = sessions.open(learner);
+    storeNext(sessions, session, null, turn(1));
+    try (var requests = Executors.newVirtualThreadPerTaskExecutor()) {
+      // when
+      requests.invokeAll(
+          IntStream.range(0, 8)
+              .<Callable<Optional<StudySession>>>mapToObj(
+                  request -> () -> sessions.fork(learner, session.id(), 1))
+              .toList());
+    }
+
+    // then
+    assertThat(
+            sql.fetchValue(
+                "SELECT count(*) FROM coach.learner_session WHERE learner = ?", learner.name()))
+        .isEqualTo(9L);
+    assertThat(
+            sql.fetchValue(
+                "SELECT count(*) FROM coach.learner_session WHERE learner = ? AND closed_at IS"
+                    + " NULL",
+                learner.name()))
+        .isEqualTo(1L);
   }
 }

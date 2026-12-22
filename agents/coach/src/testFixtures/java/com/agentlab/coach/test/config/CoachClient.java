@@ -1,10 +1,12 @@
 package com.agentlab.coach.test.config;
 
 import com.agentlab.coach.api.model.ApiError;
+import com.agentlab.coach.api.model.ForkSessionRequest;
 import com.agentlab.coach.api.model.SendTurnRequest;
 import com.agentlab.coach.api.model.SessionResponse;
 import com.agentlab.coach.api.model.TurnResponse;
 
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
@@ -40,6 +42,27 @@ public final class CoachClient {
 
   public SessionResponse read(SessionResponse session) {
     return client.get().uri(path(session)).retrieve().body(SessionResponse.class);
+  }
+
+  public ResponseEntity<SessionResponse> forked(SessionResponse session, int afterTurn) {
+    return forking(session, afterTurn).toEntity(SessionResponse.class);
+  }
+
+  public SessionResponse fork(SessionResponse session, int afterTurn) {
+    return Objects.requireNonNull(forked(session, afterTurn).getBody());
+  }
+
+  public ResponseEntity<ApiError> refusedFork(SessionResponse session, int afterTurn) {
+    return forking(session, afterTurn).toEntity(ApiError.class);
+  }
+
+  private RestClient.ResponseSpec forking(SessionResponse session, int afterTurn) {
+    return client
+        .post()
+        .uri(path(session) + "/forks")
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(new ForkSessionRequest(afterTurn))
+        .retrieve();
   }
 
   public SessionResponse close(SessionResponse session) {

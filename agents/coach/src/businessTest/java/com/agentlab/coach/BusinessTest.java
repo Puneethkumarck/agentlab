@@ -1,6 +1,10 @@
 package com.agentlab.coach;
 
+import static com.agentlab.coach.test.fixtures.ReplyFixtures.reply;
+import static com.agentlab.coach.test.fixtures.ReplyFixtures.summary;
+
 import com.agentlab.coach.api.model.ApiError;
+import com.agentlab.coach.api.model.SessionResponse;
 import com.agentlab.coach.test.config.CoachClient;
 import com.agentlab.coach.test.config.TestProperties;
 import com.agentlab.platform.guard.Fence;
@@ -50,6 +54,18 @@ abstract class BusinessTest {
   protected void forgetEarlierModelCalls() {
     SharedWireMock.server().resetAll();
     modelCircuitBreaker.reset();
+  }
+
+  protected SessionResponse aSessionOfThreeTurnsWithASummaryOfTheFirst(String material) {
+    anthropic.stubConversation(
+        reply("toolu_1", "Reply 1."),
+        reply("toolu_2", "Reply 2."),
+        summary("What was said."),
+        reply("toolu_3", "Reply 3."));
+    var session = coach.open(learner);
+    coach.send(session, "Message 1.", material);
+    coach.sendMessages(session, 2, 3);
+    return session;
   }
 
   protected JsonNode toolResult(int request) {

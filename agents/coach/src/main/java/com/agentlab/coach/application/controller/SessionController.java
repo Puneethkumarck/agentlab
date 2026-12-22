@@ -1,5 +1,6 @@
 package com.agentlab.coach.application.controller;
 
+import com.agentlab.coach.api.model.ForkSessionRequest;
 import com.agentlab.coach.api.model.SendTurnRequest;
 import com.agentlab.coach.api.model.SessionResponse;
 import com.agentlab.coach.api.model.TurnResponse;
@@ -58,6 +59,15 @@ public class SessionController {
       @PathVariable @Pattern(regexp = Learner.NAME, message = NAME_RULE) String learner,
       @PathVariable UUID id) {
     return mapper.toResponse(sessions.close(new Learner(learner), id));
+  }
+
+  @PostMapping("/{id}/forks")
+  @ResponseStatus(HttpStatus.CREATED)
+  public SessionResponse fork(
+      @PathVariable @Pattern(regexp = Learner.NAME, message = NAME_RULE) String learner,
+      @PathVariable UUID id,
+      @Valid @RequestBody ForkSessionRequest request) {
+    return mapper.toResponse(sessions.fork(new Learner(learner), id, request.afterTurn()));
   }
 
   @PostMapping("/{id}/turns")

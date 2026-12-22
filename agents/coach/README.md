@@ -45,7 +45,7 @@ A turn takes a `message` and, if you like, `material`: a text that is not your o
 - **`NOT_FOUND`:** the course does not cover what you asked.
 - **Anything else** is a run that [ended without an answer](ERRORS.md). Nothing of it is stored, so send the message again.
 
-A learner has one open session at a time, and a session takes one turn at a time. Sessions stay until you delete them from the database.
+A learner has one open session at a time, and a session takes one turn at a time. Sessions stay until you delete them from the database; a session that was forked goes only together with its forks.
 
 **How a turn works:**
 
@@ -56,6 +56,19 @@ A learner has one open session at a time, and a session takes one turn at a time
 5. Code stores the message and the reply together, in [Spring AI's session log](docs/adr/0001-a-turn-is-stored-whole-in-spring-ais-session-log.md).
 
 A run has at most 8 model calls, 60,000 tokens and 120 seconds (`coach.turn.run` in `application.yml`).
+
+### Go back to an earlier turn
+
+Fork the session after a turn, and go on from there. `afterTurn` is the turn's number, as reading the session shows it.
+
+```sh
+curl -s localhost:8084/v1/learners/ada/sessions/$session/forks \
+  -H 'Content-Type: application/json' -d '{"afterTurn": 1}'
+```
+
+The reply is a new session with copies of the turns up to there. `forkedFrom` names where it came from. It is now the open session, and the one that was open is closed. The first session keeps all its turns.
+
+A fork changes no memories and no reviews, because you did say it and did answer (both are still to be built: #272, #275).
 
 ### Long sessions
 

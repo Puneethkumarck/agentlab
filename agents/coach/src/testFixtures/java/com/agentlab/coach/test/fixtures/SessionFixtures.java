@@ -33,6 +33,7 @@ public final class SessionFixtures {
         .learner(ADA)
         .openedAt(MONDAY)
         .turns(List.of())
+        .summaries(List.of())
         .build();
   }
 
@@ -53,7 +54,7 @@ public final class SessionFixtures {
   }
 
   public static StudySession summarised(StudySession session, int lastTurn) {
-    return session.toBuilder().summary(new Summary("What was said.", lastTurn)).build();
+    return session.summarisedBy(new Summary("What was said.", lastTurn));
   }
 
   public static void storeNext(
