@@ -5,7 +5,6 @@ import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.writtenFro
 import static java.util.stream.Collectors.toMap;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.agentlab.regulation.application.config.CorpusProperties;
 import com.agentlab.regulation.domain.corpus.Act;
 import com.agentlab.regulation.domain.corpus.ActDetails;
 import com.agentlab.regulation.domain.corpus.Provision;
@@ -22,7 +21,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.mapstruct.factory.Mappers;
 
 class EMoneyDirectiveTest {
 
@@ -34,14 +32,8 @@ class EMoneyDirectiveTest {
 
   @BeforeAll
   static void read() {
-    acts =
-        new CorpusFolderAdapter(
-                new CorpusProperties(Path.of("corpus")),
-                new EuActParser(),
-                new EuDivisionParser(),
-                Mappers.getMapper(ManifestMapper.class))
-            .read();
-    directive = acts.getLast();
+    acts = CorpusFolders.reading(Path.of("corpus")).read();
+    directive = acts.get(1);
     provisions =
         directive.provisions().stream()
             .collect(toMap(provision -> provision.address().toString(), provision -> provision));

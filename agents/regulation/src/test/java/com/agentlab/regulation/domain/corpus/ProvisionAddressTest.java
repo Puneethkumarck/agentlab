@@ -90,16 +90,4 @@ class ProvisionAddressTest {
     // then
     assertThat(read).isEmpty();
   }
-
-  @Test
-  void shouldWriteItsPinpointWithTheActsShortName() {
-    // given
-    var point = new ProvisionAddress("mica", "36", List.of("1", "a"));
-
-    // when
-    var pinpoint = point.pinpointIn("MiCA");
-
-    // then
-    assertThat(pinpoint).isEqualTo("MiCA Art. 36(1)(a)");
-  }
 }

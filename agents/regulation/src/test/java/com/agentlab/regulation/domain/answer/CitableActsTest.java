@@ -8,6 +8,8 @@ import static com.agentlab.regulation.test.fixtures.ProvisionTextFixtures.TEST;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunId;
+import com.agentlab.regulation.domain.corpus.ActFormat;
+import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 
 import java.util.List;
 
@@ -34,5 +36,18 @@ class CitableActsTest {
                 id,
                 List.of(new CitedClaim("Tested.", List.of(citation))),
                 List.of(details("lantern"))));
+  }
+
+  @Test
+  void shouldWriteThePinpointOfAUsLawWithASectionSign() {
+    // given
+    var harbour = details("harbour").toBuilder().format(ActFormat.US_PUBLIC_LAW).build();
+    var held = new CitableActs(List.of(details("bell"), harbour));
+
+    // when
+    var pinpoint = held.pinpoint(ProvisionAddress.parse("harbour:4(a)(1)"));
+
+    // then
+    assertThat(pinpoint).isEqualTo("The harbour act § 4(a)(1)");
   }
 }

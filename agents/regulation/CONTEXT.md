@@ -15,8 +15,8 @@ All the acts together, as official files kept unchanged with their origin, versi
 _Avoid_: knowledge base, dataset, library
 
 **Provision**:
-One addressable piece of an act: an article or section, a paragraph, or a point. A provision sits inside the one above it, up to its act. Recitals are not held.
-_Avoid_: chunk, passage, node, clause
+One addressable piece of an act: an article, a paragraph or a point of an EU act; a section, subsection, paragraph, subparagraph, clause, subclause or item of a US act. A provision sits inside the one above it, up to its act. Recitals are not held.
+_Avoid_: chunk, passage, node
 
 **Division**:
 A numbered part of an act that groups articles: a title, or a chapter of a title. The law refers to divisions as a whole ("this Title"), so a reference can lead to one. It has no text of its own.

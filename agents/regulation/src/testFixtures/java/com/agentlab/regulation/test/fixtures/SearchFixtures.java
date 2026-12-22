@@ -3,6 +3,7 @@ package com.agentlab.regulation.test.fixtures;
 import static java.util.stream.Collectors.toMap;
 import static lombok.AccessLevel.PRIVATE;
 
+import com.agentlab.regulation.domain.corpus.ActFormat;
 import com.agentlab.regulation.domain.corpus.Provision;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.domain.corpus.ProvisionKind;
@@ -27,7 +28,7 @@ public final class SearchFixtures {
     var parsed = ProvisionAddress.parse(address);
     return SearchResult.builder()
         .address(parsed)
-        .pinpoint(parsed.pinpointIn("The lamps act"))
+        .pinpoint(ActFormat.CONSOLIDATED_EU_ACT.pinpoint("The lamps act", parsed))
         .articleTitle("Scope")
         .text("Text of " + address)
         .meaningRank(1)

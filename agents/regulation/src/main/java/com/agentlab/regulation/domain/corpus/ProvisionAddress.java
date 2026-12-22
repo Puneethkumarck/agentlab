@@ -55,13 +55,13 @@ public record ProvisionAddress(String act, String article, List<String> labels) 
         && other.labels.subList(0, labels.size()).equals(labels);
   }
 
-  public String pinpointIn(String shortName) {
-    return "%s Art. %s%s".formatted(shortName, article, bracketed());
+  public String place() {
+    return article + bracketed();
   }
 
   @Override
   public String toString() {
-    return act + ":" + article + bracketed();
+    return act + ":" + place();
   }
 
   private String bracketed() {

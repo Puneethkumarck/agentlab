@@ -5,7 +5,6 @@ import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.domain.corpus.ProvisionKind;
 import com.agentlab.regulation.domain.exceptions.ActMalformedException;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -33,9 +32,8 @@ class EuActParser {
     if (articles.isEmpty()) {
       throw ActMalformedException.noArticle(act);
     }
-    var provisions = articles.stream().flatMap(article -> read(act, article).provisions()).toList();
-    refuseRepeatedAddresses(provisions);
-    return provisions;
+    return ProvisionDraft.allProvisions(
+        articles.stream().map(article -> read(act, article)).toList());
   }
 
   private static ProvisionDraft read(String act, Element article) {
@@ -97,16 +95,5 @@ class EuActParser {
   private static String textOf(Element article, String selector) {
     var element = article.selectFirst(selector);
     return element == null ? "" : ActText.of(element);
-  }
-
-  private static void refuseRepeatedAddresses(List<Provision> provisions) {
-    var seen = new HashSet<ProvisionAddress>();
-    provisions.stream()
-        .map(Provision::address)
-        .filter(address -> !seen.add(address))
-        .findFirst()
-        .ifPresent(address -> {
-          throw ActMalformedException.repeatedAddress(address.toString());
-        });
   }
 }

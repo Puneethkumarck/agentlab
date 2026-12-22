@@ -187,6 +187,74 @@ answers:
       - provision: emd:7(1)
         quote: safeguarded by no later than five business days
 
+  # With the GENIUS Act (#252). No reference leads from EU to US law, so a comparison is marked as
+  # deciding only where one side of it needs a second provision.
+  us-coin-definition:
+    kind: definition
+    must-cite:
+      - provision: genius:2(22)(A)(i)
+        quote: used as a means of payment or settlement
+      - provision: genius:2(22)(A)(ii)(I)
+        quote: is obligated to convert, redeem, or repurchase for a fixed amount of monetary value
+      - provision: genius:2(22)(A)(ii)(II)
+        quote: a stable value relative to the value of a fixed amount of monetary value
+  # Section 3(b)(2) sets the condition for coins from abroad and points to section 18, which lifts the
+  # prohibitions.
+  foreign-coin-in-the-us:
+    kind: second-provision
+    decides: true
+    must-cite:
+      - provision: genius:3(b)(2)
+        quote: has the technological capability to comply, and will comply
+      - provision: genius:18(a)
+        quote: The prohibitions under section 3 shall not apply to a foreign payment stablecoin issuer
+        points-together: ["genius:18(a)(1)", "genius:18(a)(2)", "genius:18(a)(3)", "genius:18(a)(4)"]
+  bankrupt-us-issuer:
+    kind: direct
+    must-cite:
+      - provision: genius:11(a)(1)
+        quote: with respect to required payment stablecoin reserves
+  us-government-guarantee:
+    kind: direct
+    must-cite:
+      - provision: genius:4(e)(1)
+        quote: shall not be backed by the full faith and credit of the United States
+  interest-eu-and-us:
+    kind: direct
+    must-cite:
+      - provision: mica:50(1)
+        quote: shall not grant interest in relation to e-money tokens
+      - provision: genius:4(a)(11)
+        quote: any form of interest or yield
+  backing-eu-and-us:
+    kind: direct
+    must-cite:
+      - provision: mica:54(a)
+        quote: at least 30 % of the funds received
+      - provision: mica:54(b)
+        quote: are denominated in the same official currency
+      - provision: genius:4(a)(1)(A)
+        quote: on an at least 1 to 1 basis
+  redemption-fee-eu-and-us:
+    kind: direct
+    must-cite:
+      - provision: mica:49(6)
+        quote: shall not be subject to a fee
+      - provision: genius:4(a)(1)(B)(ii)
+        quote: all fees associated with purchasing or redeeming the payment stablecoins
+  # Section 3(a) names the permitted issuers by a defined term, and section 2(23) says who they are.
+  issuers-eu-and-us:
+    kind: second-provision
+    decides: true
+    must-cite:
+      - provision: mica:48(1)
+        quote: is authorised as a credit institution or as an electronic money institution
+      - provision: genius:3(a)
+        quote: unlawful for any person other than a permitted payment stablecoin issuer
+      - provision: genius:2(23)
+        quote: means a person formed in the United States
+        points-together: ["genius:2(23)(A)", "genius:2(23)(B)", "genius:2(23)(C)"]
+
   payment-services:
     kind: not-found
     outside-act: Directive (EU) 2015/2366

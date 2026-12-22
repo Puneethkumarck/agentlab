@@ -1,5 +1,6 @@
 package com.agentlab.regulation.infrastructure.db.search;
 
+import com.agentlab.regulation.domain.corpus.ActFormat;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.domain.search.Embedding;
 import com.agentlab.regulation.domain.search.ProvisionSearch;
@@ -55,7 +56,7 @@ public class ProvisionSearchAdapter implements ProvisionSearch {
         ORDER BY place
         LIMIT 20
       )
-      SELECT address, a.short_name, p.article_title, p.text,
+      SELECT address, a.short_name, a.format, p.article_title, p.text,
              CAST(m.place AS integer) AS meaning_rank, CAST(w.place AS integer) AS word_rank
       FROM by_meaning m
         FULL JOIN by_words w USING (address)
@@ -79,7 +80,9 @@ public class ProvisionSearchAdapter implements ProvisionSearch {
     var address = ProvisionAddress.parse(row.get("address", String.class));
     return SearchResult.builder()
         .address(address)
-        .pinpoint(address.pinpointIn(row.get("short_name", String.class)))
+        .pinpoint(
+            ActFormat.valueOf(row.get("format", String.class))
+                .pinpoint(row.get("short_name", String.class), address))
         .articleTitle(row.get("article_title", String.class))
         .text(row.get("text", String.class))
         .meaningRank(row.get("meaning_rank", Integer.class))

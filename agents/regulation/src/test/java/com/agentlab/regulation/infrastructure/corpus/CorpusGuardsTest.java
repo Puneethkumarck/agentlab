@@ -8,7 +8,6 @@ import com.agentlab.platform.guard.Guard;
 import com.agentlab.platform.guard.InjectionMarkerGuard;
 import com.agentlab.platform.guard.PiiGuard;
 import com.agentlab.platform.masking.PiiMasker;
-import com.agentlab.regulation.application.config.CorpusProperties;
 import com.agentlab.regulation.domain.corpus.Provision;
 
 import java.nio.file.Path;
@@ -19,7 +18,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.mapstruct.factory.Mappers;
 
 class CorpusGuardsTest {
 
@@ -28,12 +26,9 @@ class CorpusGuardsTest {
   @BeforeAll
   static void read() {
     provisions =
-        new CorpusFolderAdapter(
-                new CorpusProperties(Path.of("corpus")),
-                new EuActParser(),
-                new EuDivisionParser(),
-                Mappers.getMapper(ManifestMapper.class))
-            .read().stream().flatMap(act -> act.provisions().stream()).toList();
+        CorpusFolders.reading(Path.of("corpus")).read().stream()
+            .flatMap(act -> act.provisions().stream())
+            .toList();
   }
 
   static Stream<Guard> guards() {

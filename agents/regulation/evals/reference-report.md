@@ -10,6 +10,7 @@ A reference is one place in a provision's own text that names another provision,
 |---|---|---|---|---|---|---|---|
 | MiCA | 1073 | 870 | 38 | 151 | 10 | 4 | 53 |
 | E-Money Directive | 133 | 64 | 11 | 48 | 0 | 10 | 4 |
+| GENIUS Act | 306 | 204 | 0 | 82 | 0 | 20 | 39 |
 
 ## Not understood
 
@@ -31,6 +32,26 @@ These lead nowhere. The reader reports what it cannot read whole and does not gu
 | emd:20(1)(b) | point 5 |
 | emd:20(1)(b) | points 2 to 12 and 15 of Annex I |
 | emd:20(2) | Annex I |
+| genius:4(a)(3)(A) | paragraph (1)(D) |
+| genius:4(b)(2) | section 4(a) |
+| genius:4(i)(2) | section 208 of that title |
+| genius:11(b) | paragraph (40B) |
+| genius:11(c)(1) | subsection (a) |
+| genius:11(c)(1)(A) | paragraph (7) |
+| genius:11(c)(1)(B) | paragraph (8) |
+| genius:11(c)(2) | subsection (d) |
+| genius:11(c)(2)(A) | paragraph (3)(B)(ii) |
+| genius:11(c)(2)(B) | paragraph (4)(B) |
+| genius:11(c)(2)(C) | paragraph (4) |
+| genius:11(d)(1) | subsection (a) |
+| genius:11(d)(1) | paragraph (1) |
+| genius:11(d)(1) | subsection (e) |
+| genius:11(d)(2) | subsection (a) |
+| genius:11(e)(1) | paragraph (9) |
+| genius:11(e)(1) | subparagraph (B) |
+| genius:11(e)(2) | paragraph (10)(C) |
+| genius:11(e)(3) | paragraph (10) |
+| genius:11(e)(3) | section 362 |
 
 ## Checked by hand
 

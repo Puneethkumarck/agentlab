@@ -95,6 +95,33 @@ cases:
     question: Buyers pay for an e-money token by card. How soon must the issuer protect their money, and what share of it must sit in bank accounts?
     outcome: ANSWERED
 
+  # Added with the GENIUS Act (#252), from the law's text and before any search or model had run on
+  # them. The last four compare EU and US law and need provisions of both
+  - id: us-coin-definition
+    question: What is a payment stablecoin under US law?
+    outcome: ANSWERED
+  - id: foreign-coin-in-the-us
+    question: May a crypto exchange sell Americans a stablecoin that a company in another country issues?
+    outcome: ANSWERED
+  - id: bankrupt-us-issuer
+    question: The US company that issued my stablecoin is bankrupt. Do I get paid from its reserves before its other creditors?
+    outcome: ANSWERED
+  - id: us-government-guarantee
+    question: Does the US government stand behind a dollar stablecoin if its issuer cannot pay?
+    outcome: ANSWERED
+  - id: interest-eu-and-us
+    question: May the issuer of a dollar stablecoin pay its holders interest, in the EU and in the US?
+    outcome: ANSWERED
+  - id: backing-eu-and-us
+    question: What must back a stablecoin that is pegged to a single currency, in the EU and in the US?
+    outcome: ANSWERED
+  - id: redemption-fee-eu-and-us
+    question: May the issuer of a stablecoin pegged to a single currency charge me a fee for cashing it in, in the EU and in the US?
+    outcome: ANSWERED
+  - id: issuers-eu-and-us
+    question: Who may issue a stablecoin that is pegged to a single currency, in the EU and in the US?
+    outcome: ANSWERED
+
   # Not found
   - id: payment-services
     question: Which activities are payment services under EU law? List them.

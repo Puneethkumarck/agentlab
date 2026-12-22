@@ -34,7 +34,7 @@ class ActMapperTest {
                     "Made up for tests",
                     2)),
             "Consolidated EU texts are documentation and have no legal effect. Only the acts"
-                + " published in the Official Journal of the European Union are authentic.");
+                + " published in the Official Journal of the European Union are authentic. US public laws are shown as enacted, without later amendments.");
 
     // when
     var response = mapper.toResponse(List.of(new HeldAct(details("lamps"), 2)));

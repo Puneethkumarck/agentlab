@@ -260,3 +260,10 @@ With the variant `one-search`, the guards SHALL check the question before the se
 #### Scenario: Time is up
 - **WHEN** the reply comes after the time limit
 - **THEN** the outcome is `TIMEOUT`, and no answer is given
+
+### Requirement: A pinpoint reads as its law does
+Code SHALL write each pinpoint in the form of the act's format: "MiCA Art. 36(1)(a)" for a consolidated EU act and "GENIUS Act § 4(a)(1)" for a US public law. Search results, tool results and citations SHALL use the same form.
+
+#### Scenario: Answer citing both laws
+- **WHEN** an answer cites `mica:50(1)` and `genius:4(a)(11)`
+- **THEN** the pinpoints are "MiCA Art. 50(1)" and "GENIUS Act § 4(a)(11)"

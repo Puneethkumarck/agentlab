@@ -8,6 +8,7 @@ import com.agentlab.regulation.domain.exceptions.ActMalformedException;
 import lombok.RequiredArgsConstructor;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -51,7 +52,20 @@ class ProvisionDraft {
         && !QUOTED_TERM_AT_END.matcher(line.substring(1)).find();
   }
 
-  Stream<Provision> provisions() {
+  static List<Provision> allProvisions(List<ProvisionDraft> drafts) {
+    var provisions = drafts.stream().flatMap(ProvisionDraft::provisions).toList();
+    var seen = new HashSet<ProvisionAddress>();
+    provisions.stream()
+        .map(Provision::address)
+        .filter(address -> !seen.add(address))
+        .findFirst()
+        .ifPresent(address -> {
+          throw ActMalformedException.repeatedAddress(address.toString());
+        });
+    return provisions;
+  }
+
+  private Stream<Provision> provisions() {
     if (text().isBlank()) {
       throw ActMalformedException.notReadWhole(address.toString(), "it has no text");
     }

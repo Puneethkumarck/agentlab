@@ -13,4 +13,10 @@ public record ActDetails(
     String identifier,
     LocalDate version,
     URI origin,
-    String licence) {}
+    String licence,
+    ActFormat format) {
+
+  public String pinpoint(ProvisionAddress address) {
+    return format.pinpoint(shortName, address);
+  }
+}

@@ -2,7 +2,6 @@ package com.agentlab.regulation.infrastructure.corpus;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.agentlab.regulation.application.config.CorpusProperties;
 import com.agentlab.regulation.domain.corpus.Act;
 import com.agentlab.regulation.test.eval.CheckedReference;
 import com.agentlab.regulation.test.eval.Mention;
@@ -16,7 +15,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.mapstruct.factory.Mappers;
 
 class CommittedReferenceReportTest {
 
@@ -28,13 +26,7 @@ class CommittedReferenceReportTest {
 
   @BeforeAll
   static void read() {
-    acts =
-        new CorpusFolderAdapter(
-                new CorpusProperties(Path.of("corpus")),
-                new EuActParser(),
-                new EuDivisionParser(),
-                Mappers.getMapper(ManifestMapper.class))
-            .read();
+    acts = CorpusFolders.reading(Path.of("corpus")).read();
   }
 
   @Test
