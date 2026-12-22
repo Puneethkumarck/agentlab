@@ -1,0 +1,8 @@
+[package]
+name = "fsrs-reference"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+fsrs = "=7.0.0"

@@ -3,6 +3,7 @@ package com.agentlab.coach.application.memory;
 import com.agentlab.coach.domain.exceptions.MemoryNotFoundException;
 import com.agentlab.coach.domain.memory.Memory;
 import com.agentlab.coach.domain.memory.MemoryRepository;
+import com.agentlab.coach.domain.review.ReviewRepository;
 import com.agentlab.coach.domain.session.Learner;
 import com.agentlab.coach.domain.session.StudySessionRepository;
 
@@ -20,6 +21,7 @@ public class MemoryHandler {
 
   private final MemoryRepository memories;
   private final StudySessionRepository sessions;
+  private final ReviewRepository reviews;
 
   public List<Memory> list(Learner learner) {
     return memories.all(learner);
@@ -35,5 +37,6 @@ public class MemoryHandler {
   public void deleteEverything(Learner learner) {
     sessions.deleteAll(learner);
     memories.deleteAll(learner);
+    reviews.deleteAll(learner);
   }
 }

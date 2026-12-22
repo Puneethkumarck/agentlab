@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | <a id="agl-coa-0001"></a>AGL-COA-0001 | 200 | `INVALID_ANSWER`: the model's reply broke the rules, and so did its one repair, such as naming a concept it did not read. The reply is not returned. |
 | <a id="agl-coa-0002"></a>AGL-COA-0002 | 503 | Both models failed. Try again later. `details.errors.runId` holds the run ID. |
-| <a id="agl-coa-0003"></a>AGL-COA-0003 | 400 | The request was malformed or failed validation: a learner's name that is not 1 to 64 lower-case letters, digits and hyphens or starts with a hyphen, a session or memory ID that is no UUID, a message that is blank or longer than 2,000 characters, material longer than 12,000, a NUL character in either, or a turn number below 1. `details.errors` names the fields. A wrong path, method or content type, or an `Accept` without JSON, carries this code with its own HTTP status (404, 405, 415 or 406). The error itself is always JSON. |
+| <a id="agl-coa-0003"></a>AGL-COA-0003 | 400 | The request was malformed or failed validation: a learner's name that is not 1 to 64 lower-case letters, digits and hyphens or starts with a hyphen, a session or memory ID that is no UUID, a message that is blank or longer than 2,000 characters, material longer than 12,000, a NUL character in either, a turn number or an asking below 1, or a rating other than `AGAIN`, `HARD` and `GOOD`. `details.errors` names the fields. A wrong path, method or content type, or an `Accept` without JSON, carries this code with its own HTTP status (404, 405, 415 or 406). The error itself is always JSON. |
 | <a id="agl-coa-0004"></a>AGL-COA-0004 | 500 | Any other internal failure, such as a Postgres that cannot be reached. The same code comes back when Anthropic refuses the request, for example because `ANTHROPIC_API_KEY` is missing or wrong, and when a turn could not be stored; the log says which. |
 | <a id="agl-coa-0005"></a>AGL-COA-0005 | 200 | `NOT_FOUND`: the course does not cover some part of the message. `reply.missingPart` names it. The turn is stored. |
 | <a id="agl-coa-0006"></a>AGL-COA-0006 | 200 | `STEP_LIMIT`: the run used all its model calls. |
@@ -20,6 +20,9 @@
 | <a id="agl-coa-0204"></a>AGL-COA-0204 | 409 | A turn is running in this session or, for a fork, in the session that is open; the message names it. Everything about a learner can only be deleted when none of their turns runs. Wait for its reply. After a crash, a session is free again within three minutes. |
 | <a id="agl-coa-0205"></a>AGL-COA-0205 | 404 | The session has no turn with this number, so it cannot be forked after it. Reading the session shows its turns. |
 | <a id="agl-coa-0206"></a>AGL-COA-0206 | 404 | The learner has no memory with this ID. A memory of another learner gets the same reply. |
+| <a id="agl-coa-0207"></a>AGL-COA-0207 | 404 | The course has no question with this ID. Get the next question to see which one to answer. |
+| <a id="agl-coa-0208"></a>AGL-COA-0208 | 409 | This asking has its answer already, and that one counts. |
+| <a id="agl-coa-0209"></a>AGL-COA-0209 | 409 | The question is not to be answered now: it is not due, its concept needs another one first, or the asking has not come yet. Get the next question. |
 
 A code with status 200 is the `errorCode` of a run that ended without an answer. Except after `NOT_FOUND`, nothing of the turn is stored, so the same message can be sent again.
 

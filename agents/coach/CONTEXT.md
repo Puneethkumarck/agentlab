@@ -88,8 +88,12 @@ _Avoid_: overwritten, deleted (a person deletes a memory for good), outdated
 One answer of a learner to a question of the course, with its rating and the time it was given. Reviews are never changed.
 _Avoid_: attempt, test, quiz
 
+**Asking**:
+One time that a question is put to a learner, by its number: the first, the second and so on. It takes one answer, which becomes a review.
+_Avoid_: attempt, prompt, round
+
 **Rating**:
-What a review was worth: again, hard or good. Code derives it from the key points and the hint, never the model.
+What a review was worth: again, hard or good. Code derives it from the key points and the hint, never the model. (Until #275 is built, the learner says it.)
 _Avoid_: score, grade, mark
 
 **Due**:
