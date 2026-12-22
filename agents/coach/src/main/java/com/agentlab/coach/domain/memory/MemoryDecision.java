@@ -22,7 +22,11 @@ public record MemoryDecision(List<NewMemory> remembered, List<RefusedProposal> r
     for (var index = 0; index < verdicts.size(); index++) {
       var memory = remembered.get(index);
       switch (verdicts.get(index)) {
-        case SUPPORTED -> supported.add(memory);
+        case SUPPORTED ->
+            memory
+                .clashWith(supported)
+                .ifPresentOrElse(
+                    reason -> allRefused.add(memory.refused(reason)), () -> supported.add(memory));
         case NOT_SUPPORTED -> allRefused.add(memory.refused(RefusalReason.NOT_SUPPORTED));
         case ABOUT_KNOWLEDGE -> allRefused.add(memory.refused(RefusalReason.KNOWN_FROM_REVIEWS));
         case ABOUT_THE_SUBJECT -> allRefused.add(memory.refused(RefusalReason.ABOUT_THE_SUBJECT));

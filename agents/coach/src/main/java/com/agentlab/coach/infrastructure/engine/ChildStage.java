@@ -1,5 +1,6 @@
 package com.agentlab.coach.infrastructure.engine;
 
+import com.agentlab.platform.advisor.ModelUnavailableException;
 import com.agentlab.platform.run.RunContext;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.stage.StageCaller;
@@ -8,6 +9,7 @@ import com.agentlab.platform.stage.StageOutput;
 import com.agentlab.platform.stage.StageReply;
 import com.agentlab.platform.telemetry.RunTelemetry;
 
+import com.anthropic.errors.AnthropicException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -56,9 +58,8 @@ public class ChildStage {
         case StageReply.Invalid<T>(var problems) -> without(run, String.join("; ", problems));
         case StageReply.Stopped<T>(var stop) -> without(run, stop.name());
       };
-    } catch (RuntimeException failure) {
+    } catch (ModelUnavailableException | AnthropicException failure) {
       span.fail(failure);
-      log.warn("Stage {} of run {} failed", output.stage(), run.id(), failure);
       return without(run, failure.getClass().getSimpleName());
     } finally {
       span.finish(outcome);

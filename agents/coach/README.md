@@ -84,8 +84,8 @@ The model proposes a memory with your words that support it, and [code decides](
 | `GUARD` | holds an instruction to a model or personal data; its text is not repeated |
 | `NOT_SHORT` | is empty or longer than 200 characters |
 | `UNKNOWN_KIND` | is neither a fact nor a preference |
-| `UNKNOWN_MEMORY` | replaces a memory that this run was not shown, or that another proposal replaced |
-| `ALREADY_REMEMBERED` | says the same as a current memory, letter case aside |
+| `UNKNOWN_MEMORY` | replaces a memory that this run was not shown, or that an earlier proposal of the turn replaced |
+| `ALREADY_REMEMBERED` | says the same as a current memory or an earlier proposal of the turn, letter case aside |
 | `TOO_MANY` | is the sixth or a later one of its turn; its text is not repeated |
 | `NOT_SUPPORTED` | says more than its quote, or something else |
 | `KNOWN_FROM_REVIEWS` | says how well you know something; only your answers to questions show that |

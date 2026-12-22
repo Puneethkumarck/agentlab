@@ -6,8 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import org.jspecify.annotations.Nullable;
-
 public class MemoryRules {
 
   private static final int MOST_PER_TURN = 5;
@@ -37,9 +35,9 @@ public class MemoryRules {
         refused.add(RefusedProposal.of(proposal, whereElse(message, proposal.quote())));
       } else if (!guard.passes(quote)) {
         refused.add(RefusedProposal.of(proposal, RefusalReason.GUARD));
-      } else if (proposal.replaces() != null && isUnknown(replaced, remembered)) {
+      } else if (proposal.replaces() != null && replaced == null) {
         refused.add(RefusedProposal.of(proposal, RefusalReason.UNKNOWN_MEMORY));
-      } else if (isKnown(proposal.statement(), current, remembered)) {
+      } else if (isKnown(proposal.statement(), current)) {
         refused.add(RefusedProposal.of(proposal, RefusalReason.ALREADY_REMEMBERED));
       } else {
         remembered.add(
@@ -63,14 +61,7 @@ public class MemoryRules {
         : RefusalReason.NOT_IN_MESSAGE;
   }
 
-  private static boolean isUnknown(@Nullable UUID replaced, List<NewMemory> remembered) {
-    return replaced == null
-        || remembered.stream().anyMatch(memory -> replaced.equals(memory.replaces()));
-  }
-
-  private static boolean isKnown(
-      String statement, CurrentMemories current, List<NewMemory> remembered) {
-    return current.all().stream().map(Memory::statement).anyMatch(statement::equalsIgnoreCase)
-        || remembered.stream().map(NewMemory::statement).anyMatch(statement::equalsIgnoreCase);
+  private static boolean isKnown(String statement, CurrentMemories current) {
+    return current.all().stream().map(Memory::statement).anyMatch(statement::equalsIgnoreCase);
   }
 }

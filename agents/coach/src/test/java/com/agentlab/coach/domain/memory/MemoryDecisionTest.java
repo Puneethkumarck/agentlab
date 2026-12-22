@@ -5,8 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
+import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class MemoryDecisionTest {
 
@@ -72,5 +77,44 @@ class MemoryDecisionTest {
     assertThatThrownBy(() -> decision.checked(List.of(MemoryVerdict.SUPPORTED)))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("1 verdicts for 2 memories");
+  }
+
+  static Stream<Arguments> clashes() {
+    var replacing = newFact("Works in care", "I am a nurse.", new UUID(2, 1));
+    var other = newFact("Works at night", "I am a nurse.", new UUID(2, 1));
+    var sameText = newFact("is a NURSE", "I am a nurse.", null);
+    return Stream.of(
+        Arguments.of(NURSE, sameText, RefusalReason.ALREADY_REMEMBERED),
+        Arguments.of(replacing, other, RefusalReason.UNKNOWN_MEMORY));
+  }
+
+  @ParameterizedTest
+  @MethodSource("clashes")
+  void shouldRefuseWhatClashesWithAnEarlierSupportedMemory(
+      NewMemory first, NewMemory second, RefusalReason reason) {
+    // given
+    var decision = new MemoryDecision(List.of(first, second), List.of());
+    var refused = new RefusedProposal(MemoryKind.FACT, second.statement(), reason);
+
+    // when
+    var checked = decision.checked(List.of(MemoryVerdict.SUPPORTED, MemoryVerdict.SUPPORTED));
+
+    // then
+    assertThat(checked).isEqualTo(new MemoryDecision(List.of(first), List.of(refused)));
+  }
+
+  @ParameterizedTest
+  @MethodSource("clashes")
+  void shouldKeepTheSecondWhenTheFirstIsNotSupported(NewMemory first, NewMemory second) {
+    // given
+    var decision = new MemoryDecision(List.of(first, second), List.of());
+    var refused =
+        new RefusedProposal(MemoryKind.FACT, first.statement(), RefusalReason.NOT_SUPPORTED);
+
+    // when
+    var checked = decision.checked(List.of(MemoryVerdict.NOT_SUPPORTED, MemoryVerdict.SUPPORTED));
+
+    // then
+    assertThat(checked).isEqualTo(new MemoryDecision(List.of(second), List.of(refused)));
   }
 }

@@ -11,9 +11,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.agentlab.coach.api.model.TurnResponse.RefusedMemoryResponse;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.TestPropertySource;
 
+@ExtendWith(OutputCaptureExtension.class)
 @TestPropertySource(properties = "coach.turn.run.max-steps=1")
 class MemoryCheckLimitsBusinessTest extends BusinessTest {
 
@@ -22,7 +26,7 @@ class MemoryCheckLimitsBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldAnswerAndStoreNothingWhenTheReplyUsedTheLastModelCall() {
+  void shouldAnswerAndStoreNothingWhenTheReplyUsedTheLastModelCall(CapturedOutput output) {
     // given
     anthropic.stubConversation(
         proposing("toolu_1", "Noted.", proposed("fact", EVENINGS, EVENINGS_SAID)));
@@ -40,5 +44,9 @@ class MemoryCheckLimitsBusinessTest extends BusinessTest {
     assertThat(coach.memories(learner)).isEmpty();
     assertThat(coach.read(session).turns()).hasSize(1);
     assertThat(anthropic.messageRequests()).hasSize(1);
+    assertThat(output.getOut())
+        .containsPattern(
+            "\"event\":\"run_stopped\",\"runId\":\"%s\",\"outcome\":\"STEP_LIMIT\""
+                .formatted(turn.runId()));
   }
 }
