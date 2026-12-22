@@ -14,4 +14,4 @@
 ## 3. Docs and recordings
 
 - [x] 3.1 README: how the numbers were set, the development-day command, the new fixture-day results
-- [ ] 3.2 `PAYMENTS` leaves `Topic` in the commit that brings the new recordings; the owner records the model replies again; business tests replay them
+- [x] 3.2 `PAYMENTS` leaves `Topic` in the commit that brings the new recordings; the owner records the model replies again; business tests replay them

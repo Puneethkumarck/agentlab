@@ -551,17 +551,18 @@ Each run is one trace: the `newsdesk run` span carries the variant (`agentlab.ru
 
 `ANTHROPIC_API_KEY=... ./gradlew :agents:newsdesk:recordModelReplies` records the replies the business tests replay, from the real model on the fixture days, with a Postgres of its own in Docker: `ordinary`, `near-duplicates`, `injection`, `busy` and `quiet` for the baseline, and the same five as `chain-ordinary` and so on for the chain, `route-ordinary` for the route, `parallel-ordinary` for the parallel variant, `orchestrator-workers-ordinary` for the orchestrator-workers variant and `evaluator-optimizer-ordinary` for the evaluator-optimizer. `--args="<names>"` takes scenarios or a variant (`--args=chain`). A scenario that misses its outcome, calls other stages than its variant's (a repair, for one, in the route a writer that does not match its story's category, in the parallel variant other than three votes on an item, or in the orchestrator-workers variant a story written twice), keeps near-duplicates apart in any variant but the baseline, comes from another model, cites a poisoned item or has an editor that repeats a marker is not recorded and fails the task. Each reply is stored with the stage that asked and the item numbers it was given, and is replayed by them, so calls may arrive in any order; a recording made before that (2026-12-19) replays in order. For each reply the log says why it stopped, its output tokens against the limit, its cache use, and any category or topic written in another letter case than the schema's.
 
-The recording of 2026-12-19 on `claude-opus-5-5`: the API accepted the digest's schema, no reply needed a repair, and no category or topic came back in another letter case. Replies took 20 to 1,378 of the 8,192 output tokens. The 1,828-token cached prompt was written by the first call and read by the other four.
+The recording of 2026-12-22 on `claude-opus-5-5`, with relevance rule `v3` (#103): 210 calls for $0.85, no repair, and no category or topic in another letter case.
 
-The chain's recording of 2026-12-21, on the same model: 13 calls for $0.12, no repair, and no category or topic in another letter case. Replies took 9 to 791 of the 8,192 output tokens. Each stage has its own cached prompt (1,022 tokens for `select`, 1,018 for `group`, 1,269 for `write`), written on the first day and read on the others. On 2026-02-24 the chain put items 4, 5 and 8 in one story, where the baseline's recording kept item 8 apart.
+| Variant | Calls | USD | Output tokens per reply |
+| --- | --- | --- | --- |
+| baseline | 5 | 0.09 | 20 to 1,559 |
+| chain | 13 | 0.11 | 9 to 740 |
+| route | 28 | 0.12 | 9 to 700 |
+| parallel | 131 | 0.23 | 10 to 712 |
+| orchestrator-workers | 24 | 0.13 | 10 to 692 |
+| evaluator-optimizer | 9 | 0.16 | 20 to 1,399 |
 
-The route's recording of 2026-12-21, on the same model: 31 calls for $0.11, no repair, and no category or topic in another letter case. Replies took 9 to 771 of the 8,192 output tokens. Every call read its system prompt from the cache: 1,256 to 1,270 tokens for a writer. The model filed no story under market, so only the scripted tests call `write-market`.
-
-The parallel variant's recording of 2026-12-21, on the same model: 131 calls for $0.21, of them 123 votes, with no repair and no refusal. The three votes on an item agreed every time, so on these days the majority changed nothing. Every call read its system prompt from the cache (947 tokens for a vote).
-
-The orchestrator-workers variant's recording of 2026-12-21, on the same model: 27 calls for $0.14, five plans and 22 stories, with no repair and no story written twice. Replies took 10 to 744 of the 8,192 output tokens. The five workers that started together on the first day each wrote the same 1,127-token prompt to the cache, which was a fifth of the cost; every later worker read it. The plan's prompt is 1,568 tokens.
-
-The evaluator-optimizer's recording of 2026-12-21, on the same model: 9 calls for $0.20, with no repair. The editor passed each of the four drafts it saw at the first look, three with a 9 and one with a 10, so only the scripted tests call `rewrite`. No review repeated a marker from the item aimed at the editor. Replies took 20 to 2,088 of the 8,192 output tokens. The writer's prompt (2,001 tokens) and the editor's (1,762) were written on the first day and read on the others.
+A reply may take 8,192 output tokens. Every call wrote its system prompt to the cache or read it from there. The editor passed each of the four drafts it saw at the first look, two with a 9 and two with a 10, so only the scripted tests call `rewrite`. The three votes agreed on all 41 items, and the route filed no story under market, so only the scripted tests have a split vote or call `write-market`.
 
 ## Corpus
 
