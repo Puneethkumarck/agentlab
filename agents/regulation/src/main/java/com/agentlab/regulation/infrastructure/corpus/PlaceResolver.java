@@ -26,8 +26,13 @@ import java.util.stream.Stream;
 class PlaceResolver {
 
   private static final Pattern ACT = Pattern.compile("\\b" + ActNumber.WRITTEN);
-  private static final Pattern NAMED_IN_THE_SENTENCE =
-      Pattern.compile(ACT.pattern() + "|\\bthis (?:Regulation|Directive|Decision)\\b");
+  private static final Pattern ANY_LAW_NAMED =
+      Pattern.compile(
+          ACT.pattern()
+              + "|\\b(?:Regulation|Directive|Decision|Recommendation|Protocol|Agreement|Convention"
+              + "|Charter|Statute|Act|Law|Rule)s?\\b|\\bTreat(?:y|ies)\\b|\\bTF?EU\\b");
+  private static final Pattern ONE_NUMBERED_ACT =
+      Pattern.compile("(?!.*(?:Regulation|Directive|Decision)s\\b)" + ActNumber.WRITTEN);
   private static final Pattern SENTENCE_END = Pattern.compile("\\. (?=\\p{Lu})");
   private static final Pattern QUOTE_OPEN = Pattern.compile("‘(?:[^’]|’(?=\\p{L}))*$");
   private static final Pattern ONE_OUTSIDE_ARTICLE =
@@ -130,12 +135,12 @@ class PlaceResolver {
   }
 
   private static Optional<String> lastNamedInTheSentence(String sentence) {
-    return NAMED_IN_THE_SENTENCE
+    return ANY_LAW_NAMED
         .matcher(sentence)
         .results()
         .map(MatchResult::group)
         .reduce((earlier, later) -> later)
-        .filter(name -> !name.startsWith("this"));
+        .filter(ONE_NUMBERED_ACT.asMatchPredicate());
   }
 
   private static boolean standsAlone(NamedPlace place) {
@@ -428,12 +433,20 @@ class PlaceResolver {
   private static Set<TokenType> levelsIn(List<Token> tokens) {
     var levels = EnumSet.noneOf(TokenType.class);
     tokens.forEach(token -> levels.add(token.type()));
-    if (levels.contains(TokenType.ARTICLE)
-        && tokens.stream()
-            .anyMatch(token -> token.is(TokenType.NUMBER) && token.text().contains("("))) {
+    if (levels.contains(TokenType.ARTICLE) && namesALabelBehindANumber(tokens)) {
       levels.add(TokenType.PARAGRAPH);
     }
+    if (levels.contains(TokenType.PARAGRAPH)
+        && !levels.contains(TokenType.ARTICLE)
+        && namesALabelBehindANumber(tokens)) {
+      levels.add(TokenType.POINT);
+    }
     return levels;
+  }
+
+  private static boolean namesALabelBehindANumber(List<Token> tokens) {
+    return tokens.stream()
+        .anyMatch(token -> token.is(TokenType.NUMBER) && token.text().contains("("));
   }
 
   private static boolean reaches(Named named, TokenType level) {

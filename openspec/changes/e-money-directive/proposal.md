@@ -26,7 +26,7 @@ None.
 
 ## Impact
 
-- `agents/regulation`: the corpus folder, the reference reader, eval questions and key, the reports, README, context and threat model.
+- `agents/regulation`: the corpus folder, the reference reader, eval questions and key, the reports, README and threat model. The context already speaks of acts in general.
 - The stored corpus is rebuilt at the next start.
 - Paid runs: under $4 a run and $8 in all.
 - The other two variants are not run again. Their rows stay from MiCA alone until #255.

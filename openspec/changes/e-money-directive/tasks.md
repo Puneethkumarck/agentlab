@@ -10,7 +10,7 @@
 
 - [x] 2.1 New questions, key and marks, committed before any search runs on them
 - [x] 2.2 Retrieval and reference reports written again
-- [x] 2.3 README, context, threat model
+- [x] 2.3 README, threat model
 
 ## 3. After the review
 

@@ -8,7 +8,7 @@ A trial with the unchanged parser read the directive whole: 24 articles, 125 ref
 
 **The key is `emd`,** short like `mica`, since the model writes it in every citation.
 
-**Three forms are taught, the rest stays reported.** `emd:6(4)` and `emd:16(1)` name provisions the directive has, so they must resolve. "Thereof" is the most common of the others. The directive's Articles 19 and 20 change other laws, and what they quote must not lead into the directive, so those stay not understood.
+**Three forms are taught, the rest stays reported.** `emd:6(4)` and `emd:16(1)` name provisions the directive has, so they must resolve. "Thereof" is the most common of the others. The directive's Articles 19 and 20 change other laws, and what they quote without naming an act must not lead into the directive, so those stay not understood. Where a quoted text names the directive by its number, as in Article 19(2), it does lead there.
 
 **No new kind for a provision that is missing.** The existing rule records it as not understood, with its text, and the report lists it. Neither act holds such a reference today, so made-up acts test it.
 
@@ -18,7 +18,7 @@ A trial with the unchanged parser read the directive whole: 24 articles, 125 ref
 
 **Questions first.** The new questions, their key and their marks are committed before the retrieval report runs with two acts. They are ordinary questions about the law. Questions built to be hard for search are the owner's open decision.
 
-**One paid run.** The four new questions and the three old ones on interest, redemption and deposits come first, since the directive now has similar provisions. They are read by hand, then the rest is asked. The bar is 80%. Below it the issue goes to the owner, not to tuning.
+**One paid run.** The four new questions and the three old ones on interest, redemption and deposits come first, since the directive now has similar provisions. The old question on payment services joins them: the directive names the older Directive 2007/64/EC, and the key expects the newer one. They are read by hand, then the rest is asked. The bar is 80%. Below it the issue goes to the owner, not to tuning.
 
 ## Risks
 

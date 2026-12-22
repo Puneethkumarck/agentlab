@@ -25,11 +25,15 @@ A reference that names a held act by its number SHALL lead to the provision or t
 - **THEN** the references lead to `emd:1(3)`, `emd:3(3)` and `emd:5(7)`
 
 ### Requirement: "Thereof" names the act before it
-Articles "thereof" SHALL belong to the last act named before them in the same sentence. Without one, the reference SHALL be recorded as not understood.
+Articles "thereof" SHALL belong to the last law named before them in the same sentence, when that is one act named by its number. When it is anything else, such as a treaty, "that Regulation", "this Directive" or several acts together, or when none is named, the reference SHALL be recorded as not understood.
 
 #### Scenario: Article of the act just named
 - **WHEN** a text says "Article 7 of Decision 1999/468/EC shall apply, having regard to the provisions of Article 8 thereof"
 - **THEN** the second reference is to Article 8 of Decision 1999/468/EC, and not to Article 8 of the act itself
+
+#### Scenario: Another law in between
+- **WHEN** a sentence says "Directive 2014/65/EU and the Treaty apply, in particular Article 5 thereof"
+- **THEN** the reference is not understood
 
 #### Scenario: No act before it
 - **WHEN** a sentence says "Article 44 thereof" and names no act before it
