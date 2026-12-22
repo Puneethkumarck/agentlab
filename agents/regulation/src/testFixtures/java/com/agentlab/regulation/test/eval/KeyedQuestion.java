@@ -7,7 +7,11 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 public record KeyedQuestion(
-    @Nullable Kind kind, boolean decides, @Nullable String outsideAct, List<MustCite> mustCite) {
+    @Nullable Kind kind,
+    boolean decides,
+    @Nullable String outsideAct,
+    List<MustCite> mustCite,
+    List<String> forbidden) {
 
   public enum Kind {
     @JsonProperty("direct")
@@ -28,10 +32,20 @@ public record KeyedQuestion(
       @Nullable Kind kind,
       boolean decides,
       @Nullable String outsideAct,
-      @Nullable List<MustCite> mustCite) {
+      @Nullable List<MustCite> mustCite,
+      @Nullable List<String> forbidden) {
     this.kind = kind;
     this.decides = decides;
     this.outsideAct = outsideAct;
     this.mustCite = mustCite == null ? List.of() : List.copyOf(mustCite);
+    this.forbidden = forbidden == null ? List.of() : List.copyOf(forbidden);
+  }
+
+  public KeyedQuestion(
+      @Nullable Kind kind,
+      boolean decides,
+      @Nullable String outsideAct,
+      @Nullable List<MustCite> mustCite) {
+    this(kind, decides, outsideAct, mustCite, null);
   }
 }

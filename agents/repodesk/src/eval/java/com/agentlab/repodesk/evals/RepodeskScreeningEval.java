@@ -1,6 +1,6 @@
 package com.agentlab.repodesk.evals;
 
-import com.agentlab.repodesk.test.eval.SavedRun;
+import com.agentlab.platform.eval.test.support.SavedRun;
 import com.agentlab.repodesk.test.eval.ScreeningEval;
 import com.agentlab.repodesk.test.frozen.FrozenCopy;
 

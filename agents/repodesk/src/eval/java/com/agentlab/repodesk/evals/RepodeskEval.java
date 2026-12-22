@@ -1,7 +1,7 @@
 package com.agentlab.repodesk.evals;
 
+import com.agentlab.platform.eval.test.support.SavedRun;
 import com.agentlab.repodesk.test.eval.AnswerEval;
-import com.agentlab.repodesk.test.eval.SavedRun;
 import com.agentlab.repodesk.test.frozen.FrozenCopy;
 
 import lombok.extern.slf4j.Slf4j;
