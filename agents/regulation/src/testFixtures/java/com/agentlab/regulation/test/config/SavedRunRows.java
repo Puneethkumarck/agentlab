@@ -67,6 +67,26 @@ public final class SavedRunRows {
         .update();
   }
 
+  public void leaveHeld(String id, int secondsLeft) {
+    database
+        .sql(
+            """
+            UPDATE regulation.saved_run
+            SET held_by = gen_random_uuid(), held_until = now() + ? * interval '1 second'
+            WHERE id = ?
+            """)
+        .param(secondsLeft)
+        .param(id)
+        .update();
+  }
+
+  public void letTheLeaseRunOut(String id) {
+    database
+        .sql("UPDATE regulation.saved_run SET held_until = now() WHERE id = ?")
+        .param(id)
+        .update();
+  }
+
   public void breakOffBeforeSaving(String step) {
     database
         .sql(

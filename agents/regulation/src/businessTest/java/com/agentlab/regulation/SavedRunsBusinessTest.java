@@ -279,15 +279,15 @@ class SavedRunsBusinessTest extends BusinessTest {
     var refused = agent.refused("What is a lantern?", "taken");
 
     // then
-    assertThat(refused.getStatusCode().value()).isEqualTo(400);
+    assertThat(refused.getStatusCode().value()).isEqualTo(409);
     assertThat(refused.getBody())
         .isEqualTo(
             apiError(
-                "AGL-REG-0003",
-                "Bad Request",
+                "AGL-REG-0201",
+                "Conflict",
                 "savedRunId belongs to another question, or to the same one about other acts",
                 null));
-    assertThat(agent.refused(QUESTION, "taken", "lantern").getStatusCode().value()).isEqualTo(400);
+    assertThat(agent.refused(QUESTION, "taken", "lantern").getStatusCode().value()).isEqualTo(409);
     assertThat(agent.ask(QUESTION, "taken")).isEqualTo(first);
     assertThat(anthropic.messageRequests()).hasSize(1);
   }

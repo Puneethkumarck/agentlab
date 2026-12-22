@@ -27,7 +27,7 @@ The hold SHALL be a lease of the run's timeout and a margin, renewed with each s
 - **THEN** its lease runs for its whole length again
 
 ### Requirement: A run that lost its ID saves nothing more
-A run whose ID was taken over SHALL save no further step and no outcome, and SHALL end with 409 `AGL-REG-0202`.
+A run whose ID was taken over SHALL save no further step and no outcome. When it comes to save one, it SHALL end with 409 `AGL-REG-0202`.
 
 #### Scenario: Taken over
 - **WHEN** the lease of a slow run has run out, another request took its ID over, and the slow run gets its reply
