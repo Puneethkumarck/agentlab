@@ -10,6 +10,8 @@ import com.agentlab.platform.test.recording.ModelRecordings;
 
 import tools.jackson.databind.JsonNode;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -42,6 +44,14 @@ public record RecordedScenarios(ScenarioSet set, Path directory) {
 
   public List<String> ids() {
     return set.scenarios().stream().map(Scenario::id).map(Objects::requireNonNull).toList();
+  }
+
+  public List<String> recorded() {
+    try (var files = Files.list(directory)) {
+      return files.map(file -> file.getFileName().toString().replace(".json", "")).toList();
+    } catch (IOException e) {
+      throw new UncheckedIOException("Cannot list " + directory, e);
+    }
   }
 
   public static String question(Scenario scenario) {

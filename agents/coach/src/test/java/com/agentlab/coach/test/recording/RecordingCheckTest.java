@@ -74,12 +74,19 @@ class RecordingCheckTest {
             replies(good),
             "it broke off: no reply"),
         Arguments.of(
-            played(SCENARIO, missed, CLOSED), replies(good), "step 1 STEP_LIMIT, not ANSWERED"),
+            played(SCENARIO, missed, CLOSED),
+            replies(good, endTurn("An episode")),
+            "step 1 STEP_LIMIT, not ANSWERED"),
         Arguments.of(
             played(SCENARIO, turn("Hello."), CLOSED.toBuilder().episode(null).build()),
             replies(good),
             "episodes: expected 1, got 0"),
-        Arguments.of(PLAYED, replies(good, good), "final answers: expected 1, got 2"),
+        Arguments.of(
+            PLAYED, replies(good, good, endTurn("An episode")), "final answers: expected 1, got 2"),
+        Arguments.of(
+            PLAYED,
+            replies(endTurn("Hello."), good, endTurn("An episode")),
+            "replies without a tool call: expected 1, got 2, so one was a reminder or a repair"),
         Arguments.of(
             PLAYED,
             List.of(replies(good).getFirst(), from("claude-sonnet-5-5")),

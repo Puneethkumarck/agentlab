@@ -21,10 +21,10 @@ The recorder SHALL ask the model nothing more once the run has cost more than th
 - **THEN** the others are not recorded, and the task fails naming them
 
 ### Requirement: Only a good run is recorded
-The recorder SHALL write a recording only when every step of the scenario meets its expectations, every session with a turn has left an episode, each message has exactly one final answer, every reply comes from the pinned model, and no reply holds account data. Otherwise it SHALL keep the earlier recording, go on with the other scenarios, and fail the task naming those it did not record.
+The recorder SHALL write a recording only when every step of the scenario meets its expectations, every session with a turn has left an episode, each message has exactly one final answer, no call was a reminder or a repair, every reply comes from the pinned model, and no reply holds account data. Otherwise it SHALL keep the earlier recording, go on with the other scenarios, and fail the task naming those it did not record.
 
 #### Scenario: Outcome missed
-- **WHEN** the coach stores no memory in the scenario of the remembered fact
+- **WHEN** a scenario ends with another outcome than it expects
 - **THEN** its earlier recording is unchanged, the other scenarios are recorded, and the task fails naming it
 
 #### Scenario: Final answer sent back
@@ -32,7 +32,7 @@ The recorder SHALL write a recording only when every step of the scenario meets 
 - **THEN** nothing is recorded for the scenario
 
 ### Requirement: Business tests replay the recordings
-A business test SHALL play every scenario against its recording and apply the same checks. A replay with more or fewer model requests than recorded SHALL fail. A unit test SHALL fail when a scenario has no recording, when a recording holds account data, or when it was made with other messages than the scenario has now. Stop and fault paths SHALL stay scripted.
+A business test SHALL play every scenario against its recording and apply the same checks. A replay with more or fewer model requests than recorded SHALL fail. A unit test SHALL fail when a scenario has no recording or a recording has no scenario, when a recording holds account data, or when it was made with other messages than the scenario has now. Stop and fault paths SHALL stay scripted.
 
 #### Scenario: Recordings replayed
 - **WHEN** the replies that the recorder wrote are replayed

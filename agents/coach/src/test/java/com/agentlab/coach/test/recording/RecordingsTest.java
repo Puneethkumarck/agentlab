@@ -52,14 +52,12 @@ class RecordingsTest {
   }
 
   @Test
-  void shouldHoldARecordingOfEveryScenario() {
+  void shouldHoldARecordingOfEveryScenarioAndNoOther() {
     // when
-    var recordings = COMMITTED.recordings();
+    var recorded = COMMITTED.recorded();
 
     // then
-    assertThat(recordings)
-        .extracting(ModelRecording::scenario)
-        .containsExactlyElementsOf(COMMITTED.ids());
+    assertThat(recorded).containsExactlyInAnyOrderElementsOf(COMMITTED.ids());
   }
 
   @ParameterizedTest

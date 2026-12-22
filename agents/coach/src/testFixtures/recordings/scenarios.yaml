@@ -17,7 +17,7 @@ scenarios:
               good-replies: [Watch the leaves. They should move all the time.]
               bad-replies: [Look at the sky.]
   - id: fact-remembered
-    kind: fact_recalled
+    kind: study
     sessions:
       - steps:
           - message: I can only study in the evenings. How do I stand when I launch a kite?

@@ -3,7 +3,6 @@ package com.agentlab.coach.test.recording;
 import com.agentlab.coach.test.eval.Scenario;
 import com.agentlab.coach.test.eval.ScenarioPlayer;
 import com.agentlab.coach.test.eval.Spending;
-import com.agentlab.platform.model.AgentModelProperties;
 import com.agentlab.platform.test.recording.AnthropicRecordingProxy;
 
 import lombok.RequiredArgsConstructor;
@@ -29,8 +28,7 @@ public final class ModelReplyRecorder {
     try (var claude = AnthropicRecordingProxy.to(anthropicApi);
         var coach = RecordedCoach.start(claude.baseUrl(), settings)) {
       var player = new ScenarioPlayer(coach, spending);
-      var check =
-          new RecordingCheck(coach.context().getBean(AgentModelProperties.class).pinnedId());
+      var check = RecordedCoach.check(coach);
       return wanted.stream()
           .filter(scenario -> !isRecorded(scenario, player, check, claude))
           .map(Scenario::id)

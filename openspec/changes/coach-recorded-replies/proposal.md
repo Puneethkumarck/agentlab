@@ -8,7 +8,7 @@ The coach's business tests replay model replies that were written by hand. The t
 
 - `./gradlew :agents:coach:recordModelReplies` plays six scenarios over the made-up kite course with the real model and saves its replies: a turn that reads a concept, a remembered fact with its check, a compaction, an episode, a graded answer and poisoned material.
 - A run that misses its outcome saves nothing, so the earlier recording stays, and the task fails.
-- A business test replays whatever is recorded. Until the recordings are committed it has nothing to run.
+- A business test replays the six recordings, and fails when one is missing or came from another model than the pinned one.
 - Stop and fault paths stay scripted.
 
 ## Capabilities

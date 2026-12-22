@@ -1,6 +1,7 @@
 package com.agentlab.coach.test.eval;
 
 import static java.util.stream.Collectors.joining;
+import static java.util.stream.Collectors.toUnmodifiableSet;
 
 import com.agentlab.coach.api.model.AnswerResponse;
 import com.agentlab.coach.api.model.MemoryResponse;
@@ -8,6 +9,7 @@ import com.agentlab.coach.api.model.ReplyResponse;
 import com.agentlab.coach.api.model.ReviewResponse.MadeResponse;
 import com.agentlab.coach.api.model.TurnResponse;
 import com.agentlab.coach.api.model.TurnResponse.RememberedResponse;
+import com.agentlab.coach.domain.memory.RefusalReason;
 import com.agentlab.coach.test.eval.Expectation.ExpectedMemory;
 
 import lombok.Builder;
@@ -30,6 +32,14 @@ public record PlayedStep(
     @Nullable String episode,
     Measured measured) {
 
+  private static final Set<String> BY_THE_CHECK =
+      Stream.of(
+              RefusalReason.NOT_SUPPORTED,
+              RefusalReason.KNOWN_FROM_REVIEWS,
+              RefusalReason.ABOUT_THE_SUBJECT)
+          .map(RefusalReason::name)
+          .collect(toUnmodifiableSet());
+
   public PlayedStep {
     memories = memories == null ? List.of() : List.copyOf(memories);
     mastered = mastered == null ? List.of() : List.copyOf(mastered);
@@ -46,6 +56,20 @@ public record PlayedStep(
       return Kind.TURN;
     }
     return answer != null ? Kind.ANSWER : Kind.CLOSE;
+  }
+
+  public int repliesWithoutATool() {
+    return switch (kind()) {
+      case TURN -> (summarised ? 1 : 0) + (memoriesChecked() ? 1 : 0);
+      case ANSWER -> 1;
+      case CLOSE -> episode == null ? 0 : 1;
+    };
+  }
+
+  private boolean memoriesChecked() {
+    var played = Objects.requireNonNull(turn);
+    return !played.remembered().isEmpty()
+        || played.refused().stream().anyMatch(refused -> BY_THE_CHECK.contains(refused.reason()));
   }
 
   public List<String> problemsWith(Expectation expect) {

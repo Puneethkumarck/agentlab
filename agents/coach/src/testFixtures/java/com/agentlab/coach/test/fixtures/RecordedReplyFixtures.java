@@ -69,7 +69,6 @@ public final class RecordedReplyFixtures {
     return reply.put("model", model);
   }
 
-  @SuppressWarnings("unchecked")
   private static String proposingEvenings() {
     return MemoryFixtures.proposing(
             "toolu_4",

@@ -3,6 +3,7 @@ package com.agentlab.coach.test.recording;
 import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.coach.test.config.StartedCoach;
+import com.agentlab.platform.model.AgentModelProperties;
 
 import lombok.NoArgsConstructor;
 
@@ -11,6 +12,10 @@ import java.util.stream.Stream;
 
 @NoArgsConstructor(access = PRIVATE)
 final class RecordedCoach {
+
+  static RecordingCheck check(StartedCoach coach) {
+    return new RecordingCheck(coach.context().getBean(AgentModelProperties.class).pinnedId());
+  }
 
   static StartedCoach start(String anthropicApi, String... settings) {
     return StartedCoach.measured(

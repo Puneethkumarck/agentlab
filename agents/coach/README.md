@@ -672,7 +672,7 @@ ANTHROPIC_API_KEY=… ./gradlew :agents:coach:recordModelReplies
 
 plays six scenarios over the made-up kite course with the real model and saves its replies in `src/businessTest/resources/recordings`, for `RecordedReplyBusinessTest` to replay: a turn that reads a concept, a remembered fact with its check, a compaction, an episode that the next session starts with, a graded answer, and an article with an instruction in it. `--args="concept-read answer-marked"` records only those. The scenarios are in `src/testFixtures/recordings/scenarios.yaml`.
 
-A scenario that misses an expectation, needs a second final answer or gets a reply of another model keeps its earlier recording, and the task fails naming it. The run of 2026-12-22 cost $0.17; a run stops above $1. Record again after a change to a prompt, a tool, the model or one of these scenarios.
+The task needs Docker, for its database. A scenario that misses an expectation, needs a second final answer, a reminder or a repair, or gets a reply of another model keeps its earlier recording, and the task fails naming it. The run of 2026-12-22 cost $0.17; a run stops above $1. Record again after a change to a prompt, a tool, the model or one of these scenarios.
 
 The replay needs a recording of every scenario. Limits, faults and all other business tests use scripted replies.
 

@@ -5,11 +5,13 @@ import static com.agentlab.coach.test.fixtures.RecordedReplyFixtures.CONCEPT_REA
 import static com.agentlab.coach.test.fixtures.RecordedReplyFixtures.FACT_REMEMBERED;
 import static com.agentlab.coach.test.fixtures.RecordedReplyFixtures.everyScenario;
 import static com.agentlab.coach.test.fixtures.ReplyFixtures.notFound;
-import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
+import static com.agentlab.coach.test.fixtures.ReplyFixtures.read;
+import static java.util.function.Function.identity;
+import static java.util.stream.Collectors.toMap;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
-import com.agentlab.coach.test.eval.Scenario;
 import com.agentlab.coach.test.eval.ScenarioSet;
 import com.agentlab.coach.test.fixtures.RecordedReplyFixtures;
 import com.agentlab.coach.test.recording.ModelReplyRecorder;
@@ -56,8 +58,8 @@ class ModelReplyRecorderBusinessTest {
     // given
     anthropic.stubConversation(everyScenario());
     var scenarios = RecordedScenarios.in(directory);
-    var missed =
-        new ModelReplyRecorder(SharedWireMock.baseUrl(), scenarios, TODAY).record(List.of(), KEY);
+    var recorder = new ModelReplyRecorder(SharedWireMock.baseUrl(), scenarios, TODAY);
+    var missed = recorder.record(List.of(), KEY);
 
     // when
     var problems = new RecordingReplay(scenarios).problems(KEY);
@@ -68,8 +70,7 @@ class ModelReplyRecorderBusinessTest {
         .extracting(ModelRecording::model, ModelRecording::recordedAt)
         .containsOnly(tuple("claude-opus-5-5", TODAY));
     assertThat(problems)
-        .containsOnlyKeys(scenarios.set().scenarios().stream().map(Scenario::id).toList());
-    assertThat(problems.values()).containsOnly(List.of());
+        .isEqualTo(scenarios.ids().stream().collect(toMap(identity(), id -> List.<String>of())));
   }
 
   @Test
@@ -118,6 +119,40 @@ class ModelReplyRecorderBusinessTest {
   }
 
   @Test
+  void shouldAskNothingForAnUnknownScenario() {
+    // given
+    var recorder =
+        new ModelReplyRecorder(SharedWireMock.baseUrl(), RecordedScenarios.in(directory), TODAY);
+
+    // when / then
+    assertThatThrownBy(() -> recorder.record(List.of("offer"), KEY))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThat(anthropic.messageRequests()).isEmpty();
+  }
+
+  @Test
+  void shouldFailAReplayOfAnotherModelThanThePinnedOne() {
+    // given
+    ModelRecordings.write(
+        directory,
+        ModelRecording.of(
+            "concept-read",
+            "",
+            TODAY,
+            RecordedReplyFixtures.replies(
+                CONCEPT_READ.stream()
+                    .map(reply -> reply.replace("claude-opus-5-5", "claude-sonnet-5-5"))
+                    .toArray(String[]::new))));
+
+    // when
+    var problems = new RecordingReplay(RecordedScenarios.in(directory)).problems(KEY);
+
+    // then
+    assertThat(problems.get("concept-read"))
+        .containsOnly("a reply came from \"claude-sonnet-5-5\", not the pinned claude-opus-5-5");
+  }
+
+  @Test
   void shouldFailAReplayWithAnotherNumberOfRequests() {
     // given
     ModelRecordings.write(
@@ -127,7 +162,7 @@ class ModelReplyRecorderBusinessTest {
             "",
             TODAY,
             RecordedReplyFixtures.replies(
-                Stream.concat(CONCEPT_READ.stream(), Stream.of(endTurn("One more")))
+                Stream.concat(CONCEPT_READ.stream(), Stream.of(read("toolu_9", "wind")))
                     .toArray(String[]::new))));
 
     // when

@@ -1,6 +1,7 @@
 package com.agentlab.coach.test.recording;
 
 import com.agentlab.coach.test.eval.PlayedScenario;
+import com.agentlab.coach.test.eval.PlayedStep;
 import com.agentlab.coach.test.eval.Scenario;
 import com.agentlab.coach.test.eval.Scenario.Step;
 import com.agentlab.coach.test.eval.ScenarioResult;
@@ -27,6 +28,7 @@ public record RecordingCheck(String model) {
             ScenarioResult.of(scenario, played).failures().stream(),
             episodes(scenario, played),
             finalAnswers(scenario, replies),
+            repliesWithoutATool(played, replies),
             otherModels(replies),
             replies.stream().map(JsonNode::toString).flatMap(RecordingCheck::accountIn))
         .flatMap(Function.identity())
@@ -65,6 +67,23 @@ public record RecordingCheck(String model) {
     return given == expected
         ? Stream.empty()
         : Stream.of("final answers: expected %d, got %d".formatted(expected, given));
+  }
+
+  private static Stream<String> repliesWithoutATool(PlayedScenario played, List<JsonNode> replies) {
+    var expected = played.steps().stream().mapToInt(PlayedStep::repliesWithoutATool).sum();
+    var given = replies.stream().filter(reply -> !callsATool(reply)).count();
+    return given == expected
+        ? Stream.empty()
+        : Stream.of(
+            "replies without a tool call: expected %d, got %d, so one was a reminder or a repair"
+                .formatted(expected, given));
+  }
+
+  private static boolean callsATool(JsonNode reply) {
+    return reply
+        .path("content")
+        .valueStream()
+        .anyMatch(block -> "tool_use".equals(block.path("type").asString("")));
   }
 
   private Stream<String> otherModels(List<JsonNode> replies) {

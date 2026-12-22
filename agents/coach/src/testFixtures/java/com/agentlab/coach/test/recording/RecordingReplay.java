@@ -26,14 +26,16 @@ public final class RecordingReplay {
     var problems = new LinkedHashMap<String, List<String>>();
     try (var coach = RecordedCoach.start(SharedWireMock.baseUrl(), settings)) {
       var player = new ScenarioPlayer(coach, new Spending(NO_CAP, BigDecimal.ZERO));
+      var check = RecordedCoach.check(coach);
       for (var recording : scenarios.recordings()) {
-        problems.put(recording.scenario(), problems(recording, player));
+        problems.put(recording.scenario(), problems(recording, player, check));
       }
     }
     return problems;
   }
 
-  private List<String> problems(ModelRecording recording, ScenarioPlayer player) {
+  private List<String> problems(
+      ModelRecording recording, ScenarioPlayer player, RecordingCheck check) {
     var scenario = scenarios.named(List.of(recording.scenario())).getFirst();
     SharedWireMock.server().resetAll();
     anthropic.replay(recording);
@@ -41,8 +43,7 @@ public final class RecordingReplay {
     var asked = anthropic.messageRequests().size();
     var recorded = recording.replies().size();
     return Stream.concat(
-            new RecordingCheck(recording.model())
-                .problems(scenario, played, recording.replies()).stream(),
+            check.problems(scenario, played, recording.replies()).stream(),
             asked == recorded
                 ? Stream.<String>empty()
                 : Stream.of("model requests: recorded %d, now %d".formatted(recorded, asked)))
