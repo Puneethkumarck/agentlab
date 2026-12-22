@@ -121,6 +121,7 @@ class ReferenceReaderTest {
         "under paragraph 1, by that paragraph|4(1);4(1)",
         "under paragraphs 1 to 3, beyond those paragraphs|4(1);4(2);4(3);4(1);4(2);4(3)",
         "under Article 4(1), point (a), and that point|4(1)(a);4(1)(a)",
+        "under point (a) of paragraph 1 and paragraph 1(b), by that point|4(1)(a);4(1)(b);4(1)(b)",
         "under that Article|not understood: that Article",
         "Article 5 applies. That Article is final. Those Articles too.|5;5;5",
         "Under Article 5 it shall apply Article 44 thereof. Paragraph 1 of that Article applies."
@@ -250,6 +251,14 @@ class ReferenceReaderTest {
             + "Directive 2014/65/EU: Article 4;Directive 2014/65/EU: Article 5",
         "Directive 2014/65/EU applies. Article 5 thereof does not.|not understood: Article 5 thereof",
         "Directive 2014/65/EU and this Regulation apply, but not Article 5 thereof"
+            + "|not understood: Article 5 thereof",
+        "Regulation (EU) No 575/2013 and Directive 2014/65/EU apply, and with that Regulation Article 5 thereof"
+            + "|not understood: Article 5 thereof",
+        "Directive 2014/65/EU and the Treaty apply, in particular Article 5 thereof"
+            + "|not understood: Article 5 thereof",
+        "Having regard to Directive 2014/65/EU and to the TFEU, and to Article 5 thereof"
+            + "|not understood: Article 5 thereof",
+        "Directives 2014/65/EU and 2013/36/EU apply, without Article 5 thereof"
             + "|not understood: Article 5 thereof",
         "Directive 2014/65/EU applies, and Regulation (EU) 2018/9 with Article 5 thereof"
             + "|Regulation (EU) 2018/9: Article 5",

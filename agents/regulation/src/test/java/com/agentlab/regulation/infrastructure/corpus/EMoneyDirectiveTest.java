@@ -11,6 +11,7 @@ import com.agentlab.regulation.domain.corpus.ActDetails;
 import com.agentlab.regulation.domain.corpus.Provision;
 import com.agentlab.regulation.domain.corpus.ProvisionKind;
 
+import java.net.URI;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
@@ -55,6 +56,9 @@ class EMoneyDirectiveTest {
     assertThat(details)
         .returns("emd", ActDetails::key)
         .returns("02009L0110-20180113", ActDetails::identifier)
+        .returns(
+            URI.create("http://publications.europa.eu/resource/celex/02009L0110-20180113"),
+            ActDetails::origin)
         .returns(LocalDate.of(2018, 1, 13), ActDetails::version);
   }
 
@@ -134,6 +138,7 @@ class EMoneyDirectiveTest {
         "15(2)|Decision 1999/468/EC: Article 5a(1) to (4);Decision 1999/468/EC: Article 7;"
             + "Decision 1999/468/EC: Article 8",
         "16(1)|1(3);3(3);5(7);7(4);9;18(2)",
+        "19(2)|not understood: Article 11(5), point (d);2(2);11",
         "20(1)(b)|not understood: point 5;not understood: points 2 to 12 and 15 of Annex I",
       })
   void shouldLeadWhereTheLawSays(String from, String targets) {
