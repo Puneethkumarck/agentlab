@@ -67,7 +67,7 @@ tasks.withType(Test).configureEach {
   ]
   .each { environment.remove(it) }
   inputs.dir('fixture-days').withPathSensitivity(PathSensitivity.RELATIVE)
-  inputs.file('evals/fixture-days.yaml').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.files('evals/fixture-days.yaml', 'evals/development-day.yaml').withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // The paid programs: the recorder and the eval. JavaExecs, so neither gate runs them.
@@ -93,11 +93,11 @@ tasks.named('fast') {
 apply from: rootProject.file('platform-test/model-recordings.gradle')
 modelRecordings('com.agentlab.newsdesk.evals.RecordModelReplies', sourceSets.eval.runtimeClasspath)
 
-// The paid eval (AG-E12): each variant, or those --args names, on the labelled fixture days. The
-// nightly workflow runs only agent 1's.
+// The paid eval (AG-E12): each variant, or those --args names, on the labelled fixture days, or on the
+// development day when --args starts with it. The nightly workflow runs only agent 1's.
 tasks.register('eval', JavaExec) {
   group = 'verification'
-  description = 'Grades the digest variants on the fixture days with the real model; needs ANTHROPIC_API_KEY.'
+  description = 'Grades the digest variants on labelled days with the real model; needs ANTHROPIC_API_KEY.'
   classpath = sourceSets.eval.runtimeClasspath
   mainClass = 'com.agentlab.newsdesk.evals.NewsdeskEval'
   workingDir = projectDir
