@@ -39,9 +39,6 @@ public record Places(
   }
 
   static boolean holds(ProvisionAddress result, ProvisionAddress wanted) {
-    return result.act().equals(wanted.act())
-        && result.article().equals(wanted.article())
-        && result.labels().size() <= wanted.labels().size()
-        && wanted.labels().subList(0, result.labels().size()).equals(result.labels());
+    return result.holds(wanted);
   }
 }

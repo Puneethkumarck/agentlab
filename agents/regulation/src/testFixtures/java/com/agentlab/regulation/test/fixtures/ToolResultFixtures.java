@@ -6,11 +6,11 @@ import com.agentlab.regulation.infrastructure.engine.FollowToolResult;
 import com.agentlab.regulation.infrastructure.engine.FollowToolResult.FollowedResult;
 import com.agentlab.regulation.infrastructure.engine.FollowToolResult.NamedIn;
 import com.agentlab.regulation.infrastructure.engine.FollowToolResult.OutsidePlace;
-import com.agentlab.regulation.infrastructure.engine.TermToolResult;
 import com.agentlab.regulation.infrastructure.engine.ReadToolResult;
 import com.agentlab.regulation.infrastructure.engine.ReadToolResult.Above;
 import com.agentlab.regulation.infrastructure.engine.ReadToolResult.OtherPart;
 import com.agentlab.regulation.infrastructure.engine.SearchToolResult.Found;
+import com.agentlab.regulation.infrastructure.engine.TermToolResult;
 
 import lombok.NoArgsConstructor;
 
@@ -82,9 +82,7 @@ public final class ToolResultFixtures {
           .outsideActs(List.of(new OutsidePlace("Regulation (EU) 2023/1114", "Article 50")))
           .build();
   public static final FollowToolResult REFERS_TO_NOTHING =
-      FollowToolResult.nothing().toBuilder()
-          .note("No reference leads out of lantern:1.")
-          .build();
+      FollowToolResult.nothing().toBuilder().note("No reference leads out of lantern:1.").build();
   public static final TermToolResult LANTERN_DEFINED =
       new TermToolResult(
           List.of(

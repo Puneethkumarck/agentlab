@@ -2,13 +2,13 @@
 
 ## 1. The graph in the domain and the database
 
-- [ ] 1.1 `LawStructure` and its jOOQ adapter: references out and in with their order, divisions, definitions; integration tests first
-- [ ] 1.2 `GraphLookup`: what the model is shown, the limit to acts, the bounds and what counts as given; unit tests first
+- [x] 1.1 `LawStructure` and its jOOQ adapter: references out and in with their order, divisions, definitions; integration tests first
+- [x] 1.2 `GraphLookup`: what the model is shown, the limit to acts, the bounds and what counts as given; unit tests first
 
 ## 2. Tools and variants
 
-- [ ] 2.1 `follow_references` and `look_up_term` with results, notes and tool errors; business tests first
-- [ ] 2.2 `regulation.variant` with tools and prompt version for each; prompt v2; business tests for both variants
+- [x] 2.1 `follow_references` and `look_up_term` with results, notes and tool errors; business tests first
+- [x] 2.2 `regulation.variant` with tools and prompt version for each; prompt v2; business tests for both variants
 
 ## 3. The eval
 

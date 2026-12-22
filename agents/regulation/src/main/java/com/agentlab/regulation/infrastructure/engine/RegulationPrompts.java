@@ -26,7 +26,7 @@ class RegulationPrompts {
   private final AnswerProperties properties;
 
   String system() {
-    return prompts.load(SYSTEM, properties.prompt().systemVersion()).text();
+    return prompts.load(SYSTEM, properties.systemVersion()).text();
   }
 
   String user(Question question, CitableActs acts) {
@@ -45,10 +45,7 @@ class RegulationPrompts {
   String versions() {
     return "%s@%s,%s@%s"
         .formatted(
-            SYSTEM,
-            properties.prompt().systemVersion(),
-            QUESTION,
-            properties.prompt().questionVersion());
+            SYSTEM, properties.systemVersion(), QUESTION, properties.prompt().questionVersion());
   }
 
   private static String line(ActDetails act) {

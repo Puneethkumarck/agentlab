@@ -6,7 +6,6 @@ import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.term;
 import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.toProvision;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.lenient;
 
@@ -15,7 +14,6 @@ import com.agentlab.regulation.domain.answer.Followed.Mention;
 import com.agentlab.regulation.domain.corpus.Division;
 import com.agentlab.regulation.domain.corpus.LawStructure;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
-import com.agentlab.regulation.domain.corpus.ProvisionText;
 import com.agentlab.regulation.domain.corpus.ReferenceTarget.NotUnderstood;
 import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToAnnex;
 import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToDivision;
@@ -23,6 +21,9 @@ import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToOutsideAct;
 import com.agentlab.regulation.domain.exceptions.ActNotAllowedException;
 import com.agentlab.regulation.domain.exceptions.InvalidLookupException;
 import com.agentlab.regulation.domain.search.ProvisionLookup;
+import com.agentlab.regulation.domain.search.ProvisionSearch;
+import com.agentlab.regulation.domain.search.TextEmbedder;
+import com.agentlab.regulation.test.fixtures.EveryProvisionHeld;
 
 import java.util.List;
 import java.util.stream.IntStream;
@@ -34,7 +35,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -49,17 +49,16 @@ class GraphLookupTest {
   private final Asking inShop = new Asking(new Question("?", List.of("shop")), given, 1, SIZES);
 
   @Mock private LawStructure structure;
-  @Mock private ProvisionLookup provisions;
-  @InjectMocks private GraphLookup lookup;
+  @Mock private TextEmbedder embedder;
+  @Mock private ProvisionSearch search;
+  private GraphLookup lookup;
 
   @BeforeEach
   void holdEveryProvision() {
-    lenient()
-        .when(provisions.text(any()))
-        .thenAnswer(call -> {
-          var address = call.<ProvisionAddress>getArgument(0).toString();
-          return ProvisionText.of(List.of(heldProvision(address, "Text of " + address)));
-        });
+    lookup =
+        new GraphLookup(
+            structure,
+            new ProvisionLookup(new EveryProvisionHeld("shop", "bell"), embedder, search));
   }
 
   @Test
@@ -136,7 +135,10 @@ class GraphLookupTest {
             List.of(
                 reference("shop:3(1)", 0, "this Title", new ToDivision("shop", "Title II")),
                 reference(
-                    "shop:3(1)", 9, "Article 6", new ToOutsideAct("Directive 2014/65/EU", "Article 6")),
+                    "shop:3(1)",
+                    9,
+                    "Article 6",
+                    new ToOutsideAct("Directive 2014/65/EU", "Article 6")),
                 reference("shop:3(1)", 20, "Annex I", new ToAnnex("Annex I")),
                 reference("shop:3(1)", 30, "Article 44 thereof", new NotUnderstood())));
 

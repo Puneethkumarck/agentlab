@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ProvisionTools {
 
-  private static final String READ_BEFORE_CITING =
+  static final String READ_BEFORE_CITING =
       "A shortened text is only a lead. Read the provision with read_provision before you cite it.";
   private static final String MORE_PARTS =
       "This is one part. Call read_provision with the same address and another part for the rest."

@@ -16,6 +16,14 @@ public class InvalidLookupException extends RuntimeException {
         "address must be a provision's address as a tool returns it, such as act:12(3)(b)");
   }
 
+  public static InvalidLookupException direction() {
+    return new InvalidLookupException("direction must be out or into");
+  }
+
+  public static InvalidLookupException term() {
+    return new InvalidLookupException("term must hold at least one word");
+  }
+
   public static InvalidLookupException part(String address, int parts) {
     return new InvalidLookupException("%s has the parts 1 to %d".formatted(address, parts));
   }

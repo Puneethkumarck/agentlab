@@ -44,8 +44,7 @@ class ActLimitBusinessTest extends BusinessTest {
   @Test
   void shouldNotFollowFromAnActOutsideTheLimit() {
     // given
-    anthropic.stubConversation(
-        follow("toolu_1", "bell:1", "out"), notFound("toolu_2", "the bell"));
+    anthropic.stubConversation(follow("toolu_1", "bell:1", "out"), notFound("toolu_2", "the bell"));
 
     // when
     ask(QUESTION, "lantern");
@@ -58,8 +57,7 @@ class ActLimitBusinessTest extends BusinessTest {
   @CsvSource({"bell, AGL-REG-0109", "psd2, AGL-REG-0101"})
   void shouldNotLookUpATermInAnotherAct(String act, String code) {
     // given
-    anthropic.stubConversation(
-        lookUp("toolu_1", "keeper", act), notFound("toolu_2", "the bell"));
+    anthropic.stubConversation(lookUp("toolu_1", "keeper", act), notFound("toolu_2", "the bell"));
     var limit = act.equals("bell") ? new String[] {"lantern"} : new String[0];
 
     // when

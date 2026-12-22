@@ -6,6 +6,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 import com.agentlab.regulation.application.config.AnswerProperties.Prompt;
 import com.agentlab.regulation.application.config.AnswerProperties.Run;
 import com.agentlab.regulation.application.config.AnswerProperties.Tools;
+import com.agentlab.regulation.application.config.AnswerProperties.Variant;
 
 import java.time.Duration;
 import java.util.Map;
@@ -19,7 +20,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class AnswerPropertiesTest {
 
-  private static final Prompt PROMPT = new Prompt(Map.of(Variant.SEARCH, "v1", Variant.GRAPH, "v2"), "v1");
+  private static final Prompt PROMPT =
+      new Prompt(Map.of(Variant.SEARCH, "v1", Variant.GRAPH, "v2"), "v1");
   private static final Tools TOOLS = new Tools(4_000, 8, 200);
   private static final Run RUN = new Run(10, 60_000, Duration.ofSeconds(120));
 
@@ -41,9 +43,16 @@ class AnswerPropertiesTest {
   static Stream<Arguments> shouldRefuseSettingsWithAMissingGroup() {
     return Stream.of(
         arguments(new AnswerProperties(Variant.GRAPH, null, TOOLS, RUN), "prompt"),
-        arguments(new AnswerProperties(Variant.GRAPH, new Prompt(Map.of(Variant.SEARCH, "v1", Variant.GRAPH, " "), "v1"), TOOLS, RUN), "prompt.systemVersions[GRAPH].<map value>"),
         arguments(
-            new AnswerProperties(Variant.GRAPH, new Prompt(Map.of(Variant.SEARCH, "v1"), "v1"), TOOLS, RUN),
+            new AnswerProperties(
+                Variant.GRAPH,
+                new Prompt(Map.of(Variant.SEARCH, "v1", Variant.GRAPH, " "), "v1"),
+                TOOLS,
+                RUN),
+            "prompt.systemVersions[GRAPH].<map value>"),
+        arguments(
+            new AnswerProperties(
+                Variant.GRAPH, new Prompt(Map.of(Variant.SEARCH, "v1"), "v1"), TOOLS, RUN),
             "prompt.complete"),
         arguments(new AnswerProperties(null, PROMPT, TOOLS, RUN), "variant"),
         arguments(new AnswerProperties(Variant.GRAPH, PROMPT, null, RUN), "tools"),

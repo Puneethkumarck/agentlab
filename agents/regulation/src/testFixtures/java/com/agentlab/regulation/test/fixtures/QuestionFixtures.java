@@ -137,7 +137,6 @@ public final class QuestionFixtures {
   }
 
   public static String lookUp(String id, String term, String act) {
-    return toolUse(
-        id, "look_up_term", "{\"term\":\"%s\",\"act\":\"%s\"}".formatted(term, act));
+    return toolUse(id, "look_up_term", "{\"term\":\"%s\",\"act\":\"%s\"}".formatted(term, act));
   }
 }

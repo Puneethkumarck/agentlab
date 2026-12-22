@@ -2,12 +2,21 @@ package com.agentlab.regulation.infrastructure.engine.mapper;
 
 import com.agentlab.regulation.domain.answer.Claim;
 import com.agentlab.regulation.domain.answer.FinalAnswer;
+import com.agentlab.regulation.domain.answer.Followed;
+import com.agentlab.regulation.domain.answer.Followed.FollowedProvision;
+import com.agentlab.regulation.domain.answer.Followed.Mention;
 import com.agentlab.regulation.domain.answer.ShownPart;
 import com.agentlab.regulation.domain.answer.ShownProvision;
+import com.agentlab.regulation.domain.answer.ShownText;
+import com.agentlab.regulation.domain.corpus.Division;
 import com.agentlab.regulation.domain.corpus.HeldProvision;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.infrastructure.engine.FinalAnswerArguments;
 import com.agentlab.regulation.infrastructure.engine.FinalAnswerArguments.ClaimArguments;
+import com.agentlab.regulation.infrastructure.engine.FollowToolResult;
+import com.agentlab.regulation.infrastructure.engine.FollowToolResult.DivisionResult;
+import com.agentlab.regulation.infrastructure.engine.FollowToolResult.FollowedResult;
+import com.agentlab.regulation.infrastructure.engine.FollowToolResult.NamedIn;
 import com.agentlab.regulation.infrastructure.engine.ReadToolResult;
 import com.agentlab.regulation.infrastructure.engine.ReadToolResult.Above;
 import com.agentlab.regulation.infrastructure.engine.ReadToolResult.OtherPart;
@@ -39,6 +48,39 @@ public interface ToolMapper {
   @Mapping(target = "text", expression = "java(shown.text())")
   @Mapping(target = "otherParts", source = "shown")
   ReadToolResult toResult(ShownPart shown, String pinpoint, @Nullable String note);
+
+  @Mapping(target = "address", source = "shown.provision.address")
+  @Mapping(target = "articleTitle", source = "shown.provision.articleTitle")
+  @Mapping(target = "text", source = "shown.provision.text")
+  Found toResult(ShownText shown, String pinpoint);
+
+  @Mapping(target = "address", source = "shown.provision.address")
+  @Mapping(target = "articleTitle", source = "shown.provision.articleTitle")
+  @Mapping(target = "text", source = "shown.provision.text")
+  @Mapping(target = "namedIn", source = "shown.mentions")
+  FollowedResult toResult(FollowedProvision shown, String pinpoint);
+
+  @Mapping(target = "results", source = "results")
+  @Mapping(target = "titlesAndChapters", source = "followed.divisions")
+  @Mapping(target = "leftOut", source = "followed.leftOut", qualifiedByName = "zeroAsMissing")
+  FollowToolResult toResult(Followed followed, List<FollowedResult> results, @Nullable String note);
+
+  @Mapping(target = "address", source = "provision")
+  NamedIn toNamedIn(Mention mention);
+
+  default DivisionResult toResult(Division division) {
+    return new DivisionResult(
+        division.name(),
+        division.heading(),
+        division.articles().stream()
+            .map(article -> ProvisionAddress.ofArticle(division.act(), article).toString())
+            .toList());
+  }
+
+  @Named("zeroAsMissing")
+  default @Nullable Integer zeroAsMissing(int count) {
+    return count == 0 ? null : count;
+  }
 
   Above toAbove(HeldProvision provision);
 
