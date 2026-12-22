@@ -11,7 +11,6 @@ import com.agentlab.platform.eval.MarkdownTable;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -46,7 +45,7 @@ record ComparisonReport(AnswerKey key, Map<EvalVariant, List<EvalReport>> runs) 
 
   String text() {
     return Stream.of(
-            table(TABLE, Arrays.stream(EvalVariant.values()).map(this::cells).toList()),
+            table(TABLE, EvalVariant.COMPARED.stream().map(this::cells).toList()),
             "## The rule for the default\n\n" + rule(),
             "## Where the variants differ, or did not always pass\n\n" + differences())
         .collect(joining("\n\n"));
@@ -102,8 +101,7 @@ record ComparisonReport(AnswerKey key, Map<EvalVariant, List<EvalReport>> runs) 
     var rows =
         questions().stream()
             .filter(question ->
-                Arrays.stream(EvalVariant.values())
-                    .anyMatch(variant -> passes(variant, question) < RUNS))
+                EvalVariant.COMPARED.stream().anyMatch(variant -> passes(variant, question) < RUNS))
             .map(this::differenceCells)
             .toList();
     return rows.isEmpty()
@@ -112,18 +110,18 @@ record ComparisonReport(AnswerKey key, Map<EvalVariant, List<EvalReport>> runs) 
   }
 
   private List<String> differenceCells(String question) {
-    var variants = EvalVariant.values();
+    var variants = EvalVariant.COMPARED;
     return Stream.of(
             Stream.of(question, AnswerResultsTable.yesOrNo(deciding().contains(question))),
-            Arrays.stream(variants).map(variant -> passes(variant, question) + "/" + RUNS),
+            variants.stream().map(variant -> passes(variant, question) + "/" + RUNS),
             Stream.of(
                 AnswerResultsTable.yesOrNo(
-                    Arrays.stream(variants)
+                    variants.stream()
                             .map(variant -> passes(variant, question) >= NEEDED)
                             .distinct()
                             .count()
                         > 1),
-                Arrays.stream(variants)
+                variants.stream()
                     .flatMap(variant -> reasons(variant, question))
                     .collect(joining("; "))))
         .flatMap(cells -> cells)

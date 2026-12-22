@@ -22,6 +22,7 @@ import com.agentlab.platform.test.wiremock.AnthropicStubs;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.regulation.test.eval.AnswerEval;
 import com.agentlab.regulation.test.eval.EvalArguments;
+import com.agentlab.regulation.test.eval.EvalVariant;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -32,6 +33,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class AnswerEvalBusinessTest {
 
@@ -277,8 +280,9 @@ class AnswerEvalBusinessTest {
         .containsExactly("ANSWERED", "ANSWERED", "NOT_FOUND");
   }
 
-  @Test
-  void shouldGradeTheGraphByItsOwnPathAndCountItsUse() throws IOException {
+  @ParameterizedTest
+  @EnumSource(names = {"GRAPH", "LANGGRAPH"})
+  void shouldGradeTheGraphByItsOwnPathAndCountItsUse(EvalVariant variant) throws IOException {
     // given
     SharedWireMock.server().resetAll();
     anthropic.stubConversationFor(
@@ -296,7 +300,7 @@ class AnswerEvalBusinessTest {
     var eval = new AnswerEval(evals, CORPUS);
 
     // when
-    var report = eval.run(new EvalArguments(run, List.of(), GRAPH, true), SCRIPTED_MODEL);
+    var report = eval.run(new EvalArguments(run, List.of(), variant, true), SCRIPTED_MODEL);
 
     // then
     assertThat(report.orElseThrow().results())
@@ -308,7 +312,7 @@ class AnswerEvalBusinessTest {
                 "path: the first lookup is follow_references, not one of [look_up_term,"
                     + " search_provisions]"));
     assertThat(Files.readString(evals.resolve("results.md")))
-        .contains("| claude-opus-5-5 | graph | 1/3 (33%) | 0/1 (0%) | 2 |");
+        .contains("| claude-opus-5-5 | " + variant + " | 1/3 (33%) | 0/1 (0%) | 2 |");
   }
 
   @Test
