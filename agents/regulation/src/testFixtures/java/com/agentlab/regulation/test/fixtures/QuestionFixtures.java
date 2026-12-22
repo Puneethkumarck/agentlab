@@ -1,0 +1,111 @@
+package com.agentlab.regulation.test.fixtures;
+
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
+import static java.util.stream.Collectors.joining;
+import static lombok.AccessLevel.PRIVATE;
+
+import com.agentlab.platform.run.RunOutcome;
+import com.agentlab.regulation.api.model.AnswerResponse;
+import com.agentlab.regulation.api.model.CitationResponse;
+import com.agentlab.regulation.api.model.CitedActResponse;
+import com.agentlab.regulation.api.model.ClaimResponse;
+import com.agentlab.regulation.api.model.QuestionResponse;
+import com.agentlab.regulation.domain.corpus.ActDetails;
+
+import lombok.NoArgsConstructor;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+
+import java.net.URI;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+@NoArgsConstructor(access = PRIVATE)
+public final class QuestionFixtures {
+
+  public static final String QUESTION = "What does a keeper do before the sale?";
+  public static final String CLAIM = "A keeper tests each paper lantern before its sale.";
+  public static final CitationResponse TEST_CITED =
+      new CitationResponse(
+          "lantern:3(1)(a)",
+          "Lantern Regulation Art. 3(1)(a)",
+          "test each paper lantern before its sale;");
+
+  private static final JsonMapper JSON = JsonMapper.builder().build();
+  private static final String NOTICE =
+      "This is not legal advice. It says what the cited provisions hold in the version named, not"
+          + " whether anyone complies with them.";
+
+  public static String read(String id, String address) {
+    return toolUse(id, "read_provision", "{\"address\":\"" + address + "\"}");
+  }
+
+  public static String readPart(String id, String address, int part) {
+    return toolUse(id, "read_provision", "{\"address\":\"" + address + "\",\"part\":" + part + "}");
+  }
+
+  public static String searchFor(String id, String words) {
+    return toolUse(id, "search_provisions", "{\"words\":\"" + words + "\"}");
+  }
+
+  public static String claims(String id, String... citations) {
+    var cited = Stream.of(citations).map("\"%s\""::formatted).collect(joining(",", "[", "]"));
+    return toolUse(
+        id,
+        "final_answer",
+        "{\"claims\":[{\"text\":\"" + CLAIM + "\",\"citations\":" + cited + "}]}");
+  }
+
+  public static String notFound(String id, String missing) {
+    return toolUse(id, "final_answer", "{\"notFound\":\"" + missing + "\"}");
+  }
+
+  public static String notFound(String id, String missing, String outsideAct) {
+    return toolUse(
+        id,
+        "final_answer",
+        "{\"notFound\":\"" + missing + "\",\"outsideAct\":\"" + outsideAct + "\"}");
+  }
+
+  public static String inOneReply(String first, String second) {
+    var reply = (ObjectNode) JSON.readTree(first);
+    ((ArrayNode) reply.get("content")).add(JSON.readTree(second).get("content").get(0));
+    return JSON.writeValueAsString(reply);
+  }
+
+  public static ActDetails lantern() {
+    return ActDetails.builder()
+        .key("lantern")
+        .shortName("Lantern Regulation")
+        .title("Regulation on paper lanterns, made up for tests")
+        .identifier("TEST-LANTERN")
+        .version(LocalDate.parse("2026-01-31"))
+        .origin(URI.create("https://example.org/lantern"))
+        .licence("Made up for tests")
+        .build();
+  }
+
+  public static QuestionResponse answered(UUID runId, CitationResponse... citations) {
+    return QuestionResponse.builder()
+        .outcome(RunOutcome.ANSWERED)
+        .runId(runId)
+        .answer(
+            new AnswerResponse(
+                List.of(new ClaimResponse(CLAIM, List.of(citations))),
+                List.of(
+                    new CitedActResponse(
+                        "lantern",
+                        "Lantern Regulation",
+                        LocalDate.parse("2026-01-31"),
+                        URI.create("https://example.org/lantern"))),
+                NOTICE))
+        .build();
+  }
+
+  public static QuestionResponse ended(UUID runId, RunOutcome outcome, String code) {
+    return QuestionResponse.builder().outcome(outcome).errorCode(code).runId(runId).build();
+  }
+}

@@ -11,7 +11,8 @@ import java.util.stream.Stream;
 public record ProvisionAddress(String act, String article, List<String> labels) {
 
   private static final Pattern FORM =
-      Pattern.compile("(?<act>[^:]+):(?<article>[^:()]+)(?<labels>(\\([^()]+\\))*)");
+      Pattern.compile(
+          "(?<act>[^:\\s\\p{Cntrl}]+):(?<article>[^:()\\s\\p{Cntrl}]+)(?<labels>(\\([^()\\p{Cntrl}]+\\))*)");
   private static final Pattern LABEL = Pattern.compile("\\(([^()]+)\\)");
 
   public ProvisionAddress {
@@ -23,12 +24,17 @@ public record ProvisionAddress(String act, String article, List<String> labels) 
   }
 
   public static ProvisionAddress parse(String address) {
-    var parts = FORM.matcher(address);
+    return read(address).orElseThrow(() -> ActMalformedException.notAnAddress(address));
+  }
+
+  public static Optional<ProvisionAddress> read(String text) {
+    var parts = FORM.matcher(text.strip());
     if (!parts.matches()) {
-      throw ActMalformedException.notAnAddress(address);
+      return Optional.empty();
     }
     var labels = LABEL.matcher(parts.group("labels")).results().map(label -> label.group(1));
-    return new ProvisionAddress(parts.group("act"), parts.group("article"), labels.toList());
+    return Optional.of(
+        new ProvisionAddress(parts.group("act"), parts.group("article"), labels.toList()));
   }
 
   public ProvisionAddress child(String label) {

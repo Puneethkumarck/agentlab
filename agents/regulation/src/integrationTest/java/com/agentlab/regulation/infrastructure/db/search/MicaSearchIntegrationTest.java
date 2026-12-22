@@ -3,7 +3,7 @@ package com.agentlab.regulation.infrastructure.db.search;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.regulation.RegulationIntegrationTest;
-import com.agentlab.regulation.application.search.SearchHandler;
+import com.agentlab.regulation.domain.search.ProvisionLookup;
 import com.agentlab.regulation.domain.search.SearchQuery;
 
 import java.util.List;
@@ -21,7 +21,7 @@ class MicaSearchIntegrationTest extends RegulationIntegrationTest {
     registry.add("regulation.corpus.directory", () -> "corpus");
   }
 
-  @Autowired private SearchHandler handler;
+  @Autowired private ProvisionLookup handler;
 
   @ParameterizedTest
   @CsvSource(

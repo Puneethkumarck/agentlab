@@ -1,6 +1,7 @@
-package com.agentlab.regulation.application.search;
+package com.agentlab.regulation.domain.search;
 
 import static com.agentlab.regulation.test.fixtures.ActFixtures.details;
+import static com.agentlab.regulation.test.fixtures.ProvisionTextFixtures.heldProvision;
 import static com.agentlab.regulation.test.fixtures.SearchFixtures.result;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -9,11 +10,9 @@ import static org.mockito.BDDMockito.then;
 
 import com.agentlab.regulation.domain.corpus.CorpusRepository;
 import com.agentlab.regulation.domain.corpus.HeldAct;
+import com.agentlab.regulation.domain.corpus.ProvisionAddress;
+import com.agentlab.regulation.domain.exceptions.ProvisionNotHeldException;
 import com.agentlab.regulation.domain.exceptions.UnknownActException;
-import com.agentlab.regulation.domain.search.Embedding;
-import com.agentlab.regulation.domain.search.ProvisionSearch;
-import com.agentlab.regulation.domain.search.SearchQuery;
-import com.agentlab.regulation.domain.search.TextEmbedder;
 
 import java.util.List;
 
@@ -29,12 +28,12 @@ import org.mockito.quality.Strictness;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-class SearchHandlerTest {
+class ProvisionLookupTest {
 
   @Mock private CorpusRepository repository;
   @Mock private TextEmbedder embedder;
   @Mock private ProvisionSearch provisions;
-  @InjectMocks private SearchHandler handler;
+  @InjectMocks private ProvisionLookup lookup;
 
   @ParameterizedTest
   @ValueSource(strings = {"", "lamps", "lamps,bells"})
@@ -50,7 +49,7 @@ class SearchHandlerTest {
     given(provisions.search(query, embedding)).willReturn(results);
 
     // when
-    var found = handler.search(query);
+    var found = lookup.search(query);
 
     // then
     assertThat(found).isEqualTo(results);
@@ -63,12 +62,44 @@ class SearchHandlerTest {
     var query = new SearchQuery("stock", List.of("lamps", "psd2"), 5);
 
     // when
-    var thrown = catchThrowable(() -> handler.search(query));
+    var thrown = catchThrowable(() -> lookup.search(query));
 
     // then
     assertThat(thrown)
         .isInstanceOf(UnknownActException.class)
         .hasMessage("Not held: psd2. The acts held are: lamps");
     then(provisions).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldReadAProvisionWithTheOnesAbove() {
+    // given
+    var address = ProvisionAddress.parse("lamps:1(1)");
+    var held = List.of(heldProvision("lamps:1(1)", "Each lamp shall be safe."));
+    var above = List.of(heldProvision("lamps:1", "Safety"));
+    given(repository.withAllBelow(address)).willReturn(held);
+    given(repository.above(address)).willReturn(above);
+
+    // when
+    var reading = lookup.read(address);
+
+    // then
+    assertThat(reading.text().provision()).isEqualTo(held.getFirst());
+    assertThat(reading.above()).isEqualTo(above);
+  }
+
+  @Test
+  void shouldRefuseToReadWhatIsNotHeld() {
+    // given
+    var address = ProvisionAddress.parse("lamps:99");
+    given(repository.withAllBelow(address)).willReturn(List.of());
+
+    // when
+    var thrown = catchThrowable(() -> lookup.read(address));
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(ProvisionNotHeldException.class)
+        .hasMessage("No provision has the address lamps:99");
   }
 }

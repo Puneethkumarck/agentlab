@@ -2,12 +2,15 @@ package com.agentlab.regulation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.regulation.application.controller.ErrorCodes;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
@@ -25,8 +28,15 @@ class ErrorCodesDocumentedTest {
             .toList();
 
     // then
+    var ofOutcomes =
+        Stream.of(RunOutcome.values()).map(ErrorCodes.CODES::of).flatMap(Optional::stream);
+    var ofErrors =
+        Stream.of(
+            ErrorCodes.MODEL_UNAVAILABLE,
+            ErrorCodes.INVALID_REQUEST,
+            ErrorCodes.INTERNAL_ERROR,
+            ErrorCodes.UNKNOWN_ACT);
     assertThat(documented)
-        .containsExactly(
-            ErrorCodes.INVALID_REQUEST, ErrorCodes.INTERNAL_ERROR, ErrorCodes.UNKNOWN_ACT);
+        .containsExactlyElementsOf(Stream.concat(ofOutcomes, ofErrors).sorted().toList());
   }
 }

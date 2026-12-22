@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 public final class ErrorCodes {
 
   public static final ApiErrorCodes CODES = new ApiErrorCodes("REG");
+  public static final String MODEL_UNAVAILABLE = CODES.modelUnavailable();
   public static final String INVALID_REQUEST = CODES.invalidRequest();
   public static final String INTERNAL_ERROR = CODES.internalError();
   public static final String UNKNOWN_ACT = CODES.code(200);
