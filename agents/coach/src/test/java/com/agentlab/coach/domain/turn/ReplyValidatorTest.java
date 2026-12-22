@@ -78,7 +78,8 @@ class ReplyValidatorTest {
   void shouldRefuseAnAnswerWithNeitherAReplyNorAMissingPart() {
     // when
     var problems =
-        validator.problems(new FinalReply(" ", List.of(), ""), given, STEP_OF_THE_ANSWER);
+        validator.problems(
+            new FinalReply(" ", List.of(), "", List.of()), given, STEP_OF_THE_ANSWER);
 
     // then
     assertThat(problems).containsExactly("The answer has neither reply nor notFound");
@@ -89,7 +90,9 @@ class ReplyValidatorTest {
     // when
     var problems =
         validator.problems(
-            new FinalReply("Perhaps like this.", List.of(), "sailing"), given, STEP_OF_THE_ANSWER);
+            new FinalReply("Perhaps like this.", List.of(), "sailing", List.of()),
+            given,
+            STEP_OF_THE_ANSWER);
 
     // then
     assertThat(problems)
@@ -101,7 +104,9 @@ class ReplyValidatorTest {
     // when
     var problems =
         validator.problems(
-            new FinalReply(null, List.of("launch"), "sailing"), given, STEP_OF_THE_ANSWER);
+            new FinalReply(null, List.of("launch"), "sailing", List.of()),
+            given,
+            STEP_OF_THE_ANSWER);
 
     // then
     assertThat(problems).containsExactly("notFound goes without concepts");

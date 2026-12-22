@@ -34,4 +34,13 @@ public sealed interface AuditEvent {
       return "run_stopped";
     }
   }
+
+  @JsonPropertyOrder({"event", "runId", "kind", "reason"})
+  record MemoryRefused(String runId, @Nullable String kind, String reason) implements AuditEvent {
+
+    @Override
+    public String event() {
+      return "memory_refused";
+    }
+  }
 }

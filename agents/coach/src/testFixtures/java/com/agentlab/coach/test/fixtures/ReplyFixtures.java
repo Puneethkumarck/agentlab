@@ -40,6 +40,10 @@ public final class ReplyFixtures {
     return toolUse(id, "final_answer", "{\"reply\":\"" + text + "\",\"concepts\":" + used + "}");
   }
 
+  static String finalAnswer(String id, String arguments) {
+    return toolUse(id, "final_answer", arguments);
+  }
+
   public static String notFound(String id, String missing) {
     return toolUse(id, "final_answer", "{\"notFound\":\"" + missing + "\"}");
   }
@@ -55,11 +59,19 @@ public final class ReplyFixtures {
         .outcome(RunOutcome.ANSWERED)
         .runId(runId)
         .reply(new ReplyResponse(text, List.of(concepts), null))
+        .remembered(List.of())
+        .refused(List.of())
         .build();
   }
 
   public static TurnResponse ended(UUID runId, RunOutcome outcome, String code) {
-    return TurnResponse.builder().outcome(outcome).errorCode(code).runId(runId).build();
+    return TurnResponse.builder()
+        .outcome(outcome)
+        .errorCode(code)
+        .runId(runId)
+        .remembered(List.of())
+        .refused(List.of())
+        .build();
   }
 
   public static StoredTurnResponse stored(

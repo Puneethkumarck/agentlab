@@ -1,7 +1,7 @@
 package com.agentlab.coach.application.session;
 
+import static com.agentlab.coach.test.fixtures.MemoryFixtures.memories;
 import static com.agentlab.coach.test.fixtures.SessionFixtures.ADA;
-import static com.agentlab.coach.test.fixtures.SessionFixtures.MONDAY;
 import static com.agentlab.coach.test.fixtures.SessionFixtures.emptySession;
 import static com.agentlab.coach.test.fixtures.SessionFixtures.turn;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -13,6 +13,9 @@ import static org.mockito.BDDMockito.willThrow;
 import com.agentlab.coach.application.config.TurnProperties;
 import com.agentlab.coach.domain.exceptions.TurnInProgressException;
 import com.agentlab.coach.domain.exceptions.TurnNotStoredException;
+import com.agentlab.coach.domain.memory.CurrentMemories;
+import com.agentlab.coach.domain.memory.MemoryDecision;
+import com.agentlab.coach.domain.memory.MemoryRepository;
 import com.agentlab.coach.domain.session.HeldSession;
 import com.agentlab.coach.domain.session.LearnerMessage;
 import com.agentlab.coach.domain.session.StudySession;
@@ -22,9 +25,7 @@ import com.agentlab.coach.domain.turn.TurnEngine;
 import com.agentlab.coach.domain.turn.TurnRun;
 import com.agentlab.platform.run.RunOutcome;
 
-import java.time.Clock;
 import java.time.Duration;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
@@ -38,6 +39,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class TurnHandlerTest {
 
   private static final LearnerMessage MESSAGE = new LearnerMessage("Message 2", null);
+  private static final CurrentMemories CURRENT = memories(2);
   private static final TurnProperties PROPERTIES =
       new TurnProperties(
           new TurnProperties.Prompt("v1", "v1", "v1"),
@@ -50,30 +52,32 @@ class TurnHandlerTest {
   private final HeldSession held = new HeldSession(session, turn(2).runId(), 1);
 
   @Mock private StudySessionRepository sessions;
+  @Mock private MemoryRepository memories;
   @Mock private TurnEngine engine;
+  @Mock private TurnRecorder recorder;
   private TurnHandler handler;
 
   @BeforeEach
-  void atTheTimeOfTheSecondTurn() {
-    handler =
-        new TurnHandler(
-            sessions, engine, PROPERTIES, Clock.fixed(MONDAY.plusSeconds(120), ZoneOffset.UTC));
+  void handlerOfTheSession() {
+    handler = new TurnHandler(sessions, memories, engine, recorder, PROPERTIES);
   }
 
   @Test
   void shouldStoreTheNextTurnAndReleaseTheSession() {
     // given
     var summary = new Summary("Ada reads the wind.", 1);
-    var run = new TurnRun.Replied(held.runId(), summary, turn(2, "wind").reply());
+    var run =
+        new TurnRun.Replied(held.runId(), summary, turn(2, "wind").reply(), MemoryDecision.NOTHING);
     given(sessions.hold(ADA, session.id(), Duration.ofMinutes(3))).willReturn(Optional.of(held));
-    given(engine.reply(held, MESSAGE)).willReturn(run);
+    given(memories.all(ADA)).willReturn(CURRENT.all());
+    given(engine.reply(held, CURRENT, MESSAGE)).willReturn(run);
 
     // when
     var ended = handler.send(ADA, session.id(), MESSAGE);
 
     // then
     assertThat(ended).isEqualTo(run);
-    then(sessions).should().store(held, summary, turn(2, "wind"));
+    then(recorder).should().record(held, MESSAGE, run);
     then(sessions).should().release(held);
   }
 
@@ -82,7 +86,8 @@ class TurnHandlerTest {
     // given
     var run = new TurnRun.Stopped(held.runId(), RunOutcome.TIMEOUT);
     given(sessions.hold(ADA, session.id(), Duration.ofMinutes(3))).willReturn(Optional.of(held));
-    given(engine.reply(held, MESSAGE)).willReturn(run);
+    given(memories.all(ADA)).willReturn(CURRENT.all());
+    given(engine.reply(held, CURRENT, MESSAGE)).willReturn(run);
 
     // when
     var ended = handler.send(ADA, session.id(), MESSAGE);
@@ -90,17 +95,18 @@ class TurnHandlerTest {
     // then
     assertThat(ended).isEqualTo(run);
     then(sessions).should().release(held);
-    then(sessions).shouldHaveNoMoreInteractions();
+    then(recorder).shouldHaveNoInteractions();
   }
 
   @Test
   void shouldFailInsteadOfGivingAReplyThatWasNotStored() {
     // given
-    var run = new TurnRun.Replied(held.runId(), null, turn(2).reply());
+    var run = new TurnRun.Replied(held.runId(), null, turn(2).reply(), MemoryDecision.NOTHING);
     var notStored = TurnNotStoredException.holdLost(held);
     given(sessions.hold(ADA, session.id(), Duration.ofMinutes(3))).willReturn(Optional.of(held));
-    given(engine.reply(held, MESSAGE)).willReturn(run);
-    willThrow(notStored).given(sessions).store(held, null, turn(2));
+    given(memories.all(ADA)).willReturn(CURRENT.all());
+    given(engine.reply(held, CURRENT, MESSAGE)).willReturn(run);
+    willThrow(notStored).given(recorder).record(held, MESSAGE, run);
 
     // when
     var thrown = catchThrowable(() -> handler.send(ADA, session.id(), MESSAGE));

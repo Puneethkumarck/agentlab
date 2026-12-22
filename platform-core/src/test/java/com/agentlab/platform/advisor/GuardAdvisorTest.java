@@ -26,12 +26,14 @@ import com.agentlab.platform.test.model.ScriptedChatModel;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.ai.chat.client.advisor.api.Advisor;
 import org.springframework.ai.tool.ToolCallback;
@@ -239,5 +241,27 @@ class GuardAdvisorTest {
     // then
     assertThat(resumed.stopOutcome()).contains(RunOutcome.GUARD_TRIPPED);
     assertThat(model.prompts()).isEmpty();
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      quoteCharacter = '\0',
+      value = {
+        "{\"answer\":\"Hello\",\"notes\":[{\"text\":\"jane@example.com\"}]} | false",
+        "{\"answer\":\"jane@example.com\",\"notes\":[]} | true",
+        "{\"answer\":{\"notes\":\"jane@example.com\"}} | true",
+        "{\"notes\":\"jane@example.com\" | true"
+      })
+  void shouldLeaveOutOnlyTheFieldsTheAgentChecksItself(String arguments, boolean refused) {
+    // given
+    var model = ScriptedChatModel.replying(toolCall("c1", GOAL, arguments));
+    var guard = new GuardAdvisor(guardrails, Set.of("notes"));
+
+    // when
+    ask(model, run, tools, Map.of(GuardAdvisor.INPUT, QUESTION), guard, new RunBudgetAdvisor());
+
+    // then
+    assertThat(run.stopOutcome().isPresent()).isEqualTo(refused);
   }
 }
