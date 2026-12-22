@@ -8,6 +8,7 @@ import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.regulation.RegulationIntegrationTest;
 import com.agentlab.regulation.domain.answer.AnswerRun;
+import com.agentlab.regulation.domain.answer.BranchPoint;
 import com.agentlab.regulation.domain.answer.Citation;
 import com.agentlab.regulation.domain.answer.CitedClaim;
 import com.agentlab.regulation.domain.answer.Question;
@@ -89,6 +90,19 @@ class SavedRunRepositoryIntegrationTest extends RegulationIntegrationTest {
   }
 
   @Test
+  void shouldKeepWhereABranchCameFrom() {
+    // given
+    var branch = RUN.from(new BranchPoint(new SavedRunId("original"), 4));
+    repository.begin(branch, FIRST);
+
+    // when
+    var found = repository.find(ID);
+
+    // then
+    assertThat(found).contains(branch.stillGoing());
+  }
+
+  @Test
   void shouldFindARunSavedBeforeItsQuestionWasKept() {
     // given
     repository.begin(RUN, FIRST);
@@ -99,7 +113,7 @@ class SavedRunRepositoryIntegrationTest extends RegulationIntegrationTest {
     var found = repository.find(ID);
 
     // then
-    assertThat(found).contains(new SavedRun(ID, null, RUN.questionHash(), "v1", null, false));
+    assertThat(found).contains(new SavedRun(ID, null, RUN.questionHash(), "v1", null, false, null));
   }
 
   @Test
@@ -128,7 +142,7 @@ class SavedRunRepositoryIntegrationTest extends RegulationIntegrationTest {
 
     // then
     var hash = SavedRun.begun(ID, asked, "v1").questionHash();
-    assertThat(found).contains(new SavedRun(ID, QUESTION, hash, "v1", null, true));
+    assertThat(found).contains(new SavedRun(ID, QUESTION, hash, "v1", null, true, null));
   }
 
   @Test

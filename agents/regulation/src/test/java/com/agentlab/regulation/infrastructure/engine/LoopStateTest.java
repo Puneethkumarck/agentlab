@@ -2,6 +2,10 @@ package com.agentlab.regulation.infrastructure.engine;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agentlab.platform.run.RunId;
+import com.agentlab.platform.run.SavedLoop;
+import com.agentlab.regulation.domain.answer.GivenSoFar;
+
 import java.util.List;
 import java.util.Map;
 
@@ -67,5 +71,27 @@ class LoopStateTest {
 
     // then
     assertThat(copy.lateReply()).isEqualTo(late);
+  }
+
+  @Test
+  void shouldKeepTheChangedResultOfABranch() throws Exception {
+    // given
+    var progress =
+        new RunProgress(
+            RunId.random(),
+            new SavedLoop(1, 100, null, false, List.of()),
+            new GivenSoFar(List.of(), List.of(), ""),
+            null,
+            false,
+            0);
+    var changed = new ChangedResult("toolu_1", "other");
+    var saved = LoopState.goingOn(List.of(new UserMessage("What is a lamp?")), progress);
+
+    // when
+    var copy = LoopState.serializer().cloneObject(LoopState.branched(saved, progress, changed));
+
+    // then
+    assertThat(copy.changedResult()).contains(changed);
+    assertThat(copy.progress()).isEqualTo(progress);
   }
 }

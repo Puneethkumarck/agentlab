@@ -10,13 +10,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
 
 record ShownRun(ListedRun run, String begun, List<SavedStep> steps, boolean isReadable) {
 
-  private static final String START = "__START__";
   private static final String ASK = "ask";
 
   ShownRun {
@@ -46,9 +46,18 @@ record ShownRun(ListedRun run, String begun, List<SavedStep> steps, boolean isRe
     lines.add("- Question: " + run.questionText());
     lines.add("- Acts: " + run.actKeys());
     lines.add("- Began: " + begun);
+    if (run.origin() != null) {
+      lines.add("- Branch of: " + branchOf(run.origin()));
+    }
     lines.add("- Outcome: " + outcome());
     lines.add("- Used: " + used());
     return String.join("\n", lines);
+  }
+
+  private String branchOf(ListedRun.Origin origin) {
+    var isChanged = !steps.isEmpty() && steps.getFirst().changedCall() != null;
+    return "%s, step %d%s"
+        .formatted(origin.run(), origin.step(), isChanged ? ", with a changed result" : "");
   }
 
   private String used() {
@@ -59,19 +68,30 @@ record ShownRun(ListedRun run, String begun, List<SavedStep> steps, boolean isRe
     return "%d model calls, %d tokens".formatted(last.modelCalls(), last.tokensSoFar());
   }
 
+  private String howToGoOn() {
+    return run.origin() == null
+        ? "the same ID and question go on from here unless the agent has changed since"
+        : "a branch cannot go on; branch again from its original";
+  }
+
   private String outcome() {
     return switch (run.state()) {
-      case ListedRun.STOPPED ->
-          run.state()
-              + ", the same ID and question go on from here unless the agent has changed since";
+      case ListedRun.STOPPED -> run.state() + ", " + howToGoOn();
       case ListedRun.UNREADABLE -> run.state() + ", another version of the agent saved it";
       default -> run.state();
     };
   }
 
-  private static List<String> blocksOf(int number, SavedStep step) {
-    if (step.node().equals(START)) {
-      return List.of("## Start", "The agent wrote its instructions and the question.");
+  private String start() {
+    return run.origin() == null
+        ? "The agent wrote its instructions and the question."
+        : "The run went on from step %d of %s, with all that run had done up to there."
+            .formatted(run.origin().step(), run.origin().run());
+  }
+
+  private List<String> blocksOf(int number, SavedStep step) {
+    if (number == 0) {
+      return List.of("## Start", start());
     }
     var blocks = new ArrayList<String>();
     blocks.add("## Step %d: %s".formatted(number, title(step)));
@@ -86,7 +106,9 @@ record ShownRun(ListedRun run, String begun, List<SavedStep> steps, boolean isRe
         }
       }
     }
-    step.added().stream().flatMap(ShownRun::blocksOf).forEach(blocks::add);
+    step.added().stream()
+        .flatMap(message -> blocksOf(message, step.changedCall()))
+        .forEach(blocks::add);
     return List.copyOf(blocks);
   }
 
@@ -103,7 +125,7 @@ record ShownRun(ListedRun run, String begun, List<SavedStep> steps, boolean isRe
     return title.formatted(step.tokens());
   }
 
-  private static Stream<String> blocksOf(Message message) {
+  private static Stream<String> blocksOf(Message message, @Nullable String changedCall) {
     return switch (message) {
       case AssistantMessage reply ->
           Stream.concat(
@@ -115,8 +137,12 @@ record ShownRun(ListedRun run, String begun, List<SavedStep> steps, boolean isRe
                       "It asked for `%s` with %s".formatted(call.name(), call.arguments())));
       case ToolResponseMessage results ->
           results.getResponses().stream()
-              .map(
-                  result -> "`%s` returned:\n\n%s".formatted(result.name(), result.responseData()));
+              .map(result ->
+                  "`%s` returned%s:\n\n%s"
+                      .formatted(
+                          result.name(),
+                          result.id().equals(changedCall) ? ", changed for this branch" : "",
+                          result.responseData()));
       default -> Stream.of("The agent told it:\n\n" + message.getText());
     };
   }

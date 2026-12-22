@@ -30,6 +30,14 @@ final class RunJson {
     return JSON.writeValueAsString(progress);
   }
 
+  static String write(ChangedResult changed) {
+    return JSON.writeValueAsString(changed);
+  }
+
+  static ChangedResult changedResult(String json) {
+    return JSON.readValue(json, ChangedResult.class);
+  }
+
   static RunProgress progress(String json) {
     return JSON.readValue(json, RunProgress.class);
   }

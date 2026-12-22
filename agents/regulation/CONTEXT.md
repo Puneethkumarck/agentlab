@@ -81,5 +81,5 @@ A run kept step by step, so that it can go on after it stopped, or be looked at 
 _Avoid_: thread, session, conversation (each question is still a run of its own)
 
 **Branch**:
-A new run that starts from one step of a saved run, with something changed, such as what a lookup returned. The saved run stays as it was.
+A new run that starts from one step of a saved run, either as it was or with something changed, such as what a lookup returned. The saved run stays as it was.
 _Avoid_: replay (looking at a saved run, without a new one), fork, retry

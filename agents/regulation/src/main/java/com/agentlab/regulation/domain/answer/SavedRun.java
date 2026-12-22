@@ -14,18 +14,23 @@ public record SavedRun(
     String questionHash,
     String versions,
     @Nullable AnswerRun outcome,
-    boolean isGoing) {
+    boolean isGoing,
+    @Nullable BranchPoint origin) {
 
   public static SavedRun begun(SavedRunId id, Question question, String versions) {
-    return new SavedRun(id, question, hash(question), versions, null, false);
+    return new SavedRun(id, question, hash(question), versions, null, false, null);
+  }
+
+  public SavedRun from(BranchPoint point) {
+    return new SavedRun(id, question, questionHash, versions, outcome, isGoing, point);
   }
 
   public SavedRun endedWith(AnswerRun end) {
-    return new SavedRun(id, question, questionHash, versions, end, false);
+    return new SavedRun(id, question, questionHash, versions, end, false, origin);
   }
 
   public SavedRun stillGoing() {
-    return new SavedRun(id, question, questionHash, versions, null, true);
+    return new SavedRun(id, question, questionHash, versions, null, true, origin);
   }
 
   public boolean asks(Question question) {

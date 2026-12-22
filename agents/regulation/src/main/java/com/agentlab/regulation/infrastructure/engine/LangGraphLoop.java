@@ -4,13 +4,18 @@ import static org.bsc.langgraph4j.action.AsyncEdgeAction.edge_async;
 import static org.bsc.langgraph4j.action.AsyncNodeActionWithConfig.node_async;
 
 import com.agentlab.platform.advisor.ModelReplies;
+import com.agentlab.platform.answer.FinalAnswerCallback;
+import com.agentlab.platform.guard.Fence;
 import com.agentlab.platform.guard.Guardrails;
+import com.agentlab.platform.run.RunId;
 import com.agentlab.regulation.application.config.AnswerProperties;
 import com.agentlab.regulation.domain.answer.AnswerRun;
+import com.agentlab.regulation.domain.answer.Branch;
 import com.agentlab.regulation.domain.answer.RunHold;
 import com.agentlab.regulation.domain.answer.SavedRun;
 import com.agentlab.regulation.domain.answer.SavedRunId;
 import com.agentlab.regulation.domain.answer.SavedRunRepository;
+import com.agentlab.regulation.domain.exceptions.BranchRefusedException;
 import com.agentlab.regulation.infrastructure.db.run.HeldRunSaver;
 
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
@@ -31,14 +37,18 @@ import org.bsc.langgraph4j.GraphInterruptException;
 import org.bsc.langgraph4j.GraphRunnerException;
 import org.bsc.langgraph4j.RunnableConfig;
 import org.bsc.langgraph4j.StateGraph;
+import org.bsc.langgraph4j.checkpoint.Checkpoint;
+import org.bsc.langgraph4j.serializer.StateSerializer;
 import org.bsc.langgraph4j.state.StateSnapshot;
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.model.tool.ToolCallLimitExceededException;
 import org.springframework.ai.model.tool.ToolCallingManager;
+import org.springframework.ai.model.tool.ToolExecutionResult;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -55,6 +65,9 @@ class LangGraphLoop {
   private final ToolCallingManager toolCalling;
   private final Guardrails guardrails;
   private final SavedRunRepository savedRuns;
+  private final StateSerializer<LoopState> serializer;
+  private final HeldRunSaver saver;
+  private final int longestResult;
   private final CompiledGraph<LoopState> graph;
 
   LangGraphLoop(
@@ -69,7 +82,9 @@ class LangGraphLoop {
     this.toolCalling = toolCalling;
     this.guardrails = guardrails;
     this.savedRuns = savedRuns;
-    var serializer = LoopState.serializer();
+    this.longestResult = properties.tools().resultMaxChars();
+    this.serializer = LoopState.serializer();
+    this.saver = HeldRunSaver.on(database, serializer);
     this.graph =
         new StateGraph<>(serializer)
             .addNode(ASK, node_async(this::ask))
@@ -85,7 +100,7 @@ class LangGraphLoop {
                 Map.of(ASK, ASK, GraphDefinition.END, GraphDefinition.END))
             .compile(
                 CompileConfig.builder()
-                    .checkpointSaver(HeldRunSaver.on(database, serializer))
+                    .checkpointSaver(saver)
                     .releaseThread(false)
                     .recursionLimit(aboveTheBudget(properties.run().maxSteps()))
                     .build());
@@ -107,6 +122,71 @@ class LangGraphLoop {
   AnswerRun goOn(AnswerRunContext run, RunHold hold) {
     log.info("run {} goes on after {}", run.id(), run.platform().usage());
     return answer(run, hold, GraphInput.resume());
+  }
+
+  Checkpoint startOf(Branch branch, RunId id) {
+    var steps = List.copyOf(saver.list(on(branch.from().run()).build())).reversed();
+    var number = branch.from().step();
+    if (number >= steps.size()) {
+      throw BranchRefusedException.noStep(branch.from(), steps.size());
+    }
+    var step = steps.get(number);
+    if (stateOf(step).outcome().isPresent()) {
+      throw BranchRefusedException.ended(branch.from());
+    }
+    var change = branch.change();
+    if (change == null) {
+      return startAt(
+          step, stateOf(step).progress().as(id), stateOf(step).changedResult().orElse(null));
+    }
+    if (!step.getNodeId().equals(LOOK_UP) || number == 0) {
+      throw BranchRefusedException.noLookup(branch.from());
+    }
+    var asking = steps.get(number - 1);
+    var lookups =
+        stateOf(asking).askedLookups().stream()
+            .flatMap(asked -> asked.getToolCalls().stream())
+            .filter(call -> !call.name().equals(FinalAnswerCallback.NAME))
+            .toList();
+    if (lookups.isEmpty()) {
+      throw BranchRefusedException.noLookup(branch.from());
+    }
+    var wanted = Objects.requireNonNullElse(change.lookup(), lookups.size() == 1 ? 1 : 0);
+    if (wanted < 1 || wanted > lookups.size()) {
+      throw BranchRefusedException.chooseALookup(
+          branch.from(), lookups.stream().map(AssistantMessage.ToolCall::name).toList());
+    }
+    var text = Fence.unwrap(change.result());
+    if (text.length() > longestResult) {
+      throw BranchRefusedException.tooLong(text.length(), longestResult);
+    }
+    return startAt(
+        asking,
+        stateOf(asking).progress().as(id).forgettingTheLastStep(),
+        new ChangedResult(lookups.get(wanted - 1).id(), text));
+  }
+
+  void save(Checkpoint start, RunHold hold) {
+    try {
+      saver.put(on(hold.id()).putMetadata(HeldRunSaver.HOLD, hold).build(), start);
+    } catch (RuntimeException failure) {
+      throw failure;
+    } catch (Exception failure) {
+      throw new IllegalStateException("The first step of the branch could not be saved", failure);
+    }
+  }
+
+  private static Checkpoint startAt(
+      Checkpoint step, RunProgress progress, @Nullable ChangedResult changed) {
+    return Checkpoint.builder()
+        .nodeId(step.getNodeId())
+        .nextNodeId(step.getNextNodeId())
+        .state(LoopState.branched(step.getState(), progress, changed))
+        .build();
+  }
+
+  private LoopState stateOf(Checkpoint step) {
+    return serializer.stateOf(step.getState());
   }
 
   private AnswerRun answer(AnswerRunContext run, RunHold hold, GraphInput input) {
@@ -168,8 +248,11 @@ class LangGraphLoop {
     var before = List.<Message>copyOf(state.messages().subList(0, state.messages().size() - 1));
     try {
       var result =
-          toolCalling.executeToolCalls(
-              requests.toLookUp(run, before), new ChatResponse(List.of(new Generation(asked))));
+          state
+              .changedResult()
+              .filter(changed -> changed.isFor(asked))
+              .map(changed -> lookUpTheOthers(run, before, asked, changed))
+              .orElseGet(() -> lookUp(run, before, asked));
       var messages = result.conversationHistory();
       return result.returnDirect()
           ? LoopState.ended(messages, run.progress(), run.outcome())
@@ -181,6 +264,28 @@ class LangGraphLoop {
           exception.getLimit());
       return LoopState.ended(state.messages(), run.progress(), run.outcome());
     }
+  }
+
+  private ToolExecutionResult lookUp(
+      AnswerRunContext run, List<Message> before, AssistantMessage asked) {
+    return toolCalling.executeToolCalls(
+        requests.toLookUp(run, before), new ChatResponse(List.of(new Generation(asked))));
+  }
+
+  private ToolExecutionResult lookUpTheOthers(
+      AnswerRunContext run, List<Message> before, AssistantMessage asked, ChangedResult changed) {
+    var others = changed.otherLookups(asked);
+    if (!others.hasToolCalls()) {
+      return ToolExecutionResult.builder()
+          .conversationHistory(changed.history(before, asked, List.of()))
+          .build();
+    }
+    var result = lookUp(run, before, others);
+    var given = (ToolResponseMessage) result.conversationHistory().getLast();
+    return ToolExecutionResult.builder()
+        .conversationHistory(changed.history(before, asked, given.getResponses()))
+        .returnDirect(result.returnDirect())
+        .build();
   }
 
   private static GraphInterruptException pause(RunnableConfig config) {

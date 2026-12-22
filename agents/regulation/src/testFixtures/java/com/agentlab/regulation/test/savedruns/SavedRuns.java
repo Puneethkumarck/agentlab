@@ -1,7 +1,12 @@
 package com.agentlab.regulation.test.savedruns;
 
+import com.agentlab.regulation.RegulationApplication;
+
 import java.time.ZoneId;
 import java.util.List;
+
+import org.springframework.boot.Banner;
+import org.springframework.boot.builder.SpringApplicationBuilder;
 
 public final class SavedRuns {
 
@@ -17,8 +22,15 @@ public final class SavedRuns {
                     setting("DATABASE_NAME", "agentlab")),
             setting("DATABASE_USERNAME", "agentlab"),
             setting("DATABASE_PASSWORD", "agentlab"));
+    var agent =
+        new BranchingAgent(
+            !setting("ANTHROPIC_API_KEY", "").isBlank(),
+            settings ->
+                new SpringApplicationBuilder(RegulationApplication.class)
+                    .bannerMode(Banner.Mode.OFF)
+                    .run(settings.toArray(String[]::new)));
     try {
-      new SavedRunsCommand(database, System.out, ZoneId.systemDefault()).run(List.of(args));
+      new SavedRunsCommand(database, System.out, ZoneId.systemDefault(), agent).run(List.of(args));
     } catch (IllegalArgumentException wrongUse) {
       System.err.println(wrongUse.getMessage());
       System.exit(1);

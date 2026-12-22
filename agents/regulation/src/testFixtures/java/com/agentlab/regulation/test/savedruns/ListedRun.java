@@ -14,7 +14,10 @@ record ListedRun(
     @Nullable String question,
     List<String> acts,
     String state,
-    @Nullable AnswerRun outcome) {
+    @Nullable AnswerRun outcome,
+    @Nullable Origin origin) {
+
+  record Origin(String run, int step) {}
 
   static final String STOPPED = "STOPPED";
   static final String GOING = "GOING";

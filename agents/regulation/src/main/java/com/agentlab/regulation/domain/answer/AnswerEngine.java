@@ -11,4 +11,6 @@ public interface AnswerEngine {
   AnswerRun answer(Question question, @Nullable SavedRunId savedRunId);
 
   AnswerRun goOn(Question question, SavedRunId savedRunId);
+
+  AnswerRun branch(Question question, Branch branch);
 }

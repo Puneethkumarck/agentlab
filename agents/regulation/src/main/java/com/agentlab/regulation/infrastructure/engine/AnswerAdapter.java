@@ -2,6 +2,7 @@ package com.agentlab.regulation.infrastructure.engine;
 
 import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.run.RunBudget;
+import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.telemetry.RunTelemetry;
 import com.agentlab.regulation.application.config.AnswerProperties;
 import com.agentlab.regulation.application.config.AnswerProperties.Variant;
@@ -9,6 +10,7 @@ import com.agentlab.regulation.application.config.SavedRunProperties;
 import com.agentlab.regulation.domain.answer.AnswerEngine;
 import com.agentlab.regulation.domain.answer.AnswerRun;
 import com.agentlab.regulation.domain.answer.AnswerValidator;
+import com.agentlab.regulation.domain.answer.Branch;
 import com.agentlab.regulation.domain.answer.CitableActs;
 import com.agentlab.regulation.domain.answer.Question;
 import com.agentlab.regulation.domain.answer.RunHold;
@@ -79,6 +81,24 @@ public class AnswerAdapter implements AnswerEngine {
 
   private AnswerRun goOn(Question question, RunHold hold) {
     savedRuns.takeOver(SavedRun.begun(hold.id(), question, versions.inUse()), hold);
+    return goOnFromTheLastStep(question, hold);
+  }
+
+  @Override
+  public AnswerRun branch(Question question, Branch branch) {
+    var runId = RunId.random();
+    var start = langGraphLoop.startOf(branch, runId);
+    return holding(
+        new SavedRunId(runId.toString()),
+        hold -> {
+          savedRuns.begin(
+              SavedRun.begun(hold.id(), question, versions.inUse()).from(branch.from()), hold);
+          langGraphLoop.save(start, hold);
+          return goOnFromTheLastStep(question, hold);
+        });
+  }
+
+  private AnswerRun goOnFromTheLastStep(Question question, RunHold hold) {
     return langGraphLoop
         .progressOf(hold.id())
         .map(before ->

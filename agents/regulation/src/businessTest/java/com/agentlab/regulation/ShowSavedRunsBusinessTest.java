@@ -189,7 +189,7 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
     OtherVariant.askOnce(database, "langgraph", QUESTION, "kept", null);
 
     // when
-    var program = command.asProgram("show", "kept");
+    var program = command.withoutKey().asProgram("show", "kept");
 
     // then
     assertThat(program).isEqualTo(new PrintedCommand.Program(0, command.run("show", "kept"), ""));
@@ -448,7 +448,21 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"", "show", "list all", "show a b", "delete a", "show a --files=b"})
+  @ValueSource(
+      strings = {
+        "",
+        "show",
+        "list all",
+        "show a b",
+        "delete a",
+        "show a --files=b",
+        "branch a",
+        "branch a x",
+        "branch a -1",
+        "branch a 1 --call=1",
+        "branch a 1 --result=b --call=x",
+        "branch a 1 --result=b --result=c"
+      })
   void shouldSayHowItIsUsed(String arguments) throws Exception {
     // when
     var thrown = catchThrowable(() -> command.run(arguments.split(" ")));
@@ -456,6 +470,8 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
     // then
     assertThat(thrown)
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage("Use: list | show <id> [--file=<path>]");
+        .hasMessage(
+            "Use: list | show <id> [--file=<path>] | branch <id> <step> [--result=<file>]"
+                + " [--call=<number>]");
   }
 }

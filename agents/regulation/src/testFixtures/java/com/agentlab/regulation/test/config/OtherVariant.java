@@ -34,6 +34,14 @@ public final class OtherVariant implements AutoCloseable {
   }
 
   public static OtherVariant startOn(TestDatabase database, String variant, String... more) {
+    return new OtherVariant(
+        contextOn(
+            database,
+            Stream.concat(Stream.of("--regulation.variant=" + variant), Stream.of(more))
+                .toArray(String[]::new)));
+  }
+
+  public static ConfigurableApplicationContext contextOn(TestDatabase database, String... more) {
     var settings =
         Stream.of(
             "--server.port=0",
@@ -45,14 +53,13 @@ public final class OtherVariant implements AutoCloseable {
             "--spring.ai.anthropic.api-key=test-key-not-real",
             "--spring.ai.anthropic.max-retries=0",
             "--agentlab.model.retry.delay=1ms",
-            "--agentlab.model.retry.max-delay=1ms",
-            "--regulation.variant=" + variant);
-    return new OtherVariant(
-        new SpringApplicationBuilder(RegulationApplication.class)
-            .run(
-                Stream.of(settings, database.arguments(), withACorpus(more))
-                    .flatMap(arguments -> arguments)
-                    .toArray(String[]::new)));
+            "--agentlab.model.retry.max-delay=1ms");
+    return new SpringApplicationBuilder(RegulationApplication.class)
+        .run(
+            Stream.of(settings, database.arguments(), withACorpus(more))
+                .flatMap(arguments -> arguments)
+                .distinct()
+                .toArray(String[]::new));
   }
 
   public static QuestionResponse askOnce(

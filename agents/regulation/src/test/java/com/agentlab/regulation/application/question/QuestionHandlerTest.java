@@ -11,6 +11,7 @@ import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.regulation.domain.answer.AnswerEngine;
 import com.agentlab.regulation.domain.answer.AnswerRun;
+import com.agentlab.regulation.domain.answer.BranchPoint;
 import com.agentlab.regulation.domain.answer.Question;
 import com.agentlab.regulation.domain.answer.SavedRun;
 import com.agentlab.regulation.domain.answer.SavedRunId;
@@ -110,6 +111,24 @@ class QuestionHandlerTest {
     assertThat(thrown)
         .isInstanceOf(SavedRunTakenException.class)
         .hasMessageContaining("another question");
+  }
+
+  @Test
+  void shouldRefuseTheIdOfABranch() {
+    // given
+    var branch =
+        SavedRun.begun(ID, QUESTION, "v1").from(new BranchPoint(new SavedRunId("first"), 2));
+    given(engine.savesRuns()).willReturn(true);
+    given(savedRuns.find(ID)).willReturn(Optional.of(branch));
+
+    // when
+    var thrown = catchThrowable(() -> handler.ask(QUESTION, ID));
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(SavedRunTakenException.class)
+        .hasMessageContaining("belongs to a branch");
+    then(engine).should(never()).goOn(QUESTION, ID);
   }
 
   @Test

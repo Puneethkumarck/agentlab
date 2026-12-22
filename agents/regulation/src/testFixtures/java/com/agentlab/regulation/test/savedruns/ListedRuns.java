@@ -31,7 +31,7 @@ final class ListedRuns {
             """
             SELECT count(*) > 0
             FROM information_schema.columns
-            WHERE table_schema = 'regulation' AND table_name = 'saved_run' AND column_name = 'question'
+            WHERE table_schema = 'regulation' AND table_name = 'saved_run' AND column_name = 'branched_from'
             """)
         .query(Boolean.class)
         .single();
@@ -41,7 +41,8 @@ final class ListedRuns {
     return database
         .sql(
             """
-            SELECT id, begun_at, question, acts, outcome, coalesce(held_until > now(), false) AS going
+            SELECT id, begun_at, question, acts, outcome, branched_from, branched_at,
+                coalesce(held_until > now(), false) AS going
             FROM regulation.saved_run
             ORDER BY begun_at DESC, id
             """)
@@ -57,6 +58,7 @@ final class ListedRuns {
     var id = row.getString("id");
     var acts = row.getArray("acts");
     var saved = row.getString("outcome");
+    var origin = row.getString("branched_from");
     var outcome = saved == null ? null : outcomeOf(id, saved);
     return new ListedRun(
         id,
@@ -64,7 +66,8 @@ final class ListedRuns {
         row.getString("question"),
         acts == null ? List.of() : List.of((String[]) acts.getArray()),
         saved == null ? stateWithoutOutcome(row.getBoolean("going")) : stateOf(outcome),
-        outcome);
+        outcome,
+        origin == null ? null : new ListedRun.Origin(origin, row.getInt("branched_at")));
   }
 
   private static @Nullable AnswerRun outcomeOf(String id, String saved) {

@@ -14,7 +14,7 @@
 | <a id="agl-reg-0010"></a>AGL-REG-0010 | 200 | `GUARD_TRIPPED`: the question or the answer held an instruction to the model or personal data, or a guard failed or took too long. |
 | <a id="agl-reg-0011"></a>AGL-REG-0011 | 200 | `MODEL_REFUSED`: the model declined to answer. |
 | <a id="agl-reg-0200"></a>AGL-REG-0200 | 400 | A search or a question named an act that is not held. The message lists the acts that are. |
-| <a id="agl-reg-0201"></a>AGL-REG-0201 | 409 | The `savedRunId` belongs to another question, or to the same one about other acts. Send a new ID. No model call is made. |
+| <a id="agl-reg-0201"></a>AGL-REG-0201 | 409 | The `savedRunId` belongs to another question, to the same one about other acts, or to a branch that the local command made. Send a new ID. No model call is made. |
 | <a id="agl-reg-0202"></a>AGL-REG-0202 | 409 | A run with this `savedRunId` is still going. Send the same request again once it has ended, and you get its outcome. After a crash the ID is free again at most the run's timeout and `regulation.saved-runs.lease-margin` after the last saved step, 4 minutes by default. A run that was so slow that another request took its ID over also ends with this code. |
 
 A code with status 200 is the `errorCode` of a run that ended without an answer.

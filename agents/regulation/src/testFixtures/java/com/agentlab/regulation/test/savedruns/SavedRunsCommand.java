@@ -2,6 +2,12 @@ package com.agentlab.regulation.test.savedruns;
 
 import static java.util.stream.Collectors.joining;
 
+import com.agentlab.regulation.application.question.BranchHandler;
+import com.agentlab.regulation.domain.answer.SavedRunId;
+import com.agentlab.regulation.domain.exceptions.BranchRefusedException;
+import com.agentlab.regulation.domain.exceptions.ModelServerException;
+import com.agentlab.regulation.domain.exceptions.ModelUnavailableException;
+import com.agentlab.regulation.domain.exceptions.RunStillGoingException;
 import com.agentlab.regulation.infrastructure.engine.SavedStep;
 import com.agentlab.regulation.infrastructure.engine.SavedStepReader;
 
@@ -35,12 +41,18 @@ public final class SavedRunsCommand {
   private static final String FILE = "--file=";
   private static final Pattern CONTROL = Pattern.compile("[\\p{Cc}&&[^\n\t]]");
 
+  private final BranchingAgent agent;
   private final DataSource database;
   private final ListedRuns runs;
   private final PrintStream out;
   private final DateTimeFormatter time;
 
   public SavedRunsCommand(DataSource database, PrintStream out, ZoneId zone) {
+    this(database, out, zone, BranchingAgent.none());
+  }
+
+  public SavedRunsCommand(DataSource database, PrintStream out, ZoneId zone, BranchingAgent agent) {
+    this.agent = agent;
     this.database = database;
     this.runs = new ListedRuns(database);
     this.out = out;
@@ -62,12 +74,16 @@ public final class SavedRunsCommand {
       out.print(safe(list(runs.newestFirst())));
       return;
     }
+    if (!arguments.isEmpty() && arguments.getFirst().equals("branch")) {
+      branch(BranchArguments.parse(arguments));
+      return;
+    }
     var options = arguments.stream().skip(2).toList();
     if (arguments.size() < 2
         || !arguments.getFirst().equals("show")
         || options.size() > 1
         || !options.stream().allMatch(option -> option.startsWith(FILE))) {
-      throw new IllegalArgumentException("Use: list | show <id> [--file=<path>]");
+      throw wrongUse();
     }
     checkTheDatabase();
     var shown = safe(show(arguments.get(1)));
@@ -75,6 +91,36 @@ public final class SavedRunsCommand {
         .map(file -> Path.of(file.substring(FILE.length())).toAbsolutePath())
         .findFirst()
         .ifPresentOrElse(file -> write(file, shown), () -> out.print(shown));
+  }
+
+  static IllegalArgumentException wrongUse() {
+    return new IllegalArgumentException(
+        "Use: list | show <id> [--file=<path>] | branch <id> <step> [--result=<file>] [--call=<number>]");
+  }
+
+  private void branch(BranchArguments wanted) throws Exception {
+    if (!agent.hasKey()) {
+      throw new IllegalArgumentException(
+          "Branching calls the paid model; set ANTHROPIC_API_KEY to allow it");
+    }
+    checkTheDatabase();
+    var run = find(wanted.run());
+    var branch = wanted.toBranch(new SavedRunId(run.id()));
+    if (stepsOf(run.id()).isEmpty()) {
+      throw new IllegalArgumentException(
+          "The steps of run %s cannot be read: another version of the agent saved them"
+              .formatted(run.id()));
+    }
+    out.print("This calls the paid model, within the limits of one question.\n\n");
+    try (var started = agent.started()) {
+      var ended = started.getBean(BranchHandler.class).branch(branch);
+      out.print(safe(show(ended.runId().toString())));
+    } catch (BranchRefusedException
+        | RunStillGoingException
+        | ModelUnavailableException
+        | ModelServerException failure) {
+      throw new IllegalArgumentException(failure.getMessage(), failure);
+    }
   }
 
   private void checkTheDatabase() {
@@ -107,12 +153,15 @@ public final class SavedRunsCommand {
         .collect(joining());
   }
 
+  private ListedRun find(String id) {
+    return runs.find(id)
+        .orElseThrow(() ->
+            new IllegalArgumentException(
+                "No saved run has the ID \"%s\"; list shows those there are".formatted(id)));
+  }
+
   private String show(String id) throws Exception {
-    var run =
-        runs.find(id)
-            .orElseThrow(() ->
-                new IllegalArgumentException(
-                    "No saved run has the ID \"%s\"; list shows those there are".formatted(id)));
+    var run = find(id);
     var steps = stepsOf(id);
     return new ShownRun(run, at(run.begunAt()), steps.orElse(List.of()), steps.isPresent())
         .asMarkdown();
