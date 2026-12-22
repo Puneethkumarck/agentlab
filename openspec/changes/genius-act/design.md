@@ -36,7 +36,7 @@ The file was read before this was written. It has 20 sections and 684 numbered l
 
 **A wrong target is worse than a missing one.** Every reference of the act that resolves is read once against the text. The rows of MiCA and the directive in the reference report must not change.
 
-**Questions first,** as in #251: questions, key and marks are committed before any search runs on them. No reference leads from EU to US law, so comparisons are not marked as deciding.
+**Questions first,** as in #251: questions, key and marks are committed before any search runs on them. No reference leads from EU to US law, so a comparison is marked as deciding only where one side of it needs a second provision.
 
 **One paid run.** New questions first, with the old ones the act could disturb, read by hand; then the whole set. The bar is 80%. Below it the issue goes to the owner.
 

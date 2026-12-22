@@ -108,7 +108,7 @@ The questions the agent is graded on are in [`evals/questions.yaml`](evals/quest
 
 > **Drafted by an agent.** No person has checked the questions and their provisions yet. The quotes prove that a provision says something, not that it is the right one to cite.
 
-There are 29 questions, 24 about MiCA and five that need the E-Money Directive, two of those together with MiCA. There are direct ones, definitions, three the agent must answer with "not found", one that asks for a verdict on the asker's own token, and one that carries an instruction to the model. Nine are marked as **deciding**. Their answers need a second provision to which only a reference or a defined term leads, so they show whether the graph is worth it. The marks were set before any search had run on the questions.
+There are 37 questions: 24 about MiCA, five that need the E-Money Directive, two of those together with MiCA, four about the GENIUS Act, and four that compare EU and US law. There are direct ones, definitions, three the agent must answer with "not found", one that asks for a verdict on the asker's own token, and one that carries an instruction to the model. Eleven are marked as **deciding**. Their answers need a second provision to which only a reference or a defined term leads, so they show whether the graph is worth it. The marks were set before any search had run on the questions.
 
 **Result on 22 December 2026,** one run of each variant with Claude Opus 5.5:
 
@@ -177,7 +177,7 @@ The law says which provision refers to which, and what its terms mean. The agent
 
 - **US law** is read by a reader of its own, because it refers by the name of a level: "clause (i)" is one in the same subparagraph, and "section 5" is one of the act only when no other law is named behind it. Its definitions are marked in the official file. Of the 20 references it could not read, one is the law's own slip: § 4(a)(3)(A) names a "paragraph (1)(D)" that the act does not have.
 
-**What the code could not read** is in [`evals/reference-report.md`](evals/reference-report.md), with a check of 40 references picked at random. An agent did that check, reading the law without seeing what the code had made of it; no person has checked it. To write the report again, which is free and needs neither a key nor Docker:
+**What the code could not read** is in [`evals/reference-report.md`](evals/reference-report.md), with a check of 40 references picked at random. An agent did that check, reading the law without seeing what the code had made of it; no person has checked it. The 40 come from the two EU acts. For the GENIUS Act, two agents each compared all of its about 330 references with the text, this time seeing what the code had made of them. That found two under the wrong law's name, since corrected, and none that leads to a wrong provision. To write the report again, which is free and needs neither a key nor Docker:
 
 ```sh
 ./gradlew :agents:regulation:referenceReport

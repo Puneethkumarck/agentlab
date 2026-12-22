@@ -12,13 +12,13 @@ import org.springframework.util.StringUtils;
 
 record UsLawName(String law, String within, String cite, int start, int end) {
 
-  private static final String CODE = "United States Code";
   private static final String UNNAMED = "Act";
+  private static final Pattern MAY_BE_NAMED = Pattern.compile("\\b[Tt]he [A-Z]");
   private static final Pattern WRITTEN =
       Pattern.compile(
           """
-          (?:[Tt]he\\ (?<name>(?:(?:[A-Z][\\w’.–-]*|of|and|for|the|through|to|in),?\\ )*?\
-          (?:Act|Statutes)\\b(?:\\ of\\ \\d{4})?)\
+          (?:[Tt]he\\ (?<name>(?:(?:[A-Z][\\w’.–-]*|of|and(?!\\ the\\ )|for|the|through|to|in)(?:,\\ (?!the\\ )|\\ ))*?\
+          (?:Act(?:\\ Amendments)?|Statutes)\\b(?:\\ of\\ \\d{4})?)\
           |(?<title>[Tt]itle\\ \\d+),\\ (?<code>United\\ States\\ Code|Code\\ of\\ Federal\\ Regulations)\
           |(?<public>Public\\ Law\\ \\d+[–-]\\d+))\
           (?:\\ \\((?<cite>(?:\\d+\\ U\\.S\\.C\\.|Public\\ Law)\\ [^()\\n]*(?:\\([0-9A-Za-z]+\\)[^()\\n]*)*)\\))?\
@@ -28,6 +28,20 @@ record UsLawName(String law, String within, String cite, int start, int end) {
   static Optional<UsLawName> at(int position, String text) {
     var written = WRITTEN.matcher(text).region(position, text.length());
     return written.lookingAt() ? Optional.of(of(written)) : Optional.empty();
+  }
+
+  static Optional<String> lastNamedIn(String text) {
+    return MAY_BE_NAMED
+        .matcher(text)
+        .results()
+        .flatMap(start -> at(start.start(), text).stream())
+        .filter(UsLawName::isNamed)
+        .map(UsLawName::law)
+        .reduce((earlier, later) -> later);
+  }
+
+  UsLawName called(String name) {
+    return new UsLawName(name, within, cite, start, end);
   }
 
   boolean isCited() {
@@ -61,8 +75,7 @@ record UsLawName(String law, String within, String cite, int start, int end) {
           written.group("code"), written.group("title"), cite, written.start(), written.end());
     }
     var name = written.group("name") == null ? written.group("public") : written.group("name");
-    var law = UNNAMED.equals(name) && !cite.isEmpty() ? CODE : name;
     var start = written.group("name") == null ? written.start() : written.start("name");
-    return new UsLawName(law, "", cite, start, written.end());
+    return new UsLawName(name, "", cite, start, written.end());
   }
 }

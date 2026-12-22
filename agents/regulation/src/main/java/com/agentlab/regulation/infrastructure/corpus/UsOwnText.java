@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 class UsOwnText {
 
@@ -32,15 +33,19 @@ class UsOwnText {
   private static final Pattern SOMETHING_ELSE =
       Pattern.compile(" of (?:the (?:\\w+ )?\\w+|\\w+ \\w+)");
 
+  private static final Pattern SUCH = Pattern.compile("\\b[Ss]uch $");
+
   private final UsProvision provision;
+  private final List<String> textsAbove;
   private final String text;
   private final String shortName;
   private final UsPlaces places;
   private final List<Reference> found = new ArrayList<>();
   private int readUpTo;
 
-  UsOwnText(UsProvision provision, String shortName, UsPlaces places) {
+  UsOwnText(UsProvision provision, List<String> textsAbove, String shortName, UsPlaces places) {
     this.provision = provision;
+    this.textsAbove = textsAbove;
     this.text = provision.provision().ownText();
     this.shortName = shortName;
     this.places = places;
@@ -59,25 +64,56 @@ class UsOwnText {
     provision.links().stream()
         .filter(link -> found.stream().noneMatch(reference -> overlaps(reference, link)))
         .toList()
-        .forEach(link ->
-            outside(link.start(), link.end(), CODE, text.substring(link.start(), link.end())));
+        .forEach(this::readALink);
     return found.stream().sorted(Comparator.comparingInt(Reference::position)).toList();
+  }
+
+  private void readALink(UsProvision.Link link) {
+    var linked = text.substring(link.start(), link.end());
+    var law = linked.contains("U.S.C.") || linked.contains(CODE) ? CODE : linked;
+    outside(link.start(), link.end(), law, linked);
   }
 
   private void readALaw(int start) {
     UsLawName.at(start, text)
         .filter(law -> law.isCited() || law.isATitle())
-        .ifPresent(law -> outside(law.start(), law.end(), law.law(), law.placed("")));
+        .map(this::withItsName)
+        .ifPresent(law -> {
+          readUpTo = law.end();
+          outside(law.start(), law.end(), law.isNamed() ? law.law() : CODE, law.placed(""));
+        });
   }
 
   private void readAPlace(Matcher place) {
-    var law = lawBehind(place.end());
+    var law = lawBehind(place.end()).map(this::withItsName);
     if (law.isPresent()) {
       readUpTo = law.get().end();
       readAPlaceIn(law.get(), place);
     } else if (place.group("group") != null) {
       readAPlaceInThisLaw(place);
+    } else {
+      notUnderstood(place.start(), endOfItsOwner(place.end()));
     }
+  }
+
+  private int endOfItsOwner(int end) {
+    return Stream.of(THIS, SOMETHING_ELSE)
+        .map(owner -> owner.matcher(text).region(end, text.length()))
+        .filter(Matcher::lookingAt)
+        .map(Matcher::end)
+        .findFirst()
+        .orElse(end);
+  }
+
+  private UsLawName withItsName(UsLawName law) {
+    if (law.isNamed() || !law.isCited()) {
+      return law;
+    }
+    return Stream.concat(Stream.of(text.substring(0, law.start())), textsAbove.stream())
+        .flatMap(before -> UsLawName.lastNamedIn(before).stream())
+        .findFirst()
+        .map(law::called)
+        .orElse(law);
   }
 
   private Optional<UsLawName> lawBehind(int end) {
@@ -86,25 +122,44 @@ class UsOwnText {
   }
 
   private void readAPlaceIn(UsLawName law, Matcher place) {
-    if (shortName.equals(law.law())) {
-      chainsIn(place).forEach(chain -> add(chain, chain.end(), withinTheAct(chain.group())));
-    } else if (law.isNamed()) {
-      outside(place.start(), law.end(), law.law(), law.placed(place.group()));
-    } else {
+    var isThisAct = shortName.equals(law.law());
+    if (!law.isNamed() || (isThisAct && place.group("group") == null)) {
       notUnderstood(place.start(), law.end());
+    } else if (isThisAct) {
+      chainsIn(place).forEach(chain -> add(chain, chain.end(), withinTheAct(chain.group())));
+    } else {
+      var start = place.group("group") == null ? place.start() : readPlacesOfThisLaw(place);
+      outside(start, law.end(), law.law(), law.placed(text.substring(start, place.end())));
+    }
+  }
+
+  private int readPlacesOfThisLaw(Matcher place) {
+    var chains = chainsIn(place);
+    var ofThisLaw =
+        chains.stream().takeWhile(chain -> !UsPlaces.startsAtASection(chain.group())).toList();
+    if (ofThisLaw.size() == chains.size()) {
+      return place.start();
+    }
+    ofThisLaw.forEach(this::readInThisLaw);
+    return chains.get(ofThisLaw.size()).start();
+  }
+
+  private void readInThisLaw(Chain chain) {
+    if (provision.amendsAnotherLaw()) {
+      notUnderstood(chain.start(), chain.end());
+    } else {
+      add(chain, chain.end(), places.namedBy(chain.group(), from()));
     }
   }
 
   private void readAPlaceInThisLaw(Matcher place) {
     var scope = THIS.matcher(text).region(place.end(), text.length());
     var other = SOMETHING_ELSE.matcher(text).region(place.end(), text.length());
-    if (provision.amendsAnotherLaw()) {
+    if (provision.amendsAnotherLaw() || SUCH.matcher(text.substring(0, place.start())).find()) {
       notUnderstood(place.start(), place.end());
     } else if (scope.lookingAt()) {
       var chains = chainsIn(place);
-      chains.stream()
-          .limit(chains.size() - 1L)
-          .forEach(chain -> add(chain, chain.end(), places.namedBy(chain.group(), from())));
+      chains.stream().limit(chains.size() - 1L).forEach(this::readInThisLaw);
       var last = chains.getLast();
       add(last, scope.end(), within(scope.group("scope"), last.group()));
       readUpTo = scope.end();
@@ -112,8 +167,7 @@ class UsOwnText {
       notUnderstood(place.start(), other.end());
       readUpTo = other.end();
     } else {
-      chainsIn(place)
-          .forEach(chain -> add(chain, chain.end(), places.namedBy(chain.group(), from())));
+      chainsIn(place).forEach(this::readInThisLaw);
     }
   }
 
