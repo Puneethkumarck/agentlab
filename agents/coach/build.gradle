@@ -20,6 +20,7 @@ dependencies {
   testImplementation project(':platform-test')
   testImplementation testFixtures(project(':platform-test'))
   testFixturesApi project(':platform-test')
+  testFixturesApi project(':platform-core')
   testFixturesImplementation libs.jackson.yaml
 }
 

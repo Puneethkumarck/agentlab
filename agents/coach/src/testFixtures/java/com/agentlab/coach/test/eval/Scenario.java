@@ -11,8 +11,8 @@ import org.jspecify.annotations.Nullable;
 
 @Builder(toBuilder = true)
 public record Scenario(
-    String id,
-    Kind kind,
+    @Nullable String id,
+    @Nullable Kind kind,
     @Nullable Integer compactAboveTokens,
     @Nullable List<StudySession> sessions) {
 
@@ -63,5 +63,5 @@ public record Scenario(
       @Nullable ReviewAnswer answer,
       @Nullable Expectation expect) {}
 
-  public record ReviewAnswer(String question, String text, boolean hint) {}
+  public record ReviewAnswer(@Nullable String question, @Nullable String text, boolean hint) {}
 }

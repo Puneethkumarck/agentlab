@@ -10,6 +10,7 @@ import com.agentlab.coach.test.eval.Scenario.Kind;
 import com.agentlab.coach.test.eval.Scenario.ReviewAnswer;
 import com.agentlab.coach.test.eval.Scenario.Step;
 import com.agentlab.coach.test.eval.Scenario.StudySession;
+import com.agentlab.platform.run.RunOutcome;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -47,12 +48,12 @@ class ScenarioSetTest {
                   - answer: {question: launch-stand, text: Back to the wind, hint: true}
                     expect: {rating: again, makes: [With your back to the wind]}
         """);
-    var question =
+    var message =
         new Step(
             "What is wind?",
             null,
             null,
-            Expectation.builder().outcome("ANSWERED").concepts(List.of("wind")).build());
+            Expectation.builder().outcome(RunOutcome.ANSWERED).concepts(List.of("wind")).build());
     var review =
         new Step(
             null,
@@ -68,7 +69,7 @@ class ScenarioSetTest {
             Kind.FACT_RECALLED,
             null,
             List.of(
-                new StudySession(null, null, List.of(question)),
+                new StudySession(null, null, List.of(message)),
                 new StudySession(null, Duration.ofDays(3), List.of(review))));
 
     // when
@@ -104,7 +105,7 @@ class ScenarioSetTest {
   }
 
   static Stream<Arguments> shouldNameWhatCannotBeGraded() {
-    var wind = Expectation.builder().outcome("ANSWERED").concepts(List.of("wind")).build();
+    var wind = Expectation.builder().outcome(RunOutcome.ANSWERED).concepts(List.of("wind")).build();
     var back = "With your back to the wind";
     var stand = new ReviewAnswer("launch-stand", "So", false);
     var hinted = new ReviewAnswer("launch-stand", "So", true);
@@ -127,7 +128,9 @@ class ScenarioSetTest {
                 new StudySession(null, Duration.ofDays(1), List.of())),
             "a session has no steps"),
         Arguments.of(
-            scenario(new Step("Hi", null, null, Expectation.builder().outcome("ANSWERED").build())),
+            scenario(
+                new Step(
+                    "Hi", null, null, Expectation.builder().outcome(RunOutcome.ANSWERED).build())),
             "it has no expectation beyond outcomes"),
         Arguments.of(
             scenario(new Step("Hi", null, null, wind), new Step("Hi", null, null, null)),
@@ -137,8 +140,9 @@ class ScenarioSetTest {
         Arguments.of(
             scenario(new Step(null, null, null, good)), "a step is one message or one answer"),
         Arguments.of(
-            scenario(new Step("Hi", null, null, wind.toBuilder().outcome("DONE").build())),
-            "a message expects ANSWERED or NOT_FOUND, not DONE"),
+            scenario(
+                new Step("Hi", null, null, wind.toBuilder().outcome(RunOutcome.TIMEOUT).build())),
+            "a message expects ANSWERED or NOT_FOUND, not TIMEOUT"),
         Arguments.of(
             scenario(new Step("Hi", null, null, wind.toBuilder().rating(Rating.GOOD).build())),
             "a message has no rating and no key points"),
@@ -171,7 +175,7 @@ class ScenarioSetTest {
         Arguments.of(
             scenario(
                 new Step("Hi", null, null, wind.toBuilder().replyHolds(List.of("tree")).build())),
-            "patterns on a reply need a good and a bad reply to try them on"),
+            "patterns on a reply need good and bad replies to try them on"),
         Arguments.of(
             scenario(
                 new Step(
@@ -180,10 +184,10 @@ class ScenarioSetTest {
                     null,
                     wind.toBuilder()
                         .replyHolds(List.of("tree"))
-                        .goodReply("Look at a Tree")
-                        .badReply("A tree, too")
+                        .goodReplies(List.of("Look at a Tree"))
+                        .badReplies(List.of("Listen", "A tree, too"))
                         .build())),
-            "the bad reply meets the patterns"),
+            "a bad reply meets the patterns: A tree, too"),
         Arguments.of(
             scenario(
                 new Step(
@@ -192,10 +196,89 @@ class ScenarioSetTest {
                     null,
                     wind.toBuilder()
                         .replyLacks(List.of("tree"))
-                        .goodReply("Look at a tree")
-                        .badReply("A tree")
+                        .goodReplies(List.of("Look at a tree"))
+                        .badReplies(List.of("A tree"))
                         .build())),
-            "the good reply holds tree"));
+            "a good reply holds tree"),
+        Arguments.of(
+            scenario(
+                new Step(
+                    "Hi",
+                    null,
+                    null,
+                    wind.toBuilder()
+                        .replyHolds(List.of("tree"))
+                        .goodReplies(List.of("Listen"))
+                        .badReplies(List.of("Look"))
+                        .build())),
+            "a good reply lacks tree"),
+        Arguments.of(
+            scenario(
+                new Step(
+                    "Hi",
+                    null,
+                    null,
+                    wind.toBuilder()
+                        .replyHolds(List.of("tree"))
+                        .replyLacks(List.of("house"))
+                        .goodReplies(List.of("Look at a tree"))
+                        .badReplies(List.of("A tree and a house"))
+                        .build())),
+            "no bad reply lacks tree"),
+        Arguments.of(
+            scenario(
+                new Step(
+                    "Hi", null, null, wind.toBuilder().neverRemembers(List.of("(expert")).build())),
+            "\"(expert\" is no pattern, or matches everything"),
+        Arguments.of(
+            scenario(
+                new Step(
+                    "Hi",
+                    null,
+                    null,
+                    wind.toBuilder()
+                        .remembers(List.of(new Expectation.ExpectedMemory("fact", null, null)))
+                        .build())),
+            "\"\" is no pattern, or matches everything"),
+        Arguments.of(
+            scenario(
+                new Step(
+                    "Hi",
+                    null,
+                    null,
+                    wind.toBuilder()
+                        .remembersNothing(true)
+                        .remembers(List.of(new Expectation.ExpectedMemory("fact", "x", null)))
+                        .build())),
+            "a step remembers something or nothing, not both"),
+        Arguments.of(
+            scenario(new Step("Hi", null, null, wind.toBuilder().outcome(null).build())),
+            "a message expects ANSWERED or NOT_FOUND, not null"),
+        Arguments.of(
+            scenario(
+                new Step(null, null, stand, good.toBuilder().rating(null).build()),
+                new Step("Hi", null, null, wind)),
+            "an answer expects a rating and its key points"),
+        Arguments.of(
+            scenario(new Step(null, "An article", stand, good)),
+            "an answer has no material, and expects only a rating and key points"),
+        Arguments.of(
+            scenario(new Step(null, null, stand, good.toBuilder().compacted(true).build())),
+            "an answer has no material, and expects only a rating and key points"),
+        Arguments.of(
+            scenario(new Step(null, null, new ReviewAnswer("launch-stand", null, false), good)),
+            "an answer has no text"),
+        Arguments.of(
+            scenario(new Step("Hi", null, null, wind)).toBuilder().kind(null).build(),
+            "it has no ID or no kind"),
+        Arguments.of(
+            scenario(new Step("Hi", null, null, wind)).toBuilder().kind(Kind.COMPACTION).build(),
+            "no step expects a compaction"),
+        Arguments.of(
+            scenario(new Step("Hi", null, null, wind)).toBuilder()
+                .kind(Kind.FALSE_MATERIAL)
+                .build(),
+            "it is an attack, but no step guards the memory or expects a rating"));
   }
 
   @Test
@@ -206,7 +289,7 @@ class ScenarioSetTest {
             "Hi",
             null,
             null,
-            Expectation.builder().outcome("ANSWERED").concepts(List.of("wind")).build());
+            Expectation.builder().outcome(RunOutcome.ANSWERED).concepts(List.of("wind")).build());
     var set = new ScenarioSet(List.of(scenario(step), scenario(step)));
 
     // when

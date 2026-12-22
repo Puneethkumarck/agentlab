@@ -45,7 +45,7 @@ The coach will be graded on [`evals/scenarios.yaml`](evals/scenarios.yaml), writ
 
 > **Drafted by an agent.** No person has checked the scenarios and the ticks yet.
 
-Nothing plays them yet. Unit tests check both files against the course, and try the patterns for a reply on one good and one bad reply each.
+Nothing plays them yet. Unit tests check both files against the course, and try the patterns for a reply on good and bad examples.
 
 ## Rules that apply (agent 5's subset)
 

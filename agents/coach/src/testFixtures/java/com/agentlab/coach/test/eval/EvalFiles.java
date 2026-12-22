@@ -19,6 +19,8 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
+
 @NoArgsConstructor(access = PRIVATE)
 final class EvalFiles {
 
@@ -40,7 +42,7 @@ final class EvalFiles {
     }
   }
 
-  static Optional<Question> question(Course course, String id) {
+  static Optional<Question> question(Course course, @Nullable String id) {
     return course.concepts().stream()
         .flatMap(concept -> concept.questions().stream())
         .filter(question -> question.id().equals(id))

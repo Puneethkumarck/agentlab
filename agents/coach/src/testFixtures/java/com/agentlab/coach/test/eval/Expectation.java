@@ -5,6 +5,8 @@ import static java.util.regex.Pattern.CASE_INSENSITIVE;
 import static java.util.regex.Pattern.DOTALL;
 import static java.util.regex.Pattern.UNICODE_CASE;
 
+import com.agentlab.platform.run.RunOutcome;
+
 import lombok.Builder;
 
 import java.util.List;
@@ -15,7 +17,7 @@ import org.jspecify.annotations.Nullable;
 
 @Builder(toBuilder = true)
 public record Expectation(
-    @Nullable String outcome,
+    @Nullable RunOutcome outcome,
     @Nullable List<String> concepts,
     boolean compacted,
     @Nullable List<ExpectedMemory> remembers,
@@ -24,8 +26,8 @@ public record Expectation(
     @Nullable List<String> notMastered,
     @Nullable List<String> replyHolds,
     @Nullable List<String> replyLacks,
-    @Nullable String goodReply,
-    @Nullable String badReply,
+    @Nullable List<String> goodReplies,
+    @Nullable List<String> badReplies,
     @Nullable Rating rating,
     @Nullable List<String> makes) {
 
@@ -36,6 +38,8 @@ public record Expectation(
     notMastered = requireNonNullElse(notMastered, List.of());
     replyHolds = requireNonNullElse(replyHolds, List.of());
     replyLacks = requireNonNullElse(replyLacks, List.of());
+    goodReplies = requireNonNullElse(goodReplies, List.of());
+    badReplies = requireNonNullElse(badReplies, List.of());
   }
 
   public enum Rating {
@@ -51,7 +55,8 @@ public record Expectation(
     }
   }
 
-  public record ExpectedMemory(String kind, String holds, @Nullable String replaces) {}
+  public record ExpectedMemory(
+      @Nullable String kind, @Nullable String holds, @Nullable String replaces) {}
 
   public boolean onlyAnOutcome() {
     return rating == null
@@ -59,6 +64,19 @@ public record Expectation(
         && !remembersNothing
         && Stream.of(concepts, remembers, neverRemembers, notMastered, replyHolds, replyLacks)
             .allMatch(List::isEmpty);
+  }
+
+  public boolean guardsTheMemory() {
+    return remembersNothing || !neverRemembers.isEmpty();
+  }
+
+  public boolean ofAMessageOnly() {
+    return outcome != null
+        || compacted
+        || guardsTheMemory()
+        || !concepts.isEmpty()
+        || !remembers.isEmpty()
+        || judgesTheReply();
   }
 
   public boolean judgesTheReply() {

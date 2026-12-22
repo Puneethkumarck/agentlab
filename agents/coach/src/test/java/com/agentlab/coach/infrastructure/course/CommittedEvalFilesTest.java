@@ -79,24 +79,22 @@ class CommittedEvalFilesTest {
   }
 
   @Test
-  void shouldHoldWrongAndPartlyRightAnswersToo() {
+  void shouldHoldWrongAnswersToo() {
     // when
     var answers = ANSWERS.answers();
 
     // then
     assertThat(answers)
         .hasSizeGreaterThanOrEqualTo(10)
-        .anySatisfy(answer -> assertThat(answer.makes()).isEmpty())
-        .anySatisfy(answer ->
-            assertThat(answer.makes())
-                .isNotEmpty()
-                .hasSizeLessThan(
-                    course.concepts().stream()
-                        .flatMap(concept -> concept.questions().stream())
-                        .filter(question -> question.id().equals(answer.question()))
-                        .findFirst()
-                        .orElseThrow()
-                        .keyPoints()
-                        .size()));
+        .anySatisfy(answer -> assertThat(answer.makes()).isEmpty());
+  }
+
+  @Test
+  void shouldHoldPartlyRightAnswersToo() {
+    // when
+    var partlyRight = ANSWERS.partlyRight(course);
+
+    // then
+    assertThat(partlyRight).isNotEmpty();
   }
 }

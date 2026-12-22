@@ -22,6 +22,7 @@ class GradedAnswersTest {
             List.of(
                 new GradedAnswer("wind-sign", "Leaves", List.of("Leaves move all the time")),
                 new GradedAnswer("wind-sign", "Leaves", List.of("With your back to the wind")),
+                new GradedAnswer("wind-steady", "So", null),
                 new GradedAnswer("knots", "So", List.of())));
 
     // when
@@ -31,6 +32,7 @@ class GradedAnswersTest {
     assertThat(problems)
         .containsExactly(
             "wind-sign has no key point \"With your back to the wind\"",
+            "an answer to wind-steady has no text or no makes",
             "the course has no question knots");
   }
 

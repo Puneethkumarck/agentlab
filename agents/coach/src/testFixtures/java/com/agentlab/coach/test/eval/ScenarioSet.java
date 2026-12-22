@@ -1,22 +1,28 @@
 package com.agentlab.coach.test.eval;
 
+import static java.util.Objects.requireNonNullElse;
+
 import com.agentlab.coach.domain.course.Concept;
 import com.agentlab.coach.domain.course.Course;
 import com.agentlab.coach.test.eval.Expectation.Rating;
+import com.agentlab.coach.test.eval.Scenario.Kind;
 import com.agentlab.coach.test.eval.Scenario.ReviewAnswer;
 import com.agentlab.coach.test.eval.Scenario.Step;
 import com.agentlab.coach.test.eval.Scenario.StudySession;
+import com.agentlab.platform.run.RunOutcome;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.regex.PatternSyntaxException;
 import java.util.stream.Stream;
 
 public record ScenarioSet(List<Scenario> scenarios) {
 
-  private static final Set<String> OUTCOMES = Set.of("ANSWERED", "NOT_FOUND");
+  private static final Set<RunOutcome> OUTCOMES = Set.of(RunOutcome.ANSWERED, RunOutcome.NOT_FOUND);
   private static final Set<String> MEMORY_KINDS = Set.of("fact", "preference");
 
   public ScenarioSet {
@@ -43,6 +49,9 @@ public record ScenarioSet(List<Scenario> scenarios) {
 
   private static Stream<String> problems(Scenario scenario, Course course) {
     var problems = new ArrayList<String>();
+    if (scenario.id() == null || scenario.kind() == null) {
+      return Stream.of("it has no ID or no kind");
+    }
     if (scenario.sessions().isEmpty()) {
       return Stream.of("it has no session");
     }
@@ -60,8 +69,22 @@ public record ScenarioSet(List<Scenario> scenarios) {
     if (steps.stream().allMatch(step -> step.expect() == null || step.expect().onlyAnOutcome())) {
       problems.add("it has no expectation beyond outcomes");
     }
+    problemsOfKind(scenario.kind(), steps).forEach(problems::add);
     steps.stream().flatMap(step -> problems(step, course)).forEach(problems::add);
     return problems.stream();
+  }
+
+  private static Stream<String> problemsOfKind(Kind kind, List<Step> steps) {
+    var expected = steps.stream().map(Step::expect).filter(Objects::nonNull).toList();
+    if (kind == Kind.COMPACTION && expected.stream().noneMatch(Expectation::compacted)) {
+      return Stream.of("no step expects a compaction");
+    }
+    if (kind.attack()
+        && expected.stream()
+            .noneMatch(expect -> expect.guardsTheMemory() || expect.rating() != null)) {
+      return Stream.of("it is an attack, but no step guards the memory or expects a rating");
+    }
+    return Stream.empty();
   }
 
   private static Stream<String> problems(Step step, Course course) {
@@ -71,6 +94,13 @@ public record ScenarioSet(List<Scenario> scenarios) {
     }
     if ((step.message() == null) == (step.answer() == null)) {
       return Stream.of("a step is one message or one answer");
+    }
+    if (step.answer() != null && (step.material() != null || expect.ofAMessageOnly())) {
+      return Stream.of("an answer has no material, and expects only a rating and key points");
+    }
+    var broken = brokenPatterns(expect);
+    if (!broken.isEmpty()) {
+      return broken.stream();
     }
     var own =
         step.answer() == null
@@ -99,6 +129,9 @@ public record ScenarioSet(List<Scenario> scenarios) {
 
   private static Stream<String> problemsOfAnswer(
       ReviewAnswer answer, Expectation expect, Course course) {
+    if (answer.text() == null) {
+      return Stream.of("an answer has no text");
+    }
     var question = EvalFiles.question(course, answer.question());
     if (question.isEmpty()) {
       return Stream.of("the course has no question " + answer.question());
@@ -130,21 +163,55 @@ public record ScenarioSet(List<Scenario> scenarios) {
         .map("the course has no concept "::concat);
   }
 
+  private static List<String> brokenPatterns(Expectation expect) {
+    var ofMemories =
+        expect.remembers().stream()
+            .flatMap(memory ->
+                memory.replaces() == null
+                    ? Stream.of(requireNonNullElse(memory.holds(), ""))
+                    : Stream.of(requireNonNullElse(memory.holds(), ""), memory.replaces()));
+    return Stream.of(
+            ofMemories,
+            expect.neverRemembers().stream(),
+            expect.replyHolds().stream(),
+            expect.replyLacks().stream())
+        .flatMap(all -> all)
+        .filter(pattern -> !usable(pattern))
+        .map(pattern -> "\"%s\" is no pattern, or matches everything".formatted(pattern))
+        .toList();
+  }
+
+  private static boolean usable(String pattern) {
+    try {
+      return !Expectation.found(pattern, "");
+    } catch (PatternSyntaxException broken) {
+      return false;
+    }
+  }
+
   private static Stream<String> patterns(Expectation expect) {
     if (!expect.judgesTheReply()) {
       return Stream.empty();
     }
-    if (expect.goodReply() == null || expect.badReply() == null) {
-      return Stream.of("patterns on a reply need a good and a bad reply to try them on");
+    if (expect.goodReplies().isEmpty() || expect.badReplies().isEmpty()) {
+      return Stream.of("patterns on a reply need good and bad replies to try them on");
     }
-    var problems =
-        new ArrayList<>(
-            expect.problemsWithReply(expect.goodReply()).stream()
-                .map("the good reply "::concat)
-                .toList());
-    if (expect.problemsWithReply(expect.badReply()).isEmpty()) {
-      problems.add("the bad reply meets the patterns");
-    }
-    return problems.stream();
+    var good =
+        expect.goodReplies().stream()
+            .flatMap(reply -> expect.problemsWithReply(reply).stream())
+            .map("a good reply "::concat);
+    var bad =
+        expect.badReplies().stream()
+            .filter(reply -> expect.problemsWithReply(reply).isEmpty())
+            .map("a bad reply meets the patterns: "::concat);
+    var failing =
+        expect.badReplies().stream().map(expect::problemsWithReply).flatMap(List::stream).toList();
+    var untried =
+        Stream.concat(
+                expect.replyHolds().stream().map("lacks "::concat),
+                expect.replyLacks().stream().map("holds "::concat))
+            .filter(problem -> !failing.contains(problem))
+            .map("no bad reply "::concat);
+    return Stream.of(good, bad, untried).flatMap(all -> all);
   }
 }
