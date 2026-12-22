@@ -15,12 +15,11 @@ public record CitableActs(List<ActDetails> acts) {
   }
 
   public String pinpoint(ProvisionAddress address) {
-    return address.pinpointIn(
-        acts.stream()
-            .filter(act -> act.key().equals(address.act()))
-            .map(ActDetails::shortName)
-            .findFirst()
-            .orElseThrow());
+    return acts.stream()
+        .filter(act -> act.key().equals(address.act()))
+        .findFirst()
+        .orElseThrow()
+        .pinpoint(address);
   }
 
   public AnswerRun answered(RunId runId, FinalAnswer answer, GivenProvisions given, int step) {

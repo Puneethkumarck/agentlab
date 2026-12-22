@@ -166,3 +166,11 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### Questions meant to separate two variants need a run of the simpler one before they are frozen
 
 #247, 2026-12-22. Seven questions of the regulation eval were chosen because their answer needs a second provision that only the graph should find. Search alone answered all seven, twice: the model knows the law and searches for what the reference would have given. They can no longer show a gain. Before freezing such questions, run the simpler variant on them for a few cents and keep those it fails at least sometimes. Not a check because it needs a paid run and a judgement.
+
+### A publisher's markup is a hint: read every kind of row a parser makes from it against the source
+
+#252, 2026-12-22. The GENIUS Act's official XML marks definitions, and two of the marked places only mention or borrow the term. The run had compared all references with the law's text but taken the defined terms on trust, so both reviewers found them. After writing a parser, print each kind of row it stores (provisions, references, terms) next to its source and read them all once, or a sample when there are many. Not a check because only reading tells whether the source's own mark is right.
+
+### An 8-bit model's score for a text depends on the other texts in its batch
+
+#253, 2026-12-22. The quantised ONNX files measure the range of their numbers per batch, so the same question and provision scored 7.62 in a batch and 7.56 alone. Scored one by one instead of 20 at a time, two of three rerankers changed the order enough to move the result by 1 or 2 of 62 provisions. When such a model is measured or compared, fix the batch, write it down, and read a difference of that size as none. Not a check because it is about how a result is read.

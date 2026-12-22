@@ -7,6 +7,7 @@ import static org.jooq.impl.DSL.name;
 import static org.jooq.impl.DSL.table;
 
 import com.agentlab.regulation.domain.corpus.ActDetails;
+import com.agentlab.regulation.domain.corpus.ActFormat;
 import com.agentlab.regulation.domain.corpus.CorpusRepository;
 import com.agentlab.regulation.domain.corpus.HeldAct;
 import com.agentlab.regulation.domain.corpus.HeldProvision;
@@ -57,6 +58,7 @@ public class CorpusRepositoryAdapter implements CorpusRepository {
   private static final Field<LocalDate> VERSION = field(name("version"), LocalDate.class);
   private static final Field<String> ORIGIN = field(name("origin"), String.class);
   private static final Field<String> LICENCE = field(name("licence"), String.class);
+  private static final Field<String> FORMAT = field(name("format"), String.class);
 
   private static final Table<Record> PROVISIONS = table(name(SCHEMA, "provision"));
   private static final Field<String> ADDRESS = field(name("address"), String.class);
@@ -94,7 +96,7 @@ public class CorpusRepositoryAdapter implements CorpusRepository {
             .where(ACT.eq(KEY))
             .<Integer>asField(HELD.getName());
     return database
-        .select(KEY, SHORT_NAME, TITLE, IDENTIFIER, VERSION, ORIGIN, LICENCE, held)
+        .select(KEY, SHORT_NAME, TITLE, IDENTIFIER, VERSION, ORIGIN, LICENCE, FORMAT, held)
         .from(ACTS)
         .orderBy(POSITION)
         .fetch(row -> new HeldAct(details(row), row.get(held)));
@@ -159,6 +161,7 @@ public class CorpusRepositoryAdapter implements CorpusRepository {
         .set(VERSION, details.version())
         .set(ORIGIN, details.origin().toString())
         .set(LICENCE, details.licence())
+        .set(FORMAT, details.format().name())
         .execute();
     var provisions = act.provisions();
     transaction
@@ -208,6 +211,7 @@ public class CorpusRepositoryAdapter implements CorpusRepository {
         .version(row.get(VERSION))
         .origin(URI.create(row.get(ORIGIN)))
         .licence(row.get(LICENCE))
+        .format(ActFormat.valueOf(row.get(FORMAT)))
         .build();
   }
 }

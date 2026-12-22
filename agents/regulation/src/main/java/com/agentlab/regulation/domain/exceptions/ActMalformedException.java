@@ -7,12 +7,13 @@ public class ActMalformedException extends InternalException {
   }
 
   public static ActMalformedException noArticle(String act) {
-    return new ActMalformedException("The act %s has no article".formatted(act));
+    return new ActMalformedException("The act %s has no article or section".formatted(act));
   }
 
   public static ActMalformedException articleWithoutNumberOrTitle(String act, String element) {
     return new ActMalformedException(
-        "The act %s has an article without a number or a title at %s".formatted(act, element));
+        "The act %s has an article or section without a number or a title at %s"
+            .formatted(act, element));
   }
 
   public static ActMalformedException divisionWithoutName(String act, String element) {

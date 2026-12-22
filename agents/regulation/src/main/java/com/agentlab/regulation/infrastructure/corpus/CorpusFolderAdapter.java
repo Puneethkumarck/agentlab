@@ -1,10 +1,11 @@
 package com.agentlab.regulation.infrastructure.corpus;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static java.util.Comparator.comparing;
 
 import com.agentlab.regulation.application.config.CorpusProperties;
 import com.agentlab.regulation.domain.corpus.Act;
-import com.agentlab.regulation.domain.corpus.ActStructure;
+import com.agentlab.regulation.domain.corpus.ActFormat;
 import com.agentlab.regulation.domain.corpus.CorpusFiles;
 import com.agentlab.regulation.domain.exceptions.CorpusUnreadableException;
 
@@ -36,15 +37,17 @@ class CorpusFolderAdapter implements CorpusFiles {
           .build();
 
   private final CorpusProperties properties;
-  private final EuActParser parser;
-  private final EuDivisionParser divisionParser;
+  private final List<ActReader> readers;
   private final ManifestMapper mapper;
 
   @Override
   public String hash() {
     manifest().acts().forEach(this::unchangedBytes);
     var digest = sha256();
-    digest.update("parser %d\n".formatted(EuActParser.VERSION).getBytes(UTF_8));
+    readers.stream()
+        .sorted(comparing(ActReader::format))
+        .map(reader -> "parser %s %d\n".formatted(reader.format(), reader.version()))
+        .forEach(line -> digest.update(line.getBytes(UTF_8)));
     digest.update(bytes(properties.directory().resolve(MANIFEST)));
     return HexFormat.of().formatHex(digest.digest());
   }
@@ -52,25 +55,18 @@ class CorpusFolderAdapter implements CorpusFiles {
   @Override
   public List<Act> read() {
     var acts = manifest().acts().stream().map(this::act).toList();
-    var reader = new ReferenceReader(acts);
-    return acts.stream().map(act -> withReferences(act, reader)).toList();
+    return acts.stream()
+        .map(act -> readerOf(act.details().format()).withReferencesInto(acts, act))
+        .toList();
   }
 
   private Act act(Manifest.Entry entry) {
-    var xhtml = new String(unchangedBytes(entry), UTF_8);
-    var provisions = parser.parse(entry.key(), xhtml);
-    var structure =
-        new ActStructure(
-            divisionParser.parse(entry.key(), xhtml), List.of(), DefinedTerms.in(provisions));
-    return new Act(mapper.toDetails(entry), provisions, structure);
+    var file = new String(unchangedBytes(entry), UTF_8);
+    return readerOf(entry.format()).read(mapper.toDetails(entry), file);
   }
 
-  private static Act withReferences(Act act, ReferenceReader reader) {
-    var structure = act.structure();
-    return new Act(
-        act.details(),
-        act.provisions(),
-        new ActStructure(structure.divisions(), reader.read(act), structure.terms()));
+  private ActReader readerOf(ActFormat format) {
+    return readers.stream().filter(reader -> reader.format() == format).findFirst().orElseThrow();
   }
 
   private Manifest manifest() {

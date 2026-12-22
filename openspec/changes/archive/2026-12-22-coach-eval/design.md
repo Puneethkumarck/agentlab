@@ -26,7 +26,7 @@ Most questions of the graded answers wait for other concepts, so a new learner c
 
 ## Limits from measured sizes
 
-A reply has about 340 tokens in the median scenario turn, and a call without earlier turns about 3,600. At 6,000 tokens of earlier turns, a summary, four more calls and a memory check come to about 50,000 of the 60,000 tokens; at 12,000 they do not fit. The token budget therefore stays, and the compaction limit is halved. The sizes are measured, the sum is not: no scenario is long enough to reach the limit.
+A reply has about 340 tokens on average, and a call without earlier turns about 3,600. At 6,000 tokens of earlier turns, a summary, four more calls and a memory check come to about 50,000 of the 60,000 tokens; at 12,000 they do not fit. The token budget therefore stays, and the compaction limit is halved. The sizes are measured, the sum is not: no scenario is long enough to reach the limit.
 
 ## The text of a tool changes in place
 

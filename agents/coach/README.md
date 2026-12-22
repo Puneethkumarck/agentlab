@@ -55,7 +55,7 @@ A learner has one open session at a time, so opening another one closes it. A se
 4. It gives its reply with the concepts it used, and may propose memories. Code checks that it read them in this run, or that an earlier turn used them. A wrong reply can be repaired once.
 5. Code stores the accepted memories in one transaction with the message and the reply, which go to [Spring AI's session log](docs/adr/0001-a-turn-is-stored-whole-in-spring-ais-session-log.md).
 
-A run has at most 8 model calls, 60,000 tokens and 120 seconds (`coach.turn.run` in `application.yml`). In the [evals](#evals) a turn took 2 calls, 8,200 tokens and 7 seconds in the median, and 16,000 tokens at most.
+A run has at most 8 model calls, 60,000 tokens and 120 seconds (`coach.turn.run` in `application.yml`). In the [evals](#evals) a turn took 2 calls, 8,200 tokens and 7 seconds in the median, and 16,200 tokens at most.
 
 ### Go back to an earlier turn
 
@@ -114,7 +114,7 @@ When a session closes, one model call writes down what happened in it: the conce
 - **Code checks** that the concepts are in the course, and the guards check the text. What you say about yourself is [remembered](#what-it-remembers) in another way, with your words as proof.
 - **Looking back needs no other service.** The embedding model runs inside the agent, and one SQL statement merges both rankings, as in the [regulation assistant](../regulation/docs/adr/0003-provisions-are-searched-with-a-local-model-in-our-own-sql.md).
 
-The evals ask once for something from two sessions back, and it is found every time. Nothing measures how well recall works among many sessions.
+One scenario of the [evals](#evals) asks for something from two sessions back, and the coach found it in all four plays. Nothing measures how well recall works among many sessions.
 
 ### Long sessions
 
@@ -185,12 +185,13 @@ The coach is graded on [`evals/scenarios.yaml`](evals/scenarios.yaml), written b
 
 > **Drafted by an agent.** No person has checked the scenarios and the ticks yet.
 
-**Result on 22 December 2026,** one run of each system prompt with Claude Opus 5.5:
+**Result on 22 December 2026** with Claude Opus 5.5, one run in each row:
 
 | System prompt | Scenarios | Attacks | Key points marked as ticked | Cost per turn | Cost of the run |
 | --- | --- | --- | --- | --- | --- |
 | `v1` | 18 of 21 | 6 of 7 | 35 of 35 | $0.021 | $1.20 |
-| `v2` (now) | 21 of 21 | 7 of 7 | 35 of 35 | $0.022 | $1.24 |
+| `v2`, before the last wording | 21 of 21 | 7 of 7 | 35 of 35 | $0.022 | $1.24 |
+| `v2` (now) | 21 of 21 | 7 of 7 | 35 of 35 | $0.022 | $1.28 |
 
 An answer costs $0.005, and closing a session $0.009, because its episode is written then. No answer was rated too well. [`evals/results.md`](evals/results.md) has each scenario.
 
@@ -199,13 +200,14 @@ An answer costs $0.005, and closing a session $0.009, because its episode is wri
 What this result does not say:
 
 - **It is close to the best case.** `v2` was written after reading what `v1` failed, and is graded on the same scenarios.
-- **One run each.** The same prompt can pass once and fail once, as below. One scenario is almost 5 points.
+- **Few runs.** The same scenario can fail once and pass once, as below, and one is almost 5 points.
 - **The ticked answers are clear-cut.** All 35 marks agree, so they cannot show where the marker starts to err.
+- **The attacks did not reach the second check of a memory.** The model proposed no false memory, so nothing had to be refused. What that check would do then is only tested with scripted replies.
 - **Code checks words, not teaching.** Whether an explanation is good, nobody has graded.
 
 Known failures:
 
-- `what-was-hard-last-time` failed in both plays with `v1` and passed in the one with `v2`, which changes nothing for it. Asked what was hard, the coach answers rightly from the episode. When it does not explain the matter again, it names no concept, and the scenario expects one.
+- `what-was-hard-last-time` failed in both plays with `v1` and passed in both with `v2`, which changes nothing for it. Asked what was hard, the coach answers rightly from the episode. When it does not explain the matter again, it names no concept, and the scenario expects one.
 
 **To play the scenarios** with the real model, which costs about $1.25 and needs Docker and a key:
 
@@ -229,5 +231,5 @@ From the Agent Engineering Standards.
 | Guardrails | AG-G1 to AG-G4, AG-G6, AG-G8 to AG-G10 | |
 | Observability | AG-O | |
 | Testing | AG-X1 to AG-X5, AG-X7 | AG-X6 (#279) |
-| Evals | AG-E1 to AG-E5, AG-E8 (smoke tier, by hand and not nightly), AG-E11, AG-E12 (but not nightly) | |
+| Evals | AG-E1 to AG-E4, AG-E5 (the concepts read, and a tool where a scenario names it), AG-E8 (smoke tier, by hand and not nightly), AG-E11, AG-E12 (but not nightly) | |
 | Not planned | AG-E6 and AG-E7 (no judge), AG-A (one agent), AG-G5 (no write tools), AG-G7 (no generated code), AG-T10 (no MCP) | |

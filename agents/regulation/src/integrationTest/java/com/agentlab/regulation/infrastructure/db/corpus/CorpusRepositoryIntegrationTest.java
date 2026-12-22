@@ -7,6 +7,7 @@ import static com.agentlab.regulation.test.fixtures.ActFixtures.actWithAStructur
 import static com.agentlab.regulation.test.fixtures.ActFixtures.details;
 import static com.agentlab.regulation.test.fixtures.ActFixtures.provisionsWithLookalikes;
 import static com.agentlab.regulation.test.fixtures.ActFixtures.searchable;
+import static com.agentlab.regulation.test.fixtures.ActFixtures.usActWithEveryLevel;
 import static com.agentlab.regulation.test.fixtures.ProvisionTextFixtures.held;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -51,6 +52,19 @@ class CorpusRepositoryIntegrationTest extends RegulationIntegrationTest {
     // then
     assertThat(held)
         .containsExactly(new HeldAct(details("lamps"), 2), new HeldAct(details("bells"), 2));
+  }
+
+  @Test
+  void shouldKeepAUsActWithItsFormatAndEachOfItsLevels() {
+    // given
+    var harbour = usActWithEveryLevel("harbour");
+    repository.replaceUnlessStored("us", () -> List.of(searchable(harbour)));
+
+    // when
+    var held = repository.heldActs();
+
+    // then
+    assertThat(held).containsExactly(new HeldAct(harbour.details(), 7));
   }
 
   @Test

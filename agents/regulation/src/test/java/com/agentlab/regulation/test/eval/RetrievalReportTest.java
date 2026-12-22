@@ -126,11 +126,24 @@ class RetrievalReportTest {
 
             ## Among the first 20, but not the first 5
 
-            What a better order could move up, and so the baseline for the reranker.
+            What a better order could move up.
 
             | Question | Deciding | Provision | Place in the merged list | By meaning | By words |
             |---|---|---|---|---|---|
             | bank | yes | mica:35(1) | 6 | not found | 3 |
+
+            ## With a reranker
+
+            Measured once, on 22 December 2026, and not measured again when this report is written. A small model reordered the first 20 of the merged list. The corpus held MiCA, the E-Money Directive and the GENIUS Act, and there were 34 questions. Each question was scored with its 20 provisions in one batch; scored one by one, these 8-bit models give counts that differ by up to 2.
+
+            | Order | All, among the first 5 | Deciding, among the first 5 | Added to a search, median | Longest |
+            |---|---|---|---|---|
+            | Merged list, as it is | 24 of 62 (39%) | 7 of 25 (28%) | none | none |
+            | `ms-marco-TinyBERT-L2-v2` | 23 of 62 (37%) | 9 of 25 (36%) | 41 ms | 45 ms |
+            | `ms-marco-MiniLM-L6-v2` | 25 of 62 (40%) | 7 of 25 (28%) | 382 ms | 401 ms |
+            | `jina-reranker-v1-tiny-en` | 23 of 62 (37%) | 6 of 25 (24%) | 367 ms | 561 ms |
+
+            To stay, a model had to find 28 of 62. None did, so the search has no reranker ([ADR-0003](../docs/adr/0003-provisions-are-searched-with-a-local-model-in-our-own-sql.md)).
             """);
   }
 
@@ -168,9 +181,22 @@ class RetrievalReportTest {
 
             ## Among the first 20, but not the first 5
 
-            What a better order could move up, and so the baseline for the reranker.
+            What a better order could move up.
 
             None.
+
+            ## With a reranker
+
+            Measured once, on 22 December 2026, and not measured again when this report is written. A small model reordered the first 20 of the merged list. The corpus held MiCA, the E-Money Directive and the GENIUS Act, and there were 34 questions. Each question was scored with its 20 provisions in one batch; scored one by one, these 8-bit models give counts that differ by up to 2.
+
+            | Order | All, among the first 5 | Deciding, among the first 5 | Added to a search, median | Longest |
+            |---|---|---|---|---|
+            | Merged list, as it is | 24 of 62 (39%) | 7 of 25 (28%) | none | none |
+            | `ms-marco-TinyBERT-L2-v2` | 23 of 62 (37%) | 9 of 25 (36%) | 41 ms | 45 ms |
+            | `ms-marco-MiniLM-L6-v2` | 25 of 62 (40%) | 7 of 25 (28%) | 382 ms | 401 ms |
+            | `jina-reranker-v1-tiny-en` | 23 of 62 (37%) | 6 of 25 (24%) | 367 ms | 561 ms |
+
+            To stay, a model had to find 28 of 62. None did, so the search has no reranker ([ADR-0003](../docs/adr/0003-provisions-are-searched-with-a-local-model-in-our-own-sql.md)).
             """);
   }
 }

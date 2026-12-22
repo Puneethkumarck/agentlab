@@ -196,3 +196,25 @@ The README SHALL say with which acts and how many questions each variant was mea
 #### Scenario: Only the default variant ran again
 - **WHEN** the default variant has a result with two acts and the others only with MiCA
 - **THEN** the README says so beside the table
+
+### Requirement: Questions about US law and comparisons
+The dataset SHALL hold at least 6 questions whose answers need the GENIUS Act, at least 3 of which compare EU and US law and must cite both. They SHALL be written with their key and marks from the law's text, before any search or model has run on them. The earlier questions, their key and their marks SHALL stay as they are.
+
+#### Scenario: Only one side cited
+- **WHEN** a question compares EU and US law and the answer cites only MiCA
+- **THEN** the question fails and the missing provision is named
+
+#### Scenario: Default variant with three acts
+- **WHEN** the default variant has run with three acts
+- **THEN** the README gives its result with the acts held, and at least 80% of the questions passed
+
+### Requirement: The retrieval report shows what a reranker would change
+The retrieval report SHALL show, for each reranking model that was measured, how many of the listed provisions are among the first 5 with it and without it, and the time it adds to a search. It SHALL give the date and the acts of the measurement, since a later run of the report does not measure again, and SHALL lead to the decision that explains the result.
+
+#### Scenario: No model reaches the bar
+- **WHEN** no measured model raises the share among the first 5 by at least 5 points
+- **THEN** the report says so, and the search returns the merged list as before
+
+#### Scenario: Corpus changed later
+- **WHEN** the report is written again after an act is added
+- **THEN** the numbers of the measurement stay, with their date, and are not mixed with the new totals

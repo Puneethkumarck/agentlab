@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.tuple;
 
-import com.agentlab.regulation.application.config.CorpusProperties;
 import com.agentlab.regulation.domain.corpus.ActDetails;
+import com.agentlab.regulation.domain.corpus.ActFormat;
 import com.agentlab.regulation.domain.exceptions.CorpusUnreadableException;
 
 import java.io.IOException;
@@ -20,7 +20,8 @@ import java.util.HexFormat;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.mapstruct.factory.Mappers;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class CorpusFolderAdapterTest {
 
@@ -34,12 +35,7 @@ class CorpusFolderAdapterTest {
   void copyTheLanternRegulation() throws IOException {
     Files.copy(LANTERN.resolve("manifest.json"), folder.resolve("manifest.json"));
     Files.copy(LANTERN.resolve("lantern.xhtml"), folder.resolve("lantern.xhtml"));
-    files =
-        new CorpusFolderAdapter(
-            new CorpusProperties(folder),
-            new EuActParser(),
-            new EuDivisionParser(),
-            Mappers.getMapper(ManifestMapper.class));
+    files = CorpusFolders.reading(folder);
   }
 
   @Test
@@ -54,6 +50,7 @@ class CorpusFolderAdapterTest {
             .version(LocalDate.parse("2026-01-31"))
             .origin(URI.create("https://example.org/lantern"))
             .licence("Made up for tests")
+            .format(ActFormat.CONSOLIDATED_EU_ACT)
             .build();
 
     // when
@@ -94,9 +91,11 @@ class CorpusFolderAdapterTest {
   }
 
   @Test
-  void shouldHashTheParsersVersionWithTheManifest() throws Exception {
+  void shouldHashEachParsersVersionWithTheManifest() throws Exception {
     // given
-    var hashed = "parser 3\n" + Files.readString(folder.resolve("manifest.json"));
+    var hashed =
+        "parser CONSOLIDATED_EU_ACT 3\nparser US_PUBLIC_LAW 1\n"
+            + Files.readString(folder.resolve("manifest.json"));
     var expected =
         HexFormat.of()
             .formatHex(MessageDigest.getInstance("SHA-256").digest(hashed.getBytes(UTF_8)));
@@ -167,15 +166,28 @@ class CorpusFolderAdapterTest {
         .hasMessageContaining("manifest.json");
   }
 
-  @Test
-  void shouldHoldMicaAndTheEMoneyDirectiveInTheDefaultFolder() {
+  @ParameterizedTest
+  @ValueSource(strings = {"\"other\": \"CONSOLIDATED_EU_ACT\"", "\"format\": \"SCROLL\""})
+  void shouldRefuseAManifestWithoutAKnownFormat(String instead) throws IOException {
     // given
-    var defaults =
-        new CorpusFolderAdapter(
-            new CorpusProperties(Path.of("corpus")),
-            new EuActParser(),
-            new EuDivisionParser(),
-            Mappers.getMapper(ManifestMapper.class));
+    var manifest = folder.resolve("manifest.json");
+    Files.writeString(
+        manifest,
+        Files.readString(manifest).replace("\"format\": \"CONSOLIDATED_EU_ACT\"", instead));
+
+    // when
+    var thrown = catchThrowable(files::hash);
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(CorpusUnreadableException.class)
+        .hasMessageContaining("manifest.json");
+  }
+
+  @Test
+  void shouldHoldTheThreeActsInTheDefaultFolder() {
+    // given
+    var defaults = CorpusFolders.reading(Path.of("corpus"));
 
     // when
     var acts = defaults.read();
@@ -185,6 +197,7 @@ class CorpusFolderAdapterTest {
         .extracting(act -> act.details().identifier(), act -> act.details().version())
         .containsExactly(
             tuple("02023R1114-20240109", LocalDate.parse("2024-01-09")),
-            tuple("02009L0110-20180113", LocalDate.parse("2018-01-13")));
+            tuple("02009L0110-20180113", LocalDate.parse("2018-01-13")),
+            tuple("Public Law 119-27", LocalDate.parse("2025-07-18")));
   }
 }

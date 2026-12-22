@@ -14,7 +14,15 @@ A provision is the unit of search, with the title of its article in front. This 
 
 - **A hosted embedding model.** Probably better at ranking. It needs a second provider and key, and no test could run without recordings. The first thing to try if the free retrieval report stays under its bar.
 - **`bge-small-en-v1.5` unquantised.** 133 MB, too large for GitHub and not packaged. Rejected.
-- **A reranker from the start (AG-C8).** `bge-reranker-base` is 1.1 GB. A small one is about 23 MB and would need a home. It gets its own ticket, measured against the report without it.
+- **A small reranker over the first 20 (AG-C8).** Measured in #253 on 22 December 2026 and rejected. The bar was set first: 5 points more among the first 5, which is 28 of 62 provisions, and a search under one second. The merged list finds 24. The table shows the three candidates, all Apache 2.0 from Hugging Face, in their published 8-bit ONNX files. They ran in a JVM of the agent's Java version, with the ONNX runtime and tokenizer the embedding model already brings, on an M-series Mac. Each read the question with the article's title and the provision's text, up to 512 tokens. They were fast enough, but each moved about as many provisions out of the first 5 as into them. A likely reason, not tested: they learned from web searches, not from law. The counts depend a little on the batch, as the scores of an 8-bit model shift with the texts beside them: scored one by one, the models find 21, 25 and 22. Without the title they find 20, 25 and 24, which is no clear difference. `bge-reranker-base` (1.1 GB) and the unquantised files were not tried, because of their size.
+
+  | Model, at commit | Among the first 5 | Added, median | Size | SHA-256 of the model file |
+  | --- | --- | --- | --- | --- |
+  | `cross-encoder/ms-marco-TinyBERT-L2-v2`, `81d1926f` | 23 of 62 | 41 ms | 4.5 MB | `7497b40504d425ef6482693039690106dca4f1f8d88fb5c4aedd63e73ed6ef68` |
+  | `cross-encoder/ms-marco-MiniLM-L6-v2`, `233902d2` | 25 of 62 | 382 ms | 23.2 MB | `3573b6b9593cb2f75987a31815d409ca3dd8808629118fd20451bb1a5d90cec7` |
+  | `jinaai/jina-reranker-v1-tiny-en`, `aca45de6` | 23 of 62 | 367 ms | 33.4 MB | `5fa8508528828b4ad9bc97c97b6e020984e3b745fbcb53f0a907e68704f8a18a` |
+
+  A perfect order would find 33 at most, since the first 20 hold no more. A model trained on legal text, or more questions that fail for want of order, would reopen this.
 - **`ts_rank` divided by the length.** One function call, and slightly better in the merged list on our questions: 15 against 14 among the first 5, and 21 against 19 among the first 20. Rejected all the same: it has no weight for rare words, finds fewer than half as many by words alone among the first 5 (4 against 10), and a lead of one or two provisions on 21 questions is too small to choose by.
 - **Half the weight for words in the merge.** Finds more on our questions: 16 and 21. Rejected, because a provision found only by its words would then come after all 20 found by meaning, so a search that returns 20 would never show it. Finding what the meaning misses is what the words are for.
 - **Longer lists before the merge.** 15 and 21 with lists of 50, 15 and 18 without a limit: up and down, without a trend. Left at 20.
@@ -23,5 +31,5 @@ A provision is the unit of search, with the title of its article in front. This 
 
 - Another model or another way to split provisions means embedding the corpus again. The corpus hash covers both, so this happens at the next start.
 - The agent's image grows by about 140 MB for the model and its native libraries.
-- The merged list finds less than the search by meaning alone: 14 against 17 of 38 among the first 5, and 19 against 21 among the first 20. No way tried reached 17; some reached 21, and we gave that up for the reasons above. A better order is the reranker's task.
+- The merged list finds less than the search by meaning alone: 14 against 17 of 38 among the first 5, and 19 against 21 among the first 20. No way tried reached 17; some reached 21, and we gave that up for the reasons above. With three acts and 62 provisions it is 24 against 26 and 33 against 34, and no reranker tried closes that gap (see above).
 - A search reads the words of every provision it searches, which takes about 30 ms for MiCA. It grows with the corpus.
