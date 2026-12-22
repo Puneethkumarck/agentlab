@@ -18,6 +18,8 @@
 
 **A job as the standards describe it:** `@Scheduled` with its delays as settings, and ShedLock, so that one instance cleans up at a time. The delete would be right without the lock, but two at once could wait for each other's rows in a different order. ShedLock's table is in the agent's schema and uses the database's time.
 
+**A day of grace after a lease that ran out.** An old run that was resumed can outlast its lease in one slow step. Deleting it then would lose the replies it has paid for.
+
 **On the scheduler's thread.** A failure is logged and tried again a day later; it does not stop the start.
 
 **1 to 3,650 days.** 0 would delete a run right after it stopped. The upper end catches a slip of the keyboard.
@@ -25,4 +27,7 @@
 ## Risks / Trade-offs
 
 - A run stopped 30 days ago can be deleted between a client's request and its going on → the client gets "still going" once, and starts anew when it asks again.
+- An instance that starts within 10 minutes of a crash in the middle of a clean-up finds the lock taken and looks again a day later → a run can stay up to two days longer.
+- One statement deletes all old runs; one that took over 60 seconds would fail each day → far from today's numbers, and the failure is logged as an error.
+- `lg4jthreadtag` has no foreign key to `saved_run`; a test fails when a run writes to it.
 - An agent that is down deletes nothing → it does so when it starts.

@@ -8,8 +8,9 @@ import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.OUTCOM
 import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.QUESTION_HASH;
 import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.RUNS;
 import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.VERSIONS;
+import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.before;
 import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.endOf;
-import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.isFree;
+import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.isFreeFor;
 import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.isHeldBy;
 import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.isOpenTo;
 import static org.jooq.impl.DSL.currentOffsetDateTime;
@@ -32,7 +33,6 @@ import java.util.Optional;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.exception.DataAccessException;
-import org.jooq.types.DayToSecond;
 import org.springframework.core.NestedRuntimeException;
 import org.springframework.stereotype.Component;
 
@@ -42,6 +42,8 @@ import org.springframework.stereotype.Component;
 public class SavedRunRepositoryAdapter implements SavedRunRepository {
 
   private static final Field<Boolean> IS_GOING = field(HELD_UNTIL.gt(currentOffsetDateTime()));
+
+  private static final Duration GRACE_AFTER_A_LEASE = Duration.ofDays(1);
 
   private final DSLContext database;
 
@@ -133,8 +135,8 @@ public class SavedRunRepositoryAdapter implements SavedRunRepository {
   public int deleteOlderThan(int days) {
     return database
         .deleteFrom(RUNS)
-        .where(BEGUN_AT.lt(currentOffsetDateTime().sub(DayToSecond.valueOf(Duration.ofDays(days)))))
-        .and(isFree())
+        .where(BEGUN_AT.lt(before(Duration.ofDays(days))))
+        .and(isFreeFor(GRACE_AFTER_A_LEASE))
         .execute();
   }
 

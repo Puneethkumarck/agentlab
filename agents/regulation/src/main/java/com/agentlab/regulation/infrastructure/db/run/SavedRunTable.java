@@ -39,11 +39,15 @@ final class SavedRunTable {
   static Condition isOpenTo(RunHold hold) {
     return ID.eq(hold.id().value())
         .and(OUTCOME.isNull())
-        .and(isFree().or(HELD_BY.eq(hold.holder())));
+        .and(isFreeFor(Duration.ZERO).or(HELD_BY.eq(hold.holder())));
   }
 
-  static Condition isFree() {
-    return HELD_UNTIL.isNull().or(HELD_UNTIL.le(currentOffsetDateTime()));
+  static Condition isFreeFor(Duration time) {
+    return HELD_UNTIL.isNull().or(HELD_UNTIL.le(before(time)));
+  }
+
+  static Field<OffsetDateTime> before(Duration time) {
+    return currentOffsetDateTime().sub(DayToSecond.valueOf(time));
   }
 
   static Field<OffsetDateTime> endOf(Duration lease) {

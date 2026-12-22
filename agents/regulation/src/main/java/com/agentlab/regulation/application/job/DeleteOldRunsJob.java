@@ -15,8 +15,8 @@ class DeleteOldRunsJob {
   private final OldRunsHandler handler;
 
   @Scheduled(
-      initialDelayString = "${application.schedule.delete-old-runs.initial-delay}",
-      fixedDelayString = "${application.schedule.delete-old-runs.fixed-delay}")
+      initialDelayString = "${application.schedule.deleteOldRuns.initial-delay}",
+      fixedDelayString = "${application.schedule.deleteOldRuns.fixed-delay}")
   @SchedulerLock(name = "deleteOldRunsTask", lockAtMostFor = "PT10M")
   void deleteOldRuns() {
     handler.deleteOldRuns();

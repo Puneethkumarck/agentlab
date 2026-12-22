@@ -84,6 +84,6 @@ application:
     error-docs-url: https://github.com/Puneethkumarck/agentlab/blob/main/agents/regulation/ERRORS.md
   schedule:
     # Old saved runs are deleted when the agent starts and once a day, whatever the variant.
-    delete-old-runs:
+    deleteOldRuns:
       initial-delay: PT0S
       fixed-delay: PT24H
