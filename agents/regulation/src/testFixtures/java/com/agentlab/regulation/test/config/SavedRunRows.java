@@ -73,6 +73,26 @@ public final class SavedRunRows {
         .update();
   }
 
+  public void makeOutcomeUnreadable(String id) {
+    database
+        .sql("UPDATE regulation.saved_run SET outcome = '{\"kind\":\"unheard-of\"}' WHERE id = ?")
+        .param(id)
+        .update();
+  }
+
+  public List<String> everything() {
+    return database
+        .sql(
+            """
+            SELECT run::text FROM regulation.saved_run run
+            UNION ALL SELECT thread::text FROM regulation.lg4jthread thread
+            UNION ALL SELECT step::text FROM regulation.lg4jcheckpoint step
+            ORDER BY 1
+            """)
+        .query(String.class)
+        .list();
+  }
+
   public void leaveHeld(String id, int secondsLeft) {
     database
         .sql(

@@ -96,11 +96,39 @@ class SavedRunRepositoryIntegrationTest extends RegulationIntegrationTest {
     database.execute("UPDATE regulation.saved_run SET question = NULL, acts = NULL");
 
     // when
-    var found = repository.find(ID).orElseThrow();
+    var found = repository.find(ID);
 
     // then
-    assertThat(found.question()).isNull();
-    assertThat(found.asks(QUESTION)).isTrue();
+    assertThat(found).contains(new SavedRun(ID, null, RUN.questionHash(), "v1", null, false));
+  }
+
+  @Test
+  void shouldKeepTheQuestionOfAnEarlierRunThatGoesOn() {
+    // given
+    repository.begin(RUN, FIRST);
+    repository.free(FIRST);
+    database.execute("UPDATE regulation.saved_run SET question = NULL, acts = NULL");
+    repository.takeOver(RUN, SECOND);
+
+    // when
+    var found = repository.find(ID);
+
+    // then
+    assertThat(found).contains(RUN.stillGoing());
+  }
+
+  @Test
+  void shouldKeepAQuestionWithoutTheCharacterThatPostgresCannotHold() {
+    // given
+    var asked = new Question("Why\u0000?", List.of());
+    repository.begin(SavedRun.begun(ID, asked, "v1"), FIRST);
+
+    // when
+    var found = repository.find(ID);
+
+    // then
+    var hash = SavedRun.begun(ID, asked, "v1").questionHash();
+    assertThat(found).contains(new SavedRun(ID, QUESTION, hash, "v1", null, true));
   }
 
   @Test

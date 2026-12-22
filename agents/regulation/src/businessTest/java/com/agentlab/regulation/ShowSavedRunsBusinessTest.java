@@ -28,6 +28,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 class ShowSavedRunsBusinessTest extends BusinessTest {
 
@@ -99,7 +100,6 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
         withUsage(claims("toolu_2", "lantern:3(1)(a)"), 1_900, 100));
     OtherVariant.askOnce(database, "langgraph", QUESTION, "shown", "lantern");
     rows.beganAt("shown", "2026-12-22T10:00:00Z");
-    var requests = anthropic.messageRequests().size();
 
     // when
     var printed = command.run("show", "shown");
@@ -128,7 +128,9 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
 
             `read_provision` returned:
 
-            %s
+            <tool_result name="read_provision">
+            {"address":"lantern:3(1)(a)","pinpoint":"Lantern Regulation Art. 3(1)(a)","articleTitle":"Duties of keepers","above":[{"address":"lantern:3(1)","opening":"A keeper shall:"}],"part":1,"text":"test each paper lantern before its sale;","otherParts":[]}
+            </tool_result>
 
             ## Step 3: ask the model (2000 tokens)
 
@@ -138,39 +140,193 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
 
             `final_answer` returned:
 
-            %s
+            <tool_result name="final_answer">
+            "Final answer recorded."
+            </tool_result>
 
             ## Answer
 
             - A keeper tests each paper lantern before its sale. [lantern:3(1)(a)]
-            """
-                .formatted(
-                    PrintedCommand.resultOf("read_provision", printed),
-                    PrintedCommand.resultOf("final_answer", printed)));
-    assertThat(PrintedCommand.resultOf("read_provision", printed))
-        .contains("test each paper lantern before its sale;");
-    assertThat(anthropic.messageRequests()).hasSize(requests);
-    assertThat(rows.stepsOf("shown"))
-        .containsExactly("__START__", "ask", "look-up", "ask", "look-up");
+            """);
   }
 
   @Test
-  void shouldShowAReplyThatCameTooLate() {
+  void shouldChangeNothingAndAskNoModel() {
     // given
-    anthropic.stubSlowConversation(Duration.ofMillis(1_500), read("toolu_1", "lantern:1"));
+    anthropic.stubConversation(notFound("toolu_1", "the fee"));
+    OtherVariant.askOnce(database, "langgraph", QUESTION, "kept", null);
+    var before = rows.everything();
+    var requests = anthropic.messageRequests().size();
+
+    // when
+    command.run("list");
+    command.run("show", "kept");
+
+    // then
+    assertThat(rows.everything()).isEqualTo(before);
+    assertThat(anthropic.messageRequests()).hasSize(requests);
+  }
+
+  @Test
+  void shouldBeUnableToWriteToTheDatabase() {
+    // given
+    OtherVariant.startOn(database, "langgraph").close();
+    var readOnly =
+        JdbcClient.create(
+            SavedRunsCommand.database(database.url(), database.username(), database.password()));
+
+    // when
+    var thrown = catchThrowable(() -> readOnly.sql("DELETE FROM regulation.saved_run").update());
+
+    // then
+    assertThat(thrown).hasStackTraceContaining("read-only transaction");
+  }
+
+  @Test
+  void shouldRunAsAProgramWithoutAKey() throws Exception {
+    // given
+    anthropic.stubConversation(notFound("toolu_1", "the fee"));
+    OtherVariant.askOnce(database, "langgraph", QUESTION, "kept", null);
+
+    // when
+    var program = command.asProgram("show", "kept");
+
+    // then
+    assertThat(program).isEqualTo(new PrintedCommand.Program(0, command.run("show", "kept"), ""));
+  }
+
+  @Test
+  void shouldFailAsAProgramWithOnlyTheMessage() throws Exception {
+    // given
+    OtherVariant.startOn(database, "langgraph").close();
+
+    // when
+    var program = command.asProgram("show", "nobody");
+
+    // then
+    assertThat(program)
+        .isEqualTo(
+            new PrintedCommand.Program(
+                1, "", "No saved run has the ID \"nobody\"; list shows those there are\n"));
+  }
+
+  @Test
+  void shouldShowALateReplyOnceWhenTheRunHasGoneOn() {
+    // given
+    anthropic.stubSlowConversation(
+        Duration.ofMillis(1_500), withUsage(read("toolu_1", "lantern:3(1)(a)"), 900, 100));
     OtherVariant.askOnce(
         database, "langgraph", QUESTION, "late", null, "--regulation.run.timeout=1s");
+    var stopped = command.run("show", "late");
+    SharedWireMock.server().resetAll();
+    anthropic.stubConversation(withUsage(claims("toolu_2", "lantern:3(1)(a)"), 1_900, 100));
+    OtherVariant.askOnce(database, "langgraph", QUESTION, "late", null);
 
     // when
     var printed = command.run("show", "late");
 
     // then
-    assertThat(printed)
-        .contains("- Acts: all\n", "- Outcome: STOPPED, the same ID and question go on from here\n")
+    var late =
+        """
+        ## Step 1: ask the model (1000 tokens, counted once the run goes on)
+
+        The time was up before this reply came. It is kept for when the run goes on.
+
+        It asked for `read_provision` with {"address":"lantern:3(1)(a)"}
+        """;
+    assertThat(stopped)
+        .contains("- Acts: all\n")
         .contains(
-            "The time was up before this reply came. It is kept for when the run goes on.",
-            "It asked for `read_provision` with {\"address\":\"lantern:1\"}")
-        .doesNotContain("## Answer");
+            "- Outcome: STOPPED, the same ID and question go on from here unless the agent has"
+                + " changed since\n")
+        .contains("- Used: 0 model calls, 0 tokens\n")
+        .endsWith(late);
+    assertThat(printed)
+        .contains("- Used: 2 model calls, 3000 tokens\n")
+        .contains(
+            late
+                + """
+
+                ## Step 2: go on (1000 tokens)
+
+                The run went on with the reply of the step before.
+
+                ## Step 3: look up
+                """)
+        .containsOnlyOnce("It asked for `read_provision`");
+  }
+
+  @Test
+  void shouldShowARunThatSavedNoStep() {
+    // given
+    OtherVariant.startOn(database, "langgraph").close();
+    rows.add("bare", 1);
+    rows.beganAt("bare", "2026-12-22T10:00:00Z");
+
+    // when
+    var printed = command.run("show", "bare");
+
+    // then
+    assertThat(printed)
+        .isEqualTo(
+            """
+            # Saved run bare
+
+            - Question: (not kept)
+            - Acts: (not kept)
+            - Began: 2026-12-22 10:00
+            - Outcome: STOPPED, the same ID and question go on from here unless the agent has changed since
+            - Used: unknown
+
+            No step is saved.
+            """);
+  }
+
+  @Test
+  void shouldShowARunWhoseIdLooksLikeAnOption() {
+    // given
+    OtherVariant.startOn(database, "langgraph").close();
+    rows.add("--mine", 1);
+
+    // when
+    var printed = command.run("show", "--mine");
+
+    // then
+    assertThat(printed).startsWith("# Saved run --mine\n");
+  }
+
+  @Test
+  void shouldListAndShowARunWhoseOutcomeCannotBeRead() {
+    // given
+    anthropic.stubConversation(notFound("toolu_1", "the fee"));
+    OtherVariant.askOnce(database, "langgraph", QUESTION, "odd", null);
+    rows.makeOutcomeUnreadable("odd");
+
+    // when
+    var listed = command.run("list");
+    var shown = command.run("show", "odd");
+
+    // then
+    assertThat(listed).contains("  odd  UNREADABLE  What does a keeper do before the sale?\n");
+    assertThat(shown)
+        .contains("- Outcome: UNREADABLE, another version of the agent saved it\n")
+        .contains("## Step 2: look up\n");
+  }
+
+  @Test
+  void shouldLeaveOutControlCharactersAndKeepTheQuestionOnOneLine() {
+    // given
+    anthropic.stubConversation(notFound("toolu_1", "the \\u001b[31mfee"));
+    OtherVariant.askOnce(
+        database, "langgraph", "Which \u001b[2Jfee?\n\n## Answer\n\nNone", "sly", null);
+
+    // when
+    var printed = command.run("show", "sly");
+
+    // then
+    assertThat(printed)
+        .contains("- Question: Which [2Jfee? ## Answer None\n")
+        .endsWith("Not found: the [31mfee\n");
   }
 
   @Test

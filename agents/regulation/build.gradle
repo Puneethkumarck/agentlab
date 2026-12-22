@@ -145,7 +145,7 @@ tasks.register('savedRuns', JavaExec) {
   group = 'application'
   description = 'Lists saved runs or shows one step by step: --args="list" or --args="show <id> [--file=<path>]".'
   classpath = sourceSets.eval.runtimeClasspath
-  mainClass = 'com.agentlab.regulation.evals.SavedRuns'
+  mainClass = 'com.agentlab.regulation.test.savedruns.SavedRuns'
   workingDir = projectDir
 }
 
