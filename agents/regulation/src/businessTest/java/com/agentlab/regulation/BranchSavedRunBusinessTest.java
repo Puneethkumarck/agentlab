@@ -211,7 +211,7 @@ class BranchSavedRunBusinessTest extends BusinessTest {
     assertThat(thrown)
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage(
-            "Step 2 holds these lookups: 1 read_provision, 2 read_provision; choose one with --call");
+            "Step 2 holds these lookups: 1 read_provision, 2 read_provision; choose one by its number");
   }
 
   @Test
@@ -240,9 +240,139 @@ class BranchSavedRunBusinessTest extends BusinessTest {
 
     // then
     assertThat(printed)
-        .contains("- Branch of: " + branch + ", step 1\n")
+        .contains("- Branch of: " + branch + ", step 1, with a changed result\n")
         .endsWith("Not found: the lamp\n");
     assertThat(anthropic.messageRequests().getFirst().get("messages").toString()).contains(CHANGED);
+  }
+
+  @Test
+  void shouldGiveTheChangedResultAgainWhenABranchStartsAtTheReplyThatAskedForIt() throws Exception {
+    // given
+    anthropic.stubConversation(notFound("toolu_3", "the test"));
+    var branch = PrintedCommand.idOf(command.run("branch", "first", "2", "--result=" + changed));
+    SharedWireMock.server().resetAll();
+    anthropic.stubConversation(notFound("toolu_4", "the lamp"));
+
+    // when
+    var printed = command.run("branch", branch, "0");
+
+    // then
+    assertThat(printed)
+        .contains("- Branch of: " + branch + ", step 0, with a changed result\n")
+        .containsOnlyOnce("returned, changed for this branch:");
+    assertThat(anthropic.messageRequests().getFirst().get("messages").toString())
+        .contains(CHANGED)
+        .doesNotContain("test each paper lantern before its sale;");
+  }
+
+  @Test
+  void shouldStopABranchThatRepeatsTheLookupItsChangedOriginalMadeLast() throws Exception {
+    // given
+    anthropic.stubConversation(read("toolu_3", "lantern:1"), notFound("toolu_4", "the test"));
+    var branch = PrintedCommand.idOf(command.run("branch", "first", "2", "--result=" + changed));
+    SharedWireMock.server().resetAll();
+    anthropic.stubConversation(read("toolu_5", "lantern:1"), notFound("toolu_6", "the test"));
+
+    // when
+    var printed = command.run("branch", branch, "2");
+
+    // then
+    assertThat(printed).contains("- Outcome: STAGNATED\n");
+    assertThat(anthropic.messageRequests()).hasSize(1);
+  }
+
+  @Test
+  void shouldCiteWhatTheOriginalHadReadWhenItGoesOnAsItWas() throws Exception {
+    // given
+    anthropic.stubConversation(claims("toolu_3", "lantern:3(1)(a)"));
+
+    // when
+    var printed = command.run("branch", "first", "2");
+
+    // then
+    assertThat(printed).contains("- Outcome: ANSWERED\n").endsWith(" [lantern:3(1)(a)]\n");
+    assertThat(anthropic.messageRequests()).hasSize(1);
+  }
+
+  @Test
+  void shouldEndABranchThatCitesTheChangedProvisionTwice() throws Exception {
+    // given
+    anthropic.stubConversation(
+        claims("toolu_3", "lantern:3(1)(a)"), claims("toolu_4", "lantern:3(1)(a)"));
+
+    // when
+    var printed = command.run("branch", "first", "2", "--result=" + changed);
+
+    // then
+    assertThat(printed).contains("- Outcome: INVALID_ANSWER\n");
+  }
+
+  @Test
+  void shouldTakeAResultCopiedFromWhatShowPrints() throws Exception {
+    // given
+    var copied =
+        """
+        <tool_result name="read_provision">
+        A keeper may sell &lt;any&gt; lantern &amp; lamp.
+        </tool_result>
+        """;
+    var file = Files.writeString(folder.resolve("copied.txt"), copied);
+    anthropic.stubConversation(notFound("toolu_3", "the test"));
+
+    // when
+    var printed = command.run("branch", "first", "2", "--result=" + file);
+
+    // then
+    assertThat(printed).contains("returned, changed for this branch:\n\n" + copied);
+  }
+
+  @Test
+  void shouldRefuseAResultLongerThanALookupMayGive() throws Exception {
+    // given
+    var file = Files.writeString(folder.resolve("long.txt"), "a".repeat(4_001));
+
+    // when
+    var thrown = catchThrowable(() -> command.run("branch", "first", "2", "--result=" + file));
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("The changed result has 4001 characters; a lookup gives at most 4000");
+    assertThat(anthropic.messageRequests()).isEmpty();
+    assertThat(rows.runs()).isOne();
+  }
+
+  @Test
+  void shouldSayThatAStepWithOnlyARefusedAnswerIsNoLookup() throws Exception {
+    // given
+    anthropic.stubConversation(claims("toolu_3", "lantern:1"), notFound("toolu_4", "the fee"));
+    OtherVariant.askOnce(database, "langgraph", QUESTION, "repaired", null);
+    SharedWireMock.server().resetAll();
+
+    // when
+    var thrown =
+        catchThrowable(() -> command.run("branch", "repaired", "2", "--result=" + changed));
+
+    // then
+    assertThat(thrown).hasMessage("Step 2 is no lookup, so it has no result to change");
+    assertThat(anthropic.messageRequests()).isEmpty();
+  }
+
+  @Test
+  void shouldRefuseARunWhoseStepsCannotBeRead() {
+    // given
+    rows.makeUnreadable("first");
+
+    // when
+    var thrown = catchThrowable(() -> command.run("branch", "first", "2"));
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage(
+            "The steps of run first cannot be read: another version of the agent saved them");
+    assertThat(anthropic.messageRequests()).isEmpty();
+    assertThat(rows.runs()).isOne();
   }
 
   @Test
@@ -250,6 +380,7 @@ class BranchSavedRunBusinessTest extends BusinessTest {
     // given
     anthropic.stubConversation(notFound("toolu_3", "the fee"));
     var branch = PrintedCommand.idOf(command.run("branch", "first", "2"));
+    SharedWireMock.server().resetAll();
     try (var agent = OtherVariant.startOn(database, "langgraph")) {
 
       // when
@@ -258,6 +389,7 @@ class BranchSavedRunBusinessTest extends BusinessTest {
       // then
       assertThat(response.getStatusCode().value()).isEqualTo(409);
       assertThat(response.getBody().code()).isEqualTo("AGL-REG-0201");
+      assertThat(anthropic.messageRequests()).isEmpty();
     }
   }
 
@@ -265,11 +397,11 @@ class BranchSavedRunBusinessTest extends BusinessTest {
   @CsvSource(
       delimiter = '|',
       value = {
-        "5| |Run first has no step 5; show counts them from 0 to 4",
+        "5| |Run first has no step 5; its steps are 0 to 4",
         "4| |Run first ended with step 4; branch from an earlier one",
         "1|1|Step 1 is no lookup, so it has no result to change",
         "0|1|Step 0 is no lookup, so it has no result to change",
-        "2|2|Step 2 holds these lookups: 1 read_provision; choose one with --call"
+        "2|2|Step 2 holds these lookups: 1 read_provision; choose one by its number"
       })
   void shouldRefuseAStepItCannotGoOnFrom(String step, Integer call, String message)
       throws Exception {
@@ -301,6 +433,8 @@ class BranchSavedRunBusinessTest extends BusinessTest {
         .hasMessage(
             "Run first was saved with other models, another prompt or another corpus; ask its"
                 + " question again to branch from it");
+    assertThat(anthropic.messageRequests()).isEmpty();
+    assertThat(rows.runs()).isOne();
   }
 
   @Test
@@ -313,6 +447,8 @@ class BranchSavedRunBusinessTest extends BusinessTest {
 
     // then
     assertThat(thrown).hasMessage("Run first was saved without its question");
+    assertThat(anthropic.messageRequests()).isEmpty();
+    assertThat(rows.runs()).isOne();
   }
 
   @Test
@@ -325,6 +461,8 @@ class BranchSavedRunBusinessTest extends BusinessTest {
 
     // then
     assertThat(thrown).hasMessage("Run first is still going; branch once it has ended");
+    assertThat(anthropic.messageRequests()).isEmpty();
+    assertThat(rows.runs()).isOne();
   }
 
   @Test
@@ -351,7 +489,7 @@ class BranchSavedRunBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldSayWhichBranchBrokeOffWhenNoModelAnswers() {
+  void shouldSayWhichBranchBrokeOffWhenNoModelAnswers() throws Exception {
     // given
     anthropic.stubFailure(500);
 
@@ -362,6 +500,9 @@ class BranchSavedRunBusinessTest extends BusinessTest {
     assertThat(thrown)
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining(" in run ");
+    var branch = thrown.getMessage().replaceFirst(".* in run ", "");
+    assertThat(command.run("show", branch))
+        .contains("STOPPED, a branch cannot go on; branch again from its original\n");
     assertThat(rows.runs()).isEqualTo(2);
   }
 
