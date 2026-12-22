@@ -2,6 +2,7 @@ package com.agentlab.coach.infrastructure.engine;
 
 import com.agentlab.coach.domain.session.CoachReply;
 import com.agentlab.coach.domain.session.HeldSession;
+import com.agentlab.coach.domain.session.Summary;
 import com.agentlab.coach.domain.turn.FinalReply;
 import com.agentlab.coach.domain.turn.GivenConcepts;
 import com.agentlab.coach.domain.turn.ReplyValidator;
@@ -17,6 +18,7 @@ import com.agentlab.platform.run.RunOutcome;
 import java.util.Map;
 import java.util.Objects;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.model.ToolContext;
 
 final class TurnRunContext {
@@ -68,18 +70,18 @@ final class TurnRunContext {
     finalAnswer.record(reply);
   }
 
-  TurnRun outcome() {
+  TurnRun outcome(@Nullable Summary summary) {
     var stop = run.stopOutcome();
     if (stop.filter(RunOutcome.GUARD_TRIPPED::equals).isPresent()) {
       return new TurnRun.Stopped(id(), RunOutcome.GUARD_TRIPPED);
     }
     return finalAnswer
         .answer()
-        .map(this::ended)
+        .map(answer -> ended(answer, summary))
         .orElseGet(() -> new TurnRun.Stopped(id(), stop.orElse(RunOutcome.INVALID_ANSWER)));
   }
 
-  private TurnRun ended(FinalReply answer) {
+  private TurnRun ended(FinalReply answer, @Nullable Summary summary) {
     if (!finalAnswer.problems().isEmpty()) {
       return new TurnRun.Stopped(id(), RunOutcome.INVALID_ANSWER);
     }
@@ -88,6 +90,6 @@ final class TurnRunContext {
         missingPart == null
             ? CoachReply.answered(Objects.requireNonNull(answer.text()), answer.concepts())
             : CoachReply.outsideTheCourse(missingPart);
-    return new TurnRun.Replied(id(), reply);
+    return new TurnRun.Replied(id(), summary, reply);
   }
 }

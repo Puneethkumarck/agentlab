@@ -21,6 +21,7 @@ dependencies {
 
   testImplementation project(':platform-test')
   testImplementation testFixtures(project(':platform-test'))
+  businessTestImplementation libs.opentelemetry.sdk.testing
   testFixturesApi project(':platform-test')
   testFixturesApi project(':platform-core')
   testFixturesApi libs.wiremock.standalone

@@ -6,6 +6,7 @@ import com.agentlab.coach.api.model.SessionResponse;
 import com.agentlab.coach.api.model.TurnResponse;
 
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpMethod;
@@ -51,6 +52,10 @@ public final class CoachClient {
 
   public TurnResponse send(SessionResponse session, String message, @Nullable String material) {
     return turn(path(session), new SendTurnRequest(message, material)).body(TurnResponse.class);
+  }
+
+  public void sendMessages(SessionResponse session, int first, int last) {
+    IntStream.rangeClosed(first, last).forEach(number -> send(session, "Message " + number + "."));
   }
 
   public ResponseEntity<ApiError> refusedTurn(SessionResponse session, String message) {

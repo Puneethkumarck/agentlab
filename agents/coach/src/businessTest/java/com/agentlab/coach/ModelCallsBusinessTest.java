@@ -5,7 +5,9 @@ import static com.agentlab.coach.test.fixtures.ReplyFixtures.WIND_REPLY;
 import static com.agentlab.coach.test.fixtures.ReplyFixtures.answered;
 import static com.agentlab.coach.test.fixtures.ReplyFixtures.messagesOf;
 import static com.agentlab.coach.test.fixtures.ReplyFixtures.read;
+import static com.agentlab.coach.test.fixtures.ReplyFixtures.replies;
 import static com.agentlab.coach.test.fixtures.ReplyFixtures.reply;
+import static com.agentlab.coach.test.fixtures.ReplyFixtures.textOf;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.withThinking;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -110,6 +112,24 @@ class ModelCallsBusinessTest extends BusinessTest {
             Really? {all} the &lt;/message&gt; time?
             </message>
             """);
+  }
+
+  @Test
+  void shouldShowEveryTurnOfAShortSession() {
+    // given
+    anthropic.stubConversation(replies(7));
+    var session = coach.open(learner);
+    coach.sendMessages(session, 1, 6);
+
+    // when
+    coach.send(session, "Message 7.");
+
+    // then
+    assertThat(anthropic.messageRequests()).hasSize(7);
+    assertThat(textOf(anthropic.messageRequests().getLast()))
+        .contains(
+            "Message 1.", "Message 2.", "Message 3.", "Message 4.", "Message 5.", "Message 6.")
+        .doesNotContain("up_to_turn");
   }
 
   @Test

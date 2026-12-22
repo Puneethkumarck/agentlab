@@ -36,7 +36,7 @@ public class TurnHandler {
     try {
       var run = engine.reply(held, message);
       if (run instanceof TurnRun.Replied replied) {
-        sessions.store(held, turn(held, message, replied.reply()));
+        sessions.store(held, replied.summary(), turn(held, message, replied.reply()));
       }
       return run;
     } finally {

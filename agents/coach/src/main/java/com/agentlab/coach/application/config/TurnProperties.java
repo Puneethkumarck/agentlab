@@ -14,7 +14,10 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("coach.turn")
 public record TurnProperties(
-    @NotNull @Valid Prompt prompt, @NotNull Run run, @NotNull Duration leaseMargin) {
+    @NotNull @Valid Prompt prompt,
+    @NotNull Run run,
+    @NotNull Compaction compaction,
+    @NotNull Duration leaseMargin) {
 
   public TurnProperties {
     if (leaseMargin.isNegative()) {
@@ -27,7 +30,21 @@ public record TurnProperties(
     return run.timeout().plus(leaseMargin);
   }
 
-  public record Prompt(@NotBlank String systemVersion, @NotBlank String turnVersion) {}
+  public record Prompt(
+      @NotBlank String systemVersion,
+      @NotBlank String turnVersion,
+      @NotBlank String summaryVersion) {}
+
+  public record Compaction(int aboveTokens, int turnsKept) {
+
+    public Compaction {
+      if (aboveTokens < 1 || turnsKept < 1) {
+        throw new IllegalArgumentException(
+            "coach.turn.compaction needs positive numbers: above-tokens %d, turns-kept %d"
+                .formatted(aboveTokens, turnsKept));
+      }
+    }
+  }
 
   public record Run(int maxSteps, long tokenBudget, Duration timeout) {
 

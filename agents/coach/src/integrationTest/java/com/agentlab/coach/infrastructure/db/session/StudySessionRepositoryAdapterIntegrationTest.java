@@ -1,6 +1,7 @@
 package com.agentlab.coach.infrastructure.db.session;
 
 import static com.agentlab.coach.test.fixtures.SessionFixtures.MONDAY;
+import static com.agentlab.coach.test.fixtures.SessionFixtures.storeNext;
 import static com.agentlab.coach.test.fixtures.SessionFixtures.turn;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -18,6 +19,7 @@ import com.agentlab.coach.domain.session.Learner;
 import com.agentlab.coach.domain.session.LearnerMessage;
 import com.agentlab.coach.domain.session.StudySession;
 import com.agentlab.coach.domain.session.StudySessionRepository;
+import com.agentlab.coach.domain.session.Summary;
 import com.agentlab.coach.test.config.MovableClock;
 import com.agentlab.coach.test.config.MovableClockConfiguration;
 
@@ -187,8 +189,8 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
             .message(new LearnerMessage("What does it say?", "Kites <b>fly</b>.\n\"Really\" 🪁"))
             .build();
     var second = turn(2).toBuilder().reply(CoachReply.outsideTheCourse("how to sail")).build();
-    sessions.store(sessions.hold(learner, id, LEASE).orElseThrow(), first);
-    sessions.store(sessions.hold(learner, id, LEASE).orElseThrow(), second);
+    sessions.store(sessions.hold(learner, id, LEASE).orElseThrow(), null, first);
+    sessions.store(sessions.hold(learner, id, LEASE).orElseThrow(), null, second);
 
     // when
     var turns = sessions.read(learner, id).orElseThrow().turns();
@@ -201,7 +203,7 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
   void shouldGiveTheHeldSessionWithItsTurns() {
     // given
     var id = sessions.open(learner).id();
-    sessions.store(sessions.hold(learner, id, LEASE).orElseThrow(), turn(1));
+    sessions.store(sessions.hold(learner, id, LEASE).orElseThrow(), null, turn(1));
 
     // when
     var held = sessions.hold(learner, id, LEASE).orElseThrow();
@@ -259,7 +261,7 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
     sessions.release(crashed);
 
     // when
-    sessions.store(next, turn(1));
+    sessions.store(next, null, turn(1));
 
     // then
     assertThat(sessions.read(learner, id).orElseThrow().turns()).containsExactly(turn(1));
@@ -274,7 +276,7 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
     sessions.hold(learner, id, LEASE);
 
     // when
-    var refused = catchThrowable(() -> sessions.store(late, turn(1)));
+    var refused = catchThrowable(() -> sessions.store(late, null, turn(1)));
 
     // then
     assertThat(refused).isInstanceOf(TurnNotStoredException.class);
@@ -289,10 +291,66 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
     var stale = new HeldSession(held.session(), held.runId(), held.version() + 1);
 
     // when / then
-    assertThatThrownBy(() -> sessions.store(stale, turn(1)))
+    assertThatThrownBy(() -> sessions.store(stale, null, turn(1)))
         .isInstanceOf(TurnNotStoredException.class);
     assertThatThrownBy(() -> sessions.close(learner, id))
         .isInstanceOf(TurnInProgressException.class);
     assertThat(sessions.read(learner, id).orElseThrow().turns()).isEmpty();
+  }
+
+  @Test
+  void shouldKeepEveryTurnBesideASummary() {
+    // given
+    var session = sessions.open(learner);
+    storeNext(sessions, session, null, turn(1, "wind"));
+    storeNext(sessions, session, null, turn(2));
+    storeNext(sessions, session, null, turn(3));
+    var summary = new Summary("Ada reads the wind.", 1);
+
+    // when
+    storeNext(sessions, session, summary, turn(4));
+
+    // then
+    assertThat(sessions.read(learner, session.id()).orElseThrow())
+        .returns(List.of(turn(1, "wind"), turn(2), turn(3), turn(4)), StudySession::turns)
+        .returns(summary, StudySession::summary)
+        .returns(List.of(turn(2), turn(3), turn(4)), StudySession::shownTurns);
+  }
+
+  @Test
+  void shouldShowTheNewestOfTwoSummaries() {
+    // given
+    var session = sessions.open(learner);
+    storeNext(sessions, session, null, turn(1));
+    storeNext(sessions, session, null, turn(2));
+    storeNext(sessions, session, new Summary("The first turn.", 1), turn(3));
+    storeNext(sessions, session, null, turn(4));
+    var second = new Summary("The first three turns.", 3);
+
+    // when
+    storeNext(sessions, session, second, turn(5));
+
+    // then
+    assertThat(sessions.read(learner, session.id()).orElseThrow())
+        .returns(List.of(turn(1), turn(2), turn(3), turn(4), turn(5)), StudySession::turns)
+        .returns(second, StudySession::summary)
+        .returns(List.of(turn(4), turn(5)), StudySession::shownTurns);
+  }
+
+  @Test
+  void shouldStoreNoSummaryWithoutItsTurn() {
+    // given
+    var session = sessions.open(learner);
+    storeNext(sessions, session, null, turn(1));
+    storeNext(sessions, session, null, turn(2));
+    var held = sessions.hold(learner, session.id(), LEASE).orElseThrow();
+    var stale = new HeldSession(held.session(), held.runId(), held.version() - 1);
+
+    // when
+    var refused = catchThrowable(() -> sessions.store(stale, new Summary("Early.", 1), turn(3)));
+
+    // then
+    assertThat(refused).isInstanceOf(TurnNotStoredException.class);
+    assertThat(sessions.read(learner, session.id())).contains(held.session());
   }
 }

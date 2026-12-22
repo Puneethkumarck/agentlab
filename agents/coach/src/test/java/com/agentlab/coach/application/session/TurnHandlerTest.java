@@ -17,6 +17,7 @@ import com.agentlab.coach.domain.session.HeldSession;
 import com.agentlab.coach.domain.session.LearnerMessage;
 import com.agentlab.coach.domain.session.StudySession;
 import com.agentlab.coach.domain.session.StudySessionRepository;
+import com.agentlab.coach.domain.session.Summary;
 import com.agentlab.coach.domain.turn.TurnEngine;
 import com.agentlab.coach.domain.turn.TurnRun;
 import com.agentlab.platform.run.RunOutcome;
@@ -39,8 +40,9 @@ class TurnHandlerTest {
   private static final LearnerMessage MESSAGE = new LearnerMessage("Message 2", null);
   private static final TurnProperties PROPERTIES =
       new TurnProperties(
-          new TurnProperties.Prompt("v1", "v1"),
+          new TurnProperties.Prompt("v1", "v1", "v1"),
           new TurnProperties.Run(8, 60_000, Duration.ofMinutes(2)),
+          new TurnProperties.Compaction(12_000, 4),
           Duration.ofMinutes(1));
 
   private final StudySession session =
@@ -61,7 +63,8 @@ class TurnHandlerTest {
   @Test
   void shouldStoreTheNextTurnAndReleaseTheSession() {
     // given
-    var run = new TurnRun.Replied(held.runId(), turn(2, "wind").reply());
+    var summary = new Summary("Ada reads the wind.", 1);
+    var run = new TurnRun.Replied(held.runId(), summary, turn(2, "wind").reply());
     given(sessions.hold(ADA, session.id(), Duration.ofMinutes(3))).willReturn(Optional.of(held));
     given(engine.reply(held, MESSAGE)).willReturn(run);
 
@@ -70,7 +73,7 @@ class TurnHandlerTest {
 
     // then
     assertThat(ended).isEqualTo(run);
-    then(sessions).should().store(held, turn(2, "wind"));
+    then(sessions).should().store(held, summary, turn(2, "wind"));
     then(sessions).should().release(held);
   }
 
@@ -93,11 +96,11 @@ class TurnHandlerTest {
   @Test
   void shouldFailInsteadOfGivingAReplyThatWasNotStored() {
     // given
-    var run = new TurnRun.Replied(held.runId(), turn(2).reply());
+    var run = new TurnRun.Replied(held.runId(), null, turn(2).reply());
     var notStored = TurnNotStoredException.holdLost(held);
     given(sessions.hold(ADA, session.id(), Duration.ofMinutes(3))).willReturn(Optional.of(held));
     given(engine.reply(held, MESSAGE)).willReturn(run);
-    willThrow(notStored).given(sessions).store(held, turn(2));
+    willThrow(notStored).given(sessions).store(held, null, turn(2));
 
     // when
     var thrown = catchThrowable(() -> handler.send(ADA, session.id(), MESSAGE));
