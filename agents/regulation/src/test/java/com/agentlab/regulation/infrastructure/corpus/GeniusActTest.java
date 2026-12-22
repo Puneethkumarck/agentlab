@@ -130,7 +130,12 @@ class GeniusActTest {
     assertThat(law.structure().terms())
         .extracting(DefinedTerm::term)
         .contains("payment stablecoin", "permitted payment stablecoin issuer", "home State")
-        .doesNotContain("security", "commodity");
+        .hasSize(39)
+        .doesNotContain("security", "commodity", "State depository institution");
+    assertThat(law.structure().terms())
+        .filteredOn(term -> "digital asset service provider".equals(term.term()))
+        .extracting(term -> term.definition().toString())
+        .containsExactly("genius:2(7)");
   }
 
   @Test
@@ -163,6 +168,7 @@ class GeniusActTest {
         "9(c)|Countering America’s Adversaries Through Sanctions Act:"
             + " sections 261 and 262 (Public Law 115–44; 131 Stat. 934)",
         "17(b)|Investment Company Act of 1940: 15 U.S.C. 80a–1 et seq.",
+        "17(b)(1)|Investment Company Act of 1940: section 2(a)(36) (15 U.S.C. 80a–2(a)(36));2",
         "17(a)|Investment Advisers Act of 1940: section 202(a)(18) (15 U.S.C. 80b–2(a)(18));2",
         "11(d)(1)|not understood: subsection (a);not understood: paragraph (1);"
             + "not understood: subsection (e)",

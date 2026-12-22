@@ -98,6 +98,11 @@ class UsReferencesTest {
         "under clause (i)|clause (i)",
         "under section 5 of that Act|section 5 of that Act",
         "under section 208 of that title|section 208 of that title",
+        "under chapter 53 of such title|chapter 53 of such title",
+        "under title I of this Act|title I of this Act",
+        "under title I of the Harbour Act|title I of the Harbour Act",
+        "as defined in such section 5|section 5",
+        "section 5 of the Act|section 5 of the Act",
         "under subsection (a) of the first schedule|subsection (a) of the first schedule",
       })
   void shouldNotGuessWhatItCannotRead(String text, String expected) {
@@ -130,6 +135,12 @@ class UsReferencesTest {
             + "Code of Federal Regulations: sections 2.702 and 2.802 of title 5",
         "section 5 of the Canal Act (Public Law 91–508; 84 Stat. 11)|"
             + "Canal Act: section 5 (Public Law 91–508; 84 Stat. 11)",
+        "the Harbour Commission, the Canal Act (LINK) applies|Canal Act: 12 U.S.C. 1813",
+        "The Board and the Canal Act (LINK) apply|Canal Act: 12 U.S.C. 1813",
+        "section 5 of the Canal Act Amendments of 1970 (LINK)|"
+            + "Canal Act Amendments of 1970: section 5 (12 U.S.C. 1813)",
+        "The Canal Act is old. See section 5 of the Act (LINK)|Canal Act: section 5 (12 U.S.C. 1813)",
+        "see <ref href='/us/stat/84/11'>84 Stat. 11</ref>|84 Stat. 11: 84 Stat. 11",
         "the Canal Act (Public Law 91–508)|Canal Act: Public Law 91–508",
       })
   void shouldKeepAnotherLawOutside(String text, String expected) {
@@ -138,6 +149,18 @@ class UsReferencesTest {
 
     // then
     assertThat(writtenReferences(act)).containsExactly(expected);
+  }
+
+  @Test
+  void shouldResolveAPlaceOfItsOwnJoinedToASectionOfAnotherLaw() {
+    // given
+    var file = harbourSaying(Map.of("4/b", "under subsection (a) and section 5 of the Canal Act"));
+
+    // when
+    var act = reader.read(details(), file);
+
+    // then
+    assertThat(writtenReferences(act)).containsExactly("4(a)", "Canal Act: section 5");
   }
 
   @Test

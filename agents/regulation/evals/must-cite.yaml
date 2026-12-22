@@ -198,13 +198,14 @@ answers:
         quote: is obligated to convert, redeem, or repurchase for a fixed amount of monetary value
       - provision: genius:2(22)(A)(ii)(II)
         quote: a stable value relative to the value of a fixed amount of monetary value
-  # Section 3(b) forbids it and points to section 18, which holds the exception.
+  # Section 3(b)(2) sets the condition for coins from abroad and points to section 18, which lifts the
+  # prohibitions.
   foreign-coin-in-the-us:
     kind: second-provision
     decides: true
     must-cite:
-      - provision: genius:3(b)
-        quote: shall be unlawful for
+      - provision: genius:3(b)(2)
+        quote: has the technological capability to comply, and will comply
       - provision: genius:18(a)
         quote: The prohibitions under section 3 shall not apply to a foreign payment stablecoin issuer
         points-together: ["genius:18(a)(1)", "genius:18(a)(2)", "genius:18(a)(3)", "genius:18(a)(4)"]

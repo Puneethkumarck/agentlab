@@ -47,6 +47,14 @@ class UsActReaderTest {
             law(section("1", level("subsection", "9/a", content("x")))),
             "harbour:1(a)"),
         Arguments.of(
+            "an identifier that only starts like its section's",
+            law(section("1", level("subsection", "10/a", content("x")))),
+            "harbour:1(a)"),
+        Arguments.of(
+            "a section inside a title",
+            law(section("1", content("x")), "<title>" + section("101", content("y")) + "</title>"),
+            "harbour"),
+        Arguments.of(
             "two provisions with one address",
             law(
                 section(
@@ -177,6 +185,25 @@ class UsActReaderTest {
     // then
     assertThat(act.structure().terms())
         .containsExactly(term("quay", "harbour:2(1)"), term("pier", "harbour:2(1)"));
+  }
+
+  @Test
+  void shouldTakeOnlyTheTermsThatAMarkedProvisionDefines() {
+    // given
+    var borrowed =
+        "<paragraph role=\"definitions\" identifier=\"/us/pl/1/2/s2/1\"><num value=\"1\">(1) </num>"
+            + "<content>In this Act, the term “<term>quay</term>” has the meaning given the term"
+            + " “<term>wharf</term>” in the Canal Act.</content></paragraph>";
+    var reported =
+        "<paragraph role=\"definitions\" identifier=\"/us/pl/1/2/s2/2\"><num value=\"2\">(2) </num>"
+            + "<content>advice on the scope of the term “<term>pier</term>” and its use.</content>"
+            + "</paragraph>";
+
+    // when
+    var act = reader.read(details(), law(section("2", borrowed + reported)));
+
+    // then
+    assertThat(act.structure().terms()).containsExactly(term("quay", "harbour:2(1)"));
   }
 
   @ParameterizedTest(name = "{0}")
