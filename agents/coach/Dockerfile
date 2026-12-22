@@ -19,4 +19,5 @@ COPY --from=build /extracted/application/ ./
 COPY agents/coach/course ./course
 USER coach
 EXPOSE 8080
-ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
+# The embedding model loads native libraries.
+ENTRYPOINT ["java", "--enable-native-access=ALL-UNNAMED", "org.springframework.boot.loader.launch.JarLauncher"]

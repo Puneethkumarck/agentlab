@@ -1,6 +1,10 @@
 package com.agentlab.coach.infrastructure.engine.mapper;
 
+import static com.agentlab.coach.test.fixtures.EpisodeFixtures.GUSTS;
+import static com.agentlab.coach.test.fixtures.EpisodeFixtures.TREES;
+import static com.agentlab.coach.test.fixtures.EpisodeFixtures.episode;
 import static com.agentlab.coach.test.fixtures.ReviewFixtures.progress;
+import static com.agentlab.coach.test.fixtures.SessionFixtures.MONDAY;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.coach.domain.mastery.Progress;
@@ -11,9 +15,12 @@ import com.agentlab.coach.infrastructure.engine.FinalAnswerArguments;
 import com.agentlab.coach.infrastructure.engine.ProgressToolResult;
 import com.agentlab.coach.infrastructure.engine.ProgressToolResult.ConceptResult;
 import com.agentlab.coach.infrastructure.engine.ProposalArguments;
+import com.agentlab.coach.infrastructure.engine.RecallToolResult;
+import com.agentlab.coach.infrastructure.engine.RecallToolResult.RecalledSession;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
@@ -75,5 +82,20 @@ class ToolMapperTest {
                 List.of(
                     new ConceptResult("a", "READY", 94, List.of(), 1),
                     new ConceptResult("b", "WAITING", 20, List.of("a"), 1))));
+  }
+
+  @Test
+  void shouldGiveTheDayAndTheTextsOfARecalledSession() {
+    // given
+    var episode = episode(new UUID(0, 1), MONDAY);
+
+    // when
+    var result = mapper.toResult(List.of(episode));
+
+    // then
+    assertThat(result)
+        .isEqualTo(
+            new RecallToolResult(
+                List.of(new RecalledSession("2026-12-21", List.of("wind"), GUSTS, TREES))));
   }
 }

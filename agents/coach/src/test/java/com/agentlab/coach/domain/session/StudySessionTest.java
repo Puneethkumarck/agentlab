@@ -14,10 +14,13 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class StudySessionTest {
@@ -159,5 +162,25 @@ class StudySessionTest {
     // when / then
     assertThatThrownBy(() -> session.forkedAfter(turn, FORK, TUESDAY))
         .isInstanceOf(TurnNotFoundException.class);
+  }
+
+  static Stream<Arguments> sessionsWithAndWithoutTurnsOfTheirOwn() {
+    return Stream.of(
+        Arguments.of(emptySession(), false),
+        Arguments.of(sessionOfTurns(1), true),
+        Arguments.of(sessionOfTurns(2).forkedAfter(1, new UUID(0, 2), MONDAY), false),
+        Arguments.of(
+            sessionOfTurns(2).toBuilder().forkedFrom(new ForkPoint(new UUID(0, 2), 1)).build(),
+            true));
+  }
+
+  @ParameterizedTest
+  @MethodSource("sessionsWithAndWithoutTurnsOfTheirOwn")
+  void shouldNotCountCopiedTurnsAsItsOwn(StudySession session, boolean expected) {
+    // when
+    var own = session.hasTurnsOfItsOwn();
+
+    // then
+    assertThat(own).isEqualTo(expected);
   }
 }

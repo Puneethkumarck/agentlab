@@ -6,10 +6,8 @@ import static com.agentlab.coach.test.fixtures.SessionFixtures.turn;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import com.agentlab.coach.CoachIntegrationTest;
-import com.agentlab.coach.domain.exceptions.SessionAlreadyOpenException;
 import com.agentlab.coach.domain.exceptions.SessionClosedException;
 import com.agentlab.coach.domain.exceptions.TurnInProgressException;
 import com.agentlab.coach.domain.exceptions.TurnNotStoredException;
@@ -91,34 +89,39 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
   }
 
   @Test
-  void shouldNameTheOpenSessionWhenAnotherIsOpened() {
+  void shouldCloseTheOpenSessionWhenAnotherIsOpened() {
     // given
-    var opened = sessions.open(learner);
+    var first = sessions.open(learner);
+    clock.advance(Duration.ofHours(1));
 
     // when
-    var refused =
-        catchThrowableOfType(SessionAlreadyOpenException.class, () -> sessions.open(learner));
+    var second = sessions.open(learner);
 
     // then
-    assertThat(refused.open()).isEqualTo(opened.id());
+    var opened = MONDAY.plus(Duration.ofHours(1));
+    assertThat(second).isEqualTo(first.toBuilder().id(second.id()).openedAt(opened).build());
+    assertThat(sessions.read(learner, first.id()))
+        .contains(first.toBuilder().closedAt(opened).build());
   }
 
   @Test
   void shouldLeaveNothingOfASessionThatWasNotOpened() {
     // given
-    sessions.open(learner);
+    var open = sessions.open(learner);
+    sessions.hold(learner, open.id(), LEASE);
     var before = sql.fetchCount(sql.selectFrom("coach.ai_session"));
 
     // when
     var refused = catchThrowable(() -> sessions.open(learner));
 
     // then
-    assertThat(refused).isInstanceOf(SessionAlreadyOpenException.class);
+    assertThat(refused).isInstanceOf(TurnInProgressException.class);
     assertThat(sql.fetchCount(sql.selectFrom("coach.ai_session"))).isEqualTo(before);
+    assertThat(sessions.read(learner, open.id())).contains(open);
   }
 
   @Test
-  void shouldOpenOneSessionOfManyOpenedAtOnce() throws InterruptedException {
+  void shouldLeaveOneSessionOpenOfManyOpenedAtOnce() throws InterruptedException {
     // given
     try (var requests = Executors.newVirtualThreadPerTaskExecutor()) {
       // when
@@ -129,10 +132,77 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
     }
 
     // then
-    var open =
-        sql.fetchValue(
-            "SELECT count(*) FROM coach.learner_session WHERE learner = ?", learner.name());
-    assertThat(open).isEqualTo(1L);
+    var counts =
+        sql.fetchOne(
+            "SELECT count(*), count(*) FILTER (WHERE closed_at IS NULL) FROM"
+                + " coach.learner_session WHERE learner = ?",
+            learner.name());
+    assertThat(counts.intoList()).containsExactly(8L, 1L);
+  }
+
+  @Test
+  void shouldGiveASessionThatOwesAnEpisodeThreeTimes() {
+    // given
+    var session = sessions.open(learner);
+    storeNext(sessions, session, null, turn(1));
+    var closed = sessions.close(learner, session.id()).orElseThrow();
+
+    // when
+    var taken =
+        IntStream.range(0, 4).mapToObj(attempt -> sessions.takeWithoutEpisode(learner)).toList();
+
+    // then
+    assertThat(taken).containsExactly(List.of(closed), List.of(closed), List.of(closed), List.of());
+  }
+
+  @Test
+  void shouldGiveASessionWithAnUntriedEpisodeOnce() {
+    // given
+    var session = sessions.open(learner);
+    storeNext(sessions, session, null, turn(1));
+    var closed = sessions.close(learner, session.id()).orElseThrow();
+
+    // when
+    var taken =
+        IntStream.range(0, 2)
+            .mapToObj(attempt -> sessions.takeWithUntriedEpisode(learner))
+            .toList();
+
+    // then
+    assertThat(taken).containsExactly(List.of(closed), List.of());
+  }
+
+  @Test
+  void shouldGiveTheSessionThatWasClosedLastFirst() {
+    // given
+    var first = sessions.open(learner);
+    storeNext(sessions, first, null, turn(1));
+    clock.advance(Duration.ofHours(1));
+    var second = sessions.open(learner);
+    storeNext(sessions, second, null, turn(1));
+    clock.advance(Duration.ofHours(1));
+    sessions.open(learner);
+
+    // when
+    var taken = sessions.takeWithoutEpisode(learner);
+
+    // then
+    assertThat(taken).extracting(StudySession::id).containsExactly(second.id(), first.id());
+  }
+
+  @Test
+  void shouldOweNoEpisodeWithoutATurnOfItsOwn() {
+    // given
+    var session = sessions.open(learner);
+    storeNext(sessions, session, null, turn(1));
+    var fork = sessions.fork(learner, session.id(), 1).orElseThrow();
+    sessions.close(learner, fork.id());
+
+    // when
+    var taken = sessions.takeWithoutEpisode(learner);
+
+    // then
+    assertThat(taken).extracting(StudySession::id).containsExactly(session.id());
   }
 
   @Test

@@ -1,6 +1,8 @@
 package com.agentlab.coach;
 
 import static com.agentlab.coach.test.fixtures.ApiErrorFixtures.apiError;
+import static com.agentlab.coach.test.fixtures.EpisodeFixtures.TREES;
+import static com.agentlab.coach.test.fixtures.EpisodeFixtures.episodeReply;
 import static com.agentlab.coach.test.fixtures.ReplyFixtures.answered;
 import static com.agentlab.coach.test.fixtures.ReplyFixtures.messagesOf;
 import static com.agentlab.coach.test.fixtures.ReplyFixtures.read;
@@ -66,6 +68,7 @@ class ForksBusinessTest extends BusinessTest {
         read("toolu_0", "wind"),
         reply("toolu_1", "Reply 1.", "wind"),
         reply("toolu_2", "Reply 2."),
+        episodeReply("", TREES),
         reply("toolu_3", "Another way.", "wind"));
     var session = coach.open(learner);
     coach.sendMessages(session, 1, 2);
@@ -84,7 +87,15 @@ class ForksBusinessTest extends BusinessTest {
   @Test
   void shouldKeepTwoContinuationsAndAForkOfAForkApart() {
     // given
-    anthropic.stubConversation(replies(5));
+    anthropic.stubConversation(
+        reply("toolu_1", "Reply 1."),
+        reply("toolu_2", "Reply 2."),
+        episodeReply("", TREES),
+        reply("toolu_3", "Reply 3."),
+        episodeReply("", TREES),
+        reply("toolu_4", "Reply 4."),
+        episodeReply("", TREES),
+        reply("toolu_5", "Reply 5."));
     var session = coach.open(learner);
     coach.sendMessages(session, 1, 2);
     var first = coach.fork(session, 1);

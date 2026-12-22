@@ -1,6 +1,6 @@
 # Study coach (agent 5)
 
-The study coach teaches a course on building AI agents to one learner, in sessions of several turns. It replies from the course, and says so when the course does not cover something. It remembers what a learner says about themselves from one session to the next. It asks the course's questions again just before you would forget the answer. It checks your answer against the question's key points, and code turns that into a rating. It is being built: no real model has been measured yet (#278).
+The study coach teaches a course on building AI agents to one learner, in sessions of several turns. It replies from the course, and says so when the course does not cover something. It remembers what a learner says about themselves from one session to the next, and what each session was about. It asks the course's questions again just before you would forget the answer. It checks your answer against the question's key points, and code turns that into a rating. It is being built: no real model has been measured yet (#278).
 
 Its [words](CONTEXT.md), [error codes](ERRORS.md), [threat model](THREAT-MODEL.md) and [decisions](docs/adr) have their own pages.
 
@@ -45,13 +45,13 @@ A turn takes a `message` and, if you like, `material`: a text that is not your o
 - **`NOT_FOUND`:** the course does not cover what you asked.
 - **Anything else** is a run that [ended without an answer](ERRORS.md). Nothing of it is stored, so send the message again.
 
-A learner has one open session at a time, and a session takes one turn at a time. Sessions stay until you [delete everything](#what-it-remembers) about the learner.
+A learner has one open session at a time, so opening another one closes it. A session takes one turn at a time. Sessions stay until you [delete everything](#what-it-remembers) about the learner.
 
 **How a turn works:**
 
 1. Code reserves the session for this run, so that a second turn is refused before it costs anything.
 2. In a long session, the model first writes a [summary](#long-sessions) of the older turns.
-3. The model gets the course's list of concepts, what the coach [remembers](#what-it-remembers) of the learner, the earlier turns and the new message. It reads the notes it needs, one tool call for each.
+3. The model gets the course's list of concepts, what the coach [remembers](#what-it-remembers) of the learner, in the first turn what happened in the [last session](#earlier-sessions), the earlier turns and the new message. It reads the notes it needs, one tool call for each.
 4. It gives its reply with the concepts it used, and may propose memories. Code checks that it read them in this run, or that an earlier turn used them. A wrong reply can be repaired once.
 5. Code stores the accepted memories in one transaction with the message and the reply, which go to [Spring AI's session log](docs/adr/0001-a-turn-is-stored-whole-in-spring-ais-session-log.md).
 
@@ -102,7 +102,19 @@ curl -s -X DELETE localhost:8084/v1/learners/ada/memories/$memory
 curl -s -X DELETE localhost:8084/v1/learners/ada
 ```
 
-The first lists every memory with its quote, session and turn. The second deletes one for good, but the session still holds the message that it came from. The third deletes everything about the learner: memories, sessions and [reviews](#answer-questions).
+The first lists every memory with its quote, session and turn. The second deletes one for good, but the session still holds the message that it came from. The third deletes everything about the learner: memories, sessions, their episodes and [reviews](#answer-questions).
+
+### Earlier sessions
+
+When a session closes, one model call writes down what happened in it: the concepts it was about, what was hard for you and what comes next. The first turn of the next session starts with that. For anything older, ask, such as "What was hard for me when we talked about search?" The model then looks for it by meaning and by words, only in your own sessions.
+
+- **Closing and opening can take a few seconds,** and at most about a minute for each episode that is missing, because the next session needs it.
+- **When it cannot be written,** the session is closed all the same. It is tried again when the next session opens, three times in all.
+- **Handed-over material is left out,** as in a summary. A session without a turn has nothing to write down, and neither has a fork without a new turn.
+- **Code checks** that the concepts are in the course, and the guards check the text. What you say about yourself is [remembered](#what-it-remembers) in another way, with your words as proof.
+- **Looking back needs no other service.** The embedding model runs inside the agent, and one SQL statement merges both rankings, as in the [regulation assistant](../regulation/docs/adr/0003-provisions-are-searched-with-a-local-model-in-our-own-sql.md).
+
+How well it recalls has not been measured yet (#278).
 
 ### Long sessions
 
@@ -181,7 +193,7 @@ From the Agent Engineering Standards.
 | --- | --- | --- |
 | Layers | AG-H1 to AG-H6 | |
 | Models, prompts, tools, loop, output | AG-M, AG-P1, AG-P2, AG-P4 to AG-P9, AG-T1 to AG-T9, AG-L, AG-S | AG-P3 (#278) |
-| Context, retrieval and memory | AG-C1 (each run's trace), AG-C2 (but the last four turns stay word for word), AG-C3, AG-C4, AG-C5, AG-C7 | AG-C6 (#277) |
+| Context, retrieval and memory | AG-C1 (each run's trace), AG-C2 (but the last four turns stay word for word), AG-C3 to AG-C7 | |
 | Guardrails | AG-G1 to AG-G4, AG-G6, AG-G8 to AG-G10 | |
 | Observability | AG-O | |
 | Testing | AG-X1 to AG-X5, AG-X7 | AG-X6 (#279) |

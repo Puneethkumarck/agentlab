@@ -37,7 +37,6 @@ class ErrorCodesDocumentedTest {
             ErrorCodes.INTERNAL_ERROR,
             ErrorCodes.CONCEPT_NOT_FOUND,
             ErrorCodes.SESSION_NOT_FOUND,
-            ErrorCodes.SESSION_ALREADY_OPEN,
             ErrorCodes.SESSION_CLOSED,
             ErrorCodes.TURN_IN_PROGRESS,
             ErrorCodes.TURN_NOT_FOUND,

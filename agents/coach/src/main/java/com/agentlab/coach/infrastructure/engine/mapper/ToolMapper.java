@@ -1,6 +1,7 @@
 package com.agentlab.coach.infrastructure.engine.mapper;
 
 import com.agentlab.coach.domain.course.Concept;
+import com.agentlab.coach.domain.episode.Episode;
 import com.agentlab.coach.domain.mastery.ConceptProgress;
 import com.agentlab.coach.domain.mastery.Progress;
 import com.agentlab.coach.domain.memory.MemoryKind;
@@ -11,7 +12,11 @@ import com.agentlab.coach.infrastructure.engine.FinalAnswerArguments;
 import com.agentlab.coach.infrastructure.engine.ProgressToolResult;
 import com.agentlab.coach.infrastructure.engine.ProgressToolResult.ConceptResult;
 import com.agentlab.coach.infrastructure.engine.ProposalArguments;
+import com.agentlab.coach.infrastructure.engine.RecallToolResult;
+import com.agentlab.coach.infrastructure.engine.RecallToolResult.RecalledSession;
 
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
@@ -38,6 +43,18 @@ public interface ToolMapper {
   @Mapping(target = "id", source = "concept.id")
   @Mapping(target = "masteryPercent", source = "mastery", qualifiedByName = "wholePercent")
   ConceptResult toResult(ConceptProgress progress);
+
+  default RecallToolResult toResult(List<Episode> episodes) {
+    return new RecallToolResult(episodes.stream().map(this::toResult).toList());
+  }
+
+  @Mapping(target = "closedOn", source = "closedAt", qualifiedByName = "date")
+  RecalledSession toResult(Episode episode);
+
+  @Named("date")
+  default String date(Instant time) {
+    return time.atOffset(ZoneOffset.UTC).toLocalDate().toString();
+  }
 
   @Named("wholePercent")
   default int wholePercent(double probability) {

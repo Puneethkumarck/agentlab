@@ -15,9 +15,8 @@
 | <a id="agl-coa-0011"></a>AGL-COA-0011 | 200 | `MODEL_REFUSED`: the model declined to answer. |
 | <a id="agl-coa-0200"></a>AGL-COA-0200 | 404 | The course has no concept with this ID. `GET /v1/concepts` lists them. |
 | <a id="agl-coa-0201"></a>AGL-COA-0201 | 404 | The learner has no session with this ID. A session of another learner gets the same reply. |
-| <a id="agl-coa-0202"></a>AGL-COA-0202 | 409 | The learner has an open session. `details.errors.openSession` holds its ID. Go on with it, or close it first. |
 | <a id="agl-coa-0203"></a>AGL-COA-0203 | 409 | The session is closed, so it takes no more turns. Open another one, or fork it. |
-| <a id="agl-coa-0204"></a>AGL-COA-0204 | 409 | A turn is running in this session or, for a fork, in the session that is open; the message names it. Everything about a learner can only be deleted when none of their turns runs. Wait for its reply. After a crash, a session is free again within three minutes. |
+| <a id="agl-coa-0204"></a>AGL-COA-0204 | 409 | A turn is running in this session or, when you open or fork one, in the session that is open and would be closed; the message names it. Everything about a learner can only be deleted when none of their turns runs. Wait for its reply. After a crash, a session is free again within three minutes. |
 | <a id="agl-coa-0205"></a>AGL-COA-0205 | 404 | The session has no turn with this number, so it cannot be forked after it. Reading the session shows its turns. |
 | <a id="agl-coa-0206"></a>AGL-COA-0206 | 404 | The learner has no memory with this ID. A memory of another learner gets the same reply. |
 | <a id="agl-coa-0207"></a>AGL-COA-0207 | 404 | The course has no question with this ID. Get the next question to see which one to answer. |
@@ -26,6 +25,6 @@
 
 A code with status 200 is the `errorCode` of a run that ended without an answer. Except after `NOT_FOUND`, nothing of the turn is stored, so the same message can be sent again. After an answer to a question, no review is stored, and the question stays due.
 
-The model gets errors of its own from the tools, which no caller sees: `AGL-COA-0102` (no such concept), `0106` (no such tool), `0107` (the tool failed) and `0108` (the reply broke the rules).
+The model gets errors of its own from the tools, which no caller sees: `AGL-COA-0101` (a recall with an empty or too long query), `0102` (no such concept), `0106` (no such tool), `0107` (the tool failed) and `0108` (the reply broke the rules).
 
 A course that cannot be read, or that contradicts itself, has no code: the agent does not start, and its log says why.

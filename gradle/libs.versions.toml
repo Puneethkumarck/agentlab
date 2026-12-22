@@ -79,7 +79,7 @@ spring-ai-starter-openai = { module = "org.springframework.ai:spring-ai-starter-
 resilience4j-circuitbreaker = { module = "io.github.resilience4j:resilience4j-circuitbreaker" }
 json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
-# Agent 4 only: an embedding model that runs in the JVM (agents/regulation/docs/adr/0003).
+# Agents 4 and 5: an embedding model that runs in the JVM (agents/regulation/docs/adr/0003).
 langchain4j-bge-small-en = { module = "dev.langchain4j:langchain4j-embeddings-bge-small-en-v15-q", version.ref = "langchain4j-embeddings" }
 slack-api-client = { module = "com.slack.api:slack-api-client", version.ref = "slack" }
 java-websocket = { module = "org.java-websocket:Java-WebSocket", version.ref = "websocket" }
