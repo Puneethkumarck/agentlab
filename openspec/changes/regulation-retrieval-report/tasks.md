@@ -9,8 +9,8 @@
 
 - [x] 2.1 What counts as found, and the counts for each list, test-first with ranks set by hand
 - [x] 2.2 The report as text, test-first
-- [ ] 2.3 The `eval` source set and the `retrievalReport` task; the report written from MiCA and committed
+- [x] 2.3 The `eval` source set and the `retrievalReport` task; the report written from MiCA and committed
 
 ## 3. Telling the reader
 
-- [ ] 3.1 The README: the questions, that an agent drafted them, the report and what it shows; the task in `harness.md`
+- [x] 3.1 The README: the questions, that an agent drafted them, the report and what it shows; the task in `harness.md`
