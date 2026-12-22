@@ -1,9 +1,9 @@
 package com.agentlab.regulation.infrastructure.corpus;
 
+import static com.agentlab.regulation.test.fixtures.ProvisionTextFixtures.withAllBelow;
 import static java.util.stream.Collectors.joining;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.agentlab.regulation.domain.corpus.HeldProvision;
 import com.agentlab.regulation.domain.corpus.ProvisionPart;
 import com.agentlab.regulation.domain.corpus.ProvisionText;
 import com.agentlab.regulation.test.fixtures.ProvisionTextFixtures;
@@ -12,7 +12,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -30,14 +29,7 @@ class MicaPartsTest {
             .parse("mica", Files.readString(Path.of("corpus/mica-2024-01-09.xhtml"))).stream()
                 .map(ProvisionTextFixtures::held)
                 .toList();
-    texts = held.stream().map(root -> ProvisionText.of(withAllBelow(root, held).toList())).toList();
-  }
-
-  private static Stream<HeldProvision> withAllBelow(HeldProvision root, List<HeldProvision> held) {
-    var below = root.address() + "(";
-    return held.stream()
-        .filter(provision ->
-            provision.equals(root) || provision.address().toString().startsWith(below));
+    texts = held.stream().map(root -> ProvisionText.of(withAllBelow(root, held))).toList();
   }
 
   @ParameterizedTest

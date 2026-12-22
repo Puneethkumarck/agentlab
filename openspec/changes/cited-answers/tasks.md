@@ -10,13 +10,13 @@ Each group: tests first, in a commit of their own, then the code.
 
 ## 2. What may be cited
 
-- [ ] 2.1 `GivenProvisions`: pieces by step, provisions given in full, whether a text named an act
-- [ ] 2.2 `AnswerValidator`: every problem of the requirement "An invalid answer is repaired once", and outside acts
+- [x] 2.1 `GivenProvisions`: pieces by step, provisions given in full, whether a text named an act
+- [x] 2.2 `AnswerValidator`: every problem of the requirement "An invalid answer is repaired once", and outside acts
 
 ## 3. Lookups
 
-- [ ] 3.1 `ProvisionLookup`: search with whole and shortened results, read by part, the limit to acts
-- [ ] 3.2 It replaces `SearchHandler`, also for the search endpoint
+- [x] 3.1 `ProvisionLookup`: search with whole and shortened results, read by part, the limit to acts
+- [x] 3.2 It replaces `SearchHandler`, also for the search endpoint
 
 ## 4. The loop
 

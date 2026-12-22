@@ -64,6 +64,14 @@ public final class ProvisionTextFixtures {
         .build();
   }
 
+  public static List<HeldProvision> withAllBelow(HeldProvision root, List<HeldProvision> held) {
+    var below = root.address() + "(";
+    return held.stream()
+        .filter(
+            provision -> provision.equals(root) || provision.address().toString().startsWith(below))
+        .toList();
+  }
+
   public static HeldProvision held(Provision provision) {
     return HeldProvision.builder()
         .address(provision.address())

@@ -22,7 +22,8 @@ class GivenProvisionsTest {
   private final GivenProvisions given = new GivenProvisions();
 
   @ParameterizedTest
-  @ValueSource(strings = {"lantern:3(1)", "lantern:3(1)(a)", "lantern:3(1)(b)", "lantern:3(1)(b)(i)"})
+  @ValueSource(
+      strings = {"lantern:3(1)", "lantern:3(1)(a)", "lantern:3(1)(b)", "lantern:3(1)(b)(i)"})
   void shouldCountAProvisionAndAllThatIsInItOnceItWasGivenWhole(String address) {
     // given
     given.add(duties(), duties().parts(WHOLE).getFirst(), 1);
