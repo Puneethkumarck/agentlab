@@ -79,6 +79,25 @@ class CommittedKeyTest {
   }
 
   @Test
+  void shouldAskAboutUsLawAloneAndTogetherWithEuLaw() {
+    // when
+    var actsOfEachAnswer =
+        KEY.answers().values().stream()
+            .map(answer ->
+                answer.mustCite().stream()
+                    .map(cited -> ProvisionAddress.parse(cited.provision()).act())
+                    .collect(toSet()))
+            .filter(acts -> acts.contains("genius"))
+            .toList();
+
+    // then
+    assertThat(actsOfEachAnswer).hasSizeGreaterThanOrEqualTo(6);
+    assertThat(actsOfEachAnswer)
+        .filteredOn(acts -> acts.contains("mica") || acts.contains("emd"))
+        .hasSizeGreaterThanOrEqualTo(3);
+  }
+
+  @Test
   void shouldNameAnOutsideActThatNoPlannedActIs() {
     // when
     var outsideActs =
