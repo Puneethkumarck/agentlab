@@ -98,6 +98,17 @@ public final class ActFixtures {
         .build();
   }
 
+  public static Provision[] provisionsWithLookalikes() {
+    var article = ProvisionAddress.ofArticle("lamps", "1");
+    return new Provision[] {
+      provision(article, ProvisionKind.ARTICLE),
+      provision(article.child("1"), ProvisionKind.PARAGRAPH),
+      provision(article.child("1").child("a"), ProvisionKind.POINT),
+      provision(article.child("10"), ProvisionKind.PARAGRAPH),
+      provision(ProvisionAddress.ofArticle("lamps", "10"), ProvisionKind.ARTICLE)
+    };
+  }
+
   public static Act actWithARepeatedAddress(String key) {
     var article = provision(ProvisionAddress.ofArticle(key, "1"), ProvisionKind.ARTICLE);
     return new Act(details(key), List.of(article, article), ActStructure.none());

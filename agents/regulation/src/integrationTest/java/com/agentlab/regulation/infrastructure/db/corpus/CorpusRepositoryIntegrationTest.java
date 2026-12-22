@@ -1,10 +1,13 @@
 package com.agentlab.regulation.infrastructure.db.corpus;
 
 import static com.agentlab.regulation.test.fixtures.ActFixtures.act;
+import static com.agentlab.regulation.test.fixtures.ActFixtures.actOf;
 import static com.agentlab.regulation.test.fixtures.ActFixtures.actWithARepeatedAddress;
 import static com.agentlab.regulation.test.fixtures.ActFixtures.actWithAStructure;
 import static com.agentlab.regulation.test.fixtures.ActFixtures.details;
+import static com.agentlab.regulation.test.fixtures.ActFixtures.provisionsWithLookalikes;
 import static com.agentlab.regulation.test.fixtures.ActFixtures.searchable;
+import static com.agentlab.regulation.test.fixtures.ProvisionTextFixtures.held;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.awaitility.Awaitility.await;
@@ -12,6 +15,7 @@ import static org.awaitility.Awaitility.await;
 import com.agentlab.regulation.RegulationIntegrationTest;
 import com.agentlab.regulation.domain.corpus.CorpusRepository;
 import com.agentlab.regulation.domain.corpus.HeldAct;
+import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -47,6 +51,46 @@ class CorpusRepositoryIntegrationTest extends RegulationIntegrationTest {
     // then
     assertThat(held)
         .containsExactly(new HeldAct(details("lamps"), 2), new HeldAct(details("bells"), 2));
+  }
+
+  @Test
+  void shouldGiveAProvisionWithAllThatIsBelowItInOrder() {
+    // given
+    var provisions = provisionsWithLookalikes();
+    repository.replaceUnlessStored("tens", () -> List.of(searchable(actOf("lamps", provisions))));
+
+    // when
+    var held = repository.withAllBelow(ProvisionAddress.parse("lamps:1"));
+
+    // then
+    assertThat(held)
+        .extracting(provision -> provision.address().toString())
+        .containsExactly("lamps:1", "lamps:1(1)", "lamps:1(1)(a)", "lamps:1(10)");
+    assertThat(held.getFirst()).isEqualTo(held(provisions[0]));
+  }
+
+  @Test
+  void shouldGiveNothingForAProvisionThatIsNotHeld() {
+    // when
+    var held = repository.withAllBelow(ProvisionAddress.parse("lamps:99"));
+
+    // then
+    assertThat(held).isEmpty();
+  }
+
+  @Test
+  void shouldGiveTheProvisionsAboveFromTheArticleDown() {
+    // given
+    var provisions = provisionsWithLookalikes();
+    repository.replaceUnlessStored("tens", () -> List.of(searchable(actOf("lamps", provisions))));
+
+    // when
+    var above = repository.above(ProvisionAddress.parse("lamps:1(1)(a)"));
+
+    // then
+    assertThat(above)
+        .extracting(provision -> provision.address().toString())
+        .containsExactly("lamps:1", "lamps:1(1)");
   }
 
   @Test

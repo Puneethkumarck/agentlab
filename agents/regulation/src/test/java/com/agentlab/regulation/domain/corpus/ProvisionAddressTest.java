@@ -72,6 +72,25 @@ class ProvisionAddressTest {
   }
 
   @Test
+  void shouldReadAnAddressSomeoneElseWrote() {
+    // when
+    var read = ProvisionAddress.read(" mica:36(1)(a) ");
+
+    // then
+    assertThat(read).contains(new ProvisionAddress("mica", "36", List.of("1", "a")));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"", "Article 3", "MiCA Art. 36(1)", "mica:36(1"})
+  void shouldReadNothingFromWhatIsNoAddress(String text) {
+    // when
+    var read = ProvisionAddress.read(text);
+
+    // then
+    assertThat(read).isEmpty();
+  }
+
+  @Test
   void shouldWriteItsPinpointWithTheActsShortName() {
     // given
     var point = new ProvisionAddress("mica", "36", List.of("1", "a"));
