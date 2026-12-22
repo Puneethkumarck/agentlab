@@ -27,7 +27,7 @@ final class AnswerText {
   }
 
   static String notFound(String missingPart, @Nullable String outsideAct) {
-    var missing = NOT_FOUND + missingPart;
+    var missing = NOT_FOUND + missingPart.replaceAll("\\R", " ");
     return outsideAct == null ? missing : missing + "\n" + OUTSIDE_ACT + outsideAct;
   }
 

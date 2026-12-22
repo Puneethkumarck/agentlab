@@ -98,9 +98,7 @@ tasks.register('eval', JavaExec) {
   jvmArgs nativeAccess
   def apiKey = providers.environmentVariable('ANTHROPIC_API_KEY')
   onlyIf('ANTHROPIC_API_KEY is set, or a saved run is named') {
-    def wanted = it.args.any {
-      !it.startsWith('--')
-    } || apiKey.getOrElse('').trim()
+    def wanted = it.args || apiKey.getOrElse('').trim()
     if (!wanted) {
       logger.lifecycle('Eval skipped: set ANTHROPIC_API_KEY to run the paid eval (AG-E12).')
     }

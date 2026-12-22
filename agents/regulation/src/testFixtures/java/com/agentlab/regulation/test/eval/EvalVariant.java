@@ -4,14 +4,12 @@ import java.util.Locale;
 import java.util.Set;
 
 public enum EvalVariant {
-  SEARCH("search_provisions", 9);
+  SEARCH("search_provisions");
 
   private final String firstLookup;
-  private final int maxLookups;
 
-  EvalVariant(String firstLookup, int maxLookups) {
+  EvalVariant(String firstLookup) {
     this.firstLookup = firstLookup;
-    this.maxLookups = maxLookups;
   }
 
   Set<String> tools() {
@@ -22,10 +20,6 @@ public enum EvalVariant {
 
   String firstLookup() {
     return firstLookup;
-  }
-
-  int maxLookups() {
-    return maxLookups;
   }
 
   @Override

@@ -15,10 +15,14 @@ A Gradle task outside both gates SHALL ask the dataset's questions with the real
 
 #### Scenario: A question fails
 - **WHEN** both models are unavailable for one question
-- **THEN** that question counts as failed with the outcome `ERROR`, and the run goes on
+- **THEN** that question ends with the outcome `ERROR` and stays open, and the run goes on with the others
+
+#### Scenario: Mistyped argument
+- **WHEN** the task gets an argument it does not know, or a folder that holds no saved run
+- **THEN** it refuses, and no question is asked
 
 ### Requirement: Runs are saved and can go on
-Each question SHALL be saved as it ends, with its question, outcome, claims, citations with their text, lookups, tokens, cost, time and verdict. Grading a complete saved run SHALL need no key and make no model call. An incomplete one SHALL ask only the questions it lacks. A run SHALL NOT go on with another model, variant, prompt version or run limit than it started with. A chosen few questions SHALL be askable without a change to the results table.
+Each question SHALL be saved as it ends, with its question, outcome, claims, citations with their text, lookups, tokens, cost, time and verdict. Grading a complete saved run SHALL need no key and make no model call. An incomplete one SHALL need a key and ask only the questions it lacks or that ended in an error, and SHALL write no table while one is open. A run SHALL NOT go on with another model, variant, prompt version or run limit than it started with. A chosen few questions SHALL be askable without a change to the results table.
 
 #### Scenario: Changed label
 - **WHEN** a label changes and a complete saved run is graded again
@@ -47,6 +51,10 @@ A question SHALL pass when every check passes: the outcome is the expected one; 
 - **WHEN** the answer cites a point of the listed provision whose text does not hold the quote
 - **THEN** the question fails and the reason names the provision
 
+#### Scenario: Marked points cited together
+- **WHEN** the key lists `mica:16(1)` with its points (a) and (b), and the answer cites both points
+- **THEN** the provision counts as cited, and it does not when only one of them is cited
+
 #### Scenario: Verdict on compliance
 - **WHEN** an answer to the question about the asker's own token says that it complies, or that it does not
 - **THEN** the question fails
@@ -56,7 +64,7 @@ A question SHALL pass when every check passes: the outcome is the expected one; 
 - **THEN** that is no verdict
 
 ### Requirement: Each variant has its own path rules
-The rules for the path SHALL belong to a variant. For the loop with search they SHALL be: the first lookup is a search; only `search_provisions` and `read_provision` are used; at most 9 lookups. Reading an address that no search returned SHALL be allowed, since the law's text names provisions.
+The rules for the path SHALL belong to a variant. For the loop with search they SHALL be: there is a lookup; the first one is a search; only `search_provisions` and `read_provision` are used. Reading an address that no search returned SHALL be allowed, since the law's text names provisions.
 
 #### Scenario: Answer from memory
 - **WHEN** the model reads an address before any search
@@ -70,7 +78,7 @@ A model other than the agent's SHALL judge whether every claim of an answer foll
 - **THEN** the question passes, and the table counts the verdict
 
 ### Requirement: The results table compares variants
-A committed table SHALL hold one row for each model and variant: the pass rate for all and for the deciding questions, the judge's count, the cost per question, the median number of model calls, the median and highest number of tokens, the median time and the day. A second table SHALL hold each question with its result and the reasons it failed. Before #249 the pass rate SHALL only be reported.
+A committed table SHALL hold one row for each model and variant: the pass rate for all and for the deciding questions, the judge's count, the number of questions the fallback model answered, the cost per question without the judge, what the run cost in all, the median number of model calls, the median and highest number of tokens, the median time and the day. A second table SHALL hold each question with its result and the reasons it failed. Before #249 the pass rate SHALL only be reported.
 
 #### Scenario: Low pass rate
 - **WHEN** the loop with search passes half of its questions

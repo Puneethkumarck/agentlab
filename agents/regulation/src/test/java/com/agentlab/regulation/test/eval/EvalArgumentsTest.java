@@ -54,8 +54,7 @@ class EvalArgumentsTest {
       })
   void shouldRefuseWhatItDoesNotUnderstand(String line, String message) {
     // when
-    var thrown =
-        catchThrowable(() -> EvalArguments.parse(List.of(line.split(" ")), NEW, true));
+    var thrown = catchThrowable(() -> EvalArguments.parse(List.of(line.split(" ")), NEW, true));
 
     // then
     assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessage(message);

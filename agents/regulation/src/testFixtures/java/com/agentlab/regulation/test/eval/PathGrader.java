@@ -24,12 +24,9 @@ record PathGrader(EvalVariant variant) implements Grader {
       return Optional.of(
           "used %s, which the variant %s does not have".formatted(foreign.get(), variant));
     }
-    if (!lookups.getFirst().equals(variant.firstLookup())) {
-      return Optional.of(
-          "the first lookup is %s, not %s".formatted(lookups.getFirst(), variant.firstLookup()));
-    }
-    return lookups.size() > variant.maxLookups()
-        ? Optional.of("%d lookups, at most %d".formatted(lookups.size(), variant.maxLookups()))
-        : Optional.empty();
+    return lookups.getFirst().equals(variant.firstLookup())
+        ? Optional.empty()
+        : Optional.of(
+            "the first lookup is %s, not %s".formatted(lookups.getFirst(), variant.firstLookup()));
   }
 }

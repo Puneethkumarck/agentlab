@@ -5,6 +5,7 @@ import com.agentlab.platform.eval.EvalCase;
 import com.agentlab.platform.eval.EvalTarget;
 import com.agentlab.platform.eval.SourceEvidence;
 import com.agentlab.platform.eval.test.support.RecordingChatModel;
+import com.agentlab.platform.eval.test.support.SavedRun;
 import com.agentlab.platform.eval.test.support.TranscriptFiles;
 import com.agentlab.regulation.application.question.QuestionHandler;
 import com.agentlab.regulation.domain.answer.AnswerRun;
@@ -24,8 +25,6 @@ import org.jspecify.annotations.Nullable;
 @Slf4j
 @RequiredArgsConstructor
 final class AnswerEvalTarget implements EvalTarget {
-
-  private static final String ERROR = "ERROR";
 
   private final QuestionHandler questions;
   private final RecordingChatModel recorder;
@@ -52,7 +51,7 @@ final class AnswerEvalTarget implements EvalTarget {
       };
     } catch (RuntimeException failure) {
       log.warn("Eval case {} ended in an error", evalCase.id(), failure);
-      return recorded(ERROR, null, List.of());
+      return recorded(SavedRun.ERROR, null, List.of());
     }
   }
 

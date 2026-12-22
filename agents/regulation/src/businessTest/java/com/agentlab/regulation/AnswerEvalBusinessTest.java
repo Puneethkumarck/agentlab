@@ -144,8 +144,7 @@ class AnswerEvalBusinessTest {
 
     // when
     var thrown =
-        catchThrowable(
-            () -> eval.run(new EvalArguments(run, List.of(), false), SCRIPTED_MODEL));
+        catchThrowable(() -> eval.run(new EvalArguments(run, List.of(), false), SCRIPTED_MODEL));
 
     // then
     assertThat(thrown)
@@ -224,6 +223,9 @@ class AnswerEvalBusinessTest {
   @Test
   void shouldGoOnAfterAQuestionThatFailsAndWriteNoTable() {
     // given
+    SharedWireMock.server().resetAll();
+    anthropic.stubConversationFor(
+        OPUS, Stream.of(BEFORE_SALE, INTEREST).flatMap(Stream::of).toArray(String[]::new));
     failQuestion("What does the record of a keeper show?");
     var eval = new AnswerEval(evals, CORPUS);
 
@@ -240,6 +242,9 @@ class AnswerEvalBusinessTest {
   @Test
   void shouldAskAFailedQuestionAgain() {
     // given
+    SharedWireMock.server().resetAll();
+    anthropic.stubConversationFor(
+        OPUS, Stream.of(BEFORE_SALE, INTEREST).flatMap(Stream::of).toArray(String[]::new));
     var failure = failQuestion("What does the record of a keeper show?");
     var eval = new AnswerEval(evals, CORPUS);
     eval.ask(run, List.of(), SCRIPTED_MODEL);

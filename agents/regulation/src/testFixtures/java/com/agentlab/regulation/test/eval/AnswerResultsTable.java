@@ -3,6 +3,7 @@ package com.agentlab.regulation.test.eval;
 import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.platform.eval.CaseResult;
+import com.agentlab.platform.eval.CaseResult.ModelSwitch.Status;
 import com.agentlab.platform.eval.EvalReport;
 import com.agentlab.platform.eval.MarkdownTable;
 
@@ -32,7 +33,9 @@ final class AnswerResultsTable {
               "All questions",
               "Deciding questions",
               "Groundedness (uncalibrated)",
-              "Cost per question (USD)",
+              "Answered by the fallback",
+              "Cost per question (USD, without the judge)",
+              "Spent in all (USD)",
               "Model calls, median",
               "Tokens, median",
               "Tokens, highest",
@@ -47,15 +50,21 @@ final class AnswerResultsTable {
               "Kind",
               "Deciding",
               "Passed",
-              "Cost (USD)",
+              "Fallback",
+              "Cost (USD, without the judge)",
               "Model calls",
               "Tokens",
               "Time",
               "Why it failed"));
 
   static void write(
-      Path file, EvalReport report, AnswerKey key, Map<String, Integer> calls, LocalDate day) {
-    TABLE.write(file, cells(report, key, calls, day), KEY_CELLS);
+      Path file,
+      EvalReport report,
+      AnswerKey key,
+      Map<String, Integer> calls,
+      BigDecimal spent,
+      LocalDate day) {
+    TABLE.write(file, cells(report, key, calls, spent, day), KEY_CELLS);
     report
         .results()
         .forEach(
@@ -63,7 +72,11 @@ final class AnswerResultsTable {
   }
 
   private static List<String> cells(
-      EvalReport report, AnswerKey key, Map<String, Integer> calls, LocalDate day) {
+      EvalReport report,
+      AnswerKey key,
+      Map<String, Integer> calls,
+      BigDecimal spent,
+      LocalDate day) {
     var results = report.results();
     return List.of(
         report.model(),
@@ -71,11 +84,13 @@ final class AnswerResultsTable {
         passes(results),
         passes(results.stream().filter(result -> key.of(result.evalCase()).decides()).toList()),
         report.groundedness().map(Objects::toString).orElse(NONE),
+        String.valueOf(results.stream().filter(AnswerResultsTable::byFallback).count()),
         dollars(
             results.stream()
                 .map(result -> result.run().cost())
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
                 .divide(BigDecimal.valueOf(results.size()), 6, RoundingMode.HALF_UP)),
+        dollars(spent),
         String.valueOf(median(results, result -> calls.get(result.evalCase().id()))),
         String.valueOf(median(results, AnswerResultsTable::tokens)),
         String.valueOf(results.stream().mapToLong(AnswerResultsTable::tokens).max().orElse(0)),
@@ -93,11 +108,17 @@ final class AnswerResultsTable {
         Objects.requireNonNull(keyed.kind()).name().toLowerCase(Locale.ROOT).replace('_', '-'),
         yesOrNo(keyed.decides()),
         yesOrNo(result.passed()),
+        yesOrNo(byFallback(result)),
         dollars(result.run().cost()),
         String.valueOf(calls.get(result.evalCase().id())),
         String.valueOf(tokens(result)),
         seconds(millis(result)),
         result.passed() ? NONE : String.join("; ", result.failures()).replace('|', '/'));
+  }
+
+  private static boolean byFallback(CaseResult result) {
+    var modelSwitch = result.modelSwitch();
+    return modelSwitch != null && modelSwitch.status() != Status.RERUN;
   }
 
   private static String passes(List<CaseResult> results) {

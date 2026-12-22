@@ -27,6 +27,10 @@ record OutsideActGrader(AnswerKey key) implements Grader {
         : Optional.of("outside act: expected %s, got %s".formatted(expected, named.orElse("none")));
   }
 
+  static boolean hasNumber(String act) {
+    return !numbers(act).isEmpty();
+  }
+
   private static Set<String> numbers(String act) {
     return NUMBER.matcher(act).results().map(MatchResult::group).collect(Collectors.toSet());
   }

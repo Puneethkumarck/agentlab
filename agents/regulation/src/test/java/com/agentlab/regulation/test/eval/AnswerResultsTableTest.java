@@ -57,7 +57,8 @@ class AnswerResultsTableTest {
     var file = folder.resolve("results.md");
 
     // when
-    AnswerResultsTable.write(file, report, key, calls, new BigDecimal("0.5"), LocalDate.parse("2026-12-22"));
+    AnswerResultsTable.write(
+        file, report, key, calls, new BigDecimal("0.5"), LocalDate.parse("2026-12-22"));
 
     // then
     assertThat(Files.readString(file))

@@ -9,6 +9,7 @@ import com.agentlab.platform.eval.EvalDataset;
 import com.agentlab.platform.eval.EvalReport;
 import com.agentlab.platform.eval.Grader;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
@@ -16,6 +17,7 @@ import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -29,14 +31,24 @@ import org.jspecify.annotations.Nullable;
 
 public record SavedRun(Path folder) {
 
+  public static final String ERROR = "ERROR";
+
   private static final String ABOUT = "run.json";
   private static final String CASE = ".case.json";
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
-  public record About(String model, String variant, Map<String, String> settings, LocalDate day) {
+  public record About(
+      String model,
+      @JsonAlias("systemPrompt") String variant,
+      Map<String, String> settings,
+      LocalDate day) {
 
-    public About {
-      settings = Map.copyOf(settings);
+    public About(
+        String model, String variant, @Nullable Map<String, String> settings, LocalDate day) {
+      this.model = model;
+      this.variant = variant;
+      this.settings = settings == null ? Map.of() : Map.copyOf(settings);
+      this.day = day;
     }
 
     public About(String model, String variant, LocalDate day) {
@@ -48,7 +60,8 @@ public record SavedRun(Path folder) {
       String question,
       CaseRun run,
       @Nullable Judgement judgement,
-      @Nullable ModelSwitch modelSwitch) {}
+      @Nullable ModelSwitch modelSwitch,
+      @Nullable BigDecimal failedAttempts) {}
 
   public static SavedRun start(Path folder, About about) {
     var saved = new SavedRun(folder);
@@ -65,20 +78,26 @@ public record SavedRun(Path folder) {
   }
 
   public void save(CaseResult result) {
+    var evalCase = result.evalCase();
+    var failedAttempts = holds(evalCase) ? spent(evalCase) : null;
     write(
-        result.evalCase().id() + CASE,
+        evalCase.id() + CASE,
         new SavedCase(
-            result.evalCase().question(), result.run(), result.judgement(), result.modelSwitch()));
+            evalCase.question(),
+            result.run(),
+            result.judgement(),
+            result.modelSwitch(),
+            failedAttempts));
   }
 
   public List<EvalCase> missing(EvalDataset dataset) {
-    return dataset.cases().stream().filter(evalCase -> !holds(evalCase)).toList();
+    return dataset.cases().stream().filter(evalCase -> !hasEnded(evalCase)).toList();
   }
 
   public BigDecimal spent(EvalDataset dataset) {
     return dataset.cases().stream()
         .filter(this::holds)
-        .map(evalCase -> graded(evalCase, List.of()).spent())
+        .map(this::spent)
         .reduce(BigDecimal.ZERO, BigDecimal::add);
   }
 
@@ -97,7 +116,8 @@ public record SavedRun(Path folder) {
   }
 
   public EvalReport graded(EvalDataset dataset, List<Grader> graders) {
-    var missing = missing(dataset).stream().map(EvalCase::id).toList();
+    var missing =
+        dataset.cases().stream().filter(evalCase -> !holds(evalCase)).map(EvalCase::id).toList();
     if (!missing.isEmpty()) {
       throw new IllegalArgumentException(
           "The run in %s is not complete, it lacks the cases %s".formatted(folder, missing));
@@ -108,6 +128,17 @@ public record SavedRun(Path folder) {
         about.model(),
         about.variant(),
         dataset.cases().stream().map(evalCase -> graded(evalCase, graders)).toList());
+  }
+
+  private boolean hasEnded(EvalCase evalCase) {
+    return holds(evalCase)
+        && !read(evalCase.id() + CASE, SavedCase.class).run().outcome().equals(ERROR);
+  }
+
+  private BigDecimal spent(EvalCase evalCase) {
+    var before = read(evalCase.id() + CASE, SavedCase.class).failedAttempts();
+    var last = graded(evalCase, List.of()).spent();
+    return before == null ? last : last.add(before);
   }
 
   private boolean holds(EvalCase evalCase) {
@@ -145,8 +176,9 @@ public record SavedRun(Path folder) {
   private void write(String file, Object value) {
     try {
       Files.createDirectories(folder);
-      Files.writeString(
-          folder.resolve(file), JSON.writerWithDefaultPrettyPrinter().writeValueAsString(value));
+      var part = folder.resolve(file + ".part");
+      Files.writeString(part, JSON.writerWithDefaultPrettyPrinter().writeValueAsString(value));
+      Files.move(part, folder.resolve(file), StandardCopyOption.ATOMIC_MOVE);
     } catch (IOException failure) {
       throw new UncheckedIOException("Cannot save " + file + " in " + folder, failure);
     }

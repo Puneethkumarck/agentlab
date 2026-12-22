@@ -31,6 +31,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -73,6 +74,23 @@ public final class AnswerEval {
     }
   }
 
+  public Optional<EvalReport> run(EvalArguments arguments, String... settings) {
+    var folder = arguments.folder();
+    var wanted = wanted(new SavedRun(folder), arguments.only()).stream().map(EvalCase::id).toList();
+    if (!arguments.hasKey() && !wanted.isEmpty()) {
+      throw new IllegalArgumentException(
+          "Set ANTHROPIC_API_KEY to ask the questions %s of the run in %s"
+              .formatted(wanted, folder));
+    }
+    var saved = ask(folder, arguments.only(), settings);
+    log.info(
+        "The run in {} has cost {} USD in all, of at most {}",
+        folder,
+        saved.spent(dataset).toPlainString(),
+        dataset.costCapUsd());
+    return arguments.only().isEmpty() ? Optional.of(grade(saved)) : Optional.empty();
+  }
+
   public SavedRun ask(Path folder, List<String> only, String... settings) {
     var saved = new SavedRun(folder);
     var wanted = wanted(saved, only);
@@ -92,13 +110,20 @@ public final class AnswerEval {
   }
 
   public EvalReport grade(SavedRun saved) {
+    var open = saved.missing(dataset).stream().map(EvalCase::id).toList();
+    if (!open.isEmpty()) {
+      throw new IllegalStateException(
+          "The questions %s got no result; go on with the run in %s"
+              .formatted(open, saved.folder()));
+    }
     var report = saved.graded(dataset, graders);
     var calls =
         dataset.cases().stream()
             .collect(
                 Collectors.toMap(
                     EvalCase::id, evalCase -> TranscriptFiles.calls(saved.folder(), evalCase)));
-    AnswerResultsTable.write(results, report, key, calls, saved.about().day());
+    AnswerResultsTable.write(
+        results, report, key, calls, saved.spent(dataset), saved.about().day());
     return report;
   }
 

@@ -6,6 +6,8 @@ import com.agentlab.platform.eval.Grader;
 import com.agentlab.platform.eval.SourceEvidence;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 
+import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -18,10 +20,16 @@ record CitationGrader(AnswerKey key) implements Grader {
     }
     var missing =
         key.of(evalCase).mustCite().stream()
-            .filter(wanted -> run.sources().stream().noneMatch(cited -> covers(cited, wanted)))
+            .filter(wanted -> !isCited(wanted, run.sources()))
             .map(MustCite::provision)
             .collect(Collectors.joining(", "));
     return missing.isEmpty() ? Optional.empty() : Optional.of("must cite: " + missing);
+  }
+
+  private static boolean isCited(MustCite wanted, List<SourceEvidence> sources) {
+    var addresses = sources.stream().map(SourceEvidence::source).toList();
+    return sources.stream().anyMatch(cited -> covers(cited, wanted))
+        || (!wanted.pointsTogether().isEmpty() && addresses.containsAll(wanted.pointsTogether()));
   }
 
   private static boolean covers(SourceEvidence cited, MustCite wanted) {
@@ -29,6 +37,6 @@ record CitationGrader(AnswerKey key) implements Grader {
     var wantedAddress = ProvisionAddress.parse(wanted.provision());
     return Places.holds(citedAddress, wantedAddress)
         || (Places.holds(wantedAddress, citedAddress)
-            && cited.toolResult().contains(wanted.quote()));
+            && cited.toolResult().contains(Objects.requireNonNull(wanted.quote())));
   }
 }
