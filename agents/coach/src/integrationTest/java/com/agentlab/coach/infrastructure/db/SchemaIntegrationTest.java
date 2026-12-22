@@ -32,6 +32,7 @@ class SchemaIntegrationTest extends CoachIntegrationTest {
             "coach.ai_session_index",
             "coach.asking",
             "coach.coach_schema_history",
+            "coach.episode",
             "coach.learner_session",
             "coach.memory",
             "coach.review");

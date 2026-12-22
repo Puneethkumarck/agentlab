@@ -1,6 +1,7 @@
 package com.agentlab.coach.domain.session;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -15,6 +16,8 @@ public interface StudySessionRepository {
   Optional<StudySession> fork(Learner learner, UUID id, int afterTurn);
 
   Optional<StudySession> close(Learner learner, UUID id);
+
+  List<StudySession> takeWithoutEpisode(Learner learner);
 
   Optional<HeldSession> hold(Learner learner, UUID id, Duration lease);
 

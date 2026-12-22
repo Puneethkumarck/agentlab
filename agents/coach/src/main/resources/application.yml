@@ -74,6 +74,13 @@ coach:
       max-steps: 2
       token-budget: 30000
       timeout: 60s
+  # What happened in a session, written when it closes: one model call, and one repair.
+  episode:
+    prompt-version: v1
+    run:
+      max-steps: 2
+      token-budget: 30000
+      timeout: 60s
 
 application:
   api:

@@ -4,7 +4,6 @@ import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.name;
 import static org.jooq.impl.DSL.table;
 
-import com.agentlab.coach.domain.exceptions.SessionAlreadyOpenException;
 import com.agentlab.coach.domain.exceptions.TurnNotStoredException;
 import com.agentlab.coach.domain.session.ForkPoint;
 import com.agentlab.coach.domain.session.HeldSession;
@@ -64,7 +63,11 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
   private static final Field<Integer> FORKED_AFTER_TURN =
       field(name("forked_after_turn"), Integer.class);
 
+  private static final Field<Integer> EPISODE_ATTEMPTS_LEFT =
+      field(name("episode_attempts_left"), Integer.class);
+
   private static final long EMPTY_LOG = 0;
+  private static final int EPISODE_ATTEMPTS = 3;
 
   private final DSLContext database;
   private final LearnerLock learnerLock;
@@ -74,22 +77,16 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
   @Override
   @Transactional
   public StudySession open(Learner learner) {
-    var now = now();
+    learnerLock.hold(learner);
     var session =
         StudySession.builder()
             .id(UUID.randomUUID())
             .learner(learner)
-            .openedAt(now)
+            .openedAt(now())
             .turns(List.of())
             .summaries(List.of())
             .build();
-    sessionLog.saveIfAbsent(logged(session));
-    while (!opened(session)) {
-      openSessionOf(learner)
-          .ifPresent(open -> {
-            throw SessionAlreadyOpenException.of(open);
-          });
-    }
+    openInstead(session);
     return session;
   }
 
@@ -107,11 +104,7 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
         .map(row -> {
           var forked = session(row);
           var fork = forked.forkedAfter(afterTurn, UUID.randomUUID(), now());
-          sessionLog.saveIfAbsent(logged(fork));
-          while (!opened(fork)) {
-            locked(isOpenSessionOf(learner)).ifPresent(open -> close(open, now()));
-            fork = fork.toBuilder().openedAt(now()).build();
-          }
+          openInstead(fork);
           copyLog(fork);
           return fork;
         });
@@ -126,6 +119,20 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
           close(row, now);
           return session(row);
         });
+  }
+
+  @Override
+  @Transactional
+  public List<StudySession> takeWithoutEpisode(Learner learner) {
+    return database
+        .update(SESSIONS)
+        .set(EPISODE_ATTEMPTS_LEFT, EPISODE_ATTEMPTS_LEFT.minus(1))
+        .where(LEARNER.eq(learner.name()))
+        .and(EPISODE_ATTEMPTS_LEFT.gt(0))
+        .returning(ID, LEARNER, OPENED_AT, CLOSED_AT, FORKED_FROM, FORKED_AFTER_TURN)
+        .fetch()
+        .sortDesc(CLOSED_AT)
+        .map(this::session);
   }
 
   @Override
@@ -236,6 +243,7 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
       database
           .update(SESSIONS)
           .set(CLOSED_AT, atUtc(now))
+          .set(EPISODE_ATTEMPTS_LEFT, session(row).hasTurnsOfItsOwn() ? EPISODE_ATTEMPTS : 0)
           .setNull(HELD_BY)
           .setNull(HELD_UNTIL)
           .where(ID.eq(row.get(ID)))
@@ -243,28 +251,23 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
     }
   }
 
-  private boolean opened(StudySession session) {
+  private void openInstead(StudySession session) {
+    locked(LEARNER.eq(session.learner().name()).and(CLOSED_AT.isNull()))
+        .ifPresent(open -> close(open, session.openedAt()));
+    sessionLog.saveIfAbsent(logged(session));
     var origin = Optional.ofNullable(session.forkedFrom());
-    return database
-            .insertInto(SESSIONS)
-            .set(ID, session.id().toString())
-            .set(LEARNER, session.learner().name())
-            .set(OPENED_AT, atUtc(session.openedAt()))
-            .set(FORKED_FROM, origin.map(from -> from.session().toString()).orElse(null))
-            .set(FORKED_AFTER_TURN, origin.map(ForkPoint::turn).orElse(null))
-            .onConflict(LEARNER)
-            .where(CLOSED_AT.isNull())
-            .doNothing()
-            .execute()
-        == 1;
+    database
+        .insertInto(SESSIONS)
+        .set(ID, session.id().toString())
+        .set(LEARNER, session.learner().name())
+        .set(OPENED_AT, atUtc(session.openedAt()))
+        .set(FORKED_FROM, origin.map(from -> from.session().toString()).orElse(null))
+        .set(FORKED_AFTER_TURN, origin.map(ForkPoint::turn).orElse(null))
+        .execute();
   }
 
   private Optional<Record> locked(Condition condition) {
     return database.selectFrom(SESSIONS).where(condition).forUpdate().fetchOptional();
-  }
-
-  private static Condition isOpenSessionOf(Learner learner) {
-    return LEARNER.eq(learner.name()).and(CLOSED_AT.isNull());
   }
 
   private static Condition isSession(Learner learner, UUID id) {
@@ -274,15 +277,6 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
   private static SessionState state(Record row) {
     return new SessionState(
         UUID.fromString(row.get(ID)), instant(row.get(CLOSED_AT)), instant(row.get(HELD_UNTIL)));
-  }
-
-  private Optional<UUID> openSessionOf(Learner learner) {
-    return database
-        .select(ID)
-        .from(SESSIONS)
-        .where(isOpenSessionOf(learner))
-        .fetchOptional(ID)
-        .map(UUID::fromString);
   }
 
   private StudySession session(Record row) {

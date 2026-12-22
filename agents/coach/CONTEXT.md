@@ -71,8 +71,12 @@ A memory of how the learner likes to be taught, such as "code first, then the th
 _Avoid_: procedural memory (the books' word), instruction, setting
 
 **Episode**:
-What happened in one closed session: the concepts it was about, what was hard and what comes next. Written once, when the session closes.
+What happened in one closed session: the concepts it was about, what was hard and what comes next. Written once, when the session closes or, if that failed, when the next one opens.
 _Avoid_: episodic memory (the books' word), summary (compaction's word)
+
+**Recall**:
+Finding episodes of earlier sessions by what they were about.
+_Avoid_: retrieval (a concept of the course), search (agent 4's word), memory lookup
 
 **Proposal**:
 A memory the model suggests with its reply. Code and a separate check decide whether it is stored.

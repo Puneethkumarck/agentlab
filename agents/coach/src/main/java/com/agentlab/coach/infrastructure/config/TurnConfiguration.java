@@ -3,6 +3,7 @@ package com.agentlab.coach.infrastructure.config;
 import static com.agentlab.coach.infrastructure.engine.CoachToolErrors.CODES;
 
 import com.agentlab.coach.domain.exceptions.ConceptNotFoundException;
+import com.agentlab.coach.domain.exceptions.InvalidRecallException;
 import com.agentlab.coach.domain.memory.MemoryRules;
 import com.agentlab.coach.infrastructure.engine.ChildStage;
 import com.agentlab.coach.infrastructure.engine.CoachToolErrors;
@@ -38,7 +39,11 @@ class TurnConfiguration {
               new ToolErrorRule(
                   List.of(ConceptNotFoundException.class),
                   CODES.notFound(),
-                  "Use an ID from the list of concepts, or give notFound when none covers it.")));
+                  "Use an ID from the list of concepts, or give notFound when none covers it."),
+              new ToolErrorRule(
+                  List.of(InvalidRecallException.class),
+                  CODES.invalidArgument(),
+                  "Say in a few words what to look for, and call the tool again.")));
 
   @Bean
   ToolErrorCodes toolErrorCodes() {
@@ -98,6 +103,15 @@ class TurnConfiguration {
       GuardAdvisor guard,
       ModelOptionsFactory options) {
     return new StageCaller(builder, fallback, guard, options.forMarking());
+  }
+
+  @Bean
+  StageCaller episodeCall(
+      ChatClient.Builder builder,
+      ModelFallbackAdvisor fallback,
+      GuardAdvisor guard,
+      ModelOptionsFactory options) {
+    return new StageCaller(builder, fallback, guard, options.forEpisodes());
   }
 
   @Bean

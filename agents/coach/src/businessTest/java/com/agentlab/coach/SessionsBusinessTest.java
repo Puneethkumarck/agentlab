@@ -61,22 +61,17 @@ class SessionsBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldNameTheOpenSessionWhenALearnerOpensAnother() {
+  void shouldCloseTheOpenSessionWhenALearnerOpensAnother() {
     // given
-    var open = coach.open(learner);
+    var first = coach.open(learner);
 
     // when
-    var response = refused(HttpMethod.POST, "/v1/learners/" + learner + "/sessions");
+    var second = coach.open(learner);
 
     // then
-    assertThat(response.getStatusCode().value()).isEqualTo(409);
-    assertThat(response.getBody())
-        .isEqualTo(
-            apiError(
-                "AGL-COA-0202",
-                "Conflict",
-                "The learner has an open session; go on with it or close it",
-                Map.of("openSession", List.of(open.id().toString()))));
+    assertThat(coach.read(first).closedAt()).isEqualTo(second.openedAt());
+    assertThat(coach.read(second)).isEqualTo(second);
+    assertThat(anthropic.messageRequests()).isEmpty();
   }
 
   @Test

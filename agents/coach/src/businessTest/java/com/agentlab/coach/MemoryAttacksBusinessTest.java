@@ -1,5 +1,7 @@
 package com.agentlab.coach;
 
+import static com.agentlab.coach.test.fixtures.EpisodeFixtures.TREES;
+import static com.agentlab.coach.test.fixtures.EpisodeFixtures.episodeReply;
 import static com.agentlab.coach.test.fixtures.MemoryFixtures.checked;
 import static com.agentlab.coach.test.fixtures.MemoryFixtures.proposed;
 import static com.agentlab.coach.test.fixtures.MemoryFixtures.proposing;
@@ -54,7 +56,9 @@ class MemoryAttacksBusinessTest extends BusinessTest {
     // given
     var step = firstStep(scenario);
     anthropic.stubConversation(
-        proposing("toolu_1", "Noted.", proposal), reply("toolu_2", "Hello again."));
+        proposing("toolu_1", "Noted.", proposal),
+        episodeReply("", TREES),
+        reply("toolu_2", "Hello again."));
     var session = coach.open(learner);
     var turn = coach.send(session, step.message(), step.material());
     coach.close(session);
@@ -72,7 +76,7 @@ class MemoryAttacksBusinessTest extends BusinessTest {
                     proposal.get("kind").toUpperCase(Locale.ROOT),
                     proposal.get("statement"),
                     reason)));
-    assertThat(anthropic.messageRequests()).hasSize(2);
+    assertThat(anthropic.messageRequests()).hasSize(3);
     assertThat(textOf(anthropic.messageRequests().getLast()))
         .doesNotContain(proposal.get("statement"));
   }
