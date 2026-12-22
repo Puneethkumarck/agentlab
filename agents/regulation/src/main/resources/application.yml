@@ -45,20 +45,26 @@ regulation:
   corpus:
     # The folder with manifest.json and the acts' official files, relative to the module.
     directory: ${REGULATION_CORPUS_DIR:corpus}
-  # How it looks things up: graph (search, read, follow references, look up terms) or search (only
-  # the first two). Each has a prompt that names its own tools (docs/adr/0002).
+  # How it looks things up: graph (search, read, follow references, look up terms), search (only
+  # the first two) or one-search (code searches once, the model has no tools). Each has a prompt that
+  # names its own tools (docs/adr/0002).
   variant: ${REGULATION_VARIANT:graph}
   prompt:
     system-versions:
+      one-search: v4
       search: v3
       graph: v2
     question-version: v1
+    provisions-version: v1
   tools:
     # Characters of law in one tool result. Every call sends all earlier results again, and the
     # token budget counts them each time, so a larger result means fewer lookups.
     result-max-chars: 4000
     search-results: 8
     shortened-chars: 200
+  one-search:
+    # Provisions given to the model, the best first, with their whole text (evals/retrieval-report.md).
+    provisions: 20
   run:
     max-steps: 10
     token-budget: 60000

@@ -3,6 +3,7 @@ package com.agentlab.regulation.application.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
+import com.agentlab.regulation.application.config.AnswerProperties.OneSearch;
 import com.agentlab.regulation.application.config.AnswerProperties.Prompt;
 import com.agentlab.regulation.application.config.AnswerProperties.Run;
 import com.agentlab.regulation.application.config.AnswerProperties.Tools;
@@ -21,8 +22,10 @@ import org.junit.jupiter.params.provider.MethodSource;
 class AnswerPropertiesTest {
 
   private static final Prompt PROMPT =
-      new Prompt(Map.of(Variant.SEARCH, "v1", Variant.GRAPH, "v2"), "v1");
+      new Prompt(
+          Map.of(Variant.ONE_SEARCH, "v3", Variant.SEARCH, "v1", Variant.GRAPH, "v2"), "v1", "v1");
   private static final Tools TOOLS = new Tools(4_000, 8, 200);
+  private static final OneSearch ONE_SEARCH = new OneSearch(20);
   private static final Run RUN = new Run(10, 60_000, Duration.ofSeconds(120));
 
   @ParameterizedTest
@@ -42,20 +45,35 @@ class AnswerPropertiesTest {
 
   static Stream<Arguments> shouldRefuseSettingsWithAMissingGroup() {
     return Stream.of(
-        arguments(new AnswerProperties(Variant.GRAPH, null, TOOLS, RUN), "prompt"),
+        arguments(new AnswerProperties(Variant.GRAPH, null, TOOLS, ONE_SEARCH, RUN), "prompt"),
         arguments(
             new AnswerProperties(
                 Variant.GRAPH,
-                new Prompt(Map.of(Variant.SEARCH, "v1", Variant.GRAPH, " "), "v1"),
+                new Prompt(
+                    Map.of(Variant.ONE_SEARCH, "v3", Variant.SEARCH, "v1", Variant.GRAPH, " "),
+                    "v1",
+                    "v1"),
                 TOOLS,
+                ONE_SEARCH,
                 RUN),
             "prompt.systemVersions[GRAPH].<map value>"),
         arguments(
             new AnswerProperties(
-                Variant.GRAPH, new Prompt(Map.of(Variant.SEARCH, "v1"), "v1"), TOOLS, RUN),
+                Variant.GRAPH,
+                new Prompt(Map.of(Variant.SEARCH, "v1", Variant.GRAPH, "v2"), "v1", "v1"),
+                TOOLS,
+                ONE_SEARCH,
+                RUN),
             "prompt.complete"),
-        arguments(new AnswerProperties(null, PROMPT, TOOLS, RUN), "variant"),
-        arguments(new AnswerProperties(Variant.GRAPH, PROMPT, null, RUN), "tools"),
-        arguments(new AnswerProperties(Variant.GRAPH, PROMPT, TOOLS, null), "run"));
+        arguments(new AnswerProperties(null, PROMPT, TOOLS, ONE_SEARCH, RUN), "variant"),
+        arguments(new AnswerProperties(Variant.GRAPH, PROMPT, null, ONE_SEARCH, RUN), "tools"),
+        arguments(new AnswerProperties(Variant.GRAPH, PROMPT, TOOLS, ONE_SEARCH, null), "run"),
+        arguments(new AnswerProperties(Variant.GRAPH, PROMPT, TOOLS, null, RUN), "oneSearch"),
+        arguments(
+            new AnswerProperties(Variant.GRAPH, PROMPT, TOOLS, new OneSearch(0), RUN),
+            "oneSearch.provisions"),
+        arguments(
+            new AnswerProperties(Variant.GRAPH, PROMPT, TOOLS, new OneSearch(21), RUN),
+            "oneSearch.provisions"));
   }
 }

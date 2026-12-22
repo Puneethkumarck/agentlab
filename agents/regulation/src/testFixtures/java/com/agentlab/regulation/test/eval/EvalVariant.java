@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Set;
 
 public enum EvalVariant {
+  ONE_SEARCH(Set.of(), Set.of(), Set.of()),
   SEARCH(Set.of("search_provisions"), Set.of("read_provision"), Set.of()),
   GRAPH(
       Set.of("search_provisions", "look_up_term"),
@@ -35,6 +36,10 @@ public enum EvalVariant {
     return beginsWith.contains(tool) || goesOnWith.contains(tool) || ofTheGraph.contains(tool);
   }
 
+  boolean looksUp() {
+    return !beginsWith.isEmpty();
+  }
+
   boolean mayBeginWith(String tool) {
     return beginsWith.contains(tool);
   }
@@ -49,6 +54,6 @@ public enum EvalVariant {
 
   @Override
   public String toString() {
-    return name().toLowerCase(Locale.ROOT);
+    return name().toLowerCase(Locale.ROOT).replace('_', '-');
   }
 }

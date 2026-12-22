@@ -2,6 +2,7 @@ package com.agentlab.regulation.application.config;
 
 import com.agentlab.platform.run.RunBudget;
 import com.agentlab.regulation.domain.answer.LookupSizes;
+import com.agentlab.regulation.domain.search.SearchQuery;
 
 import java.time.Duration;
 import java.util.Collections;
@@ -11,6 +12,8 @@ import java.util.Map;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -23,9 +26,11 @@ public record AnswerProperties(
     @NotNull Variant variant,
     @NotNull @Valid Prompt prompt,
     @NotNull Tools tools,
+    @NotNull @Valid OneSearch oneSearch,
     @NotNull Run run) {
 
   public enum Variant {
+    ONE_SEARCH,
     SEARCH,
     GRAPH
   }
@@ -35,7 +40,9 @@ public record AnswerProperties(
   }
 
   public record Prompt(
-      Map<Variant, @NotBlank String> systemVersions, @NotBlank String questionVersion) {
+      Map<Variant, @NotBlank String> systemVersions,
+      @NotBlank String questionVersion,
+      @NotBlank String provisionsVersion) {
 
     public Prompt {
       var ordered = new EnumMap<Variant, String>(Variant.class);
@@ -58,6 +65,8 @@ public record AnswerProperties(
       return new LookupSizes(resultMaxChars, searchResults, shortenedChars);
     }
   }
+
+  public record OneSearch(@Min(1) @Max(SearchQuery.DEFAULT_LIMIT) int provisions) {}
 
   public record Run(int maxSteps, long tokenBudget, Duration timeout) {
 

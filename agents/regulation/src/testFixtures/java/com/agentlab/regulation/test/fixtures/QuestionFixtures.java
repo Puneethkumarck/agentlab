@@ -1,5 +1,6 @@
 package com.agentlab.regulation.test.fixtures;
 
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.containing;
@@ -75,6 +76,15 @@ public final class QuestionFixtures {
         id,
         "final_answer",
         "{\"notFound\":\"" + missing + "\",\"outsideAct\":\"" + outsideAct + "\"}");
+  }
+
+  public static String writtenClaims(String... citations) {
+    var cited = Stream.of(citations).map("\"%s\""::formatted).collect(joining(",", "[", "]"));
+    return endTurn("{\"claims\":[{\"text\":\"" + CLAIM + "\",\"citations\":" + cited + "}]}");
+  }
+
+  public static String writtenNotFound(String missing, String outsideAct) {
+    return endTurn("{\"notFound\":\"%s\",\"outsideAct\":\"%s\"}".formatted(missing, outsideAct));
   }
 
   public static String inOneReply(String first, String second) {

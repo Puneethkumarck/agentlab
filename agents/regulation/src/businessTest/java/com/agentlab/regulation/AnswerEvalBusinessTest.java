@@ -2,6 +2,7 @@ package com.agentlab.regulation;
 
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.regulation.test.eval.EvalVariant.GRAPH;
+import static com.agentlab.regulation.test.eval.EvalVariant.ONE_SEARCH;
 import static com.agentlab.regulation.test.eval.EvalVariant.SEARCH;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.claims;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.failQuestion;
@@ -10,6 +11,8 @@ import static com.agentlab.regulation.test.fixtures.QuestionFixtures.lookUp;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.notFound;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.read;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.searchFor;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.writtenClaims;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.writtenNotFound;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
@@ -306,6 +309,30 @@ class AnswerEvalBusinessTest {
                     + " search_provisions]"));
     assertThat(Files.readString(evals.resolve("results.md")))
         .contains("| claude-opus-5-5 | graph | 1/3 (33%) | 0/1 (0%) | 2 |");
+  }
+
+  @Test
+  void shouldGradeOneSearchWithoutAnyLookup() throws IOException {
+    // given
+    SharedWireMock.server().resetAll();
+    anthropic.stubConversationFor(
+        OPUS,
+        writtenClaims("lantern:3(1)(a)"),
+        writtenClaims("lantern:3(1)(b)", "lantern:2(2)"),
+        writtenNotFound("interest", "Regulation (EU) 2023/1114"));
+    anthropic.stubConversationFor(
+        SONNET, endTurn("{\"verdict\":\"pass\",\"reason\":\"The point says so.\"}"));
+    var eval = new AnswerEval(evals, CORPUS);
+
+    // when
+    var report = eval.run(new EvalArguments(run, List.of(), ONE_SEARCH, true), SCRIPTED_MODEL);
+
+    // then
+    assertThat(report.orElseThrow().results())
+        .extracting(CaseResult::failures)
+        .containsOnly(List.of());
+    assertThat(Files.readString(evals.resolve("results.md")))
+        .contains("| claude-opus-5-5 | one-search | 3/3 (100%) | 1/1 (100%) | 0 |");
   }
 
   @Test
