@@ -5,7 +5,7 @@ The scheduler SHALL be a pure function: state, rating and elapsed time in; new s
 
 #### Scenario: Reference values
 - **WHEN** the steps of the reference file are computed one after another
-- **THEN** each state and interval is within 0.1% of the value of `fsrs-rs` 7.0.0
+- **THEN** each state is within 0.1% of the value of `fsrs-rs` 7.0.0, and each interval within 0.1% or one second, whichever is more
 
 #### Scenario: Bounds
 - **WHEN** the computed interval is shorter than 10 minutes or longer than one year

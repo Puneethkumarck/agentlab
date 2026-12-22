@@ -5,6 +5,8 @@ import com.agentlab.coach.application.config.ApiProperties;
 import com.agentlab.coach.domain.exceptions.ConceptNotFoundException;
 import com.agentlab.coach.domain.exceptions.MemoryNotFoundException;
 import com.agentlab.coach.domain.exceptions.ModelUnavailableException;
+import com.agentlab.coach.domain.exceptions.QuestionNotAskedException;
+import com.agentlab.coach.domain.exceptions.QuestionNotFoundException;
 import com.agentlab.coach.domain.exceptions.SessionAlreadyOpenException;
 import com.agentlab.coach.domain.exceptions.SessionClosedException;
 import com.agentlab.coach.domain.exceptions.SessionNotFoundException;
@@ -97,6 +99,16 @@ public class CoachExceptionHandler {
   @ExceptionHandler(MemoryNotFoundException.class)
   ResponseEntity<ApiError> unknownMemory(MemoryNotFoundException unknown) {
     return refused(HttpStatus.NOT_FOUND, ErrorCodes.MEMORY_NOT_FOUND, unknown, null);
+  }
+
+  @ExceptionHandler(QuestionNotFoundException.class)
+  ResponseEntity<ApiError> unknownQuestion(QuestionNotFoundException unknown) {
+    return refused(HttpStatus.NOT_FOUND, ErrorCodes.QUESTION_NOT_FOUND, unknown, null);
+  }
+
+  @ExceptionHandler(QuestionNotAskedException.class)
+  ResponseEntity<ApiError> questionNotAsked(QuestionNotAskedException refused) {
+    return refused(HttpStatus.CONFLICT, ErrorCodes.QUESTION_NOT_ASKED, refused, null);
   }
 
   @ExceptionHandler(SessionAlreadyOpenException.class)

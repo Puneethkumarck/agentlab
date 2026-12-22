@@ -3,7 +3,7 @@
 ## Decisions
 
 - **Only reviews are stored.** The state of a question and its due time are computed from its reviews on every read. There are about 30 questions, so this is cheap, and a change of the algorithm needs no migration.
-- **`Fsrs7` keeps the parameter numbers of the original,** so that a later version can be compared line by line. It computes in `double`; the original uses `float`. The tests chain 24 cards of 12 reviews and allow 0.1% difference.
+- **`Fsrs7` keeps the parameter numbers of the original,** so that a later version can be compared line by line. It computes in `double`; the original uses `float`. The tests chain 24 cards of 12 reviews and allow 0.1% difference, or one second for an interval: below a second, the rounding of `float` shows.
 - **The interval is found by bisection.** The original uses Newton steps and falls back to bisection. The chance of remembering only falls with time, so bisection always works, in fewer lines.
 - **Bounds of 10 minutes and one year** are ours, and stand outside the algorithm. The state is not changed by them.
 - **An asking is a question with a number:** the learner's nth review of it. Reading the next question stores nothing, so reading twice gives the same. The primary key (learner, question, number) lets one of two answers through.

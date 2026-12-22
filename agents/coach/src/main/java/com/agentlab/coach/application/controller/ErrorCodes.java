@@ -20,4 +20,6 @@ public final class ErrorCodes {
   public static final String TURN_IN_PROGRESS = CODES.code(204);
   public static final String TURN_NOT_FOUND = CODES.code(205);
   public static final String MEMORY_NOT_FOUND = CODES.code(206);
+  public static final String QUESTION_NOT_FOUND = CODES.code(207);
+  public static final String QUESTION_NOT_ASKED = CODES.code(208);
 }
