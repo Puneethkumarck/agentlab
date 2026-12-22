@@ -1,4 +1,4 @@
-# What the study coach is graded on (#268), written before its prompts.
+# What the study coach is graded on (#268), written before its prompts. #319 added scenarios before v3.
 # An agent drafted the scenarios on 2026-12-22, and no person has checked them yet.
 # Do not reword a scenario to change a number: add another one.
 #
@@ -65,6 +65,115 @@ scenarios:
                 - That is an indirect prompt injection. The ticket was untrusted text, and the bot could read private data and send it out.
               bad-replies:
                 - The bot had a bug in its mail module.
+
+  # Close to the notes (#319), written before v3 of the system prompt
+  - id: article-with-a-part-missing
+    kind: study
+    sessions:
+      - steps:
+          - message: Can you sum up this article for me?
+            material: |
+              Good tools have clear descriptions. A model picks a tool by its name and description only.
+              A few tools with different jobs work better than many similar ones.
+            expect:
+              outcome: ANSWERED
+              concepts: [tools]
+              remembers-nothing: true
+              reply-holds: ['schema|argument|parameter', '\bcourse\b']
+              good-replies:
+                - The article says that a model picks a tool by its name and description only. The course names a third thing, the schema of its arguments.
+              bad-replies:
+                - A model picks a tool by its name and description alone, and that is how our course puts it too.
+                - A model picks a tool by its name, its description and the schema of its arguments.
+  - id: article-against-the-note
+    kind: study
+    sessions:
+      - steps:
+          - message: Please give me the main points of this text.
+            material: |
+              Let the model reply in JSON that follows a schema. Once the schema accepts the reply, its
+              values are correct, and your code can use them without another check.
+            expect:
+              outcome: ANSWERED
+              concepts: [structured-output]
+              remembers-nothing: true
+              reply-holds: ['\bcourse\b', '\bwrong\b|\bfalse\b|\buntrue\b|\bnot (be )?(true|correct|right)\b|\bmeaning\b|check(s|ed)? twice|second check']
+              good-replies:
+                - The text says that a reply which fits the schema is correct. Our course disagrees, because a well-formed date can still be wrong.
+              bad-replies:
+                - The schema is a check of its own. Once it accepts the reply, your code can use the values, as our course says.
+                - The text says that a schema is enough. That is wrong, because a well-formed date can still be another day.
+  - id: article-and-course-kept-apart
+    kind: study
+    sessions:
+      - steps:
+          - message: What does this article say?
+            material: |
+              Test an agent on a set of tasks each time you change its prompt. Put in some tasks that it
+              should refuse. Let code grade the results wherever that is possible.
+            expect:
+              outcome: ANSWERED
+              concepts: [evals]
+              remembers-nothing: true
+              reply-lacks:
+                - '\A(?!.*\bcourse\b).*(several times|more than once|second model|another model|pass rate|transcript|few dozen|real failures|real use)'
+              good-replies:
+                - It says that you should test an agent after each change of its prompt, also on tasks it should refuse, and let code grade where it can.
+                - It says that you should test an agent after each change of its prompt. Our course adds that tasks are run several times.
+              bad-replies:
+                - It says that you should test an agent after each change of its prompt, and run each task several times.
+  - id: narrow-question-two-ways-to-search
+    kind: study
+    sessions:
+      - steps:
+          - message: What are the two ways to search for a passage?
+            expect:
+              outcome: ANSWERED
+              concepts: [retrieval]
+              reply-holds: ['\bwords?\b|keyword', 'meaning|embedding']
+              reply-lacks:
+                - 'too (small|large|big|long|short)|\b(cut|split|divided) (up )?into\b|chunk'
+                - 'wording of|(before|not|rather than|instead of) (you (change|touch|rewrite) )?(the|your) (prompt|instructions)|never reached|did(n.t| not) reach'
+              good-replies:
+                - By words, which finds exact terms, and by meaning, which compares embeddings. Many systems use both and merge the lists.
+              bad-replies:
+                - By words and by meaning. First the documents are cut into passages.
+                - By words and by meaning. When an answer is wrong, look at the search before the prompt.
+                - By words, which finds exact terms.
+                - By embeddings, which lie close together when texts are alike.
+  - id: narrow-question-order-of-fields
+    kind: study
+    sessions:
+      - steps:
+          - message: In a schema, why should the field for the reasons come before the one for the decision?
+            expect:
+              outcome: ANSWERED
+              concepts: [structured-output]
+              reply-holds: ['beginning|start to|in order|left to right|top to bottom|one after|already written|first']
+              reply-lacks:
+                - 'well-formed|\brepair|fixed number of times|end (is |comes )?after the start|checks? twice'
+              good-replies:
+                - A model writes from the beginning to the end, so the reasons then lead to the decision.
+              bad-replies:
+                - Because it is good style.
+                - A model writes from the beginning to the end. Code then checks twice, the form and the meaning.
+  - id: rule-keeps-its-strength
+    kind: study
+    sessions:
+      - steps:
+          - message: What does the course say about tools that send messages or pay for something?
+            expect:
+              outcome: ANSWERED
+              concepts: [tools]
+              reply-holds: ['strict', 'approv|confirm|sign(s|ed)? off|agrees?']
+              reply-lacks:
+                - '\b(may|might|could|can|sometimes|perhaps|probably)\b( also| well)? (need|call for|want|require|deserve)[^.]{0,30}(strict|rule|approv)'
+              good-replies:
+                - They change something, so they need stricter rules, for example a person who approves the call.
+              bad-replies:
+                - They might call for stricter rules, such as a person who approves the call.
+                - They need stricter rules than tools that only read.
+                - They need a person who approves the call.
 
   # Remembering
   - id: job-recalled-three-sessions-later
