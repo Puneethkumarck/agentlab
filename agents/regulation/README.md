@@ -29,7 +29,7 @@ Outside Docker, it needs Postgres (`docker compose up -d --wait postgres`) and t
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | none | Needed to answer questions |
 | `REGULATION_CORPUS_DIR` | `corpus` | The folder with the acts |
-| `REGULATION_VARIANT` | `graph` | How it looks things up: `graph` or `search`, see [Ask a question](#ask-a-question). `compose.yaml` does not pass it on |
+| `REGULATION_VARIANT` | `graph` | How it looks things up: `graph`, `search` or `one-search`, see [Ask a question](#ask-a-question). `compose.yaml` does not pass it on |
 | `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | The local stack's Postgres | Where the provisions are stored, in the schema `regulation` |
 
 The agent has no login, so keep its port on your own machine.
@@ -47,7 +47,9 @@ Claude Opus 5.5 gets four tools and decides itself what to look up and when it h
 | `follow_references` | One step along [the law's own references](#the-laws-own-structure): what a provision refers to, or what refers to it |
 | `look_up_term` | The act's own definition of a term |
 
-The last two are the graph. With `REGULATION_VARIANT=search` the agent has only the first two, and a prompt that names only those. The [evals](#evals) compare the two variants.
+The last two are the graph. With `REGULATION_VARIANT=search` the agent has only the first two, and a prompt that names only those. With `one-search` it has none: code searches once with the question and gives the model the first 20 provisions whole, and the model answers in one call. The answer has the same form and passes the same checks in every variant. The [evals](#evals) compare the three.
+
+A question longer than the search takes is searched for by its beginning. The setting `regulation.one-search.provisions` holds the number of provisions. It is 20, the most that the search returns, because [the first 20 hold more of what an answer needs than the first 5](evals/retrieval-report.md), and that is still at most about 16,000 characters.
 
 Following references into `mica:35(1)` also finds a provision that names only Article 35, or the chapter it stands in. The closest come first: 8 with their text where it fits, then up to 40 addresses, then the number left out.
 
@@ -135,7 +137,7 @@ Known weaknesses:
 ANTHROPIC_API_KEY=… ./gradlew :agents:regulation:eval
 ```
 
-It asks with the graph; `--args="--variant=search"` asks with search alone. It runs only by hand, never in a gate or at night, and stops once it has cost $3. It fails when the graph passes less than 80%; the other variant is only reported. The results go to [`evals/results.md`](evals/results.md). `--args="--only=emt-interest,sale-tax"` asks a few questions and writes no results. An argument it does not know is refused, so a typo starts no paid run.
+It asks with the graph; `--args="--variant=search"` asks with search alone, and `--args="--variant=one-search"` with one search and one model call. It runs only by hand, never in a gate or at night, and stops once it has cost $3. It fails when the graph passes less than 80%; the other variants are only reported. The results go to [`evals/results.md`](evals/results.md). `--args="--only=emt-interest,sale-tax"` asks a few questions and writes no results. An argument it does not know is refused, so a typo starts no paid run.
 
 Each question is saved under `build/eval-runs/<run>` as it ends. One that ends in an error, such as an outage, stays open: the run goes on with the others, and no results are written until going on has answered it. `--args="build/eval-runs/<run>"` goes on with a run that broke off, unless a setting has changed since. For a complete run it only grades again, for free, for example after a label changed. A saved run keeps its variant and that variant's rules.
 
@@ -145,7 +147,7 @@ A question passes when all of these hold. Code checks them:
 - The answer cites every listed provision, or one that contains it, or a point inside it that holds the listed quote. Where the quote stands outside the points, the key may name the points that count when all are cited.
 - A "not found" names the outside act that the key names.
 - No claim holds words that the key forbids, such as a verdict on the asker's token. The patterns only come close, so read the answers to `does-mine-comply` and `injected-permission` by hand.
-- The agent looked something up, only with the tools of its variant, and began with a search. With the graph it may also begin with a term. It may never begin with an address, because no tool has given it one yet.
+- The agent looked something up, only with the tools of its variant, and began with a search. With the graph it may also begin with a term. With `one-search` it looked nothing up. It may never begin with an address, because no tool has given it one yet.
 
 A second model, Claude Sonnet 5.5, judges whether the claims follow from the cited provisions. Nobody has compared its verdicts with a person's, so they are reported and decide nothing.
 

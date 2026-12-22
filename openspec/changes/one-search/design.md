@@ -10,6 +10,8 @@ Both variants so far run a tool loop that ends with `final_answer`. The platform
 
 **One adapter, two ways to answer.** `AnswerAdapter` implements the port. It starts the run, reports it to the telemetry and maps model errors. Then it hands over to `ToolLoop` or `OneSearch`, by the variant.
 
+**`final_answer` stays registered.** The platform refuses to start an agent without tools, since its reply to an unknown tool names them. With `one-search` only `final_answer` is registered, and no request offers it. The reply has the fields of its arguments, so their descriptions stay in one place.
+
 **20 provisions.** The report shows 19 of 38 needed provisions among the first 20 and 14 among the first 5. The search returns at most 20. The number is fixed before the first paid call and does not change after a result.
 
 **Whole texts, whatever their size.** The search cuts long paragraphs into points, so no result is much longer than the embedding model reads. The report shows the total, so that the token budget can be checked against it.

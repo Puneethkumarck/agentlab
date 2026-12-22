@@ -65,7 +65,7 @@ One statement of an answer, in the model's words, with at least one citation.
 _Avoid_: finding, sentence
 
 **Citation**:
-A pointer from a claim to a provision whose full text the model was given in the same run, by reading it, or shown whole as the result of a search, a followed reference or a looked-up term. A provision seen shortened, or only named, cannot be cited.
+A pointer from a claim to a provision whose full text the model was given in the same run, by reading it, or shown whole as the result of a search, a followed reference or a looked-up term, or given whole with the question. A provision seen shortened, or only named, cannot be cited.
 _Avoid_: footnote, source, reference
 
 **Not found**:

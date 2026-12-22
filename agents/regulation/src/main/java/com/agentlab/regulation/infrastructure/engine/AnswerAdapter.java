@@ -1,12 +1,7 @@
 package com.agentlab.regulation.infrastructure.engine;
 
-import com.agentlab.platform.advisor.GuardAdvisor;
-import com.agentlab.platform.advisor.RunBudgetAdvisor;
-import com.agentlab.platform.answer.FinalAnswerReminder;
-import com.agentlab.platform.answer.FinalAnswerReminderAdvisor;
 import com.agentlab.platform.audit.AuditLog;
 import com.agentlab.platform.telemetry.RunTelemetry;
-import com.agentlab.platform.tool.AgentTools;
 import com.agentlab.regulation.application.config.AnswerProperties;
 import com.agentlab.regulation.domain.answer.AnswerEngine;
 import com.agentlab.regulation.domain.answer.AnswerRun;
@@ -21,36 +16,45 @@ import com.agentlab.regulation.domain.search.ProvisionLookup;
 import com.anthropic.errors.AnthropicException;
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.ai.chat.client.ChatClient;
+import java.util.function.Function;
+
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class ToolLoopAnswerAdapter implements AnswerEngine {
+public class AnswerAdapter implements AnswerEngine {
 
-  private static final FinalAnswerReminderAdvisor REMINDER =
-      new FinalAnswerReminderAdvisor(new FinalAnswerReminder(RegulationToolErrors.FINAL_ANSWER));
-  private static final RunBudgetAdvisor RUN_BUDGET = new RunBudgetAdvisor();
-
-  private final ChatClient chatClient;
+  private final ToolLoop toolLoop;
+  private final OneSearch oneSearch;
   private final RegulationPrompts prompts;
   private final ModelOptionsFactory options;
-  private final RegulationTools tools;
   private final ProvisionLookup lookup;
   private final AnswerValidator validator;
   private final AnswerProperties properties;
-  private final GuardAdvisor guard;
   private final AuditLog audit;
   private final RunTelemetry telemetry;
 
   @Override
   public AnswerRun answer(Question question) {
     var acts = new CitableActs(lookup.heldActs().stream().map(HeldAct::details).toList());
-    var run = AnswerRunContext.start(question, acts, properties.run().budget(), audit, validator);
+    var budget = properties.run().budget();
+    return switch (properties.variant()) {
+      case ONE_SEARCH ->
+          answer(
+              AnswerRunContext.startWorkflow(question, acts, budget, audit, validator),
+              oneSearch::answer);
+      case SEARCH, GRAPH ->
+          answer(
+              AnswerRunContext.startLoop(question, acts, budget, audit, validator),
+              toolLoop::answer);
+    };
+  }
+
+  private AnswerRun answer(AnswerRunContext run, Function<AnswerRunContext, AnswerRun> way) {
     var span = telemetry.start(run.id(), options.modelId());
     var outcome = RunTelemetry.ERROR;
     try {
-      var result = answer(run);
+      var result = withKnownFailures(run, way);
       outcome = result.outcome().name();
       return result;
     } catch (RuntimeException failure) {
@@ -61,23 +65,14 @@ public class ToolLoopAnswerAdapter implements AnswerEngine {
     }
   }
 
-  private AnswerRun answer(AnswerRunContext run) {
+  private static AnswerRun withKnownFailures(
+      AnswerRunContext run, Function<AnswerRunContext, AnswerRun> way) {
     try {
-      AgentTools.passTo(chatClient.prompt(), tools.getToolCallbacks())
-          .system(prompts.system())
-          .user(prompts.user(run.question(), run.acts()))
-          .options(options.forAnswers())
-          .toolContext(run.asToolContext())
-          .advisors(spec ->
-              spec.advisors(REMINDER, guard, RUN_BUDGET)
-                  .param(GuardAdvisor.INPUT, run.question().text()))
-          .call()
-          .chatResponse();
+      return way.apply(run);
     } catch (com.agentlab.platform.advisor.ModelUnavailableException exception) {
       throw ModelUnavailableException.forRun(run.id(), exception);
     } catch (AnthropicException exception) {
       throw ModelServerException.forRun(run.id(), exception);
     }
-    return run.outcome();
   }
 }

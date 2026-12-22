@@ -17,7 +17,7 @@ record PathGrader(EvalVariant variant) implements Grader {
   private Optional<String> problem(CaseRun run) {
     var lookups = run.toolCalls().stream().map(ToolCall::tool).toList();
     if (lookups.isEmpty()) {
-      return Optional.of("no lookup");
+      return variant.looksUp() ? Optional.of("no lookup") : Optional.empty();
     }
     var foreign = lookups.stream().filter(tool -> !variant.has(tool)).findFirst();
     if (foreign.isPresent()) {
