@@ -1,5 +1,6 @@
 package com.agentlab.regulation.infrastructure.corpus;
 
+import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.outsideAnyReference;
 import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.writtenFrom;
 import static java.util.stream.Collectors.toMap;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -83,7 +84,7 @@ class GeniusActTest {
         .returns("EFFECTIVE DATE", Provision::articleTitle)
         .returns(
             """
-            This Act, and the amendments made by this Act, shall take effect on the earlier of—
+            This Act, and the amendments made by this Act, shall take effect on the earlier of
             (1) the date that is 18 months after the date of enactment of this Act; or
             (2) the date that is 120 days after the date on which the primary Federal payment stablecoin regulators issue any final regulations implementing this Act.\
             """,
@@ -132,6 +133,18 @@ class GeniusActTest {
         .doesNotContain("security", "commodity");
   }
 
+  @Test
+  void shouldMissNoProvisionNamedByItsLabel() {
+    // given
+    var named = Pattern.compile("(?i)\\b(?:sub)?(?:section|paragraph|clause)s? (?:\\d|\\()");
+
+    // when
+    var missed = outsideAnyReference(law, named);
+
+    // then
+    assertThat(missed).isEmpty();
+  }
+
   @ParameterizedTest
   @CsvSource(
       delimiter = '|',
@@ -143,6 +156,13 @@ class GeniusActTest {
         "4(a)(7)(A)(v)|4(a)(7)(A)(i);4(a)(7)(A)(ii);4(a)(7)(A)(iii);4(a)(7)(A)(iv)",
         "4(a)(12)(A)(i)(II)|2(7)(A);2(7)(B);4(a)(7)(A)",
         "8(c)(1)|8(b)(1)(B)",
+        "4(i)(2)|United States Code: section 208 of title 18;"
+            + "Code of Federal Regulations: sections 2635.702 and 2635.802 of title 5;"
+            + "United States Code: section 202 of title 18;"
+            + "not understood: section 208 of that title",
+        "9(c)|Countering America’s Adversaries Through Sanctions Act:"
+            + " sections 261 and 262 (Public Law 115–44; 131 Stat. 934)",
+        "17(b)|Investment Company Act of 1940: 15 U.S.C. 80a–1 et seq.",
         "17(a)|Investment Advisers Act of 1940: section 202(a)(18) (15 U.S.C. 80b–2(a)(18));2",
         "11(d)(1)|not understood: subsection (a);not understood: paragraph (1);"
             + "not understood: subsection (e)",

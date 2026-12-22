@@ -125,6 +125,12 @@ class UsReferencesTest {
             + "Public Law 91–508: chapter 2 of title I (12 U.S.C. 1813)",
         "the Canal Act (LINK)|Canal Act: 12 U.S.C. 1813",
         "a bank (LINK)|United States Code: 12 U.S.C. 1813",
+        "The Canal Act (LINK) is amended|Canal Act: 12 U.S.C. 1813",
+        "sections 2.702 and 2.802 of title 5, Code of Federal Regulations|"
+            + "Code of Federal Regulations: sections 2.702 and 2.802 of title 5",
+        "section 5 of the Canal Act (Public Law 91–508; 84 Stat. 11)|"
+            + "Canal Act: section 5 (Public Law 91–508; 84 Stat. 11)",
+        "the Canal Act (Public Law 91–508)|Canal Act: Public Law 91–508",
       })
   void shouldKeepAnotherLawOutside(String text, String expected) {
     // when
