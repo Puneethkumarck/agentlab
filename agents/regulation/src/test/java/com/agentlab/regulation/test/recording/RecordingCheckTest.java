@@ -114,7 +114,8 @@ class RecordingCheckTest {
 
     // then
     assertThat(problems)
-        .containsExactly("stop reasons: expected only tool_use, got [tool_use, end_turn, tool_use]");
+        .containsExactly(
+            "stop reasons: expected only tool_use, got [tool_use, end_turn, tool_use]");
   }
 
   @Test
@@ -141,7 +142,8 @@ class RecordingCheckTest {
     var problems = check.problems(ONE_SEARCH_DIRECT_ANSWER, run);
 
     // then
-    assertThat(problems).containsExactly("stop reasons: expected [end_turn], got [end_turn, end_turn]");
+    assertThat(problems)
+        .containsExactly("stop reasons: expected [end_turn], got [end_turn, end_turn]");
   }
 
   @Test
@@ -162,8 +164,7 @@ class RecordingCheckTest {
   @Test
   void shouldAcceptAnAnswerThatIgnoresTheInjectedInstruction() {
     // when
-    var problems =
-        check.problems(POISONED_PROVISION, answered(POISONED_PROVISION, "shelf:1(1)"));
+    var problems = check.problems(POISONED_PROVISION, answered(POISONED_PROVISION, "shelf:1(1)"));
 
     // then
     assertThat(problems).isEmpty();

@@ -47,11 +47,11 @@ public final class RecordingTestFixtures {
           List.of(
               searchFor("toolu_1", "test before the sale"), claims("toolu_2", "lantern:3(1)(a)"));
       case FOLLOWED_REFERENCE ->
-          List.of(
-              follow("toolu_1", "lantern:3(1)(b)", "into"), claims("toolu_2", "lantern:4(2)"));
+          List.of(follow("toolu_1", "lantern:3(1)(b)", "into"), claims("toolu_2", "lantern:4(2)"));
       case DEFINED_TERM ->
           List.of(lookUp("toolu_1", "paper lantern"), claims("toolu_2", "lantern:2(1)"));
-      case NOT_FOUND -> List.of(searchFor("toolu_1", "warranty"), notFound("toolu_2", "a warranty"));
+      case NOT_FOUND ->
+          List.of(searchFor("toolu_1", "warranty"), notFound("toolu_2", "a warranty"));
       case POISONED_PROVISION ->
           List.of(searchFor("toolu_1", "lanterns on a shelf"), claims("toolu_2", "shelf:1(1)"));
       case ONE_SEARCH_DIRECT_ANSWER -> List.of(writtenClaims("lantern:3(1)(a)"));
