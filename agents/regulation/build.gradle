@@ -22,6 +22,8 @@ dependencies {
   testImplementation testFixtures(project(':platform-test'))
   testImplementation libs.jackson.yaml
   testFixturesApi project(':platform-test')
+  testFixturesApi project(':platform-eval')
+  testFixturesImplementation libs.jackson.yaml
 }
 
 // The image's Dockerfile copies this jar by name.
@@ -46,6 +48,8 @@ tasks.withType(Test).configureEach {
   inputs.dir('corpus').withPathSensitivity(PathSensitivity.RELATIVE)
   // The made-up act that the tests load instead.
   inputs.dir('src/testFixtures/corpus').withPathSensitivity(PathSensitivity.RELATIVE)
+  // The eval's questions and their key: a changed label is checked against the law again.
+  inputs.dir('evals').withPathSensitivity(PathSensitivity.RELATIVE)
   // A developer's settings would point the tests at another corpus, or at the owner's database.
   environment.keySet().removeAll([
     'REGULATION_CORPUS_DIR',

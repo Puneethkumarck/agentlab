@@ -1,0 +1,142 @@
+package com.agentlab.regulation.test.eval;
+
+import static com.agentlab.regulation.test.fixtures.ActFixtures.act;
+import static com.agentlab.regulation.test.fixtures.EvalFixtures.datasetOf;
+import static com.agentlab.regulation.test.fixtures.EvalFixtures.evalCase;
+import static com.agentlab.regulation.test.fixtures.EvalFixtures.keyed;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.agentlab.regulation.test.eval.KeyedQuestion.Kind;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class AnswerKeyTest {
+
+  @TempDir private Path folder;
+
+  @Test
+  void shouldReadAKey() throws IOException {
+    // given
+    var file = folder.resolve("must-cite.yaml");
+    Files.writeString(
+        file,
+        """
+        answers:
+          bank:
+            kind: second-provision
+            decides: true
+            must-cite:
+              - provision: mica:17(4)
+                quote: shall not be subject to
+          tax:
+            kind: not-found
+            outside-act: A tax act
+        """);
+
+    // when
+    var key = AnswerKey.load(file);
+
+    // then
+    assertThat(key.answers())
+        .isEqualTo(
+            Map.of(
+                "bank",
+                new KeyedQuestion(
+                    Kind.SECOND_PROVISION,
+                    true,
+                    null,
+                    List.of(new MustCite("mica:17(4)", "shall not be subject to"))),
+                "tax",
+                new KeyedQuestion(Kind.NOT_FOUND, false, "A tax act", List.of())));
+  }
+
+  @Test
+  void shouldRefuseAFieldItDoesNotKnow() throws IOException {
+    // given
+    var file = folder.resolve("must-cite.yaml");
+    Files.writeString(file, "answers: {bank: {kind: direct, cites: []}}");
+
+    // when / then
+    assertThatThrownBy(() -> AnswerKey.load(file))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageStartingWith("Cannot read the answer key " + file);
+  }
+
+  @Test
+  void shouldNameEveryProblemWithTheDataset() {
+    // given
+    var key =
+        new AnswerKey(
+            Map.of(
+                "good", keyed(Kind.DIRECT, false, "lamps:1"),
+                "empty", keyed(Kind.DIRECT, false),
+                "cited", keyed(Kind.NOT_FOUND, false, "lamps:1"),
+                "wrong-end", keyed(Kind.NOT_FOUND, false),
+                "single", keyed(Kind.SECOND_PROVISION, true, "lamps:1"),
+                "unmarked", keyed(Kind.SECOND_PROVISION, false, "lamps:1", "lamps:1(1)"),
+                "kindless", new KeyedQuestion(null, false, null, List.of()),
+                "extra", keyed(Kind.DIRECT, false, "lamps:1")));
+
+    // when
+    var problems =
+        key.problemsWith(
+            datasetOf(
+                evalCase("good", "ANSWERED"),
+                evalCase("empty", "ANSWERED"),
+                evalCase("cited", "NOT_FOUND"),
+                evalCase("wrong-end", "ANSWERED"),
+                evalCase("single", "ANSWERED"),
+                evalCase("unmarked", "ANSWERED"),
+                evalCase("kindless", "NOT_FOUND"),
+                evalCase("unkeyed", "ANSWERED")));
+
+    // then
+    assertThat(problems)
+        .containsExactly(
+            "case empty: expects an answer, but its key lists no provision",
+            "case cited: ends not found, but its key lists a provision",
+            "case wrong-end: expects ANSWERED, but its kind is NOT_FOUND",
+            "case single: needs a second provision, but its key lists fewer than two",
+            "case unmarked: needs a second provision, but is not marked as deciding",
+            "case kindless: its key has no kind",
+            "case unkeyed has no key",
+            "the key holds extra, which is no case");
+  }
+
+  @Test
+  void shouldNameEveryProvisionTheCorpusDoesNotBear() {
+    // given
+    var key =
+        new AnswerKey(
+            Map.of(
+                "good", keyed(Kind.DIRECT, false, "lamps:1", "lamps:1(1)"),
+                "missing", keyed(Kind.DIRECT, false, "lamps:1(99)"),
+                "misquoted",
+                    new KeyedQuestion(
+                        Kind.DIRECT,
+                        false,
+                        null,
+                        List.of(new MustCite("lamps:1", "Text of lamps:1(1)"))),
+                "unquoted",
+                    new KeyedQuestion(
+                        Kind.DIRECT, false, null, List.of(new MustCite("lamps:1", " ")))));
+
+    // when
+    var problems = key.problemsWith(List.of(act("lamps")));
+
+    // then
+    assertThat(problems)
+        .containsExactly(
+            "case misquoted: lamps:1 does not hold \"Text of lamps:1(1)\"",
+            "case missing: the corpus holds no lamps:1(99)",
+            "case unquoted: lamps:1 has no quote");
+  }
+}
