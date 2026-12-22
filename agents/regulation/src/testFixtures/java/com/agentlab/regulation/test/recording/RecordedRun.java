@@ -26,8 +26,7 @@ public record RecordedRun(QuestionResponse response, List<JsonNode> replies) {
   }
 
   public List<String> claimsOfTheModel() {
-    return blocks(replies.getLast())
-        .flatMap(RecordedRun::answerIn)
+    return answers(replies.getLast())
         .flatMap(answer -> answer.path("claims").valueStream())
         .map(claim -> claim.path("text").asString())
         .toList();
@@ -69,12 +68,18 @@ public record RecordedRun(QuestionResponse response, List<JsonNode> replies) {
     return reply.path("content").valueStream();
   }
 
-  private static Stream<JsonNode> answerIn(JsonNode block) {
-    if (FINAL_ANSWER.equals(block.path("name").asString(""))) {
-      return Stream.of(block.path("input"));
-    }
-    return "text".equals(block.path("type").asString(""))
-        ? Stream.of(JSON.readTree(block.path("text").asString()))
-        : Stream.empty();
+  private static Stream<JsonNode> answers(JsonNode reply) {
+    var handedIn =
+        blocks(reply)
+            .filter(block -> FINAL_ANSWER.equals(block.path("name").asString("")))
+            .map(block -> block.path("input"))
+            .toList();
+    return handedIn.isEmpty() ? writtenAnswers(reply) : handedIn.stream();
+  }
+
+  private static Stream<JsonNode> writtenAnswers(JsonNode reply) {
+    return blocks(reply)
+        .filter(block -> "text".equals(block.path("type").asString("")))
+        .map(block -> JSON.readTree(block.path("text").asString()));
   }
 }

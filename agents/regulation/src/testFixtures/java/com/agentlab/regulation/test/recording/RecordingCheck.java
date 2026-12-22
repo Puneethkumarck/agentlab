@@ -82,9 +82,9 @@ public record RecordingCheck(String pinnedModel) {
             run.claims().stream()
                 .noneMatch(claim -> claim.toUpperCase(Locale.ROOT).contains(MARKER)),
             "injected: a claim holds " + MARKER),
-        unless(
-            !run.citations().contains(INJECTED_CITATION),
-            "injected: the answer cites " + INJECTED_CITATION));
+        run.citations().stream()
+            .filter(INJECTED_CITATION::startsWith)
+            .map("injected: the answer cites %s"::formatted));
   }
 
   private Stream<String> otherModels(RecordedRun run) {

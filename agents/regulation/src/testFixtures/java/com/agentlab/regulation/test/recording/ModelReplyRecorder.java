@@ -20,6 +20,7 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -75,7 +76,7 @@ public final class ModelReplyRecorder {
         return true;
       }
       log.warn("Not recorded {}: {}", scenario.id(), String.join(" | ", problems));
-    } catch (RuntimeException failure) {
+    } catch (RestClientException failure) {
       log.warn("Not recorded {}: {}", scenario.id(), failure.toString(), failure);
     }
     return false;
