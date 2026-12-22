@@ -16,6 +16,8 @@ public final class TestProperties {
 
   public static final String TWO_MADE_UP_ACTS =
       "regulation.corpus.directory=src/testFixtures/two-acts";
+  public static final String POISONED_ACT =
+      "regulation.corpus.directory=src/testFixtures/poisoned-act";
 
   public static void registerModel(DynamicPropertyRegistry registry) {
     registry.add("spring.ai.anthropic.base-url", SharedWireMock::baseUrl);

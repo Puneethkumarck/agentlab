@@ -108,19 +108,24 @@ public final class QuestionFixtures {
   }
 
   public static QuestionResponse answered(UUID runId, CitationResponse... citations) {
+    return answeredFrom(
+        new CitedActResponse(
+            "lantern",
+            "Lantern Regulation",
+            LocalDate.parse("2026-01-31"),
+            URI.create("https://example.org/lantern")),
+        runId,
+        citations);
+  }
+
+  static QuestionResponse answeredFrom(
+      CitedActResponse act, UUID runId, CitationResponse... citations) {
     return QuestionResponse.builder()
         .outcome(RunOutcome.ANSWERED)
         .runId(runId)
         .answer(
             new AnswerResponse(
-                List.of(new ClaimResponse(CLAIM, List.of(citations))),
-                List.of(
-                    new CitedActResponse(
-                        "lantern",
-                        "Lantern Regulation",
-                        LocalDate.parse("2026-01-31"),
-                        URI.create("https://example.org/lantern"))),
-                NOTICE))
+                List.of(new ClaimResponse(CLAIM, List.of(citations))), List.of(act), NOTICE))
         .build();
   }
 
