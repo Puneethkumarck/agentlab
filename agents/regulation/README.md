@@ -172,7 +172,7 @@ A second model, Claude Sonnet 5.5, judges whether the claims follow from the cit
 ./gradlew :agents:regulation:retrievalReport
 ```
 
-Run it after a change to the search, the corpus or the questions, and commit the result. The merged list still finds less than the search by meaning alone. [ADR-0003](docs/adr/0003-provisions-are-searched-with-a-local-model-in-our-own-sql.md) says why the words stay all the same.
+Run it after a change to the search, the corpus or the questions, and commit the result. The merged list still finds less than the search by meaning alone. [ADR-0003](docs/adr/0003-provisions-are-searched-with-a-local-model-in-our-own-sql.md) says why the words stay all the same, and why there is no reranker: three small ones were measured, and none found clearly more.
 
 ## The law's own structure
 

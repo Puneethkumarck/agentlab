@@ -101,7 +101,7 @@ What search alone misses, and so the baseline for the graph.
 
 ## Among the first 20, but not the first 5
 
-What a better order could move up, and so the baseline for the reranker.
+What a better order could move up.
 
 | Question | Deciding | Provision | Place in the merged list | By meaning | By words |
 |---|---|---|---|---|---|
@@ -114,3 +114,16 @@ What a better order could move up, and so the baseline for the reranker.
 | redemption-fee-eu-and-us | no | genius:4(a)(1)(B)(ii) | 20 | 17 | 11 |
 | issuers-eu-and-us | yes | genius:3(a) | 13 | 7 | not found |
 | issuers-eu-and-us | yes | genius:2(23) | 9 | 5 | not found |
+
+## With a reranker
+
+Measured once, on 22 December 2026, and not measured again when this report is written. A small model reordered the first 20 of the merged list. The corpus held MiCA, the E-Money Directive and the GENIUS Act, and there were 34 questions.
+
+| Order | All, among the first 5 | Deciding, among the first 5 | Added to a search, median | Longest |
+|---|---|---|---|---|
+| Merged list, as it is | 24 of 62 (39%) | 7 of 25 (28%) | none | none |
+| `ms-marco-TinyBERT-L2-v2` | 23 of 62 (37%) | 9 of 25 (36%) | 41 ms | 45 ms |
+| `ms-marco-MiniLM-L6-v2` | 25 of 62 (40%) | 7 of 25 (28%) | 382 ms | 401 ms |
+| `jina-reranker-v1-tiny-en` | 23 of 62 (37%) | 6 of 25 (24%) | 367 ms | 561 ms |
+
+To stay, a model had to find 28 of 62. None did, so the search has no reranker ([ADR-0003](../docs/adr/0003-provisions-are-searched-with-a-local-model-in-our-own-sql.md)).
