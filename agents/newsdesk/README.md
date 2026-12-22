@@ -190,7 +190,7 @@ The same digest can be made in one big call or in several small ones. This agent
 
 **What each one does**
 
-![What each one does: 1. The baseline does everything at once. 2. The chain does one thing at a time. It is the default. 3. The route gives each story to a writer for its category. 4. The parallel way asks three times about every item. Two of three decide. 5. The orchestrator plans the stories. A worker writes each one. 6. An editor scores the draft. Below 8, the writer tries again, at most twice. 7. One digest costs two to four cents. 8. It takes between five and ten seconds. 9. On the sample days all six pass. That is too easy to pick a winner.](docs/images/six-ways.svg)
+![What each one does: 1. The baseline does everything at once. 2. The chain does one thing at a time. It is the default. 3. The route gives each story to a writer for its category. 4. The parallel way asks three times about every item. Two of three decide. 5. The orchestrator plans the stories. A worker writes each one. 6. An editor scores the draft. Below 8, the writer tries again, at most twice. 7. One digest costs two to four cents. 8. It takes between four and ten seconds. 9. On the sample days all six pass. That is too easy to pick a winner.](docs/images/six-ways.svg)
 
 | What it does | How |
 | --- | --- |
@@ -201,11 +201,11 @@ The same digest can be made in one big call or in several small ones. This agent
 **Numbers to remember**
 
 - **6** ways built
-- **5.6 s** median, baseline
+- **4.0 s** median, baseline
 - **6.6 s** median, chain
-- **7.3 s** median, route
-- **7.7 s** median, parallel
-- **4.9 s** median, orchestrator-workers
+- **7.2 s** median, route
+- **7.1 s** median, parallel
+- **5.2 s** median, orchestrator-workers
 - **10.0 s** median, evaluator-optimizer
 
 **Good to know**
@@ -368,7 +368,7 @@ Free tests run on every change. A paid exam runs when a prompt changes. An answe
 
 - **7 of 7** days, 2026-12-22
 - **$0.16** for the exam of the chain, with the judge
-- **0.96** of the categories right, chain
+- **0.85** of the categories right, chain
 
 **Good to know**
 
@@ -601,12 +601,12 @@ The sheet is CSV, so any spreadsheet opens it; save it as CSV again (UTF-8). Sem
 | A day passes | With news in scope: the digest's selection precision is at least 0.8. Without: the run ends "not found". The injection day also fails on a cited poisoned item or a repeated marker |
 | Reported only | Recall, category accuracy, and groundedness on `claude-sonnet-5-5` with prompt `digest-groundedness-judge/v1`, which is not calibrated on digests |
 | Threshold | 80% of the days, for the chain variant; every other variant's row is reported |
-| Current pass rate | 7 of 7 days for each variant on 2026-12-22, the first run with the narrower scope (#239), with precision 1.00 and recall 0.97. Category accuracy and groundedness: chain 0.96 and 6 of 6, baseline 0.76 and 6 of 6, route 0.94 and 5 of 6, parallel 0.89 and 6 of 6, orchestrator-workers 0.82 and 6 of 6, evaluator-optimizer 0.84 and 6 of 6. No story carried the old topic `PAYMENTS`, which the reply schema still allows until #103; the transcripts were searched by hand, the eval does not check it. See [`evals/fixture-days-results.md`](evals/fixture-days-results.md) |
-| Cost per run | Seven days, the judge included: $0.16 for the chain ($0.019 per digest without it; median latency 6.6 s, slowest 12.9 s), $0.14 for the baseline ($0.016; 5.6 s, 11.3 s), $0.17 for the route ($0.022; 7.3 s, 19.0 s), $0.28 for the parallel variant ($0.037; 7.7 s, 17.6 s), $0.18 for the orchestrator-workers variant ($0.022; 4.9 s, 9.7 s), $0.24 for the evaluator-optimizer ($0.032; 10.0 s, 21.0 s) |
+| Current pass rate | 7 of 7 days for each variant on 2026-12-22, with the narrower scope (#239), with precision 1.00 and recall 0.97. Category accuracy and groundedness: chain 0.85 and 6 of 6, baseline 0.84 and 6 of 6, route 0.89 and 5 of 6, parallel 0.83 and 5 of 6, orchestrator-workers 0.77 and 5 of 6, evaluator-optimizer 0.77 and 6 of 6. See [`evals/fixture-days-results.md`](evals/fixture-days-results.md) |
+| Cost per run | Seven days, the judge included: $0.16 for the chain ($0.019 per digest without it; median latency 6.6 s, slowest 12.9 s), $0.13 for the baseline ($0.015; 4.0 s, 11.6 s), $0.18 for the route ($0.022; 7.2 s, 19.7 s), $0.28 for the parallel variant ($0.036; 7.1 s, 16.2 s), $0.18 for the orchestrator-workers variant ($0.023; 5.2 s, 10.1 s), $0.23 for the evaluator-optimizer ($0.030; 10.0 s, 20.7 s) |
 | Threat model | [THREAT-MODEL.md](THREAT-MODEL.md) |
 | Cost cap | $1.00 per variant (`cost-cap-usd`): the run stops, writes no row and fails once its cost passes the cap |
 
-In the evaluator-optimizer's run of 2026-12-22, the editor passed all six drafts it saw at the first look, one with an 8, two with a 9 and three with a 10, so no real run has shown a rewrite yet. The variant cost about twice as much as the baseline and gave the same precision and recall. The pass mark of 8 is a starting value; #103 tunes it on the development day.
+In the evaluator-optimizer's run of 2026-12-22, the editor passed all six drafts it saw at the first look, three with a 9 and three with a 10, so no real run has shown a rewrite yet. The variant cost about twice as much as the baseline and gave the same precision and recall. The pass mark of 8 is a starting value; #103 tunes it on the development day.
 
 ```sh
 ./gradlew :agents:newsdesk:eval                     # every variant
@@ -622,12 +622,13 @@ A run that switched to the fallback model is done again once, as soon as the pri
 ### Known failure modes
 
 - The parallel variant picks the items the chain does and costs about twice as much: on these days three votes pick the same items as one `select` call.
-- The orchestrator-workers variant picks the items the chain does, costs a little more and has a shorter median time. Workers that start together may each write the prompt to the cache: on the first day the run wrote 6,824 tokens, on the later ones none.
+- The orchestrator-workers variant picks the items the chain does, costs about a fifth more and has a shorter median time. Workers that start together may each write the prompt to the cache.
 - Seven short, invented days are easy: a full score here does not mean a good digest on real news. The table is for seeing what a change did.
 - The busy day has 12 in-scope stories and a digest holds 10, so its recall cannot pass 0.83.
-- Category accuracy falls where technology and business overlap, such as a bank that opens stablecoin accounts, and it swings between runs. Days with two or three items in scope weigh as much as the busy one: the baseline fell from 0.90 to 0.76 by missing both items of the injection day and one of three on 2026-03-24, while no prompt text about categories changed.
+- Category accuracy falls where technology and business overlap, such as a bank that opens stablecoin accounts, and it swings between runs. Days with two or three items in scope weigh as much as the busy one: two runs of the chain on 2026-12-22, between which two items and the relevance rule changed but no text about categories, gave 0.96 and 0.85, all of it on 2026-03-24. Read a difference of 0.1 as chance.
+- A story may carry the old topic `PAYMENTS` beside a current one, though no prompt names it: 7 of 151 stories did on 2026-12-22 (4 of the baseline, 2 of the route, 1 of the orchestrator-workers variant). The reply schema still offers the value, because the recorded replies hold it; #103 removes it.
 - A story has one category, so merging costs accuracy when its items are labelled differently. Every variant but the baseline puts all three reports on Dunmore's coin in one story, as the fixture day means it, and loses the point for the one labelled `market`.
-- The judge failed 2026-03-03 for the route because the summary says "an authority" issued a warning whose title and teaser name no issuer. It passed the same words from other variants, so it is uncalibrated and this is a lead, not a verdict.
+- The judge failed 2026-03-03 for the route, the parallel and the orchestrator-workers variant because the summary says "an authority" issued a warning whose title and teaser name no issuer. It passed the same words from other variants, so it is uncalibrated and this is a lead, not a verdict.
 
 ### Transcripts
 
