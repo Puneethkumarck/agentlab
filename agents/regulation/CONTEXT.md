@@ -73,5 +73,13 @@ The run outcome when the corpus cannot answer any part of the question. It names
 _Avoid_: I don't know, partial answer
 
 **Variant**:
-One of the ways the regulation assistant can answer, compared on the same questions: one search and one model call; several searches that the model chooses; or searches plus following references and defined terms, which is the default.
+One of the ways the regulation assistant can answer, compared on the same questions: one search and one model call; several searches that the model chooses; searches plus following references and defined terms, which is the default; or the same as the default on another engine, which saves its runs.
 _Avoid_: mode, strategy, pipeline
+
+**Saved run**:
+A run kept step by step, so that it can go on after it stopped, or be looked at once it has ended. Only one variant saves its runs, and only for a limited time.
+_Avoid_: thread, session, conversation (each question is still a run of its own)
+
+**Branch**:
+A new run that starts from one step of a saved run, with something changed, such as what a lookup returned. The saved run stays as it was.
+_Avoid_: replay (looking at a saved run, without a new one), fork, retry

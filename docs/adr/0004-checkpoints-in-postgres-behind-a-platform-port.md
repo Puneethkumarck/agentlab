@@ -6,6 +6,8 @@ A client resumes by sending the same request again: if an unfinished checkpoint 
 
 Flyway creates and changes the table, from numbered SQL files kept in `platform-core` beside the adapter. They have their own location and history table, so an agent's migrations never clash with the platform's. Only an agent that configures a database runs them; the research assistant still starts without one.
 
+One exception: a variant of the regulation assistant saves its runs in LangGraph4j's own store, because the owner wants to learn it ([its ADR](../../agents/regulation/docs/adr/0004-a-variant-on-langgraph4j-that-saves-its-runs.md)).
+
 ## Considered options
 
 - **JSON files on local disk.** Simpler, but lost with the container and of no use to later agents. Rejected.
