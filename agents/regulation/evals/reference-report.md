@@ -8,7 +8,8 @@ A reference is one place in a provision's own text that names another provision,
 
 | Act | References | To provisions | To a title or chapter | Into another act | To an annex | Not understood | Defined terms |
 |---|---|---|---|---|---|---|---|
-| MiCA | 1073 | 861 | 37 | 161 | 10 | 4 | 53 |
+| MiCA | 1073 | 870 | 38 | 151 | 10 | 4 | 53 |
+| E-Money Directive | 133 | 64 | 11 | 48 | 0 | 10 | 4 |
 
 ## Not understood
 
@@ -20,6 +21,16 @@ These lead nowhere. The reader reports what it cannot read whole and does not gu
 | mica:117(1) | Articles 22 to 25, 29, 33 Article 34(7) and (12), Article 35(3) and (5), Article 36(10) and Articles 41, 42, 46 and 47 |
 | mica:130(4) | paragraph 1, points (d) to (g), and point (j) |
 | mica:146 | Annex I to Directive 2013/36/EU, point 15 |
+| emd:3(4) | Articles 27 to 31 |
+| emd:7(2) | point 15 |
+| emd:19(1) | Article 3(2), point (a) |
+| emd:19(1) | points 2 to 12 |
+| emd:19(2) | Article 11(5), point (d) |
+| emd:20(1) | Article 4 |
+| emd:20(1)(a) | point 1 |
+| emd:20(1)(b) | point 5 |
+| emd:20(1)(b) | points 2 to 12 and 15 of Annex I |
+| emd:20(2) | Annex I |
 
 ## Checked by hand
 

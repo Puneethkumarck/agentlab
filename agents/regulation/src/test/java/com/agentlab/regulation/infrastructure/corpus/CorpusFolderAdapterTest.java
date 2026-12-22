@@ -181,7 +181,7 @@ class CorpusFolderAdapterTest {
 
     // then
     assertThat(acts)
-        .singleElement()
+        .first()
         .satisfies(act ->
             assertThat(act.details())
                 .returns("02023R1114-20240109", ActDetails::identifier)
