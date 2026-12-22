@@ -1,0 +1,61 @@
+# Regulation assistant
+
+Agent 4 answers one question about stablecoin and crypto-asset law from the acts it holds, and points to the exact provisions that say so. It finds them by searching the text and by following the law's own references from one provision to the next.
+
+## Language
+
+### The law
+
+**Act**:
+One law the regulation assistant holds, in one dated version, such as MiCA as it stood on 9 January 2024. It has a short name used in every pinpoint.
+_Avoid_: document, regulation (one kind of act), source
+
+**Corpus**:
+All the acts together, as official files kept unchanged with their origin, version date and hash. Only a person adds or replaces an act; the agent only reads.
+_Avoid_: knowledge base, dataset, library
+
+**Provision**:
+One addressable piece of an act: an article or section, a paragraph, or a point. A provision sits inside the one above it, up to its act. Recitals are not held.
+_Avoid_: chunk, passage, node, clause
+
+**Pinpoint**:
+The written address of a provision, such as "MiCA Art. 36(1)(a)" or "GENIUS Act § 4(a)(1)". Code writes it, never the model.
+_Avoid_: reference, link, citation (a citation points at a provision; the pinpoint is how it reads)
+
+**Reference**:
+A place where the text of one provision names another, in the same act or another one. It is resolved when the corpus holds the provision it names.
+_Avoid_: edge, link, citation
+
+**Outside act**:
+A law that a held act refers to but the corpus does not hold. Its name is known, its text is not, so a question that needs its text is not found.
+_Avoid_: missing act, external document
+
+**Defined term**:
+A word or phrase an act gives a meaning of its own, such as "e-money token", with the provision that defines it. The same term can be defined differently in two acts.
+_Avoid_: keyword, entity, glossary entry
+
+### Asking
+
+**Question**:
+The one thing a person asks the regulation assistant. Each question is one run, with no memory of earlier ones.
+_Avoid_: query (the words of one search), prompt, request
+
+**Search**:
+Finding provisions by meaning and by words together, ranked into one list. A question may take several.
+_Avoid_: retrieval, lookup
+
+**Answer**:
+What the provisions say about the question, each claim with a citation, together with the version date of every act it cites and the notice that it is not legal advice. It says what the law requires and never whether someone complies.
+_Avoid_: advice, opinion, report (agent 1's word)
+
+**Citation**:
+A pointer from a claim to a provision whose full text the model was given in the same run, by reading it or as a search result shown whole. A provision seen shortened, or only named, cannot be cited.
+_Avoid_: footnote, source, reference
+
+**Not found**:
+The run outcome when the corpus cannot answer any part of the question. It names that part, and the outside act when one is why.
+_Avoid_: I don't know, partial answer
+
+**Variant**:
+One of the ways the regulation assistant can answer, compared on the same questions: one search and one model call; several searches that the model chooses; or searches plus following references and defined terms, which is the default.
+_Avoid_: mode, strategy, pipeline
