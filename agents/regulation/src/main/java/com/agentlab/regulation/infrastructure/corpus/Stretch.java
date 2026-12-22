@@ -17,7 +17,8 @@ record Stretch(List<Token> tokens) {
               + "(?=\\(?\\d|\\([a-z]+\\)|[IVX]+\\b)"
               + "|\\bSections? [A-Z]+\\b"
               + "|\\b[Tt]his (?:Title|Chapter)\\b"
-              + "|\\b(?:that|those) (?:Article|paragraph|point)s?\\b(?! \\(?\\d)"
+              + "|\\b[Tt]h(?:at|ose) (?:Article|paragraph|point)s?\\b(?! \\(?\\d)"
+              + "|\\b[Tt]h(?:at|ose) (?:Title|Chapter)s?\\b(?! (?:\\d|[IVX]+\\b))"
               + "|\\bAnnex to (?:the )?(?:Regulation|Directive|Decision)\\b");
   private static final Set<TokenType> NEVER_FIRST_AFTER_OTHER_WORDS =
       EnumSet.of(TokenType.ACT, TokenType.THIS_ACT, TokenType.THAT_ACT, TokenType.THIS_PROVISION);
@@ -74,6 +75,9 @@ record Stretch(List<Token> tokens) {
   }
 
   private static boolean continues(List<Token> before, Token next) {
+    if (next.is(TokenType.UNKNOWN_SOURCE)) {
+      return !before.getLast().is(TokenType.ACT);
+    }
     return !NEVER_FIRST_AFTER_OTHER_WORDS.contains(next.type())
         || before.getLast().is(TokenType.OF)
         || before.getLast().is(TokenType.TO);

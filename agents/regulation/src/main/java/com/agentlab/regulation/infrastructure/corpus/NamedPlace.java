@@ -8,11 +8,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+import org.jspecify.annotations.Nullable;
+
 record NamedPlace(
-    List<Token> tokens,
-    Map<TokenType, List<Token>> levels,
-    Optional<Token> that,
-    Optional<Token> act) {
+    List<Token> tokens, Map<TokenType, List<Token>> levels, @Nullable Token governingAct) {
 
   private static final Set<TokenType> LEVELS =
       Set.of(
@@ -36,8 +35,8 @@ record NamedPlace(
       Set.of(TokenType.ACT, TokenType.THIS_ACT, TokenType.THAT_ACT);
 
   private static final String LIST = "[nli](?:[&,>][nli])*";
-  private static final String SUBPARAGRAPH = "(?:,s)?";
-  private static final String POINTS = "O" + LIST;
+  private static final String SUBPARAGRAPH = "(?:,s)*";
+  private static final String POINTS = "O" + LIST + SUBPARAGRAPH;
   private static final String PARAGRAPHS = "P" + LIST + SUBPARAGRAPH + "(?:," + POINTS + ")?";
   private static final String ARTICLES =
       "A" + LIST + SUBPARAGRAPH + "(?:," + PARAGRAPHS + "|," + POINTS + ")?";
@@ -89,6 +88,14 @@ record NamedPlace(
     return Optional.empty();
   }
 
+  Optional<Token> act() {
+    return Optional.ofNullable(governingAct);
+  }
+
+  Optional<Token> that() {
+    return tokens.stream().filter(token -> token.is(TokenType.THAT_PROVISION)).findFirst();
+  }
+
   boolean names(TokenType level) {
     return levels.containsKey(level);
   }
@@ -104,7 +111,7 @@ record NamedPlace(
   int endBeforeAct() {
     var ending =
         tokens.stream()
-            .filter(token -> act.filter(token::equals).isPresent())
+            .filter(token -> token.equals(governingAct))
             .findFirst()
             .map(tokens::indexOf)
             .orElse(tokens.size());
@@ -132,8 +139,7 @@ record NamedPlace(
         new NamedPlace(
             List.copyOf(tokens),
             levels,
-            tokens.stream().filter(token -> token.is(TokenType.THAT_PROVISION)).findFirst(),
-            tokens.stream().filter(token -> ACTS.contains(token.type())).findFirst()));
+            tokens.stream().filter(token -> ACTS.contains(token.type())).findFirst().orElse(null)));
   }
 
   private static List<Token> itemsAfter(Token level, List<Token> tokens, int index) {
@@ -185,14 +191,12 @@ record NamedPlace(
 
   private static List<NamedPlace> underTheirAct(List<NamedPlace> places) {
     var named = new ArrayList<NamedPlace>();
-    Optional<Token> after = Optional.empty();
+    Token after = null;
     for (var place : places.reversed()) {
-      var governed =
-          place.act().isEmpty() && place.that().isEmpty() && place.standsInAnAct()
-              ? after
-              : place.act();
-      named.addFirst(new NamedPlace(place.tokens(), place.levels(), place.that(), governed));
-      after = place.standsInAnAct() ? governed : Optional.empty();
+      var isGoverned = place.act().isEmpty() && place.that().isEmpty() && place.standsInAnAct();
+      var governing = isGoverned ? after : place.governingAct();
+      named.addFirst(new NamedPlace(place.tokens(), place.levels(), governing));
+      after = place.standsInAnAct() ? governing : null;
     }
     return List.copyOf(named);
   }

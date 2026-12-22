@@ -21,9 +21,11 @@ A wrong relation is a wrong answer in law (agent ADR-0001), so a missing one, re
 - **"That Regulation" is looked up in the whole numbered paragraph**, in reading order. Article 110a names an act in point (a) and says "that Regulation" in point (b)(iii). A new paragraph starts afresh.
 - **References are read from the provisions' own text**, not from the file's markup, so the US act's parser (#252) can reuse what does not depend on EU wording.
 - **The reader is in `infrastructure/corpus`** beside the parser; `Reference`, `DefinedTerm` and `Division` are domain types.
+- **Text for another law is known by its introduction**, not by its quotation marks: everything after a line such as "is replaced by the following:", with the points below it, and everything in an article titled "Amendment to …". It ends with the provision and not with a closing quote, because the consolidated MiCA has none in Article 144. The cost is a reference reported as not understood.
+- **A source the reader does not know makes the whole reference not understood** ("Article 3 of the Staff Regulations"). It is known by the capital letter after "of".
 - **Terms are found by their form** ("‘term’ or ‘other form’ means"), not by article number, because another act defines its terms elsewhere.
 - **The report is pure parsing**, the same on every machine, so a unit test compares the committed file. The retrieval report could not do that.
-- **The 40 are drawn from the finder's stretches with a committed seed**, and kept as data with what each should be. They are labelled by a fresh agent that sees the text and not the reader's output. They are not drawn again after a fix.
+- **The 40 are drawn from the text with a pattern of their own and a committed seed**, so a reference the finder does not mark can be among them. They are kept as data with what each should be. They are labelled by a fresh agent that sees the text and not the reader's output. They are not drawn again after a fix.
 
 ## Risks / Trade-offs
 

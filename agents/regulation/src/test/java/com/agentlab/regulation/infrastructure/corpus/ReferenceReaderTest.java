@@ -118,8 +118,8 @@ class ReferenceReaderTest {
         "under Article 4(1), point (a), and that point|4(1)(a);4(1)(a)",
         "under that Article|not understood: that Article",
         "Article 5 applies. That Article is final. Those Articles too.|5;5;5",
-        "Under Article 5, or Article 44 thereof, paragraph 1 of that Article"
-            + "|not understood: Article 5, or Article 44 thereof;not understood: paragraph 1 of that Article",
+        "Under Article 5 it shall apply Article 44 thereof. Paragraph 1 of that Article applies."
+            + "|5;not understood: Article 44 thereof;not understood: Paragraph 1 of that Article",
         "Articles 1 and 5, but paragraph 1 of that Article|1;5;not understood: paragraph 1 of that Article",
       })
   void shouldReadThatProvisionAsTheLastOneNamed(String text, String expected) {
@@ -181,6 +181,8 @@ class ReferenceReaderTest {
             + "|Directive 2014/65/EU: Section B, point (1), of Annex I",
         "In Article 1(2) of Regulation (EU) No 1093/2010, the first subparagraph is replaced"
             + "|Regulation (EU) No 1093/2010: Article 1(2)",
+        "Article 2 of Directive 2009/65/EC of the European Parliament and of the Council"
+            + "|Directive 2009/65/EC: Article 2",
         "Article 26 of Commission Directive 2006/73/EC|Directive 2006/73/EC: Article 26",
         "Article 2(1), second sentence, of Directive 2014/65/EU"
             + "|Directive 2014/65/EU: Article 2(1), second sentence",
@@ -284,6 +286,7 @@ class ReferenceReaderTest {
         "Article 2 of Commission Recommendation 2003/361/EC",
         "Article 1 of Council Framework Decision 2008/841/JHA",
         "Article 3 of the Staff Regulations",
+        "Article 5 of Directive 2014/65/EU and Article 3 of the Staff Regulations",
         "Article 3 of Protocol No 4",
         "Article 5 of its Rules",
         "Annex I to the Protocol",

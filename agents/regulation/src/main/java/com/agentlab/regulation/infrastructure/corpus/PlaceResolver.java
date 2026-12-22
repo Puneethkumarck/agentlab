@@ -12,8 +12,10 @@ import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToProvision;
 import lombok.RequiredArgsConstructor;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
@@ -23,25 +25,36 @@ import java.util.stream.Stream;
 class PlaceResolver {
 
   private static final Pattern ACT = Pattern.compile("\\b" + ActNumber.WRITTEN);
+  private static final Pattern QUOTE_OPEN = Pattern.compile("‘(?:[^’]|’(?=\\p{L}))*$");
+  private static final Pattern ONE_OUTSIDE_ARTICLE =
+      Pattern.compile(
+          "(?<article>.*\\bArticle \\d+[a-z]?)(?<paragraph>\\([0-9a-z]+\\))?(?<rest>.*)");
+  private static final Pattern MORE_THAN_ONE = Pattern.compile("\\b(?:and|or|to)\\b|, \\d");
   private static final Pattern LABEL = Pattern.compile("\\(([0-9a-z]+)\\)");
 
   private final HeldPlaces held;
   private final List<Named> namedBefore = new ArrayList<>();
   private final List<String> actsBefore = new ArrayList<>();
 
-  private record Named(NamedPlace place, List<ReferenceTarget> targets) {}
+  private record Named(Set<TokenType> levels, List<ReferenceTarget> targets) {}
 
-  private record Source(ProvisionAddress address, String line, boolean quoted) {}
+  private record Source(ProvisionAddress address, String line, boolean amends) {
 
-  List<Reference> read(ProvisionAddress from, int lineStart, String line, boolean quoted) {
+    boolean isOfAnotherLaw(NamedPlace place) {
+      return amends || QUOTE_OPEN.matcher(line.substring(0, place.start())).find();
+    }
+  }
+
+  List<Reference> read(ProvisionAddress from, int lineStart, String line, boolean amends) {
     var references = new ArrayList<Reference>();
-    var source = new Source(from, line, quoted);
+    var source = new Source(from, line, amends);
     var actsRead = 0;
     for (var stretch : Stretch.in(line)) {
       rememberActs(line.substring(actsRead, stretch.start()));
       actsRead = stretch.start();
       var places = NamedPlace.allIn(stretch);
       if (places.isEmpty()) {
+        namedBefore.add(new Named(levelsIn(stretch.tokens()), List.of(new NotUnderstood())));
         references.add(
             new Reference(
                 from,
@@ -52,7 +65,7 @@ class PlaceResolver {
       for (var place : places.orElse(List.of())) {
         var text = line.substring(place.start(), place.end());
         var targets = targets(place, source);
-        namedBefore.add(new Named(place, targets));
+        namedBefore.add(new Named(levelsIn(place.tokens()), targets));
         targets.forEach(
             target -> references.add(new Reference(from, lineStart + place.start(), text, target)));
         rememberActs(line.substring(actsRead, place.end()));
@@ -78,6 +91,9 @@ class PlaceResolver {
   }
 
   private List<ReferenceTarget> inNamedAct(Token act, NamedPlace place, Source source) {
+    if (act.text().startsWith("those")) {
+      return List.of();
+    }
     var name = act.is(TokenType.THAT_ACT) ? lastActLike(act.text()) : Optional.of(act.text());
     if (name.isEmpty() || !standsAlone(place)) {
       return List.of();
@@ -112,7 +128,7 @@ class PlaceResolver {
     if (place.that().isPresent()) {
       return fromTheLastNamed(place, place.that().get(), source);
     }
-    return source.quoted() ? List.of() : resolved(place, source.address(), source);
+    return source.isOfAnotherLaw(place) ? List.of() : resolved(place, source.address(), source);
   }
 
   private List<ReferenceTarget> resolved(NamedPlace place, ProvisionAddress from, Source source) {
@@ -181,7 +197,8 @@ class PlaceResolver {
         var children =
             listed(place.levels().get(level), label -> Optional.of(childOf(above, label)));
         var areOfThisLevel =
-            level == TokenType.POINT || children.stream().allMatch(this::isInAParagraph);
+            children.stream()
+                .allMatch(child -> held.isParagraph(child) == (level == TokenType.PARAGRAPH));
         reached = areOfThisLevel ? children : List.of();
       }
     }
@@ -257,9 +274,13 @@ class PlaceResolver {
   }
 
   private List<ReferenceTarget> annexes(NamedPlace place, ProvisionAddress from, Source source) {
-    var items = place.levels().get(TokenType.ANNEX);
-    if (items.stream().anyMatch(item -> item.is(TokenType.TO)) || !from.equals(source.address())) {
+    if (!from.equals(source.address())) {
       return List.of();
+    }
+    var items = place.levels().get(TokenType.ANNEX);
+    if (items.stream().anyMatch(item -> item.is(TokenType.TO))) {
+      var range = source.line().substring(items.getFirst().start(), items.getLast().end());
+      return List.of(new ToAnnex("Annexes " + range));
     }
     return items.stream()
         .filter(item -> item.is(TokenType.ROMAN))
@@ -327,7 +348,10 @@ class PlaceResolver {
       return List.of();
     }
     if (last.get().targets().getFirst() instanceof ToOutsideAct(var act, var there)) {
-      return List.of(new ToOutsideAct(act, outsidePlace(place, that, there, source)));
+      return outsideArticle(there, level).stream()
+          .<ReferenceTarget>map(
+              cut -> new ToOutsideAct(act, outsidePlace(place, that, cut, source)))
+          .toList();
     }
     var named =
         last.get().targets().stream().flatMap(target -> cutTo(level, target)).distinct().toList();
@@ -350,12 +374,41 @@ class PlaceResolver {
     return that.text().contains("paragraph") ? TokenType.PARAGRAPH : TokenType.POINT;
   }
 
+  private static Optional<String> outsideArticle(String place, TokenType level) {
+    var article = ONE_OUTSIDE_ARTICLE.matcher(place);
+    if (MORE_THAN_ONE.matcher(place).find() || !article.matches()) {
+      return Optional.empty();
+    }
+    return switch (level) {
+      case ARTICLE -> Optional.of(articleIn(article.group("article")));
+      case PARAGRAPH ->
+          Optional.ofNullable(article.group("paragraph"))
+              .map(paragraph -> articleIn(article.group("article")) + paragraph);
+      default -> Optional.of(place);
+    };
+  }
+
+  private static String articleIn(String place) {
+    return place.substring(place.lastIndexOf("Article"));
+  }
+
+  private static Set<TokenType> levelsIn(List<Token> tokens) {
+    var levels = EnumSet.noneOf(TokenType.class);
+    tokens.forEach(token -> levels.add(token.type()));
+    if (levels.contains(TokenType.ARTICLE)
+        && tokens.stream()
+            .anyMatch(token -> token.is(TokenType.NUMBER) && token.text().contains("("))) {
+      levels.add(TokenType.PARAGRAPH);
+    }
+    return levels;
+  }
+
   private static boolean reaches(Named named, TokenType level) {
     var namesAParagraph =
         named.targets().stream()
             .anyMatch(target ->
                 target instanceof ToProvision(var address) && !address.labels().isEmpty());
-    return named.place().names(level) || (level == TokenType.PARAGRAPH && namesAParagraph);
+    return named.levels().contains(level) || (level == TokenType.PARAGRAPH && namesAParagraph);
   }
 
   private static Stream<ProvisionAddress> cutTo(TokenType level, ReferenceTarget target) {

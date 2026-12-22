@@ -56,6 +56,14 @@ An act named after a list or range SHALL govern everything in it. "That Regulati
 - **WHEN** Article 35(2) of MiCA says "Article 46(4) and Article 48 of that Regulation"
 - **THEN** both are outside, in Regulation 575/2013
 
+#### Scenario: Law that is not known
+- **WHEN** a text says "Article 3 of the Staff Regulations"
+- **THEN** the reference is recorded as not understood, and not taken for Article 3 of the act itself
+
+#### Scenario: Amendment split into points
+- **WHEN** a paragraph says "Directive 2013/36/EU is amended as follows:" and its point says "in Article 4, paragraph 1 is replaced"
+- **THEN** the point's reference is recorded as not understood, and not taken for Article 4 of the act itself
+
 #### Scenario: Held act named by its number
 - **WHEN** a text names MiCA as "Regulation (EU) 2023/1114"
 - **THEN** the reference is resolved in MiCA
