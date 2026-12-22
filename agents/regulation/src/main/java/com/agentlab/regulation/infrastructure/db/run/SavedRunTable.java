@@ -28,6 +28,7 @@ final class SavedRunTable {
   static final Field<String> QUESTION_HASH = field(name("question_hash"), String.class);
   static final Field<String> VERSIONS = field(name("versions"), String.class);
   static final Field<String> OUTCOME = field(name("outcome"), String.class);
+  static final Field<OffsetDateTime> BEGUN_AT = field(name("begun_at"), OffsetDateTime.class);
   static final Field<UUID> HELD_BY = field(name("held_by"), UUID.class);
   static final Field<OffsetDateTime> HELD_UNTIL = field(name("held_until"), OffsetDateTime.class);
 
@@ -38,11 +39,11 @@ final class SavedRunTable {
   static Condition isOpenTo(RunHold hold) {
     return ID.eq(hold.id().value())
         .and(OUTCOME.isNull())
-        .and(
-            HELD_UNTIL
-                .isNull()
-                .or(HELD_UNTIL.le(currentOffsetDateTime()))
-                .or(HELD_BY.eq(hold.holder())));
+        .and(isFree().or(HELD_BY.eq(hold.holder())));
+  }
+
+  static Condition isFree() {
+    return HELD_UNTIL.isNull().or(HELD_UNTIL.le(currentOffsetDateTime()));
   }
 
   static Field<OffsetDateTime> endOf(Duration lease) {

@@ -12,6 +12,7 @@ json-schema-validator = "3.0.9"
 jsoup = "1.24.1"
 langchain4j-embeddings = "1.25.0-beta35"
 langgraph4j = "1.9.15"
+shedlock = "7.13.0"
 slack = "1.61.0"
 websocket = "1.6.0"
 spotless = "8.12.0"
@@ -84,6 +85,8 @@ jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 langchain4j-bge-small-en = { module = "dev.langchain4j:langchain4j-embeddings-bge-small-en-v15-q", version.ref = "langchain4j-embeddings" }
 langgraph4j-core = { module = "org.bsc.langgraph4j:langgraph4j-core", version.ref = "langgraph4j" }
 langgraph4j-postgres-saver = { module = "org.bsc.langgraph4j:langgraph4j-postgres-saver", version.ref = "langgraph4j" }
+shedlock-spring = { module = "net.javacrumbs.shedlock:shedlock-spring", version.ref = "shedlock" }
+shedlock-jdbc = { module = "net.javacrumbs.shedlock:shedlock-provider-jdbc-template", version.ref = "shedlock" }
 langgraph4j-spring-ai = { module = "org.bsc.langgraph4j:langgraph4j-spring-ai", version.ref = "langgraph4j" }
 slack-api-client = { module = "com.slack.api:slack-api-client", version.ref = "slack" }
 java-websocket = { module = "org.java-websocket:Java-WebSocket", version.ref = "websocket" }

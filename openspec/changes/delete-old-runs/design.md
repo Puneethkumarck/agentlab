@@ -4,9 +4,9 @@
 
 ## Goals / Non-Goals
 
-**Goals:** no question stays longer than the setting and one day, with no care by the owner.
+**Goals:** no question stays in the database longer than the setting and one day, with no care by the owner.
 
-**Non-Goals:** deleting a run on request, and the traces and logs, which have their own time to live.
+**Non-Goals:** deleting a run on request, and the payload records in the logs, which hold questions too and stay as long as Loki keeps them (platform ADR-0002). The README says so.
 
 ## Decisions
 
