@@ -37,7 +37,7 @@ The colours mean the same in every drawing: blue is people, green is the agent, 
 
 ## The agents
 
-Three so far, and a fourth being built. Who decides what happens next? **Each has its own picture story**, linked in the table.
+Three so far, and two more being built. Who decides what happens next? **Each has its own picture story**, linked in the table.
 
 ![The research assistant loops over its tools until it can answer. The news desk turns a day of news into a checked digest. The Slack agent decides whether a message is for it, reads GitHub and replies in the thread.](docs/images/three-agents.svg)
 
@@ -47,10 +47,11 @@ Three so far, and a fourth being built. Who decides what happens next? **Each ha
 | 2 | [Stablecoin news desk](agents/newsdesk/README.md) | Turns one captured day of news feeds into a digest of stories about stablecoins and AI agents that handle money | `POST /v1/digests` | All six variants built (`chain`, the default, `route`, `parallel`, `orchestrator-workers`, `evaluator-optimizer` and `baseline`) | [Its story](agents/newsdesk/README.md#the-story-in-pictures) |
 | 3 | [Team Slack agent](agents/repodesk/README.md) | Answers a team's questions in Slack threads from its GitHub repository, with links to the sources | Slack (Socket Mode) | Built; see its [go-live checklist](agents/repodesk/docs/go-live.md) before use | [Its story](agents/repodesk/README.md#the-story-in-pictures) |
 | 4 | [Regulation assistant](agents/regulation/README.md) | Answers questions about stablecoin law and cites the exact provisions | `POST /v1/questions` | Being built: it answers from MiCA; how well has not been measured yet | |
+| 5 | [Study coach](agents/coach/README.md) | Will teach a course on building AI agents over many sessions, and remember the learner | `GET /v1/concepts` | Being built: it shows its course, and teaches nothing yet | |
 
-Nine more are planned, each with something new to learn.
+Eight more are planned, each with something new to learn.
 
-![A road with thirteen stops. 1 research assistant and 3 team Slack agent are built, 2 stablecoin news desk is partly built. Planned: 4 regulation RAG, 5 study coach, 6 deep research, 7 data analyst, 8 crypto MCP server, 9 investment committee, 10 KYC onboarding, 11 multimodal support, 12 issue-to-PR coder, 13 platform capstone.](docs/images/road.svg)
+![A road with thirteen stops. 1 research assistant and 3 team Slack agent are built, 2 stablecoin news desk, 4 regulation RAG and 5 study coach are partly built. Planned: 6 deep research, 7 data analyst, 8 crypto MCP server, 9 investment committee, 10 KYC onboarding, 11 multimodal support, 12 issue-to-PR coder, 13 platform capstone.](docs/images/road.svg)
 
 ## What the platform does
 
@@ -142,6 +143,7 @@ The first build takes a few minutes. Every port is bound to `127.0.0.1`.
 | Stablecoin news desk | `http://localhost:8081` |
 | Team Slack agent | `http://localhost:8082` |
 | Regulation assistant | `http://localhost:8083` |
+| Study coach | `http://localhost:8084` |
 | Grafana (no login) | `http://localhost:3000` |
 | Postgres | `localhost:5432` |
 
@@ -173,14 +175,14 @@ These variables are read from your shell by `compose.yaml`. Each agent's own set
 
 | Variable | Used by | Default | Purpose |
 | --- | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | All agents | | Access to Claude |
+| `ANTHROPIC_API_KEY` | All agents but the study coach | | Access to Claude |
 | `CHAT_MODEL` | Research assistant | `anthropic` | Model provider. In the stack, `openai` selects NVIDIA's hosted API. The news desk and the Slack agent run on Claude only |
 | `NVIDIA_API_KEY` | Research assistant | | Key for `CHAT_MODEL=openai` |
 | `SLACK_APP_TOKEN`, `SLACK_BOT_TOKEN` | Team Slack agent | | Slack connection. Set both or neither |
 | `GITHUB_READ_TOKEN` | Team Slack agent | | Fine-grained token with read access to one repository |
 | `REPODESK_REPOSITORY` | Team Slack agent | `Puneethkumarck/agentlab` | The repository it answers from |
 | `TYPESAFE_API_KEY` | Team Slack agent | | Message screening. Without it, only mentions are answered |
-| `DATABASE_PASSWORD` | News desk, team Slack agent, regulation assistant, Postgres | `agentlab` | Database password, for local use only |
+| `DATABASE_PASSWORD` | News desk, team Slack agent, regulation assistant, study coach, Postgres | `agentlab` | Database password, for local use only |
 
 The default model is `claude-opus-5-5`, with `claude-sonnet-5-5` as the fallback. Never set `temperature`, `top_p` or `top_k`: Claude 5.x rejects them.
 
@@ -194,7 +196,7 @@ You need JDK 25, `make`, `python3`, and Docker for the integration tests.
 | `make fast` | Format check, Error Prone and NullAway, unit and architecture tests, tests of the CI scripts | After every change |
 | `make check` | All of `make fast`, integration and business tests, and coverage (at least 80% of lines and 70% of branches) | Before every merge |
 
-To run one agent outside Docker, use `./gradlew :agents:research:bootRun`. The news desk and the regulation assistant also need Postgres (`docker compose up -d --wait postgres`). The Slack agent needs [Postgres and GitHub's MCP server](agents/repodesk/README.md#start-it).
+To run one agent outside Docker, use `./gradlew :agents:research:bootRun`. The news desk, the regulation assistant and the study coach also need Postgres (`docker compose up -d --wait postgres`). The Slack agent needs [Postgres and GitHub's MCP server](agents/repodesk/README.md#start-it).
 
 | Test level | Source set | Scope |
 | --- | --- | --- |
@@ -256,6 +258,7 @@ agents/
   newsdesk/         agent 2, stablecoin news desk
   repodesk/         agent 3, team Slack agent
   regulation/       agent 4, regulation assistant (being built)
+  coach/            agent 5, study coach (being built)
 platform-core/      runs, budgets, guards, model access, telemetry
 platform-eval/      eval runner, graders and groundedness judge
 platform-test/      ArchUnit rules, model stubs and recordings, shared Postgres
@@ -276,7 +279,7 @@ compose.yaml        the local stack
 | Commands, gates and the work loop | [`docs/agents/harness.md`](docs/agents/harness.md) |
 | Lessons from earlier work | [`docs/agents/learnings.md`](docs/agents/learnings.md) |
 | Defects found in libraries | [`docs/upstream`](docs/upstream/README.md) |
-| Error codes | [Research](agents/research/ERRORS.md), [news desk](agents/newsdesk/ERRORS.md), [Slack agent](agents/repodesk/ERRORS.md), [regulation assistant](agents/regulation/ERRORS.md) |
+| Error codes | [Research](agents/research/ERRORS.md), [news desk](agents/newsdesk/ERRORS.md), [Slack agent](agents/repodesk/ERRORS.md), [regulation assistant](agents/regulation/ERRORS.md), [study coach](agents/coach/ERRORS.md) |
 
 ## Contributing
 

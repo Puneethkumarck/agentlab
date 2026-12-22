@@ -135,6 +135,35 @@ services:
       retries: 3
       start_period: 60s
 
+  coach:
+    build:
+      context: .
+      dockerfile: agents/coach/Dockerfile
+    image: agentlab/coach:local
+    ports:
+      - 127.0.0.1:8084:8080
+    environment:
+      DATABASE_HOST: postgres
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-agentlab}
+      AGENTLAB_OTLP_ENABLED: "true"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
+    depends_on:
+      lgtm:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # The image has no curl: bash's /dev/tcp asks the readiness probe.
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health/readiness HTTP/1.0\r\n\r\n' >&3 && grep -q '"status":"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
   # For the agents that keep tables: each has a schema of its own (docs/adr/0004). On the host's port
   # for an agent started with bootRun. The password is for this machine only.
   postgres:

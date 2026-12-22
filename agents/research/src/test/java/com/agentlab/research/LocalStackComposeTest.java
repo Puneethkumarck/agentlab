@@ -34,7 +34,14 @@ class LocalStackComposeTest {
     // then
     assertThat(services)
         .containsExactlyInAnyOrder(
-            "research", "newsdesk", "repodesk", "regulation", "postgres", "github-mcp", "lgtm");
+            "research",
+            "newsdesk",
+            "repodesk",
+            "regulation",
+            "coach",
+            "postgres",
+            "github-mcp",
+            "lgtm");
   }
 
   @Test

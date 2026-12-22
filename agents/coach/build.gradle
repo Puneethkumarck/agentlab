@@ -1,0 +1,50 @@
+plugins {
+  id 'org.springframework.boot'
+}
+
+description = 'Agent 5: study coach (teaches one course over many sessions).'
+
+dependencies {
+  implementation project(':platform-core')
+  implementation libs.spring.boot.starter.webmvc
+  implementation libs.spring.boot.starter.validation
+  implementation libs.spring.boot.starter.actuator
+  implementation libs.spring.boot.starter.opentelemetry
+  implementation libs.spring.boot.starter.jooq
+  implementation libs.spring.boot.starter.flyway
+  runtimeOnly libs.flyway.postgresql
+  runtimeOnly libs.postgresql
+  implementation libs.jackson.yaml
+  annotationProcessor libs.spring.boot.configuration.processor
+
+  testImplementation project(':platform-test')
+  testImplementation testFixtures(project(':platform-test'))
+  testFixturesApi project(':platform-test')
+}
+
+// The image's Dockerfile copies this jar by name.
+tasks.named('bootJar') {
+  archiveFileName = 'coach.jar'
+}
+
+// CoachComposeTest and ErrorCodesDocumentedTest read files outside their source set.
+tasks.named('test') {
+  inputs.files(rootProject.file('compose.yaml'), rootProject.file('.dockerignore'), file('Dockerfile'), file('ERRORS.md'))
+}
+
+tasks.withType(Test).configureEach {
+  // The course (the default file) sits outside every source set: a change to it reruns the tests.
+  inputs.dir('course').withPathSensitivity(PathSensitivity.RELATIVE)
+  // The made-up course that the tests load instead.
+  inputs.dir('src/testFixtures/course').withPathSensitivity(PathSensitivity.RELATIVE)
+  // A developer's settings would point the tests at another course, or at the owner's database.
+  environment.keySet().removeAll([
+    'COACH_COURSE_FILE',
+    'DATABASE_HOST',
+    'DATABASE_PORT',
+    'DATABASE_NAME',
+    'DATABASE_POOL_SIZE',
+    'DATABASE_USERNAME',
+    'DATABASE_PASSWORD'
+  ])
+}
