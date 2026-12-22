@@ -182,3 +182,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### Tests borrowed from one engine must also show that the other engine ran
 
 #310, 2026-12-22. The new variant ran all business tests of the old one and compared every request with it. All of them would have stayed green had the setting still started the old engine, because sameness was all they asked for. Add one test on something only the new engine leaves behind, such as its spans (`LangGraphRunTelemetryBusinessTest`). Not a check because only the author knows what sets the engines apart.
+
+### Compare the versions of saved state before reading it, and keep the result apart from it
+
+#311, 2026-12-22. The saved run had a format number so that an old one starts anew, but the code read the state first and compared second. LangGraph4j's store decodes every step of a run at once, so after a library upgrade the read itself would have failed and the number would never have been looked at. Both reviewers found it. Keep what decides (question, versions, outcome) in a row of your own, and test with a state that cannot be read. Not a check because no tool knows which read comes too early.
