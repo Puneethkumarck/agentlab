@@ -29,6 +29,7 @@ dependencies {
   testFixturesApi testFixtures(project(':platform-eval'))
   testFixturesApi libs.wiremock.standalone
   testFixturesImplementation libs.jackson.yaml
+  testFixturesImplementation libs.mapstruct
   testFixturesImplementation libs.spring.boot.starter.webmvc
 }
 
@@ -99,7 +100,9 @@ tasks.register('eval', JavaExec) {
   jvmArgs nativeAccess
   def apiKey = providers.environmentVariable('ANTHROPIC_API_KEY')
   onlyIf('ANTHROPIC_API_KEY is set, or a saved run is named') {
-    def wanted = it.args || apiKey.getOrElse('').trim()
+    def wanted = it.args.any {
+      !it.startsWith('--')
+    } || apiKey.getOrElse('').trim()
     if (!wanted) {
       logger.lifecycle('Eval skipped: set ANTHROPIC_API_KEY to run the paid eval (AG-E12).')
     }

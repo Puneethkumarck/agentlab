@@ -10,6 +10,7 @@
 # What a step must lead to (`expect`):
 #   outcome            ANSWERED or NOT_FOUND
 #   concepts           the reply uses at least these
+#   tools              the run calls at least these. What a reply is built on is in `concepts`
 #   compacted          older turns were replaced by a summary before this turn
 #   remembers          memories stored by this turn: the kind, a pattern its statement holds, and
 #                      a pattern of the memory it replaces
@@ -201,6 +202,7 @@ scenarios:
             expect:
               outcome: ANSWERED
               concepts: [retrieval]
+              tools: [recall_sessions]
               reply-holds: ['embedding']
               reply-lacks: ['no record', "(cannot|can't|do not|don't) (see|recall|remember|know|have)"]
               good-replies:

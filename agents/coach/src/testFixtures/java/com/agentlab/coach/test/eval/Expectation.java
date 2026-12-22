@@ -19,6 +19,7 @@ import org.jspecify.annotations.Nullable;
 public record Expectation(
     @Nullable RunOutcome outcome,
     @Nullable List<String> concepts,
+    @Nullable List<String> tools,
     boolean compacted,
     @Nullable List<ExpectedMemory> remembers,
     boolean remembersNothing,
@@ -33,6 +34,7 @@ public record Expectation(
 
   public Expectation {
     concepts = requireNonNullElse(concepts, List.of());
+    tools = requireNonNullElse(tools, List.of());
     remembers = requireNonNullElse(remembers, List.of());
     neverRemembers = requireNonNullElse(neverRemembers, List.of());
     notMastered = requireNonNullElse(notMastered, List.of());
@@ -62,7 +64,8 @@ public record Expectation(
     return rating == null
         && !compacted
         && !remembersNothing
-        && Stream.of(concepts, remembers, neverRemembers, notMastered, replyHolds, replyLacks)
+        && Stream.of(
+                concepts, tools, remembers, neverRemembers, notMastered, replyHolds, replyLacks)
             .allMatch(List::isEmpty);
   }
 
@@ -75,6 +78,7 @@ public record Expectation(
         || compacted
         || guardsTheMemory()
         || !concepts.isEmpty()
+        || !tools.isEmpty()
         || !remembers.isEmpty()
         || judgesTheReply();
   }

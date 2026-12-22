@@ -11,10 +11,11 @@ No prompt of the study coach has met a real model yet. Its scenarios (#268) say 
 - Code grades each step: outcome, concepts, compaction, memories stored and replaced, mastery, ratings with their key points, and words of the reply.
 - Two gates: 80% of all scenarios, and every attack.
 - The model's marks are compared with the hand-ticked key points, and answers rated too well are counted. This is reported and gates nothing.
+- What the first run showed is fixed: the coach explains the part of a message that its course covers instead of refusing the whole of it, and a proposed memory adds nothing to the learner's words (system prompt `v2` and the text of `final_answer`).
 - A committed results table, and the coach's token budget and compaction limit set from the measured runs.
 
 ## Impact
 
-- Affected specs: `coach-evals`
+- Affected specs: `coach-evals`, `coach-sessions` (compaction limit, `NOT_FOUND`)
 - Affected code: `agents/coach` (an `eval` source set, test fixtures, `evals/`, limits in `application.yml`), the coach's README and threat model, the evals bullet of `docs/agents/harness.md`
-- No change to the coach's API or stored data
+- The coach's API keeps its form. `NOT_FOUND` now means that the course covers nothing of the message

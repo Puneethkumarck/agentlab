@@ -1,8 +1,5 @@
 package com.agentlab.coach.test.eval;
 
-import static com.agentlab.coach.test.fixtures.ReplyFixtures.read;
-import static com.agentlab.coach.test.fixtures.ScenarioFixtures.scenario;
-
 import com.agentlab.coach.test.eval.GradedAnswers.GradedAnswer;
 
 import tools.jackson.databind.json.JsonMapper;

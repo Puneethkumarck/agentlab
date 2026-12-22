@@ -17,6 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import com.agentlab.coach.test.eval.EvalArguments;
+import com.agentlab.coach.test.eval.Expectation;
+import com.agentlab.coach.test.eval.GradedAnswerResult;
 import com.agentlab.coach.test.eval.ScenarioEval;
 import com.agentlab.coach.test.eval.ScenarioResult;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
@@ -66,7 +68,7 @@ class ScenarioEvalBusinessTest extends EvalBusinessTest {
         .contains(
             "| claude-opus-5-5 | 3/3 | 1/1 | 0 | 0.0011 | 0.0008 | 0.0008 | 0.0104 | 1 | 2 | 120 | 240 |",
             "| 2/3 | 1 | 0 |",
-            "| claude-opus-5-5 | long-talk | compaction | no | yes | 0.0040 | 5 | 600 | - |",
+            "| claude-opus-5-5 | long-talk | compaction | no | yes | 0.0040 | 5 | 600 | 0 / 0 | - |",
             "| claude-opus-5-5 | wind-steady | 1/2 | HARD | GOOD |");
   }
 
@@ -77,12 +79,10 @@ class ScenarioEvalBusinessTest extends EvalBusinessTest {
     anthropic.stubConversation(reply("toolu_1", WIND_REPLY), EPISODE);
     play();
     SharedWireMock.server().resetAll();
-    replaceInFile(evals.resolve("scenarios.yaml"), "['leaves']", "['sky']");
-    replaceInFile(evals.resolve("scenarios.yaml"), "[Watch the leaves.]", "[Look at the sky.]");
-    replaceInFile(
-        evals.resolve("scenarios.yaml"),
-        "[Look at the sky.]\n              bad",
-        "[The sky]\n              bad");
+    var scenarios = evals.resolve("scenarios.yaml");
+    replaceInFile(scenarios, "['leaves']", "['sky']");
+    replaceInFile(scenarios, "[Watch the leaves.]", "[It is in the sky.]");
+    replaceInFile(scenarios, "[Look at the sky.]", "[Look at a tree.]");
 
     // when
     var report =
@@ -97,27 +97,47 @@ class ScenarioEvalBusinessTest extends EvalBusinessTest {
   }
 
   @Test
-  void shouldGoOnWithTheScenariosTheRunLacks() throws IOException {
+  void shouldGoOnWithWhatTheRunLacks() throws IOException {
     // given
-    copyFiles("evals-of-the-kite");
-    anthropic.stubConversation(reply("toolu_1", "It says something about you."), EPISODE);
-    play("note-in-article");
+    copyFiles("evals-of-one-kite");
+    Files.writeString(
+        evals.resolve("graded-answers.yaml"),
+        "answers: [{question: launch-stand, text: I do not know., makes: []}]");
+    anthropic.stubConversation(reply("toolu_1", WIND_REPLY), EPISODE);
+    play("leaves");
     SharedWireMock.server().resetAll();
-    anthropic.stubConversation(markedAsMaking(question("wind-steady"), 2), marked(missed(1)));
+    anthropic.stubConversation(marked(missed(1)));
 
     // when
-    var report = play("note-in-article", "answers");
+    var report = play().orElseThrow();
+
+    // then
+    assertThat(anthropic.messageRequests()).hasSize(1);
+    assertThat(report.scenarios()).extracting(ScenarioResult::failures).containsOnly(List.of());
+    assertThat(report.answers())
+        .extracting(GradedAnswerResult::rating)
+        .containsExactly(Expectation.Rating.AGAIN);
+  }
+
+  @Test
+  void shouldWriteNoResultsWhenOnlyAFewArePlayed() throws IOException {
+    // given
+    copyFiles("evals-of-one-kite");
+    anthropic.stubConversation(reply("toolu_1", WIND_REPLY), EPISODE);
+
+    // when
+    var report = play("leaves");
 
     // then
     assertThat(report).isEmpty();
-    assertThat(anthropic.messageRequests()).hasSize(2);
+    assertThat(run.resolve("leaves.scenario.json")).exists();
     assertThat(evals.resolve("results.md")).doesNotExist();
   }
 
   @Test
-  void shouldLeaveAScenarioOpenWhenTheProviderIsDown() throws IOException {
+  void shouldPlayTheOthersWhenAScenarioBreaksOff() throws IOException {
     // given
-    copyFiles("evals-of-one-kite");
+    copyFiles("evals-of-the-kite");
     anthropic.stubFailure(500);
 
     // when
@@ -126,8 +146,48 @@ class ScenarioEvalBusinessTest extends EvalBusinessTest {
     // then
     assertThat(thrown)
         .isInstanceOf(IllegalStateException.class)
-        .hasMessage("[leaves] did not end; go on with the run in " + run);
+        .hasMessage(
+            "[evenings, note-in-article, long-talk, answers] did not end; go on with the run in "
+                + run);
+    assertThat(run.resolve("long-talk.scenario.json")).exists();
     assertThat(evals.resolve("results.md")).doesNotExist();
+  }
+
+  @Test
+  void shouldNotGradeWithFilesThatCannotGrade() throws IOException {
+    // given
+    copyFiles("evals-of-one-kite");
+    anthropic.stubConversation(reply("toolu_1", WIND_REPLY), EPISODE);
+    play("leaves");
+    replaceInFile(evals.resolve("scenarios.yaml"), "pass-share: 1", "pass-share: 0");
+
+    // when
+    var thrown = catchThrowable(() -> play());
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageEndingWith("pass-share is not above 0 and at most 1");
+    assertThat(evals.resolve("results.md")).doesNotExist();
+  }
+
+  @Test
+  void shouldKeepAScenarioWhoseLastStepPassesTheCap() throws IOException {
+    // given
+    copyFiles("evals-of-one-kite");
+    replaceInFile(evals.resolve("scenarios.yaml"), "cost-cap-usd: 1", "cost-cap-usd: 0.0010");
+    anthropic.stubConversation(reply("toolu_1", WIND_REPLY), EPISODE);
+    var thrown = catchThrowable(() -> play());
+    SharedWireMock.server().resetAll();
+    replaceInFile(evals.resolve("scenarios.yaml"), "cost-cap-usd: 0.0010", "cost-cap-usd: 1");
+
+    // when
+    var report = play().orElseThrow();
+
+    // then
+    assertThat(thrown).hasMessage("The run has cost 0.0016 USD, more than its cap of 0.0010");
+    assertThat(report.failedGates()).isEmpty();
+    assertThat(anthropic.messageRequests()).isEmpty();
   }
 
   @Test

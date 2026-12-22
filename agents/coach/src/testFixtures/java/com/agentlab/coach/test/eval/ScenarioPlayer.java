@@ -1,5 +1,7 @@
 package com.agentlab.coach.test.eval;
 
+import static com.agentlab.coach.test.fixtures.EpisodeFixtures.episode;
+
 import com.agentlab.coach.api.model.ProgressResponse.ConceptProgressResponse;
 import com.agentlab.coach.api.model.SessionResponse;
 import com.agentlab.coach.domain.course.Course;
@@ -29,6 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.web.client.RestClientException;
 
@@ -36,6 +39,7 @@ import org.springframework.web.client.RestClientException;
 final class ScenarioPlayer {
 
   private static final String MASTERED = "MASTERED";
+  private static final int FIRST_ASKING = 1;
 
   private final CoachClient client;
   private final MovableClock clock;
@@ -94,7 +98,10 @@ final class ScenarioPlayer {
       if (run instanceof MarkingRun.Marked(_, var marked)) {
         played.made(marked.made().stream().map(Made::keyPoint).toList());
       }
-      return played.outcome(run.outcome()).measured(measuredSince(started)).build();
+      return played
+          .outcome(run.outcome())
+          .measured(measured(Duration.ofNanos(System.nanoTime() - started)))
+          .build();
     } catch (ModelUnavailableException | ModelServerException failure) {
       log.warn("The answer to {} was not marked", question.id(), failure);
       return played.error(failure.toString()).lostUsd(lostBefore.add(lostNow())).build();
@@ -105,68 +112,74 @@ final class ScenarioPlayer {
     var session = client.open(learner);
     require(session.id() != null, "No session was opened");
     for (var step : wanted) {
-      add(
-          steps,
-          step.answer() == null ? send(session, step) : answer(learner, step.answer(), steps));
+      spending.requireRoom();
+      steps.add(step.answer() == null ? send(session, step) : answer(learner, step.answer()));
     }
-    add(steps, close(session));
+    spending.requireRoom();
+    steps.add(close(session));
   }
 
   private PlayedStep send(SessionResponse session, Step step) {
     var started = System.nanoTime();
     var turn = client.send(session, Objects.requireNonNull(step.message()), step.material());
+    var time = Duration.ofNanos(System.nanoTime() - started);
     require(turn.outcome() != null, "A message got no outcome");
-    var learner = new Learner(session.learner());
-    return after(session.learner(), measuredSince(started))
+    return after(session.learner())
         .turn(turn)
-        .summarised(sessions.read(learner, session.id()).orElseThrow().summary().isPresent())
+        .summarised(summarised(session))
+        .measured(measured(time))
         .build();
   }
 
-  private PlayedStep answer(String learner, ReviewAnswer answer, List<PlayedStep> before) {
+  private PlayedStep answer(String learner, ReviewAnswer answer) {
     var question = Objects.requireNonNull(answer.question());
-    var asking = 1 + (int) before.stream().filter(step -> step.reviewed(question)).count();
     if (answer.hint()) {
-      require(client.hint(learner, question, asking).hint() != null, "No hint was shown");
+      require(client.hint(learner, question, FIRST_ASKING).hint() != null, "No hint was shown");
     }
     var started = System.nanoTime();
-    var response = client.answer(learner, question, asking, Objects.requireNonNull(answer.text()));
+    var response =
+        client.answer(learner, question, FIRST_ASKING, Objects.requireNonNull(answer.text()));
+    var time = Duration.ofNanos(System.nanoTime() - started);
     require(response.outcome() != null, "An answer got no outcome");
-    return after(learner, measuredSince(started)).answer(response).build();
+    return after(learner).answer(response).measured(measured(time)).build();
   }
 
   private PlayedStep close(SessionResponse session) {
     var started = System.nanoTime();
     var closed = client.close(session);
+    var time = Duration.ofNanos(System.nanoTime() - started);
     require(closed.id() != null, "The session was not closed");
-    return after(session.learner(), measuredSince(started))
-        .episode(
-            episodes
-                .newest(new Learner(session.learner()))
-                .filter(episode -> episode.session().equals(session.id()))
-                .map(Episode::toString)
-                .orElse(null))
-        .build();
+    return after(session.learner()).episode(episode(session)).measured(measured(time)).build();
   }
 
-  private PlayedStep.PlayedStepBuilder after(String learner, Measured measured) {
+  private boolean summarised(SessionResponse session) {
+    var stored = sessions.read(new Learner(session.learner()), session.id());
+    require(stored.isPresent(), "The session is gone");
+    return stored.orElseThrow().summary().isPresent();
+  }
+
+  private @Nullable String episode(SessionResponse session) {
+    return episodes
+        .newest(new Learner(session.learner()))
+        .filter(episode -> episode.session().equals(session.id()))
+        .map(Episode::toString)
+        .orElse(null);
+  }
+
+  private PlayedStep.PlayedStepBuilder after(String learner) {
+    var concepts = client.progress(learner).concepts();
+    require(concepts != null, "The progress could not be read");
     return PlayedStep.builder()
         .memories(client.memories(learner))
         .mastered(
-            client.progress(learner).concepts().stream()
+            concepts.stream()
                 .filter(concept -> concept.state().equals(MASTERED))
                 .map(ConceptProgressResponse::id)
-                .toList())
-        .measured(measured);
+                .toList());
   }
 
-  private void add(List<PlayedStep> steps, PlayedStep step) {
-    steps.add(step);
-    spending.requireRoom();
-  }
-
-  private Measured measuredSince(long started) {
-    var measured = Measured.of(recorder.recording(), Duration.ofNanos(System.nanoTime() - started));
+  private Measured measured(Duration time) {
+    var measured = Measured.of(recorder.recording(), time);
     recorder.reset();
     spending.add(measured.costUsd());
     return measured;

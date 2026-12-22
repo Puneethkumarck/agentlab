@@ -3,6 +3,8 @@ package com.agentlab.coach.test.eval;
 import com.agentlab.platform.eval.test.support.RecordingChatModel;
 import com.agentlab.platform.run.TokenUsage;
 
+import tools.jackson.databind.json.JsonMapper;
+
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.List;
@@ -15,6 +17,8 @@ public record Measured(
     long millis,
     List<String> models,
     List<Map<String, Object>> exchanges) {
+
+  private static final JsonMapper JSON = JsonMapper.builder().build();
 
   public Measured {
     models = List.copyOf(models);
@@ -29,6 +33,14 @@ public record Measured(
         time.toMillis(),
         recording.models(),
         recording.exchanges());
+  }
+
+  public List<String> tools() {
+    return JSON.valueToTree(exchanges).findValues("response").stream()
+        .flatMap(response -> response.findValues("toolCalls").stream())
+        .flatMap(calls -> calls.valueStream())
+        .map(call -> call.path("name").asString())
+        .toList();
   }
 
   public long tokens() {

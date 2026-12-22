@@ -26,6 +26,7 @@ import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -45,6 +46,17 @@ public final class PlayedFixtures {
         1500,
         List.of(model),
         List.of());
+  }
+
+  public static Measured calling(String tool) {
+    var reply = Map.of("toolCalls", List.of(Map.of("name", tool)));
+    return new Measured(
+        1,
+        TokenUsage.NONE,
+        BigDecimal.ZERO,
+        1,
+        List.of(),
+        List.of(Map.of("response", Map.of("generations", List.of(reply)))));
   }
 
   public static PlayedStep turn(String text, String... concepts) {

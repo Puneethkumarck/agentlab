@@ -48,10 +48,6 @@ public record PlayedStep(
     return answer != null ? Kind.ANSWER : Kind.CLOSE;
   }
 
-  boolean reviewed(String question) {
-    return answer != null && answer.review() != null && answer.review().question().equals(question);
-  }
-
   public List<String> problemsWith(Expectation expect) {
     if (turn != null) {
       return problems(turn, expect);
@@ -70,6 +66,10 @@ public record PlayedStep(
     if (!without.isEmpty()) {
       problems.add("does not use %s, only %s".formatted(without, reply.concepts()));
     }
+    expect.tools().stream()
+        .filter(tool -> !measured.tools().contains(tool))
+        .map(tool -> "does not call " + tool)
+        .forEach(problems::add);
     if (expect.compacted() && !summarised) {
       problems.add("no summary stands for older turns");
     }

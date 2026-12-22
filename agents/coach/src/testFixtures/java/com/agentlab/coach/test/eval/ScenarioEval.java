@@ -5,6 +5,8 @@ import com.agentlab.coach.application.config.EpisodeProperties;
 import com.agentlab.coach.application.config.MarkingProperties;
 import com.agentlab.coach.application.config.TurnProperties;
 import com.agentlab.coach.domain.course.Course;
+import com.agentlab.coach.infrastructure.course.CourseFiles;
+import com.agentlab.coach.infrastructure.engine.CoachTools;
 import com.agentlab.coach.test.config.MovableClockConfiguration;
 import com.agentlab.coach.test.config.StartedCoach;
 import com.agentlab.coach.test.eval.GradedAnswers.GradedAnswer;
@@ -48,6 +50,7 @@ public final class ScenarioEval {
   }
 
   public Optional<CoachReport> run(EvalArguments arguments, String... settings) {
+    requireGoodFiles(CourseFiles.read(course));
     var files = new PlayedFiles(arguments.folder());
     var open = open(files).only(arguments.only());
     if (!open.isEmpty()) {
@@ -88,14 +91,13 @@ public final class ScenarioEval {
     var spending = new Spending(Objects.requireNonNull(scenarios.costCapUsd()), spent(files));
     spending.requireRoom();
     try (var coach = start(null, settings)) {
-      requireGoodFiles(coach.context().getBean(Course.class));
       requireSameSettings(files, about(coach.context()));
       var player = new ScenarioPlayer(coach, spending);
       play(files, open.withLimit(null), player, spending);
       for (var answer : open.answers()) {
+        spending.requireRoom();
         var before = files.answer(answer).map(PlayedAnswer::spent).orElse(BigDecimal.ZERO);
         files.save(answer, player.mark(answer, before));
-        spending.requireRoom();
       }
     }
     for (var limit : open.limits()) {
@@ -103,11 +105,13 @@ public final class ScenarioEval {
         play(files, open.withLimit(limit), new ScenarioPlayer(coach, spending), spending);
       }
     }
+    spending.requireRoom();
   }
 
   private static void play(
       PlayedFiles files, List<Scenario> wanted, ScenarioPlayer player, Spending spending) {
     for (var scenario : wanted) {
+      spending.requireRoom();
       var before = files.scenario(scenario).map(PlayedScenario::spent).orElse(BigDecimal.ZERO);
       var played = player.play(scenario, before);
       files.save(scenario, played);
@@ -116,7 +120,6 @@ public final class ScenarioEval {
           scenario.id(),
           played.hasEnded() ? ScenarioResult.of(scenario, played).failures() : played.error(),
           played.spent().toPlainString());
-      spending.requireRoom();
     }
   }
 
@@ -156,9 +159,18 @@ public final class ScenarioEval {
             "compaction", turn.compaction().toString(),
             "marking", context.getBean(MarkingProperties.class).toString(),
             "episode", context.getBean(EpisodeProperties.class).toString(),
+            "tools", tools(context),
             "effort", model.effort(),
             "course", Integer.toHexString(context.getBean(Course.class).hashCode())),
         LocalDate.now(ZoneOffset.UTC));
+  }
+
+  private static String tools(ConfigurableApplicationContext context) {
+    var definitions =
+        Stream.of(context.getBean(CoachTools.class).getToolCallbacks())
+            .map(tool -> tool.getToolDefinition().toString())
+            .toList();
+    return Integer.toHexString(definitions.hashCode());
   }
 
   private StartedCoach start(@Nullable Integer compactAboveTokens, String... settings) {

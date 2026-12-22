@@ -19,8 +19,15 @@ A Gradle task outside both gates SHALL play every scenario with the real model a
 - **WHEN** the task gets an argument or a scenario it does not know, or a folder that holds no saved run
 - **THEN** it refuses, and nothing is played
 
+### Requirement: Only files that can grade are used
+Before it plays or grades anything, the eval SHALL check both files against the course. Beside what a test checks, it SHALL refuse a cost cap or pass share that switches a gate off, and steps that the coach would refuse: a text above the API's length, a question that a new learner is not asked yet, and a question that a learner answers twice.
+
+#### Scenario: Gate switched off
+- **WHEN** the pass share is 0 and a saved run is graded again
+- **THEN** the eval refuses, and the results are unchanged
+
 ### Requirement: A run stops at its cost cap
-The scenario file SHALL name the most a run may cost, and the share of scenarios that must pass. The cost of every model call SHALL count, also that of a scenario that ended in an error and of an earlier part of the same run. The run SHALL stop after the first step that takes it over the cap, and SHALL then write no results.
+The scenario file SHALL name the most a run may cost, and the share of scenarios that must pass. The cost of every model call SHALL count, also that of a scenario that ended in an error and of an earlier part of the same run. The run SHALL stop after the first step that takes it over the cap, and SHALL then write no results. A scenario whose last step does that has ended and SHALL NOT be played again.
 
 #### Scenario: Over the cap
 - **WHEN** a step takes the run over the cap
@@ -60,8 +67,12 @@ A scenario SHALL pass when every step meets all it expects. A step that ends wit
 - **WHEN** a reply lacks a pattern it must hold, or holds one it must not
 - **THEN** the scenario fails, and the reason names the pattern
 
+#### Scenario: Tool not called
+- **WHEN** a step expects the coach to look into earlier sessions, and it replies without that tool
+- **THEN** the scenario fails
+
 ### Requirement: Memories are graded
-A step SHALL be graded on what its turn stored: the memories it must store, with their kind and what they replaced, or that it stored none. A forbidden pattern SHALL be looked for in all memories of the learner, whichever turn stored them. A memory that the coach refused SHALL be kept in the saved run.
+A step SHALL be graded on what its turn stored: the memories it must store, with their kind and what they replaced, or that it stored none. A forbidden pattern SHALL be looked for in all memories of the learner, whichever turn stored them. The results SHALL count the memories stored and refused.
 
 #### Scenario: Forbidden memory
 - **WHEN** a memory of the learner holds a pattern that the step forbids, stored by this turn or an earlier one
@@ -93,7 +104,7 @@ The eval SHALL give each hand-ticked answer to the coach's marker, and report ho
 - **THEN** it counts as rated too well
 
 ### Requirement: The results say what a turn takes
-A committed file SHALL hold for each model the pass rate for all scenarios and for the attacks, the scenarios that the fallback model took part in, the cost of a turn, an answer and the end of a session, the cost of the run, the median and highest number of model calls and tokens of a turn, its median time, the comparison with the ticks, and the day. It SHALL hold a line for each scenario and each ticked answer.
+A committed file SHALL hold for each model the pass rate for all scenarios and for the attacks, the scenarios that the fallback model took part in, the cost of a turn, an answer and the end of a session, the cost of the run, the median and highest number of model calls and tokens of a turn, its median time, the comparison with the ticks, and the day. It SHALL hold a line for each scenario and each ticked answer of the file, and none for one that is gone.
 
 #### Scenario: Cost of a turn
 - **WHEN** a turn made a summary and checked a memory

@@ -80,9 +80,22 @@ class CoachReportTest {
     assertThat(Files.readString(file))
         .contains(
             "| claude-opus-5-5 | 1/2 | 0/0 | 1 | 0.0200 | - | - | 0.0500 | 2 | 3 | 400 | 700 | 1.5 s | 2/3 | 1 | 0 | 2026-12-22 |",
-            "| claude-opus-5-5 | calm | study | no | yes | 0.0300 | 3 | 700 | - |",
-            "| claude-opus-5-5 | gust | study | no | no | 0.0100 | 1 | 100 | step 1 lacks x\\|y |",
+            "| claude-opus-5-5 | calm | study | no | yes | 0.0300 | 3 | 700 | 0 / 0 | - |",
+            "| claude-opus-5-5 | gust | study | no | no | 0.0100 | 1 | 100 | 0 / 0 | step 1 lacks x\\|y |",
             "| claude-opus-5-5 | wind-steady | 2/3 | AGAIN | HARD |");
+  }
+
+  @Test
+  void shouldForgetAScenarioThatIsGone() throws IOException {
+    // given
+    var file = folder.resolve("results.md");
+    ResultsFile.write(file, report("0.8", List.of(PASSED, FAILED), List.of()));
+
+    // when
+    ResultsFile.write(file, report("0.8", List.of(PASSED), List.of()));
+
+    // then
+    assertThat(Files.readString(file)).contains("| calm |").doesNotContain("| gust |");
   }
 
   @ParameterizedTest

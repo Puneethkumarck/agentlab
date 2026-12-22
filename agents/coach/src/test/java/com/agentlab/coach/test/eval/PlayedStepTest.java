@@ -2,6 +2,7 @@ package com.agentlab.coach.test.eval;
 
 import static com.agentlab.coach.test.fixtures.PlayedFixtures.MEASURED;
 import static com.agentlab.coach.test.fixtures.PlayedFixtures.RUN;
+import static com.agentlab.coach.test.fixtures.PlayedFixtures.calling;
 import static com.agentlab.coach.test.fixtures.PlayedFixtures.memory;
 import static com.agentlab.coach.test.fixtures.PlayedFixtures.reviewed;
 import static com.agentlab.coach.test.fixtures.PlayedFixtures.step;
@@ -62,6 +63,9 @@ class PlayedStepTest {
         Arguments.of(
             turn("So.").toBuilder().summarised(true).build(),
             ANSWERED.toBuilder().compacted(true).build()),
+        Arguments.of(
+            turn("So.").toBuilder().measured(calling("recall_sessions")).build(),
+            ANSWERED.toBuilder().tools(List.of("recall_sessions")).build()),
         Arguments.of(reviewed("HARD", "b", "a"), HARD));
   }
 
@@ -85,6 +89,10 @@ class PlayedStepTest {
             turn("So.", "wind"),
             ANSWERED.toBuilder().concepts(List.of("wind", "launch")).build(),
             "does not use [launch], only [wind]"),
+        Arguments.of(
+            turn("So."),
+            ANSWERED.toBuilder().tools(List.of("recall_sessions")).build(),
+            "does not call recall_sessions"),
         Arguments.of(
             turn("So."),
             ANSWERED.toBuilder().compacted(true).build(),

@@ -2,7 +2,6 @@ package com.agentlab.coach.infrastructure.course;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.agentlab.coach.application.config.CourseProperties;
 import com.agentlab.coach.domain.course.Course;
 import com.agentlab.coach.test.eval.GradedAnswers;
 import com.agentlab.coach.test.eval.Scenario;
@@ -16,7 +15,6 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
-import org.mapstruct.factory.Mappers;
 
 class CommittedEvalFilesTest {
 
@@ -24,11 +22,7 @@ class CommittedEvalFilesTest {
   private static final GradedAnswers ANSWERS =
       GradedAnswers.load(Path.of("evals/graded-answers.yaml"));
 
-  private final Course course =
-      new CourseFileAdapter(
-              new CourseProperties(Path.of("course/course.yaml")),
-              Mappers.getMapper(CourseFileMapper.class))
-          .read();
+  private final Course course = CourseFiles.read(Path.of("course/course.yaml"));
 
   @Test
   void shouldHoldScenariosThatFitTheCourseAndCanBeGraded() {

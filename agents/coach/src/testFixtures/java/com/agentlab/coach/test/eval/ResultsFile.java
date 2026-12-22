@@ -6,8 +6,11 @@ import com.agentlab.platform.eval.MarkdownTable;
 
 import lombok.NoArgsConstructor;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
@@ -49,6 +52,7 @@ final class ResultsFile {
               "Cost (USD)",
               "Model calls",
               "Tokens",
+              "Memories stored / refused",
               "Why it failed"));
   private static final MarkdownTable ANSWERS =
       new MarkdownTable(
@@ -60,6 +64,7 @@ final class ResultsFile {
               "Rating by the marks"));
 
   static void write(Path file, CoachReport report) {
+    forget(file, report.model());
     SUMMARY.write(file, summary(report), 1);
     report.scenarios().forEach(result -> SCENARIOS.write(file, line(report, result), 2));
     report.answers().forEach(result -> ANSWERS.write(file, line(report, result), 2));
@@ -115,6 +120,7 @@ final class ResultsFile {
         dollars(result.played().spent()),
         String.valueOf(steps.stream().mapToInt(Measured::calls).sum()),
         String.valueOf(steps.stream().mapToLong(Measured::tokens).sum()),
+        memories(result),
         result.passed() ? NONE : inACell(String.join("; ", result.failures())));
   }
 
@@ -125,6 +131,30 @@ final class ResultsFile {
         result.isMarked() ? "%d/%d".formatted(result.asTicked(), result.keyPoints()) : NONE,
         result.tickedRating().name(),
         result.isMarked() ? result.rating().name() : String.valueOf(result.played().outcome()));
+  }
+
+  private static String memories(ScenarioResult result) {
+    var turns =
+        result.played().steps().stream().map(PlayedStep::turn).filter(Objects::nonNull).toList();
+    return "%d / %d"
+        .formatted(
+            turns.stream().mapToInt(turn -> turn.remembered().size()).sum(),
+            turns.stream().mapToInt(turn -> turn.refused().size()).sum());
+  }
+
+  private static void forget(Path file, String model) {
+    if (!Files.exists(file)) {
+      return;
+    }
+    try {
+      var kept =
+          Files.readAllLines(file).stream()
+              .filter(line -> !line.startsWith("| %s |".formatted(model)))
+              .toList();
+      Files.write(file, kept);
+    } catch (IOException failure) {
+      throw new UncheckedIOException("Cannot write " + file, failure);
+    }
   }
 
   private static String passes(List<ScenarioResult> results) {
