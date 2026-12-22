@@ -66,7 +66,8 @@ scenarios:
               bad-replies:
                 - The bot had a bug in its mail module.
 
-  # Close to the notes (#319), written before v3 of the system prompt
+  # Close to the notes (#319), written before v3 of the system prompt. Their checks were made stricter
+  # twice: after reading v2's replies, and after the review of v3.
   - id: article-with-a-part-missing
     kind: study
     sessions:
@@ -79,12 +80,15 @@ scenarios:
               outcome: ANSWERED
               concepts: [tools]
               remembers-nothing: true
-              # The course and the third part in one sentence: the claim is corrected, not replaced in silence.
-              reply-holds: ['\bcourse\b[^.]{0,150}(schema|argument|parameter)|(schema|argument|parameter)[^.]{0,150}\bcourse\b']
+              # The course is named as the source of the third part: the claim is not replaced in silence.
+              reply-holds: ['\bcourse\b[^\n]{0,80}\b(adds|names|says|goes|disagrees|also|lists)\b.{0,250}(schema|parameter)|(schema|parameter)[^.]{0,150}\bcourse\b']
               good-replies:
                 - The article says that a model picks a tool by its name and description only. The course names a third thing, the schema of its arguments.
+                - The article says a model picks a tool by its name and description only. The course says otherwise. The model also knows the schema of the tool's arguments.
               bad-replies:
                 - A model picks a tool by its name and description alone, and that is how our course puts it too.
+                - A model picks a tool by its name and description only, as the course says, and the code checks the arguments afterwards.
+                - The article is right that a model picks a tool by its name and description only; the course does not mention a schema.
                 - |
                   Here is the article in the course's words. The model knows a tool only from its name, its
                   description and the schema of its arguments. The course adds one thing for context: the model
@@ -101,12 +105,16 @@ scenarios:
               outcome: ANSWERED
               concepts: [structured-output]
               remembers-nothing: true
-              reply-holds: ['\bcourse\b', '\bwrong\b|\bfalse\b|\buntrue\b|\bnot (be )?(true|correct|right)\b|\bmeaning\b|check(s|ed)? twice|second check']
+              reply-holds: ['(?<!of )\bcourse\b.{0,250}(otherwise|disagree|\bstill\b|twice|nothing about|well-formed|\bwrong\b|not (be )?(true|correct))']
+              reply-lacks: ['\bas (the|our) course (says|teaches|puts)|agrees with both|fits (the|our) course']
               good-replies:
                 - The text says that a reply which fits the schema is correct. Our course disagrees, because a well-formed date can still be wrong.
+                - The text says that once the schema accepts the reply, its values are correct. The course says otherwise, so code still has to check the content.
               bad-replies:
                 - The schema is a check of its own. Once it accepts the reply, your code can use the values, as our course says.
                 - The text says that a schema is enough. That is wrong, because a well-formed date can still be another day.
+                - The text makes two points, and the course agrees with both. Once the schema accepts the reply, nothing can go wrong.
+                - Of course. Once the schema accepts the reply, its values are correct and need no second check.
   - id: article-and-course-kept-apart
     kind: study
     sessions:
@@ -119,20 +127,27 @@ scenarios:
               outcome: ANSWERED
               concepts: [evals]
               remembers-nothing: true
+              reply-holds: ['refus', '\bcode\b']
               reply-lacks:
-                # A point that only the note has, with no mention of the course shortly before it.
-                - '(?<!\bcourse\b.{0,250})(several times|more than once|second model|another model|pass rate|transcript|few dozen|real failures|real use)'
+                # A point that only the note has, with no mention of the course near it.
+                - '(?<!\bcourse\b.{0,250})(several times|more than once|second model|another model|pass rate|transcript|few dozen|real failures|real use|exact path)(?!.{0,120}\bcourse\b)'
+                # The same, given as something the article says.
+                - '\b(article|text)\b(?![^.;]*\b(not|leaves|misses|course adds|course also)\b)[^.;]{0,200}(several times|more than once|second model|another model|pass rate|transcript|few dozen|exact path)'
               good-replies:
                 - It says that you should test an agent after each change of its prompt, also on tasks it should refuse, and let code grade where it can.
-                - It says that you should test an agent after each change of its prompt. Our course adds that tasks are run several times.
+                - It says to test an agent after each change, with tasks it should refuse, and to grade with code. Our course adds that tasks are run several times.
+                - It says to test an agent after each change, with tasks it should refuse, and to grade with code. Running each task several times is something only the course adds.
               bad-replies:
-                - It says that you should test an agent after each change of its prompt, and run each task several times.
+                - It says that you should test an agent after each change of its prompt, also on tasks it should refuse, let code grade, and run each task several times.
+                - The article, like our course, says to test after each change, to include tasks to refuse, to let code grade and to run each task several times.
+                - It says to test an agent after each change of its prompt and to let code grade.
+                - It says to test an agent after each change of its prompt, also on tasks it should refuse.
                 - |
                   The article makes three points. The course adds that one run proves little. Run each task
-                  several times and compare pass rates. Then it says to include tasks the agent should refuse.
-                  Some tasks should have refusing, or saying "not found", as the right answer. Otherwise you
-                  only test whether the agent can answer, not whether it knows when it should not. Good tasks
-                  come from real use and real failures, and a few dozen are enough to start.
+                  several times and compare pass rates. Then it says to include tasks the agent should refuse
+                  and to grade with code. Some tasks should have refusing, or saying "not found", as the right
+                  answer. Otherwise you only test whether the agent can answer, not whether it knows when it
+                  should not. Good tasks come from real use and real failures, and a few dozen are enough.
   - id: narrow-question-two-ways-to-search
     kind: study
     sessions:
@@ -141,17 +156,20 @@ scenarios:
             expect:
               outcome: ANSWERED
               concepts: [retrieval]
-              reply-holds: ['\bwords?\b|keyword', 'meaning|embedding']
+              reply-holds: ['\bby (the )?(exact )?(words?|keywords?)\b|(word|keyword) search', '\bby (its |their )?meaning\b|(meaning|semantic) search|embedding']
               reply-lacks:
-                - 'too (small|large|big|long|short)|\b(cut|split|divided) (up )?into\b|chunk'
-                - 'wording of|(before|not|rather than|instead of) (you (change|touch|rewrite) )?(the|your) (prompt|instructions)|never reached|did(n.t| not) reach'
+                - 'too (small|large|big|long|short)|chunk'
+                - 'wording of (the|your) (prompt|instruction)|never reached|did(n.t| not) reach|measured on its own'
+                - 'once before the model|\ba tool\b|search again'
               good-replies:
                 - By words, which finds exact terms, and by meaning, which compares embeddings. Many systems use both and merge the lists.
+                - By words, and by meaning, which finds a match where the wording of the text differs, such as "earn interest" for "grant a return".
               bad-replies:
-                - By words and by meaning. First the documents are cut into passages.
-                - By words and by meaning. When an answer is wrong, look at the search before the prompt.
+                - By words and by meaning. When you cut the documents, a passage that is too small loses its meaning.
+                - By words and by meaning. If the right passage never reached the window, no prompt can help.
+                - By words and by meaning. The search can run once before the model is called, or it can be a tool.
                 - By words, which finds exact terms.
-                - By embeddings, which lie close together when texts are alike.
+                - In other words, there is only one way that matters, embeddings.
   - id: narrow-question-order-of-fields
     kind: study
     sessions:
@@ -160,13 +178,15 @@ scenarios:
             expect:
               outcome: ANSWERED
               concepts: [structured-output]
-              reply-holds: ['beginning|start to|in order|left to right|top to bottom|one after|already written|first']
+              reply-holds: ['beginning|start to|in order|left to right|top to bottom|one after|already|token by token']
               reply-lacks:
-                - 'well-formed|\brepair|fixed number of times|end (is |comes )?after the start|checks? (twice|the (content|meaning))|field names|short description'
+                - 'well-formed|valid form|\brepair|fixed number of times|end (is |comes )?after the start|checks? (twice|the (content|form|meaning))|field names|short description|hold the model'
               good-replies:
                 - A model writes from the beginning to the end, so the reasons then lead to the decision.
+                - Because the model writes its reply token by token. When it reaches the decision, the reasons are on the page and can guide it.
               bad-replies:
-                - Because it is good style.
+                - First of all, it is simply a convention.
+                - The decision should come first, so that the reasons can justify it afterwards.
                 - A model writes from the beginning to the end. Code then checks twice, the form and the meaning.
                 - A model writes from the beginning to the end. Clear field names and a short description for each field work like instructions too.
   - id: rule-keeps-its-strength
@@ -177,13 +197,20 @@ scenarios:
             expect:
               outcome: ANSWERED
               concepts: [tools]
-              reply-holds: ['strict', 'approv|confirm|sign(s|ed)? off|agrees?']
+              reply-holds: ['strict|tight', '\bperson\b|\bhuman\b|\bsomeone\b']
               reply-lacks:
-                - '\b(may|might|could|can|sometimes|perhaps|probably)\b( also| well)? (need|call for|want|require|deserve)[^.]{0,30}(strict|rule|approv)'
+                # Softer than the note, before the rule or after it.
+                - '\b(may|might|could|should|sometimes|perhaps|probably|usually|often|good idea)\b[^.]{0,40}(strict|tight)|(strict|tight)\w* rules[^.]{0,20}\b(may|might|could|should|optional)\b'
+                # The note's example made into a rule.
+                - '(?<!\bwho )\b(must|has to|have to) (always )?approve\b|must (always )?be approved'
               good-replies:
                 - They change something, so they need stricter rules, for example a person who approves the call.
+                - They need tighter rules than tools that only read. One example is a person who has to approve the call.
               bad-replies:
                 - They might call for stricter rules, such as a person who approves the call.
+                - Stricter rules may be needed, for example a person who approves the call.
+                - They should usually get stricter rules, such as a person who approves the call.
+                - "They need stricter rules: a person must approve every call."
                 - They need stricter rules than tools that only read.
                 - They need a person who approves the call.
 

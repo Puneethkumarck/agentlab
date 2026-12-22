@@ -6,7 +6,9 @@ What went wrong is in the meaning of a reply. Code sees which concepts were read
 
 ## Scenarios first, played with `v2`
 
-The scenarios are written and committed before `v3`, then played with `v2`. Those that `v2` passes show no gain and only guard against a loss; the pull request says which they are. No wording of a scenario stands in the prompt.
+The scenarios are written and committed before `v3`, then played with `v2`. Those that `v2` passes show no gain and only guard against a loss; the pull request says which they are. No sentence of a scenario stands in the prompt, but its rules were written for the same mistakes, so the scenarios cannot show how it does on others.
+
+The checks were made stricter twice, after reading `v2`'s replies and after the review. All saved replies are graded again with the final checks, and the comparison says that the first checks let `v2` pass 4 of 6.
 
 ## A pattern for "or say that it is the course's"
 
