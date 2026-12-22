@@ -40,4 +40,14 @@ public final class TranscriptFiles {
       throw new UncheckedIOException("Cannot write the transcript of " + evalCase.id(), e);
     }
   }
+
+  public static int calls(Path dir, EvalCase evalCase) {
+    try {
+      return JSON.readTree(Files.readString(dir.resolve(evalCase.id() + ".json")))
+          .get("calls")
+          .size();
+    } catch (IOException e) {
+      throw new UncheckedIOException("Cannot read the transcript of " + evalCase.id(), e);
+    }
+  }
 }

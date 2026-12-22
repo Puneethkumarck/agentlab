@@ -169,4 +169,54 @@ class AnswerKeyTest {
             "case missing: the corpus holds no lamps:1(99)",
             "case unquoted: lamps:1 has no quote");
   }
+
+  @Test
+  void shouldFindABrokenKeyBeforeAnythingIsPaidFor() {
+    // given
+    var quoted = List.of(new MustCite("lamps:1", "a quote"));
+    var key =
+        new AnswerKey(
+            Map.of(
+                "pattern", new KeyedQuestion(Kind.DIRECT, false, null, quoted, List.of("(open")),
+                "quote",
+                    new KeyedQuestion(
+                        Kind.DIRECT, false, null, List.of(new MustCite("lamps:1", null))),
+                "act", new KeyedQuestion(Kind.NOT_FOUND, false, "A tax act", List.of())));
+
+    // when
+    var problems =
+        key.problemsWith(
+            datasetOf(
+                evalCase("pattern", "ANSWERED"),
+                evalCase("quote", "ANSWERED"),
+                evalCase("act", "NOT_FOUND")));
+
+    // then
+    assertThat(problems)
+        .containsExactly(
+            "case pattern: forbids (open, which is no pattern",
+            "case quote: lamps:1 has no quote",
+            "case act: its outside act has no number");
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "lamps:1(99)|Text of lamps:1|the corpus holds no lamps:1(99)",
+        "lamps:2|Text of lamps:1|lamps:2 is no point of lamps:1",
+        "lamps:1(1)|lamps:1|lamps:1(1) holds the quote, so it needs no mark",
+      })
+  void shouldRefuseAPointThatIsMarkedWithoutNeed(String point, String quote, String problem) {
+    // given
+    var cited = new MustCite("lamps:1", quote, List.of(point));
+    var key =
+        new AnswerKey(Map.of("one", new KeyedQuestion(Kind.DIRECT, false, null, List.of(cited))));
+
+    // when
+    var problems = key.problemsWith(List.of(act("lamps")));
+
+    // then
+    assertThat(problems).containsExactly("case one: " + problem);
+  }
 }

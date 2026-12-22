@@ -25,7 +25,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 public record AnswerKey(Map<String, KeyedQuestion> answers) {
 
@@ -109,10 +112,42 @@ public record AnswerKey(Map<String, KeyedQuestion> answers) {
     if (listsOneInsideAnother(answer.mustCite())) {
       return Optional.of("lists a provision twice, or one that lies inside another");
     }
-    if (answer.kind() == Kind.SECOND_PROVISION) {
+    if (answer.kind() == Kind.SECOND_PROVISION && problemOfTheSecond(answer).isPresent()) {
       return problemOfTheSecond(answer);
     }
-    return Optional.empty();
+    return Stream.of(brokenPattern(answer), missingQuote(answer), numberlessAct(answer))
+        .flatMap(Optional::stream)
+        .findFirst();
+  }
+
+  private static Optional<String> brokenPattern(KeyedQuestion answer) {
+    return answer.forbidden().stream()
+        .filter(pattern -> !compiles(pattern))
+        .findFirst()
+        .map("forbids %s, which is no pattern"::formatted);
+  }
+
+  private static boolean compiles(String pattern) {
+    try {
+      Pattern.compile(pattern);
+      return true;
+    } catch (PatternSyntaxException broken) {
+      return false;
+    }
+  }
+
+  private static Optional<String> missingQuote(KeyedQuestion answer) {
+    return answer.mustCite().stream()
+        .filter(cited -> cited.quote() == null || cited.quote().isBlank())
+        .findFirst()
+        .map(cited -> cited.provision() + " has no quote");
+  }
+
+  private static Optional<String> numberlessAct(KeyedQuestion answer) {
+    var act = answer.outsideAct();
+    return act == null || OutsideActGrader.hasNumber(act)
+        ? Optional.empty()
+        : Optional.of("its outside act has no number");
   }
 
   private static boolean listsOneInsideAnother(List<MustCite> cited) {
@@ -141,8 +176,27 @@ public record AnswerKey(Map<String, KeyedQuestion> answers) {
     if (cited.quote() == null || cited.quote().isBlank()) {
       return Optional.of(cited.provision() + " has no quote");
     }
-    return text.contains(cited.quote())
-        ? Optional.empty()
-        : Optional.of("%s does not hold \"%s\"".formatted(cited.provision(), cited.quote()));
+    if (!text.contains(cited.quote())) {
+      return Optional.of("%s does not hold \"%s\"".formatted(cited.provision(), cited.quote()));
+    }
+    return cited.pointsTogether().stream()
+        .flatMap(point -> problemOfPoint(point, cited, texts).stream())
+        .findFirst();
+  }
+
+  private static Optional<String> problemOfPoint(
+      String point, MustCite cited, Map<String, String> texts) {
+    var provision = cited.provision();
+    var text = texts.get(point);
+    if (point.equals(provision)
+        || !Places.holds(ProvisionAddress.parse(provision), ProvisionAddress.parse(point))) {
+      return Optional.of("%s is no point of %s".formatted(point, provision));
+    }
+    if (text == null) {
+      return Optional.of("the corpus holds no " + point);
+    }
+    return text.contains(Objects.requireNonNull(cited.quote()))
+        ? Optional.of("%s holds the quote, so it needs no mark".formatted(point))
+        : Optional.empty();
   }
 }

@@ -24,6 +24,7 @@ dependencies {
   testImplementation libs.jackson.yaml
   testFixturesApi project(':platform-test')
   testFixturesApi project(':platform-eval')
+  testFixturesApi testFixtures(project(':platform-eval'))
   testFixturesApi libs.wiremock.standalone
   testFixturesImplementation libs.jackson.yaml
 }
@@ -66,7 +67,7 @@ tasks.withType(Test).configureEach {
   ])
 }
 
-// Programs that no gate runs: today the free retrieval report, later the paid eval (#247).
+// Programs that no gate runs: the paid eval and the free reports.
 sourceSets {
   eval {
     compileClasspath += sourceSets.main.output + sourceSets.testFixtures.output
@@ -83,6 +84,26 @@ configurations {
 
 tasks.named('fast') {
   dependsOn 'compileEvalJava'
+}
+
+// Asks the questions of evals/ with the real model and grades the answers (README, Evals).
+// --args="--only=<id>,<id>" asks a few; --args="build/eval-runs/<run>" goes on with a saved run, or
+// grades a complete one again, which costs nothing and needs no key.
+tasks.register('eval', JavaExec) {
+  group = 'verification'
+  description = 'Grades the answers with the real model; needs ANTHROPIC_API_KEY and Docker.'
+  classpath = sourceSets.eval.runtimeClasspath
+  mainClass = 'com.agentlab.regulation.evals.RegulationEval'
+  workingDir = projectDir
+  jvmArgs nativeAccess
+  def apiKey = providers.environmentVariable('ANTHROPIC_API_KEY')
+  onlyIf('ANTHROPIC_API_KEY is set, or a saved run is named') {
+    def wanted = it.args || apiKey.getOrElse('').trim()
+    if (!wanted) {
+      logger.lifecycle('Eval skipped: set ANTHROPIC_API_KEY to run the paid eval (AG-E12).')
+    }
+    wanted as boolean
+  }
 }
 
 // How well search finds what the eval's answers must cite (README, Evals). Free: it needs Docker and no key.
