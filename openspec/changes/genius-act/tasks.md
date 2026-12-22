@@ -16,8 +16,8 @@
 ## 3. The eval
 
 - [x] 3.1 New questions, key and marks, committed before any search runs on them
-- [ ] 3.2 Retrieval and reference reports written again
-- [ ] 3.3 README, context, threat model, notice of `GET /v1/acts`
+- [x] 3.2 Retrieval and reference reports written again
+- [x] 3.3 README, context, threat model, notice of `GET /v1/acts`
 
 ## 4. After the review
 
