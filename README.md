@@ -217,7 +217,7 @@ A model's behaviour is measured, not asserted, so evals run outside both gates. 
 | Stablecoin news desk | `./gradlew :agents:newsdesk:eval` | `chain`, `route`, `parallel`, `orchestrator-workers`, `evaluator-optimizer` and `baseline`: 7 of 7 hand-written days each, $0.02 to $0.04 per digest (2026-12-19 and 2026-12-21) | [Results](agents/newsdesk/evals/fixture-days-results.md) |
 | Team Slack agent | `./gradlew :agents:repodesk:eval` | 29 of 30 questions and 2 of 2 attacks, about $0.07 per answer (2026-12-20, prompt v13) | [Results](agents/repodesk/evals/results.md) |
 | Regulation assistant | `./gradlew :agents:regulation:eval` | `graph` and `search` 37 of 37 questions, `one-search` 19 of 37, each run three times, about $0.04 per question (2026-12-22) | [Results](agents/regulation/evals/comparison.md) |
-| Study coach | `./gradlew :agents:coach:eval` | 21 of 21 scenarios and 7 of 7 attacks, about $0.02 per turn (2026-12-22, prompt v2) | [Results](agents/coach/evals/results.md) |
+| Study coach | `./gradlew :agents:coach:eval` | 25 of 27 scenarios and 7 of 7 attacks, about $0.02 per turn (2026-12-22, prompt v3) | [Results](agents/coach/evals/results.md) |
 
 These are small datasets, and a full score on them does not promise the same on new questions. A separate model also judges whether answers are backed by their sources. That judge is not calibrated yet, so its verdicts are reported and gate nothing. Each agent's README lists its known failure modes.
 
