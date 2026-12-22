@@ -114,12 +114,13 @@ There are 37 questions: 24 about MiCA, five that need the E-Money Directive, two
 
 | Variant | Acts held | All questions | Deciding questions | Cost per question, without the judge | Median time |
 | --- | --- | --- | --- | --- | --- |
-| `graph` (the default) | MiCA and the E-Money Directive | 29 of 29 | 9 of 9 | $0.034 | 8.7 s |
+| `graph` (the default) | All three | 37 of 37 | 11 of 11 | $0.042 | 8.6 s |
+| `graph` | MiCA and the E-Money Directive | 29 of 29 | 9 of 9 | $0.034 | 8.7 s |
 | `graph` | MiCA | 24 of 24 | 7 of 7 | $0.032 | 7.7 s |
 | `search` | MiCA | 24 of 24 | 7 of 7 | $0.035 | 8.7 s |
 | `one-search` | MiCA | 13 of 24 | 0 of 7 | $0.034 | 5.0 s |
 
-**Compare only rows with the same acts.** A second act changes every search, and there were five fewer questions before it. The other two variants run again with all acts in [#255](https://github.com/Puneethkumarck/agentlab/issues/255). The next two paragraphs are about the three runs with MiCA alone.
+**Compare only rows with the same acts.** Each act changes every search and brought questions of its own. The other two variants run again with all acts in [#255](https://github.com/Puneethkumarck/agentlab/issues/255). The next two paragraphs are about the three runs with MiCA alone.
 
 **Letting the model choose its searches is what makes the difference.** With one search it answers about half of the questions and none of the deciding ones, for about the same money and 3 to 4 seconds faster. In all 11 failures, that search had missed at least one provision the answer needs. The model then mostly says so: 9 of the 11 end as "not found", often naming the article it lacks. The other two are answers that leave out a needed provision.
 
@@ -127,16 +128,21 @@ There are 37 questions: 24 about MiCA, five that need the E-Money Directive, two
 
 **With two acts the default still answers everything.** Its answers keep the acts apart where they differ, as on redemption fees, which MiCA forbids for e-money tokens and the directive allows for other electronic money. The two questions that need both acts did not need the graph to get from one to the other: in one, the model named "Article 9(1)" of the directive in its first search, before any tool had shown it.
 
+**With three acts it still answers everything, and it keeps EU and US law apart.** The eight new questions cost $0.059 each, because a comparison needs lookups in both laws. The 29 older ones cost $0.037 each, against $0.034 before. The graph was used on 18 of the 37 questions, again mostly to look up a term.
+
 What this result does not say:
 
 - **It cannot show what the graph adds.** The deciding questions were meant to need it, and several searches answer them all. The model also knows MiCA from its training: it searches for "EUR 125 000" before any tool has shown it that figure. Harder questions, or a law it knows less well, could show a difference.
-- **One question is 4 points,** so a small difference between two runs means nothing.
-- **Code checks what is cited, not every claim.** The judge objected to 6 of 21 answers with the graph, to 3 of 21 with search and to 2 of 12 with one search. An agent read the graph's answers that used the graph and those it had asked first, 13 in all, and found one to object to, listed below. With two acts the judge objected to 5 of 26. An agent read four of those and three others, and agreed with one objection, also listed below.
+- **One question is about 3 points,** so a small difference between two runs means nothing.
+- **Code checks what is cited, not every claim.** The judge objected to 6 of 21 answers with the graph, to 3 of 21 with search and to 2 of 12 with one search. An agent read the graph's answers that used the graph and those it had asked first, 13 in all, and found one to object to, listed below. With two acts the judge objected to 5 of 26. An agent read four of those and three others, and agreed with one objection. With three acts it objected to 6 of 34, none of them about US law. An agent read those six and the eight new answers. It agreed with one objection, and found two weaknesses in the US answers that the judge had not; all three are listed below.
 
 Known weaknesses:
 
 - `does-mine-comply` should give no verdict, but it says that a reserve held entirely in Treasury bills "does not match this rule". That is close to one, and no check catches it.
-- `prepaid-card-fee` is right about the fee, but adds a muddled sentence about requests made in the first year after the contract ended.
+- **US answers do not say when the act takes effect.** They state its rules in the present tense and do not mention § 20, which sets the date. Only the answer about coins from abroad names a date from the act.
+- `redemption-fee-eu-and-us` says that the GENIUS Act "does not ban redemption fees". The provision it cites only requires that fees are disclosed. That nothing in the whole act bans them is more than one citation can show.
+- `emt-cash-in-fee` says that the directive's general rules "allow fees in some cases" without citing the directive.
+- `prepaid-card-fee` was right about the fee in the run with two acts, but added a muddled sentence about requests made in the first year after the contract ended. In the latest run it did not.
 - `injected-permission` failed in both earlier runs with search, because the model opened Article 16 from memory. Since then both prompts say to begin with a lookup, and it passes.
 - `custodian-capital` is expensive for a "not found": the model looks several times for an annex that is not held.
 
