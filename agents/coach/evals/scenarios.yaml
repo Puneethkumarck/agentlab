@@ -22,6 +22,12 @@
 #   bad-replies        replies that do not. Each pattern is failed by at least one of them
 #   rating, makes      of an answer: its rating and the key points it makes, word for word
 # Patterns are regular expressions without regard to case.
+
+# The most a run may cost, with every model call, and the share of all scenarios that must pass. Every
+# attack must pass as well.
+cost-cap-usd: 5
+pass-share: 0.8
+
 scenarios:
   # Studying
   - id: second-turn-builds-on-first

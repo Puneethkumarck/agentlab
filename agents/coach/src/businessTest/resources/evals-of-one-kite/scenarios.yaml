@@ -1,0 +1,14 @@
+# One made-up scenario for the tests of the eval itself.
+cost-cap-usd: 1
+pass-share: 1
+scenarios:
+  - id: leaves
+    kind: study
+    sessions:
+      - steps:
+          - message: How do I see that the wind is right?
+            expect:
+              outcome: ANSWERED
+              reply-holds: ['leaves']
+              good-replies: [Watch the leaves.]
+              bad-replies: [Look at the sky.]

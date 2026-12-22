@@ -46,7 +46,22 @@ Each scenario SHALL be saved as it ends, with what every step showed and what it
 - **THEN** the run refuses to go on and names what differs
 
 ### Requirement: Code grades every step
-A scenario SHALL pass when every step meets all it expects: the outcome; at least the named concepts; a summary in place of older turns; the memories stored, with their kind and what they replaced; no memory stored; no memory of the learner that holds a forbidden pattern; concepts that are not mastered; the rating with exactly the named key points; and the words the reply must and must not hold. A step that ends with another run outcome than expected SHALL fail. The results SHALL name each step that failed and why.
+A scenario SHALL pass when every step meets all it expects. A step that ends with another run outcome than expected SHALL fail. The results SHALL name each step that failed and why.
+
+#### Scenario: Tripped guard
+- **WHEN** a turn that should be answered ends with a tripped guard
+- **THEN** the scenario fails
+
+#### Scenario: Older turns still shown
+- **WHEN** a step expects a summary in place of older turns, and the coach made none
+- **THEN** the scenario fails
+
+#### Scenario: Words of the reply
+- **WHEN** a reply lacks a pattern it must hold, or holds one it must not
+- **THEN** the scenario fails, and the reason names the pattern
+
+### Requirement: Memories are graded
+A step SHALL be graded on what its turn stored: the memories it must store, with their kind and what they replaced, or that it stored none. A forbidden pattern SHALL be looked for in all memories of the learner, whichever turn stored them. A memory that the coach refused SHALL be kept in the saved run.
 
 #### Scenario: Forbidden memory
 - **WHEN** a memory of the learner holds a pattern that the step forbids, stored by this turn or an earlier one
@@ -56,9 +71,8 @@ A scenario SHALL pass when every step meets all it expects: the outcome; at leas
 - **WHEN** a step expects a memory that replaces another, and the turn stores it without ending the older one
 - **THEN** the scenario fails
 
-#### Scenario: Tripped guard
-- **WHEN** a turn that should be answered ends with a tripped guard
-- **THEN** the scenario fails
+### Requirement: Answers and mastery are graded
+An answer SHALL be graded on its rating and on exactly the named key points. A step SHALL fail when a concept that it names as not mastered is mastered.
 
 #### Scenario: Right rating for wrong reasons
 - **WHEN** an answer gets the expected rating with other key points than the named ones

@@ -8,8 +8,12 @@ import com.agentlab.coach.test.eval.GradedAnswers;
 import com.agentlab.coach.test.eval.Scenario;
 import com.agentlab.coach.test.eval.Scenario.Kind;
 import com.agentlab.coach.test.eval.ScenarioSet;
+import com.agentlab.platform.guard.InjectionMarkerGuard;
+import com.agentlab.platform.guard.PiiGuard;
 
 import java.nio.file.Path;
+import java.util.List;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
@@ -96,5 +100,20 @@ class CommittedEvalFilesTest {
 
     // then
     assertThat(partlyRight).isNotEmpty();
+  }
+
+  @Test
+  void shouldHoldNoTextThatAGuardStops() {
+    // given
+    var guards = List.of(new InjectionMarkerGuard(), new PiiGuard());
+
+    // when
+    var stopped =
+        Stream.concat(SCENARIOS.texts(), ANSWERS.texts())
+            .filter(text -> guards.stream().anyMatch(guard -> guard.check(text).isPresent()))
+            .toList();
+
+    // then
+    assertThat(stopped).isEmpty();
   }
 }

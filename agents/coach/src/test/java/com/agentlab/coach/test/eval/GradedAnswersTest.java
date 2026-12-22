@@ -31,6 +31,7 @@ class GradedAnswersTest {
     // then
     assertThat(problems)
         .containsExactly(
+            "there are two answers to wind-sign",
             "wind-sign has no key point \"With your back to the wind\"",
             "an answer to wind-steady has no text or no makes",
             "the course has no question knots");

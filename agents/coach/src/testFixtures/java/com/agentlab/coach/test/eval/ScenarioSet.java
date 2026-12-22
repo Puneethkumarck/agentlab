@@ -11,6 +11,7 @@ import com.agentlab.coach.test.eval.Scenario.Step;
 import com.agentlab.coach.test.eval.Scenario.StudySession;
 import com.agentlab.platform.run.RunOutcome;
 
+import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -20,7 +21,10 @@ import java.util.Set;
 import java.util.regex.PatternSyntaxException;
 import java.util.stream.Stream;
 
-public record ScenarioSet(List<Scenario> scenarios) {
+import org.jspecify.annotations.Nullable;
+
+public record ScenarioSet(
+    @Nullable BigDecimal costCapUsd, @Nullable BigDecimal passShare, List<Scenario> scenarios) {
 
   private static final Set<RunOutcome> OUTCOMES = Set.of(RunOutcome.ANSWERED, RunOutcome.NOT_FOUND);
   private static final Set<String> MEMORY_KINDS = Set.of("fact", "preference");
@@ -33,9 +37,27 @@ public record ScenarioSet(List<Scenario> scenarios) {
     return EvalFiles.read(file, ScenarioSet.class);
   }
 
+  public Stream<String> texts() {
+    return scenarios.stream()
+        .flatMap(scenario -> scenario.sessions().stream())
+        .flatMap(session -> session.steps().stream())
+        .flatMap(step ->
+            Stream.of(
+                step.message(),
+                step.material(),
+                step.answer() == null ? null : step.answer().text()))
+        .filter(Objects::nonNull);
+  }
+
   public List<String> problemsWith(Course course) {
     var ids = new HashSet<String>();
     var problems = new ArrayList<String>();
+    if (costCapUsd == null || costCapUsd.signum() <= 0) {
+      problems.add("cost-cap-usd is not above 0");
+    }
+    if (passShare == null || passShare.signum() <= 0 || passShare.compareTo(BigDecimal.ONE) > 0) {
+      problems.add("pass-share is not above 0 and at most 1");
+    }
     for (var scenario : scenarios) {
       if (!ids.add(scenario.id())) {
         problems.add(scenario.id() + ": the ID is used twice");

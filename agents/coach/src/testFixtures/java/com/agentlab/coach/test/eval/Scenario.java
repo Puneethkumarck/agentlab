@@ -20,6 +20,11 @@ public record Scenario(
     sessions = requireNonNullElse(sessions, List.of());
   }
 
+  public String input() {
+    return "%s %s"
+        .formatted(compactAboveTokens, sessions.stream().map(StudySession::input).toList());
+  }
+
   public enum Kind {
     STUDY(false),
     REVIEW(false),
@@ -55,13 +60,22 @@ public record Scenario(
     public StudySession {
       steps = requireNonNullElse(steps, List.of());
     }
+
+    private String input() {
+      return "%s %s %s".formatted(learner, after, steps.stream().map(Step::input).toList());
+    }
   }
 
   public record Step(
       @Nullable String message,
       @Nullable String material,
       @Nullable ReviewAnswer answer,
-      @Nullable Expectation expect) {}
+      @Nullable Expectation expect) {
+
+    private String input() {
+      return new Step(message, material, answer, null).toString();
+    }
+  }
 
   public record ReviewAnswer(@Nullable String question, @Nullable String text, boolean hint) {}
 }

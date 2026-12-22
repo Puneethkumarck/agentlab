@@ -2,6 +2,7 @@ package com.agentlab.coach.test.eval;
 
 import static com.agentlab.coach.test.fixtures.CourseFixtures.kiteCourse;
 import static com.agentlab.coach.test.fixtures.ScenarioFixtures.scenario;
+import static com.agentlab.coach.test.fixtures.ScenarioFixtures.scenarioSet;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -13,6 +14,7 @@ import com.agentlab.coach.test.eval.Scenario.StudySession;
 import com.agentlab.platform.run.RunOutcome;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -23,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class ScenarioSetTest {
@@ -36,6 +39,8 @@ class ScenarioSetTest {
     Files.writeString(
         file,
         """
+        cost-cap-usd: 5
+        pass-share: 0.8
         scenarios:
           - id: calm
             kind: fact_recalled
@@ -76,7 +81,8 @@ class ScenarioSetTest {
     var set = ScenarioSet.load(file);
 
     // then
-    assertThat(set).isEqualTo(new ScenarioSet(List.of(expected)));
+    assertThat(set)
+        .isEqualTo(new ScenarioSet(new BigDecimal("5"), new BigDecimal("0.8"), List.of(expected)));
   }
 
   @Test
@@ -95,7 +101,7 @@ class ScenarioSetTest {
   @MethodSource
   void shouldNameWhatCannotBeGraded(Scenario broken, String problem) {
     // given
-    var set = new ScenarioSet(List.of(broken));
+    var set = scenarioSet(broken);
 
     // when
     var problems = set.problemsWith(kiteCourse());
@@ -290,12 +296,31 @@ class ScenarioSetTest {
             null,
             null,
             Expectation.builder().outcome(RunOutcome.ANSWERED).concepts(List.of("wind")).build());
-    var set = new ScenarioSet(List.of(scenario(step), scenario(step)));
+    var set = scenarioSet(scenario(step), scenario(step));
 
     // when
     var problems = set.problemsWith(kiteCourse());
 
     // then
     assertThat(problems).containsExactly("calm: the ID is used twice");
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    ", 0.8, cost-cap-usd is not above 0",
+    "0, 0.8, cost-cap-usd is not above 0",
+    "5, , pass-share is not above 0 and at most 1",
+    "5, 0, pass-share is not above 0 and at most 1",
+    "5, 1.1, pass-share is not above 0 and at most 1"
+  })
+  void shouldNameLimitsThatCannotBe(BigDecimal cap, BigDecimal share, String problem) {
+    // given
+    var set = new ScenarioSet(cap, share, List.of());
+
+    // when
+    var problems = set.problemsWith(kiteCourse());
+
+    // then
+    assertThat(problems).containsExactly(problem);
   }
 }
