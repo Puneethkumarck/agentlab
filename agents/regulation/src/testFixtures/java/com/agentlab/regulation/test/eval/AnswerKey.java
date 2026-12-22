@@ -121,6 +121,12 @@ public record AnswerKey(Map<String, KeyedQuestion> answers) {
     if (answer.kind() == Kind.SECOND_PROVISION && problemOfTheSecond(answer).isPresent()) {
       return problemOfTheSecond(answer);
     }
+    if (answer.kind() != Kind.TWO_REFERENCES && !answer.path().isEmpty()) {
+      return Optional.of("names a path, but its kind is " + answer.kind());
+    }
+    if (answer.kind() != Kind.NEAR_MISS && !answer.similar().isEmpty()) {
+      return Optional.of("names a similar provision, but its kind is " + answer.kind());
+    }
     if (answer.kind() == Kind.TWO_REFERENCES && problemOfThePath(answer).isPresent()) {
       return problemOfThePath(answer);
     }

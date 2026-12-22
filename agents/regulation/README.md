@@ -412,7 +412,7 @@ There are 49 questions. The results below are those of the first 37: 24 about Mi
 
 **Twelve harder questions** joined them on 22 December 2026, because `graph` and `search` both passed all 37. No variant has answered them yet.
 
-- **Six over two or more references.** The provision that holds the answer speaks of another kind of issuer or token, and only references lead to it. The key names the path, and a test checks that the law holds each link of it. These six are marked as deciding.
+- **Six over two or more references.** The provision a question leads to does not name the one that holds the answer; only a third links them. The key names the path, and a test checks that the law holds each link of it and no shortcut. These six are marked as deciding. That a search does not find the end by its words is a judgement, since none was run before the marks were set.
 - **Three on dates,** such as when the US law takes effect.
 - **Three near-misses,** where a similar rule for another kind of token is the wrong answer. The key names the similar provision, and a test proves that an answer citing only that one fails.
 
@@ -434,7 +434,7 @@ The bar for the default is 80%. [`evals/comparison.md`](evals/comparison.md) nam
 
 What this result does not say:
 
-- **It cannot show what the graph could add.** The deciding questions were meant to need it, and several searches answer them all. The model also knows these laws from its training: it searches for "EUR 125 000" before any tool has shown it that figure. Harder questions, or a law it knows less well, could show a difference. None were added after the first run, because choosing questions that `search` fails would decide the result.
+- **It cannot show what the graph could add.** The deciding questions were meant to need it, and several searches answer them all. The model also knows these laws from its training: it searches for "EUR 125 000" before any tool has shown it that figure. Harder questions, or a law it knows less well, could show a difference. The twelve added since were written without running a search or a variant on them, because choosing questions that `search` fails would decide the result.
 - **One question is about 3 points,** so one failure more or less means nothing.
 - **It is close to the best case.** The prompts were improved on the same questions.
 - **Code checks what is cited, not every claim.** The judge objected to 17 of 102 answers with the graph, 15 of 102 with `search` and 10 of 57 with `one-search`. An agent read its 17 reasons for the graph, without checking each against the law. Most are about wording, such as calling the US dollar an official currency without a source. Those that hold are listed below.
@@ -458,7 +458,7 @@ ANTHROPIC_API_KEY=… ./gradlew :agents:regulation:eval
 
 It asks with the graph; `--args="--variant=search"` asks with search alone, `--args="--variant=one-search"` with one search and one model call, and `--args="--variant=langgraph"` with the graph on LangGraph4j. It runs only by hand, never in a gate or at night, and stops once it has cost $3. It fails when the graph passes less than 80%; the other variants are only reported. The results go to [`evals/results.md`](evals/results.md). `--args="--only=emt-interest,sale-tax"` asks a few questions and writes no results. An argument it does not know is refused, so a typo starts no paid run.
 
-Each question is saved under `build/eval-runs/<run>` as it ends. One that ends in an error, such as an outage, stays open: the run goes on with the others, and no results are written until going on has answered it. `--args="build/eval-runs/<run>"` goes on with a run that broke off, unless a setting has changed since. For a complete run it only grades again, for free, for example after a label changed. A saved run keeps its variant and that variant's rules.
+Each question is saved under `build/eval-runs/<run>` as it ends. One that ends in an error, such as an outage, stays open: the run goes on with the others, and no results are written until going on has answered it. `--args="build/eval-runs/<run>"` goes on with a run that broke off, unless a setting has changed since. For a complete run it only grades again, for free, for example after a label changed. A run from before a question was added is not complete: going on with it asks the new questions, which costs money. A saved run keeps its variant and that variant's rules.
 
 A question passes when all of these hold. Code checks them:
 

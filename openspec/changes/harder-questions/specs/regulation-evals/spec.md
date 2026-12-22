@@ -8,18 +8,22 @@ The dataset SHALL hold six questions whose answer lies two or more references aw
 - **THEN** the six are marked as deciding, and the dates and near-misses are not
 
 ### Requirement: The key names the path of references
-For a question whose answer lies two or more references away, the key SHALL name the path: at least three provisions, the last of which the answer must cite. A test SHALL fail when the law holds no reference, in either direction, between two neighbours of a path, and SHALL name both.
+For a question whose answer lies two or more references away, the key SHALL name the path: at least three provisions, the last of which the answer must cite. A test SHALL fail when the law holds no reference, in either direction, between two neighbours of a path, when it holds one between two that are not neighbours, or when two of them overlap, and SHALL name both. Only such a question SHALL have a path.
 
 #### Scenario: Missing link
 - **WHEN** a path leads from one provision to another and neither refers to the other
 - **THEN** the test fails and names the question and the two provisions
+
+#### Scenario: Shortcut
+- **WHEN** a reference links the first and the last provision of a path
+- **THEN** the test fails and names both
 
 #### Scenario: Short path
 - **WHEN** a path has only two provisions
 - **THEN** a test fails and names the question
 
 ### Requirement: The key names the similar provision
-For a near-miss the key SHALL name at least one similar provision that the corpus holds and that overlaps none the answer must cite. An answer that cites only the similar provision SHALL fail.
+For a near-miss the key SHALL name at least one similar provision that the corpus holds and that overlaps none the answer must cite. Only a near-miss SHALL have one. An answer that cites only the similar provision SHALL fail.
 
 #### Scenario: Rests on the similar rule
 - **WHEN** an answer to a near-miss cites only the similar provision

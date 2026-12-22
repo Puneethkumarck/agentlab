@@ -299,7 +299,8 @@ class AnswerKeyTest {
             Map.of("far", overReferences("cords:1", true, "lamps:1(1)", "bells:1", "cords:1")));
 
     // when
-    var problems = key.problemsWith(
+    var problems =
+        key.problemsWith(
             List.of(
                 actWithAStructure("lamps", "bells"),
                 actWithAStructure("cords", "bells"),
@@ -345,8 +346,7 @@ class AnswerKeyTest {
     var problems = key.problemsWith(List.of(actWithAStructure("lamps", "bells"), act("bells")));
 
     // then
-    assertThat(problems)
-        .contains("case one: its path names lamps:1 and lamps:1(1), which overlap");
+    assertThat(problems).contains("case one: its path names lamps:1 and lamps:1(1), which overlap");
   }
 
   @Test

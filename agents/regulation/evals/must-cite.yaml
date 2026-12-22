@@ -7,7 +7,8 @@
 #   points-together  the points that, all cited, say what the paragraph says, where its quote stands
 #                outside them. Marked before any model had answered
 #   path         for two-references: the provisions from where the question leads to where the answer
-#                stands. The law links each to the next by a reference, in one direction or the other
+#                stands. The law links each to the next by a reference, in one direction or the other,
+#                and no reference links two that are not neighbours
 #   similar      for a near-miss: the similar provisions that are the wrong answer
 #   outside-act  the law that holds the answer and is not in the corpus, for a not-found
 #   forbidden    patterns that no claim may match, whatever its case, such as a verdict
@@ -259,24 +260,19 @@ answers:
         quote: means a person formed in the United States
         points-together: ["genius:2(23)(A)", "genius:2(23)(B)", "genius:2(23)(C)"]
 
-  # Harder ones (#316). The six over two or more references decide, because the provision that holds
-  # the answer speaks of another kind of issuer or token, and only references lead to it. The dates and
-  # the near-misses do not: each can be answered from one provision, without following a reference.
+  # Harder ones (#316). The six over two or more references decide: the provision a question leads to
+  # does not name the one that holds the answer, and only a third links them. The dates and the
+  # near-misses do not decide: each can be answered from one provision, without following a reference.
   #
-  # Article 58(1)(b) applies Article 35(5), a supplement of 20 to 40 % on the amount of Article 35(1)(b),
-  # and Article 45(5) sets that amount at 3 % instead of 2 %. All but the first speak of asset-referenced
-  # tokens only.
-  stressed-emoney-funds:
+  # Article 45(5) raises the share of Article 35(1)(b) for significant tokens, and names no exception.
+  # Article 17(4) takes banks out of Article 35 altogether.
+  significant-token-of-a-bank:
     kind: two-references
     decides: true
-    path: ["mica:58(1)(b)", "mica:35(5)", "mica:35(1)(b)", "mica:45(5)"]
+    path: ["mica:45(5)", "mica:35(1)(b)", "mica:17(4)"]
     must-cite:
-      - provision: mica:58(1)(b)
-        quote: Article 35(2), (3) and (5) and Article 45(5)
-      - provision: mica:35(5)
-        quote: between 20 % and 40 % higher
-      - provision: mica:45(5)
-        quote: shall be set at 3 % of the average amount of the reserve assets
+      - provision: mica:17(4)
+        quote: including significant asset-referenced tokens, shall not be subject to Articles 16, 18, 20, 21, 24, 35, 41 and 42
   # MiCA's Article 48(4) borrows the exemption from the directive's Article 9(1); what follows when its
   # conditions are no longer met stands in Article 9(6).
   outgrown-exemption:
@@ -286,49 +282,52 @@ answers:
     must-cite:
       - provision: emd:9(6)
         quote: shall seek authorisation within 30 calendar days
-  # Article 58(2) lets the supervisor apply what paragraph 1 lists, which names Article 38. That one
-  # speaks of asset-referenced tokens only.
-  reserve-investments:
+  # The same exemption lets a member state waive Article 4, which holds the amount.
+  exempt-issuer-capital:
     kind: two-references
     decides: true
-    path: ["mica:58(2)", "mica:58(1)(a)", "mica:38(1)"]
+    path: ["mica:48(4)", "emd:9(1)", "emd:4"]
+    must-cite:
+      - provision: emd:9(1)
+        quote: waive the application of all or part of the procedures and conditions set out in Articles 3, 4, 5 and 7
+      - provision: emd:4
+        quote: of not less than EUR 350 000
+  # Article 58(2) lets the supervisor apply what paragraph 1 lists, which names Article 37. That one
+  # speaks of asset-referenced tokens only.
+  outside-custody:
+    kind: two-references
+    decides: true
+    path: ["mica:58(2)", "mica:58(1)(a)", "mica:37(3)"]
     must-cite:
       - provision: mica:58(2)
         quote: issuing e-money tokens that are not significant to comply with any requirement referred to in paragraph 1
-      - provision: mica:38(1)
-        quote: shall only invest those assets in highly liquid financial instruments
-  # Article 16(2) frees the small issuer from the authorisation but not from the white paper of Article
-  # 19, and Article 26(1) makes whoever infringes Article 19 liable.
-  small-basket-token-loss:
+      - provision: mica:37(3)
+        quote: shall be held in custody by no later than five working days
+        points-together: ["mica:37(3)(a)", "mica:37(3)(b)", "mica:37(3)(c)"]
+  # Selling a foreign coin leads to section 3(b)(2), which names section 18. Its condition is a home
+  # regime comparable to section 4(a), where the monthly publication stands.
+  foreign-reserve-reports:
     kind: two-references
     decides: true
-    path: ["mica:16(2)", "mica:19", "mica:26(1)"]
-    must-cite:
-      - provision: mica:16(2)
-        quote: shall draw up a crypto-asset white paper as provided for in Article 19
-      - provision: mica:26(1)
-        quote: shall be liable to a holder of such asset-referenced token
-  # Section 3(b)(2) leads to section 18, whose condition points to section 4(a).
-  foreign-regime-reserves:
-    kind: two-references
-    decides: true
-    path: ["genius:3(b)(2)", "genius:18(a)(1)", "genius:4(a)(1)(A)"]
+    path: ["genius:3(b)(2)", "genius:18(a)(1)", "genius:4(a)(1)(C)"]
     must-cite:
       - provision: genius:18(a)(1)
         quote: including, in particular, the requirements under section 4(a)
-      - provision: genius:4(a)(1)(A)
-        quote: on an at least 1 to 1 basis
-  # Section 2(23)(A) wants an approval under section 5, whose factor (c)(4) points to section 4(a)(1)(B).
-  bank-subsidiary-redemption:
+      - provision: genius:4(a)(1)(C)
+        quote: publish the monthly composition of the issuer’s reserves
+        points-together: ["genius:4(a)(1)(C)(i)", "genius:4(a)(1)(C)(ii)"]
+  # The penalty is for a violation of section 3 and names no exception. Section 18(a) says when section 3
+  # does not apply to a foreign issuer.
+  unapproved-foreign-issuer:
     kind: two-references
     decides: true
-    path: ["genius:2(23)(A)", "genius:5(c)(4)", "genius:4(a)(1)(B)"]
+    path: ["genius:6(b)(5)(A)", "genius:3", "genius:18(a)"]
     must-cite:
-      - provision: genius:5(c)(4)
-        quote: Whether the redemption policy of the applicant meets the standards
-      - provision: genius:4(a)(1)(B)
-        quote: redemption policy, which shall
-        points-together: ["genius:4(a)(1)(B)(i)", "genius:4(a)(1)(B)(ii)"]
+      - provision: genius:6(b)(5)(A)
+        quote: not more than $100,000 for each day
+      - provision: genius:18(a)
+        quote: The prohibitions under section 3 shall not apply to a foreign payment stablecoin issuer
+        points-together: ["genius:18(a)(1)", "genius:18(a)(2)", "genius:18(a)(3)", "genius:18(a)(4)"]
 
   mica-start:
     kind: date

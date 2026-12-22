@@ -42,7 +42,31 @@ final class LawLinks {
             .filter(index -> !areLinked(path.get(index - 1), path.get(index)))
             .mapToObj(index ->
                 "no reference links %s and %s".formatted(path.get(index - 1), path.get(index)));
-    return Stream.concat(missing, broken).toList();
+    return Stream.of(missing, broken, overlaps(path), shortcuts(path))
+        .flatMap(problems -> problems)
+        .toList();
+  }
+
+  private Stream<String> overlaps(List<ProvisionAddress> path) {
+    return pairs(path, 1)
+        .filter(pair -> overlap(pair.from(), pair.to()))
+        .map(pair -> "its path names %s and %s, which overlap".formatted(pair.from(), pair.to()));
+  }
+
+  private Stream<String> shortcuts(List<ProvisionAddress> path) {
+    return pairs(path, 2)
+        .filter(pair -> areLinked(pair.from(), pair.to()))
+        .map(pair ->
+            "a reference links %s and %s, so the path has a shortcut"
+                .formatted(pair.from(), pair.to()));
+  }
+
+  private static Stream<Link> pairs(List<ProvisionAddress> path, int apart) {
+    return IntStream.range(0, path.size())
+        .boxed()
+        .flatMap(first ->
+            IntStream.range(first + apart, path.size())
+                .mapToObj(second -> new Link(path.get(first), path.get(second))));
   }
 
   static boolean overlap(ProvisionAddress one, ProvisionAddress other) {

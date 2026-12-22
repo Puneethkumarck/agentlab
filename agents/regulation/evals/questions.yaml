@@ -125,23 +125,23 @@ cases:
   # Harder ones (#316), from the law's links and before any search or model had run on them. No person
   # has checked them yet.
   # The answer lies two or more references away
-  - id: stressed-emoney-funds
-    question: An electronic money institution's token has been classed as significant, and its stress test went badly. How high can the own funds it must hold go, measured against its reserve?
+  - id: significant-token-of-a-bank
+    question: A token that follows a basket of currencies has been classed as significant. Its issuer is a bank. Does that raise the own funds the issuer must hold for it?
     outcome: ANSWERED
   - id: outgrown-exemption
     question: A small firm issues an e-money token under the exemption from MiCA's licence for small issuers. Its business then outgrows the exemption. How long does it have to act, and what happens if it does nothing?
     outcome: ANSWERED
-  - id: reserve-investments
-    question: An e-money token is not significant. Can the supervisor of the electronic money institution behind it still limit what the reserve is invested in, and to what?
+  - id: exempt-issuer-capital
+    question: A small firm wants to issue an e-money token under MiCA's exemption for small issuers. How much money of its own must it have at the start?
     outcome: ANSWERED
-  - id: small-basket-token-loss
-    question: A token that follows a basket of currencies is so small that its issuer needs no authorisation in the EU. Its white paper misled me and I lost money. Is the issuer liable to me?
+  - id: outside-custody
+    question: An electronic money institution issues an e-money token that is not classed as significant. Can its supervisor insist that others look after the reserve, and who may they be?
     outcome: ANSWERED
-  - id: foreign-regime-reserves
-    question: A coin from abroad may be sold to Americans only if its home country's rules are comparable to the US ones. What do those US rules demand of the reserves behind a coin?
+  - id: foreign-reserve-reports
+    question: A US exchange wants to sell a stablecoin from a company abroad. What should the rules of that company's home country say about telling the public what is in the reserve?
     outcome: ANSWERED
-  - id: bank-subsidiary-redemption
-    question: A US bank applies to have its subsidiary issue a stablecoin. What will the regulator check about cashing the coin in, and what must the firm's policy on that contain?
+  - id: unapproved-foreign-issuer
+    question: A company abroad issues a dollar stablecoin in the United States without US approval. What does each day of that cost it, and what would free it from the penalty?
     outcome: ANSWERED
 
   # On dates
