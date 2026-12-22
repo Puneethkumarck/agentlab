@@ -17,6 +17,8 @@ Going back to an earlier turn is a fork: a new session with copies of the turns 
 - **jOOQ (platform ADR-0001).** The library reads and writes its three tables with Spring's JDBC client. All our own tables use jOOQ.
 - **Flyway owns the schema.** The library can create its tables itself; that is switched off. Our migration holds its SQL, and a test compares the two, so an upgrade that changes the tables fails the build.
 
+- **The last turns stay word for word (AG-C2).** The rule asks for "one summary plus the new turn, nothing older replayed". Above the limit, the coach shows the model a summary and the last four turns, because a learner refers to what was just said ("and the second one?"). The rule protects thinking blocks, which Claude checks against the history. Our earlier turns are text in a new user message, without thinking or tool calls, so there is nothing to check. The limit itself is in tokens, as the rule asks.
+
 ## Considered options
 
 - **The library's advisors, ordered outside ours.** They would then store a turn whose run was stopped, or refused by a guard. Rejected.
