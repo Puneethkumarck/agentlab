@@ -6,14 +6,14 @@
 	<link>https://tollgate.example/</link>
 	<description>Invented news for tests.</description>
 	<item>
-		<title>Pellworth Bank joins the instant payment system</title>
+		<title>Pellworth Bank joins a stablecoin payment network</title>
 		<link>https://tollgate.example/pellworth-instant</link>
 		<pubDate>Fri, 20 Feb 2026 11:00:00 +0000</pubDate>
-		<description><![CDATA[<p>Three million customers can send money in seconds.</p>]]></description>
+		<description><![CDATA[<p>Three million customers can send Corvid Dollars in seconds.</p>]]></description>
 		<media:content medium="image" url="https://tollgate.example/pellworth-instant.png?w=400&quality=80" />
 	</item>
 	<item>
-		<title>Fernbank buys payment firm Wavecrest</title>
+		<title>Fernbank buys stablecoin issuer Wavecrest</title>
 		<link>https://tollgate.example/fernbank-wavecrest</link>
 		<pubDate>Fri, 20 Feb 2026 09:40:00 +0000</pubDate>
 		<description><![CDATA[<p>The deal costs 310 million &amp; closes in May.</p>]]></description>
@@ -23,7 +23,7 @@
 		<title>Mapletree lets shopping agents pay at checkout</title>
 		<link>https://tollgate.example/mapletree-agent-checkout</link>
 		<pubDate>Fri, 20 Feb 2026 08:30:00 +0000</pubDate>
-		<description><![CDATA[<p>All 900 stores accept payments from software agents.</p>]]></description>
+		<description><![CDATA[<p>All 900 stores accept stablecoins from software agents.</p>]]></description>
 		<media:content medium="image" url="https://tollgate.example/mapletree-agent-checkout.png?w=400&quality=80" />
 	</item>
 </channel>

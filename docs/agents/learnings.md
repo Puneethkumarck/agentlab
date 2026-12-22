@@ -154,3 +154,11 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### A panel subtracts only metrics that were born together
 
 #205, 2026-12-20. "Cost without a cache" minus the existing cost looked right, but any time range that starts before the deploy holds the old metric without the new one, and the panel would have shown a loss. Record both sides of a difference as new metrics in the same place (`agentlab.run.cache.saved`, `agentlab.run.cache.extra`). Each must be zero or more: a `DistributionSummary` drops negative values without a word. Not a check because a query does not show when a metric began.
+
+### The README drawings are generated: change `docs/figures/*.py`, never the SVG
+
+#239, 2026-12-22. The words in the drawings are outlined letters, so a search for text in the SVG files finds only the `aria-label`. The run edited six drawings by hand, and the next redraw would have brought the old words back. Change the module's file in `docs/figures/` and run `draw.py` with the Patrick Hand font, as its docstring says; an unchanged figure comes out byte for byte the same. Not a check because redrawing needs `uv` and a font that is not in the repository.
+
+### A clause added to a prompt rule needs an eval item that only this clause decides
+
+#239, 2026-12-22. The new relevance rule let changes to a settlement network in, and a later sentence threw them out again. All six variants still scored 7 of 7, because no item of the fixture days touched the clause; a reviewer found it by reading. Before the paid run, give each new "in" or "out" one item that falls the other way without it. Not a check because no tool can tell which clause an item tests.

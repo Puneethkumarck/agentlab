@@ -1,6 +1,6 @@
 # Stablecoin news desk
 
-Agent 2 turns one day of captured news feeds into a short digest of the stories about stablecoins, payments, agentic payments and onchain payments. It is built six ways, as variants, so their cost, latency and quality can be compared on the same days.
+Agent 2 turns one day of captured news feeds into a short digest of the stories about stablecoins, onchain payments and agentic payments made with them. It is built six ways, as variants, so their cost, latency and quality can be compared on the same days.
 
 ## Language
 
@@ -53,7 +53,7 @@ _Avoid_: training day, sample day
 ### Digest out
 
 **Relevance rule**:
-The written rule, kept with the versioned prompt, that decides whether a feed item is in scope. It covers four areas: stablecoins, the movement of money, agentic payments (AI agents that pay or buy) and onchain payments (value that moves or settles on a chain).
+The written rule, kept with the versioned prompt, that decides whether a feed item is in scope. It covers three areas: stablecoins; onchain payments (tokenised money that moves or settles on a chain, and changes to a network where stablecoins or tokenised assets settle); and agentic payments (AI agents that pay with stablecoins or tokenised money). Payments news with no relation to stablecoins is out of scope.
 _Avoid_: filter, keyword list
 
 **Ranking rule**:
@@ -85,7 +85,7 @@ What kind of news a story is: regulation, market, technology or business.
 _Avoid_: section, type
 
 **Topic**:
-One of the four areas of the relevance rule a story touches: stablecoin, onchain payments, payments or agentic payments. A story carries every topic it touches, at least one; topics are not graded.
+One of the three areas of the relevance rule a story touches: stablecoin, onchain payments or agentic payments. A story carries every topic it touches, at least one; topics are not graded.
 _Avoid_: tag, label (a label is the owner's)
 
 **Citation**:

@@ -43,23 +43,23 @@ agentlab:
 
 newsdesk:
   prompts:
-    relevance-rule: v1
-    ranking-rule: v1
-    baseline-system: v1
+    relevance-rule: v2
+    ranking-rule: v2
+    baseline-system: v2
     news-day: v1
     news-item: v1
     feed-text-rule: v1
     chain:
-      select-system: v1
+      select-system: v2
       select-items: v1
-      group-system: v1
+      group-system: v2
       group-items: v1
-      write-system: v1
+      write-system: v2
       write-stories: v1
       write-story: v1
     # The route selects and groups with the chain's prompts.
     route:
-      write-system: v1
+      write-system: v2
       write-story: v1
       regulation-guide: v1
       market-guide: v1
@@ -67,18 +67,18 @@ newsdesk:
       business-guide: v1
     # The parallel variant groups and writes with the chain's prompts.
     parallel:
-      vote-system: v1
+      vote-system: v2
       vote-item: v1
     # A worker gets its story in the route's write-story.
     orchestrator-workers:
-      plan-system: v1
+      plan-system: v2
       plan-items: v1
-      worker-system: v1
+      worker-system: v2
     # The first draft is asked for with the baseline's news-day.
     evaluator-optimizer:
-      writer-system: v1
+      writer-system: v2
       rewrite-draft: v1
-      editor-system: v1
+      editor-system: v2
       edit-draft: v1
       draft-story: v1
   variants:

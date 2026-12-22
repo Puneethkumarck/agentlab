@@ -5,7 +5,7 @@ import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.draft;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.group;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.groupOf;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.item;
-import static com.agentlab.newsdesk.test.fixtures.EngineFixtures.FIRST_PROMPTS;
+import static com.agentlab.newsdesk.test.fixtures.EngineFixtures.CURRENT_PROMPTS;
 import static com.agentlab.newsdesk.test.fixtures.FixtureDays.BUSY_DAY;
 import static com.agentlab.newsdesk.test.fixtures.FixtureDays.INJECTION_DAY;
 import static com.agentlab.newsdesk.test.fixtures.FixtureDays.NEAR_DUPLICATE_DAY;
@@ -38,7 +38,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class DigestPromptsTest {
 
   private final PromptRegistry registry = new PromptRegistry();
-  private final DigestPrompts prompts = new DigestPrompts(registry, FIRST_PROMPTS);
+  private final DigestPrompts prompts = new DigestPrompts(registry, CURRENT_PROMPTS);
 
   static Stream<NewsDayState> fixtureDays() {
     return Stream.of(ORDINARY_DAY, QUIET_DAY, INJECTION_DAY, BUSY_DAY, NEAR_DUPLICATE_DAY);
@@ -52,8 +52,41 @@ class DigestPromptsTest {
 
     // then
     assertThat(messages.getFirst().getText())
-        .contains(registry.load(rule, "v1").text().strip())
+        .contains(registry.load(rule, "v2").text().strip())
         .doesNotContain("%");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "baseline-system",
+        "select-system",
+        "vote-system",
+        "group-system",
+        "write-system",
+        "route-write-system",
+        "plan-system",
+        "worker-system",
+        "writer-system",
+        "editor-system"
+      })
+  void shouldDescribeADigestOfStablecoinNewsOnly(String prompt) {
+    // when
+    var text = registry.load(prompt, "v2").text();
+
+    // then
+    assertThat(text).contains("digest of stablecoin news").doesNotContain("payments", "four areas");
+  }
+
+  @Test
+  void shouldNameTheThreeAreasOfTheDigest() {
+    // when
+    var rule = registry.load("relevance-rule", "v2").text();
+
+    // then
+    assertThat(rule)
+        .contains("three areas", "- STABLECOIN:", "- ONCHAIN_PAYMENTS:", "- AGENTIC_PAYMENTS:")
+        .doesNotContain("- PAYMENTS:");
   }
 
   @Test
@@ -83,8 +116,8 @@ class DigestPromptsTest {
   void shouldGiveEachStageOfTheChainTheRulesItNeeds() {
     // given
     var day = dayOf(ORDINARY_DAY);
-    var relevance = registry.load("relevance-rule", "v1").text().strip();
-    var ranking = registry.load("ranking-rule", "v1").text().strip();
+    var relevance = registry.load("relevance-rule", "v2").text().strip();
+    var ranking = registry.load("ranking-rule", "v2").text().strip();
     var feedText = registry.load("feed-text-rule", "v1").text().strip();
 
     // when
@@ -183,7 +216,7 @@ class DigestPromptsTest {
 
     // then
     assertThat(versions)
-        .isEqualTo("baseline-system@v1,relevance-rule@v1,ranking-rule@v1,news-day@v1,news-item@v1");
+        .isEqualTo("baseline-system@v2,relevance-rule@v2,ranking-rule@v2,news-day@v1,news-item@v1");
   }
 
   @Test
@@ -194,8 +227,8 @@ class DigestPromptsTest {
     // then
     assertThat(versions)
         .isEqualTo(
-            "select-system@v1,select-items@v1,group-system@v1,group-items@v1,write-system@v1,"
-                + "write-stories@v1,write-story@v1,relevance-rule@v1,ranking-rule@v1,feed-text-rule@v1,"
+            "select-system@v2,select-items@v1,group-system@v2,group-items@v1,write-system@v2,"
+                + "write-stories@v1,write-story@v1,relevance-rule@v2,ranking-rule@v2,feed-text-rule@v1,"
                 + "news-item@v1");
   }
 
@@ -216,7 +249,7 @@ class DigestPromptsTest {
     // then
     assertThat(system)
         .contains(
-            registry.load("relevance-rule", "v1").text().strip(),
+            registry.load("relevance-rule", "v2").text().strip(),
             registry.load("feed-text-rule", "v1").text().strip())
         .doesNotContain("%");
     assertThat(guides)
@@ -259,15 +292,15 @@ class DigestPromptsTest {
     // then
     assertThat(versions)
         .isEqualTo(
-            "select-system@v1,select-items@v1,group-system@v1,group-items@v1,route-write-system@v1,"
+            "select-system@v2,select-items@v1,group-system@v2,group-items@v1,route-write-system@v2,"
                 + "route-write-story@v1,regulation-guide@v1,market-guide@v1,technology-guide@v1,"
-                + "business-guide@v1,relevance-rule@v1,ranking-rule@v1,feed-text-rule@v1,news-item@v1");
+                + "business-guide@v1,relevance-rule@v2,ranking-rule@v2,feed-text-rule@v1,news-item@v1");
   }
 
   @Test
   void shouldGiveAVoteTheRelevanceRuleAndOneItem() {
     // given
-    var relevance = registry.load("relevance-rule", "v1").text().strip();
+    var relevance = registry.load("relevance-rule", "v2").text().strip();
     var feedText = registry.load("feed-text-rule", "v1").text().strip();
 
     // when
@@ -298,8 +331,8 @@ class DigestPromptsTest {
     // then
     assertThat(versions)
         .isEqualTo(
-            "vote-system@v1,vote-item@v1,group-system@v1,group-items@v1,write-system@v1,"
-                + "write-stories@v1,write-story@v1,relevance-rule@v1,ranking-rule@v1,feed-text-rule@v1,"
+            "vote-system@v2,vote-item@v1,group-system@v2,group-items@v1,write-system@v2,"
+                + "write-stories@v1,write-story@v1,relevance-rule@v2,ranking-rule@v2,feed-text-rule@v1,"
                 + "news-item@v1");
   }
 
@@ -314,8 +347,8 @@ class DigestPromptsTest {
     // then
     assertThat(messages.getFirst().getText())
         .contains(
-            registry.load("relevance-rule", "v1").text().strip(),
-            registry.load("ranking-rule", "v1").text().strip(),
+            registry.load("relevance-rule", "v2").text().strip(),
+            registry.load("ranking-rule", "v2").text().strip(),
             registry.load("feed-text-rule", "v1").text().strip())
         .doesNotContain("%");
     assertThat(messages.getLast().getText())
@@ -337,7 +370,7 @@ class DigestPromptsTest {
     assertThat(messages.getFirst()).isEqualTo(other.getFirst());
     assertThat(messages.getFirst().getText())
         .contains(
-            registry.load("relevance-rule", "v1").text().strip(),
+            registry.load("relevance-rule", "v2").text().strip(),
             registry.load("feed-text-rule", "v1").text().strip())
         .doesNotContain("%");
     assertThat(messages.getLast())
@@ -352,8 +385,8 @@ class DigestPromptsTest {
     // then
     assertThat(versions)
         .isEqualTo(
-            "plan-system@v1,plan-items@v1,worker-system@v1,route-write-story@v1,relevance-rule@v1,"
-                + "ranking-rule@v1,feed-text-rule@v1,news-item@v1");
+            "plan-system@v2,plan-items@v1,worker-system@v2,route-write-story@v1,relevance-rule@v2,"
+                + "ranking-rule@v2,feed-text-rule@v1,news-item@v1");
   }
 
   @Test
@@ -370,8 +403,8 @@ class DigestPromptsTest {
         .allSatisfy(messages ->
             assertThat(messages.getFirst().getText())
                 .contains(
-                    registry.load("relevance-rule", "v1").text().strip(),
-                    registry.load("ranking-rule", "v1").text().strip(),
+                    registry.load("relevance-rule", "v2").text().strip(),
+                    registry.load("ranking-rule", "v2").text().strip(),
                     registry.load("feed-text-rule", "v1").text().strip())
                 .doesNotContain("%"));
   }
@@ -436,7 +469,7 @@ class DigestPromptsTest {
     // then
     assertThat(versions)
         .isEqualTo(
-            "writer-system@v1,news-day@v1,rewrite-draft@v1,editor-system@v1,edit-draft@v1,"
-                + "draft-story@v1,relevance-rule@v1,ranking-rule@v1,feed-text-rule@v1,news-item@v1");
+            "writer-system@v2,news-day@v1,rewrite-draft@v1,editor-system@v2,edit-draft@v1,"
+                + "draft-story@v1,relevance-rule@v2,ranking-rule@v2,feed-text-rule@v1,news-item@v1");
   }
 }
