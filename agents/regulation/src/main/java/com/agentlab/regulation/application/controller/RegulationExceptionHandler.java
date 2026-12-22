@@ -7,7 +7,9 @@ import static java.util.stream.Collectors.toList;
 import com.agentlab.regulation.api.model.ApiError;
 import com.agentlab.regulation.application.config.ApiProperties;
 import com.agentlab.regulation.domain.exceptions.ModelUnavailableException;
+import com.agentlab.regulation.domain.exceptions.RunStillGoingException;
 import com.agentlab.regulation.domain.exceptions.SavedRunRefusedException;
+import com.agentlab.regulation.domain.exceptions.SavedRunTakenException;
 import com.agentlab.regulation.domain.exceptions.SearchTooLongException;
 import com.agentlab.regulation.domain.exceptions.UnknownActException;
 
@@ -73,6 +75,16 @@ public class RegulationExceptionHandler {
         ErrorCodes.INVALID_REQUEST, Objects.requireNonNull(exception.getMessage()), null);
   }
 
+  @ExceptionHandler(SavedRunTakenException.class)
+  ResponseEntity<ApiError> savedRunTaken(SavedRunTakenException exception) {
+    return conflict(ErrorCodes.SAVED_RUN_TAKEN, exception);
+  }
+
+  @ExceptionHandler(RunStillGoingException.class)
+  ResponseEntity<ApiError> runStillGoing(RunStillGoingException exception) {
+    return conflict(ErrorCodes.RUN_STILL_GOING, exception);
+  }
+
   @ExceptionHandler(UnknownActException.class)
   ResponseEntity<ApiError> unknownAct(UnknownActException exception) {
     log.info("Refused request: {}", exception.getMessage());
@@ -101,6 +113,16 @@ public class RegulationExceptionHandler {
     }
     log.error("Internal failure", exception);
     return error(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCodes.INTERNAL_ERROR, HttpHeaders.EMPTY);
+  }
+
+  private ResponseEntity<ApiError> conflict(String code, RuntimeException exception) {
+    log.info("Refused request: {}", exception.getMessage());
+    return error(
+        HttpStatus.CONFLICT,
+        code,
+        HttpHeaders.EMPTY,
+        Objects.requireNonNull(exception.getMessage()),
+        null);
   }
 
   private ResponseEntity<ApiError> badRequest(

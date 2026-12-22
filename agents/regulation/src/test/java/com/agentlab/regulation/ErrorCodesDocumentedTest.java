@@ -35,7 +35,9 @@ class ErrorCodesDocumentedTest {
             ErrorCodes.MODEL_UNAVAILABLE,
             ErrorCodes.INVALID_REQUEST,
             ErrorCodes.INTERNAL_ERROR,
-            ErrorCodes.UNKNOWN_ACT);
+            ErrorCodes.UNKNOWN_ACT,
+            ErrorCodes.SAVED_RUN_TAKEN,
+            ErrorCodes.RUN_STILL_GOING);
     assertThat(documented)
         .containsExactlyElementsOf(Stream.concat(ofOutcomes, ofErrors).sorted().toList());
   }

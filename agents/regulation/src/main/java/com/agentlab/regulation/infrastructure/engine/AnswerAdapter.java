@@ -5,13 +5,16 @@ import com.agentlab.platform.run.RunBudget;
 import com.agentlab.platform.telemetry.RunTelemetry;
 import com.agentlab.regulation.application.config.AnswerProperties;
 import com.agentlab.regulation.application.config.AnswerProperties.Variant;
+import com.agentlab.regulation.application.config.SavedRunProperties;
 import com.agentlab.regulation.domain.answer.AnswerEngine;
 import com.agentlab.regulation.domain.answer.AnswerRun;
 import com.agentlab.regulation.domain.answer.AnswerValidator;
 import com.agentlab.regulation.domain.answer.CitableActs;
 import com.agentlab.regulation.domain.answer.Question;
+import com.agentlab.regulation.domain.answer.RunHold;
 import com.agentlab.regulation.domain.answer.SavedRun;
 import com.agentlab.regulation.domain.answer.SavedRunId;
+import com.agentlab.regulation.domain.answer.SavedRunRepository;
 import com.agentlab.regulation.domain.corpus.HeldAct;
 import com.agentlab.regulation.domain.exceptions.ModelServerException;
 import com.agentlab.regulation.domain.exceptions.ModelUnavailableException;
@@ -38,6 +41,8 @@ public class AnswerAdapter implements AnswerEngine {
   private final ProvisionLookup lookup;
   private final AnswerValidator validator;
   private final AnswerProperties properties;
+  private final SavedRunProperties savedRunProperties;
+  private final SavedRunRepository savedRuns;
   private final AuditLog audit;
   private final RunTelemetry telemetry;
 
@@ -59,25 +64,42 @@ public class AnswerAdapter implements AnswerEngine {
               AnswerRunContext.startWorkflow(question, acts(), budget(), audit, validator),
               oneSearch::answer);
       case SEARCH, GRAPH -> answer(startLoop(question), toolLoop::answer);
-      case LANGGRAPH -> answerAndSave(startLoop(question), savedRunId);
+      case LANGGRAPH -> {
+        var run = startLoop(question);
+        var id = savedRunId == null ? new SavedRunId(run.id().toString()) : savedRunId;
+        yield holding(id, hold -> answerAndSave(run, hold));
+      }
     };
   }
 
   @Override
   public AnswerRun goOn(Question question, SavedRunId savedRunId) {
+    return holding(savedRunId, hold -> goOn(question, hold));
+  }
+
+  private AnswerRun goOn(Question question, RunHold hold) {
+    savedRuns.takeOver(SavedRun.begun(hold.id(), question, versions.inUse()), hold);
     return langGraphLoop
-        .progressOf(savedRunId)
+        .progressOf(hold.id())
         .map(before ->
             AnswerRunContext.goOn(
                 before, question, acts(), budget(), audit, validator, lookup::text))
-        .map(run -> answer(run, goingOn -> langGraphLoop.goOn(goingOn, savedRunId)))
-        .orElseGet(() -> answerAndSave(startLoop(question), savedRunId));
+        .map(run -> answer(run, goingOn -> langGraphLoop.goOn(goingOn, hold)))
+        .orElseGet(() -> answerAndSave(startLoop(question), hold));
   }
 
-  private AnswerRun answerAndSave(AnswerRunContext run, @Nullable SavedRunId savedRunId) {
-    var id = savedRunId == null ? new SavedRunId(run.id().toString()) : savedRunId;
-    var saved = SavedRun.begun(id, run.question(), versions.inUse());
-    return answer(run, started -> langGraphLoop.answer(started, saved));
+  private AnswerRun answerAndSave(AnswerRunContext run, RunHold hold) {
+    var saved = SavedRun.begun(hold.id(), run.question(), versions.inUse());
+    return answer(run, started -> langGraphLoop.answer(started, saved, hold));
+  }
+
+  private AnswerRun holding(SavedRunId id, Function<RunHold, AnswerRun> way) {
+    var hold = RunHold.on(id, budget().timeout().plus(savedRunProperties.leaseMargin()));
+    try {
+      return way.apply(hold);
+    } finally {
+      savedRuns.free(hold);
+    }
   }
 
   private AnswerRunContext startLoop(Question question) {

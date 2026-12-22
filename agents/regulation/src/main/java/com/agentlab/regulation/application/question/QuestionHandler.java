@@ -6,7 +6,9 @@ import com.agentlab.regulation.domain.answer.Question;
 import com.agentlab.regulation.domain.answer.SavedRun;
 import com.agentlab.regulation.domain.answer.SavedRunId;
 import com.agentlab.regulation.domain.answer.SavedRunRepository;
+import com.agentlab.regulation.domain.exceptions.RunStillGoingException;
 import com.agentlab.regulation.domain.exceptions.SavedRunRefusedException;
+import com.agentlab.regulation.domain.exceptions.SavedRunTakenException;
 import com.agentlab.regulation.domain.search.ProvisionLookup;
 
 import lombok.RequiredArgsConstructor;
@@ -37,10 +39,13 @@ public class QuestionHandler {
 
   private AnswerRun askAgain(Question question, SavedRun saved) {
     if (!saved.asks(question)) {
-      throw SavedRunRefusedException.ofAnotherQuestion();
+      throw SavedRunTakenException.of();
     }
     if (saved.outcome() != null) {
       return saved.outcome();
+    }
+    if (saved.isGoing()) {
+      throw RunStillGoingException.of();
     }
     return saved.versions().equals(engine.versions())
         ? engine.goOn(question, saved.id())

@@ -15,7 +15,9 @@ import com.agentlab.regulation.domain.answer.Question;
 import com.agentlab.regulation.domain.answer.SavedRun;
 import com.agentlab.regulation.domain.answer.SavedRunId;
 import com.agentlab.regulation.domain.answer.SavedRunRepository;
+import com.agentlab.regulation.domain.exceptions.RunStillGoingException;
 import com.agentlab.regulation.domain.exceptions.SavedRunRefusedException;
+import com.agentlab.regulation.domain.exceptions.SavedRunTakenException;
 import com.agentlab.regulation.domain.exceptions.UnknownActException;
 import com.agentlab.regulation.domain.search.ProvisionLookup;
 
@@ -106,8 +108,38 @@ class QuestionHandlerTest {
 
     // then
     assertThat(thrown)
-        .isInstanceOf(SavedRunRefusedException.class)
+        .isInstanceOf(SavedRunTakenException.class)
         .hasMessageContaining("another question");
+  }
+
+  @Test
+  void shouldRefuseTheIdOfARunThatIsStillGoing() {
+    // given
+    given(engine.savesRuns()).willReturn(true);
+    given(savedRuns.find(ID))
+        .willReturn(Optional.of(SavedRun.begun(ID, QUESTION, "v1").stillGoing()));
+
+    // when
+    var thrown = catchThrowable(() -> handler.ask(QUESTION, ID));
+
+    // then
+    assertThat(thrown).isInstanceOf(RunStillGoingException.class);
+    then(engine).should(never()).goOn(QUESTION, ID);
+    then(engine).should(never()).answer(QUESTION, ID);
+  }
+
+  @Test
+  void shouldNameTheOtherQuestionEvenWhileItsRunIsStillGoing() {
+    // given
+    var other = new Question("What is a bell?", List.of("lamps"));
+    given(engine.savesRuns()).willReturn(true);
+    given(savedRuns.find(ID)).willReturn(Optional.of(SavedRun.begun(ID, other, "v1").stillGoing()));
+
+    // when
+    var thrown = catchThrowable(() -> handler.ask(QUESTION, ID));
+
+    // then
+    assertThat(thrown).isInstanceOf(SavedRunTakenException.class);
   }
 
   @Test

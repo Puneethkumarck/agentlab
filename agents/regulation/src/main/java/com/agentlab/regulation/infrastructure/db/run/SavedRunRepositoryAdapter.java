@@ -1,40 +1,50 @@
 package com.agentlab.regulation.infrastructure.db.run;
 
+import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.HELD_BY;
+import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.HELD_UNTIL;
+import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.ID;
+import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.OUTCOME;
+import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.QUESTION_HASH;
+import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.RUNS;
+import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.VERSIONS;
+import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.endOf;
+import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.isHeldBy;
+import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.isOpenTo;
+import static org.jooq.impl.DSL.currentOffsetDateTime;
 import static org.jooq.impl.DSL.field;
-import static org.jooq.impl.DSL.name;
-import static org.jooq.impl.DSL.table;
 
 import com.agentlab.regulation.domain.answer.AnswerRun;
+import com.agentlab.regulation.domain.answer.RunHold;
 import com.agentlab.regulation.domain.answer.SavedRun;
 import com.agentlab.regulation.domain.answer.SavedRunId;
 import com.agentlab.regulation.domain.answer.SavedRunRepository;
+import com.agentlab.regulation.domain.exceptions.RunStillGoingException;
+import com.agentlab.regulation.domain.exceptions.SavedRunTakenException;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.Optional;
 
 import org.jooq.DSLContext;
 import org.jooq.Field;
-import org.jooq.Record;
-import org.jooq.Table;
+import org.jooq.exception.DataAccessException;
+import org.springframework.core.NestedRuntimeException;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class SavedRunRepositoryAdapter implements SavedRunRepository {
 
-  private static final Table<Record> RUNS = table(name("regulation", "saved_run"));
-  private static final Field<String> ID = field(name("id"), String.class);
-  private static final Field<String> QUESTION_HASH = field(name("question_hash"), String.class);
-  private static final Field<String> VERSIONS = field(name("versions"), String.class);
-  private static final Field<String> OUTCOME = field(name("outcome"), String.class);
+  private static final Field<Boolean> IS_GOING = field(HELD_UNTIL.gt(currentOffsetDateTime()));
 
   private final DSLContext database;
 
   @Override
   public Optional<SavedRun> find(SavedRunId id) {
     return database
-        .select(QUESTION_HASH, VERSIONS, OUTCOME)
+        .select(QUESTION_HASH, VERSIONS, OUTCOME, IS_GOING)
         .from(RUNS)
         .where(ID.eq(id.value()))
         .fetchOptional(row ->
@@ -42,29 +52,83 @@ public class SavedRunRepositoryAdapter implements SavedRunRepository {
                 id,
                 row.get(QUESTION_HASH),
                 row.get(VERSIONS),
-                Optional.ofNullable(row.get(OUTCOME)).map(OutcomeJson::read).orElse(null)));
+                Optional.ofNullable(row.get(OUTCOME)).map(OutcomeJson::read).orElse(null),
+                Boolean.TRUE.equals(row.get(IS_GOING))));
   }
 
   @Override
-  public void begin(SavedRun run) {
-    database.transaction(configuration -> {
-      var transaction = configuration.dsl();
-      transaction.deleteFrom(RUNS).where(ID.eq(run.id().value())).execute();
-      transaction
-          .insertInto(RUNS)
-          .set(ID, run.id().value())
-          .set(QUESTION_HASH, run.questionHash())
-          .set(VERSIONS, run.versions())
-          .execute();
-    });
+  public void begin(SavedRun run, RunHold hold) {
+    var begun =
+        database.transactionResult(configuration -> {
+          var transaction = configuration.dsl();
+          transaction
+              .deleteFrom(RUNS)
+              .where(isOpenTo(hold))
+              .and(QUESTION_HASH.eq(run.questionHash()))
+              .execute();
+          return transaction
+              .insertInto(RUNS)
+              .set(ID, run.id().value())
+              .set(QUESTION_HASH, run.questionHash())
+              .set(VERSIONS, run.versions())
+              .set(HELD_BY, hold.holder())
+              .set(HELD_UNTIL, endOf(hold.lease()))
+              .onConflictDoNothing()
+              .execute();
+        });
+    if (begun == 0) {
+      throw refusalOf(run);
+    }
   }
 
   @Override
-  public void end(SavedRunId id, AnswerRun outcome) {
-    database
-        .update(RUNS)
-        .set(OUTCOME, OutcomeJson.write(outcome))
-        .where(ID.eq(id.value()))
-        .execute();
+  public void takeOver(SavedRun run, RunHold hold) {
+    var taken =
+        database
+            .update(RUNS)
+            .set(HELD_BY, hold.holder())
+            .set(HELD_UNTIL, endOf(hold.lease()))
+            .where(isOpenTo(hold))
+            .and(QUESTION_HASH.eq(run.questionHash()))
+            .and(VERSIONS.eq(run.versions()))
+            .execute();
+    if (taken == 0) {
+      throw refusalOf(run);
+    }
+  }
+
+  @Override
+  public void end(RunHold hold, AnswerRun outcome) {
+    var ended =
+        database
+            .update(RUNS)
+            .set(OUTCOME, OutcomeJson.write(outcome))
+            .setNull(HELD_BY)
+            .setNull(HELD_UNTIL)
+            .where(isHeldBy(hold))
+            .execute();
+    if (ended == 0) {
+      throw RunStillGoingException.of();
+    }
+  }
+
+  @Override
+  public void free(RunHold hold) {
+    try {
+      database.update(RUNS).setNull(HELD_BY).setNull(HELD_UNTIL).where(isHeldBy(hold)).execute();
+    } catch (DataAccessException | NestedRuntimeException failure) {
+      log.warn(
+          "The saved run {} could not free its ID, held for {}",
+          hold.id().value(),
+          hold.lease(),
+          failure);
+    }
+  }
+
+  private RuntimeException refusalOf(SavedRun run) {
+    return find(run.id())
+        .filter(other -> !other.questionHash().equals(run.questionHash()))
+        .<RuntimeException>map(other -> SavedRunTakenException.of())
+        .orElseGet(RunStillGoingException::of);
   }
 }

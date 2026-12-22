@@ -6,7 +6,11 @@ public interface SavedRunRepository {
 
   Optional<SavedRun> find(SavedRunId id);
 
-  void begin(SavedRun run);
+  void begin(SavedRun run, RunHold hold);
 
-  void end(SavedRunId id, AnswerRun outcome);
+  void takeOver(SavedRun run, RunHold hold);
+
+  void end(RunHold hold, AnswerRun outcome);
+
+  void free(RunHold hold);
 }
