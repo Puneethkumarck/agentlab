@@ -73,34 +73,75 @@ class RetrievalReportTest {
 
     // then
     assertThat(text)
-        .contains(
+        .isEqualTo(
             """
+            # What search finds
+
+            Written by `./gradlew :agents:regulation:retrievalReport`, which is free and needs no key. Do not edit it by hand.
+
+            Each question of `questions.yaml` is searched for once, word for word. The tables count the provisions its answer must cite (`must-cite.yaml`) among the first results. A provision counts when it is a result or lies inside one. Questions that end "not found" are left out.
+
+            ## In total
+
             | Questions | Among the first | Merged list | Meaning alone | Words alone |
             |---|---|---|---|---|
             | All 2 | 5 | 1 of 4 (25%) | 1 of 4 (25%) | 1 of 4 (25%) |
             | All 2 | 20 | 2 of 4 (50%) | 2 of 4 (50%) | 2 of 4 (50%) |
             | The 1 deciding | 5 | 0 of 3 (0%) | 0 of 3 (0%) | 1 of 3 (33%) |
             | The 1 deciding | 20 | 1 of 3 (33%) | 1 of 3 (33%) | 1 of 3 (33%) |
-            """)
-        .contains(
-            """
+
+            ## Each question
+
             | Question | Deciding | Provisions | Merged, 5 | Merged, 20 | Meaning, 5 | Meaning, 20 | Words, 5 | Words, 20 |
             |---|---|---|---|---|---|---|---|---|
             | reserve | no | 1 | 1 | 1 | 1 | 1 | 0 | 1 |
             | bank | yes | 3 | 0 | 1 | 0 | 1 | 1 | 1 |
-            """)
-        .contains(
-            """
+
+            ## Not among the first 20
+
+            What search alone misses, and so the baseline for the graph.
+
             | Question | Deciding | Provision | Place in the merged list | By meaning | By words |
             |---|---|---|---|---|---|
             | bank | yes | mica:17(4) | 21 | 20 | not found |
             | bank | yes | mica:16(1) | not found | not found | not found |
-            """)
-        .contains(
-            """
+
+            ## Among the first 20, but not the first 5
+
+            What a better order could move up, and so the baseline for the reranker.
+
             | Question | Deciding | Provision | Place in the merged list | By meaning | By words |
             |---|---|---|---|---|---|
             | bank | yes | mica:35(1) | 6 | not found | 3 |
+            """);
+  }
+
+  @Test
+  void shouldSayWhenNothingIsMissedAndNothingDecides() {
+    // given
+    var report =
+        new RetrievalReport(
+            List.of(new Finds("reserve", false, List.of(new Places("mica:36(1)", 1, 1, 1)))));
+
+    // when
+    var text = report.asMarkdown();
+
+    // then
+    assertThat(text)
+        .contains("| The 0 deciding | 5 | none | none | none |")
+        .endsWith(
+            """
+            ## Not among the first 20
+
+            What search alone misses, and so the baseline for the graph.
+
+            None.
+
+            ## Among the first 20, but not the first 5
+
+            What a better order could move up, and so the baseline for the reranker.
+
+            None.
             """);
   }
 }

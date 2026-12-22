@@ -17,6 +17,8 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class AnswerKeyTest {
 
@@ -81,7 +83,7 @@ class AnswerKeyTest {
                 "cited", keyed(Kind.NOT_FOUND, false, "lamps:1"),
                 "wrong-end", keyed(Kind.NOT_FOUND, false),
                 "single", keyed(Kind.SECOND_PROVISION, true, "lamps:1"),
-                "unmarked", keyed(Kind.SECOND_PROVISION, false, "lamps:1", "lamps:1(1)"),
+                "unmarked", keyed(Kind.SECOND_PROVISION, false, "lamps:1", "lamps:2"),
                 "kindless", new KeyedQuestion(null, false, null, List.of()),
                 "extra", keyed(Kind.DIRECT, false, "lamps:1")));
 
@@ -111,6 +113,32 @@ class AnswerKeyTest {
             "the key holds extra, which is no case");
   }
 
+  @ParameterizedTest
+  @CsvSource({"lamps:1(1),lamps:1(1)", "lamps:1(1),lamps:1(1)(a)", "lamps:1(1)(a),lamps:1"})
+  void shouldRefuseAProvisionThatHoldsAnotherOfTheSameKey(String one, String other) {
+    // given
+    var key = new AnswerKey(Map.of("bank", keyed(Kind.SECOND_PROVISION, true, one, other)));
+
+    // when
+    var problems = key.problemsWith(datasetOf(evalCase("bank", "ANSWERED")));
+
+    // then
+    assertThat(problems)
+        .containsExactly("case bank: lists a provision twice, or one that lies inside another");
+  }
+
+  @Test
+  void shouldRefuseAnOutcomeThatIsNone() {
+    // given
+    var key = new AnswerKey(Map.of("tax", keyed(Kind.NOT_FOUND, false)));
+
+    // when
+    var problems = key.problemsWith(datasetOf(evalCase("tax", "NOTFOUND")));
+
+    // then
+    assertThat(problems).containsExactly("case tax: NOTFOUND is no outcome of a graded question");
+  }
+
   @Test
   void shouldNameEveryProvisionTheCorpusDoesNotBear() {
     // given
@@ -118,7 +146,7 @@ class AnswerKeyTest {
         new AnswerKey(
             Map.of(
                 "good",
-                keyed(Kind.DIRECT, false, "lamps:1", "lamps:1(1)"),
+                keyed(Kind.DIRECT, false, "lamps:1(1)"),
                 "missing",
                 keyed(Kind.DIRECT, false, "lamps:1(99)"),
                 "misquoted",

@@ -62,7 +62,7 @@ class CommittedKeyTest {
   }
 
   @Test
-  void shouldNameTheOutsideActAQuestionNeeds() {
+  void shouldNameAnOutsideActThatNoPlannedActIs() {
     // when
     var outsideActs =
         KEY.answers().values().stream()
@@ -71,7 +71,13 @@ class CommittedKeyTest {
             .filter(Objects::nonNull);
 
     // then
-    assertThat(outsideActs).isNotEmpty();
+    assertThat(outsideActs)
+        .isNotEmpty()
+        .doesNotContain(
+            "Regulation (EU) 2023/1114",
+            "Directive 2009/110/EC",
+            "Public Law 119-27",
+            "GENIUS Act");
   }
 
   @Test
