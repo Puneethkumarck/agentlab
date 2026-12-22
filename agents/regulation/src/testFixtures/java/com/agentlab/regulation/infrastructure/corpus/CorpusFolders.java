@@ -9,8 +9,6 @@ import lombok.NoArgsConstructor;
 import java.nio.file.Path;
 import java.util.List;
 
-import org.mapstruct.factory.Mappers;
-
 @NoArgsConstructor(access = PRIVATE)
 final class CorpusFolders {
 
@@ -18,6 +16,6 @@ final class CorpusFolders {
     return new CorpusFolderAdapter(
         new CorpusProperties(folder),
         List.of(new EuActReader(new EuActParser(), new EuDivisionParser())),
-        Mappers.getMapper(ManifestMapper.class));
+        new ManifestMapperImpl());
   }
 }

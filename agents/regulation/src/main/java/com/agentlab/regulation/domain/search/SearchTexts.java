@@ -5,7 +5,6 @@ import static java.util.stream.Collectors.groupingBy;
 import com.agentlab.regulation.domain.corpus.Act;
 import com.agentlab.regulation.domain.corpus.Provision;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
-import com.agentlab.regulation.domain.corpus.ProvisionKind;
 import com.agentlab.regulation.domain.exceptions.ActMalformedException;
 
 import java.util.List;
@@ -31,13 +30,13 @@ public final class SearchTexts {
   public static List<SearchText> of(Act act, Predicate<String> fits) {
     var texts = new SearchTexts(act, fits);
     return act.provisions().stream()
-        .filter(provision -> provision.kind() == ProvisionKind.ARTICLE)
+        .filter(provision -> provision.kind().isWhole())
         .flatMap(texts::ofArticle)
         .toList();
   }
 
   private Stream<SearchText> ofArticle(Provision article) {
-    return childrenOf(article).stream().anyMatch(child -> child.kind() == ProvisionKind.PARAGRAPH)
+    return childrenOf(article).stream().anyMatch(child -> child.kind().isMainPart())
         ? inParts(article)
         : ofProvision(article);
   }

@@ -2,8 +2,8 @@
 
 ## 1. Formats
 
-- [ ] 1.1 Format of an act: manifest field, pinpoint style, stored with the act; both parsers' versions in the hash; tests first
-- [ ] 1.2 Kinds of US levels, and search texts that split them; tests first
+- [x] 1.1 Format of an act: manifest field, pinpoint style, stored with the act; both parsers' versions in the hash; tests first
+- [x] 1.2 Kinds of US levels, and search texts that split them; tests first
 
 ## 2. The law
 
