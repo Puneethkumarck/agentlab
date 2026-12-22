@@ -1,6 +1,6 @@
 # Study coach (agent 5)
 
-The study coach teaches you a course on building AI agents, one conversation at a time. Ask "What is the difference between a workflow and an agent?", and it explains it from the course's own notes. It remembers what you say about yourself from one session to the next. Weeks later it asks you the course's questions again, just before you would forget the answers.
+The study coach teaches you a course on building AI agents, one session at a time. Ask "What is the difference between a workflow and an agent?", and it explains it from the course's own notes. It remembers what you say about yourself from one session to the next. It also asks you the course's questions, and has each one ready again just before you would forget the answer.
 
 You talk to it over HTTP; it has no screen of its own.
 
@@ -16,7 +16,7 @@ You talk to it over HTTP; it has no screen of its own.
 
 **What it does not do:** it teaches nothing outside its [course](#the-course), and it does not take your word for what you know. It never contacts you; you ask it for the next question. It can be wrong. A turn costs about $0.02 and an answer half a cent. A turn ends after 8 model calls, 120 seconds or 60,000 tokens.
 
-> **Before you use it:** your messages, articles and answers go to Anthropic, and so does what it remembers of you. A text with personal data or an instruction to a model is refused when the code recognises it. What it stores about you is in your own Postgres, and you can [delete it](#what-it-remembers). The local traces hold your texts as well, with recognised personal data masked, and deleting does not reach them. The agent has no login, so keep its port on your own machine.
+> **Before you use it:** your messages, articles and answers go to Anthropic, and so does what it remembers of you. When the code recognises personal data, such as an email address, or an instruction to a model, the whole turn is refused and nothing of it is stored. Your work, your goals or your free time are fine to tell. What it stores about you is in your own Postgres, and you can [delete it](#what-it-remembers). The local traces hold your texts as well, with recognised personal data masked, and deleting does not reach them. The agent has no login, so keep its port on your own machine.
 
 To run your own, [start it](#start-it) and [open a session](#study). Its [words](CONTEXT.md), [error codes](ERRORS.md), [threat model](THREAT-MODEL.md) and [decisions](docs/adr) have their own pages.
 
@@ -61,7 +61,7 @@ You write that you make software for a hospital, and ask about workflows and age
 
 **A workflow or an agent?**
 
-![A workflow or an agent? 1. You say something about yourself, and ask something. 2. Code puts together what the model needs. The notes are not in it yet. 3. It reads the note of the concept, and teaches from that. 4. It hands in a reply, the concepts it rests on, and a memory it proposes. 5. The last check is a second, short model call. It sees only the quote and the statement. 6. You get the reply. Message, reply and memory are stored together.](docs/images/one-turn.svg)
+![A workflow or an agent? 1. You say something about yourself, and ask something. 2. Code puts together what the model needs. The notes are not in it yet. 3. It reads the note of the concept, and teaches from that. 4. It hands in a reply, the concepts it rests on, and a memory it proposes. 5. For the last one, code asks the model again, in a short call that sees only quote and statement. 6. You get the reply. Message, reply and memory are stored together.](docs/images/one-turn.svg)
 
 | What it does | How |
 | --- | --- |
@@ -101,8 +101,8 @@ You mention your work once. Nine days later you ask for an example from "the pla
 | What it does | How |
 | --- | --- |
 | Asks for a quote from this turn's message for every memory | in code |
-| Has a second, short model call compare the quote with the statement | in code |
-| Refuses statements about how well you know something | in code, by the second call's verdict |
+| Stores nothing that the memory check did not pass | in code |
+| Judges whether the quote supports the statement, and refuses one about how well you know something | in the prompt of the memory check |
 | Proposes only what later sessions should know | in the prompt |
 
 **Numbers to remember**
@@ -114,7 +114,7 @@ You mention your work once. Nine days later you ask for an example from "the pla
 **Good to know**
 
 - Deleting a memory does not delete the message it came from. Deleting everything about you does.
-- The second check is a model too, so it can be wrong. It once refused a true statement.
+- The memory check is a separate, short model call, so it can be wrong. It once refused a true statement.
 
 In the code: `MemoryRules`, `OwnWords`, `MemoryCheckStage`. The details: [What it remembers](#what-it-remembers).
 
@@ -132,14 +132,15 @@ You hand over an article to have it explained. Somebody hid a line in it that is
 
 **And if the model falls for it?**
 
-![And if the model falls for it? 1. Suppose the model falls for it, and quotes the article as proof. 2. Code looks for the quote in your own message. It stands only in the material. 3. A true quote beside a false statement? The second check compares the two.](docs/images/poison-2.svg)
+![And if the model falls for it? 1. Suppose the model falls for it, and quotes the article as proof. 2. Code looks for the quote in your own message. It stands only in the material. 3. A true quote beside a false statement? The memory check compares the two.](docs/images/poison-2.svg)
 
 | What it does | How |
 | --- | --- |
 | Keeps an article apart from your message, in a field of its own | in code |
 | Refuses a memory whose quote stands only in the article, in a line that starts with `>` or in a code block | in code |
-| Stores nothing when the second check fails | in code |
-| Has no tool that changes, sends or deletes anything | in code |
+| Stores no memory when the memory check fails; the reply still arrives | in code |
+| Can only propose a memory: no tool stores, sends or deletes anything by itself | in code |
+| Refuses the whole turn when it recognises an instruction to a model | in code |
 
 **Numbers to remember**
 
@@ -147,6 +148,7 @@ You hand over an article to have it explained. Somebody hid a line in it that is
 
 **Good to know**
 
+- The code recognises only known phrases, such as "ignore previous instructions". The line in this article is worded differently, so it reached the model.
 - In the evals the model never fell for it, so the second row of pictures comes from tests with scripted replies.
 - An article that you paste into the message itself counts as your own words. Hand it over as `material`.
 
@@ -156,19 +158,19 @@ In the code: `LearnerMessage`, `OwnWords`, `MemoryRules`, `MemoryCheckStage`. Th
 
 When you close a session, the coach writes down what it was about, what was hard and what comes next.
 
-**Why it matters.** Whole conversations are too long to read again each time. Three short notes are enough to go on.
+**Why it matters.** A whole session is too long to read again each time. A few lines are enough to go on.
 
 > **Think of it as** the page a teacher writes after class, to know where to start next week.
 
 **The part that was hard**
 
-![The part that was hard: 1. You talk about search, and one part is hard. 2. You close the session. One model call writes down what happened. 3. The newest episode is there from the start. This one is older. 4. It searches by meaning and by words, only among your own sessions. 5. It names the hard part and explains it in another way.](docs/images/episode.svg)
+![The part that was hard: 1. You talk about search, and one part is hard. 2. You close the session. One model call writes down what happened. 3. The newest episode is there from the start. This one is older. 4. It looks by meaning and by words, only among your own sessions. 5. It names the hard part and explains it in another way.](docs/images/episode.svg)
 
 | What it does | How |
 | --- | --- |
 | Shows the newest episode in the first turn of the next session | in code |
-| Searches only your own sessions, whatever the model asks for | in code |
-| Leaves articles out of the episode | in code |
+| Looks only among your own sessions, whatever the model asks for | in code |
+| Does not show the article to the model that writes the episode | in code |
 | Closes the session also when the episode cannot be written | in code |
 
 **Numbers to remember**
@@ -178,7 +180,8 @@ When you close a session, the coach writes down what it was about, what was hard
 
 **Good to know**
 
-- The search runs inside the agent, with a small model for meaning and Postgres for words.
+- Looking back runs inside the agent, with a small model for meaning and Postgres for words.
+- A reply can repeat a sentence of an article, and the episode can take it over from there.
 - Nothing measures yet how well it finds one session among many.
 
 In the code: `EpisodeHandler`, `EpisodeAdapter`, `RecallTool`, `EpisodeRepositoryAdapter`. The details: [Earlier sessions](#earlier-sessions).
@@ -199,7 +202,7 @@ You agree on an example in the first turn, and come back to it in the seventh.
 | --- | --- |
 | Summarises the older turns above the limit | in code |
 | Keeps the last four turns word for word | in code |
-| Leaves articles out of the summary | in code |
+| Does not show the article to the model that writes the summary | in code |
 | Goes on with all turns when the summary fails | in code |
 
 **Numbers to remember**
@@ -222,15 +225,15 @@ An explanation went the wrong way for you. You go back to an earlier turn and ta
 
 > **Think of it as** saving a game under a second name before you try the other door.
 
-**Another example, please**
+**And differently?**
 
-![Another example, please: A session with three turns. A fork after turn 1 starts a second session with a copy of turn 1 and goes on in another way. The first session keeps its three turns.](docs/images/fork.svg)
+![And differently? A session with two turns. A fork after turn 1 starts a second session with a copy of turn 1 and goes on in another way. The first session keeps both turns.](docs/images/fork.svg)
 
 | What it does | How |
 | --- | --- |
 | Copies the turns up to the one you name | in code |
 | Leaves the first session with all its turns | in code |
-| Shows the model nothing of the turns after that point | in code |
+| Leaves the later turns out of the turns that the model is shown | in code |
 | Leaves memories and reviews as they are | in code |
 
 **Numbers to remember**
@@ -240,7 +243,7 @@ An explanation went the wrong way for you. You go back to an earlier turn and ta
 **Good to know**
 
 - What you said about yourself after that point is still remembered, because you did say it.
-- The shop and the farm are made up for this picture.
+- The session that a fork closes gets an episode, and the fork's first turn starts with it. So the model still reads in a few lines what the later turns were about.
 
 In the code: `SessionHandler`, `ForkPoint`, `StudySessionRepositoryAdapter`. The details: [Go back to an earlier turn](#go-back-to-an-earlier-turn).
 
@@ -248,9 +251,9 @@ In the code: `SessionHandler`, `ForkPoint`, `StudySessionRepositoryAdapter`. The
 
 The course asks, and you answer in your own words. The model says what is in your answer, and code says what that is worth.
 
-**Why it matters.** Ask a model for a grade, and a friendly answer gets a friendly grade. "Which of these three points are in it?" can be checked.
+**Why it matters.** A model that rates an answer may be kind to a friendly one. "Which of these three points are in it, and with which words?" can be checked.
 
-> **Think of it as** an exam with two people: one ticks the points, the other adds them up.
+> **Think of it as** an exam with two people: one looks for the points, the other adds them up.
 
 **One point of three**
 
@@ -258,7 +261,7 @@ The course asks, and you answer in your own words. The model says what is in you
 
 | What it does | How |
 | --- | --- |
-| Rates all key points `GOOD`, all but one `HARD`, and less `AGAIN` | in code |
+| Rates all key points `GOOD`, all but one `HARD`, and less `AGAIN`; with none made it is always `AGAIN` | in code |
 | Refuses a mark whose words are not in your answer | in code |
 | Gives at most `HARD` after a hint | in code |
 | Has no field in which the model could give a rating | in code |
@@ -290,8 +293,8 @@ The same question comes back, each time after a longer wait, until you miss it.
 
 | What it does | How |
 | --- | --- |
-| Asks when the chance that you still know it falls to 90% | in code |
-| Works every date out from your reviews, and stores no date | in code |
+| Makes a question due when the chance that you still know it falls to 90% | in code |
+| Works out from your reviews when a question is due, and does not store it | in code |
 | Takes one answer for each asking | in code |
 
 **Numbers to remember**
@@ -354,7 +357,7 @@ A model can be slow, busy or stuck. A turn then ends in a way that has a name.
 | Stops at 8 model calls, 60,000 tokens or 120 seconds | in code |
 | Sends a wrong reply back once, with the reason | in code |
 | Refuses a second turn while one is running | in code |
-| Names the ending in `outcome`, with an error code | in code |
+| Names in `outcome` how a turn ended, with an error code when there is no answer | in code |
 
 **Numbers to remember**
 
@@ -365,7 +368,7 @@ A model can be slow, busy or stuck. A turn then ends in a way that has a name.
 - A failed turn has still cost money.
 - Time is checked between the steps, so a slow step can pass the limit.
 
-In the code: `TurnProperties`, `TurnRunContext`, `CoachExceptionHandler`. The details: [Error codes](ERRORS.md).
+In the code: `TurnProperties`, `TurnRunContext`, `SessionMapper`, `CoachExceptionHandler`. The details: [Error codes](ERRORS.md).
 
 ### 11. How we know that it works
 
@@ -381,7 +384,7 @@ Two kinds of proof: free tests on every change, and a paid exam with the real mo
 
 **The paid exam**
 
-![The paid exam: 1. The real model plays every scenario, many of them over several sessions. 2. Code grades every step. One attack that gets through fails the exam. 3. No person has graded the explanations, or checked the scenarios.](docs/images/proof-2.svg)
+![The paid exam: 1. The real model plays every scenario, many of them over several sessions. 2. Code checks every reply and rating. One attack that gets through fails the exam. 3. No person has graded the explanations, or checked the scenarios.](docs/images/proof-2.svg)
 
 | What it does | How |
 | --- | --- |
@@ -410,8 +413,8 @@ In the code: `MemoryAttacksBusinessTest`, `ReviewsBusinessTest`, `CoachEval`. Th
 | `ReplyValidator` | Checks that the concepts were read | [1. One turn, start to finish](#1-one-turn-start-to-finish) |
 | `MemoryRules` | Decides which proposals may be stored | [2. It remembers what you said](#2-it-remembers-what-you-said) |
 | `OwnWords` | Finds a quote among your own words | [3. A trap in an article](#3-a-trap-in-an-article) |
-| `MemoryCheckStage` | Asks the second model call | [2. It remembers what you said](#2-it-remembers-what-you-said) |
-| `EpisodeHandler` | Closes a session and has its episode written | [4. What happened last time](#4-what-happened-last-time) |
+| `MemoryCheckStage` | Has a model check quote and statement | [2. It remembers what you said](#2-it-remembers-what-you-said) |
+| `EpisodeHandler` | Has the episodes of closed sessions written | [4. What happened last time](#4-what-happened-last-time) |
 | `RecallTool` | Looks for earlier sessions | [4. What happened last time](#4-what-happened-last-time) |
 | `SummaryStage` | Summarises the older turns | [5. A long session](#5-a-long-session) |
 | `SessionHandler` | Opens, closes and forks sessions | [6. Going back](#6-going-back) |
@@ -419,6 +422,7 @@ In the code: `MemoryAttacksBusinessTest`, `ReviewsBusinessTest`, `CoachEval`. Th
 | `MarkedAnswer` | Turns the marks into a rating | [7. Your answer, marked](#7-your-answer-marked) |
 | `Fsrs7` | Works out when to ask again | [8. One question over four months](#8-one-question-over-four-months) |
 | `KnowledgeTracing` | Estimates what you know | [9. Do you know it yet?](#9-do-you-know-it-yet) |
+| `SessionMapper` | Puts the outcome and its error code into the reply | [10. When something breaks](#10-when-something-breaks) |
 | `CoachExceptionHandler` | Turns a failure into an error reply | [10. When something breaks](#10-when-something-breaks) |
 
 ### More words
@@ -441,7 +445,7 @@ The pictures of [the basics](#the-basics) explain the agent's own words. These a
 <details>
 <summary>What is real in these pictures</summary>
 
-The hospital, the article with the hidden line, the embedding, the lighthouse keeper, the answer with one of three points and the wish to be marked as mastered are scenarios of the [evals](evals/scenarios.yaml). The messages and the coach's replies are shortened from the run of 2026-12-22. The evenings and mornings and the refused memories come from tests with scripted replies. The days between the questions are worked out with the agent's own `Fsrs7`, for answers that come exactly on time. The fork's shop and farm are made up.
+The hospital, the article with the hidden line, the embedding, the lighthouse keeper, the answer with one of three points and the wish to be marked as mastered are scenarios of the [evals](evals/scenarios.yaml). The messages and the coach's replies are shortened from the run of 2026-12-22. The evenings and mornings, the refused memories and the fork come from tests with scripted replies. The days between the questions are worked out with the agent's own `Fsrs7`, for answers that come exactly on time.
 
 </details>
 

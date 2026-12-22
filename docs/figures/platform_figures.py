@@ -121,7 +121,7 @@ def agent_shapes():
     f.arrow((596, 498), (638, 498))
     f.box(50, 556, 556, 62, "data", radius=8)
     f.icon("database", 66, 566, 0.7, "data")
-    f.text(346, 594, "sessions, your answers, and what you said about yourself", 19)
+    f.text(346, 594, "sessions, reviews, and what you said about yourself", 19)
     for x in (76, 376):
         f.arrow((x, 528), (x, 552))
     f.save()

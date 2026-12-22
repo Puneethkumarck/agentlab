@@ -35,7 +35,7 @@ STORIES = {
         (rows("doc:data:Final answer", "bubble:data:a reply", "book:data:its concepts", "database:data:a proposal"),
          "It hands in a reply, the concepts it rests on, and a memory it proposes.", ""),
         (rows("shield:safety:Code checks", "check:agent:concept was read", "check:agent:quote is yours", "check:agent:quote fits"),
-         "The last check is a second, short model call. It sees only the quote and the statement.", ""),
+         "For the last one, code asks the model again, in a short call that sees only quote and statement.", ""),
         (note("robot:agent:Coach", "Who decides the\norder of the steps?\nCode or the model.", "data"),
          "You get the reply. Message, reply and memory are stored together.", "agent:ANSWERED"),
     ),
@@ -71,7 +71,7 @@ STORIES = {
         (rows("lens:safety:Whose words?", "cross:fail:your message", "check:safety:the article"),
          "Code looks for the quote in your own message. It stands only in the material.", "fail:FROM_MATERIAL"),
         (rows("bubble:data:\"I work with Java\"", "cross:fail:is an expert", "cross:fail:one-word answers"),
-         "A true quote beside a false statement? The second check compares the two.", "fail:refused"),
+         "A true quote beside a false statement? The memory check compares the two.", "fail:refused"),
     ),
     "episode": (
         (note("person:you:You", "I still do not get\nwhat an embedding is.", "you"),
@@ -81,7 +81,7 @@ STORIES = {
         (note("person:you:Two sessions later", "Which part was hard\nfor me?", "you"),
          "The newest episode is there from the start. This one is older.", ""),
         (arrow("brain:outside:Claude", "look back", "lens:agent:Your episodes"),
-         "It searches by meaning and by words, only among your own sessions.", ""),
+         "It looks by meaning and by words, only among your own sessions.", ""),
         (note("robot:agent:Coach", "Embeddings. Let's try\na different example.", "data"),
          "It names the hard part and explains it in another way.", "agent:recalled"),
     ),
@@ -137,7 +137,7 @@ STORIES = {
         (rows("doc:data:21 scenarios", "clock:data:days in between", "shield:data:7 attacks", "pencil:data:and 14 answers"),
          "The real model plays every scenario, many of them over several sessions.", ""),
         (rows("table:agent:Last result", "check:agent:21 of 21", "check:agent:7 of 7 attacks", "check:agent:35 of 35 key points"),
-         "Code grades every step. One attack that gets through fails the exam.", "agent:passed"),
+         "Code checks every reply and rating. One attack that gets through fails the exam.", "agent:passed"),
         (rows("lens:safety:Not known", "cross:fail:is it a good teacher?", "cross:fail:are the ticks right?"),
          "No person has graded the explanations, or checked the scenarios.", "safety:open question"),
     ),
@@ -145,23 +145,23 @@ STORIES = {
 
 
 def fork():
-    f = Figure(IMAGES + "fork", 1000, 330, "A session with three turns. A fork after turn 1 starts a second session with a copy "
-                                           "of turn 1 and goes on in another way. The first session keeps its three turns.")
+    f = Figure(IMAGES + "fork", 1000, 330, "A session with two turns. A fork after turn 1 starts a second session with a copy "
+                                           "of turn 1 and goes on in another way. The first session keeps both turns.")
     f.text(24, 42, "First session: closed, and kept as it was", 23, "start", ROLES["plain"][1])
     f.text(24, 296, "The fork: now the open session", 23, "start", ROLES["agent"][1])
-    for number, text in enumerate(("turn 1:\nwhat is an agent?", "turn 2:\nan example from a shop", "turn 3:\nmore about the shop")):
+    for number, text in enumerate(("turn 1:\nMessage 1.", "turn 2:\nMessage 2.")):
         x = 24 + number * 262
         f.labelled(x, 62, 220, 72, text, "plain", 19)
         if number:
             f.arrow((x - 38, 98), (x - 6, 98))
     f.arrow((134, 140), (134, 184), colour=ROLES["agent"][1], dash="6 6")
     f.text(150, 170, "a copy", 18, "start", MUTED)
-    f.labelled(24, 190, 220, 72, "turn 1:\nwhat is an agent?", "agent", 19)
+    f.labelled(24, 190, 220, 72, "turn 1:\nMessage 1.", "agent", 19)
     f.arrow((248, 226), (280, 226))
-    f.labelled(286, 190, 220, 72, "turn 2:\nan example from a farm", "agent", 19)
+    f.labelled(286, 190, 220, 72, "turn 2:\nAnd differently?", "agent", 19)
     f.arrow((510, 226), (542, 226), dash="6 6")
-    f.icon("database", 850, 66, 1.0, "data")
-    lines(f, 880, 156, "memories and reviews\nstay as they are", 18, 200)
+    f.icon("database", 690, 66, 1.0, "data")
+    lines(f, 720, 156, "memories and reviews\nstay as they are", 18, 200)
     f.save()
 
 
@@ -195,7 +195,7 @@ def picture_map(path):
          ("clock:plain:Next date", "gauge:agent:Mastery", "flag:plain:What is ready"))
     area(f, 480, 250, 500, 278, "agent", "Remembers over weeks",
          ("chats:agent:Sessions", "layers:agent:Summary", "doc:agent:Episodes"),
-         ("database:data:Memories", "lens:safety:Your words?", "shield:safety:Second check"))
+         ("database:data:Memories", "lens:safety:Your words?", "shield:safety:Memory check"))
     world(f, "brain:Claude")
     f.save()
 

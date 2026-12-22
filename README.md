@@ -37,7 +37,7 @@ The colours mean the same in every drawing: blue is people, green is the agent, 
 
 ## The agents
 
-Four so far, and one more being built. Who decides what happens next? **Each has its own picture story**, linked in the table.
+Three are built and two partly. Who decides what happens next? **Each has its own picture story**, linked in the table.
 
 ![The research assistant loops over its tools until it can answer. The news desk turns a day of news into a checked digest. The Slack agent decides whether a message is for it, reads GitHub and replies in the thread. The study coach teaches a concept, and asks about it again days and weeks later.](docs/images/agent-shapes.svg)
 
@@ -259,7 +259,7 @@ agents/
   newsdesk/         agent 2, stablecoin news desk
   repodesk/         agent 3, team Slack agent
   regulation/       agent 4, regulation assistant (being built)
-  coach/            agent 5, study coach (being built)
+  coach/            agent 5, study coach
 platform-core/      runs, budgets, guards, model access, telemetry
 platform-eval/      eval runner, graders and groundedness judge
 platform-test/      ArchUnit rules, model stubs and recordings, shared Postgres
