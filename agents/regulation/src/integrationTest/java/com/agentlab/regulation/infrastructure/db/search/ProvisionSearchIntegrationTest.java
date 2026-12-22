@@ -5,8 +5,10 @@ import static com.agentlab.regulation.test.fixtures.ActFixtures.actOf;
 import static com.agentlab.regulation.test.fixtures.ActFixtures.written;
 import static com.agentlab.regulation.test.fixtures.SearchFixtures.atAngle;
 import static com.agentlab.regulation.test.fixtures.SearchFixtures.provisionsAt;
+import static com.agentlab.regulation.test.fixtures.SearchFixtures.provisionsSaying;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.agentlab.regulation.RegulationIntegrationTest;
 import com.agentlab.regulation.domain.corpus.CorpusRepository;
@@ -19,10 +21,15 @@ import com.agentlab.regulation.domain.search.SearchableAct;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 import org.jooq.DSLContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
 class ProvisionSearchIntegrationTest extends RegulationIntegrationTest {
@@ -151,5 +158,62 @@ class ProvisionSearchIntegrationTest extends RegulationIntegrationTest {
     // then
     assertThat(found).filteredOn(result -> result.meaningRank() != null).hasSize(20);
     assertThat(found).filteredOn(result -> result.wordRank() != null).hasSize(20);
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("textsOfWhichTheSecondIsFirst")
+  void shouldWeighTheWords(String why, String words, List<String> texts) {
+    // given
+    repository.replaceUnlessStored(
+        why, () -> List.of(provisionsSaying("weighed", texts.toArray(String[]::new))));
+
+    // when
+    var found = provisions.search(new SearchQuery(words, List.of(), 20), atAngle(0));
+
+    // then
+    assertThat(found)
+        .filteredOn(result -> Objects.equals(result.wordRank(), 1))
+        .extracting(result -> result.address().toString())
+        .containsExactly("weighed:2");
+  }
+
+  private static Stream<Arguments> textsOfWhichTheSecondIsFirst() {
+    return Stream.of(
+        arguments(
+            "a short one about the words before a long one that repeats a common one",
+            "interest on tokens",
+            List.of("Tokens register issuer ".repeat(20), "Interest on tokens", "Tokens")),
+        arguments(
+            "a short one before a long one with the same word",
+            "oil",
+            List.of("Oil " + "wick ".repeat(30), "Oil wick")),
+        arguments(
+            "a rare word before a common one",
+            "oil wick",
+            List.of("Wick lamp", "Oil lamp", "Wick lamp", "Wick lamp")),
+        arguments(
+            "two words once before one word often",
+            "oil wick",
+            List.of("Oil oil oil oil oil", "Oil wick lamp lamp lamp", "Wick lamp lamp lamp lamp")));
+  }
+
+  @Test
+  void shouldCountWordsInTheSearchedActsOnly() {
+    // given
+    repository.replaceUnlessStored(
+        "two acts",
+        () ->
+            List.of(
+                provisionsSaying("searched", "Wick lamp", "Oil lamp", "Wick lamp"),
+                provisionsSaying("other", "Oil", "Oil", "Oil", "Oil", "Oil")));
+
+    // when
+    var found = provisions.search(new SearchQuery("oil wick", List.of("searched"), 20), atAngle(0));
+
+    // then
+    assertThat(found)
+        .filteredOn(result -> Objects.equals(result.wordRank(), 1))
+        .extracting(result -> result.address().toString())
+        .containsExactly("searched:2");
   }
 }
