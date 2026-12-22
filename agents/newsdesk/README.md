@@ -1,6 +1,6 @@
 # Stablecoin news desk (agent 2)
 
-The news desk reads one day of news about stablecoins, and turns it into a short digest. Several publishers often report the same event. The news desk tells it once, in a few sentences, with links to everyone who reported it.
+The news desk reads one day of news and turns what it holds about stablecoins, and about AI agents that handle money, into a short digest. Several publishers often report the same event. The news desk tells it once, in a few sentences, with links to everyone who reported it.
 
 It is for anyone who wants to follow this field without reading every feed. It is also an experiment: the same digest is built in six different ways, to see which works best. They are: the **chain**, the default, works in three stages (select, group, write); the **route** gives each story to a writer for its category; the **parallel** variant takes three votes on every item before it groups and writes; the **orchestrator-workers** variant plans the stories in one call and has a worker write each one; the **evaluator-optimizer** has an editor score each draft and the writer rewrite it at most twice; and the **baseline** does it all in one model call.
 

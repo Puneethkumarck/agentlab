@@ -107,9 +107,12 @@ class DigestPromptsTest {
     // then
     assertThat(rule)
         .contains(
-            "Ethereum, Solana and the XRP Ledger do, Bitcoin and Hyperliquid do not",
+            "Ethereum, Solana and the XRP Ledger carry a lot; Bitcoin and Hyperliquid do not",
             "software agents that pay, or that handle money or a bank account",
-            "also when no stablecoin is named and when the agent pays by card")
+            "also when no stablecoin is named and when the agent pays by card",
+            "only helps people find or choose products",
+            "a hack or theft that names no stablecoin",
+            "that the reader has to add")
         .doesNotContain("general-purpose blockchain");
   }
 

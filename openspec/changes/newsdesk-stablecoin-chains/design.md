@@ -14,7 +14,7 @@ Every prompt that decides scope embeds the relevance rule, so one new version ch
 
 **D2. No new example.** The two lines are stated as clauses. An example would have to come from an eval day.
 
-**D3. The fixture items are invented and unlike the rule's examples.** Their teasers say whether the chain carries stablecoins, since an invented chain cannot be known.
+**D3. The fixture items are invented and unlike the rule's examples.** Their teasers say how many stablecoins the chain carries, since an invented chain cannot be known.
 
 **D4. Sheet of 2026-12-19:** no item there is decided differently by the new lines, so none is listed for the owner.
 
