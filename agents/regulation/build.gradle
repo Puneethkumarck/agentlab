@@ -49,7 +49,7 @@ tasks.withType(Test).configureEach {
   // The made-up act that the tests load instead.
   inputs.dir('src/testFixtures/corpus').withPathSensitivity(PathSensitivity.RELATIVE)
   // The eval's questions and their key: a changed label is checked against the law again.
-  inputs.dir('evals').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.files('evals/questions.yaml', 'evals/must-cite.yaml').withPathSensitivity(PathSensitivity.RELATIVE)
   // A developer's settings would point the tests at another corpus, or at the owner's database.
   environment.keySet().removeAll([
     'REGULATION_CORPUS_DIR',

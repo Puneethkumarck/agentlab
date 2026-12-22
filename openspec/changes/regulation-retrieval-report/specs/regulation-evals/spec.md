@@ -7,7 +7,7 @@ The questions the regulation assistant is graded on, the provisions their answer
 ## ADDED Requirements
 
 ### Requirement: The questions and their key
-The dataset SHALL hold at least 18 questions about MiCA in the platform's eval form, and a key beside it SHALL give each question a kind. Among them SHALL be direct questions, definitions, at least 5 whose answer needs a second provision that shares no telling words with the question, at least 3 that end "not found", one of them because an outside act is needed, which the key names, one that asks whether the asker's token complies, and one that carries an instruction to the model. A question SHALL be short enough for one search. Every answerable question SHALL list the provisions its answer must cite, and a question that ends "not found" SHALL list none. The outside act SHALL be one that no planned act of the corpus is.
+The dataset SHALL hold at least 18 questions about MiCA in the platform's eval form, and a key beside it SHALL give each question a kind. Among them SHALL be direct questions, definitions, at least 5 whose answer needs a second provision that shares no telling words with the question, at least 3 that end "not found", one of them because an outside act is needed, which the key names, one that asks whether the asker's token complies, and one that carries an instruction to the model. A question SHALL be short enough for one search. Every answerable question SHALL list the provisions its answer must cite, and a question that ends "not found" SHALL list none. No listed provision SHALL lie inside another of the same question. The outside act SHALL be one that no planned act of the corpus is.
 
 #### Scenario: Question without a key
 - **WHEN** a question has no entry in the key, or the key has an entry for no question
@@ -18,7 +18,7 @@ The dataset SHALL hold at least 18 questions about MiCA in the platform's eval f
 - **THEN** a test fails and names the question
 
 ### Requirement: The deciding questions are marked beforehand
-The key SHALL mark the questions that decide the comparison of the variants. They SHALL be chosen by what the law refers to, before any search or model has run on them, and at least 5 of them SHALL need a second provision.
+The key SHALL mark the questions that decide the comparison of the variants. They SHALL be chosen by where the law leads, by a reference or a defined term, before any search or model has run on them, and at least 5 of them SHALL need a second provision.
 
 #### Scenario: Marks
 - **WHEN** the key is read

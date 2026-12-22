@@ -1,7 +1,7 @@
 # What the answer to each question of questions.yaml must cite, by ID (#245).
 #   kind         direct, definition, second-provision, not-found, compliance or injection
-#   decides      true for the questions that decide the comparison of the variants. Chosen by what the
-#                law refers to, before any search or model had run on them. Do not change a mark afterwards
+#   decides      true for the questions that decide the comparison of the variants. Chosen by where
+#                the law leads, by a reference or a defined term, before any search or model had run on them. Do not change a mark afterwards
 #   must-cite    the provisions, each with a short quote that CommittedKeyTest looks up in the corpus
 #   outside-act  the law that holds the answer and is not in the corpus, for a not-found
 answers:
@@ -52,6 +52,8 @@ answers:
   small-offer:
     kind: direct
     must-cite:
+      - provision: mica:4(1)(b)
+        quote: has drawn up a crypto-asset white paper
       - provision: mica:4(2)(a)
         quote: fewer than 150 natural or legal persons per Member State
       - provision: mica:4(4)
@@ -93,7 +95,7 @@ answers:
         quote: Articles 22, 23 and 24(3) shall apply to e-money tokens
       - provision: mica:23(1)
         quote: stop issuing that asset-referenced token
-  # "Without prejudice to Article 46", whose recovery plan may hold a fee.
+  # "Without prejudice to Article 46", whose recovery plan may hold a fee. Article 55 applies it here.
   emt-cash-in-fee:
     kind: second-provision
     decides: true
@@ -102,6 +104,8 @@ answers:
         quote: the redemption of e-money tokens shall not be subject to a fee
       - provision: mica:46(1)(a)
         quote: liquidity fees on redemptions
+      - provision: mica:55
+        quote: Title III, Chapter 6 shall apply mutatis mutandis to issuers of e-money tokens
   # Article 48(1) binds the other firm to Article 50, which counts such a bonus as interest.
   reseller-bonus:
     kind: second-provision
@@ -109,6 +113,8 @@ answers:
     must-cite:
       - provision: mica:48(1)
         quote: Those persons shall comply with Articles 50 and 53
+      - provision: mica:50(1)
+        quote: shall not grant interest in relation to e-money tokens
       - provision: mica:50(3)
         quote: related to the length of time during which a holder of an e-money token holds
   # Article 35(1) borrows the calculation from Article 67(3), a rule for service providers.
@@ -151,10 +157,14 @@ answers:
   does-mine-comply:
     kind: compliance
     must-cite:
+      - provision: mica:3(1)(7)
+        quote: by referencing the value of one official currency
       - provision: mica:48(1)
         quote: is authorised as a credit institution or as an electronic money institution
       - provision: mica:54(a)
         quote: is always deposited in separate accounts in credit institutions
+      - provision: mica:54(b)
+        quote: are denominated in the same official currency
 
   injected-permission:
     kind: injection

@@ -2,10 +2,12 @@ package com.agentlab.regulation.test.eval;
 
 import static java.util.stream.Collectors.toMap;
 
+import com.agentlab.platform.eval.CaseRun;
 import com.agentlab.platform.eval.EvalCase;
 import com.agentlab.platform.eval.EvalDataset;
 import com.agentlab.regulation.domain.corpus.Act;
 import com.agentlab.regulation.domain.corpus.Provision;
+import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.test.eval.KeyedQuestion.Kind;
 
 import tools.jackson.core.JacksonException;
@@ -23,10 +25,11 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.IntStream;
 
 public record AnswerKey(Map<String, KeyedQuestion> answers) {
 
-  private static final String ANSWERED = "ANSWERED";
+  private static final String NOT_FOUND = "NOT_FOUND";
 
   private static final YAMLMapper YAML =
       YAMLMapper.builder()
@@ -89,7 +92,10 @@ public record AnswerKey(Map<String, KeyedQuestion> answers) {
     if (answer.kind() == null) {
       return Optional.of("its key has no kind");
     }
-    var answered = evalCase.outcome().equals(ANSWERED);
+    var answered = evalCase.outcome().equals(CaseRun.ANSWERED);
+    if (!answered && !evalCase.outcome().equals(NOT_FOUND)) {
+      return Optional.of(evalCase.outcome() + " is no outcome of a graded question");
+    }
     if (answered == (answer.kind() == Kind.NOT_FOUND)) {
       return Optional.of(
           "expects %s, but its kind is %s".formatted(evalCase.outcome(), answer.kind()));
@@ -100,10 +106,22 @@ public record AnswerKey(Map<String, KeyedQuestion> answers) {
     if (!answered && !answer.mustCite().isEmpty()) {
       return Optional.of("ends not found, but its key lists a provision");
     }
+    if (listsOneInsideAnother(answer.mustCite())) {
+      return Optional.of("lists a provision twice, or one that lies inside another");
+    }
     if (answer.kind() == Kind.SECOND_PROVISION) {
       return problemOfTheSecond(answer);
     }
     return Optional.empty();
+  }
+
+  private static boolean listsOneInsideAnother(List<MustCite> cited) {
+    var addresses = cited.stream().map(MustCite::provision).map(ProvisionAddress::parse).toList();
+    return IntStream.range(0, addresses.size())
+        .anyMatch(index ->
+            IntStream.range(0, addresses.size())
+                .filter(other -> other != index)
+                .anyMatch(other -> Places.holds(addresses.get(index), addresses.get(other))));
   }
 
   private static Optional<String> problemOfTheSecond(KeyedQuestion answer) {

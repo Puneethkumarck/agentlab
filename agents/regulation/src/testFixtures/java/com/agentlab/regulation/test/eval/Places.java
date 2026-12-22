@@ -38,7 +38,7 @@ public record Places(
     return places.filter(Objects::nonNull).min(Integer::compare).orElse(null);
   }
 
-  private static boolean holds(ProvisionAddress result, ProvisionAddress wanted) {
+  static boolean holds(ProvisionAddress result, ProvisionAddress wanted) {
     return result.act().equals(wanted.act())
         && result.article().equals(wanted.article())
         && result.labels().size() <= wanted.labels().size()
