@@ -46,6 +46,10 @@ public record StudySession(
         .build();
   }
 
+  public boolean hasTurnsOfItsOwn() {
+    return turns.size() > (forkedFrom == null ? 0 : forkedFrom.turn());
+  }
+
   public int nextTurnNumber() {
     return turns.size() + 1;
   }

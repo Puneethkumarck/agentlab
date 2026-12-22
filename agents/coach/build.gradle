@@ -17,6 +17,7 @@ dependencies {
   implementation libs.jackson.yaml
   implementation libs.spring.ai.starter.anthropic
   implementation libs.spring.ai.session.jdbc
+  implementation libs.langchain4j.bge.small.en
   annotationProcessor libs.spring.boot.configuration.processor
 
   testImplementation project(':platform-test')
@@ -39,7 +40,14 @@ tasks.named('test') {
   inputs.files(rootProject.file('compose.yaml'), rootProject.file('.dockerignore'), file('Dockerfile'), file('ERRORS.md'))
 }
 
+// The embedding model loads native libraries (ONNX Runtime and the tokenizer); the image's Dockerfile allows it too.
+def nativeAccess = '--enable-native-access=ALL-UNNAMED'
+tasks.named('bootRun') {
+  jvmArgs nativeAccess
+}
+
 tasks.withType(Test).configureEach {
+  jvmArgs nativeAccess
   // The course (the default file) sits outside every source set: a change to it reruns the tests.
   inputs.dir('course').withPathSensitivity(PathSensitivity.RELATIVE)
   // The scenarios and answers of the eval.

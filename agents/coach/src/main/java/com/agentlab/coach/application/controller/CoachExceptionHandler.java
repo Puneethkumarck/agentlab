@@ -8,7 +8,6 @@ import com.agentlab.coach.domain.exceptions.ModelUnavailableException;
 import com.agentlab.coach.domain.exceptions.QuestionAlreadyAnsweredException;
 import com.agentlab.coach.domain.exceptions.QuestionNotAskedException;
 import com.agentlab.coach.domain.exceptions.QuestionNotFoundException;
-import com.agentlab.coach.domain.exceptions.SessionAlreadyOpenException;
 import com.agentlab.coach.domain.exceptions.SessionClosedException;
 import com.agentlab.coach.domain.exceptions.SessionNotFoundException;
 import com.agentlab.coach.domain.exceptions.TurnInProgressException;
@@ -115,12 +114,6 @@ public class CoachExceptionHandler {
   @ExceptionHandler(QuestionNotAskedException.class)
   ResponseEntity<ApiError> questionNotAsked(QuestionNotAskedException refused) {
     return refused(HttpStatus.CONFLICT, ErrorCodes.QUESTION_NOT_ASKED, refused, null);
-  }
-
-  @ExceptionHandler(SessionAlreadyOpenException.class)
-  ResponseEntity<ApiError> alreadyOpen(SessionAlreadyOpenException refusal) {
-    var open = Map.of("openSession", List.of(refusal.open().toString()));
-    return refused(HttpStatus.CONFLICT, ErrorCodes.SESSION_ALREADY_OPEN, refusal, open);
   }
 
   @ExceptionHandler(SessionClosedException.class)

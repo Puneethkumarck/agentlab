@@ -3,9 +3,9 @@ package com.agentlab.coach.infrastructure.engine;
 import com.agentlab.coach.application.config.TurnProperties;
 import com.agentlab.coach.domain.exceptions.ModelServerException;
 import com.agentlab.coach.domain.exceptions.ModelUnavailableException;
-import com.agentlab.coach.domain.memory.CurrentMemories;
 import com.agentlab.coach.domain.session.HeldSession;
 import com.agentlab.coach.domain.session.LearnerMessage;
+import com.agentlab.coach.domain.turn.Remembered;
 import com.agentlab.coach.domain.turn.ReplyValidator;
 import com.agentlab.coach.domain.turn.TurnEngine;
 import com.agentlab.coach.domain.turn.TurnRun;
@@ -44,12 +44,12 @@ public class ToolLoopTurnAdapter implements TurnEngine {
   private final RunTelemetry telemetry;
 
   @Override
-  public TurnRun reply(HeldSession held, CurrentMemories memories, LearnerMessage message) {
+  public TurnRun reply(HeldSession held, Remembered remembered, LearnerMessage message) {
     var run = TurnRunContext.start(held, properties.run().budget(), audit, validator);
     var span = telemetry.start(run.id(), options.modelId());
     var outcome = RunTelemetry.ERROR;
     try {
-      var result = reply(run, held, memories, message);
+      var result = reply(run, held, remembered, message);
       outcome = result.outcome().name();
       return result;
     } catch (RuntimeException failure) {
@@ -61,13 +61,13 @@ public class ToolLoopTurnAdapter implements TurnEngine {
   }
 
   private TurnRun reply(
-      TurnRunContext run, HeldSession held, CurrentMemories memories, LearnerMessage message) {
+      TurnRunContext run, HeldSession held, Remembered remembered, LearnerMessage message) {
     var summary = summaries.before(run.platform(), held.session(), message).orElse(null);
     var session = summary == null ? held.session() : held.session().summarisedBy(summary);
     try {
       AgentTools.passTo(chatClient.prompt(), tools.getToolCallbacks())
           .system(prompts.system())
-          .user(prompts.user(session, memories, message))
+          .user(prompts.user(session, remembered, message))
           .options(options.forAnswers())
           .toolContext(run.asToolContext())
           .advisors(spec ->
@@ -81,6 +81,7 @@ public class ToolLoopTurnAdapter implements TurnEngine {
       throw ModelServerException.forRun(run.id(), exception);
     }
     return run.outcome(
-        summary, proposals -> proposed.decide(run.platform(), message, memories, proposals));
+        summary,
+        proposals -> proposed.decide(run.platform(), message, remembered.memories(), proposals));
   }
 }

@@ -3,6 +3,8 @@ package com.agentlab.coach;
 import static com.agentlab.coach.test.config.CoachClient.memoryPath;
 import static com.agentlab.coach.test.config.CoachClient.path;
 import static com.agentlab.coach.test.fixtures.ApiErrorFixtures.apiError;
+import static com.agentlab.coach.test.fixtures.EpisodeFixtures.TREES;
+import static com.agentlab.coach.test.fixtures.EpisodeFixtures.episodeReply;
 import static com.agentlab.coach.test.fixtures.MemoryFixtures.EVENINGS;
 import static com.agentlab.coach.test.fixtures.MemoryFixtures.EVENINGS_SAID;
 import static com.agentlab.coach.test.fixtures.MemoryFixtures.MORNINGS;
@@ -88,6 +90,7 @@ class MemoriesBusinessTest extends BusinessTest {
     anthropic.stubConversation(
         proposing("toolu_1", "Noted.", EVENINGS_PROPOSED),
         checked("SUPPORTED"),
+        episodeReply("", TREES),
         reply("toolu_2", "Good evening."));
     var database = SharedPostgres.newDatabase();
     var first = StartedCoach.firstTurn(database, "ada", EVENINGS_SAID);
@@ -175,6 +178,7 @@ class MemoriesBusinessTest extends BusinessTest {
     anthropic.stubConversation(
         proposing("toolu_1", "Noted.", EVENINGS_PROPOSED),
         checked("SUPPORTED"),
+        episodeReply("", TREES),
         reply("toolu_2", "Hello."));
     var session = coach.open(learner);
     var memory = coach.send(session, EVENINGS_SAID).remembered().getFirst().id();
