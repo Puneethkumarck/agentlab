@@ -317,8 +317,7 @@ class AnswerKeyTest {
 
     // when
     var problems =
-        key.problemsWith(
-            List.of(actWithAStructure("lamps", "bells"), act("bells"), act("cords")));
+        key.problemsWith(List.of(actWithAStructure("lamps", "bells"), act("bells"), act("cords")));
 
     // then
     assertThat(problems)

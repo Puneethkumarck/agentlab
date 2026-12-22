@@ -408,7 +408,13 @@ The questions the agent is graded on are in [`evals/questions.yaml`](evals/quest
 
 > **Drafted by an agent.** No person has checked the questions and their provisions yet. The quotes prove that a provision says something, not that it is the right one to cite.
 
-There are 37 questions: 24 about MiCA, five that need the E-Money Directive, two of those together with MiCA, four about the GENIUS Act, and four that compare EU and US law. There are direct ones, definitions, three the agent must answer with "not found", one that asks for a verdict on the asker's own token, and one that carries an instruction to the model. Eleven are marked as **deciding**. Their answers need a second provision to which only a reference or a defined term leads, so they show whether the graph is worth it. The marks were set before any search had run on the questions.
+There are 49 questions. The results below are those of the first 37: 24 about MiCA, five that need the E-Money Directive, two of those together with MiCA, four about the GENIUS Act, and four that compare EU and US law. There are direct ones, definitions, three the agent must answer with "not found", one that asks for a verdict on the asker's own token, and one that carries an instruction to the model. Eleven are marked as **deciding**. Their answers need a second provision to which only a reference or a defined term leads, so they show whether the graph is worth it. The marks were set before any search had run on the questions.
+
+**Twelve harder questions** joined them on 22 December 2026, because `graph` and `search` both passed all 37. No variant has answered them yet.
+
+- **Six over two or more references.** The provision that holds the answer speaks of another kind of issuer or token, and only references lead to it. The key names the path, and a test checks that the law holds each link of it. These six are marked as deciding.
+- **Three on dates,** such as when the US law takes effect.
+- **Three near-misses,** where a similar rule for another kind of token is the wrong answer. The key names the similar provision, and a test proves that an answer citing only that one fails.
 
 **Result on 22 December 2026,** three runs of each variant with Claude Opus 5.5 and all three acts. A question counts as passed when it passed in at least two of its three runs:
 
