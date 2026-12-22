@@ -37,6 +37,7 @@ public final class OtherVariant implements AutoCloseable {
     var settings =
         Stream.of(
             "--server.port=0",
+            "--server.address=127.0.0.1",
             "--spring.profiles.active=test",
             "--management.tracing.export.enabled=false",
             "--management.otlp.metrics.export.enabled=false",
@@ -84,7 +85,7 @@ public final class OtherVariant implements AutoCloseable {
     agent.getBean(CircuitBreaker.class).reset();
     return RestClient.builder()
         .baseUrl(
-            "http://localhost:" + agent.getEnvironment().getRequiredProperty("local.server.port"))
+            "http://127.0.0.1:" + agent.getEnvironment().getRequiredProperty("local.server.port"))
         .defaultStatusHandler(status -> true, (sent, response) -> {})
         .build()
         .post()

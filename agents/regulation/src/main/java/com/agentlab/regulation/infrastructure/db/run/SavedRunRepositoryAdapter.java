@@ -61,7 +61,11 @@ public class SavedRunRepositoryAdapter implements SavedRunRepository {
     var begun =
         database.transactionResult(configuration -> {
           var transaction = configuration.dsl();
-          transaction.deleteFrom(RUNS).where(isOpenTo(hold)).execute();
+          transaction
+              .deleteFrom(RUNS)
+              .where(isOpenTo(hold))
+              .and(QUESTION_HASH.eq(run.questionHash()))
+              .execute();
           return transaction
               .insertInto(RUNS)
               .set(ID, run.id().value())
@@ -114,7 +118,10 @@ public class SavedRunRepositoryAdapter implements SavedRunRepository {
       database.update(RUNS).setNull(HELD_BY).setNull(HELD_UNTIL).where(isHeldBy(hold)).execute();
     } catch (DataAccessException | NestedRuntimeException failure) {
       log.warn(
-          "A saved run could not free its ID; its lease of {} runs out", hold.lease(), failure);
+          "The saved run {} could not free its ID, held for {}",
+          hold.id().value(),
+          hold.lease(),
+          failure);
     }
   }
 

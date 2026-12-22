@@ -35,6 +35,25 @@ A run whose ID was taken over SHALL save no further step and no outcome. When it
 
 ## MODIFIED Requirements
 
+### Requirement: A stopped run goes on by its ID
+A run stopped by a crash, by time or by an unavailable model SHALL go on from its last saved step when the same `savedRunId` and question are sent again and its ID is free, also on another instance of the agent. A model reply that was received SHALL NOT be asked for again, also when it came after the time was up. Lookups that were running MAY be repeated. The run SHALL keep its run ID.
+
+#### Scenario: Model unavailable
+- **WHEN** both models fail after a lookup, and the same ID and question are sent to a freshly started agent
+- **THEN** the model gets only the request that had failed, with the earlier messages and their reasoning unchanged
+
+#### Scenario: Crash during a lookup
+- **WHEN** a run ends without notice while a lookup runs, and the same ID and question are sent
+- **THEN** the lookup is repeated and the model call before it is not
+
+#### Scenario: Reply after the time was up
+- **WHEN** a run stops with `TIMEOUT` because a reply came late, and the same ID and question are sent
+- **THEN** that reply is used without a request to the model
+
+#### Scenario: Reminded to give an answer
+- **WHEN** a reply without a lookup has been answered with the reminder and the next model call fails
+- **THEN** the resumed run sends the reply and the reminder, and does not ask for that reply again
+
 ### Requirement: A saved run ID that cannot be used is refused
 `savedRunId` SHALL hold 1 to 64 letters, digits, hyphens or underscores. A malformed one, and one sent while the variant saves no runs, SHALL be a bad request that says so. One that belongs to another question or other acts SHALL be refused with 409 `AGL-REG-0201`, whether that run is still going or not. All of it comes before any model call. The order of the acts makes no difference.
 
