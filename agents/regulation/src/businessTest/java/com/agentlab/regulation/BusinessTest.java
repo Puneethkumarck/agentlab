@@ -63,12 +63,17 @@ abstract class BusinessTest {
   }
 
   protected QuestionResponse ask(String question, String... acts) {
-    return post("/v1/questions", new AskQuestionRequest(question, List.of(acts)))
+    return post("/v1/questions", new AskQuestionRequest(question, List.of(acts), null))
         .body(QuestionResponse.class);
   }
 
   protected ResponseEntity<ApiError> refusedQuestion(String question, String... acts) {
-    return post("/v1/questions", new AskQuestionRequest(question, List.of(acts)))
+    return post("/v1/questions", new AskQuestionRequest(question, List.of(acts), null))
+        .toEntity(ApiError.class);
+  }
+
+  protected ResponseEntity<ApiError> refusedSavedRun(String savedRunId) {
+    return post("/v1/questions", new AskQuestionRequest("Why?", List.of(), savedRunId))
         .toEntity(ApiError.class);
   }
 

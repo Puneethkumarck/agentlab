@@ -40,7 +40,7 @@ final class AnswerEvalTarget implements EvalTarget {
 
   private CaseRun ask(EvalCase evalCase) {
     try {
-      return switch (questions.ask(new Question(evalCase.question(), List.of()))) {
+      return switch (questions.ask(new Question(evalCase.question(), List.of()), null)) {
         case AnswerRun.Answered answered -> answered(answered);
         case AnswerRun.NotFound notFound ->
             recorded(

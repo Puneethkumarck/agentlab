@@ -46,7 +46,7 @@ A resumed run SHALL accept citations and outside acts by what the run was given 
 - **THEN** it ends with `STEP_LIMIT` after one more model call
 
 ### Requirement: A run that has ended gives its saved outcome
-The same `savedRunId` and question of a run that has ended SHALL give the saved outcome, run ID included, without a model call and whatever model, prompt or corpus is in use now. Every outcome but `TIMEOUT` is an end.
+The same `savedRunId` and question of a run that has ended SHALL give the saved outcome, run ID included, without a model call and whatever model, prompt or corpus is in use now. A run has ended unless its time was up, it broke off, or no model was available.
 
 #### Scenario: Reply lost
 - **WHEN** a run has answered and the same ID and question are sent again

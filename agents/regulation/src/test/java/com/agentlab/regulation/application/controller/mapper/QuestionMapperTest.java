@@ -29,7 +29,7 @@ class QuestionMapperTest {
   @Test
   void shouldUseEveryActWhenTheRequestNamesNone() {
     // when
-    var question = mapper.toDomain(new AskQuestionRequest("Why?", null));
+    var question = mapper.toDomain(new AskQuestionRequest("Why?", null, null));
 
     // then
     assertThat(question).isEqualTo(new Question("Why?", List.of()));

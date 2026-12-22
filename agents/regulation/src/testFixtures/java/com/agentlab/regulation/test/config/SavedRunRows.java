@@ -1,0 +1,60 @@
+package com.agentlab.regulation.test.config;
+
+import com.agentlab.platform.test.postgres.TestDatabase;
+
+import java.util.List;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+
+public final class SavedRunRows {
+
+  private final JdbcClient database;
+
+  public SavedRunRows(TestDatabase database) {
+    this.database =
+        JdbcClient.create(
+            new DriverManagerDataSource(
+                database.url(), database.username(), database.password()));
+  }
+
+  public List<String> stepsOf(String id) {
+    return database
+        .sql(
+            """
+            SELECT step.node_id
+            FROM regulation.lg4jcheckpoint step
+            JOIN regulation.lg4jthread run ON run.thread_id = step.thread_id
+            WHERE run.thread_name = ?
+            ORDER BY step.saved_at
+            """)
+        .param(id)
+        .query(String.class)
+        .list();
+  }
+
+  public int runs() {
+    return database.sql("SELECT count(*) FROM regulation.saved_run").query(Integer.class).single();
+  }
+
+  public List<String> schemasWithTablesOfTheLibrary() {
+    return database
+        .sql(
+            """
+            SELECT table_schema || '.' || table_name
+            FROM information_schema.tables
+            WHERE table_name LIKE 'lg4j%'
+            ORDER BY table_name
+            """)
+        .query(String.class)
+        .list();
+  }
+
+  public void takeTheReferencesAway() {
+    database.sql("ALTER TABLE regulation.reference RENAME TO reference_away").update();
+  }
+
+  public void putTheReferencesBack() {
+    database.sql("ALTER TABLE regulation.reference_away RENAME TO reference").update();
+  }
+}

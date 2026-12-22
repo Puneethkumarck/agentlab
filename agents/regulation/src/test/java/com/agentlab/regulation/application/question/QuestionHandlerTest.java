@@ -11,6 +11,7 @@ import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.regulation.domain.answer.AnswerEngine;
 import com.agentlab.regulation.domain.answer.AnswerRun;
 import com.agentlab.regulation.domain.answer.Question;
+import com.agentlab.regulation.domain.answer.SavedRunId;
 import com.agentlab.regulation.domain.exceptions.UnknownActException;
 import com.agentlab.regulation.domain.search.ProvisionLookup;
 
@@ -27,6 +28,8 @@ class QuestionHandlerTest {
 
   private static final Question QUESTION = new Question("What is a lamp?", List.of("lamps"));
 
+  private static final SavedRunId ID = new SavedRunId("my-run");
+
   @Mock private ProvisionLookup lookup;
   @Mock private AnswerEngine engine;
   @InjectMocks private QuestionHandler handler;
@@ -35,10 +38,10 @@ class QuestionHandlerTest {
   void shouldAnswerAQuestionAboutActsThatAreHeld() {
     // given
     var run = new AnswerRun.Stopped(RunId.random(), RunOutcome.TIMEOUT);
-    given(engine.answer(QUESTION)).willReturn(run);
+    given(engine.answer(QUESTION, ID)).willReturn(run);
 
     // when
-    var ended = handler.ask(QUESTION);
+    var ended = handler.ask(QUESTION, ID);
 
     // then
     assertThat(ended).isEqualTo(run);
@@ -52,7 +55,7 @@ class QuestionHandlerTest {
     willThrow(unknown).given(lookup).refuseUnknownActs(List.of("lamps"));
 
     // when
-    var thrown = catchThrowable(() -> handler.ask(QUESTION));
+    var thrown = catchThrowable(() -> handler.ask(QUESTION, ID));
 
     // then
     assertThat(thrown).isEqualTo(unknown);

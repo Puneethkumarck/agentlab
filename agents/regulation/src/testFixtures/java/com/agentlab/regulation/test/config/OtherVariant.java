@@ -1,8 +1,10 @@
 package com.agentlab.regulation.test.config;
 
 import com.agentlab.platform.test.postgres.SharedPostgres;
+import com.agentlab.platform.test.postgres.TestDatabase;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.regulation.RegulationApplication;
+import com.agentlab.regulation.api.model.ApiError;
 import com.agentlab.regulation.api.model.AskQuestionRequest;
 import com.agentlab.regulation.api.model.QuestionResponse;
 
@@ -13,9 +15,11 @@ import lombok.RequiredArgsConstructor;
 import java.util.List;
 import java.util.stream.Stream;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestClient;
 
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
@@ -24,6 +28,10 @@ public final class OtherVariant implements AutoCloseable {
   private final ConfigurableApplicationContext agent;
 
   public static OtherVariant start(String variant) {
+    return startOn(SharedPostgres.newDatabase(), variant);
+  }
+
+  public static OtherVariant startOn(TestDatabase database, String variant, String... more) {
     var settings =
         Stream.of(
             "--server.port=0",
@@ -40,20 +48,37 @@ public final class OtherVariant implements AutoCloseable {
     return new OtherVariant(
         new SpringApplicationBuilder(RegulationApplication.class)
             .run(
-                Stream.concat(settings, SharedPostgres.newDatabase().arguments())
+                Stream.of(settings, database.arguments(), Stream.of(more))
+                    .flatMap(arguments -> arguments)
                     .toArray(String[]::new)));
   }
 
   public QuestionResponse ask(String question) {
+    return ask(question, null);
+  }
+
+  public QuestionResponse ask(String question, @Nullable String savedRunId, String... acts) {
+    return post(new AskQuestionRequest(question, List.of(acts), savedRunId))
+        .body(QuestionResponse.class);
+  }
+
+  public ResponseEntity<ApiError> refused(String question, String savedRunId, String... acts) {
+    return post(new AskQuestionRequest(question, List.of(acts), savedRunId))
+        .toEntity(ApiError.class);
+  }
+
+  private RestClient.ResponseSpec post(AskQuestionRequest request) {
     agent.getBean(CircuitBreaker.class).reset();
-    return RestClient.create(
+    return RestClient.builder()
+        .baseUrl(
             "http://localhost:" + agent.getEnvironment().getRequiredProperty("local.server.port"))
+        .defaultStatusHandler(status -> true, (sent, response) -> {})
+        .build()
         .post()
         .uri("/v1/questions")
         .contentType(MediaType.APPLICATION_JSON)
-        .body(new AskQuestionRequest(question, List.of()))
-        .retrieve()
-        .body(QuestionResponse.class);
+        .body(request)
+        .retrieve();
   }
 
   @Override

@@ -89,7 +89,7 @@ public final class ModelReplyRecorder {
         .post()
         .uri("/v1/questions")
         .contentType(MediaType.APPLICATION_JSON)
-        .body(new AskQuestionRequest(scenario.question(), List.of()))
+        .body(new AskQuestionRequest(scenario.question(), List.of(), null))
         .retrieve()
         .body(QuestionResponse.class);
   }
