@@ -37,7 +37,7 @@ The agent has no login, so keep its port on your own machine.
 Each provision is found in two ways, and the two lists are merged:
 
 - **By meaning:** a small embedding model inside the agent turns the words and every paragraph into vectors and compares them. It finds "earn interest" when the law says "grant interest".
-- **By words:** Postgres looks for any of the words, whatever their ending. It finds exact terms.
+- **By words:** Postgres looks for any of the words, whatever their ending, and ranks what it finds by BM25: a rare word counts more than a common one, and a short provision more than a long one that only repeats a word. It finds exact terms.
 
 A result shows its rank in each list as `meaningRank` and `wordRank`; an empty one means that only the other list found it.
 
@@ -59,7 +59,7 @@ There are 24 questions: direct ones, definitions, three the agent must answer wi
 ./gradlew :agents:regulation:retrievalReport
 ```
 
-Run it after a change to the search, the corpus or the questions, and commit the result. The first report shows a weakness: the word search prefers long provisions, so the merged list finds less than the search by meaning alone ([#261](https://github.com/Puneethkumarck/agentlab/issues/261)).
+Run it after a change to the search, the corpus or the questions, and commit the result. The merged list still finds less than the search by meaning alone. [ADR-0003](docs/adr/0003-provisions-are-searched-with-a-local-model-in-our-own-sql.md) says why the words stay all the same.
 
 ## The law's own structure
 
