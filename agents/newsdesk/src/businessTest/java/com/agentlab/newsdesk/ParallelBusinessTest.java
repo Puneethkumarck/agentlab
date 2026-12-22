@@ -170,7 +170,7 @@ class ParallelBusinessTest extends BusinessTest {
   @Test
   void shouldSendTheSameFencedRequestForTheThreeVotesOnAnItem() {
     // given
-    var relevance = new PromptRegistry().load("relevance-rule", "v3").text().strip();
+    var relevance = new PromptRegistry().load("relevance-rule", "v4").text().strip();
     anthropic.replay(unanimous(5).recording());
 
     // when

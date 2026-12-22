@@ -43,7 +43,7 @@ agentlab:
 
 newsdesk:
   prompts:
-    relevance-rule: v3
+    relevance-rule: v4
     ranking-rule: v2
     baseline-system: v2
     news-day: v1

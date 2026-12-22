@@ -50,7 +50,7 @@ class ModelRequestBusinessTest extends BusinessTest {
     // then
     assertThat(systemPrompt(0))
         .contains(
-            prompts.load("relevance-rule", "v3").text().strip(),
+            prompts.load("relevance-rule", "v4").text().strip(),
             prompts.load("ranking-rule", "v2").text().strip());
     assertThat(anthropic.messageHeaders("X-Stage")).containsExactly("digest");
     assertThat(anthropic.messageHeaders("X-Stage-Input"))

@@ -31,8 +31,15 @@ class FixtureLabelsTest {
                 "https://tollgate.example/orrin-cross-border",
                 "https://ledger.example/miners-summit",
                 "https://authority.example/token-custody-answers",
-                "https://bankoffice.example/2026-13.html",
-                "https://tollgate.example/mapletree-palm")),
+                "https://bankoffice.example/2026-13.html")),
+        arguments(
+            "2026-02-13",
+            4,
+            List.of(
+                "https://ledger.example/veldt-fifth-day",
+                "https://tollgate.example/mapletree-bakery",
+                "https://ledger.example/heron-painting",
+                "https://tollgate.example/halden-cycling")),
         arguments(
             "2026-02-17",
             5,
@@ -44,12 +51,13 @@ class FixtureLabelsTest {
             "2026-02-20",
             14,
             List.of("https://ledger.example/veldt-jump", "https://ledger.example/halden-game")),
-        arguments("2026-02-24", 8, List.of("https://ledger.example/larkspur-finance-chief")));
+        arguments("2026-02-24", 8, List.of("https://ledger.example/larkspur-finance-chief")),
+        arguments("2026-03-03", 5, List.of("https://authority.example/board-minutes")));
   }
 
   @ParameterizedTest
   @MethodSource("outOfScope")
-  void shouldLabelNewsWithoutStablecoinsOutOfScope(String date, int items, List<String> links) {
+  void shouldLabelOnlyTheseItemsOutOfScope(String date, int items, List<String> links) {
     // when
     var sheet = sheets.find(LocalDate.parse(date), LabelPass.FIRST).orElseThrow();
 

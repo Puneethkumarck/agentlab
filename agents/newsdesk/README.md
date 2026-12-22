@@ -144,7 +144,7 @@ The first stage reads every item of the day and picks the ones that belong in th
 - The model decides. An item it leaves out here is lost to the digest.
 - Those figures are from seven short, invented days.
 
-In the code: `Selection`, `DigestPrompts`, `ChainWorkflow`. The details: [the relevance rule](src/main/resources/prompts/relevance-rule/v3.md).
+In the code: `Selection`, `DigestPrompts`, `ChainWorkflow`. The details: [the relevance rule](src/main/resources/prompts/relevance-rule/v4.md).
 
 ### 4. Who said the same thing?
 

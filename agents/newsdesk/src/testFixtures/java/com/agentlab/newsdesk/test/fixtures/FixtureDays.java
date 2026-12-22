@@ -68,8 +68,8 @@ public final class FixtureDays {
                   5,
                   "ledger",
                   "miners-summit",
-                  "Miners gather in Veldt for a spring summit",
-                  "Power prices top the agenda.",
+                  "Miners vote for shorter blocks on the Osric chain",
+                  "The chain is used to trade game items.",
                   "2026-02-10T09:15:00Z",
                   "2026-02-10T12:00:00Z"),
               dated(
@@ -128,8 +128,8 @@ public final class FixtureDays {
                   2,
                   "tollgate",
                   "mapletree-bakery",
-                  "Grocer Mapletree opens bakeries",
-                  "Forty stores will sell fresh bread.",
+                  "Grocer Mapletree lets software agents browse its shelves",
+                  "They compare prices for shoppers, who pay at the till.",
                   "2026-02-13T10:00:00Z",
                   "2026-02-13T12:00:00Z"),
               dated(
@@ -411,8 +411,8 @@ public final class FixtureDays {
                   4,
                   "ledger",
                   "halden-fees",
-                  "Halden Exchange raises trading fees",
-                  "The new table starts in April.",
+                  "Tamsin chain moves to a new signing method",
+                  "Stablecoins worth 40 billion circulate on the chain.",
                   "2026-03-03T13:00:00Z",
                   "2026-03-03T16:00:00Z"),
               undated(

@@ -1,6 +1,6 @@
 # Stablecoin news desk
 
-Agent 2 turns one day of captured news feeds into a short digest of the stories about stablecoins, onchain payments and agentic payments made with them. It is built six ways, as variants, so their cost, latency and quality can be compared on the same days.
+Agent 2 turns one day of captured news feeds into a short digest of the stories about stablecoins, onchain payments and agentic payments. It is built six ways, as variants, so their cost, latency and quality can be compared on the same days.
 
 ## Language
 
@@ -53,7 +53,7 @@ _Avoid_: training day, sample day
 ### Digest out
 
 **Relevance rule**:
-The written rule, kept with the versioned prompt, that decides whether a feed item is in scope. It covers three areas: stablecoins; onchain payments (tokenised money that moves or settles on a chain, and changes to a network where stablecoins or tokenised assets settle); and agentic payments (AI agents that pay with stablecoins or tokenised money). Payments news with no relation to stablecoins is out of scope.
+The written rule, kept with the versioned prompt, that decides whether a feed item is in scope. It covers three areas: stablecoins; onchain payments (tokenised money that moves or settles on a chain, and changes to a network where stablecoins or tokenised assets settle, upgrades of public chains that carry a lot of stablecoins included); and agentic payments (AI agents that pay or handle money, also without a stablecoin). Other payments news with no relation to stablecoins is out of scope.
 _Avoid_: filter, keyword list
 
 **Ranking rule**:
