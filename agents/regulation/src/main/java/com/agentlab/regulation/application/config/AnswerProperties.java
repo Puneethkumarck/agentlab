@@ -32,7 +32,8 @@ public record AnswerProperties(
   public enum Variant {
     ONE_SEARCH,
     SEARCH,
-    GRAPH
+    GRAPH,
+    LANGGRAPH
   }
 
   public String systemVersion() {

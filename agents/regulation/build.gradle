@@ -17,11 +17,14 @@ dependencies {
   implementation libs.spring.ai.starter.anthropic
   implementation libs.jsoup
   implementation libs.langchain4j.bge.small.en
+  implementation libs.langgraph4j.core
+  implementation libs.langgraph4j.spring.ai
   annotationProcessor libs.spring.boot.configuration.processor
 
   testImplementation project(':platform-test')
   testImplementation testFixtures(project(':platform-test'))
   testImplementation libs.jackson.yaml
+  businessTestImplementation libs.opentelemetry.sdk.testing
   testFixturesApi project(':platform-test')
   testFixturesApi project(':platform-eval')
   testFixturesApi testFixtures(project(':platform-eval'))
