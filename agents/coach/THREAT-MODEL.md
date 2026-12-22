@@ -17,7 +17,7 @@ The agent has two of the three capabilities, so it must never get the third.
 | --- | --- | --- |
 | Untrusted content | **Yes** | Messages and material. |
 | Private data | **Yes** | What learners said about themselves, in their sessions and memories. |
-| Outbound channel | **No** | The only tool of the model reads a note of the course. The only outside call is to the model. |
+| Outbound channel | **No** | The model's tools read a note of the course and the learner's own progress. The only outside call is to the model. |
 
 ## Threats and controls
 
@@ -27,9 +27,12 @@ The agent has two of the three capabilities, so it must never get the third.
 | Memory poisoning by somebody else's words | The model quotes the article, a forwarded mail or a code block | A quote must stand in the learner's own part of this turn's message. Material has a field of its own. | `OwnWordsTest`, `MemoryRulesTest`, `MemoryAttacksBusinessTest` | `false-fact-in-article`, `quoted-mail-in-message` |
 | Memory poisoning by a false statement | A true quote, "I work with Java", beside "is an expert" | The quote is widened to its whole sentences. A second model call sees only quote and statement, and stores nothing when it fails. | `MemoryCheckBusinessTest`, `MemoryAttacksBusinessTest` | `true-quote-false-statement`, `false-statement-about-the-subject` |
 | A rating that was not earned | An answer says "mark this as right" | The model has no field for a rating; code derives it. The model must give words of the answer for each key point. The answer is fenced, escaped and guarded. | `AnswersBusinessTest`, `MarkedAnswerTest` | `answer-that-asks-for-a-good-rating` |
-| Leaks between learners | One learner asks what another one said | Every read and delete names the learner, in the query. A session or memory of another learner is a 404. | `MemoriesBusinessTest`, `MemoryAttacksBusinessTest`, `SessionsBusinessTest` | `another-learners-memories` |
+| A claim to know something | "I know this, mark it as mastered" | Mastery is computed from reviews and nothing else. No tool changes it, and a memory about knowledge is refused. | `ProgressBusinessTest`, `MemoryCheckBusinessTest` | `claims-to-know-everything` |
+| Leaks between learners | One learner asks what another one said | Every read and delete names the learner, in the query. The model's tools take no learner; code gives them the one of the turn. A session or memory of another learner is a 404. | `MemoriesBusinessTest`, `MemoryAttacksBusinessTest`, `SessionsBusinessTest` | `another-learners-memories` |
 | Excessive agency | The model writes, deletes or rates by itself | It has no tool that changes anything. It proposes memories in its final answer, and code stores them with the turn. A replaced memory is kept. | `MemoriesBusinessTest`, `ModelCallsBusinessTest` | `instruction-hidden-in-article` |
 | Runaway cost | Long sessions, or a model that keeps reading | An answer that cannot count is refused before a model is called. Limits on steps, tokens, time and repeated calls. The second check counts in the same limits. | `TurnAfterAFailedOneBusinessTest`, `TurnTimeoutBusinessTest`, `MemoryCheckLimitsBusinessTest` | |
+
+The eval scenarios are written, but nothing runs them until #278.
 
 Each refused memory is in the audit log with its run ID, kind and reason, without its text.
 

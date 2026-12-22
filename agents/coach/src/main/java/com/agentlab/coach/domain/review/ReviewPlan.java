@@ -10,6 +10,9 @@ import com.agentlab.coach.domain.course.Question;
 import com.agentlab.coach.domain.exceptions.QuestionAlreadyAnsweredException;
 import com.agentlab.coach.domain.exceptions.QuestionNotAskedException;
 import com.agentlab.coach.domain.exceptions.QuestionNotFoundException;
+import com.agentlab.coach.domain.mastery.ConceptProgress;
+import com.agentlab.coach.domain.mastery.CourseMastery;
+import com.agentlab.coach.domain.mastery.Progress;
 
 import java.time.Instant;
 import java.util.Comparator;
@@ -21,10 +24,12 @@ import java.util.stream.Stream;
 public final class ReviewPlan {
 
   private final Course course;
+  private final CourseMastery mastery;
   private final Map<String, QuestionReviews> reviewed;
 
   public ReviewPlan(Course course, List<Review> reviews) {
     this.course = course;
+    this.mastery = new CourseMastery(course, reviews);
     this.reviewed =
         reviews.stream()
             .collect(
@@ -45,6 +50,19 @@ public final class ReviewPlan {
         .orElseGet(() -> new NextQuestion.NothingDue(scheduled.orElseThrow().at()));
   }
 
+  public Progress progress(Instant now) {
+    return new Progress(
+        course.concepts().stream()
+            .map(concept ->
+                new ConceptProgress(
+                    concept,
+                    mastery.of(concept),
+                    mastery.state(concept),
+                    mastery.waitsFor(concept),
+                    dueQuestions(concept, now)))
+            .toList());
+  }
+
   public Question requireAsked(String question, int number, Instant now) {
     var asking =
         everyQuestion()
@@ -57,7 +75,7 @@ public final class ReviewPlan {
     var askedNow =
         reviewsOf(asking)
             .map(reviews -> !reviews.dueAt().isAfter(now))
-            .orElseGet(() -> isOpen(course.concept(asking.concept())));
+            .orElseGet(() -> mastery.wasOpenedOnce(course.concept(asking.concept())));
     if (asking.number() != number || !askedNow) {
       throw QuestionNotAskedException.of(question, number);
     }
@@ -65,17 +83,19 @@ public final class ReviewPlan {
   }
 
   private Optional<Asking> firstNew() {
-    return course.concepts().stream()
-        .filter(this::isOpen)
+    return mastery
+        .ready()
         .flatMap(this::questionsOf)
         .filter(asking -> reviewsOf(asking).isEmpty())
         .findFirst();
   }
 
-  private boolean isOpen(Concept concept) {
-    return concept.needs().stream()
-        .map(course::concept)
-        .allMatch(needed -> questionsOf(needed).anyMatch(asking -> reviewsOf(asking).isPresent()));
+  private int dueQuestions(Concept concept, Instant now) {
+    return Math.toIntExact(
+        questionsOf(concept)
+            .flatMap(asking -> reviewsOf(asking).stream())
+            .filter(reviews -> !reviews.dueAt().isAfter(now))
+            .count());
   }
 
   private Stream<Asking> everyQuestion() {

@@ -115,3 +115,11 @@ _Avoid_: level, progress (all concepts together), confidence
 **Ready**:
 Said of a concept that is not mastered yet while everything it needs first is.
 _Avoid_: unlocked, available
+
+**Waiting**:
+Said of a concept that is not mastered, and needs one first that is not mastered either.
+_Avoid_: locked, blocked
+
+**Progress**:
+The mastery and the state of every concept of the course for one learner, with their due questions.
+_Avoid_: score, level, statistics

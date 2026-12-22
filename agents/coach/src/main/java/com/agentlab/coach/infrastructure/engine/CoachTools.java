@@ -11,8 +11,8 @@ public class CoachTools implements ToolCallbackProvider {
 
   private final ToolCallback[] callbacks;
 
-  public CoachTools(ConceptTool concepts, FinalAnswerTool finalAnswer) {
-    this.callbacks = AgentTools.from(concepts, finalAnswer.callback());
+  public CoachTools(ConceptTool concepts, ProgressTool progress, FinalAnswerTool finalAnswer) {
+    this.callbacks = AgentTools.from(concepts, progress, finalAnswer.callback());
   }
 
   @Override
