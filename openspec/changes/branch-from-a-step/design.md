@@ -14,6 +14,8 @@ A saved run is a list of states, each with all messages so far and with what the
 
 **Changed text cannot be cited.** Code writes the text of a citation from the law, so a citation of made-up text would show words the model did not see. The model is told so and may read the real provision; otherwise the run ends as `INVALID_ANSWER`. To see an answer without a provision, replace its result with one that finds nothing.
 
+**A changed result lets the model look the same thing up again.** A run ends as going in circles when a reply asks for the same lookup as the one before. After a changed result, reading the real provision is new, so the branch forgets the last lookup once.
+
 **The branch runs in the agent,** behind the same port as a question. The command starts the agent, asks it once and stops it. Starting it for a branch puts the daily clean-up off, or an old run would be deleted before the branch could start from it.
 
 **The changed text is part of the saved state,** so `show` can mark it, and a branch from a branch replays it.

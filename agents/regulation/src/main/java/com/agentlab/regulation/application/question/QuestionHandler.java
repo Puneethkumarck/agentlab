@@ -38,6 +38,9 @@ public class QuestionHandler {
   }
 
   private AnswerRun askAgain(Question question, SavedRun saved) {
+    if (saved.origin() != null) {
+      throw SavedRunTakenException.byABranch();
+    }
     if (!saved.asks(question)) {
       throw SavedRunTakenException.of();
     }

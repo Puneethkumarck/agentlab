@@ -364,7 +364,7 @@ The most a question has used in the evals is 55,324 tokens, for one that ended a
 
 ## Look back at a run
 
-`langgraph` saves each step of a run, and a local command shows them. It only reads the database: it starts no agent, needs no key and calls no model.
+`langgraph` saves each step of a run, and a local command shows them. To list and show, it only reads the database: it starts no agent, needs no key and calls no model.
 
 ```sh
 ./gradlew -q :agents:regulation:savedRuns --args="list"                          # the newest first
@@ -374,7 +374,18 @@ The most a question has used in the evals is 55,324 tokens, for one that ended a
 
 `list` gives when each run began, its ID, its outcome and its question. `GOING` is a run that still holds its ID, `STOPPED` one that broke off and can go on, and `UNREADABLE` one whose outcome another version of the agent saved. `show` gives what the model asked for in each step, what each lookup returned, the tokens of each model call, and at the end the answer with the provisions it cites. A path is taken from `agents/regulation`, and a file that exists is never overwritten.
 
-It uses the same `DATABASE_*` settings as the agent, and the agent must have started once on that database. The question of a run saved before 22 December 2026 was not kept, so it shows as `(not kept)` unless the run has gone on since. Times are local, and control characters are left out. The model's reasoning is saved but not shown.
+**Go on from any step.** `branch` starts a new run from a step of a saved one, to see how the answer depends on it. The step counts as in `show`. **This calls the paid model** and refuses without a key. An eval question costs about $0.04, and a branch cannot go past the limits of one question.
+
+```sh
+ANTHROPIC_API_KEY=… ./gradlew -q :agents:regulation:savedRuns --args="branch <id> 2"                          # as it was
+ANTHROPIC_API_KEY=… ./gradlew -q :agents:regulation:savedRuns --args="branch <id> 2 --result=build/other.txt" # with another result
+```
+
+With `--result`, the model gets the text of that file in place of what the lookup of that step returned. When the step held several lookups, `--call=<number>` says which; the others run as they are. **A changed text cannot be cited,** because a citation always shows what is really in the law. The model is told so and may read the real provision. If it cites the changed one twice, the run ends as `INVALID_ANSWER`. The text goes to the model as it stands in the file, so to stay close to a real result, copy one from `show` and change it.
+
+A branch is a saved run of its own. It names the run and step it came from, counts the steps and tokens used up to there, and leaves the original as it was. It needs the same models, prompt and corpus as the original. One that broke off cannot go on: branch again. The API refuses the ID of a branch, because its answer may rest on a changed result.
+
+The command uses the same `DATABASE_*` settings as the agent, and the agent must have started once on that database. The question of a run saved before 22 December 2026 was not kept, so it shows as `(not kept)` unless the run has gone on since. Times are local, and control characters are left out. The model's reasoning is saved but not shown.
 
 ## Search
 

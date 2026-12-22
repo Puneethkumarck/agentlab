@@ -2,6 +2,8 @@ package com.agentlab.regulation.infrastructure.db.run;
 
 import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.ACTS;
 import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.BEGUN_AT;
+import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.BRANCHED_AT;
+import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.BRANCHED_FROM;
 import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.HELD_BY;
 import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.HELD_UNTIL;
 import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.ID;
@@ -19,6 +21,7 @@ import static org.jooq.impl.DSL.currentOffsetDateTime;
 import static org.jooq.impl.DSL.field;
 
 import com.agentlab.regulation.domain.answer.AnswerRun;
+import com.agentlab.regulation.domain.answer.BranchPoint;
 import com.agentlab.regulation.domain.answer.Question;
 import com.agentlab.regulation.domain.answer.RunHold;
 import com.agentlab.regulation.domain.answer.SavedRun;
@@ -57,7 +60,8 @@ public class SavedRunRepositoryAdapter implements SavedRunRepository {
   @Override
   public Optional<SavedRun> find(SavedRunId id) {
     return database
-        .select(QUESTION, ACTS, QUESTION_HASH, VERSIONS, OUTCOME, IS_GOING)
+        .select(
+            QUESTION, ACTS, QUESTION_HASH, VERSIONS, OUTCOME, IS_GOING, BRANCHED_FROM, BRANCHED_AT)
         .from(RUNS)
         .where(ID.eq(id.value()))
         .fetchOptional(row ->
@@ -67,12 +71,14 @@ public class SavedRunRepositoryAdapter implements SavedRunRepository {
                 row.get(QUESTION_HASH),
                 row.get(VERSIONS),
                 Optional.ofNullable(row.get(OUTCOME)).map(OutcomeJson::read).orElse(null),
-                Boolean.TRUE.equals(row.get(IS_GOING))));
+                Boolean.TRUE.equals(row.get(IS_GOING)),
+                originOf(row.get(BRANCHED_FROM), row.get(BRANCHED_AT))));
   }
 
   @Override
   public void begin(SavedRun run, RunHold hold) {
     var asked = questionOf(run);
+    var origin = Optional.ofNullable(run.origin());
     var begun =
         database.transactionResult(configuration -> {
           var transaction = configuration.dsl();
@@ -88,6 +94,8 @@ public class SavedRunRepositoryAdapter implements SavedRunRepository {
               .set(ACTS, asked.acts().toArray(String[]::new))
               .set(QUESTION_HASH, run.questionHash())
               .set(VERSIONS, run.versions())
+              .set(BRANCHED_FROM, origin.map(point -> point.run().value()).orElse(null))
+              .set(BRANCHED_AT, origin.map(BranchPoint::step).orElse(null))
               .set(HELD_BY, hold.holder())
               .set(HELD_UNTIL, endOf(hold.lease()))
               .onConflictDoNothing()
@@ -152,6 +160,10 @@ public class SavedRunRepositoryAdapter implements SavedRunRepository {
         .where(BEGUN_AT.lt(before(Duration.ofDays(days))))
         .and(isFreeFor(GRACE_AFTER_A_LEASE))
         .execute();
+  }
+
+  private static @Nullable BranchPoint originOf(@Nullable String run, @Nullable Integer step) {
+    return run == null || step == null ? null : new BranchPoint(new SavedRunId(run), step);
   }
 
   private static Question questionOf(SavedRun run) {

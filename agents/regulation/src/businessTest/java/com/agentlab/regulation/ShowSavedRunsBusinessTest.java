@@ -448,8 +448,21 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"", "show", "list all", "show a b", "delete a", "show a --files=b", "branch a", "branch a x", "branch a -1",
-    "branch a 1 --call=1", "branch a 1 --result=b --call=x", "branch a 1 --result=b --result=c"})
+  @ValueSource(
+      strings = {
+        "",
+        "show",
+        "list all",
+        "show a b",
+        "delete a",
+        "show a --files=b",
+        "branch a",
+        "branch a x",
+        "branch a -1",
+        "branch a 1 --call=1",
+        "branch a 1 --result=b --call=x",
+        "branch a 1 --result=b --result=c"
+      })
   void shouldSayHowItIsUsed(String arguments) throws Exception {
     // when
     var thrown = catchThrowable(() -> command.run(arguments.split(" ")));

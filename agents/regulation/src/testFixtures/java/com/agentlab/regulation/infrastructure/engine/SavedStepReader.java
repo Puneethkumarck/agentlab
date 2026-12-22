@@ -67,6 +67,7 @@ public final class SavedStepReader {
         used.steps(),
         used.tokens(),
         late == null ? used.tokens() - tokensBefore : late.tokens(),
-        replyOf(late != null, wasLate));
+        replyOf(late != null, wasLate),
+        state.changedResult().map(ChangedResult::callId).orElse(null));
   }
 }

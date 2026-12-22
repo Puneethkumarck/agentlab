@@ -190,7 +190,7 @@ class BranchSavedRunBusinessTest extends BusinessTest {
 
     // then
     assertThat(printed).contains("- Outcome: ANSWERED\n").endsWith(" [lantern:1]\n");
-    assertThat(anthropic.messageRequests().getFirst().get("messages").getLast().toString())
+    assertThat(anthropic.messageRequests().getFirst().get("messages").get(2).toString())
         .containsSubsequence("toolu_1", CHANGED, "toolu_2", "lantern:1");
   }
 
@@ -211,7 +211,7 @@ class BranchSavedRunBusinessTest extends BusinessTest {
     assertThat(thrown)
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage(
-            "Step 2 holds 2 lookups: 1 read_provision, 2 read_provision; choose one with --call");
+            "Step 2 holds these lookups: 1 read_provision, 2 read_provision; choose one with --call");
   }
 
   @Test
@@ -220,8 +220,7 @@ class BranchSavedRunBusinessTest extends BusinessTest {
     anthropic.stubConversation(read("toolu_3", "lantern:1"), read("toolu_4", "lantern:2"));
 
     // when
-    var printed =
-        command.with("--regulation.run.max-steps=2").run("branch", "first", "2");
+    var printed = command.with("--regulation.run.max-steps=2").run("branch", "first", "2");
 
     // then
     assertThat(printed).contains("- Outcome: STEP_LIMIT\n", "- Used: 2 model calls,");
@@ -232,9 +231,7 @@ class BranchSavedRunBusinessTest extends BusinessTest {
   void shouldBranchFromABranchWithItsChangedResult() throws Exception {
     // given
     anthropic.stubConversation(notFound("toolu_3", "the test"));
-    var branch =
-        PrintedCommand.idOf(
-            command.run("branch", "first", "2", "--result=" + changed));
+    var branch = PrintedCommand.idOf(command.run("branch", "first", "2", "--result=" + changed));
     SharedWireMock.server().resetAll();
     anthropic.stubConversation(notFound("toolu_4", "the lamp"));
 
@@ -272,7 +269,7 @@ class BranchSavedRunBusinessTest extends BusinessTest {
         "4| |Run first ended with step 4; branch from an earlier one",
         "1|1|Step 1 is no lookup, so it has no result to change",
         "0|1|Step 0 is no lookup, so it has no result to change",
-        "2|2|Step 2 holds 1 lookups: 1 read_provision; choose one with --call"
+        "2|2|Step 2 holds these lookups: 1 read_provision; choose one with --call"
       })
   void shouldRefuseAStepItCannotGoOnFrom(String step, Integer call, String message)
       throws Exception {
@@ -280,9 +277,7 @@ class BranchSavedRunBusinessTest extends BusinessTest {
     var arguments =
         call == null
             ? new String[] {"branch", "first", step}
-            : new String[] {
-              "branch", "first", step, "--call=" + call, "--result=" + changed
-            };
+            : new String[] {"branch", "first", step, "--call=" + call, "--result=" + changed};
 
     // when
     var thrown = catchThrowable(() -> command.run(arguments));
@@ -338,8 +333,7 @@ class BranchSavedRunBusinessTest extends BusinessTest {
     var thrown = catchThrowable(() -> command.run("branch", "nobody", "2"));
 
     // then
-    assertThat(thrown)
-        .hasMessage("No saved run has the ID \"nobody\"; list shows those there are");
+    assertThat(thrown).hasMessage("No saved run has the ID \"nobody\"; list shows those there are");
   }
 
   @Test

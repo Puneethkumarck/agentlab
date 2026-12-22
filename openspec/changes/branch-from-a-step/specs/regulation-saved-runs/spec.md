@@ -18,6 +18,10 @@ With `--result=<file>` on a lookup step, the branch SHALL give the model the tex
 - **WHEN** the branch cites the provision whose text was replaced
 - **THEN** the model is told that the run did not give it that provision in full
 
+#### Scenario: Reading the real provision
+- **WHEN** the branch then reads the provision whose text was replaced
+- **THEN** the run goes on, and may cite it
+
 #### Scenario: Two lookups, one changed
 - **WHEN** one of two lookups of a step is replaced and the branch cites the provision that the other returned
 - **THEN** the citation is accepted
