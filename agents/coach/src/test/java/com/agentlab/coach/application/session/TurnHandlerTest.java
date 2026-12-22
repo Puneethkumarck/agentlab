@@ -25,6 +25,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -61,7 +62,7 @@ class TurnHandlerTest {
   void shouldStoreTheNextTurnAndReleaseTheSession() {
     // given
     var run = new TurnRun.Replied(held.runId(), turn(2, "wind").reply());
-    given(sessions.hold(ADA, session.id(), Duration.ofMinutes(3))).willReturn(held);
+    given(sessions.hold(ADA, session.id(), Duration.ofMinutes(3))).willReturn(Optional.of(held));
     given(engine.reply(held, MESSAGE)).willReturn(run);
 
     // when
@@ -77,7 +78,7 @@ class TurnHandlerTest {
   void shouldStoreNothingOfAStoppedRunAndReleaseTheSession() {
     // given
     var run = new TurnRun.Stopped(held.runId(), RunOutcome.TIMEOUT);
-    given(sessions.hold(ADA, session.id(), Duration.ofMinutes(3))).willReturn(held);
+    given(sessions.hold(ADA, session.id(), Duration.ofMinutes(3))).willReturn(Optional.of(held));
     given(engine.reply(held, MESSAGE)).willReturn(run);
 
     // when
@@ -94,7 +95,7 @@ class TurnHandlerTest {
     // given
     var run = new TurnRun.Replied(held.runId(), turn(2).reply());
     var notStored = TurnNotStoredException.holdLost(held);
-    given(sessions.hold(ADA, session.id(), Duration.ofMinutes(3))).willReturn(held);
+    given(sessions.hold(ADA, session.id(), Duration.ofMinutes(3))).willReturn(Optional.of(held));
     given(engine.reply(held, MESSAGE)).willReturn(run);
     willThrow(notStored).given(sessions).store(held, turn(2));
 

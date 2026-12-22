@@ -33,12 +33,8 @@ class RestartBusinessTest {
         reply("toolu_2", WIND_REPLY, "wind"),
         reply("toolu_3", "The leaves, as I said.", "wind"));
     var database = SharedPostgres.newDatabase();
-    try (var before = StartedCoach.start(database);
-        var after = StartedCoach.start(database)) {
-      var session = before.client().open("ada");
-      before.client().send(session, ASK_WIND);
-      before.close();
-
+    var session = StartedCoach.firstTurn(database, "ada", ASK_WIND);
+    try (var after = StartedCoach.start(database)) {
       // when
       var second = after.client().send(session, "What was the sign?");
 

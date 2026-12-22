@@ -1,6 +1,7 @@
 package com.agentlab.coach.test.config;
 
 import com.agentlab.coach.CoachApplication;
+import com.agentlab.coach.api.model.SessionResponse;
 import com.agentlab.platform.test.postgres.TestDatabase;
 
 import java.util.stream.Stream;
@@ -17,6 +18,14 @@ public record StartedCoach(ConfigurableApplicationContext context) implements Au
             .toArray(String[]::new);
     return new StartedCoach(
         new SpringApplicationBuilder(CoachApplication.class).profiles("test").run(arguments));
+  }
+
+  public static SessionResponse firstTurn(TestDatabase database, String learner, String message) {
+    try (var coach = start(database)) {
+      var session = coach.client().open(learner);
+      coach.client().send(session, message);
+      return session;
+    }
   }
 
   public CoachClient client() {

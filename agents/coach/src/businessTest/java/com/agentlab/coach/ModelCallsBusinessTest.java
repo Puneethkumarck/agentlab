@@ -39,6 +39,7 @@ class ModelCallsBusinessTest extends BusinessTest {
         .allSatisfy(request -> {
           assertThat(request.get("model").asString()).isEqualTo(PRIMARY);
           assertThat(request.get("max_tokens").asInt()).isEqualTo(8192);
+          assertThat(request.get("output_config").get("effort").asString()).isEqualTo("medium");
           assertThat(request.propertyNames()).doesNotContain("temperature", "top_p", "top_k");
           assertThat(request.get("tools").valueStream().map(tool -> tool.get("name").asString()))
               .containsExactly("final_answer", "read_concept");
@@ -129,5 +130,9 @@ class ModelCallsBusinessTest extends BusinessTest {
         .contains("\"model\":\"" + FALLBACK + "\"")
         .contains("\"costUsd\":")
         .contains("coach-system@v1");
+    assertThat(anthropic.messageRequestsFor(FALLBACK))
+        .hasSize(2)
+        .allSatisfy(request ->
+            assertThat(request.propertyNames()).doesNotContain("temperature", "top_p", "top_k"));
   }
 }

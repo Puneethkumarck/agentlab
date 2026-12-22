@@ -6,7 +6,7 @@ ADR-0001 of the agent settles the store: Spring AI's session log without its adv
 
 ## Decisions
 
-- **The library's repository, not its service.** `DefaultSessionService` gives each session an end after 60 days and takes its time from the system clock. `JdbcSessionRepository` takes both from us: no end, and the injected clock. It is declared as a bean of ours; the library's auto-configuration, which can create tables, is not on the class path.
+- **The library's repository, not its service.** `DefaultSessionService` gives each session an end after 60 days and takes its time from the system clock. `JdbcSessionRepository` stores what we give it: no end, and times that our code takes from the injected clock. It is declared as a bean of ours; the library's auto-configuration, which can create tables, is not on the class path.
 - **One table of our own beside the log**, `learner_session`, written with jOOQ: the learner, when the session was opened and closed, and which run holds it. A partial unique index on the learner of open sessions makes two simultaneous opens collide. The library cannot express this. The log, its version check and its active view stay the library's.
 - **A run holds the session before it calls the model.** The log's version check comes only with the write, after the money is spent. So the start of a turn locks our row, refuses when another run holds it, and notes the run and the end of its lease (the run's time limit and a minute). The end of the turn releases it. A crashed run's hold ends by itself. Closing a session that is held is refused too.
   - The platform's `CheckpointStore` could hold a key as well. It would add a second schema and a second row that must agree with "open" and "whose". Rejected.
@@ -17,9 +17,11 @@ ADR-0001 of the agent settles the store: Spring AI's session log without its adv
 - **An answer may name no concept.** "I study in the evenings" gets an answer that teaches nothing; the eval scenarios have such steps. Code cannot tell this from teaching without a source, so the prompt asks for the concepts and the response shows an empty list. The eval measures it.
 - **Not found is written by code.** The model names the part that the course does not cover; the reply the learner sees, and that is stored, is a sentence of ours around it. A model that has no source gets no room for a guess.
 - **A concept counts when the run read it in an earlier step** than the answer, or a stored turn used it. A read in the same step as the answer came too late to be used.
-- **Material is kept apart** from the message, in the event's metadata, so that #272 can refuse memories from it. The concepts, the outcome, the run and the turn's number are metadata too.
+- **Material is kept apart** from the message, in the event's metadata, so that #272 can refuse memories from it. The concepts, the missing part, the run and the turn's number are metadata too; a turn with a missing part is the one that ended with `NOT_FOUND`.
 - **The guards read message and material.** An article that quotes "ignore previous instructions" is refused, although it may be about just that. Rather this than unguarded text from strangers; the eval's scenarios pass the patterns.
-- **Learner names** are lower-case letters, digits and hyphens, at most 64. "Ada" and "ada" would otherwise be two learners.
+- **A valid reply beats a limit.** A step that holds the reply and a read makes the framework's loop go on. When a limit then ends the run, the reply still counts, as in the other agents.
+- **The rules on open, closed and held sessions are the domain's** (`SessionState`). The adapter asks it about the locked row, inside the transaction.
+- **Learner names** are lower-case letters, digits and hyphens, at most 64, and start with a letter or digit. "Ada" and "ada" would otherwise be two learners.
 
 ## API
 

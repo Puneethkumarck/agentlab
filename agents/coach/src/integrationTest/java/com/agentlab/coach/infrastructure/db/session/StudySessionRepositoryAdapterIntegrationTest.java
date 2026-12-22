@@ -10,7 +10,6 @@ import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import com.agentlab.coach.CoachIntegrationTest;
 import com.agentlab.coach.domain.exceptions.SessionAlreadyOpenException;
 import com.agentlab.coach.domain.exceptions.SessionClosedException;
-import com.agentlab.coach.domain.exceptions.SessionNotFoundException;
 import com.agentlab.coach.domain.exceptions.TurnInProgressException;
 import com.agentlab.coach.domain.exceptions.TurnNotStoredException;
 import com.agentlab.coach.domain.session.CoachReply;
@@ -24,10 +23,12 @@ import com.agentlab.coach.test.config.MovableClockConfiguration;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.jooq.DSLContext;
 import org.junit.jupiter.api.BeforeEach;
@@ -64,7 +65,7 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
             .build();
 
     // when
-    var read = sessions.read(learner, opened.id());
+    var read = sessions.read(learner, opened.id()).orElseThrow();
 
     // then
     assertThat(read).isEqualTo(expected).isEqualTo(opened);
@@ -94,7 +95,7 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
         catchThrowableOfType(SessionAlreadyOpenException.class, () -> sessions.open(learner));
 
     // then
-    assertThat(refused.open()).contains(opened.id());
+    assertThat(refused.open()).isEqualTo(opened.id());
   }
 
   @Test
@@ -134,7 +135,7 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
     // given
     var first = sessions.open(learner);
     clock.advance(Duration.ofHours(1));
-    var closed = sessions.close(learner, first.id());
+    var closed = sessions.close(learner, first.id()).orElseThrow();
 
     // when
     var second = sessions.open(learner);
@@ -149,11 +150,11 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
   void shouldKeepTheTimeOfTheFirstClose() {
     // given
     var opened = sessions.open(learner);
-    var closed = sessions.close(learner, opened.id());
+    var closed = sessions.close(learner, opened.id()).orElseThrow();
     clock.advance(Duration.ofHours(1));
 
     // when
-    var again = sessions.close(learner, opened.id());
+    var again = sessions.close(learner, opened.id()).orElseThrow();
 
     // then
     assertThat(again).isEqualTo(closed);
@@ -165,12 +166,16 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
     var id = sessions.open(learner).id();
     var other = new Learner("other");
 
-    // when / then
-    assertThatThrownBy(() -> sessions.read(other, id)).isInstanceOf(SessionNotFoundException.class);
-    assertThatThrownBy(() -> sessions.close(other, id))
-        .isInstanceOf(SessionNotFoundException.class);
-    assertThatThrownBy(() -> sessions.hold(other, id, LEASE))
-        .isInstanceOf(SessionNotFoundException.class);
+    // when
+    var found =
+        Stream.of(
+                sessions.read(other, id),
+                sessions.close(other, id),
+                sessions.hold(other, id, LEASE))
+            .flatMap(Optional::stream);
+
+    // then
+    assertThat(found).isEmpty();
   }
 
   @Test
@@ -182,11 +187,11 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
             .message(new LearnerMessage("What does it say?", "Kites <b>fly</b>.\n\"Really\" 🪁"))
             .build();
     var second = turn(2).toBuilder().reply(CoachReply.outsideTheCourse("how to sail")).build();
-    sessions.store(sessions.hold(learner, id, LEASE), first);
-    sessions.store(sessions.hold(learner, id, LEASE), second);
+    sessions.store(sessions.hold(learner, id, LEASE).orElseThrow(), first);
+    sessions.store(sessions.hold(learner, id, LEASE).orElseThrow(), second);
 
     // when
-    var turns = sessions.read(learner, id).turns();
+    var turns = sessions.read(learner, id).orElseThrow().turns();
 
     // then
     assertThat(turns).containsExactly(first, second);
@@ -196,13 +201,14 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
   void shouldGiveTheHeldSessionWithItsTurns() {
     // given
     var id = sessions.open(learner).id();
-    sessions.store(sessions.hold(learner, id, LEASE), turn(1));
+    sessions.store(sessions.hold(learner, id, LEASE).orElseThrow(), turn(1));
 
     // when
-    var held = sessions.hold(learner, id, LEASE);
+    var held = sessions.hold(learner, id, LEASE).orElseThrow();
 
     // then
-    assertThat(held).isEqualTo(new HeldSession(sessions.read(learner, id), held.runId(), 1));
+    assertThat(held)
+        .isEqualTo(new HeldSession(sessions.read(learner, id).orElseThrow(), held.runId(), 1));
   }
 
   @Test
@@ -222,11 +228,11 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
   void shouldTakeTheNextTurnAfterARelease() {
     // given
     var id = sessions.open(learner).id();
-    var first = sessions.hold(learner, id, LEASE);
+    var first = sessions.hold(learner, id, LEASE).orElseThrow();
     sessions.release(first);
 
     // when
-    var second = sessions.hold(learner, id, LEASE);
+    var second = sessions.hold(learner, id, LEASE).orElseThrow();
 
     // then
     assertThat(second.runId()).isNotEqualTo(first.runId());
@@ -247,23 +253,23 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
   void shouldTakeOverFromACrashedRunWhenItsLeaseIsOver() {
     // given
     var id = sessions.open(learner).id();
-    var crashed = sessions.hold(learner, id, LEASE);
+    var crashed = sessions.hold(learner, id, LEASE).orElseThrow();
     clock.advance(LEASE);
-    var next = sessions.hold(learner, id, LEASE);
+    var next = sessions.hold(learner, id, LEASE).orElseThrow();
     sessions.release(crashed);
 
     // when
     sessions.store(next, turn(1));
 
     // then
-    assertThat(sessions.read(learner, id).turns()).containsExactly(turn(1));
+    assertThat(sessions.read(learner, id).orElseThrow().turns()).containsExactly(turn(1));
   }
 
   @Test
   void shouldStoreNothingOfARunThatLostItsHold() {
     // given
     var id = sessions.open(learner).id();
-    var late = sessions.hold(learner, id, LEASE);
+    var late = sessions.hold(learner, id, LEASE).orElseThrow();
     clock.advance(LEASE);
     sessions.hold(learner, id, LEASE);
 
@@ -272,14 +278,14 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
 
     // then
     assertThat(refused).isInstanceOf(TurnNotStoredException.class);
-    assertThat(sessions.read(learner, id).turns()).isEmpty();
+    assertThat(sessions.read(learner, id).orElseThrow().turns()).isEmpty();
   }
 
   @Test
   void shouldKeepTheHoldWhenTheLogChangedMeanwhile() {
     // given
     var id = sessions.open(learner).id();
-    var held = sessions.hold(learner, id, LEASE);
+    var held = sessions.hold(learner, id, LEASE).orElseThrow();
     var stale = new HeldSession(held.session(), held.runId(), held.version() + 1);
 
     // when / then
@@ -287,6 +293,6 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
         .isInstanceOf(TurnNotStoredException.class);
     assertThatThrownBy(() -> sessions.close(learner, id))
         .isInstanceOf(TurnInProgressException.class);
-    assertThat(sessions.read(learner, id).turns()).isEmpty();
+    assertThat(sessions.read(learner, id).orElseThrow().turns()).isEmpty();
   }
 }

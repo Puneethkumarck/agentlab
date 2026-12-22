@@ -4,9 +4,9 @@ import com.agentlab.coach.api.model.SendTurnRequest;
 import com.agentlab.coach.api.model.SessionResponse;
 import com.agentlab.coach.api.model.TurnResponse;
 import com.agentlab.coach.application.controller.mapper.SessionMapper;
+import com.agentlab.coach.application.session.SessionHandler;
 import com.agentlab.coach.application.session.TurnHandler;
 import com.agentlab.coach.domain.session.Learner;
-import com.agentlab.coach.domain.session.StudySessionRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -35,7 +35,7 @@ public class SessionController {
   private static final String NAME_RULE =
       "must be 1 to 64 lower-case letters, digits and hyphens, and not start with a hyphen";
 
-  private final StudySessionRepository sessions;
+  private final SessionHandler sessions;
   private final TurnHandler turns;
   private final SessionMapper mapper;
 

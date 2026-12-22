@@ -5,12 +5,10 @@ import static org.jooq.impl.DSL.name;
 import static org.jooq.impl.DSL.table;
 
 import com.agentlab.coach.domain.exceptions.SessionAlreadyOpenException;
-import com.agentlab.coach.domain.exceptions.SessionClosedException;
-import com.agentlab.coach.domain.exceptions.SessionNotFoundException;
-import com.agentlab.coach.domain.exceptions.TurnInProgressException;
 import com.agentlab.coach.domain.exceptions.TurnNotStoredException;
 import com.agentlab.coach.domain.session.HeldSession;
 import com.agentlab.coach.domain.session.Learner;
+import com.agentlab.coach.domain.session.SessionState;
 import com.agentlab.coach.domain.session.StudySession;
 import com.agentlab.coach.domain.session.StudySessionRepository;
 import com.agentlab.coach.domain.session.Turn;
@@ -21,6 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
@@ -28,6 +27,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record;
@@ -68,73 +68,62 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
         StudySession.builder()
             .id(UUID.randomUUID())
             .learner(learner)
-            .openedAt(now.toInstant())
+            .openedAt(now)
             .turns(List.of())
             .build();
     sessionLog.saveIfAbsent(
         Session.builder().id(session.id().toString()).createdAt(session.openedAt()).build());
-    var opened =
-        database
-            .insertInto(SESSIONS)
-            .set(ID, session.id().toString())
-            .set(LEARNER, learner.name())
-            .set(OPENED_AT, now)
-            .onConflict(LEARNER)
-            .where(CLOSED_AT.isNull())
-            .doNothing()
-            .execute();
-    if (opened == 0) {
-      throw SessionAlreadyOpenException.of(openSessionOf(learner));
+    while (!opened(session)) {
+      openSessionOf(learner)
+          .ifPresent(open -> {
+            throw SessionAlreadyOpenException.of(open);
+          });
     }
     return session;
   }
 
   @Override
   @Transactional(readOnly = true)
-  public StudySession read(Learner learner, UUID id) {
-    var row =
-        database
-            .selectFrom(SESSIONS)
-            .where(ID.eq(id.toString()))
-            .and(LEARNER.eq(learner.name()))
-            .fetchOne();
-    return session(found(row, id));
+  public Optional<StudySession> read(Learner learner, UUID id) {
+    return database.selectFrom(SESSIONS).where(isSession(learner, id)).fetchOptional(this::session);
   }
 
   @Override
   @Transactional
-  public StudySession close(Learner learner, UUID id) {
-    var row = locked(learner, id);
-    if (row.get(CLOSED_AT) == null) {
-      refuseWhileHeld(row, id);
-      row.set(CLOSED_AT, now());
-      database
-          .update(SESSIONS)
-          .set(CLOSED_AT, row.get(CLOSED_AT))
-          .setNull(HELD_BY)
-          .setNull(HELD_UNTIL)
-          .where(ID.eq(id.toString()))
-          .execute();
-    }
-    return session(row);
+  public Optional<StudySession> close(Learner learner, UUID id) {
+    var now = now();
+    return locked(learner, id)
+        .map(row -> {
+          if (state(row).needsClosing(now)) {
+            row.set(CLOSED_AT, atUtc(now));
+            database
+                .update(SESSIONS)
+                .set(CLOSED_AT, atUtc(now))
+                .setNull(HELD_BY)
+                .setNull(HELD_UNTIL)
+                .where(ID.eq(id.toString()))
+                .execute();
+          }
+          return session(row);
+        });
   }
 
   @Override
   @Transactional
-  public HeldSession hold(Learner learner, UUID id, Duration lease) {
-    var runId = RunId.random();
-    var row = locked(learner, id);
-    if (row.get(CLOSED_AT) != null) {
-      throw SessionClosedException.of(id);
-    }
-    refuseWhileHeld(row, id);
-    database
-        .update(SESSIONS)
-        .set(HELD_BY, runId.value())
-        .set(HELD_UNTIL, now().plus(lease))
-        .where(ID.eq(id.toString()))
-        .execute();
-    return new HeldSession(session(row), runId, sessionLog.getEventVersion(id.toString()));
+  public Optional<HeldSession> hold(Learner learner, UUID id, Duration lease) {
+    var now = now();
+    return locked(learner, id)
+        .map(row -> {
+          state(row).requireTurnPossible(now);
+          var runId = RunId.random();
+          database
+              .update(SESSIONS)
+              .set(HELD_BY, runId.value())
+              .set(HELD_UNTIL, atUtc(now.plus(lease)))
+              .where(ID.eq(id.toString()))
+              .execute();
+          return new HeldSession(session(row), runId, sessionLog.getEventVersion(id.toString()));
+        });
   }
 
   @Override
@@ -173,26 +162,30 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
         == 1;
   }
 
-  private Record locked(Learner learner, UUID id) {
-    var row =
-        database
-            .selectFrom(SESSIONS)
-            .where(ID.eq(id.toString()))
-            .and(LEARNER.eq(learner.name()))
-            .forUpdate()
-            .fetchOne();
-    return found(row, id);
+  private boolean opened(StudySession session) {
+    return database
+            .insertInto(SESSIONS)
+            .set(ID, session.id().toString())
+            .set(LEARNER, session.learner().name())
+            .set(OPENED_AT, atUtc(session.openedAt()))
+            .onConflict(LEARNER)
+            .where(CLOSED_AT.isNull())
+            .doNothing()
+            .execute()
+        == 1;
   }
 
-  private static Record found(@Nullable Record row, UUID id) {
-    return Optional.ofNullable(row).orElseThrow(() -> SessionNotFoundException.of(id));
+  private Optional<Record> locked(Learner learner, UUID id) {
+    return database.selectFrom(SESSIONS).where(isSession(learner, id)).forUpdate().fetchOptional();
   }
 
-  private void refuseWhileHeld(Record row, UUID id) {
-    var until = row.get(HELD_UNTIL);
-    if (until != null && until.isAfter(now())) {
-      throw TurnInProgressException.of(id);
-    }
+  private static Condition isSession(Learner learner, UUID id) {
+    return ID.eq(id.toString()).and(LEARNER.eq(learner.name()));
+  }
+
+  private static SessionState state(Record row) {
+    return new SessionState(
+        UUID.fromString(row.get(ID)), instant(row.get(CLOSED_AT)), instant(row.get(HELD_UNTIL)));
   }
 
   private Optional<UUID> openSessionOf(Learner learner) {
@@ -206,17 +199,24 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
   }
 
   private StudySession session(Record row) {
-    var closedAt = row.get(CLOSED_AT);
     return StudySession.builder()
         .id(UUID.fromString(row.get(ID)))
         .learner(new Learner(row.get(LEARNER)))
         .openedAt(row.get(OPENED_AT).toInstant())
-        .closedAt(closedAt == null ? null : closedAt.toInstant())
+        .closedAt(instant(row.get(CLOSED_AT)))
         .turns(TurnEvents.turns(sessionLog.findEvents(row.get(ID), EventFilter.all())))
         .build();
   }
 
-  private OffsetDateTime now() {
-    return OffsetDateTime.ofInstant(clock.instant().truncatedTo(ChronoUnit.MICROS), ZoneOffset.UTC);
+  private Instant now() {
+    return clock.instant().truncatedTo(ChronoUnit.MICROS);
+  }
+
+  private static OffsetDateTime atUtc(Instant time) {
+    return time.atOffset(ZoneOffset.UTC);
+  }
+
+  private static @Nullable Instant instant(@Nullable OffsetDateTime time) {
+    return time == null ? null : time.toInstant();
   }
 }

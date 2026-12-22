@@ -11,6 +11,7 @@ import static com.agentlab.coach.test.fixtures.ReplyFixtures.notFound;
 import static com.agentlab.coach.test.fixtures.ReplyFixtures.read;
 import static com.agentlab.coach.test.fixtures.ReplyFixtures.reply;
 import static com.agentlab.coach.test.fixtures.ReplyFixtures.stored;
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.coach.api.model.ReplyResponse;
@@ -175,6 +176,20 @@ class TurnsBusinessTest extends BusinessTest {
     // then
     assertThat(response.outcome()).isEqualTo(RunOutcome.NOT_FOUND);
     assertThat(toolResult(1).get("error").get("code").asString()).isEqualTo("AGL-COA-0102");
+  }
+
+  @Test
+  void shouldTellTheModelThatAToolDoesNotExist() {
+    // given
+    anthropic.stubConversation(
+        toolUse("toolu_1", "search_web", "{}"), reply("toolu_2", "I cannot search."));
+
+    // when
+    var response = coach.send(coach.open(learner), "Can you search the web?");
+
+    // then
+    assertThat(response).isEqualTo(answered(response.runId(), "I cannot search."));
+    assertThat(toolResult(1).get("error").get("code").asString()).isEqualTo("AGL-COA-0106");
   }
 
   @Test

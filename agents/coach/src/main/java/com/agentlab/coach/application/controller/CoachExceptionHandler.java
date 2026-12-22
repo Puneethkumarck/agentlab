@@ -89,7 +89,7 @@ public class CoachExceptionHandler {
 
   @ExceptionHandler(SessionAlreadyOpenException.class)
   ResponseEntity<ApiError> alreadyOpen(SessionAlreadyOpenException refusal) {
-    var open = refusal.open().map(id -> Map.of("openSession", List.of(id.toString()))).orElse(null);
+    var open = Map.of("openSession", List.of(refusal.open().toString()));
     return refused(HttpStatus.CONFLICT, ErrorCodes.SESSION_ALREADY_OPEN, refusal, open);
   }
 

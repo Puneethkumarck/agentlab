@@ -12,5 +12,3 @@ CREATE TABLE learner_session (
 
 -- At most one open session for each learner, also when two are opened at once.
 CREATE UNIQUE INDEX learner_session_open ON learner_session (learner) WHERE closed_at IS NULL;
-
-CREATE INDEX learner_session_learner ON learner_session (learner, opened_at);

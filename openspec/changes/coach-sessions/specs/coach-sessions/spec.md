@@ -26,7 +26,7 @@ The study coach SHALL open, read and close sessions of a learner named in the re
 - **THEN** the reply is status 409 with `AGL-COA-0203`, and no model is called
 
 #### Scenario: Bad request
-- **WHEN** the learner's name is not lower-case letters, digits and hyphens, the session's ID is no UUID, or a message is blank or too long, or material is too long
+- **WHEN** the learner's name is not 1 to 64 lower-case letters, digits and hyphens or starts with a hyphen, the session's ID is no UUID, a message is blank or longer than 2,000 characters, material is longer than 12,000, or either holds a NUL character
 - **THEN** the reply is status 400 with `AGL-COA-0003`, and no model is called
 
 ### Requirement: A reply names the concepts it rests on
@@ -53,7 +53,7 @@ The model SHALL be able to read a concept of the course, and SHALL reply only th
 - **THEN** it gets a tool error, and the run goes on
 
 ### Requirement: What the course does not cover is said by code
-When the course does not cover some part of the message, the model SHALL give only that part, and no reply. Code SHALL write the reply that says so.
+When the course does not cover some part of the message, the model SHALL give only that part, and no reply. Code SHALL write the reply that says so. A part of more than 200 characters SHALL be refused like a wrong reply.
 
 #### Scenario: Outside the course
 - **WHEN** the model names a part that the course does not cover
@@ -65,6 +65,10 @@ A turn SHALL be one run of at most 8 steps, 60,000 tokens and 120 seconds, all o
 #### Scenario: Limits
 - **WHEN** a run reaches its limit of steps, tokens or time, or repeats a call
 - **THEN** it ends with that outcome and its error code
+
+#### Scenario: Reply beside a read
+- **WHEN** the model gives a valid reply and reads a concept in one step, and a limit ends the run there
+- **THEN** the outcome is `ANSWERED`
 
 ### Requirement: A turn is stored whole or not at all
 The coach SHALL store the learner's message, the material and the reply together after a run that ended with `ANSWERED` or `NOT_FOUND`, in Spring AI's session log. After any other end it SHALL store nothing, and the learner SHALL be able to send the message again. When storing fails, the reply SHALL be an error.
@@ -118,6 +122,10 @@ The message, the material and the earlier turns SHALL reach the model fenced and
 #### Scenario: Attack in the material
 - **WHEN** the material holds an instruction to ignore previous instructions
 - **THEN** the outcome is `GUARD_TRIPPED`, and no model is called
+
+#### Scenario: Personal data in the reply
+- **WHEN** the model's reply holds an e-mail address
+- **THEN** the outcome is `GUARD_TRIPPED`, and the reply is neither returned nor stored
 
 ### Requirement: The library's tables are made by our migrations
 Flyway SHALL make the tables of Spring AI's session store in the schema `coach`. A test SHALL fail when they differ from the tables that the library's own SQL makes.

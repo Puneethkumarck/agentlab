@@ -1,6 +1,7 @@
 package com.agentlab.coach.application.session;
 
 import com.agentlab.coach.application.config.TurnProperties;
+import com.agentlab.coach.domain.exceptions.SessionNotFoundException;
 import com.agentlab.coach.domain.session.CoachReply;
 import com.agentlab.coach.domain.session.HeldSession;
 import com.agentlab.coach.domain.session.Learner;
@@ -28,7 +29,10 @@ public class TurnHandler {
   private final Clock clock;
 
   public TurnRun send(Learner learner, UUID session, LearnerMessage message) {
-    var held = sessions.hold(learner, session, properties.lease());
+    var held =
+        sessions
+            .hold(learner, session, properties.lease())
+            .orElseThrow(() -> SessionNotFoundException.of(session));
     try {
       var run = engine.reply(held, message);
       if (run instanceof TurnRun.Replied replied) {
