@@ -171,7 +171,7 @@ class ModelCallsBusinessTest extends BusinessTest {
     assertThat(output.getOut())
         .contains("\"model\":\"" + FALLBACK + "\"")
         .contains("\"costUsd\":")
-        .contains("coach-system@v2");
+        .contains("coach-system@v3");
     assertThat(anthropic.messageRequestsFor(FALLBACK))
         .hasSize(2)
         .allSatisfy(request ->
