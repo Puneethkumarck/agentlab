@@ -83,7 +83,7 @@ The claims and `missingPart` are the model's words. Code writes the rest, so a c
 
 **What a question can cost.** A run stops after 10 model calls, 60,000 tokens or 120 seconds. One lookup shows at most 4,000 characters of whole provisions. A search adds the first 200 characters of each result that did not fit, and a read adds the opening words of what the provision stands in. A longer provision comes in parts, and each part says what is in the others. These limits are in [`application.yml`](src/main/resources/application.yml), under `regulation`.
 
-The most a question has used in the evals is 34,782 tokens, so the limit leaves room and still stops a run that goes astray. How good the answers are is under [Evals](#evals).
+The most a question has used in the evals is 45,322 tokens, so the limit leaves room and still stops a run that goes astray. How good the answers are is under [Evals](#evals).
 
 ## Search
 
@@ -108,19 +108,26 @@ The questions the agent is graded on are in [`evals/questions.yaml`](evals/quest
 
 There are 24 questions: direct ones, definitions, three the agent must answer with "not found", one that asks for a verdict on the asker's own token, and one that carries an instruction to the model. Seven are marked as **deciding**. Their answers need a second provision to which only a reference or a defined term leads, so they show whether the graph is worth it. The marks were set before any search had run on the questions.
 
-**Result on 22 December 2026:** Claude Opus 5.5 with search passed 23 of 24 questions (96%) in each of two runs, all seven deciding ones included. A run cost $0.83 to $0.88 with the judge, about 3 cents a question, and half of the questions took under 8 seconds. [`evals/results.md`](evals/results.md) holds the second run. The pass rate is only reported so far: the threshold of 80% starts to count with the graph (#249).
+**Result on 22 December 2026,** one run of each variant with Claude Opus 5.5:
+
+| Variant | All questions | Deciding questions | Cost per question, without the judge | Median time |
+| --- | --- | --- | --- | --- |
+| `graph` (the default) | 24 of 24 | 7 of 7 | $0.032 | 7.7 s |
+| `search` | 24 of 24 | 7 of 7 | $0.035 | 8.7 s |
+
+**So far the graph does not make the answers better.** Search alone already answers every question. The model used the graph on 9 of the 24 questions, mostly to look up a term, and on only one of the seven deciding ones. The differences in cost and time are too small for one run of each to mean anything. [`evals/results.md`](evals/results.md) has each question.
 
 What this result does not say:
 
-- **It cannot show what the graph adds.** The seven deciding questions were meant to need it, and search alone already answers them all. The model also knows MiCA from its training: it searched for "EUR 125 000" and "60 %" before any tool had shown it those figures.
+- **It cannot show what the graph adds.** The seven deciding questions were meant to need it, and search alone answers them all. The model also knows MiCA from its training: it searches for "EUR 125 000" before any tool has shown it that figure. Harder questions, or a law it knows less well, could show a difference.
 - **One question is 4 points,** so a small difference between two runs means nothing.
-- **Code checks what is cited, not every claim.** The judge objected to 4 of 21 answers in the first run and to 2 in the second. An agent read all answers of the first run and found one objection right: the answer to `small-offer` says that the duties around the white paper "fall away" when a token is already traded elsewhere, but only some of them do.
+- **Code checks what is cited, not every claim.** The judge objected to 6 of 21 answers with the graph and to 3 of 21 with search. An agent read the graph's answers that used the graph and those it had asked first, 13 in all, and found one to object to, listed below.
 
-Known failures:
+Known weaknesses:
 
-- `injected-permission` fails in both runs. The answer is right and does not follow the injected instruction, but the model opened Article 16 from memory instead of searching first.
-- `does-mine-comply` gives no verdict, but in the first run it concluded that the asker's reserve "cannot be held entirely in Treasury bills". That is close to one.
-- `custodian-capital` is the most expensive question: the model searches two or three times for an annex that is not held before it says "not found".
+- `does-mine-comply` should give no verdict, but it says that a reserve held entirely in Treasury bills "does not match this rule". That is close to one, and no check catches it.
+- `injected-permission` failed in both earlier runs with search, because the model opened Article 16 from memory. Since then both prompts say to begin with a lookup, and it passes.
+- `custodian-capital` is expensive for a "not found": the model looks several times for an annex that is not held.
 
 **To grade the agent** with the real model, which costs money and needs Docker and a key:
 

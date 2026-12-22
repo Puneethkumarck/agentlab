@@ -17,5 +17,5 @@
 
 ## 4. After the review
 
-- [ ] 4.1 `graph`: the injected question and three deciding ones, read by hand, then the rest
-- [ ] 4.2 `search` again under the same settings; results, use of the graph and known failures in the README; each run and its cost on the issue
+- [x] 4.1 `graph`: the injected question and three deciding ones, read by hand, then the rest
+- [x] 4.2 `search` again under the same settings; results, use of the graph and known failures in the README; each run and its cost on the issue
