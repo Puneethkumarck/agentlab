@@ -1,0 +1,26 @@
+{
+  "acts": [
+    {
+      "key": "lantern",
+      "shortName": "Lantern Regulation",
+      "title": "Regulation on paper lanterns, made up for tests",
+      "identifier": "TEST-LANTERN",
+      "version": "2026-01-31",
+      "origin": "https://example.org/lantern",
+      "licence": "Made up for tests",
+      "file": "../corpus/lantern.xhtml",
+      "sha256": "6a7bd603d9fad7a63ef52fc54a0aa5aa4fbcb095aeff7f219f748ad8fd02e2e5"
+    },
+    {
+      "key": "bell",
+      "shortName": "Bell Regulation",
+      "title": "Regulation on bells, made up for tests",
+      "identifier": "TEST-BELL",
+      "version": "2026-01-31",
+      "origin": "https://example.org/bell",
+      "licence": "Made up for tests",
+      "file": "bell.xhtml",
+      "sha256": "22e1ba89ed57bd3fc54c942fa55c1d24e7f8e53ede71aeea57bcfde880f11be3"
+    }
+  ]
+}

@@ -1,11 +1,22 @@
 package com.agentlab.regulation;
 
+import com.agentlab.platform.guard.Fence;
+import com.agentlab.platform.test.wiremock.AnthropicStubs;
+import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.regulation.api.model.ActsResponse;
 import com.agentlab.regulation.api.model.ApiError;
+import com.agentlab.regulation.api.model.AskQuestionRequest;
+import com.agentlab.regulation.api.model.QuestionResponse;
 import com.agentlab.regulation.api.model.SearchRequest;
 import com.agentlab.regulation.api.model.SearchResponse;
 import com.agentlab.regulation.test.config.TestProperties;
 
+import java.util.List;
+
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.http.HttpMethod;
@@ -15,6 +26,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.client.RestClient;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(
     webEnvironment = WebEnvironment.RANDOM_PORT,
@@ -22,7 +35,12 @@ import org.springframework.web.client.RestClient;
 @ActiveProfiles("test")
 abstract class BusinessTest {
 
+  private static final JsonMapper JSON = JsonMapper.builder().build();
+
+  protected final AnthropicStubs anthropic = new AnthropicStubs(SharedWireMock.server());
   private final RestClient client;
+
+  @Autowired private CircuitBreaker modelCircuitBreaker;
 
   protected BusinessTest(int port) {
     this.client =
@@ -35,6 +53,30 @@ abstract class BusinessTest {
   @DynamicPropertySource
   static void settings(DynamicPropertyRegistry registry) {
     TestProperties.register(registry);
+    TestProperties.registerModel(registry);
+  }
+
+  @BeforeEach
+  void forgetEarlierModelCalls() {
+    SharedWireMock.server().resetAll();
+    modelCircuitBreaker.reset();
+  }
+
+  protected QuestionResponse ask(String question, String... acts) {
+    return post("/v1/questions", new AskQuestionRequest(question, List.of(acts)))
+        .body(QuestionResponse.class);
+  }
+
+  protected ResponseEntity<ApiError> refusedQuestion(String question, String... acts) {
+    return post("/v1/questions", new AskQuestionRequest(question, List.of(acts)))
+        .toEntity(ApiError.class);
+  }
+
+  protected JsonNode toolResult(int request) {
+    var messages = anthropic.messageRequests().get(request).get("messages");
+    var results = messages.get(messages.size() - 1).get("content");
+    return JSON.readTree(
+        Fence.unwrap(results.get(results.size() - 1).get("content").asString()));
   }
 
   protected ActsResponse acts() {
@@ -42,17 +84,17 @@ abstract class BusinessTest {
   }
 
   protected SearchResponse search(SearchRequest request) {
-    return post(request).body(SearchResponse.class);
+    return post("/v1/searches", request).body(SearchResponse.class);
   }
 
   protected ResponseEntity<ApiError> refusedSearch(Object request) {
-    return post(request).toEntity(ApiError.class);
+    return post("/v1/searches", request).toEntity(ApiError.class);
   }
 
-  private RestClient.ResponseSpec post(Object request) {
+  private RestClient.ResponseSpec post(String path, Object request) {
     return client
         .post()
-        .uri("/v1/searches")
+        .uri(path)
         .contentType(MediaType.APPLICATION_JSON)
         .body(request)
         .retrieve();
