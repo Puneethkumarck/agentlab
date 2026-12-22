@@ -24,6 +24,17 @@ public final class EuActFixtures {
         .formatted(number, body);
   }
 
+  public static String division(String id, String number, String heading, String body) {
+    return """
+    <div id="%s">
+      <p class="title-division-1">%s</p>
+      <p class="title-division-2"><span>%s</span></p>
+      %s
+    </div>
+    """
+        .formatted(id, number, heading, body);
+  }
+
   public static String point(String label, String body) {
     return """
     <div class="grid-container grid-list">

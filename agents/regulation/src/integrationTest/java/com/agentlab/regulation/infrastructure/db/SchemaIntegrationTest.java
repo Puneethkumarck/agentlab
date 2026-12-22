@@ -29,6 +29,10 @@ class SchemaIntegrationTest extends RegulationIntegrationTest {
             "regulation.corpus",
             "regulation.act",
             "regulation.provision",
+            "regulation.division",
+            "regulation.division_article",
+            "regulation.reference",
+            "regulation.defined_term",
             "regulation.regulation_schema_history");
   }
 }

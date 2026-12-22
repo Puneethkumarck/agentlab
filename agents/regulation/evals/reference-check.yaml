@@ -1,0 +1,222 @@
+# Forty mentions of MiCA drawn at random from its text (#248), and what each one names.
+#   seed           draws the same forty again; CommittedReferenceReportTest checks it
+#   from, position where the words stand: the provision, and the place in its own text
+#   names          what the reference that holds the words names, labelled from the law's text alone
+#   first-read-as  what the reader made of it at first, when that was wrong
+# Do not draw again after a fix, and do not change a label to fit the reader.
+seed: 248
+checked-by: a fresh agent that read the law and did not see what the reader had made of it; no person has checked them
+references:
+  - from: "mica:25(1)"
+    position: 402
+    words: "Article 17"
+    names:
+      - "mica:17"
+  - from: "mica:73(1)"
+    position: 390
+    words: "point (g)"
+    names:
+      - "mica:73(1)(g)"
+  - from: "mica:51(14)"
+    position: 378
+    words: "Article 109"
+    names:
+      - "mica:109(4)"
+  - from: "mica:56(8)"
+    position: 357
+    words: "paragraph 1"
+    names:
+      - "mica:56(1)"
+  - from: "mica:16(2)"
+    position: 160
+    words: "Article 19"
+    names:
+      - "mica:19"
+  - from: "mica:60(5)(a)"
+    position: 208
+    words: "point (b)"
+    names:
+      - "Directive 2011/61/EU: Article 6(4), point (b)(iii)"
+  - from: "mica:149(4)"
+    position: 547
+    words: "Article 139"
+    names:
+      - "mica:139"
+  - from: "mica:34(5)(c)"
+    position: 78
+    words: "Article 39"
+    names:
+      - "mica:39"
+  - from: "mica:119(5)"
+    position: 327
+    words: "paragraph 2"
+    names:
+      - "mica:119(2)"
+  - from: "mica:56(6)"
+    position: 320
+    words: "Article 117"
+    names:
+      - "mica:117(4)"
+  - from: "mica:10(4)"
+    position: 78
+    words: "paragraph 3"
+    names:
+      - "mica:10(3)"
+  - from: "mica:105(4)"
+    position: 187
+    words: "paragraph 1"
+    names:
+      - "mica:105(1)"
+  - from: "mica:4(3)"
+    position: 1062
+    words: "point (d)"
+    names:
+      - "mica:4(3)(d)"
+  - from: "mica:60(3)(g)"
+    position: 116
+    words: "Annex I"
+    names:
+      - "Directive 2014/65/EU: Section A, point (5), of Annex I"
+  - from: "mica:87(4)"
+    position: 20
+    words: "paragraph 1"
+    names:
+      - "mica:87(1)"
+  - from: "mica:32(5)(b)"
+    position: 77
+    words: "paragraph 3"
+    names:
+      - "mica:32(3)"
+  - from: "mica:5(4)(b)"
+    position: 60
+    words: "Article 6"
+    names:
+      - "mica:6"
+  - from: "mica:95(7)"
+    position: 26
+    words: "paragraph 6"
+    names:
+      - "mica:95(6)"
+  - from: "mica:3(1)(45)"
+    position: 50
+    words: "Article 4"
+    names:
+      - "Regulation (EU) 2016/679: Article 4, point (1)"
+  - from: "mica:46(2)"
+    position: 258
+    words: "Article 17"
+    names:
+      - "mica:17"
+  - from: "mica:111(2)"
+    position: 282
+    words: "points (a)"
+    names:
+      - "mica:111(1)(a)"
+      - "mica:111(1)(b)"
+      - "mica:111(1)(c)"
+      - "mica:111(1)(d)"
+  - from: "mica:110a(1)"
+    position: 72
+    words: "Article 88"
+    names:
+      - "mica:88(1)"
+  - from: "mica:3(1)(29)"
+    position: 71
+    words: "point (2)"
+    names:
+      - "Regulation (EU) No 575/2013: Article 4(1), point (2)"
+  - from: "mica:63(12)"
+    position: 857
+    words: "paragraph 9"
+    names:
+      - "mica:63(9)"
+  - from: "mica:134(1)"
+    position: 62
+    words: "Article 117"
+    names:
+      - "mica:117"
+  - from: "mica:149(3)"
+    position: 39
+    words: "Titles III"
+    names:
+      - "Title III"
+      - "Title IV"
+  - from: "mica:36(8)(e)"
+    position: 75
+    words: "Article 38"
+    names:
+      - "mica:38"
+  - from: "mica:17(4)"
+    position: 129
+    words: "Articles 16"
+    names:
+      - "mica:16"
+      - "mica:18"
+      - "mica:20"
+      - "mica:21"
+      - "mica:24"
+      - "mica:35"
+      - "mica:41"
+      - "mica:42"
+  - from: "mica:5(1)(f)"
+    position: 103
+    words: "Article 9"
+    names:
+      - "mica:9"
+  - from: "mica:44(2)"
+    position: 69
+    words: "paragraph 1"
+    names:
+      - "mica:44(1)"
+  - from: "mica:76(16)"
+    position: 397
+    words: "Articles 10"
+    names:
+      - "Regulation (EU) No 1095/2010: Articles 10 to 14"
+  - from: "mica:111(4)"
+    position: 343
+    words: "point (d)"
+    names:
+      - "mica:111(1)(d)"
+  - from: "mica:94(5)"
+    position: 63
+    words: "paragraphs 1"
+    names:
+      - "mica:94(1)"
+      - "mica:94(2)"
+  - from: "mica:60(5)(c)"
+    position: 170
+    words: "point (a)"
+    names:
+      - "Directive 2009/65/EC: Article 6(3), point (a)"
+  - from: "mica:133(1)"
+    position: 107
+    words: "Articles 131"
+    names:
+      - "mica:131"
+      - "mica:132"
+  - from: "mica:16(1)(a)"
+    position: 112
+    words: "Article 21"
+    names:
+      - "mica:21"
+  - from: "mica:126(1)"
+    position: 61
+    words: "Article 117"
+    names:
+      - "mica:117"
+  - from: "mica:84(1)"
+    position: 46
+    words: "Article 83"
+    names:
+      - "mica:83(4)"
+  - from: "mica:11(2)"
+    position: 267
+    words: "Article 12"
+    names:
+      - "mica:12"
+  - from: "mica:35(1)"
+    position: 447
+    words: "point (b)"
+    names:
+      - "mica:35(1)(b)"
