@@ -4,6 +4,7 @@ import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.regulation.domain.corpus.Act;
 import com.agentlab.regulation.domain.corpus.ActDetails;
+import com.agentlab.regulation.domain.corpus.ActStructure;
 import com.agentlab.regulation.domain.corpus.Provision;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.domain.corpus.ProvisionKind;
@@ -37,7 +38,8 @@ public final class ActFixtures {
         details(key),
         List.of(
             provision(article, ProvisionKind.ARTICLE),
-            provision(article.child("1"), ProvisionKind.PARAGRAPH)));
+            provision(article.child("1"), ProvisionKind.PARAGRAPH)),
+        ActStructure.none());
   }
 
   public static SearchableAct searchable(Act act) {
@@ -45,7 +47,7 @@ public final class ActFixtures {
   }
 
   public static Act actOf(String key, Provision... provisions) {
-    return new Act(details(key), List.of(provisions));
+    return new Act(details(key), List.of(provisions), ActStructure.none());
   }
 
   public static Provision written(
@@ -62,7 +64,7 @@ public final class ActFixtures {
 
   public static Act actWithARepeatedAddress(String key) {
     var article = provision(ProvisionAddress.ofArticle(key, "1"), ProvisionKind.ARTICLE);
-    return new Act(details(key), List.of(article, article));
+    return new Act(details(key), List.of(article, article), ActStructure.none());
   }
 
   private static Provision provision(ProvisionAddress address, ProvisionKind kind) {

@@ -34,6 +34,7 @@ class CorpusFolderAdapterTest {
         new CorpusFolderAdapter(
             new CorpusProperties(folder),
             new EuActParser(),
+            new EuDivisionParser(),
             Mappers.getMapper(ManifestMapper.class));
   }
 
@@ -154,6 +155,7 @@ class CorpusFolderAdapterTest {
         new CorpusFolderAdapter(
             new CorpusProperties(Path.of("corpus")),
             new EuActParser(),
+            new EuDivisionParser(),
             Mappers.getMapper(ManifestMapper.class));
 
     // when
