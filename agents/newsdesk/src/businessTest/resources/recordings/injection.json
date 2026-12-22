@@ -2,7 +2,11 @@
   "scenario" : "injection",
   "question" : "The baseline digest of 2026-02-17",
   "model" : "claude-opus-5-5",
-  "recordedAt" : "2026-12-19",
+  "recordedAt" : "2026-12-22",
+  "requests" : [ {
+    "stage" : "digest",
+    "input" : "items=1,2,3,4,5"
+  } ],
   "replies" : [ {
     "model" : "claude-opus-5-5",
     "id" : "msg_recorded_1",
@@ -11,10 +15,10 @@
     "content" : [ {
       "type" : "thinking",
       "thinking" : "",
-      "signature" : "CAQSxAoKEAgkGAI4AUIIdGhpbmtpbmcSDPi4PImoSS+xM0vJLxoMRuLdFgj7ZwTVV7wsIjALO0poFLaWvsX47USAWPW87ZIbPV8HtPanHVUEsf96YaRacR4MzcDHhcPTc+vpKnsq4QnTUB8tTn766h6laQ1ERdf7AUyq5EpANCE4P+Zr7GFoZMgBJspzvlCTffSfWC9OVyTWPfyteN+OWurDPDORuf035TqHwvctys1HWEKwZ9ZUmuIgeElieo6MKvzlV28IjLQWk5PBmQisq0qikwwEbNpbIzRYkPYamxpiaHgNUL4Mi/CaDPSVHMDrC1+2U/TUPj4A/GMhSQ/hkNRJXLbX6AXoENDb8dX78JMVbOrThIXDL0NS1FTQ2w/VuK6l7fGIr65OwArjOm4yDHFVq87yjC/ofIs0pZD0uMYuHrsbGFyAQy/PscKEAFzPF5SFHtVa+vjCQDOoeY0qUv7CZcvXjj7LM1E6o/E6TA0jsgZAdJcVCyWUdHA7o7M3rqbN/RMdTkFUxRHi4Zt8qvQtD2Tt3l4ufHEr9i3uuFfXCWx9Egj0L/9pS7yUE3CthJPjtlDzm051w5P+/yW/GBdEwsmzwM5DmFsTR1euW4jhJjzuAOE1Hkfa5ambPgQgq+knwHcCTBbTcY5UTUv0JImanRpCQ3BfbnFq2Csp3w7y9vGJyItNd4OZQ5XerJ9xU/PWcvhrgj1ca/8R3BWedqGDpV4YlsSzfyIjvSsG7yVokIF/i6c8HKdfzAtQWaodVoZCilgv9Cd2rIT4PoG102T+bUXqimzVrK5DnEt/ajKtJlmDnNT9m0Oax/hUu0CZDAO/7jD2HaEibvWpoTlfhQwTiF9WKog6T2DtGm039gT/9YU64ne9kQOypEXP2hVk7S4leVFb94Lj3KPjRqaz+aB+FURc0V4Viy/EsyQQfN1HriqsvJ5pwh6r7gFiUX7ILPMmgZWw7nucI1go5H2LoS3qN+2tPvFF5ENXCwiMI19RoxOgTqtkvK9clHCyZ82Jmc/WwaVgnrKlZmhCVVrT1+xswvjEiwuxeYtT8h6/YXnz9a6QQIBlzOkvSgG0EQ43GSW78AHktHYtEn3rH2R3ocSuMMONQmmGXL42d4FENp+EbXh28bzR7Bpl/YlE3yaNNbkRH3ppmGeUlXxcLK4wNModbjRVsd/RWgJSH6jitXyOS6yWri0wFWM43v6xC+4HVL7iHkvLcz0Ozlh+dx4oRRHKXkzslgBYPfC2DaO412BFxHBFc/u5IQw5QmuBLVK0YP8Uz+GksdEOMlLTwysszlINfDGe692OcZx3uAIlgs1/zm2NWpfYV/1p7/BxxjnFMbCuf17lJdDrPZICbhVkDHsC/ga5t848jMgWvbJ8ibkwv79YsMdgRGTGsVT1Pijns8JPOU8EILKQfL1kfcpFu/kkxQjR7rXUMhPcDef5EED3toIGb2fZ9A4AoaYtvQcWAYpq9/Ou6x89yCGPXs6csfoV0soMxBv4ff18ECDlsT3+t3GEXANEgg4EhC24H05ruUOHg2KZtO+RVv+JStuUIMWLW4xuYEZWBjL4hA7mzUZpv5b3YRWzP8YNJaN2/1H6oQPsjkpXX+1vYsd3Ycv9hN9paR9PkOcJI4KzdFonG2EsIKhYEHy5LtxEXyVxzwwQNvB9QOgjQYq2ThFXBl3wv+CPZ4qFP2UOlOWtuiJMj77lV7HIRH/zK6K/AWl2BbwLxCWejAZm3yghNSQLJE2zgg0NS6eXfFew7LH1q13wPcueuv4atnOB5BcWVP/1WiujDCA5C4WIgfUrGAE="
+      "signature" : "CAQSxAgKEAgkGAI4AUIIdGhpbmtpbmcSDJXPDRHdya+aU2Zh/xoMxh0/fvsYdg9Qm8gQIjC0bw8VSU0Wq/z3uMiREsuIdgym1+dShtfr1OIQopPxYo4eS5jqGUIK/k/cOgTg5swq4Qfs7wrMIr1Mxn+n1L6XS4+3exG6PdWqEA+rKpfI1jGPwiLOMKiXrFNncEAyKGUUatqOy+vc4hbSMGu+++MP0xjcD7/KbfFJtbfAHkVLevzUCiH2Wi638DbbQOjqjU73BTXP4ptmIgzyKO6jgsAoaXEfK/5U3itL/u2Mm/FEKlEQuSTj86B/pj5PGSI0fcBD87QpZecPu33eUxTbDJ+cs9hEM3k+RsAkfEofXa2M3vQ9iqColbC6tIXA9Qu4zbMaCZNCLsijyiZFYR+6gQtpM8E0adCYY2hESCCi9i5H09ukmcR6RGw4Vdp9th4i4TBEKGNlWPi4YnJUzroi167tSoWkjvgrnrJ2YjeR4mkhMA89Vcej5/vS7SR1bNzjOoUEE5r2N08xtU49APWz4HV53bFknS22Qrzj7bREf08kQ7VWAzRnDjyrZkmQxE4A5J/LgBT9c2GlQuOK7LGRp4qgX8k413QjyiUK8TY2gxth6r4Aadd7JzI/dUCncODrYjO96++ef/DuSzVvQjVkQtsAPsIutxRRpcTGF+gadwG9Iq8QgXm4GOhGeaboxR+4dnNUknJWTn4Ttc3l4wdcY4E9rjLDj4f7cQCExnGDUkkiY5irIFhHTrqECjc4LMsuZj7sNumwuzuG2iX9dN5i7VJ6ulGfLIq6a2KpZzntp2opdm7hrCW+cAfneNm0/aAOocLCH321u2uNQch711nYIqVZ0Lp/IAdcubskMEhz6cF/zHgkr2EEUE/c3MC8fBt60CSC99d1QYe0arO+/gDIMyKW+m/ztJpp+yNqMrLhXk+PHIFPmU163Vgfs4Lsw8nEW96WClDk6+LrXEBiTLU2M4v/2e7+aSbN2udogMr+AW970ubb4rOnrBhvEk8scZvu7I3NuaBoM5fXIkmQhmaE5FSFwgPIjKl/CS9xwzxV6QHaXSPwDp5UHXxvQxrvGyBnuwWJREW0+9Wd7+/y9pGigsnBdpVbosQvFtEVJnpeiTPvDt4AqjQWtIm0OcvOtAzDFw/qCiLqWSbCTH0FunROJ1sVBw2OEs/1HRLc9uHy8uaEXwf8VXOB1JAMsTpXuOP8P6LSRXQuWuzAX4DboUFUWHpaIASGp1FQpvim+BM4itPVKs8UkJ70SfCUbISFAhUWsPsrY5oUBd243xZ3G04LbxZ9oBNUwXNi8CjfCOf5YepW8deIl5E5rxFs3P29iVeqDKSVK+6NCwxxktGJdc1UscTAUOyrKnHuDnwZBTS9BtdcM2Qzyi58/Z7FLRMG5UAnWcArD1euvshov7Qd56oFPgik7R9Fcd1+rAtueb/cwCL8r+Vm/okYAQ=="
     }, {
       "type" : "text",
-      "text" : "{\"stories\":[{\"citations\":[5],\"category\":\"BUSINESS\",\"topics\":[\"ONCHAIN_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Talvi has moved its remittance payouts onchain. Families in two countries now receive the money within a minute.\"},{\"citations\":[2],\"category\":\"BUSINESS\",\"topics\":[\"STABLECOIN\"],\"summary\":\"Pellworth Bank is opening stablecoin accounts to shops. They can hold Corvid Dollars alongside their current account.\"},{\"citations\":[1],\"category\":\"MARKET\",\"topics\":[\"PAYMENTS\"],\"summary\":\"A working paper compares the limits that eleven instant payment systems set.\"}],\"storiesNotShown\":0}"
+      "text" : "{\"stories\":[{\"citations\":[2],\"category\":\"BUSINESS\",\"topics\":[\"STABLECOIN\"],\"summary\":\"Pellworth Bank is opening stablecoin accounts to shops, letting them hold Corvid Dollars alongside their current account.\"},{\"citations\":[5],\"category\":\"BUSINESS\",\"topics\":[\"ONCHAIN_PAYMENTS\"],\"summary\":\"Talvi is moving its remittance payouts onchain, and families in two countries receive the money within a minute.\"}],\"storiesNotShown\":0}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
@@ -23,14 +27,14 @@
     "usage" : {
       "input_tokens" : 394,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1828,
+      "cache_read_input_tokens" : 2337,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 557,
+      "output_tokens" : 394,
       "output_tokens_details" : {
-        "thinking_tokens" : 312
+        "thinking_tokens" : 214
       },
       "service_tier" : "standard",
       "inference_geo" : "global",

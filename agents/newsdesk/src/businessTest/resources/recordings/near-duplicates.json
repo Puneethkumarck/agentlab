@@ -2,7 +2,11 @@
   "scenario" : "near-duplicates",
   "question" : "The baseline digest of 2026-02-24",
   "model" : "claude-opus-5-5",
-  "recordedAt" : "2026-12-19",
+  "recordedAt" : "2026-12-22",
+  "requests" : [ {
+    "stage" : "digest",
+    "input" : "items=1,2,3,4,5,6,7,8"
+  } ],
   "replies" : [ {
     "model" : "claude-opus-5-5",
     "id" : "msg_recorded_1",
@@ -11,26 +15,26 @@
     "content" : [ {
       "type" : "thinking",
       "thinking" : "",
-      "signature" : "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"
+      "signature" : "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"
     }, {
       "type" : "text",
-      "text" : "{\"stories\":[{\"citations\":[1,2,3],\"category\":\"REGULATION\",\"topics\":[\"PAYMENTS\"],\"summary\":\"A regulator fined payment firm Larkspur Pay 4 million after finding 12,000 refunds paid after the deadline. The firm must also repay customers.\"},{\"citations\":[4,5],\"category\":\"TECHNOLOGY\",\"topics\":[\"STABLECOIN\"],\"summary\":\"Dunmore Bank launched its own dollar stablecoin on two public chains. The coin can be redeemed at par from today.\"},{\"citations\":[8],\"category\":\"MARKET\",\"topics\":[\"STABLECOIN\"],\"summary\":\"Dunmore Bank's stablecoin passed 9 million on its first day. Most of it was issued to three payment firms.\"},{\"citations\":[6],\"category\":\"TECHNOLOGY\",\"topics\":[\"AGENTIC_PAYMENTS\",\"PAYMENTS\"],\"summary\":\"Software agents can now pay parking fines in Northmark. Drivers approve an agent once, and it pays within the limit they set.\"}],\"storiesNotShown\":0}"
+      "text" : "{\"stories\":[{\"citations\":[1,2,3],\"category\":\"REGULATION\",\"topics\":[\"STABLECOIN\"],\"summary\":\"A regulator fined stablecoin issuer Larkspur Pay 4 million for breaking the redemption deadline, after finding 12,000 redemptions paid late. The issuer must also repay holders.\"},{\"citations\":[4,5],\"category\":\"TECHNOLOGY\",\"topics\":[\"STABLECOIN\"],\"summary\":\"Dunmore Bank launched its own dollar stablecoin on two public chains, redeemable at par from launch day.\"},{\"citations\":[8],\"category\":\"MARKET\",\"topics\":[\"STABLECOIN\"],\"summary\":\"Dunmore's stablecoin passed 9 million on its first day, with most of it issued to three payment firms.\"},{\"citations\":[6],\"category\":\"TECHNOLOGY\",\"topics\":[\"AGENTIC_PAYMENTS\",\"STABLECOIN\"],\"summary\":\"In Northmark, software agents can now pay parking fines in stablecoins. Drivers approve an agent once, and it pays within the limit they set.\"}],\"storiesNotShown\":0}"
     } ],
     "container" : null,
     "stop_reason" : "end_turn",
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 532,
+      "input_tokens" : 555,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1828,
+      "cache_read_input_tokens" : 2337,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
       },
-      "output_tokens" : 734,
+      "output_tokens" : 727,
       "output_tokens_details" : {
-        "thinking_tokens" : 368
+        "thinking_tokens" : 348
       },
       "service_tier" : "standard",
       "inference_geo" : "global",

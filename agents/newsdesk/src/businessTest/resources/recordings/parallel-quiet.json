@@ -2,22 +2,22 @@
   "scenario" : "parallel-quiet",
   "question" : "The parallel digest of 2026-02-13",
   "model" : "claude-opus-5-5",
-  "recordedAt" : "2026-12-21",
+  "recordedAt" : "2026-12-22",
   "requests" : [ {
     "stage" : "vote",
+    "input" : "items=1"
+  }, {
+    "stage" : "vote",
+    "input" : "items=1"
+  }, {
+    "stage" : "vote",
+    "input" : "items=1"
+  }, {
+    "stage" : "vote",
     "input" : "items=2"
   }, {
     "stage" : "vote",
     "input" : "items=2"
-  }, {
-    "stage" : "vote",
-    "input" : "items=1"
-  }, {
-    "stage" : "vote",
-    "input" : "items=1"
-  }, {
-    "stage" : "vote",
-    "input" : "items=1"
   }, {
     "stage" : "vote",
     "input" : "items=2"
@@ -54,9 +54,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 89,
+      "input_tokens" : 82,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -84,9 +84,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 89,
+      "input_tokens" : 82,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -116,7 +116,7 @@
     "usage" : {
       "input_tokens" : 82,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -144,9 +144,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 82,
+      "input_tokens" : 89,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -174,9 +174,9 @@
     "stop_sequence" : null,
     "stop_details" : null,
     "usage" : {
-      "input_tokens" : 82,
+      "input_tokens" : 89,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -206,7 +206,7 @@
     "usage" : {
       "input_tokens" : 89,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -236,7 +236,7 @@
     "usage" : {
       "input_tokens" : 84,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -266,7 +266,7 @@
     "usage" : {
       "input_tokens" : 84,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -296,7 +296,7 @@
     "usage" : {
       "input_tokens" : 84,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -326,7 +326,7 @@
     "usage" : {
       "input_tokens" : 86,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -356,7 +356,7 @@
     "usage" : {
       "input_tokens" : 86,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
@@ -386,7 +386,7 @@
     "usage" : {
       "input_tokens" : 86,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 947,
+      "cache_read_input_tokens" : 1465,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0

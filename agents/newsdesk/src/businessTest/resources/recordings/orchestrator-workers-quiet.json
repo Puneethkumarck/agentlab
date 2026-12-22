@@ -2,7 +2,7 @@
   "scenario" : "orchestrator-workers-quiet",
   "question" : "The orchestrator-workers digest of 2026-02-13",
   "model" : "claude-opus-5-5",
-  "recordedAt" : "2026-12-21",
+  "recordedAt" : "2026-12-22",
   "requests" : [ {
     "stage" : "plan",
     "input" : "items=1,2,3,4"
@@ -23,7 +23,7 @@
     "usage" : {
       "input_tokens" : 246,
       "cache_creation_input_tokens" : 0,
-      "cache_read_input_tokens" : 1568,
+      "cache_read_input_tokens" : 2088,
       "cache_creation" : {
         "ephemeral_5m_input_tokens" : 0,
         "ephemeral_1h_input_tokens" : 0
