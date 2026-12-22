@@ -1,13 +1,19 @@
 package com.agentlab.regulation.test.config;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
 import com.agentlab.platform.test.postgres.TestDatabase;
 
+import java.time.Duration;
 import java.util.List;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 public final class SavedRunRows {
+
+  private static final Duration PATIENCE = Duration.ofSeconds(10);
 
   private final JdbcClient database;
 
@@ -87,6 +93,31 @@ public final class SavedRunRows {
         .param(id)
         .query(Integer.class)
         .single();
+  }
+
+  public void add(String id, int daysOld, int secondsHeld) {
+    database
+        .sql(
+            """
+            INSERT INTO regulation.saved_run (id, question_hash, versions, begun_at, held_by, held_until)
+            VALUES (?, '', '', now() - ? * interval '1 day', gen_random_uuid(), now() + ? * interval '1 second')
+            """)
+        .param(id)
+        .param(daysOld)
+        .param(secondsHeld)
+        .update();
+  }
+
+  public void awaitOnly(String... ids) {
+    await()
+        .atMost(PATIENCE)
+        .untilAsserted(() ->
+            assertThat(
+                    database
+                        .sql("SELECT id FROM regulation.saved_run ORDER BY id")
+                        .query(String.class)
+                        .list())
+                .containsExactly(ids));
   }
 
   public void letTheLeaseRunOut(String id) {

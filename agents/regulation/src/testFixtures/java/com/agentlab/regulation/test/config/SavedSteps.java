@@ -31,6 +31,24 @@ public record SavedSteps(DataSource dataSource, DSLContext database) {
     return database.fetchCount(database.selectFrom("regulation.lg4jcheckpoint"));
   }
 
+  public int rowsOfTheLibrary() {
+    return database
+        .resultQuery(
+            """
+            SELECT (SELECT count(*) FROM regulation.lg4jthread)
+                 + (SELECT count(*) FROM regulation.lg4jthreadtag)
+                 + (SELECT count(*) FROM regulation.lg4jcheckpoint)
+            """)
+        .fetchSingleInto(Integer.class);
+  }
+
+  public void makeOld(SavedRunId id, int days) {
+    database.execute(
+        "UPDATE regulation.saved_run SET begun_at = now() - ? * interval '1 day' WHERE id = ?",
+        days,
+        id.value());
+  }
+
   public int secondsHeld(SavedRunId id) {
     return database
         .resultQuery(

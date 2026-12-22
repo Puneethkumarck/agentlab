@@ -32,6 +32,7 @@ dependencies {
   testFixturesApi libs.wiremock.standalone
   testFixturesImplementation libs.jackson.yaml
   testFixturesImplementation libs.spring.jdbc
+  testFixturesImplementation libs.awaitility
   testFixturesImplementation libs.langgraph4j.core
   testFixturesImplementation libs.langgraph4j.postgres.saver
   testFixturesImplementation libs.spring.boot.starter.jooq
