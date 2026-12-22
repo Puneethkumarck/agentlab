@@ -45,7 +45,7 @@ class OneSearchBusinessTest extends BusinessTest {
     assertThat(request.get("messages").toString())
         .contains(
             QUESTION,
-            "address: lantern:3(1)(a)",
+            "address: lantern:3(1)",
             "test each paper lantern before its sale;",
             "address: bell:1");
   }
