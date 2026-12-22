@@ -222,6 +222,16 @@ class AgentArchitectureRulesTest {
                 AgentArchitectureRules::noSpringAiOrProviderSdkInDomainOrApplication,
             List.of("AnthropicConfig")),
         argumentSet(
+            "shouldFailWhenDomainDependsOnLangGraph4j",
+            "langgraphindomain",
+            (Function<String, ArchRule>) AgentArchitectureRules::noLangGraph4jInDomainOrApplication,
+            List.of("GraphInDomain")),
+        argumentSet(
+            "shouldFailWhenApplicationConfigDependsOnLangGraph4j",
+            "langgraphinapplication",
+            (Function<String, ArchRule>) AgentArchitectureRules::noLangGraph4jInDomainOrApplication,
+            List.of("GraphInApplication")),
+        argumentSet(
             "shouldFailWhenDomainDependsOnPlatformOutsideRunPackage",
             "advisorindomain",
             (Function<String, ArchRule>)

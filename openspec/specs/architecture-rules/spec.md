@@ -176,3 +176,14 @@ No class of an agent module SHALL depend on Spring AI's `FunctionToolCallback`, 
 #### Scenario: Agent uses @Tool methods
 - **WHEN** an agent's tools are `@Tool` methods built with `AgentTools.from`
 - **THEN** the rule passes
+
+### Requirement: No LangGraph4j in domain or application
+The shared rules SHALL forbid classes in `<base>.domain` and `<base>.application` from depending on LangGraph4j (`org.bsc.langgraph4j`).
+
+#### Scenario: Domain uses a graph
+- **WHEN** a domain class depends on `org.bsc.langgraph4j.StateGraph`
+- **THEN** the rule fails and names the class
+
+#### Scenario: Infrastructure uses a graph
+- **WHEN** an infrastructure class depends on LangGraph4j
+- **THEN** the rule passes

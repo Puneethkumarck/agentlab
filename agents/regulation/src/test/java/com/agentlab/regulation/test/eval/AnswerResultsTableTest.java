@@ -1,5 +1,6 @@
 package com.agentlab.regulation.test.eval;
 
+import static com.agentlab.regulation.test.fixtures.ComparisonFixtures.runs;
 import static com.agentlab.regulation.test.fixtures.EvalFixtures.evalCase;
 import static com.agentlab.regulation.test.fixtures.EvalFixtures.keyed;
 import static com.agentlab.regulation.test.fixtures.EvalFixtures.measured;
@@ -21,6 +22,8 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class AnswerResultsTableTest {
 
@@ -67,6 +70,23 @@ class AnswerResultsTableTest {
             "| opus | search | one | direct | no | yes | no | 0.1000 | 2 | 1000 | 10.0 s | - |",
             "| opus | search | two | second-provision | yes | no | no | 0.2000 | 6 | 9000 | 40.0 s | must cite: lantern:2; path: a / b |",
             "| opus | search | three | not-found | no | yes | yes | 0.0300 | 3 | 2000 | 20.0 s | - |");
+  }
+
+  @ParameterizedTest
+  @CsvSource({"GRAPH, 1", "LANGGRAPH, 1", "SEARCH, 0"})
+  void shouldCountTheQuestionsThatUsedTheGraph(EvalVariant variant, long expected) {
+    // given
+    var results = runs(variant, List.of("direct")).getFirst().results();
+
+    // when
+    var used =
+        results.stream()
+            .filter(result -> result.evalCase().id().equals("direct"))
+            .filter(result -> AnswerResultsTable.usedTheGraph(variant, result))
+            .count();
+
+    // then
+    assertThat(used).isEqualTo(expected);
   }
 
   @Test

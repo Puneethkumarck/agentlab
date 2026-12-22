@@ -25,6 +25,7 @@ import org.springframework.stereotype.Component;
 public class AnswerAdapter implements AnswerEngine {
 
   private final ToolLoop toolLoop;
+  private final LangGraphLoop langGraphLoop;
   private final OneSearch oneSearch;
   private final RegulationPrompts prompts;
   private final ModelOptionsFactory options;
@@ -47,6 +48,10 @@ public class AnswerAdapter implements AnswerEngine {
           answer(
               AnswerRunContext.startLoop(question, acts, budget, audit, validator),
               toolLoop::answer);
+      case LANGGRAPH ->
+          answer(
+              AnswerRunContext.startLoop(question, acts, budget, audit, validator),
+              langGraphLoop::answer);
     };
   }
 

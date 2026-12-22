@@ -210,7 +210,7 @@ The tool `look_up_term` SHALL return each definition of a term in the acts the q
 - **THEN** it gets no definition, and "paper lantern" as a term that is defined
 
 ### Requirement: The variant is a setting
-`regulation.variant` SHALL choose the tools and the system prompt together: `graph`, the default, has all four lookups, `search` has only `search_provisions` and `read_provision`, and `one-search` has no tools. A prompt SHALL name only tools its variant has. An unknown variant SHALL stop the start.
+`regulation.variant` SHALL choose the tools and the system prompt together: `graph`, the default, has all four lookups, `search` has only `search_provisions` and `read_provision`, `one-search` has no tools, and `langgraph` has the lookups and the prompt of `graph`. A prompt SHALL name only tools its variant has. An unknown variant SHALL stop the start.
 
 #### Scenario: Default
 - **WHEN** a question is asked without the setting
@@ -223,6 +223,10 @@ The tool `look_up_term` SHALL return each definition of a term in the acts the q
 #### Scenario: No tools
 - **WHEN** the agent runs with the variant `one-search`
 - **THEN** the request offers no tools, and its prompt names none
+
+#### Scenario: LangGraph4j
+- **WHEN** the agent runs with the variant `langgraph`
+- **THEN** the request offers the lookups of `graph`, and its prompt is that of `graph`, in the same version
 
 ### Requirement: One search can answer
 With the variant `one-search`, code SHALL search once with the question, within its limit to acts, and give the model the first provisions with their whole text, fenced as data, in one call without tools. The number of provisions SHALL be the setting `regulation.one-search.provisions`, from 1 to 20. The reply SHALL have the same form and checks as in the other variants: citations, one repair, "not found", outside act and notice.
@@ -267,3 +271,36 @@ Code SHALL write each pinpoint in the form of the act's format: "MiCA Art. 36(1)
 #### Scenario: Answer citing both laws
 - **WHEN** an answer cites `mica:50(1)` and `genius:4(a)(11)`
 - **THEN** the pinpoints are "MiCA Art. 50(1)" and "GENIUS Act § 4(a)(11)"
+
+### Requirement: LangGraph4j changes only the engine
+With the variant `langgraph`, a LangGraph4j graph SHALL run the loop: it asks the model, runs the lookups it asked for, and repeats until the run ends. For the same replies of the model it SHALL send the model the same requests as `graph`, with the model's reasoning and signatures unchanged.
+
+#### Scenario: Same requests
+- **WHEN** the model gives both variants the same replies, with reasoning, several lookups at once, an invalid answer or a reply without an answer
+- **THEN** both send the same request bodies
+
+#### Scenario: Second model
+- **WHEN** the first model is down and the second one answers with reasoning
+- **THEN** both variants send the second model the same request bodies
+
+### Requirement: Limits, checks and telemetry stay the same
+With the variant `langgraph`, limits, guards, the repair of an answer, citation checks, audit entries and metrics SHALL be those of `graph`. So SHALL the spans of model calls and lookups. The chat client's own span SHALL appear once per step instead of once per run.
+
+#### Scenario: Same outcomes
+- **WHEN** a run of `langgraph` reaches a limit, repeats a call, trips a guard, is refused by the model, or gives an invalid answer twice
+- **THEN** it ends with the outcome and code that `graph` ends with
+
+### Requirement: LangGraph4j stays invisible
+The library's own limit to steps SHALL never end a run, its steps SHALL run on the thread of the request, and none of its exceptions SHALL reach a client.
+
+#### Scenario: Many steps
+- **WHEN** `regulation.run.max-steps` allows more steps than the library does by default, and the run needs them
+- **THEN** the run answers
+
+#### Scenario: Failure in a step
+- **WHEN** both models are down
+- **THEN** the reply is status 503 with `AGL-REG-0002` and the run ID, as with `graph`
+
+#### Scenario: Trace
+- **WHEN** a question is asked
+- **THEN** the spans of model calls and lookups are under the span of the run, and the run counts once in the metrics

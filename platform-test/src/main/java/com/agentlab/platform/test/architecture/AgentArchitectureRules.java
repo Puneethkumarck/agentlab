@@ -71,6 +71,7 @@ public final class AgentArchitectureRules {
         domainIsFrameworkFree(base),
         domainUsesSpringOnlyForWiringAndTransactions(base),
         noSpringAiOrProviderSdkInDomainOrApplication(base),
+        noLangGraph4jInDomainOrApplication(base),
         domainUsesOnlyTheRunPackageOfThePlatform(base),
         entitiesStayInPersistenceAdapters(base),
         controllersStayInApplication(base),
@@ -144,6 +145,17 @@ public final class AgentArchitectureRules {
         .dependOnClassesThat()
         .resideInAnyPackage(SPRING_AI_AND_PROVIDER_SDKS)
         .because("AG-H1: Spring AI and provider SDKs belong in infrastructure")
+        .allowEmptyShould(true);
+  }
+
+  public static ArchRule noLangGraph4jInDomainOrApplication(String base) {
+    return noClasses()
+        .that()
+        .resideInAnyPackage(base + ".domain..", base + ".application..")
+        .should()
+        .dependOnClassesThat()
+        .resideInAPackage("org.bsc.langgraph4j..")
+        .because("AG-H1: LangGraph4j belongs in infrastructure, like Spring AI")
         .allowEmptyShould(true);
   }
 

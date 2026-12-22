@@ -15,8 +15,10 @@ import java.util.stream.Stream;
 
 import jakarta.validation.Validation;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class AnswerPropertiesTest {
@@ -27,6 +29,29 @@ class AnswerPropertiesTest {
   private static final Tools TOOLS = new Tools(4_000, 8, 200);
   private static final OneSearch ONE_SEARCH = new OneSearch(20);
   private static final Run RUN = new Run(10, 60_000, Duration.ofSeconds(120));
+
+  @ParameterizedTest
+  @CsvSource({"ONE_SEARCH, v3", "SEARCH, v1", "GRAPH, v2", "LANGGRAPH, v2"})
+  void shouldGiveEachVariantItsPrompt(Variant variant, String version) {
+    // when
+    var properties = new AnswerProperties(variant, PROMPT, TOOLS, ONE_SEARCH, RUN);
+
+    // then
+    assertThat(properties.systemVersion()).isEqualTo(version);
+  }
+
+  @Test
+  void shouldNeedNoPromptForLangGraph() {
+    // given
+    var validator = Validation.buildDefaultValidatorFactory().getValidator();
+
+    // when
+    var violations =
+        validator.validate(new AnswerProperties(Variant.LANGGRAPH, PROMPT, TOOLS, ONE_SEARCH, RUN));
+
+    // then
+    assertThat(violations).isEmpty();
+  }
 
   @ParameterizedTest
   @MethodSource
@@ -61,6 +86,21 @@ class AnswerPropertiesTest {
             new AnswerProperties(
                 Variant.GRAPH,
                 new Prompt(Map.of(Variant.SEARCH, "v1", Variant.GRAPH, "v2"), "v1", "v1"),
+                TOOLS,
+                ONE_SEARCH,
+                RUN),
+            "prompt.complete"),
+        arguments(
+            new AnswerProperties(
+                Variant.LANGGRAPH,
+                new Prompt(
+                    Map.of(
+                        Variant.ONE_SEARCH, "v3",
+                        Variant.SEARCH, "v1",
+                        Variant.GRAPH, "v2",
+                        Variant.LANGGRAPH, "v1"),
+                    "v1",
+                    "v1"),
                 TOOLS,
                 ONE_SEARCH,
                 RUN),

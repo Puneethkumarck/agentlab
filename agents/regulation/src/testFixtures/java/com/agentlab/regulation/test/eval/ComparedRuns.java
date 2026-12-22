@@ -8,7 +8,6 @@ import com.agentlab.platform.eval.EvalDataset;
 import com.agentlab.platform.eval.test.support.SavedRun;
 
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,9 +24,9 @@ record ComparedRuns(Map<EvalVariant, List<SavedRun>> byVariant) {
     var runs = folders.stream().map(SavedRun::new).toList();
     runs.forEach(run -> requireComplete(run, dataset));
     var byVariant = runs.stream().collect(groupingBy(run -> EvalVariant.of(run.about().variant())));
-    Arrays.stream(EvalVariant.values())
-        .forEach(
-            variant -> requireThree(variant, byVariant.getOrDefault(variant, List.of()).size()));
+    byVariant.keySet().forEach(ComparedRuns::requireCompared);
+    EvalVariant.COMPARED.forEach(
+        variant -> requireThree(variant, byVariant.getOrDefault(variant, List.of()).size()));
     runs.forEach(run -> requireAlike(run, sharedWith(run, runs.getFirst().about())));
     byVariant
         .values()
@@ -63,6 +62,14 @@ record ComparedRuns(Map<EvalVariant, List<SavedRun>> byVariant) {
     if (!missing.isEmpty()) {
       throw new IllegalArgumentException(
           "The run in %s lacks the questions %s".formatted(run.folder(), missing));
+    }
+  }
+
+  private static void requireCompared(EvalVariant variant) {
+    if (!EvalVariant.COMPARED.contains(variant)) {
+      throw new IllegalArgumentException(
+          "The comparison takes no runs of %s, only of %s"
+              .formatted(variant, EvalVariant.COMPARED));
     }
   }
 

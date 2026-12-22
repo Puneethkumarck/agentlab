@@ -21,7 +21,7 @@ public class RegulationTools implements ToolCallbackProvider {
         switch (properties.variant()) {
           case ONE_SEARCH -> AgentTools.from(finalAnswer.callback());
           case SEARCH -> AgentTools.from(provisions, finalAnswer.callback());
-          case GRAPH -> AgentTools.from(provisions, graph, finalAnswer.callback());
+          case GRAPH, LANGGRAPH -> AgentTools.from(provisions, graph, finalAnswer.callback());
         };
   }
 
