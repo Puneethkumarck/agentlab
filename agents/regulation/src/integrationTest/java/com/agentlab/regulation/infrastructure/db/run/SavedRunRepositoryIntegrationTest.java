@@ -4,12 +4,6 @@ import static com.agentlab.regulation.test.fixtures.QuestionFixtures.lantern;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import java.time.Duration;
-import java.util.List;
-import java.util.UUID;
-
-import javax.sql.DataSource;
-
 import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.regulation.RegulationIntegrationTest;
@@ -24,6 +18,12 @@ import com.agentlab.regulation.domain.answer.SavedRunRepository;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.domain.exceptions.RunStillGoingException;
 import com.agentlab.regulation.domain.exceptions.SavedRunTakenException;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
+import javax.sql.DataSource;
+
 import org.jooq.DSLContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

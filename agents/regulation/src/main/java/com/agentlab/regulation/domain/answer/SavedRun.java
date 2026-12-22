@@ -9,14 +9,22 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 public record SavedRun(
-    SavedRunId id, String questionHash, String versions, @Nullable AnswerRun outcome) {
+    SavedRunId id,
+    String questionHash,
+    String versions,
+    @Nullable AnswerRun outcome,
+    boolean isGoing) {
 
   public static SavedRun begun(SavedRunId id, Question question, String versions) {
-    return new SavedRun(id, hash(question), versions, null);
+    return new SavedRun(id, hash(question), versions, null, false);
   }
 
   public SavedRun endedWith(AnswerRun end) {
-    return new SavedRun(id, questionHash, versions, end);
+    return new SavedRun(id, questionHash, versions, end, false);
+  }
+
+  public SavedRun stillGoing() {
+    return new SavedRun(id, questionHash, versions, null, true);
   }
 
   public boolean asks(Question question) {

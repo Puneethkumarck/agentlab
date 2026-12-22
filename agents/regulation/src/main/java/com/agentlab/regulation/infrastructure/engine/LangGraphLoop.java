@@ -7,9 +7,11 @@ import com.agentlab.platform.advisor.ModelReplies;
 import com.agentlab.platform.guard.Guardrails;
 import com.agentlab.regulation.application.config.AnswerProperties;
 import com.agentlab.regulation.domain.answer.AnswerRun;
+import com.agentlab.regulation.domain.answer.RunHold;
 import com.agentlab.regulation.domain.answer.SavedRun;
 import com.agentlab.regulation.domain.answer.SavedRunId;
 import com.agentlab.regulation.domain.answer.SavedRunRepository;
+import com.agentlab.regulation.infrastructure.db.run.HeldRunSaver;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -29,7 +31,6 @@ import org.bsc.langgraph4j.GraphInterruptException;
 import org.bsc.langgraph4j.GraphRunnerException;
 import org.bsc.langgraph4j.RunnableConfig;
 import org.bsc.langgraph4j.StateGraph;
-import org.bsc.langgraph4j.checkpoint.PostgresSaverV2;
 import org.bsc.langgraph4j.state.StateSnapshot;
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.messages.AssistantMessage;
@@ -84,12 +85,7 @@ class LangGraphLoop {
                 Map.of(ASK, ASK, GraphDefinition.END, GraphDefinition.END))
             .compile(
                 CompileConfig.builder()
-                    .checkpointSaver(
-                        PostgresSaverV2.builder()
-                            .datasource(database)
-                            .stateSerializer(serializer)
-                            .createTables(false)
-                            .build())
+                    .checkpointSaver(HeldRunSaver.on(database, serializer))
                     .releaseThread(false)
                     .recursionLimit(aboveTheBudget(properties.run().maxSteps()))
                     .build());
@@ -99,31 +95,34 @@ class LangGraphLoop {
     return graph.stateOf(on(id).build()).map(StateSnapshot::state).map(LoopState::progress);
   }
 
-  AnswerRun answer(AnswerRunContext run, SavedRun saved) {
+  AnswerRun answer(AnswerRunContext run, SavedRun saved, RunHold hold) {
     if (!guardrails.checkInput(run.platform(), run.question().text())) {
       return run.outcome();
     }
-    savedRuns.begin(saved);
+    savedRuns.begin(saved, hold);
     return answer(
-        run,
-        saved.id(),
-        GraphInput.args(LoopState.goingOn(requests.firstMessages(run), run.progress())));
+        run, hold, GraphInput.args(LoopState.goingOn(requests.firstMessages(run), run.progress())));
   }
 
-  AnswerRun goOn(AnswerRunContext run, SavedRunId id) {
+  AnswerRun goOn(AnswerRunContext run, RunHold hold) {
     log.info("run {} goes on after {}", run.id(), run.platform().usage());
-    return answer(run, id, GraphInput.resume());
+    return answer(run, hold, GraphInput.resume());
   }
 
-  private AnswerRun answer(AnswerRunContext run, SavedRunId id, GraphInput input) {
-    var config = on(id).putMetadata(RUN, run).emitterExecutor(Runnable::run).build();
+  private AnswerRun answer(AnswerRunContext run, RunHold hold, GraphInput input) {
+    var config =
+        on(hold.id())
+            .putMetadata(RUN, run)
+            .putMetadata(HeldRunSaver.HOLD, hold)
+            .emitterExecutor(Runnable::run)
+            .build();
     try {
       graph.invoke(input, config);
     } catch (CompletionException wrapped) {
       throw causeOf(wrapped);
     }
     var ended = graph.stateOf(config).map(StateSnapshot::state).flatMap(LoopState::outcome);
-    ended.ifPresent(outcome -> savedRuns.end(id, outcome));
+    ended.ifPresent(outcome -> savedRuns.end(hold, outcome));
     return ended.orElseGet(run::outcome);
   }
 
@@ -216,6 +215,7 @@ class LangGraphLoop {
   private static boolean isALayerOfTheLibrary(Throwable failure) {
     return failure instanceof CompletionException
         || failure instanceof ExecutionException
-        || failure instanceof GraphRunnerException;
+        || failure instanceof GraphRunnerException
+        || failure.getClass() == RuntimeException.class;
   }
 }

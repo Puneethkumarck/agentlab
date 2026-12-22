@@ -72,6 +72,10 @@ regulation:
     max-steps: 10
     token-budget: 60000
     timeout: 120s
+  saved-runs:
+    # An ID is held for the run's timeout and this long, from each saved step on. A crashed run frees
+    # it only then, so the margin is the time that one slow model call may take past the timeout.
+    lease-margin: 2m
 
 application:
   api:

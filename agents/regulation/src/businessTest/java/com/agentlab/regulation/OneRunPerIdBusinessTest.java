@@ -10,13 +10,14 @@ import static com.agentlab.regulation.test.fixtures.QuestionFixtures.read;
 import static java.util.concurrent.CompletableFuture.supplyAsync;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.Duration;
-
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.test.postgres.SharedPostgres;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.regulation.test.config.OtherVariant;
 import com.agentlab.regulation.test.config.SavedRunRows;
+
+import java.time.Duration;
+
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -71,7 +72,7 @@ class OneRunPerIdBusinessTest extends BusinessTest {
                 null));
     assertThat(first.join().outcome()).isEqualTo(RunOutcome.NOT_FOUND);
     assertThat(anthropic.messageRequests()).hasSize(1);
-    assertThat(rows.stepsOf("twice")).containsExactly("__START__", "ask");
+    assertThat(rows.stepsOf("twice")).containsExactly("__START__", "ask", "look-up");
   }
 
   @Test
@@ -119,7 +120,9 @@ class OneRunPerIdBusinessTest extends BusinessTest {
   void shouldSaveNothingMoreOfARunWhoseIdWasTakenOver() {
     // given
     anthropic.stubSlowConversation(
-        SLOW, read("toolu_1", "lantern:1"), read("toolu_2", "lantern:3(1)(a)"),
+        SLOW,
+        read("toolu_1", "lantern:1"),
+        read("toolu_2", "lantern:3(1)(a)"),
         claims("toolu_3", "lantern:3(1)(a)"));
     var slow = supplyAsync(() -> agent.refused(QUESTION, "taken-over"));
     anthropic.awaitRequests(1);

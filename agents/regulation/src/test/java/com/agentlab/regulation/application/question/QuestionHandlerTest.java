@@ -133,8 +133,7 @@ class QuestionHandlerTest {
     // given
     var other = new Question("What is a bell?", List.of("lamps"));
     given(engine.savesRuns()).willReturn(true);
-    given(savedRuns.find(ID))
-        .willReturn(Optional.of(SavedRun.begun(ID, other, "v1").stillGoing()));
+    given(savedRuns.find(ID)).willReturn(Optional.of(SavedRun.begun(ID, other, "v1").stillGoing()));
 
     // when
     var thrown = catchThrowable(() -> handler.ask(QUESTION, ID));

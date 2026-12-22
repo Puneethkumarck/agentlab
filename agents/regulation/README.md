@@ -317,9 +317,10 @@ The last two are the graph. With `REGULATION_VARIANT=search` the agent has only 
 - A run that stopped because the time was up, no model was available or the agent went down goes on from its last saved step when you send the same ID and question again. No model reply that was saved is paid for twice. The run keeps what it had read and the steps and tokens it had used, and gets fresh time.
 - A run that has ended gives its saved outcome again, without asking the model.
 - A run that has not ended starts anew when a model (the second one included), the prompt or the corpus has changed since.
+- An ID whose run is still going is refused, on every instance of the agent, so two runs never mix. After a crash the ID stays held for up to 4 minutes (the run's timeout and `regulation.saved-runs.lease-margin`), and then the run can go on.
 - An ID that belongs to another question, or to other acts, is refused. So is any ID while another variant is in use.
 
-Without an ID, the run is saved under its `runId`, which then works as a `savedRunId` too. A question that the guard stops is not saved. Saved runs hold the question, what was looked up and the answer, and nothing deletes them yet ([#313](https://github.com/Puneethkumarck/agentlab/issues/313)). Do not send one ID twice at the same time: the two runs would mix ([#312](https://github.com/Puneethkumarck/agentlab/issues/312)).
+Without an ID, the run is saved under its `runId`, which then works as a `savedRunId` too. A question that the guard stops is not saved. Saved runs hold the question, what was looked up and the answer, and nothing deletes them yet ([#313](https://github.com/Puneethkumarck/agentlab/issues/313)).
 
 A question longer than the search takes is searched for by its beginning. The setting `regulation.one-search.provisions` holds the number of provisions. It is 20, the most that the search returns, because [the first 20 hold more of what an answer needs than the first 5](evals/retrieval-report.md), and their text is still at most about 29,000 characters.
 
