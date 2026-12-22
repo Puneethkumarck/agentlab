@@ -35,7 +35,6 @@ public final class CourseFixtures {
         .build();
   }
 
-  /** The course in src/testFixtures/course/kites.yaml. */
   public static Course kiteCourse() {
     var wind =
         Concept.builder()

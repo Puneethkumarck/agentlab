@@ -6,7 +6,6 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
-/** What the file leaves out is empty here, so that the domain can say which concept lacks it. */
 record CourseFile(@Nullable String title, @Nullable List<Entry> concepts) {
 
   CourseFile {
