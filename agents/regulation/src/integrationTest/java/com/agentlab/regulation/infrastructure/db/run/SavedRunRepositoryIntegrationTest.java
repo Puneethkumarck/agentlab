@@ -18,6 +18,7 @@ import com.agentlab.regulation.domain.answer.SavedRunRepository;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.domain.exceptions.RunStillGoingException;
 import com.agentlab.regulation.domain.exceptions.SavedRunTakenException;
+import com.agentlab.regulation.test.config.SavedSteps;
 
 import java.time.Duration;
 import java.util.List;
@@ -164,6 +165,23 @@ class SavedRunRepositoryIntegrationTest extends RegulationIntegrationTest {
   }
 
   @Test
+  void shouldKeepTheStoppedRunOfAnotherQuestion() throws Exception {
+    // given
+    repository.begin(RUN, FIRST);
+    steps.save(FIRST);
+    repository.free(FIRST);
+    var other = SavedRun.begun(ID, new Question("Why not?", List.of()), "v1");
+
+    // when
+    var thrown = catchThrowable(() -> repository.begin(other, SECOND));
+
+    // then
+    assertThat(thrown).isInstanceOf(SavedRunTakenException.class);
+    assertThat(repository.find(ID)).contains(RUN);
+    assertThat(steps.count()).isOne();
+  }
+
+  @Test
   void shouldNotTakeOverARunThatIsHeld() {
     // given
     repository.begin(RUN, FIRST);
@@ -209,7 +227,7 @@ class SavedRunRepositoryIntegrationTest extends RegulationIntegrationTest {
     steps.save(FIRST);
 
     // then
-    assertThat(repository.find(ID)).contains(RUN.stillGoing());
+    assertThat(steps.secondsHeld(ID)).isBetween(3_500, 3_600);
     assertThat(steps.count()).isOne();
   }
 

@@ -80,6 +80,15 @@ public final class SavedRunRows {
         .update();
   }
 
+  public int secondsHeld(String id) {
+    return database
+        .sql(
+            "SELECT extract(epoch FROM held_until - now())::int FROM regulation.saved_run WHERE id = ?")
+        .param(id)
+        .query(Integer.class)
+        .single();
+  }
+
   public void letTheLeaseRunOut(String id) {
     database
         .sql("UPDATE regulation.saved_run SET held_until = now() WHERE id = ?")

@@ -13,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.test.postgres.SharedPostgres;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
+import com.agentlab.regulation.api.model.ApiError;
 import com.agentlab.regulation.test.config.OtherVariant;
 import com.agentlab.regulation.test.config.SavedRunRows;
 
@@ -21,13 +22,17 @@ import java.time.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 class OneRunPerIdBusinessTest extends BusinessTest {
 
-  private static final Duration SLOW = Duration.ofSeconds(1);
+  private static final Duration SLOW = Duration.ofSeconds(3);
+  private static final ApiError STILL_GOING =
+      apiError(
+          "AGL-REG-0202",
+          "Conflict",
+          "A run with this savedRunId is still going; send it again once that run has ended",
+          null);
 
   private static OtherVariant agent;
   private static OtherVariant otherInstance;
@@ -57,19 +62,15 @@ class OneRunPerIdBusinessTest extends BusinessTest {
     anthropic.stubSlowConversation(SLOW, notFound("toolu_1", "the fee"));
     var first = supplyAsync(() -> agent.ask(QUESTION, "twice"));
     anthropic.awaitRequests(1);
+    var secondsHeld = rows.secondsHeld("twice");
 
     // when
     var second = otherInstance.refused(QUESTION, "twice");
 
     // then
     assertThat(second.getStatusCode().value()).isEqualTo(409);
-    assertThat(second.getBody())
-        .isEqualTo(
-            apiError(
-                "AGL-REG-0202",
-                "Conflict",
-                "A run with this savedRunId is still going; send it again once that run has ended",
-                null));
+    assertThat(second.getBody()).isEqualTo(STILL_GOING);
+    assertThat(secondsHeld).isBetween(200, 240);
     assertThat(first.join().outcome()).isEqualTo(RunOutcome.NOT_FOUND);
     assertThat(anthropic.messageRequests()).hasSize(1);
     assertThat(rows.stepsOf("twice")).containsExactly("__START__", "ask", "look-up");
@@ -96,24 +97,41 @@ class OneRunPerIdBusinessTest extends BusinessTest {
     assertThat(anthropic.messageRequests()).hasSize(3);
   }
 
-  @ParameterizedTest
-  @CsvSource({"3600, 409", "-1, 200"})
-  void shouldFreeTheIdOfADeadProcessOnceItsLeaseHasRunOut(int secondsLeft, int status) {
+  @Test
+  void shouldKeepTheIdOfADeadProcessWhileItsLeaseRuns() {
     // given
-    var id = "dead" + secondsLeft;
+    anthropic.stubFailure(500);
+    agent.refused(QUESTION, "dead");
+    rows.leaveHeld("dead", 3_600);
+    SharedWireMock.server().resetAll();
+
+    // when
+    var refused = otherInstance.refused(QUESTION, "dead");
+
+    // then
+    assertThat(refused.getStatusCode().value()).isEqualTo(409);
+    assertThat(refused.getBody()).isEqualTo(STILL_GOING);
+    assertThat(anthropic.messageRequests()).isEmpty();
+  }
+
+  @Test
+  void shouldGoOnFromTheLastStepOnceTheLeaseOfADeadProcessHasRunOut() {
+    // given
     anthropic.stubFailure(500);
     anthropic.stubConversation(read("toolu_1", "lantern:3(1)(a)"));
-    agent.refused(QUESTION, id);
-    rows.leaveHeld(id, secondsLeft);
+    agent.refused(QUESTION, "dead-for-long");
+    rows.leaveHeld("dead-for-long", -1);
     SharedWireMock.server().resetAll();
     anthropic.stubConversation(claims("toolu_2", "lantern:3(1)(a)"));
 
     // when
-    var response = otherInstance.refused(QUESTION, id);
+    var response = otherInstance.ask(QUESTION, "dead-for-long");
 
     // then
-    assertThat(response.getStatusCode().value()).isEqualTo(status);
-    assertThat(anthropic.messageRequests()).hasSize(status == 200 ? 1 : 0);
+    assertThat(response).isEqualTo(answered(response.runId(), TEST_CITED));
+    assertThat(anthropic.messageRequests()).hasSize(1);
+    assertThat(anthropic.messageRequests().getFirst().get("messages").toString())
+        .contains("toolu_1");
   }
 
   @Test
@@ -134,7 +152,7 @@ class OneRunPerIdBusinessTest extends BusinessTest {
     // then
     assertThat(response).isEqualTo(answered(response.runId(), TEST_CITED));
     assertThat(slow.join().getStatusCode().value()).isEqualTo(409);
-    assertThat(slow.join().getBody().code()).isEqualTo("AGL-REG-0202");
+    assertThat(slow.join().getBody()).isEqualTo(STILL_GOING);
     assertThat(anthropic.messageRequests()).hasSize(3);
     assertThat(anthropic.messageRequests().getLast().get("messages").toString())
         .contains("toolu_2")

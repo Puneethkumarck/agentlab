@@ -1,6 +1,8 @@
-package com.agentlab.regulation.infrastructure.db.run;
+package com.agentlab.regulation.test.config;
 
 import com.agentlab.regulation.domain.answer.RunHold;
+import com.agentlab.regulation.domain.answer.SavedRunId;
+import com.agentlab.regulation.infrastructure.db.run.HeldRunSaver;
 
 import java.util.Map;
 import javax.sql.DataSource;
@@ -11,9 +13,9 @@ import org.bsc.langgraph4j.serializer.std.ObjectStreamStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
 import org.jooq.DSLContext;
 
-record SavedSteps(DataSource dataSource, DSLContext database) {
+public record SavedSteps(DataSource dataSource, DSLContext database) {
 
-  void save(RunHold hold) throws Exception {
+  public void save(RunHold hold) throws Exception {
     var step =
         Checkpoint.builder().nodeId("ask").nextNodeId("look-up").state(Map.of("a", "b")).build();
     HeldRunSaver.on(dataSource, new ObjectStreamStateSerializer<>(AgentState::new))
@@ -25,7 +27,17 @@ record SavedSteps(DataSource dataSource, DSLContext database) {
             step);
   }
 
-  int count() {
+  public int count() {
     return database.fetchCount(database.selectFrom("regulation.lg4jcheckpoint"));
+  }
+
+  public int secondsHeld(SavedRunId id) {
+    return database
+        .resultQuery(
+            """
+            SELECT extract(epoch FROM held_until - now())::int FROM regulation.saved_run WHERE id = ?
+            """,
+            id.value())
+        .fetchSingleInto(Integer.class);
   }
 }

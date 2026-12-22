@@ -275,6 +275,8 @@ class SavedRunsBusinessTest extends BusinessTest {
     anthropic.stubConversation(notFound("toolu_1", "the fee"));
     var first = agent.ask(QUESTION, "taken");
 
+    var otherActs = agent.refused(QUESTION, "taken", "lantern");
+
     // when
     var refused = agent.refused("What is a lantern?", "taken");
 
@@ -287,7 +289,7 @@ class SavedRunsBusinessTest extends BusinessTest {
                 "Conflict",
                 "savedRunId belongs to another question, or to the same one about other acts",
                 null));
-    assertThat(agent.refused(QUESTION, "taken", "lantern").getStatusCode().value()).isEqualTo(409);
+    assertThat(otherActs.getBody()).isEqualTo(refused.getBody());
     assertThat(agent.ask(QUESTION, "taken")).isEqualTo(first);
     assertThat(anthropic.messageRequests()).hasSize(1);
   }
