@@ -15,14 +15,13 @@ A provision is the unit of search, with the title of its article in front. This 
 - **A hosted embedding model.** Probably better at ranking. It needs a second provider and key, and no test could run without recordings. The first thing to try if the free retrieval report stays under its bar.
 - **`bge-small-en-v1.5` unquantised.** 133 MB, too large for GitHub and not packaged. Rejected.
 - **A reranker from the start (AG-C8).** `bge-reranker-base` is 1.1 GB. A small one is about 23 MB and would need a home. It gets its own ticket, measured against the report without it.
-
-- **`ts_rank` divided by the length, or by its log.** One function call, and as good in the merged list on our questions. It has no weight for rare words, so what is common in one act counts as much as what is rare in it. Rejected.
-- **A smaller weight for words, or longer lists, in the merge.** Measured with the word ranking (#261): the results go up and down by a few provisions without a trend. Left as it is.
+- **`ts_rank` divided by the length.** One function call, and slightly better in the merged list on our questions: 15 against 14 among the first 5, and 21 against 19 among the first 20. Rejected all the same: it has no weight for rare words, finds fewer than half as many by words alone among the first 5 (4 against 10), and a lead of one or two provisions on 21 questions is too small to choose by.
+- **Half the weight for words in the merge.** Finds more on our questions: 16 and 21. Rejected, because a provision found only by its words would then come after all 20 found by meaning, so a search that returns 20 would never show it. Finding what the meaning misses is what the words are for.
+- **Longer lists before the merge.** 15 and 21 with lists of 50, 15 and 18 without a limit: up and down, without a trend. Left at 20.
 
 ## Consequences
 
-- The merged list still finds less than the search by meaning alone: 14 against 17 of 38 among the first 5, and 19 against 21 among the first 20. No way tried changed that for the first 5. The words stay for exact terms, which these questions hardly test; a better order is the reranker's task.
-- A search reads the words of every provision it searches, which takes about 30 ms for MiCA. It grows with the corpus.
-
 - Another model or another way to split provisions means embedding the corpus again. The corpus hash covers both, so this happens at the next start.
 - The agent's image grows by about 140 MB for the model and its native libraries.
+- The merged list finds less than the search by meaning alone: 14 against 17 of 38 among the first 5, and 19 against 21 among the first 20. No way tried reached 17; some reached 21, and we gave that up for the reasons above. A better order is the reranker's task.
+- A search reads the words of every provision it searches, which takes about 30 ms for MiCA. It grows with the corpus.

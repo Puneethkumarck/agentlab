@@ -18,6 +18,9 @@ Lists of 20, equal weight, as in ADR-0003:
 | **BM25 (k1 = 1.2, b = 0.75)** | **14** | **19** | **10** | **13** | **4 / 6** |
 | BM25 without weight for rare words | 13 | 19 | 9 | 12 | 3 / 6 |
 | BM25 without correction for length | 12 | 19 | 9 | 12 | 4 / 6 |
+| BM25 with repetitions counted in full | 13 | 19 | 5 | 12 | 3 / 6 |
+| Only the damping of repetitions | 12 | 19 | 8 | 11 | 4 / 6 |
+| Plain count of the words | 9 | 19 | 1 | 5 | 2 / 6 |
 
 Longer lists before the merge (merged 5 / merged 20):
 
@@ -37,14 +40,14 @@ BM25 with a smaller weight for words in the merge (merged 5 / merged 20):
 ## Decisions
 
 - **BM25 with its textbook parameters.** The merged numbers cannot choose between it and `ts_rank` with a correction for length: they differ by one or two provisions on 21 questions. The reason is that BM25 takes its weights from the corpus. "Token" is in most of MiCA and says little there; in another act it may be rare. The weights follow when #251 and #252 add acts, without a setting to tune. `ts_rank` has no such weight.
-- **What helped.** Most of the gain comes from counting repetitions less and less, not from the correction for length: without that correction, or without the weight for rare words, the word search finds one provision fewer. Both stay, because they are part of the method and cost nothing.
+- **What helped.** Mostly counting repetitions less and less. A plain count finds 1 provision by words among the first 5, damping alone finds 8, and all of BM25 finds 10. Without the correction for length, or without the weight for rare words, it finds 9. In the merged list the two are worth 2 and 1.
 - **The counts come from the searched acts.** They are taken from the same filtered rows as the ranking, so a search in one act is not changed by another act.
-- **The merge stays as ADR-0003 has it.** Longer lists go up and down without a trend. With lists of 20 and a weight of 0.5 or less, a provision found only by words can never pass one found by meaning, so "21 of 21" is true by construction.
-- **The lexemes are read from the stored `tsvector`.** Its positions give the counts, so no new column and no migration. A word counts at most 256 times, which no provision reaches.
+- **The merge stays as ADR-0003 has it.** Longer lists go up and down without a trend. A weight of 0.5 with lists of 20 does find more, 16 and 21 against 14 and 19. But a provision found only by words then comes after all 20 found by meaning (0.5 / 61 is less than 1 / 80), so a search that returns 20 never shows it. The 21 is then meaning alone in another order, and the words could no longer add what the meaning misses.
+- **The lexemes are read from the stored `tsvector`.** Its positions give the counts, so no new column and no migration. A word counts at most 255 times, which no searched text reaches.
 
 ## Where it falls short
 
-The merged list finds 14 among the first 5 and 19 among the first 20; meaning alone finds 17 and 21. None of the ways tried reaches 17. The reasons:
+The merged list finds 14 among the first 5 and 19 among the first 20; meaning alone finds 17 and 21. None of the ways tried reaches 17. Some reach 21 or more: `ts_rank` with 2, longer lists, and a smaller weight. They are not chosen, for the reasons above. Why the merged list falls short:
 
 - Merging two lists of equal weight gives half of the places to each. Where the words mislead, they push out what the meaning found.
 - The questions are in plain words ("earn", "coin") that the law does not use ("grant", "token"), which suits the search by meaning.
