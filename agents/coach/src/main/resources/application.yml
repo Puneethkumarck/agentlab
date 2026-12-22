@@ -53,7 +53,7 @@ coach:
     file: ${COACH_COURSE_FILE:course/course.yaml}
   turn:
     prompt:
-      system-version: v2
+      system-version: v3
       turn-version: v1
       summary-version: v1
       memory-check-version: v1
