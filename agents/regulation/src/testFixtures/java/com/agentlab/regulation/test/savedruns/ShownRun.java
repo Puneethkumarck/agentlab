@@ -29,6 +29,8 @@ record ShownRun(ListedRun run, String begun, List<SavedStep> steps, boolean isRe
     blocks.add(about());
     if (!isReadable) {
       blocks.add("The steps cannot be read: another version of the agent saved them.");
+    } else if (steps.isEmpty()) {
+      blocks.add("No step is saved.");
     }
     for (var number = 0; number < steps.size(); number++) {
       blocks.addAll(blocksOf(number, steps.get(number)));
@@ -45,18 +47,26 @@ record ShownRun(ListedRun run, String begun, List<SavedStep> steps, boolean isRe
     lines.add("- Acts: " + run.actKeys());
     lines.add("- Began: " + begun);
     lines.add("- Outcome: " + outcome());
-    if (!steps.isEmpty()) {
-      var last = steps.getLast();
-      lines.add(
-          "- Used: %d model calls, %d tokens".formatted(last.modelCalls(), last.tokensSoFar()));
-    }
+    lines.add("- Used: " + used());
     return String.join("\n", lines);
   }
 
+  private String used() {
+    if (steps.isEmpty()) {
+      return "unknown";
+    }
+    var last = steps.getLast();
+    return "%d model calls, %d tokens".formatted(last.modelCalls(), last.tokensSoFar());
+  }
+
   private String outcome() {
-    return run.outcome() == null && !run.isGoing()
-        ? run.state() + ", the same ID and question go on from here"
-        : run.state();
+    return switch (run.state()) {
+      case ListedRun.STOPPED ->
+          run.state()
+              + ", the same ID and question go on from here unless the agent has changed since";
+      case ListedRun.UNREADABLE -> run.state() + ", another version of the agent saved it";
+      default -> run.state();
+    };
   }
 
   private static List<String> blocksOf(int number, SavedStep step) {
@@ -65,11 +75,16 @@ record ShownRun(ListedRun run, String begun, List<SavedStep> steps, boolean isRe
     }
     var blocks = new ArrayList<String>();
     blocks.add("## Step %d: %s".formatted(number, title(step)));
-    if (step.isLate()) {
-      blocks.add("The time was up before this reply came. It is kept for when the run goes on.");
-    }
-    if (step.added().isEmpty()) {
-      blocks.add("Nothing came back.");
+    switch (step.reply()) {
+      case LATE ->
+          blocks.add(
+              "The time was up before this reply came. It is kept for when the run goes on.");
+      case OF_THE_STEP_BEFORE -> blocks.add("The run went on with the reply of the step before.");
+      case IN_TIME -> {
+        if (step.added().isEmpty()) {
+          blocks.add("Nothing came back.");
+        }
+      }
     }
     step.added().stream().flatMap(ShownRun::blocksOf).forEach(blocks::add);
     return List.copyOf(blocks);
@@ -79,9 +94,13 @@ record ShownRun(ListedRun run, String begun, List<SavedStep> steps, boolean isRe
     if (!step.node().equals(ASK)) {
       return "look up";
     }
-    return step.isLate()
-        ? "ask the model (%d tokens, counted once the run goes on)".formatted(step.tokens())
-        : "ask the model (%d tokens)".formatted(step.tokens());
+    var title =
+        switch (step.reply()) {
+          case LATE -> "ask the model (%d tokens, counted once the run goes on)";
+          case OF_THE_STEP_BEFORE -> "go on (%d tokens)";
+          case IN_TIME -> "ask the model (%d tokens)";
+        };
+    return title.formatted(step.tokens());
   }
 
   private static Stream<String> blocksOf(Message message) {

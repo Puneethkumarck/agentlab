@@ -5,6 +5,8 @@ import static java.util.stream.Collectors.joining;
 import com.agentlab.regulation.infrastructure.engine.SavedStep;
 import com.agentlab.regulation.infrastructure.engine.SavedStepReader;
 
+import lombok.extern.slf4j.Slf4j;
+
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.FileAlreadyExistsException;
@@ -16,6 +18,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.regex.Pattern;
@@ -26,11 +29,11 @@ import org.springframework.core.NestedExceptionUtils;
 import org.springframework.jdbc.CannotGetJdbcConnectionException;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
+@Slf4j
 public final class SavedRunsCommand {
 
   private static final String FILE = "--file=";
   private static final Pattern CONTROL = Pattern.compile("[\\p{Cc}&&[^\n\t]]");
-  private static final Pattern SPACE = Pattern.compile("\\s+");
 
   private final DataSource database;
   private final ListedRuns runs;
@@ -53,23 +56,22 @@ public final class SavedRunsCommand {
     return database;
   }
 
-  public void run(List<String> arguments) {
+  public void run(List<String> arguments) throws Exception {
     if (arguments.equals(List.of("list"))) {
       checkTheDatabase();
       out.print(safe(list(runs.newestFirst())));
       return;
     }
-    var files = arguments.stream().filter(argument -> argument.startsWith(FILE)).toList();
-    var words = arguments.stream().filter(argument -> !argument.startsWith("--")).toList();
-    if (words.size() != 2
-        || !words.getFirst().equals("show")
-        || files.size() > 1
-        || words.size() + files.size() != arguments.size()) {
+    var options = arguments.stream().skip(2).toList();
+    if (arguments.size() < 2
+        || !arguments.getFirst().equals("show")
+        || options.size() > 1
+        || !options.stream().allMatch(option -> option.startsWith(FILE))) {
       throw new IllegalArgumentException("Use: list | show <id> [--file=<path>]");
     }
     checkTheDatabase();
-    var shown = safe(show(words.getLast()));
-    files.stream()
+    var shown = safe(show(arguments.get(1)));
+    options.stream()
         .map(file -> Path.of(file.substring(FILE.length())).toAbsolutePath())
         .findFirst()
         .ifPresentOrElse(file -> write(file, shown), () -> out.print(shown));
@@ -101,15 +103,11 @@ public final class SavedRunsCommand {
             Stream.of(line.formatted("Began", "ID", "Outcome", "Question")),
             listed.stream()
                 .map(run ->
-                    line.formatted(
-                        at(run.begunAt()),
-                        run.id(),
-                        run.state(),
-                        SPACE.matcher(run.questionText()).replaceAll(" "))))
+                    line.formatted(at(run.begunAt()), run.id(), run.state(), run.questionText())))
         .collect(joining());
   }
 
-  private String show(String id) {
+  private String show(String id) throws Exception {
     var run =
         runs.find(id)
             .orElseThrow(() ->
@@ -120,15 +118,25 @@ public final class SavedRunsCommand {
         .asMarkdown();
   }
 
-  private Optional<List<SavedStep>> stepsOf(String id) {
+  private Optional<List<SavedStep>> stepsOf(String id) throws Exception {
+    var reader = new SavedStepReader(database);
     try {
-      return Optional.of(new SavedStepReader(database).stepsOf(id));
-    } catch (Exception failure) {
-      if (NestedExceptionUtils.getMostSpecificCause(failure) instanceof SQLException) {
-        throw new IllegalStateException("The steps could not be fetched", failure);
+      return Optional.of(reader.stepsOf(id));
+    } catch (RuntimeException failure) {
+      if (comesFromPostgres(failure)) {
+        throw new IllegalArgumentException(
+            "Postgres did not give the steps: "
+                + NestedExceptionUtils.getMostSpecificCause(failure).getMessage(),
+            failure);
       }
+      log.warn("The steps of the saved run {} cannot be read", id, failure);
       return Optional.empty();
     }
+  }
+
+  private static boolean comesFromPostgres(Throwable failure) {
+    return Stream.iterate(failure, Objects::nonNull, Throwable::getCause)
+        .anyMatch(SQLException.class::isInstance);
   }
 
   private void write(Path file, String shown) {

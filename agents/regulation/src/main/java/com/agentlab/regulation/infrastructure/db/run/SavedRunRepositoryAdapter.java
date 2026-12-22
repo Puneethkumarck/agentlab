@@ -49,6 +49,7 @@ public class SavedRunRepositoryAdapter implements SavedRunRepository {
 
   private static final Field<Boolean> IS_GOING = field(HELD_UNTIL.gt(currentOffsetDateTime()));
 
+  private static final String NOT_STORABLE = "\0";
   private static final Duration GRACE_AFTER_A_LEASE = Duration.ofDays(1);
 
   private final DSLContext database;
@@ -71,7 +72,7 @@ public class SavedRunRepositoryAdapter implements SavedRunRepository {
 
   @Override
   public void begin(SavedRun run, RunHold hold) {
-    var asked = Objects.requireNonNull(run.question(), "a run begins with its question");
+    var asked = questionOf(run);
     var begun =
         database.transactionResult(configuration -> {
           var transaction = configuration.dsl();
@@ -83,7 +84,7 @@ public class SavedRunRepositoryAdapter implements SavedRunRepository {
           return transaction
               .insertInto(RUNS)
               .set(ID, run.id().value())
-              .set(QUESTION, asked.text())
+              .set(QUESTION, storable(asked))
               .set(ACTS, asked.acts().toArray(String[]::new))
               .set(QUESTION_HASH, run.questionHash())
               .set(VERSIONS, run.versions())
@@ -99,9 +100,12 @@ public class SavedRunRepositoryAdapter implements SavedRunRepository {
 
   @Override
   public void takeOver(SavedRun run, RunHold hold) {
+    var asked = questionOf(run);
     var taken =
         database
             .update(RUNS)
+            .set(QUESTION, storable(asked))
+            .set(ACTS, asked.acts().toArray(String[]::new))
             .set(HELD_BY, hold.holder())
             .set(HELD_UNTIL, endOf(hold.lease()))
             .where(isOpenTo(hold))
@@ -148,6 +152,14 @@ public class SavedRunRepositoryAdapter implements SavedRunRepository {
         .where(BEGUN_AT.lt(before(Duration.ofDays(days))))
         .and(isFreeFor(GRACE_AFTER_A_LEASE))
         .execute();
+  }
+
+  private static Question questionOf(SavedRun run) {
+    return Objects.requireNonNull(run.question(), "a run begins and goes on with its question");
+  }
+
+  private static String storable(Question question) {
+    return question.text().replace(NOT_STORABLE, "");
   }
 
   private static @Nullable Question questionOf(@Nullable String text, String @Nullable [] acts) {

@@ -16,7 +16,7 @@ The library's store returns the steps of a run, each with the whole conversation
 
 **A step shows what it added.** Each saved state holds all messages so far, so the command prints those that the step before did not have.
 
-**The code is in `testFixtures`, with a small main class in the `eval` source set,** as for the reports: tests can call it, and it is not part of the agent. Reading the state needs the engine's own serializer, so that part lives in the engine's package.
+**The code and its main class are in `testFixtures`,** so that a test can also start it as a program. The Gradle task uses the class path of the `eval` source set, as the reports do. Tests can call it, and it is not part of the agent. Reading the state needs the engine's own serializer, so that part lives in the engine's package.
 
 **Control characters are left out,** because questions come from other people and the output goes to a terminal.
 
@@ -24,5 +24,5 @@ The library's store returns the steps of a run, each with the whole conversation
 
 ## Risks / Trade-offs
 
-- A state saved by another version of the library may not be readable → the command says so and shows the rest.
+- A state saved by another version of the library may not be readable → the command says so and shows the rest. The library reads all steps of a run at once, so one unreadable step hides the others.
 - The model's reasoning is not shown, though it is saved → its text is often empty or withheld by the provider.

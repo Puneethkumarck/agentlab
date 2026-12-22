@@ -25,18 +25,31 @@ public final class SavedStepReader {
     var steps = new ArrayList<SavedStep>();
     var messagesBefore = 0;
     var tokensBefore = 0L;
+    var wasLate = false;
     for (var checkpoint : saved) {
       var state = serializer.stateOf(checkpoint.getState());
-      var step = step(checkpoint, state, messagesBefore, tokensBefore);
+      var step = step(checkpoint, state, messagesBefore, tokensBefore, wasLate);
       steps.add(step);
       messagesBefore = state.messages().size();
       tokensBefore = step.tokensSoFar();
+      wasLate = state.lateReply() != null;
     }
     return steps;
   }
 
+  private static SavedStep.Reply replyOf(boolean isLate, boolean wasLate) {
+    if (isLate) {
+      return SavedStep.Reply.LATE;
+    }
+    return wasLate ? SavedStep.Reply.OF_THE_STEP_BEFORE : SavedStep.Reply.IN_TIME;
+  }
+
   private static SavedStep step(
-      Checkpoint checkpoint, LoopState state, int messagesBefore, long tokensBefore) {
+      Checkpoint checkpoint,
+      LoopState state,
+      int messagesBefore,
+      long tokensBefore,
+      boolean wasLate) {
     var messages = state.messages();
     var added =
         new ArrayList<Message>(
@@ -45,6 +58,8 @@ public final class SavedStepReader {
     var late = state.lateReply();
     if (late != null) {
       added.add(late.message());
+    } else if (wasLate && !added.isEmpty()) {
+      added.removeFirst();
     }
     return new SavedStep(
         checkpoint.getNodeId(),
@@ -52,6 +67,6 @@ public final class SavedStepReader {
         used.steps(),
         used.tokens(),
         late == null ? used.tokens() - tokensBefore : late.tokens(),
-        late != null);
+        replyOf(late != null, wasLate));
   }
 }

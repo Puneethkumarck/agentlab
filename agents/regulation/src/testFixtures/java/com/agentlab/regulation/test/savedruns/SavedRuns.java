@@ -7,7 +7,7 @@ public final class SavedRuns {
 
   private SavedRuns() {}
 
-  public static void main(String[] args) {
+  public static void main(String[] args) throws Exception {
     var database =
         SavedRunsCommand.database(
             "jdbc:postgresql://%s:%s/%s"

@@ -372,9 +372,9 @@ The most a question has used in the evals is 55,324 tokens, for one that ended a
 ./gradlew -q :agents:regulation:savedRuns --args="show <id> --file=build/run.md" # the same, in a new file
 ```
 
-`list` gives when each run began, its ID, its outcome and its question. `GOING` is a run that still holds its ID, and `STOPPED` one that ended without an outcome. `show` gives what the model asked for in each step, what each lookup returned, the tokens of each model call, and at the end the answer with the provisions it cites. A path is taken from `agents/regulation`, and a file that exists is never overwritten.
+`list` gives when each run began, its ID, its outcome and its question. `GOING` is a run that still holds its ID, `STOPPED` one that broke off and can go on, and `UNREADABLE` one whose outcome another version of the agent saved. `show` gives what the model asked for in each step, what each lookup returned, the tokens of each model call, and at the end the answer with the provisions it cites. A path is taken from `agents/regulation`, and a file that exists is never overwritten.
 
-It uses the same `DATABASE_*` settings as the agent, and the agent must have started once on that database. The question of a run saved before 22 December 2026 was not kept, so it shows as `(not kept)`. The model's reasoning is saved but not shown.
+It uses the same `DATABASE_*` settings as the agent, and the agent must have started once on that database. The question of a run saved before 22 December 2026 was not kept, so it shows as `(not kept)` unless the run has gone on since. Times are local, and control characters are left out. The model's reasoning is saved but not shown.
 
 ## Search
 

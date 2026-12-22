@@ -48,7 +48,7 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldListTheRunsTheNewestFirst() {
+  void shouldListTheRunsTheNewestFirst() throws Exception {
     // given
     try (var agent = OtherVariant.startOn(database, "langgraph")) {
       anthropic.stubConversation(notFound("toolu_1", "the fee"));
@@ -81,7 +81,7 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldSayThatNoRunIsSaved() {
+  void shouldSayThatNoRunIsSaved() throws Exception {
     // given
     OtherVariant.startOn(database, "langgraph").close();
 
@@ -93,7 +93,7 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldShowAnAnsweredRunStepByStep() {
+  void shouldShowAnAnsweredRunStepByStep() throws Exception {
     // given
     anthropic.stubConversation(
         withUsage(read("toolu_1", "lantern:3(1)(a)"), 900, 100),
@@ -151,7 +151,7 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldChangeNothingAndAskNoModel() {
+  void shouldChangeNothingAndAskNoModel() throws Exception {
     // given
     anthropic.stubConversation(notFound("toolu_1", "the fee"));
     OtherVariant.askOnce(database, "langgraph", QUESTION, "kept", null);
@@ -159,16 +159,16 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
     var requests = anthropic.messageRequests().size();
 
     // when
-    command.run("list");
-    command.run("show", "kept");
+    var printed = command.run("list") + command.run("show", "kept");
 
     // then
+    assertThat(printed).isNotEmpty();
     assertThat(rows.everything()).isEqualTo(before);
     assertThat(anthropic.messageRequests()).hasSize(requests);
   }
 
   @Test
-  void shouldBeUnableToWriteToTheDatabase() {
+  void shouldBeUnableToWriteToTheDatabase() throws Exception {
     // given
     OtherVariant.startOn(database, "langgraph").close();
     var readOnly =
@@ -211,7 +211,7 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldShowALateReplyOnceWhenTheRunHasGoneOn() {
+  void shouldShowALateReplyOnceWhenTheRunHasGoneOn() throws Exception {
     // given
     anthropic.stubSlowConversation(
         Duration.ofMillis(1_500), withUsage(read("toolu_1", "lantern:3(1)(a)"), 900, 100));
@@ -257,7 +257,7 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldShowARunThatSavedNoStep() {
+  void shouldShowARunThatSavedNoStep() throws Exception {
     // given
     OtherVariant.startOn(database, "langgraph").close();
     rows.add("bare", 1);
@@ -283,7 +283,7 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldShowARunWhoseIdLooksLikeAnOption() {
+  void shouldShowARunWhoseIdLooksLikeAnOption() throws Exception {
     // given
     OtherVariant.startOn(database, "langgraph").close();
     rows.add("--mine", 1);
@@ -296,25 +296,37 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldListAndShowARunWhoseOutcomeCannotBeRead() {
+  void shouldListARunWhoseOutcomeCannotBeRead() throws Exception {
     // given
     anthropic.stubConversation(notFound("toolu_1", "the fee"));
     OtherVariant.askOnce(database, "langgraph", QUESTION, "odd", null);
     rows.makeOutcomeUnreadable("odd");
 
     // when
-    var listed = command.run("list");
-    var shown = command.run("show", "odd");
+    var printed = command.run("list");
 
     // then
-    assertThat(listed).contains("  odd  UNREADABLE  What does a keeper do before the sale?\n");
-    assertThat(shown)
+    assertThat(printed).contains("  odd  UNREADABLE  What does a keeper do before the sale?\n");
+  }
+
+  @Test
+  void shouldShowTheStepsOfARunWhoseOutcomeCannotBeRead() throws Exception {
+    // given
+    anthropic.stubConversation(notFound("toolu_1", "the fee"));
+    OtherVariant.askOnce(database, "langgraph", QUESTION, "odd", null);
+    rows.makeOutcomeUnreadable("odd");
+
+    // when
+    var printed = command.run("show", "odd");
+
+    // then
+    assertThat(printed)
         .contains("- Outcome: UNREADABLE, another version of the agent saved it\n")
         .contains("## Step 2: look up\n");
   }
 
   @Test
-  void shouldLeaveOutControlCharactersAndKeepTheQuestionOnOneLine() {
+  void shouldLeaveOutControlCharactersAndKeepTheQuestionOnOneLine() throws Exception {
     // given
     anthropic.stubConversation(notFound("toolu_1", "the \\u001b[31mfee"));
     OtherVariant.askOnce(
@@ -330,7 +342,7 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldSayWhatWasNotFound() {
+  void shouldSayWhatWasNotFound() throws Exception {
     // given
     anthropic.stubConversation(notFound("toolu_1", "the fee"));
     OtherVariant.askOnce(database, "langgraph", QUESTION, "missing", null);
@@ -343,7 +355,7 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldSayThatStepsCannotBeRead() {
+  void shouldSayThatStepsCannotBeRead() throws Exception {
     // given
     anthropic.stubConversation(notFound("toolu_1", "the fee"));
     OtherVariant.askOnce(database, "langgraph", QUESTION, "unreadable", null);
@@ -393,7 +405,7 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"nobody", "not an ID"})
-  void shouldRefuseAnUnknownId(String id) {
+  void shouldRefuseAnUnknownId(String id) throws Exception {
     // given
     OtherVariant.startOn(database, "langgraph").close();
 
@@ -407,7 +419,7 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldSayThatPostgresDoesNotAnswer() {
+  void shouldSayThatPostgresDoesNotAnswer() throws Exception {
     // given
     var nowhere =
         new SavedRunsCommand(
@@ -425,7 +437,7 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldSayThatNoAgentHasPreparedTheDatabase() {
+  void shouldSayThatNoAgentHasPreparedTheDatabase() throws Exception {
     // when
     var thrown = catchThrowable(() -> command.run("list"));
 
@@ -437,7 +449,7 @@ class ShowSavedRunsBusinessTest extends BusinessTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"", "show", "list all", "show a b", "delete a", "show a --files=b"})
-  void shouldSayHowItIsUsed(String arguments) {
+  void shouldSayHowItIsUsed(String arguments) throws Exception {
     // when
     var thrown = catchThrowable(() -> command.run(arguments.split(" ")));
 

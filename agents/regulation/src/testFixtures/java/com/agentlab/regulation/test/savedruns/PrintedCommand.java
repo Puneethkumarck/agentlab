@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 
 public record PrintedCommand(TestDatabase database) {
 
-  public String run(String... arguments) {
+  public String run(String... arguments) throws Exception {
     var printed = new ByteArrayOutputStream();
     new SavedRunsCommand(
             SavedRunsCommand.database(database.url(), database.username(), database.password()),
