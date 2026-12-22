@@ -29,7 +29,8 @@ class AnswerBusinessTest extends BusinessTest {
   @Test
   void shouldAnswerWithTheProvisionThatWasRead() {
     // given
-    anthropic.stubConversation(read("toolu_1", "lantern:3(1)(a)"), claims("toolu_2", "lantern:3(1)(a)"));
+    anthropic.stubConversation(
+        read("toolu_1", "lantern:3(1)(a)"), claims("toolu_2", "lantern:3(1)(a)"));
 
     // when
     var response = ask(QUESTION);

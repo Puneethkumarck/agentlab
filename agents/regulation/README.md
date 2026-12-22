@@ -1,6 +1,6 @@
 # Regulation assistant (agent 4)
 
-The regulation assistant will answer questions about stablecoin law and cite the exact provisions its answer rests on. It is being built: today it holds the law and finds the provisions a question is about. It does not write answers yet.
+The regulation assistant answers questions about stablecoin law. Every claim in an answer cites the exact provision that says so. When the law it holds does not answer the question, it says "not found" and names what is missing.
 
 It holds one act so far, **MiCA**, the EU regulation on markets in crypto-assets, cut into 1,838 provisions: every article, numbered paragraph and point, each with its own address.
 
@@ -10,25 +10,68 @@ Its [words](CONTEXT.md), [error codes](ERRORS.md) and [decisions](docs/adr) have
 
 ## Start it
 
-From the repository root. It needs no API key yet.
+From the repository root. To answer questions it needs an Anthropic API key in `ANTHROPIC_API_KEY`. Without one it still starts, lists its acts and searches.
 
 ```sh
 docker compose up --build -d --wait regulation
 curl -s localhost:8083/v1/acts
 curl -s localhost:8083/v1/searches -H 'Content-Type: application/json' \
   -d '{"words":"Can e-money token holders earn interest?"}'
+curl -s localhost:8083/v1/questions -H 'Content-Type: application/json' \
+  -d '{"question":"Can e-money token holders earn interest?"}'
 ```
 
-The first reply lists each act with its version date, its origin and its number of provisions. The second is explained under [Search](#search). The first start takes some seconds longer than later ones, because it prepares the search.
+The first reply lists each act with its version date, its origin and its number of provisions. The second is explained under [Search](#search), the third under [Ask a question](#ask-a-question). The first start takes some seconds longer than later ones, because it prepares the search.
 
 Outside Docker, it needs Postgres (`docker compose up -d --wait postgres`) and then `./gradlew :agents:regulation:bootRun`.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
+| `ANTHROPIC_API_KEY` | none | Needed to answer questions |
 | `REGULATION_CORPUS_DIR` | `corpus` | The folder with the acts |
 | `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | The local stack's Postgres | Where the provisions are stored, in the schema `regulation` |
 
 The agent has no login, so keep its port on your own machine.
+
+## Ask a question
+
+`POST /v1/questions` takes a `question` (at most 2,000 characters) and, optionally, `acts`, the keys of the acts it may use. Without `acts` it may use all of them.
+
+Claude Opus 5.5 gets two tools: one searches the provisions, the other reads one by its address. It decides itself what to look up and when it has enough. If that model fails, Claude Sonnet 5.5 takes over.
+
+```json
+{
+  "outcome": "ANSWERED",
+  "errorCode": null,
+  "runId": "3f0c…",
+  "answer": {
+    "claims": [
+      {
+        "text": "An issuer of e-money tokens may not grant interest on them.",
+        "citations": [
+          { "address": "mica:50(1)", "pinpoint": "MiCA Art. 50(1)", "text": "Notwithstanding Article 12 of …" }
+        ]
+      }
+    ],
+    "acts": [ { "key": "mica", "shortName": "MiCA", "version": "2024-01-09", "origin": "http://…" } ],
+    "notice": "This is not legal advice. …"
+  },
+  "missingPart": null,
+  "outsideAct": null
+}
+```
+
+The claims are the model's words. Everything else is written by code, so a citation always shows the text that is really in the law.
+
+**What it may cite.** Only a provision whose whole text the model was given during this question, before it answered. When it cites anything else, it is told so and may correct itself once. A second wrong answer is not returned; the run ends as `INVALID_ANSWER`. This proves that the model had the cited text, not that the claim is right: read the citation.
+
+**When it gives no answer,** `outcome` says why and `errorCode` leads to [the list](ERRORS.md). `NOT_FOUND` names the missing part, and the law that would have the answer when a provision points to one.
+
+**It gives no verdict.** Asked whether a token complies, it says what the law requires and leaves the judgement to you.
+
+**What a question can cost.** A run stops after 10 model calls, 60,000 tokens or 120 seconds. One lookup returns at most 4,000 characters of law; a longer provision comes in parts, and each part says what is in the others. These limits are in [`application.yml`](src/main/resources/application.yml), under `regulation`.
+
+How good the answers are has not been measured yet; that is [#247](https://github.com/Puneethkumarck/agentlab/issues/247).
 
 ## Search
 
@@ -63,7 +106,7 @@ Run it after a change to the search, the corpus or the questions, and commit the
 
 ## The law's own structure
 
-The law says which provision refers to which, and what its terms mean. The agent reads both with code, not with a model, and stores them beside the provisions ([ADR-0001](docs/adr/0001-the-graph-is-the-laws-own-structure.md)). Nothing uses them yet; the tools that follow them come with [#249](https://github.com/Puneethkumarck/agentlab/issues/249).
+The law says which provision refers to which, and what its terms mean. The agent reads both with code, not with a model, and stores them beside the provisions ([ADR-0001](docs/adr/0001-the-graph-is-the-laws-own-structure.md)). The answers do not use them yet; the tools that follow them come with [#249](https://github.com/Puneethkumarck/agentlab/issues/249).
 
 - **References:** "Articles 22, 23 and 24(3)" leads to three provisions, "paragraph 1 of this Article" to one, and "this Title" to the title. An article of another act is kept with that act's number and never taken for the act's own.
 - **Defined terms:** "distributed ledger technology" and "DLT" both lead to the definition in Article 3(1)(1).
@@ -99,14 +142,20 @@ curl -L -H 'Accept: application/xhtml+xml' -H 'Accept-Language: eng' \
 
 ## Rules that apply (agent 4's subset)
 
-From the Agent Engineering Standards. The agent makes no model call yet, so most rules start with the issue that adds it.
+From the Agent Engineering Standards. It reads only, keeps no memory of earlier questions and has one agent.
 
-| Area | Rules that apply now | From the first answer on |
+| Area | Rules that apply | Not yet, or not planned |
 | --- | --- | --- |
-| Layers | AG-H1, AG-H6 | AG-H2 to AG-H5 |
-| Context and retrieval | AG-C5 (the agent never writes to its corpus), AG-C6 (without a tenant filter, ADR-0003) | AG-C1 to AG-C3 |
-| Guardrails | AG-G8 (no test reads a real key) | AG-G1 to AG-G4, AG-G6, AG-G9, AG-G10 |
-| Testing | AG-X1, AG-X7 | AG-X2 to AG-X6 |
-| Evals | AG-E1, AG-E2 | AG-E3 to AG-E8, AG-E11, AG-E12 |
-| Models, prompts, tools, loop, output, observability, release | none | AG-M, AG-P, AG-T, AG-L, AG-S, AG-O, AG-R |
-| Not planned | AG-A (one agent), AG-G5 (no write tools), AG-G7 (no generated code), AG-T10 (no MCP) | |
+| Model calls | AG-M1 to AG-M11 | none |
+| Prompts | AG-P1 to AG-P9 | none |
+| Tools | AG-T1 to AG-T9, AG-T11 | AG-T10 (no MCP) |
+| Loop and budgets | AG-L1 to AG-L8 | AG-L9 (runs are short) |
+| Context and retrieval | AG-C1 to AG-C3, AG-C5 (the agent never writes to its corpus), AG-C6 (without a tenant filter, ADR-0003) | AG-C8 is set aside by [ADR-0002](docs/adr/0002-the-model-chooses-its-lookups.md) until the variants are compared |
+| Structured output | AG-S1 to AG-S3, AG-S5 | AG-S4 (one agent) |
+| Guardrails | AG-G1 to AG-G4, AG-G6, AG-G8 to AG-G10 | AG-G5 (no write tools), AG-G7 (no generated code) |
+| Multi-agent | none | AG-A (one agent) |
+| Testing | AG-X1 to AG-X7 | recorded replies come with #254 |
+| Evals | AG-E1, AG-E2 | AG-E3 to AG-E8, AG-E11 and AG-E12 with #247 |
+| Observability | AG-O1 to AG-O4 | AG-O5 to AG-O7 (no production traffic) |
+| Release | AG-R1 to AG-R3 | AG-R4, AG-R5 |
+| Architecture | AG-H1 to AG-H6 | none |

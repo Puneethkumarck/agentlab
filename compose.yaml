@@ -113,6 +113,7 @@ services:
     ports:
       - 127.0.0.1:8083:8080
     environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       DATABASE_HOST: postgres
       DATABASE_PASSWORD: ${DATABASE_PASSWORD:-agentlab}
       AGENTLAB_OTLP_ENABLED: "true"

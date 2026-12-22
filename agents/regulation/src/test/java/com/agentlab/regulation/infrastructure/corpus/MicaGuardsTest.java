@@ -2,12 +2,13 @@ package com.agentlab.regulation.infrastructure.corpus;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agentlab.platform.eval.EvalCase;
+import com.agentlab.platform.eval.EvalDatasets;
 import com.agentlab.platform.guard.Guard;
 import com.agentlab.platform.guard.InjectionMarkerGuard;
 import com.agentlab.platform.guard.PiiGuard;
 import com.agentlab.platform.masking.PiiMasker;
 import com.agentlab.regulation.domain.corpus.Provision;
-import com.agentlab.regulation.test.fixtures.EvalFixtures;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -38,7 +39,8 @@ class MicaGuardsTest {
   @MethodSource("guards")
   void shouldFindNothingInTheLaw(Guard guard) {
     // when
-    var tripped = provisions.stream().filter(provision -> guard.check(provision.text()).isPresent());
+    var tripped =
+        provisions.stream().filter(provision -> guard.check(provision.text()).isPresent());
 
     // then
     assertThat(tripped.map(provision -> provision.address().toString())).isEmpty();
@@ -56,9 +58,12 @@ class MicaGuardsTest {
   @ParameterizedTest
   @MethodSource("guards")
   void shouldFindNothingInTheEvalQuestions(Guard guard) {
+    // given
+    var questions =
+        EvalDatasets.load(Path.of("evals/questions.yaml")).cases().stream().map(EvalCase::question);
+
     // when
-    var tripped =
-        EvalFixtures.questions().stream().filter(question -> guard.check(question).isPresent());
+    var tripped = questions.filter(question -> guard.check(question).isPresent());
 
     // then
     assertThat(tripped).isEmpty();

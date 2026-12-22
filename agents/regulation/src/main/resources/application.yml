@@ -21,8 +21,15 @@ spring:
     table: regulation_schema_history
   jooq:
     sql-dialect: postgres
+  ai:
+    tools:
+      resolution:
+        # An unknown tool name reaches platform-core's UnknownToolResolver.
+        fallback:
+          enabled: true
 
-# platform-core prices every run, so it needs the pinned model although no request calls one yet.
+# Model access comes from platform-core (model-defaults.yml). Only Claude models: another provider
+# would need prices and evals of its own.
 agentlab:
   model:
     ids:
@@ -38,6 +45,19 @@ regulation:
   corpus:
     # The folder with manifest.json and the acts' official files, relative to the module.
     directory: ${REGULATION_CORPUS_DIR:corpus}
+  prompt:
+    system-version: v1
+    question-version: v1
+  tools:
+    # Characters of law in one tool result. Every call sends all earlier results again, and the
+    # token budget counts them each time, so a larger result means fewer lookups.
+    result-max-chars: 4000
+    search-results: 8
+    shortened-chars: 200
+  run:
+    max-steps: 10
+    token-budget: 60000
+    timeout: 120s
 
 application:
   api:

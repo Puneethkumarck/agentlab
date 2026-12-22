@@ -12,16 +12,15 @@ import com.agentlab.regulation.api.model.ClaimResponse;
 import com.agentlab.regulation.api.model.QuestionResponse;
 
 import lombok.NoArgsConstructor;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
-
-import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.node.ArrayNode;
-import tools.jackson.databind.node.ObjectNode;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class QuestionFixtures {
@@ -44,8 +43,7 @@ public final class QuestionFixtures {
   }
 
   public static String readPart(String id, String address, int part) {
-    return toolUse(
-        id, "read_provision", "{\"address\":\"" + address + "\",\"part\":" + part + "}");
+    return toolUse(id, "read_provision", "{\"address\":\"" + address + "\",\"part\":" + part + "}");
   }
 
   public static String searchFor(String id, String words) {

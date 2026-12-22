@@ -6,6 +6,7 @@ import static java.util.stream.Collectors.toList;
 
 import com.agentlab.regulation.api.model.ApiError;
 import com.agentlab.regulation.application.config.ApiProperties;
+import com.agentlab.regulation.domain.exceptions.ModelUnavailableException;
 import com.agentlab.regulation.domain.exceptions.SearchTooLongException;
 import com.agentlab.regulation.domain.exceptions.UnknownActException;
 
@@ -68,6 +69,17 @@ public class RegulationExceptionHandler {
   ResponseEntity<ApiError> unknownAct(UnknownActException exception) {
     log.info("Refused request: {}", exception.getMessage());
     return badRequest(ErrorCodes.UNKNOWN_ACT, Objects.requireNonNull(exception.getMessage()), null);
+  }
+
+  @ExceptionHandler(ModelUnavailableException.class)
+  ResponseEntity<ApiError> modelUnavailable(ModelUnavailableException exception) {
+    log.error("Model unavailable past the fallback", exception);
+    return error(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        ErrorCodes.MODEL_UNAVAILABLE,
+        HttpHeaders.EMPTY,
+        "The model is unavailable; retry later",
+        Map.of("runId", List.of(exception.runId().value().toString())));
   }
 
   @ExceptionHandler(Exception.class)

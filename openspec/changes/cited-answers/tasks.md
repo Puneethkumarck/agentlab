@@ -20,12 +20,12 @@ Each group: tests first, in a commit of their own, then the code.
 
 ## 4. The loop
 
-- [ ] 4.1 Spring AI's Anthropic starter, settings, `compose.yaml` with `RegulationComposeTest` first; start without a key
-- [ ] 4.2 Tools, tool errors, final answer with its field order, prompts, run context, adapter
-- [ ] 4.3 Guards find nothing in the real corpus and the eval questions
+- [x] 4.1 Spring AI's Anthropic starter, settings, `compose.yaml` with `RegulationComposeTest` first; start without a key
+- [x] 4.2 Tools, tool errors, final answer with its field order, prompts, run context, adapter
+- [x] 4.3 Guards find nothing in the real corpus and the eval questions
 
 ## 5. The endpoint
 
-- [ ] 5.1 Business tests with a scripted model on made-up acts: answer, repaired and invented citation, same-reply read, long provision, not found with an outside act, refused run, each budget stop, limit to acts, both models down, request on the wire, trace and cost
-- [ ] 5.2 Controller, mapper, error codes and `ERRORS.md`
-- [ ] 5.3 README: asking, settings, the rules table
+- [x] 5.1 Business tests with a scripted model on made-up acts: answer, repaired and invented citation, same-reply read, long provision, not found with an outside act, refused run, each budget stop, limit to acts, both models down, request on the wire, trace and cost
+- [x] 5.2 Controller, mapper, error codes and `ERRORS.md`
+- [x] 5.3 README: asking, settings, the rules table

@@ -14,6 +14,7 @@ dependencies {
   implementation libs.spring.boot.starter.flyway
   runtimeOnly libs.flyway.postgresql
   runtimeOnly libs.postgresql
+  implementation libs.spring.ai.starter.anthropic
   implementation libs.jsoup
   implementation libs.langchain4j.bge.small.en
   annotationProcessor libs.spring.boot.configuration.processor
@@ -23,6 +24,7 @@ dependencies {
   testImplementation libs.jackson.yaml
   testFixturesApi project(':platform-test')
   testFixturesApi project(':platform-eval')
+  testFixturesApi libs.wiremock.standalone
   testFixturesImplementation libs.jackson.yaml
 }
 
@@ -46,8 +48,9 @@ tasks.withType(Test).configureEach {
   jvmArgs nativeAccess
   // The corpus (the default folder) sits outside every source set: a change to it reruns the tests.
   inputs.dir('corpus').withPathSensitivity(PathSensitivity.RELATIVE)
-  // The made-up act that the tests load instead.
+  // The made-up acts that the tests load instead.
   inputs.dir('src/testFixtures/corpus').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.dir('src/testFixtures/two-acts').withPathSensitivity(PathSensitivity.RELATIVE)
   // The eval's questions and their key, and the reference report with its check by hand: a changed
   // label is checked against the law again.
   inputs.files('evals/questions.yaml', 'evals/must-cite.yaml', 'evals/reference-check.yaml', 'evals/reference-report.md').withPathSensitivity(PathSensitivity.RELATIVE)

@@ -115,7 +115,7 @@ class ModelCallsBusinessTest extends BusinessTest {
     assertThat(response).isEqualTo(answered(response.runId(), TEST_CITED));
     assertThat(output.getOut())
         .contains("\"model\":\"" + FALLBACK + "\"")
-        .contains("\"costUsd\":0.0")
+        .contains("\"costUsd\":0.0008")
         .contains("regulation-system@v1");
   }
 

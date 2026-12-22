@@ -11,9 +11,11 @@ import com.agentlab.regulation.api.model.SearchRequest;
 import com.agentlab.regulation.api.model.SearchResponse;
 import com.agentlab.regulation.test.config.TestProperties;
 
-import java.util.List;
-
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,8 +28,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.client.RestClient;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(
     webEnvironment = WebEnvironment.RANDOM_PORT,
@@ -75,8 +75,7 @@ abstract class BusinessTest {
   protected JsonNode toolResult(int request) {
     var messages = anthropic.messageRequests().get(request).get("messages");
     var results = messages.get(messages.size() - 1).get("content");
-    return JSON.readTree(
-        Fence.unwrap(results.get(results.size() - 1).get("content").asString()));
+    return JSON.readTree(Fence.unwrap(results.get(results.size() - 1).get("content").asString()));
   }
 
   protected ActsResponse acts() {
@@ -92,12 +91,7 @@ abstract class BusinessTest {
   }
 
   private RestClient.ResponseSpec post(String path, Object request) {
-    return client
-        .post()
-        .uri(path)
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(request)
-        .retrieve();
+    return client.post().uri(path).contentType(MediaType.APPLICATION_JSON).body(request).retrieve();
   }
 
   protected ResponseEntity<ApiError> refused(HttpMethod method, String path) {
