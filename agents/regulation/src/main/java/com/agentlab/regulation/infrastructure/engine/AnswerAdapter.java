@@ -10,13 +10,12 @@ import com.agentlab.regulation.domain.answer.AnswerRun;
 import com.agentlab.regulation.domain.answer.AnswerValidator;
 import com.agentlab.regulation.domain.answer.CitableActs;
 import com.agentlab.regulation.domain.answer.Question;
+import com.agentlab.regulation.domain.answer.SavedRun;
 import com.agentlab.regulation.domain.answer.SavedRunId;
 import com.agentlab.regulation.domain.corpus.HeldAct;
 import com.agentlab.regulation.domain.exceptions.ModelServerException;
 import com.agentlab.regulation.domain.exceptions.ModelUnavailableException;
-import com.agentlab.regulation.domain.exceptions.SavedRunRefusedException;
 import com.agentlab.regulation.domain.search.ProvisionLookup;
-import com.agentlab.regulation.infrastructure.db.run.SavedRuns;
 
 import com.anthropic.errors.AnthropicException;
 import lombok.RequiredArgsConstructor;
@@ -33,8 +32,7 @@ public class AnswerAdapter implements AnswerEngine {
   private final ToolLoop toolLoop;
   private final LangGraphLoop langGraphLoop;
   private final OneSearch oneSearch;
-  private final SavedRunKeys savedRunKeys;
-  private final SavedRuns savedRuns;
+  private final RunVersions versions;
   private final RegulationPrompts prompts;
   private final ModelOptionsFactory options;
   private final ProvisionLookup lookup;
@@ -44,48 +42,54 @@ public class AnswerAdapter implements AnswerEngine {
   private final RunTelemetry telemetry;
 
   @Override
+  public boolean savesRuns() {
+    return properties.variant() == Variant.LANGGRAPH;
+  }
+
+  @Override
+  public String versions() {
+    return versions.inUse();
+  }
+
+  @Override
   public AnswerRun answer(Question question, @Nullable SavedRunId savedRunId) {
-    if (savedRunId != null && properties.variant() != Variant.LANGGRAPH) {
-      throw SavedRunRefusedException.variantSavesNoRuns();
-    }
-    var acts = new CitableActs(lookup.heldActs().stream().map(HeldAct::details).toList());
-    var budget = properties.run().budget();
     return switch (properties.variant()) {
       case ONE_SEARCH ->
           answer(
-              AnswerRunContext.startWorkflow(question, acts, budget, audit, validator),
+              AnswerRunContext.startWorkflow(question, acts(), budget(), audit, validator),
               oneSearch::answer);
-      case SEARCH, GRAPH ->
-          answer(
-              AnswerRunContext.startLoop(question, acts, budget, audit, validator),
-              toolLoop::answer);
-      case LANGGRAPH -> answerAndSave(question, acts, budget, savedRunId);
+      case SEARCH, GRAPH -> answer(startLoop(question), toolLoop::answer);
+      case LANGGRAPH -> answerAndSave(startLoop(question), savedRunId);
     };
   }
 
-  private AnswerRun answerAndSave(
-      Question question, CitableActs acts, RunBudget budget, @Nullable SavedRunId savedRunId) {
-    var fresh = AnswerRunContext.startLoop(question, acts, budget, audit, validator);
-    if (savedRunId == null) {
-      var saved = savedRunKeys.of(fresh.id().toString(), question);
-      return answer(fresh, run -> langGraphLoop.answer(run, saved));
-    }
-    var asked = savedRunKeys.of(savedRunId.value(), question);
-    var earlier = savedRuns.find(asked.id());
-    if (earlier.filter(run -> !run.asksTheSameAs(asked)).isPresent()) {
-      throw SavedRunRefusedException.ofAnotherQuestion();
-    }
-    var state = earlier.flatMap(langGraphLoop::lastStateOf);
-    return state
-        .flatMap(LoopState::outcome)
-        .orElseGet(() ->
-            state
-                .filter(before -> earlier.filter(asked::hasTheVersionsOf).isPresent())
-                .map(before ->
-                    AnswerRunContext.goOn(
-                        before.progress(), question, acts, budget, audit, validator, lookup::text))
-                .map(goingOn -> answer(goingOn, run -> langGraphLoop.goOn(run, asked)))
-                .orElseGet(() -> answer(fresh, run -> langGraphLoop.answer(run, asked))));
+  @Override
+  public AnswerRun goOn(Question question, SavedRunId savedRunId) {
+    return langGraphLoop
+        .progressOf(savedRunId)
+        .map(before ->
+            AnswerRunContext.goOn(
+                before, question, acts(), budget(), audit, validator, lookup::text))
+        .map(run -> answer(run, goingOn -> langGraphLoop.goOn(goingOn, savedRunId)))
+        .orElseGet(() -> answerAndSave(startLoop(question), savedRunId));
+  }
+
+  private AnswerRun answerAndSave(AnswerRunContext run, @Nullable SavedRunId savedRunId) {
+    var id = savedRunId == null ? new SavedRunId(run.id().toString()) : savedRunId;
+    var saved = SavedRun.begun(id, run.question(), versions.inUse());
+    return answer(run, started -> langGraphLoop.answer(started, saved));
+  }
+
+  private AnswerRunContext startLoop(Question question) {
+    return AnswerRunContext.startLoop(question, acts(), budget(), audit, validator);
+  }
+
+  private CitableActs acts() {
+    return new CitableActs(lookup.heldActs().stream().map(HeldAct::details).toList());
+  }
+
+  private RunBudget budget() {
+    return properties.run().budget();
   }
 
   private AnswerRun answer(AnswerRunContext run, Function<AnswerRunContext, AnswerRun> way) {

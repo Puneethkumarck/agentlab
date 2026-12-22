@@ -55,7 +55,9 @@ class SavedRunSettingsBusinessTest extends BusinessTest {
   void shouldUseAReplyThatCameAfterTheTimeWasUp() {
     // given
     anthropic.stubSlowConversation(TOO_LATE, read("toolu_1", "lantern:3(1)(a)"));
-    var stopped = OtherVariant.askOnce(database, "langgraph", QUESTION, "late", null, "--regulation.run.timeout=1s");
+    var stopped =
+        OtherVariant.askOnce(
+            database, "langgraph", QUESTION, "late", null, "--regulation.run.timeout=1s");
     SharedWireMock.server().resetAll();
     anthropic.stubConversation(claims("toolu_2", "lantern:3(1)(a)"));
 
@@ -73,7 +75,9 @@ class SavedRunSettingsBusinessTest extends BusinessTest {
   @Test
   void shouldGoOnWhenTheTimeWasUpBeforeACall() {
     // given
-    var stopped = OtherVariant.askOnce(database, "langgraph", QUESTION, "no-time", null, "--regulation.run.timeout=1ns");
+    var stopped =
+        OtherVariant.askOnce(
+            database, "langgraph", QUESTION, "no-time", null, "--regulation.run.timeout=1ns");
     anthropic.stubConversation(
         read("toolu_1", "lantern:3(1)(a)"), claims("toolu_2", "lantern:3(1)(a)"));
 
@@ -100,7 +104,8 @@ class SavedRunSettingsBusinessTest extends BusinessTest {
     anthropic.stubConversation(read("toolu_2", "lantern:2"), read("toolu_3", "lantern:4"));
 
     // when
-    var response = OtherVariant.askOnce(database, "langgraph", QUESTION, "counted-" + steps, null, limit);
+    var response =
+        OtherVariant.askOnce(database, "langgraph", QUESTION, "counted-" + steps, null, limit);
 
     // then
     assertThat(response).isEqualTo(ended(response.runId(), outcome, code));
@@ -118,7 +123,14 @@ class SavedRunSettingsBusinessTest extends BusinessTest {
         read("toolu_3", "lantern:3(1)(a)"), claims("toolu_4", "lantern:3(1)(a)"));
 
     // when
-    var response = OtherVariant.askOnce(database, "langgraph", QUESTION, "changed", null, "--regulation.prompt.system-versions.graph=v1");
+    var response =
+        OtherVariant.askOnce(
+            database,
+            "langgraph",
+            QUESTION,
+            "changed",
+            null,
+            "--regulation.prompt.system-versions.graph=v1");
 
     // then
     assertThat(response).isEqualTo(answered(response.runId(), TEST_CITED));
@@ -140,7 +152,14 @@ class SavedRunSettingsBusinessTest extends BusinessTest {
         read("toolu_2", "lantern:3(1)(a)"), claims("toolu_3", "lantern:3(1)(a)"));
 
     // when
-    var response = OtherVariant.askOnce(database, "langgraph", QUESTION, "unreadable", null, "--regulation.prompt.system-versions.graph=v1");
+    var response =
+        OtherVariant.askOnce(
+            database,
+            "langgraph",
+            QUESTION,
+            "unreadable",
+            null,
+            "--regulation.prompt.system-versions.graph=v1");
 
     // then
     assertThat(response).isEqualTo(answered(response.runId(), TEST_CITED));

@@ -7,8 +7,9 @@ import com.agentlab.platform.advisor.ModelReplies;
 import com.agentlab.platform.guard.Guardrails;
 import com.agentlab.regulation.application.config.AnswerProperties;
 import com.agentlab.regulation.domain.answer.AnswerRun;
-import com.agentlab.regulation.infrastructure.db.run.SavedRun;
-import com.agentlab.regulation.infrastructure.db.run.SavedRuns;
+import com.agentlab.regulation.domain.answer.SavedRun;
+import com.agentlab.regulation.domain.answer.SavedRunId;
+import com.agentlab.regulation.domain.answer.SavedRunRepository;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -52,14 +53,14 @@ class LangGraphLoop {
   private final LoopRequests requests;
   private final ToolCallingManager toolCalling;
   private final Guardrails guardrails;
-  private final SavedRuns savedRuns;
+  private final SavedRunRepository savedRuns;
   private final CompiledGraph<LoopState> graph;
 
   LangGraphLoop(
       LoopRequests requests,
       ToolCallingManager toolCalling,
       Guardrails guardrails,
-      SavedRuns savedRuns,
+      SavedRunRepository savedRuns,
       DataSource database,
       AnswerProperties properties)
       throws Exception {
@@ -94,8 +95,8 @@ class LangGraphLoop {
                     .build());
   }
 
-  Optional<LoopState> lastStateOf(SavedRun saved) {
-    return graph.stateOf(on(saved).build()).map(StateSnapshot::state);
+  Optional<RunProgress> progressOf(SavedRunId id) {
+    return graph.stateOf(on(id).build()).map(StateSnapshot::state).map(LoopState::progress);
   }
 
   AnswerRun answer(AnswerRunContext run, SavedRun saved) {
@@ -105,23 +106,25 @@ class LangGraphLoop {
     savedRuns.begin(saved);
     return answer(
         run,
-        saved,
+        saved.id(),
         GraphInput.args(LoopState.goingOn(requests.firstMessages(run), run.progress())));
   }
 
-  AnswerRun goOn(AnswerRunContext run, SavedRun saved) {
+  AnswerRun goOn(AnswerRunContext run, SavedRunId id) {
     log.info("run {} goes on after {}", run.id(), run.platform().usage());
-    return answer(run, saved, GraphInput.resume());
+    return answer(run, id, GraphInput.resume());
   }
 
-  private AnswerRun answer(AnswerRunContext run, SavedRun saved, GraphInput input) {
-    var config = on(saved).putMetadata(RUN, run).emitterExecutor(Runnable::run).build();
+  private AnswerRun answer(AnswerRunContext run, SavedRunId id, GraphInput input) {
+    var config = on(id).putMetadata(RUN, run).emitterExecutor(Runnable::run).build();
     try {
       graph.invoke(input, config);
     } catch (CompletionException wrapped) {
       throw causeOf(wrapped);
     }
-    return run.outcome();
+    var ended = graph.stateOf(config).map(StateSnapshot::state).flatMap(LoopState::outcome);
+    ended.ifPresent(outcome -> savedRuns.end(id, outcome));
+    return ended.orElseGet(run::outcome);
   }
 
   private Map<String, Object> ask(LoopState state, RunnableConfig config)
@@ -185,8 +188,8 @@ class LangGraphLoop {
     return new GraphInterruptException(config, "The time of the run is up");
   }
 
-  private static RunnableConfig.Builder on(SavedRun saved) {
-    return RunnableConfig.builder().threadId(saved.id());
+  private static RunnableConfig.Builder on(SavedRunId id) {
+    return RunnableConfig.builder().threadId(id.value());
   }
 
   private static AnswerRunContext runOf(RunnableConfig config) {

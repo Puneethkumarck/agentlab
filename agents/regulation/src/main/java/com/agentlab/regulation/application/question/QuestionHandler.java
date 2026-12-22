@@ -3,7 +3,10 @@ package com.agentlab.regulation.application.question;
 import com.agentlab.regulation.domain.answer.AnswerEngine;
 import com.agentlab.regulation.domain.answer.AnswerRun;
 import com.agentlab.regulation.domain.answer.Question;
+import com.agentlab.regulation.domain.answer.SavedRun;
 import com.agentlab.regulation.domain.answer.SavedRunId;
+import com.agentlab.regulation.domain.answer.SavedRunRepository;
+import com.agentlab.regulation.domain.exceptions.SavedRunRefusedException;
 import com.agentlab.regulation.domain.search.ProvisionLookup;
 
 import lombok.RequiredArgsConstructor;
@@ -17,8 +20,34 @@ public class QuestionHandler {
 
   private final ProvisionLookup lookup;
   private final AnswerEngine engine;
+  private final SavedRunRepository savedRuns;
 
   public AnswerRun ask(Question question, @Nullable SavedRunId savedRunId) {
+    if (savedRunId == null) {
+      return start(question, null);
+    }
+    if (!engine.savesRuns()) {
+      throw SavedRunRefusedException.variantSavesNoRuns();
+    }
+    return savedRuns
+        .find(savedRunId)
+        .map(saved -> askAgain(question, saved))
+        .orElseGet(() -> start(question, savedRunId));
+  }
+
+  private AnswerRun askAgain(Question question, SavedRun saved) {
+    if (!saved.asks(question)) {
+      throw SavedRunRefusedException.ofAnotherQuestion();
+    }
+    if (saved.outcome() != null) {
+      return saved.outcome();
+    }
+    return saved.versions().equals(engine.versions())
+        ? engine.goOn(question, saved.id())
+        : start(question, saved.id());
+  }
+
+  private AnswerRun start(Question question, @Nullable SavedRunId savedRunId) {
     lookup.refuseUnknownActs(question.acts());
     return engine.answer(question, savedRunId);
   }

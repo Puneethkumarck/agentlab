@@ -5,7 +5,7 @@ With the variant `langgraph`, a run SHALL be saved in Postgres after each step, 
 
 #### Scenario: No ID sent
 - **WHEN** a question is asked without `savedRunId`
-- **THEN** the answer is as before and the run is saved under its run ID
+- **THEN** the answer is as before, and the run is saved under its run ID, which then works as its `savedRunId`
 
 #### Scenario: Refused by the guard
 - **WHEN** the guard stops a question
@@ -52,12 +52,20 @@ The same `savedRunId` and question of a run that has ended SHALL give the saved 
 - **WHEN** a run has answered and the same ID and question are sent again
 - **THEN** the response is equal to the first and the model gets no request
 
+#### Scenario: Act no longer held
+- **WHEN** a run about an act has ended, the act leaves the corpus, and the same ID and question are sent again
+- **THEN** the response is equal to the first
+
 ### Requirement: Versions never mix in one answer
-An unfinished run saved with another model, prompt version or corpus SHALL start anew under the same ID, and its saved steps SHALL be deleted.
+An unfinished run saved with another model, the fallback model included, another prompt version, corpus or format of the saved state SHALL start anew under the same ID, and its saved steps SHALL be deleted.
 
 #### Scenario: Prompt changed
 - **WHEN** a run stopped, the agent starts with another version of the prompt, and the same ID and question are sent
 - **THEN** the run starts from the question, with new usage, and its old steps are gone
+
+#### Scenario: Steps that can no longer be read
+- **WHEN** the versions differ and the saved steps cannot be read any more
+- **THEN** the run starts anew all the same
 
 ### Requirement: A saved run ID that cannot be used is refused
 `savedRunId` SHALL hold 1 to 64 letters, digits, hyphens or underscores. A malformed one, one sent while the variant saves no runs, and one that belongs to another question or other acts SHALL be a bad request that says so, before any model call. The order of the acts makes no difference.

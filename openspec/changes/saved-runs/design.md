@@ -20,15 +20,17 @@
 - Without a reply, `ask` interrupts at once. An interrupted node is not saved, and the library logs no error for it.
 - Rejected: letting the platform return late replies in tool loops. It would change `graph` too.
 
-**An end is saved as an outcome.** The node that ends a run stores the outcome itself. A repeated request is answered from it before the graph is touched, without today's corpus.
+**An end is saved as an outcome.** The node that ends a run stores the outcome in the state, and then it is written to `saved_run`. A repeated request is answered from there, before the acts are checked or the steps are read, so neither today's corpus nor the format of the steps matters. After a crash between the two, going on finds the ended state and writes the outcome then.
+
+**The question handler decides** what an ID means: refuse, give the outcome, go on or start anew. The engine only runs, behind its port, and `saved_run` has a port of its own.
 
 **The guard runs before the first save,** by the platform's `Guardrails`, and the first `ask` leaves its own check of the question out, so the audit log keeps one entry. A resumed run is not checked again: only a question that passed is ever saved.
 
-**`saved_run`** holds the ID, a hash of the question and the sorted acts, the versions and when it began. The versions are the model, the prompt versions, the corpus hash and the format of the saved state. #312 adds the lease.
+**`saved_run`** holds the ID, a hash of the question and the sorted acts, the versions and when it began. The versions are both models, the prompt versions, the corpus hash and the format of the saved state. They are compared before any step is read, since the store decodes every step of a run at once. #312 adds the lease.
 
 **Table names.** The agent's connections get `currentSchema=regulation,public`. `public` holds pgvector. Rejected: a second pool for the library, for more parts and connections.
 
-**The store's lock** makes saves of parallel runs wait for each other, for milliseconds each. Accepted at this agent's load.
+**The store's lock** makes saves of parallel runs wait for each other. Each save also reads and decodes all earlier steps of its run under that lock. Accepted at this agent's load; how long it takes is not measured yet, and #317 compares the times with `graph`.
 
 **The database fails during a run:** a step that cannot be saved ends the run with an internal error, and it can go on from the last save. (A lookup that cannot reach the database is a tool error for the model, as in `graph`.)
 
@@ -37,5 +39,6 @@
 ## Risks / Trade-offs
 
 - A crash between a reply and its save loses that reply → inherent; at most one step.
-- The saved state is Java serialization, bound to the versions of Spring AI and LangGraph4j → the format number in the versions; raise it with an upgrade that changes it. An ended run from before may then not be readable; it is deleted after 30 days.
+- The saved state is Java serialization, bound to the versions of Spring AI and LangGraph4j → the format number in the versions; raise it with an upgrade that changes it. An ended run keeps its outcome, but its steps may then not be readable (#314).
+- The store finds the last step by its time, so a database clock that steps back can bring back an older step → accepted; the library offers no other order.
 - The conversation is saved again after each step → at most about 20 saves of a bounded size.

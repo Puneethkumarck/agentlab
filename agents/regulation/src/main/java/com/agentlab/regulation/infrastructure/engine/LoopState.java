@@ -1,6 +1,7 @@
 package com.agentlab.regulation.infrastructure.engine;
 
 import com.agentlab.regulation.domain.answer.AnswerRun;
+import com.agentlab.regulation.infrastructure.db.run.OutcomeJson;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,6 +11,7 @@ import java.util.Optional;
 import org.bsc.langgraph4j.serializer.StateSerializer;
 import org.bsc.langgraph4j.spring.ai.serializer.std.SpringAIStateSerializer;
 import org.bsc.langgraph4j.state.AgentState;
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 
@@ -17,7 +19,7 @@ final class LoopState extends AgentState {
 
   static final String MESSAGES = "messages";
   private static final String PROGRESS = "progress";
-  private static final String LATE_REPLY = "late-reply";
+  static final String LATE_REPLY = "late-reply";
   private static final String OUTCOME = "outcome";
   private static final String NONE = "";
 
@@ -28,7 +30,9 @@ final class LoopState extends AgentState {
   static StateSerializer<LoopState> serializer() {
     var serializer = new SpringAIStateSerializer<>(LoopState::new);
     serializer.mapper().unregister(AssistantMessage.class);
-    serializer.mapper().register(AssistantMessage.class, new WholeAssistantMessageSerializer());
+    var messages = new WholeAssistantMessageSerializer();
+    serializer.mapper().register(AssistantMessage.class, messages);
+    serializer.mapper().register(LateReply.class, new LateReplySerializer(messages));
     return serializer;
   }
 
@@ -38,16 +42,16 @@ final class LoopState extends AgentState {
 
   static Map<String, Object> outOfTime(
       List<Message> messages, RunProgress progress, LateReply reply) {
-    return values(messages, progress, reply.toSave(), NONE);
+    return values(messages, progress, List.of(reply), NONE);
   }
 
   static Map<String, Object> ended(
       List<Message> messages, RunProgress progress, AnswerRun outcome) {
-    return values(messages, progress, List.of(), RunJson.write(outcome));
+    return values(messages, progress, List.of(), OutcomeJson.write(outcome));
   }
 
   private static Map<String, Object> values(
-      List<Message> messages, RunProgress progress, List<Object> lateReply, String outcome) {
+      List<Message> messages, RunProgress progress, List<LateReply> lateReply, String outcome) {
     return Map.of(
         MESSAGES,
         new ArrayList<>(messages),
@@ -67,12 +71,14 @@ final class LoopState extends AgentState {
     return RunJson.progress(this.<String>value(PROGRESS).orElseThrow());
   }
 
-  Optional<LateReply> lateReply() {
-    return LateReply.read(this.<List<?>>value(LATE_REPLY).orElse(List.of()));
+  @Nullable LateReply lateReply() {
+    return this.<List<LateReply>>value(LATE_REPLY).orElse(List.of()).stream()
+        .findFirst()
+        .orElse(null);
   }
 
   Optional<AnswerRun> outcome() {
-    return this.<String>value(OUTCOME).filter(json -> !json.equals(NONE)).map(RunJson::outcome);
+    return this.<String>value(OUTCOME).filter(json -> !json.equals(NONE)).map(OutcomeJson::read);
   }
 
   Optional<AssistantMessage> askedLookups() {

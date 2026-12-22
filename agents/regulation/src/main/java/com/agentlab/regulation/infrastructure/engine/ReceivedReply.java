@@ -15,22 +15,22 @@ final class ReceivedReply implements CallAdvisor {
 
   private static final int BELOW_THE_BUDGET = RunBudgetAdvisor.ORDER + 1;
 
-  private final Optional<LateReply> kept;
+  private final @Nullable LateReply kept;
   private @Nullable ChatResponse received;
 
-  ReceivedReply(Optional<LateReply> kept) {
+  ReceivedReply(@Nullable LateReply kept) {
     this.kept = kept;
   }
 
   @Override
   public ChatClientResponse adviseCall(ChatClientRequest request, CallAdvisorChain chain) {
     var response =
-        kept.map(late ->
-                ChatClientResponse.builder()
-                    .chatResponse(late.toResponse())
-                    .context(request.context())
-                    .build())
-            .orElseGet(() -> chain.nextCall(request));
+        kept == null
+            ? chain.nextCall(request)
+            : ChatClientResponse.builder()
+                .chatResponse(kept.toResponse())
+                .context(request.context())
+                .build();
     received = response.chatResponse();
     return response;
   }

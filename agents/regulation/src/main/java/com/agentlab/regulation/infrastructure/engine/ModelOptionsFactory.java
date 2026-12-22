@@ -31,6 +31,10 @@ public class ModelOptionsFactory {
     return model.pinnedId();
   }
 
+  String fallbackId() {
+    return model.fallbackId();
+  }
+
   AnthropicChatOptions.Builder forAnswers() {
     return options()
         .toolChoice(ToolChoice.ofAuto(ToolChoiceAuto.builder().build()))

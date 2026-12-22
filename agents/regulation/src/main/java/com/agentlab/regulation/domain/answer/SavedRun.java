@@ -1,0 +1,37 @@
+package com.agentlab.regulation.domain.answer;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.stream.Collectors;
+
+import org.jspecify.annotations.Nullable;
+
+public record SavedRun(
+    SavedRunId id, String questionHash, String versions, @Nullable AnswerRun outcome) {
+
+  public static SavedRun begun(SavedRunId id, Question question, String versions) {
+    return new SavedRun(id, hash(question), versions, null);
+  }
+
+  public SavedRun endedWith(AnswerRun end) {
+    return new SavedRun(id, questionHash, versions, end);
+  }
+
+  public boolean asks(Question question) {
+    return questionHash.equals(hash(question));
+  }
+
+  private static String hash(Question question) {
+    var acts = question.acts().stream().distinct().sorted().collect(Collectors.joining(","));
+    try {
+      return HexFormat.of()
+          .formatHex(
+              MessageDigest.getInstance("SHA-256")
+                  .digest((acts + "\n" + question.text()).getBytes(StandardCharsets.UTF_8)));
+    } catch (NoSuchAlgorithmException impossible) {
+      throw new IllegalStateException("Every Java runtime has SHA-256", impossible);
+    }
+  }
+}

@@ -1,9 +1,11 @@
 -- A run of the variant langgraph, saved step by step (docs/adr/0004). Deleting it here deletes its
--- steps too. The question is a hash: its text is in the steps.
+-- steps too. The question is a hash: its text is in the steps. The outcome is JSON, and there once
+-- the run has ended.
 CREATE TABLE saved_run (
     id            text        PRIMARY KEY,
     question_hash text        NOT NULL,
     versions      text        NOT NULL,
+    outcome       text,
     begun_at      timestamptz NOT NULL DEFAULT now()
 );
 

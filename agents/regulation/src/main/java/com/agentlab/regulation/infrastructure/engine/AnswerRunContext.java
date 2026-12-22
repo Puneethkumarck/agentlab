@@ -82,8 +82,7 @@ final class AnswerRunContext {
       Function<ProvisionAddress, ProvisionText> texts) {
     var run =
         new AnswerRunContext(
-            RunContext.goOn(
-                before.runId(), budget, FinalAnswerCallback.NAME, audit, before.used().toLoop()),
+            RunContext.goOn(before.runId(), budget, FinalAnswerCallback.NAME, audit, before.used()),
             question,
             acts,
             validator,
@@ -115,7 +114,7 @@ final class AnswerRunContext {
   RunProgress progress() {
     return new RunProgress(
         id(),
-        RunProgress.Used.of(run.loop()),
+        run.loop(),
         given.soFar(),
         finalAnswer.answer().orElse(null),
         finalAnswer.isRepairUsed(),

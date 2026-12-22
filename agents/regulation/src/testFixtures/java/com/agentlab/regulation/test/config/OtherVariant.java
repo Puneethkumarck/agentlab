@@ -25,6 +25,8 @@ import org.springframework.web.client.RestClient;
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class OtherVariant implements AutoCloseable {
 
+  private static final String CORPUS = "--regulation.corpus.directory=";
+
   private final ConfigurableApplicationContext agent;
 
   public static OtherVariant start(String variant) {
@@ -43,12 +45,11 @@ public final class OtherVariant implements AutoCloseable {
             "--spring.ai.anthropic.max-retries=0",
             "--agentlab.model.retry.delay=1ms",
             "--agentlab.model.retry.max-delay=1ms",
-            "--" + TestProperties.MADE_UP_ACT,
             "--regulation.variant=" + variant);
     return new OtherVariant(
         new SpringApplicationBuilder(RegulationApplication.class)
             .run(
-                Stream.of(settings, database.arguments(), Stream.of(more))
+                Stream.of(settings, database.arguments(), withACorpus(more))
                     .flatMap(arguments -> arguments)
                     .toArray(String[]::new)));
   }
@@ -91,6 +92,12 @@ public final class OtherVariant implements AutoCloseable {
         .contentType(MediaType.APPLICATION_JSON)
         .body(request)
         .retrieve();
+  }
+
+  private static Stream<String> withACorpus(String... settings) {
+    return Stream.of(settings).anyMatch(setting -> setting.startsWith(CORPUS))
+        ? Stream.of(settings)
+        : Stream.concat(Stream.of("--" + TestProperties.MADE_UP_ACT), Stream.of(settings));
   }
 
   @Override
