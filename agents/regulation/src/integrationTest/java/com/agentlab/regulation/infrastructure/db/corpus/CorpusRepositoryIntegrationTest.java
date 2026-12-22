@@ -2,6 +2,7 @@ package com.agentlab.regulation.infrastructure.db.corpus;
 
 import static com.agentlab.regulation.test.fixtures.ActFixtures.act;
 import static com.agentlab.regulation.test.fixtures.ActFixtures.actWithARepeatedAddress;
+import static com.agentlab.regulation.test.fixtures.ActFixtures.actWithAStructure;
 import static com.agentlab.regulation.test.fixtures.ActFixtures.details;
 import static com.agentlab.regulation.test.fixtures.ActFixtures.searchable;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -81,6 +82,91 @@ class CorpusRepositoryIntegrationTest extends RegulationIntegrationTest {
                 "Text of lamps:1(1)"
               }
             });
+  }
+
+  @Test
+  void shouldStoreWhereEachReferenceLeads() {
+    // given
+    repository.replaceUnlessStored(
+        "graph",
+        () -> List.of(searchable(actWithAStructure("lamps", "bells")), searchable(act("bells"))));
+
+    // when
+    var rows =
+        sql.fetch(
+            "SELECT provision, position, starts_at, text, outcome, to_provision, to_division,"
+                + " outside_act, place FROM regulation.reference ORDER BY position");
+
+    // then
+    assertThat(rows.intoArrays())
+        .isDeepEqualTo(
+            new Object[][] {
+              {"lamps:1(1)", 0, 3, "Article 1", "PROVISION", "bells:1", null, null, null},
+              {"lamps:1(1)", 1, 20, "this Title", "DIVISION", null, "lamps:Title I", null, null},
+              {
+                "lamps:1(1)",
+                2,
+                40,
+                "Article 2 of Directive 2014/65/EU",
+                "OUTSIDE_ACT",
+                null,
+                null,
+                "Directive 2014/65/EU",
+                "Article 2"
+              },
+              {"lamps:1(1)", 3, 80, "Annex I", "ANNEX", null, null, null, "Annex I"},
+              {"lamps:1(1)", 4, 90, "Article 9", "NOT_UNDERSTOOD", null, null, null, null},
+            });
+  }
+
+  @Test
+  void shouldStoreDivisionsAndDefinedTerms() {
+    // given
+    repository.replaceUnlessStored(
+        "graph",
+        () -> List.of(searchable(actWithAStructure("lamps", "bells")), searchable(act("bells"))));
+
+    // when
+    var divisions =
+        sql.fetch("SELECT address, act, name, heading FROM regulation.division ORDER BY position");
+    var articles =
+        sql.fetch("SELECT division, article FROM regulation.division_article ORDER BY division");
+    var terms = sql.fetch("SELECT act, term, provision FROM regulation.defined_term");
+
+    // then
+    assertThat(divisions.intoArrays())
+        .isDeepEqualTo(
+            new Object[][] {
+              {"lamps:Title I", "lamps", "Title I", "GENERAL"},
+              {"lamps:Title I, Chapter 1", "lamps", "Title I, Chapter 1", "Scope"},
+            });
+    assertThat(articles.intoArrays())
+        .isDeepEqualTo(
+            new Object[][] {
+              {"lamps:Title I", "lamps:1"}, {"lamps:Title I, Chapter 1", "lamps:1"},
+            });
+    assertThat(terms.intoArrays())
+        .isDeepEqualTo(new Object[][] {{"lamps", "paper lamp", "lamps:1(1)"}});
+  }
+
+  @Test
+  void shouldLeaveNothingOfAnEarlierStructure() {
+    // given
+    repository.replaceUnlessStored(
+        "graph",
+        () -> List.of(searchable(actWithAStructure("lamps", "bells")), searchable(act("bells"))));
+
+    // when
+    repository.replaceUnlessStored("later", () -> List.of(searchable(act("bells"))));
+
+    // then
+    assertThat(
+            sql.fetchSingle(
+                    "SELECT (SELECT count(*) FROM regulation.reference)"
+                        + " + (SELECT count(*) FROM regulation.division)"
+                        + " + (SELECT count(*) FROM regulation.defined_term) AS left_over")
+                .get("left_over", Integer.class))
+        .isZero();
   }
 
   @Test

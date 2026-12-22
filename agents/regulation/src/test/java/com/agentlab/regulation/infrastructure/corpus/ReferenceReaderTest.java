@@ -31,6 +31,7 @@ class ReferenceReaderTest {
         "under Article 3(1), first subparagraph, point (a)|3(1)(a)",
         "under Article 3(1), second subparagraph|3(1)",
         "under Article 110a|110a",
+        "any risks that Article 5 aims to address|5",
         "under Article 5 of this Regulation|5",
         "Paragraph 1 applies|4(1)",
         "under paragraph 1 of this Article|4(1)",
@@ -154,6 +155,9 @@ class ReferenceReaderTest {
         "Titles II and III of Directive 2009/110/EC|Directive 2009/110/EC: Titles II and III",
         "Section B, point (1), of Annex I to Directive 2014/65/EU"
             + "|Directive 2014/65/EU: Section B, point (1), of Annex I",
+        "In Article 1(2) of Regulation (EU) No 1093/2010, the first subparagraph is replaced"
+            + "|Regulation (EU) No 1093/2010: Article 1(2)",
+        "Article 26 of Commission Directive 2006/73/EC|Directive 2006/73/EC: Article 26",
         "Annexes I and II to Directive 2009/138/EC|Directive 2009/138/EC: Annexes I and II",
         "point (3), of the Annex to Regulation (EU) No 909/2014"
             + "|Regulation (EU) No 909/2014: point (3), of the Annex",
@@ -211,7 +215,8 @@ class ReferenceReaderTest {
   @Test
   void shouldResolveAHeldActNamedByItsNumber() {
     // when
-    var references = readFrom("4(2)", "as defined in Article 3(1), point (a), of Regulation (EU) 2019/7");
+    var references =
+        readFrom("4(2)", "as defined in Article 3(1), point (a), of Regulation (EU) 2019/7");
 
     // then
     assertThat(references).containsExactly("3(1)(a)");
@@ -294,8 +299,7 @@ class ReferenceReaderTest {
 
     // then
     assertThat(references)
-        .containsExactly(
-            "Directive 2013/36/EU: Article 5", "not understood: Article 1", "3");
+        .containsExactly("Directive 2013/36/EU: Article 5", "not understood: Article 1", "3");
   }
 
   @Test
@@ -324,9 +328,6 @@ class ReferenceReaderTest {
 
   private static Reference reference(String from, int position, String text, String to) {
     return new Reference(
-        ProvisionAddress.parse(from),
-        position,
-        text,
-        new ToProvision(ProvisionAddress.parse(to)));
+        ProvisionAddress.parse(from), position, text, new ToProvision(ProvisionAddress.parse(to)));
   }
 }

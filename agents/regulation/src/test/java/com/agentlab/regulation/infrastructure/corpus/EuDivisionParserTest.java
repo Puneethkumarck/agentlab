@@ -25,7 +25,11 @@ class EuDivisionParserTest {
                 "tis_II",
                 "TITLE II",
                 "SHOPS",
-                division("tis_II.cpt_1", "CHAPTER 1", "Keepers", article("2", "") + article("2a", ""))
+                division(
+                        "tis_II.cpt_1",
+                        "CHAPTER 1",
+                        "Keepers",
+                        article("2", "") + article("2a", ""))
                     + division("tis_II.cpt_2", "CHAPTER 2", "Stock", article("3", "")));
 
     // when

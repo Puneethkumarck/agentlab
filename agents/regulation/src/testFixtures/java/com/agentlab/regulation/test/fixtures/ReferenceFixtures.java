@@ -25,9 +25,32 @@ public final class ReferenceFixtures {
 
   private static final List<String> SHOP =
       List.of(
-          "1", "2", "2(1)", "2(2)", "3", "3(1)", "3(1)(a)", "3(1)(b)", "3(1)(b)(i)", "3(1)(b)(ii)",
-          "3(1)(c)", "3(2)", "3(3)", "4", "4(1)", "4(1)(a)", "4(1)(b)", "4(2)", "4(3)", "5", "5(1)",
-          "5(1)(a)", "5(2)", "110", "110a", "111");
+          "1",
+          "2",
+          "2(1)",
+          "2(2)",
+          "3",
+          "3(1)",
+          "3(1)(a)",
+          "3(1)(b)",
+          "3(1)(b)(i)",
+          "3(1)(b)(ii)",
+          "3(1)(c)",
+          "3(2)",
+          "3(3)",
+          "4",
+          "4(1)",
+          "4(1)(a)",
+          "4(1)(b)",
+          "4(2)",
+          "4(3)",
+          "5",
+          "5(1)",
+          "5(1)(a)",
+          "5(2)",
+          "110",
+          "110a",
+          "111");
 
   public static Act shopAct(Map<String, String> texts) {
     var provisions = SHOP.stream().map(place -> provision("shop:" + place, texts)).toList();
@@ -38,8 +61,7 @@ public final class ReferenceFixtures {
             new Division("shop", "Title II, Chapter 1", "Keepers", List.of("3", "4")),
             new Division("shop", "Title II, Chapter 2", "Stock", List.of("5")),
             new Division("shop", "Title III", "FINAL", List.of("110", "110a", "111")));
-    var details =
-        ActFixtures.details("shop").toBuilder().identifier("02019R0007-20200101").build();
+    var details = ActFixtures.details("shop").toBuilder().identifier("02019R0007-20200101").build();
     return new Act(details, provisions, new ActStructure(divisions, List.of(), List.of()));
   }
 

@@ -82,8 +82,7 @@ class MicaReferencesTest {
             .map(from -> provision(from.toString()).ownText());
 
     // then
-    assertThat(toArticle16)
-        .noneMatch(text -> text.contains("Article 16 of Regulation"));
+    assertThat(toArticle16).noneMatch(text -> text.contains("Article 16 of Regulation"));
   }
 
   @Test
