@@ -20,7 +20,7 @@ Both variants so far run a tool loop that ends with `final_answer`. The platform
 
 **The guard is called directly.** A stage does not check input by itself. The question is checked before the search, as in the study coach's summary.
 
-**Order of spending.** After the review: the injected question and three deciding ones, read by hand, then the rest. A low pass rate is a result, not a reason to change the number or the prompt. Only a defect in the code is.
+**Order of spending.** After the review: four questions, one of them injected and one deciding, read by hand, then the rest. A low pass rate is a result, not a reason to change the number or the prompt. Only a defect in the code is.
 
 ## Risks
 

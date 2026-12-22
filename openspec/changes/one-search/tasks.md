@@ -13,4 +13,4 @@
 
 ## 3. After the review
 
-- [ ] 3.1 The injected question and three deciding ones, read by hand, then the rest; results in the README, the cost on the issue
+- [x] 3.1 Four questions, one of them injected and one deciding, read by hand, then the rest; results in the README, the cost on the issue

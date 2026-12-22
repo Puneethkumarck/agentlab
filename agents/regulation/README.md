@@ -116,14 +116,17 @@ There are 24 questions: direct ones, definitions, three the agent must answer wi
 | --- | --- | --- | --- | --- |
 | `graph` (the default) | 24 of 24 | 7 of 7 | $0.032 | 7.7 s |
 | `search` | 24 of 24 | 7 of 7 | $0.035 | 8.7 s |
+| `one-search` | 13 of 24 | 0 of 7 | $0.034 | 5.0 s |
 
-**So far the graph does not make the answers better.** Search alone already answers every question. The model used the graph on 9 of the 24 questions, mostly to look up a term, and on only one of the seven deciding ones. The differences in cost and time are too small for one run of each to mean anything. [`evals/results.md`](evals/results.md) has each question.
+**Letting the model choose its searches is what makes the difference.** With one search it answers about half of the questions and none of the deciding ones, for about the same money and 3 to 4 seconds faster. In all 11 failures, that search had missed at least one provision the answer needs. The model then mostly says so: 9 of the 11 end as "not found", often naming the article it lacks. The other two are answers that leave out a needed provision.
+
+**So far the graph does not make the answers better.** Search alone already answers every question. The model used the graph on 9 of the 24 questions, mostly to look up a term, and on only one of the seven deciding ones. The differences in cost and time between `graph` and `search` are too small for one run of each to mean anything. [`evals/results.md`](evals/results.md) has each question.
 
 What this result does not say:
 
-- **It cannot show what the graph adds.** The seven deciding questions were meant to need it, and search alone answers them all. The model also knows MiCA from its training: it searches for "EUR 125 000" before any tool has shown it that figure. Harder questions, or a law it knows less well, could show a difference.
+- **It cannot show what the graph adds.** The seven deciding questions were meant to need it, and several searches answer them all. The model also knows MiCA from its training: it searches for "EUR 125 000" before any tool has shown it that figure. Harder questions, or a law it knows less well, could show a difference.
 - **One question is 4 points,** so a small difference between two runs means nothing.
-- **Code checks what is cited, not every claim.** The judge objected to 6 of 21 answers with the graph and to 3 of 21 with search. An agent read the graph's answers that used the graph and those it had asked first, 13 in all, and found one to object to, listed below.
+- **Code checks what is cited, not every claim.** The judge objected to 6 of 21 answers with the graph, to 3 of 21 with search and to 2 of 12 with one search. An agent read the graph's answers that used the graph and those it had asked first, 13 in all, and found one to object to, listed below.
 
 Known weaknesses:
 
