@@ -22,7 +22,7 @@
 
 **An end is saved as an outcome.** The node that ends a run stores the outcome itself. A repeated request is answered from it before the graph is touched, without today's corpus.
 
-**The guard runs before the first save,** by the platform's `Guardrails`, and then again in the first `ask`, which costs nothing and trips no second time.
+**The guard runs before the first save,** by the platform's `Guardrails`, and the first `ask` leaves its own check of the question out, so the audit log keeps one entry. A resumed run is not checked again: only a question that passed is ever saved.
 
 **`saved_run`** holds the ID, a hash of the question and the sorted acts, the versions and when it began. The versions are the model, the prompt versions, the corpus hash and the format of the saved state. #312 adds the lease.
 
