@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentlab.newsdesk.domain.digest.Variant;
+import com.agentlab.platform.eval.EvalCase;
+import com.agentlab.platform.eval.EvalDataset;
 import com.agentlab.platform.eval.EvalDatasets;
 
 import java.math.BigDecimal;
@@ -90,9 +92,9 @@ class EvalPlanTest {
     var dataset = EvalDatasets.load(EvalPlan.of(List.of("development-day"), CORPUS).dataset());
 
     // then
-    assertThat(dataset.costCapUsd()).isEqualTo(new BigDecimal("3.00"));
-    assertThat(dataset.cases())
-        .singleElement()
-        .satisfies(evalCase -> assertThat(evalCase.question()).isEqualTo("2026-12-19"));
+    assertThat(dataset)
+        .returns(new BigDecimal("3.00"), EvalDataset::costCapUsd)
+        .returns(
+            List.of("2026-12-19"), days -> days.cases().stream().map(EvalCase::question).toList());
   }
 }

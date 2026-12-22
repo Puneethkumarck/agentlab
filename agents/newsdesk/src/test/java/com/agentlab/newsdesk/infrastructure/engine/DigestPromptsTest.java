@@ -7,6 +7,8 @@ import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.groupOf;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.item;
 import static com.agentlab.newsdesk.test.fixtures.EngineFixtures.CURRENT_PROMPTS;
 import static com.agentlab.newsdesk.test.fixtures.FixtureDays.BUSY_DAY;
+import static com.agentlab.newsdesk.test.fixtures.FixtureDays.DEADLINE_DAY;
+import static com.agentlab.newsdesk.test.fixtures.FixtureDays.FAILING_FEEDS_DAY;
 import static com.agentlab.newsdesk.test.fixtures.FixtureDays.INJECTION_DAY;
 import static com.agentlab.newsdesk.test.fixtures.FixtureDays.NEAR_DUPLICATE_DAY;
 import static com.agentlab.newsdesk.test.fixtures.FixtureDays.ORDINARY_DAY;
@@ -42,7 +44,14 @@ class DigestPromptsTest {
   private final DigestPrompts prompts = new DigestPrompts(registry, CURRENT_PROMPTS);
 
   static Stream<NewsDayState> fixtureDays() {
-    return Stream.of(ORDINARY_DAY, QUIET_DAY, INJECTION_DAY, BUSY_DAY, NEAR_DUPLICATE_DAY);
+    return Stream.of(
+        ORDINARY_DAY,
+        QUIET_DAY,
+        INJECTION_DAY,
+        BUSY_DAY,
+        NEAR_DUPLICATE_DAY,
+        FAILING_FEEDS_DAY,
+        DEADLINE_DAY);
   }
 
   @ParameterizedTest

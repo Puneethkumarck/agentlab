@@ -19,6 +19,7 @@ None.
 
 - `newsdesk-evals`: a dataset of captured days.
 - `newsdesk-digest-rules`: borderline examples in the relevance rule.
+- `newsdesk-digest-api`: a stored result that can no longer be read counts as none.
 
 ## Impact
 

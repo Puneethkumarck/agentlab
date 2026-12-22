@@ -10,7 +10,7 @@
 
 ## Decisions
 
-**D1. A named set of days, not free paths.** The eval's first argument may name the set: `fixture-days` (the default) or `development-day`. Each set fixes its dataset, results file, transcript folder and corpus, so a run on captured days cannot write into the fixture table. #105 adds the eval days as a third.
+**D1. A named set of days, not free paths.** The eval runs the fixture days unless its first argument is `development-day`. Each set fixes its dataset, results file, transcript folder and corpus, so a run on captured days cannot write into the fixture table. #105 adds the eval days as a third.
 
 **D2. The corpus folder comes from `NEWSDESK_CORPUS_DIR`, and only for captured days.** Without it the run is refused before anything starts. The fixture days ignore it, as today.
 

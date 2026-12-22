@@ -541,8 +541,8 @@ public final class FixtureDays {
                   1,
                   "settlements",
                   "wholesale-trial",
-                  "Wholesale settlement network adopts new signatures",
-                  "The six central banks that settle on its shared ledger must renew their keys by June.",
+                  "Wholesale settlement network replaces its shared ledger",
+                  "The six central banks that settle on it must move to the new software by June.",
                   "2026-03-24T00:00:00Z",
                   "2026-03-24T12:00:00Z"),
               dated(

@@ -73,7 +73,7 @@ Someone asks for the digest of 24 February. This is what happens until it is the
 
 - **3** calls to Claude for a digest
 - **$0.02** about, for a sample day
-- **6.6 s** median time in the last eval
+- **6.0 s** median time in the last eval
 
 **Good to know**
 
@@ -190,7 +190,7 @@ The same digest can be made in one big call or in several small ones. This agent
 
 **What each one does**
 
-![What each one does: 1. The baseline does everything at once. 2. The chain does one thing at a time. It is the default. 3. The route gives each story to a writer for its category. 4. The parallel way asks three times about every item. Two of three decide. 5. The orchestrator plans the stories. A worker writes each one. 6. An editor scores the draft. Below 8, the writer tries again, at most twice. 7. One digest costs two to four cents. 8. It takes between four and ten seconds. 9. On the sample days all six pass. That is too easy to pick a winner.](docs/images/six-ways.svg)
+![What each one does: 1. The baseline does everything at once. 2. The chain does one thing at a time. It is the default. 3. The route gives each story to a writer for its category. 4. The parallel way asks three times about every item. Two of three decide. 5. The orchestrator plans the stories. A worker writes each one. 6. An editor scores the draft. Below 8, the writer tries again, at most twice. 7. One digest costs two to four cents. 8. It takes between five and eleven seconds. 9. On the sample days all six pass. That is too easy to pick a winner.](docs/images/six-ways.svg)
 
 | What it does | How |
 | --- | --- |
@@ -201,12 +201,12 @@ The same digest can be made in one big call or in several small ones. This agent
 **Numbers to remember**
 
 - **6** ways built
-- **4.0 s** median, baseline
-- **6.6 s** median, chain
-- **7.2 s** median, route
-- **7.1 s** median, parallel
-- **5.2 s** median, orchestrator-workers
-- **10.0 s** median, evaluator-optimizer
+- **5.2 s** median, baseline
+- **6.0 s** median, chain
+- **7.7 s** median, route
+- **10.7 s** median, parallel
+- **5.3 s** median, orchestrator-workers
+- **9.2 s** median, evaluator-optimizer
 
 **Good to know**
 
@@ -332,7 +332,7 @@ Each run has a limit on calls, tokens and time. Some requests are refused before
 **Numbers to remember**
 
 - **6** calls at most (baseline: 2)
-- **360 s** at most (baseline: 240 s)
+- **180 s** at most (baseline: 120 s)
 - **3** more tries for a failed model call
 
 **Good to know**
@@ -645,7 +645,7 @@ A run that switched to the fallback model is done again once, as soon as the pri
 - The busy day has 12 in-scope stories and a digest holds 10, so its recall cannot pass 0.83.
 - Category accuracy falls where technology and business overlap, such as a bank that opens stablecoin accounts, and it swings between runs. Days with two or three items in scope weigh as much as the busy one: two runs of the chain on 2026-12-22, between which two items and the relevance rule changed but no text about categories, gave 0.96 and 0.85, all of it on 2026-03-24. Read a difference of 0.1 as chance.
 - A story has one category, so merging costs accuracy when its items are labelled differently. Every variant but the baseline puts all three reports on Dunmore's coin in one story, as the fixture day means it, and loses the point for the one labelled `market`.
-- The judge failed 2026-03-03 for the route, the parallel and the orchestrator-workers variant because the summary says "an authority" issued a warning whose title and teaser name no issuer. It passed the same words from other variants, so it is uncalibrated and this is a lead, not a verdict.
+- The judge failed 2026-03-03 for the baseline, the route and the orchestrator-workers variant because the summary says "an authority" issued a warning whose title and teaser name no issuer. It failed 2026-02-24 for the chain and wrote in the same reason that "all claims are supported". So it is uncalibrated, and its failures are leads, not verdicts.
 
 ### Transcripts
 
