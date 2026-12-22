@@ -48,6 +48,13 @@ public record ProvisionAddress(String act, String article, List<String> labels) 
         : Optional.of(new ProvisionAddress(act, article, labels.subList(0, labels.size() - 1)));
   }
 
+  public boolean holds(ProvisionAddress other) {
+    return act.equals(other.act)
+        && article.equals(other.article)
+        && labels.size() <= other.labels.size()
+        && other.labels.subList(0, labels.size()).equals(labels);
+  }
+
   public String pinpointIn(String shortName) {
     return "%s Art. %s%s".formatted(shortName, article, bracketed());
   }

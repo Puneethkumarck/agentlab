@@ -10,7 +10,6 @@ import com.agentlab.regulation.domain.search.SearchResult;
 
 import lombok.RequiredArgsConstructor;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.jspecify.annotations.Nullable;
@@ -31,17 +30,9 @@ public class ModelLookup {
         || words.indexOf('\0') >= 0) {
       throw InvalidLookupException.words(MAX_WORDS_CHARS);
     }
-    var sizes = asking.sizes();
-    var left = sizes.resultMaxChars();
-    var shown = new ArrayList<ShownProvision>();
-    for (var result :
-        provisions.search(new SearchQuery(words, asking.question().acts(), sizes.results()))) {
-      var length = result.text().length();
-      var whole = length <= Math.max(left, sizes.shortenedChars());
-      left -= whole ? length : 0;
-      shown.add(whole ? whole(result, asking) : shortened(result, asking));
-    }
-    return List.copyOf(shown);
+    var room = new TextRoom(asking);
+    var query = new SearchQuery(words, asking.question().acts(), asking.sizes().results());
+    return provisions.search(query).stream().map(result -> shown(result, room)).toList();
   }
 
   public ShownPart read(@Nullable String address, @Nullable Integer part, Asking asking) {
@@ -63,15 +54,11 @@ public class ModelLookup {
     return new ShownPart(reading.text().provision(), above, number, parts);
   }
 
-  private ShownProvision whole(SearchResult result, Asking asking) {
-    var text = provisions.text(result.address());
-    asking.given().add(text, text.parts(Integer.MAX_VALUE).getFirst(), asking.step());
-    return new ShownProvision(result, false);
-  }
-
-  private static ShownProvision shortened(SearchResult result, Asking asking) {
-    var text = result.text().substring(0, asking.sizes().shortenedChars()).stripTrailing() + " …";
-    asking.given().addShown(text);
-    return new ShownProvision(result.toBuilder().text(text).build(), true);
+  private ShownProvision shown(SearchResult result, TextRoom room) {
+    if (room.takes(result.text())) {
+      room.giveWhole(provisions.text(result.address()));
+      return new ShownProvision(result, false);
+    }
+    return new ShownProvision(result.toBuilder().text(room.shorten(result.text())).build(), true);
   }
 }

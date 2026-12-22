@@ -1,6 +1,7 @@
 package com.agentlab.regulation.infrastructure.engine;
 
 import com.agentlab.platform.tool.AgentTools;
+import com.agentlab.regulation.application.config.AnswerProperties;
 
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
@@ -11,8 +12,16 @@ public class RegulationTools implements ToolCallbackProvider {
 
   private final ToolCallback[] callbacks;
 
-  public RegulationTools(ProvisionTools provisions, FinalAnswerTool finalAnswer) {
-    this.callbacks = AgentTools.from(provisions, finalAnswer.callback());
+  public RegulationTools(
+      ProvisionTools provisions,
+      GraphTools graph,
+      FinalAnswerTool finalAnswer,
+      AnswerProperties properties) {
+    this.callbacks =
+        switch (properties.variant()) {
+          case SEARCH -> AgentTools.from(provisions, finalAnswer.callback());
+          case GRAPH -> AgentTools.from(provisions, graph, finalAnswer.callback());
+        };
   }
 
   @Override

@@ -45,8 +45,13 @@ regulation:
   corpus:
     # The folder with manifest.json and the acts' official files, relative to the module.
     directory: ${REGULATION_CORPUS_DIR:corpus}
+  # How it looks things up: graph (search, read, follow references, look up terms) or search (only
+  # the first two). Each has a prompt that names its own tools (docs/adr/0002).
+  variant: ${REGULATION_VARIANT:graph}
   prompt:
-    system-version: v1
+    system-versions:
+      search: v3
+      graph: v2
     question-version: v1
   tools:
     # Characters of law in one tool result. Every call sends all earlier results again, and the

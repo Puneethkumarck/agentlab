@@ -63,9 +63,22 @@ class AnswerResultsTableTest {
     // then
     assertThat(Files.readString(file))
         .contains(
-            "| opus | search | 2/3 (67%) | 0/1 (0%) | - | 1 | 0.1100 | 0.5000 | 3 | 2000 | 9000 | 20.0 s | 2026-12-22 |",
+            "| opus | search | 2/3 (67%) | 0/1 (0%) | 0 | - | 1 | 0.1100 | 0.5000 | 3 | 2000 | 9000 | 20.0 s | 2026-12-22 |",
             "| opus | search | one | direct | no | yes | no | 0.1000 | 2 | 1000 | 10.0 s | - |",
             "| opus | search | two | second-provision | yes | no | no | 0.2000 | 6 | 9000 | 40.0 s | must cite: lantern:2; path: a / b |",
             "| opus | search | three | not-found | no | yes | yes | 0.0300 | 3 | 2000 | 20.0 s | - |");
+  }
+
+  @Test
+  void shouldKeepOneRowForEachModelAndVariantOfTheCommittedTable() throws IOException {
+    // given
+    var committed = Files.readString(Path.of("evals/results.md"));
+
+    // when
+    var summaries =
+        committed.lines().filter(line -> line.startsWith("| Model | Variant | All")).toList();
+
+    // then
+    assertThat(summaries).containsExactly(AnswerResultsTable.summaryHeader());
   }
 }

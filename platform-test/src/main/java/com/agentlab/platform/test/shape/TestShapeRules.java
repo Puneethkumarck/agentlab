@@ -98,8 +98,8 @@ public final class TestShapeRules {
         .and(
             noClasses()
                 .should()
-                .callMethodWhere(isMockitoWhenOrVerify())
-                .as("tests stub and verify with BDDMockito, not Mockito.when or verify"))
+                .callMethodWhere(isMockitoStubOrVerify())
+                .as("tests stub and verify with BDDMockito, not Mockito.when, lenient or verify"))
         .and(
             noClasses()
                 .should()
@@ -286,12 +286,13 @@ public final class TestShapeRules {
                 && GENERIC_MATCHERS.contains(call.getName()));
   }
 
-  private static DescribedPredicate<JavaMethodCall> isMockitoWhenOrVerify() {
+  private static DescribedPredicate<JavaMethodCall> isMockitoStubOrVerify() {
     return DescribedPredicate.describe(
-        "Mockito.when, Mockito.verify… or InOrder.verify…",
+        "Mockito.when, Mockito.lenient, Mockito.verify… or InOrder.verify…",
         call ->
             (call.getTargetOwner().isAssignableTo(MOCKITO)
-                    && (call.getName().equals("when") || call.getName().startsWith("verify")))
+                    && (Set.of("when", "lenient").contains(call.getName())
+                        || call.getName().startsWith("verify")))
                 || (call.getTargetOwner().isAssignableTo(InOrder.class)
                     && call.getName().startsWith("verify")));
   }
