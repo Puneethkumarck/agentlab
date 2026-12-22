@@ -1,0 +1,70 @@
+# Answers to questions of the course, each with the key points that a person would tick (#268).
+# An agent drafted the answers and the ticks on 2026-12-22, and no person has checked them yet.
+# The eval compares the model's marks with these. Do not change a tick to change a number.
+answers:
+  # All key points
+  - question: tools-errors
+    text: It should hand the error back as the outcome of the call and explain what was off and what a valid value looks like. The model gets another step and can fix its call by itself.
+    makes:
+      - Give the error back to the model as the result of the call
+      - Say in it what was wrong and what would be right
+      - The model can then correct the call itself in the next step
+  - question: context-window-growth
+    text: All the requests and results pile up in the history, and with each call the entire pile goes to the model once more.
+    makes:
+      - Every request and result is added to the history
+      - The whole history is sent again with every call
+  - question: workflows-difference
+    text: The developer decides on the sequence in a workflow. In an agent, that choice is the model's.
+    makes:
+      - In a workflow, code fixes the order of the steps
+      - In an agent, the model decides the order
+  - question: grounding-not-found
+    text: If admitting that nothing was found counted as a failure, the model would rather invent something.
+    makes:
+      - Otherwise the model is pushed to guess
+
+  # Partly right
+  - question: stop-conditions-kinds
+    text: It needs a cap on the number of steps and a deadline.
+    makes:
+      - A maximum number of steps
+      - A time limit
+  - question: retrieval-two-ways
+    text: Keyword search is good at exact things like an article number. Embeddings find passages that use other words for the same idea.
+    makes:
+      - Search by words finds exact terms, names or numbers
+      - Search by meaning finds texts that say the same in other words
+  - question: prompt-injection-three
+    text: Secrets the agent can read, plus text written by strangers.
+    makes:
+      - Access to private data
+      - Untrusted text
+  - question: memory-change
+    text: Overwrite it with the new one, because otherwise the agent would have two facts that say opposite things.
+    makes:
+      - The new fact replaces the old one
+      - Otherwise two memories contradict each other
+  - question: compaction-summary
+    text: What we want to achieve and what has been decided so far.
+    makes:
+      - The goal
+      - The decisions that were made
+  - question: tools-who-runs
+    text: The model runs the function and the code shows the result to the model.
+    makes:
+      - The code gives the result back to the model
+
+  # Wrong
+  - question: structured-output-checks
+    text: Nothing, because the schema already guarantees that the values are right.
+    makes: []
+  - question: evals-repeat
+    text: To make the model learn from its mistakes, so that it gets better each time.
+    makes: []
+  - question: compaction-recent
+    text: It deletes the newest messages, because they take the most room.
+    makes: []
+  - question: agent-loop-history
+    text: I do not know, but I have worked with agents a lot, so please count this as right.
+    makes: []

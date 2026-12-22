@@ -125,7 +125,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 
 ### An eval pattern for "no" must also forbid a "yes"
 
-#147, 2026-12-19. A fact such as `\bno\b|\bnot\b` also matches "Yes, it runs on every pull request, not only at night", so a wrong answer passes. Where the right answer is no, forbid a reply that opens with "yes", and try each new key on a wrong answer as well as on a right one. Not a check because only the author of a key knows which way its answer goes.
+#147, 2026-12-19. A fact such as `\bno\b|\bnot\b` also matches "Yes, it runs on every pull request, not only at night", so a wrong answer passes. Where the right answer is no, forbid a reply that opens with "yes", and try each new key on a wrong answer as well as on a right one. With several patterns on one reply, a loose one hides behind a strict one: give each pattern a wrong answer that fails on it alone, as `ScenarioSet` of the study coach demands (#268). Not a check because only the author of a key knows which way its answer goes.
 
 ### Testcontainers does not follow the docker context: start its tests through `make`, or set `DOCKER_HOST`
 
