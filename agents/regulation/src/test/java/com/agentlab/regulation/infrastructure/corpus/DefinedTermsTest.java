@@ -1,10 +1,8 @@
 package com.agentlab.regulation.infrastructure.corpus;
 
 import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.shopAct;
+import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.term;
 import static org.assertj.core.api.Assertions.assertThat;
-
-import com.agentlab.regulation.domain.corpus.DefinedTerm;
-import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 
 import java.util.Map;
 
@@ -33,9 +31,5 @@ class DefinedTermsTest {
             term("lantern", "shop:2(1)"),
             term("PL", "shop:2(1)"),
             term("keeper’s stock", "shop:2(2)"));
-  }
-
-  private static DefinedTerm term(String term, String definition) {
-    return new DefinedTerm(term, ProvisionAddress.parse(definition));
   }
 }

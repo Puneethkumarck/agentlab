@@ -1,16 +1,16 @@
 package com.agentlab.regulation.infrastructure.corpus;
 
+import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.outsideAnyReference;
+import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.toProvision;
+import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.writtenFrom;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.regulation.application.config.CorpusProperties;
 import com.agentlab.regulation.domain.corpus.Act;
 import com.agentlab.regulation.domain.corpus.DefinedTerm;
-import com.agentlab.regulation.domain.corpus.Provision;
 import com.agentlab.regulation.domain.corpus.Reference;
-import com.agentlab.regulation.test.fixtures.ReferenceFixtures;
 
 import java.nio.file.Path;
-import java.util.List;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -57,7 +57,7 @@ class MicaReferencesTest {
       })
   void shouldLeadWhereTheLawSays(String from, String targets) {
     // when
-    var references = from(from);
+    var references = writtenFrom(mica, from);
 
     // then
     assertThat(references).contains(targets.split(";"));
@@ -66,7 +66,7 @@ class MicaReferencesTest {
   @Test
   void shouldNotTakeAnotherActsArticlesForItsOwn() {
     // when
-    var references = from("35(2)");
+    var references = writtenFrom(mica, "35(2)");
 
     // then
     assertThat(references).doesNotContain("36", "46", "46(4)", "48");
@@ -77,25 +77,17 @@ class MicaReferencesTest {
     // when
     var toArticle16 =
         mica.structure().references().stream()
-            .filter(reference -> written(reference).equals("16"))
-            .map(Reference::from)
-            .map(from -> provision(from.toString()).ownText());
+            .filter(reference -> reference.target().equals(toProvision("mica:16")))
+            .map(Reference::text);
 
     // then
-    assertThat(toArticle16).noneMatch(text -> text.contains("Article 16 of Regulation"));
+    assertThat(toArticle16).isNotEmpty().noneMatch(text -> text.contains(" of Regulation"));
   }
 
   @Test
   void shouldFindEveryArticleNamedByItsNumber() {
     // when
-    var missed =
-        mica.provisions().stream()
-            .flatMap(provision ->
-                NUMBERED_ARTICLE
-                    .matcher(provision.ownText())
-                    .results()
-                    .filter(named -> !isInsideAReference(provision, named.start()))
-                    .map(named -> provision.address() + " at " + named.start()));
+    var missed = outsideAnyReference(mica, NUMBERED_ARTICLE);
 
     // then
     assertThat(missed).isEmpty();
@@ -148,31 +140,5 @@ class MicaReferencesTest {
         .hasSize(150)
         .doesNotHaveDuplicates();
     assertThat(mica.structure().divisions()).hasSize(27);
-  }
-
-  private static List<String> from(String place) {
-    return mica.structure().references().stream()
-        .filter(reference -> reference.from().toString().equals("mica:" + place))
-        .map(MicaReferencesTest::written)
-        .toList();
-  }
-
-  private static String written(Reference reference) {
-    return ReferenceFixtures.written(reference).replace("mica:", "");
-  }
-
-  private static Provision provision(String address) {
-    return mica.provisions().stream()
-        .filter(provision -> provision.address().toString().equals(address))
-        .findFirst()
-        .orElseThrow();
-  }
-
-  private static boolean isInsideAReference(Provision provision, int position) {
-    return mica.structure().references().stream()
-        .filter(reference -> reference.from().equals(provision.address()))
-        .anyMatch(reference ->
-            reference.position() <= position
-                && position < reference.position() + reference.text().length());
   }
 }

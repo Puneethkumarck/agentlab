@@ -1,17 +1,15 @@
 package com.agentlab.regulation.test.eval;
 
+import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.reference;
 import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.shopActWith;
+import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.term;
+import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.toProvision;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.agentlab.regulation.domain.corpus.DefinedTerm;
-import com.agentlab.regulation.domain.corpus.ProvisionAddress;
-import com.agentlab.regulation.domain.corpus.Reference;
-import com.agentlab.regulation.domain.corpus.ReferenceTarget;
 import com.agentlab.regulation.domain.corpus.ReferenceTarget.NotUnderstood;
 import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToAnnex;
 import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToDivision;
 import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToOutsideAct;
-import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToProvision;
 
 import java.util.List;
 
@@ -25,16 +23,17 @@ class ReferenceReportTest {
     var act =
         shopActWith(
             List.of(
-                reference(0, "Articles 1 and 5", new ToProvision(address("shop:1"))),
-                reference(0, "Articles 1 and 5", new ToProvision(address("shop:5"))),
-                reference(20, "this Title", new ToDivision("shop", "Title II")),
+                reference("shop:4(1)", 0, "Articles 1 and 5", toProvision("shop:1")),
+                reference("shop:4(1)", 0, "Articles 1 and 5", toProvision("shop:5")),
+                reference("shop:4(1)", 20, "this Title", new ToDivision("shop", "Title II")),
                 reference(
+                    "shop:4(1)",
                     40,
                     "Article 7 of Directive 2014/65/EU",
                     new ToOutsideAct("Directive 2014/65/EU", "Article 7")),
-                reference(80, "Annex V", new ToAnnex("Annex V")),
-                reference(99, "Article 5 | thereof", new NotUnderstood())),
-            List.of(new DefinedTerm("PL", address("shop:2(1)"))));
+                reference("shop:4(1)", 80, "Annex V", new ToAnnex("Annex V")),
+                reference("shop:4(1)", 99, "Article 5 | thereof", new NotUnderstood())),
+            List.of(term("PL", "shop:2(1)")));
     var check =
         new ReferenceCheck(
             7,
@@ -86,13 +85,5 @@ class ReferenceReportTest {
             | shop:4(1) | this Title | Title II | Title II | yes, first read as Title I |
             | shop:4(1) | Article 9 | nothing | nothing | yes |
             """);
-  }
-
-  private static Reference reference(int position, String text, ReferenceTarget target) {
-    return new Reference(address("shop:4(1)"), position, text, target);
-  }
-
-  private static ProvisionAddress address(String address) {
-    return ProvisionAddress.parse(address);
   }
 }

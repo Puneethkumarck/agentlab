@@ -10,13 +10,17 @@ import com.agentlab.regulation.domain.corpus.Provision;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.domain.corpus.ProvisionKind;
 import com.agentlab.regulation.domain.corpus.Reference;
+import com.agentlab.regulation.domain.corpus.ReferenceTarget;
 import com.agentlab.regulation.domain.corpus.ReferenceTarget.NotUnderstood;
+import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToProvision;
 import com.agentlab.regulation.test.eval.ReferenceReport;
 
 import lombok.NoArgsConstructor;
 
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class ReferenceFixtures {
@@ -75,6 +79,45 @@ public final class ReferenceFixtures {
     return reference.target() instanceof NotUnderstood
         ? "not understood: " + reference.text()
         : ReferenceReport.written(reference.target()).replace("shop:", "");
+  }
+
+  public static List<String> writtenFrom(Act act, String place) {
+    var address = act.details().key() + ":" + place;
+    return act.structure().references().stream()
+        .filter(reference -> reference.from().toString().equals(address))
+        .map(reference -> written(reference).replace(act.details().key() + ":", ""))
+        .toList();
+  }
+
+  public static Stream<String> outsideAnyReference(Act act, Pattern named) {
+    return act.provisions().stream()
+        .flatMap(provision ->
+            named
+                .matcher(provision.ownText())
+                .results()
+                .filter(match -> !isInsideAReference(act, provision, match.start()))
+                .map(match -> provision.address() + " at " + match.start()));
+  }
+
+  public static Reference reference(
+      String from, int position, String text, ReferenceTarget target) {
+    return new Reference(ProvisionAddress.parse(from), position, text, target);
+  }
+
+  public static ReferenceTarget toProvision(String address) {
+    return new ToProvision(ProvisionAddress.parse(address));
+  }
+
+  public static DefinedTerm term(String term, String definition) {
+    return new DefinedTerm(term, ProvisionAddress.parse(definition));
+  }
+
+  private static boolean isInsideAReference(Act act, Provision provision, int position) {
+    return act.structure().references().stream()
+        .filter(reference -> reference.from().equals(provision.address()))
+        .anyMatch(reference ->
+            reference.position() <= position
+                && position < reference.position() + reference.text().length());
   }
 
   private static Provision provision(String place, Map<String, String> texts) {

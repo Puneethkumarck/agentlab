@@ -1,12 +1,10 @@
 package com.agentlab.regulation.infrastructure.corpus;
 
+import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.reference;
 import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.shopAct;
+import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.toProvision;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.agentlab.regulation.domain.corpus.Act;
-import com.agentlab.regulation.domain.corpus.ProvisionAddress;
-import com.agentlab.regulation.domain.corpus.Reference;
-import com.agentlab.regulation.domain.corpus.ReferenceTarget.ToProvision;
 import com.agentlab.regulation.test.fixtures.ReferenceFixtures;
 
 import java.util.List;
@@ -42,11 +40,14 @@ class ReferenceReaderTest {
         "under point (a) of Article 3(1)|3(1)(a)",
       })
   void shouldReadASingleProvision(String text, String expected) {
+    // given
+    var act = shopAct(Map.of("4(2)", text));
+
     // when
-    var references = readFrom("4(2)", text);
+    var references = new ReferenceReader(List.of(act)).read(act);
 
     // then
-    assertThat(references).containsExactly(expected);
+    assertThat(references).extracting(ReferenceFixtures::written).containsExactly(expected);
   }
 
   @ParameterizedTest
@@ -68,11 +69,16 @@ class ReferenceReaderTest {
         "Article 3(1), points (a) to (c)|3(1)(a);3(1)(b);3(1)(c)",
       })
   void shouldReadListsAndRanges(String text, String expected) {
+    // given
+    var act = shopAct(Map.of("4(2)", text));
+
     // when
-    var references = readFrom("4(2)", text);
+    var references = new ReferenceReader(List.of(act)).read(act);
 
     // then
-    assertThat(references).containsExactly(expected.split(";"));
+    assertThat(references)
+        .extracting(ReferenceFixtures::written)
+        .containsExactly(expected.split(";"));
   }
 
   @ParameterizedTest
@@ -89,11 +95,14 @@ class ReferenceReaderTest {
         "2|under paragraph 1|not understood: paragraph 1",
       })
   void shouldReadAProvisionFromWhereItIsNamed(String place, String text, String expected) {
+    // given
+    var act = shopAct(Map.of(place, text));
+
     // when
-    var references = readFrom(place, text);
+    var references = new ReferenceReader(List.of(act)).read(act);
 
     // then
-    assertThat(references).containsExactly(expected);
+    assertThat(references).extracting(ReferenceFixtures::written).containsExactly(expected);
   }
 
   @ParameterizedTest
@@ -109,11 +118,16 @@ class ReferenceReaderTest {
         "Articles 1 and 5, but paragraph 1 of that Article|1;5;not understood: paragraph 1 of that Article",
       })
   void shouldReadThatProvisionAsTheLastOneNamed(String text, String expected) {
+    // given
+    var act = shopAct(Map.of("4(2)", text));
+
     // when
-    var references = readFrom("4(2)", text);
+    var references = new ReferenceReader(List.of(act)).read(act);
 
     // then
-    assertThat(references).containsExactly(expected.split(";"));
+    assertThat(references)
+        .extracting(ReferenceFixtures::written)
+        .containsExactly(expected.split(";"));
   }
 
   @ParameterizedTest
@@ -132,11 +146,16 @@ class ReferenceReaderTest {
         "under Chapter 7 of this Title|not understood: Chapter 7 of this Title",
       })
   void shouldReadATitleOrChapterAsOnePlace(String text, String expected) {
+    // given
+    var act = shopAct(Map.of("4(2)", text));
+
     // when
-    var references = readFrom("4(2)", text);
+    var references = new ReferenceReader(List.of(act)).read(act);
 
     // then
-    assertThat(references).containsExactly(expected.split(";"));
+    assertThat(references)
+        .extracting(ReferenceFixtures::written)
+        .containsExactly(expected.split(";"));
   }
 
   @ParameterizedTest
@@ -163,11 +182,16 @@ class ReferenceReaderTest {
             + "|Regulation (EU) No 909/2014: point (3), of the Annex",
       })
   void shouldKeepAPlaceInAnotherActWithTheAct(String text, String expected) {
+    // given
+    var act = shopAct(Map.of("4(2)", text));
+
     // when
-    var references = readFrom("4(2)", text);
+    var references = new ReferenceReader(List.of(act)).read(act);
 
     // then
-    assertThat(references).containsExactly(expected.split(";"));
+    assertThat(references)
+        .extracting(ReferenceFixtures::written)
+        .containsExactly(expected.split(";"));
   }
 
   @ParameterizedTest
@@ -183,11 +207,16 @@ class ReferenceReaderTest {
         "under Article 5 of that Directive|not understood: Article 5 of that Directive",
       })
   void shouldReadThatRegulationAsTheLastOneNamed(String text, String expected) {
+    // given
+    var act = shopAct(Map.of("4(2)", text));
+
     // when
-    var references = readFrom("4(2)", text);
+    var references = new ReferenceReader(List.of(act)).read(act);
 
     // then
-    assertThat(references).containsExactly(expected.split(";"));
+    assertThat(references)
+        .extracting(ReferenceFixtures::written)
+        .containsExactly(expected.split(";"));
   }
 
   @Test
@@ -201,7 +230,7 @@ class ReferenceReaderTest {
                 "3(2)", "as in Article 7(4) of that Regulation."));
 
     // when
-    var references = read(act);
+    var references = new ReferenceReader(List.of(act)).read(act);
 
     // then
     assertThat(references)
@@ -214,12 +243,15 @@ class ReferenceReaderTest {
 
   @Test
   void shouldResolveAHeldActNamedByItsNumber() {
+    // given
+    var act =
+        shopAct(Map.of("4(2)", "as defined in Article 3(1), point (a), of Regulation (EU) 2019/7"));
+
     // when
-    var references =
-        readFrom("4(2)", "as defined in Article 3(1), point (a), of Regulation (EU) 2019/7");
+    var references = new ReferenceReader(List.of(act)).read(act);
 
     // then
-    assertThat(references).containsExactly("3(1)(a)");
+    assertThat(references).extracting(ReferenceFixtures::written).containsExactly("3(1)(a)");
   }
 
   @ParameterizedTest
@@ -236,20 +268,30 @@ class ReferenceReaderTest {
         "Article 5 of the Treaty",
       })
   void shouldRecordWhatItCannotReadWhole(String text) {
+    // given
+    var act = shopAct(Map.of("4(2)", "under " + text + "."));
+
     // when
-    var references = readFrom("4(2)", "under " + text + ".");
+    var references = new ReferenceReader(List.of(act)).read(act);
 
     // then
-    assertThat(references).containsExactly("not understood: " + text);
+    assertThat(references)
+        .extracting(ReferenceFixtures::written)
+        .containsExactly("not understood: " + text);
   }
 
   @Test
   void shouldRecordAnAnnexOfTheAct() {
+    // given
+    var act = shopAct(Map.of("4(2)", "listed in Annex V or VI, and in Section A of Annex I"));
+
     // when
-    var references = readFrom("4(2)", "listed in Annex V or VI, and in Section A of Annex I");
+    var references = new ReferenceReader(List.of(act)).read(act);
 
     // then
-    assertThat(references).containsExactly("Annex V", "Annex VI", "Annex I");
+    assertThat(references)
+        .extracting(ReferenceFixtures::written)
+        .containsExactly("Annex V", "Annex VI", "Annex I");
   }
 
   @ParameterizedTest
@@ -261,8 +303,11 @@ class ReferenceReaderTest {
         "at this point, 5 articles",
       })
   void shouldNotTakeOtherWordsForAReference(String text) {
+    // given
+    var act = shopAct(Map.of("4(2)", text));
+
     // when
-    var references = readFrom("4(2)", text);
+    var references = new ReferenceReader(List.of(act)).read(act);
 
     // then
     assertThat(references).isEmpty();
@@ -278,27 +323,35 @@ class ReferenceReaderTest {
         "under Article 5 and the rules|5",
       })
   void shouldStopWhereTheReferenceEnds(String text, String expected) {
+    // given
+    var act = shopAct(Map.of("4(2)", text));
+
     // when
-    var references = readFrom("4(2)", text);
+    var references = new ReferenceReader(List.of(act)).read(act);
 
     // then
-    assertThat(references).containsExactly(expected);
+    assertThat(references).extracting(ReferenceFixtures::written).containsExactly(expected);
   }
 
   @Test
   void shouldNotResolveWhatAnAmendmentSaysOfAnotherLaw() {
+    // given
+    var act =
+        shopAct(
+            Map.of(
+                "111",
+                """
+                Article 5 of Directive 2013/36/EU is replaced by the following:
+                ‘Shops shall comply with Article 1.
+                They shall comply with Article 3 of Regulation (EU) 2019/7.’.\
+                """));
+
     // when
-    var references =
-        readFrom(
-            "111",
-            """
-            Article 5 of Directive 2013/36/EU is replaced by the following:
-            ‘Shops shall comply with Article 1.
-            They shall comply with Article 3 of Regulation (EU) 2019/7.’.\
-            """);
+    var references = new ReferenceReader(List.of(act)).read(act);
 
     // then
     assertThat(references)
+        .extracting(ReferenceFixtures::written)
         .containsExactly("Directive 2013/36/EU: Article 5", "not understood: Article 1", "3");
   }
 
@@ -308,26 +361,13 @@ class ReferenceReaderTest {
     var act = shopAct(Map.of("4(1)", "Shops, see Article 5:", "4(1)(b)", "see Articles 1 and 2;"));
 
     // when
-    var references = read(act);
+    var references = new ReferenceReader(List.of(act)).read(act);
 
     // then
     assertThat(references)
         .containsExactly(
-            reference("shop:4(1)", 11, "Article 5", "shop:5"),
-            reference("shop:4(1)(b)", 4, "Articles 1 and 2", "shop:1"),
-            reference("shop:4(1)(b)", 4, "Articles 1 and 2", "shop:2"));
-  }
-
-  private static List<String> readFrom(String place, String text) {
-    return read(shopAct(Map.of(place, text))).stream().map(ReferenceFixtures::written).toList();
-  }
-
-  private static List<Reference> read(Act act) {
-    return new ReferenceReader(List.of(act)).read(act);
-  }
-
-  private static Reference reference(String from, int position, String text, String to) {
-    return new Reference(
-        ProvisionAddress.parse(from), position, text, new ToProvision(ProvisionAddress.parse(to)));
+            reference("shop:4(1)", 11, "Article 5", toProvision("shop:5")),
+            reference("shop:4(1)(b)", 4, "Articles 1 and 2", toProvision("shop:1")),
+            reference("shop:4(1)(b)", 4, "Articles 1 and 2", toProvision("shop:2")));
   }
 }

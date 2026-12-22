@@ -120,32 +120,39 @@ class CorpusRepositoryIntegrationTest extends RegulationIntegrationTest {
   }
 
   @Test
-  void shouldStoreDivisionsAndDefinedTerms() {
+  void shouldStoreEachDivisionWithItsArticles() {
     // given
     repository.replaceUnlessStored(
         "graph",
         () -> List.of(searchable(actWithAStructure("lamps", "bells")), searchable(act("bells"))));
 
     // when
-    var divisions =
-        sql.fetch("SELECT address, act, name, heading FROM regulation.division ORDER BY position");
-    var articles =
-        sql.fetch("SELECT division, article FROM regulation.division_article ORDER BY division");
-    var terms = sql.fetch("SELECT act, term, provision FROM regulation.defined_term");
+    var rows =
+        sql.fetch(
+            "SELECT address, act, name, heading, article FROM regulation.division"
+                + " JOIN regulation.division_article ON division = address ORDER BY position");
 
     // then
-    assertThat(divisions.intoArrays())
+    assertThat(rows.intoArrays())
         .isDeepEqualTo(
             new Object[][] {
-              {"lamps:Title I", "lamps", "Title I", "GENERAL"},
-              {"lamps:Title I, Chapter 1", "lamps", "Title I, Chapter 1", "Scope"},
+              {"lamps:Title I", "lamps", "Title I", "GENERAL", "lamps:1"},
+              {"lamps:Title I, Chapter 1", "lamps", "Title I, Chapter 1", "Scope", "lamps:1"},
             });
-    assertThat(articles.intoArrays())
-        .isDeepEqualTo(
-            new Object[][] {
-              {"lamps:Title I", "lamps:1"}, {"lamps:Title I, Chapter 1", "lamps:1"},
-            });
-    assertThat(terms.intoArrays())
+  }
+
+  @Test
+  void shouldStoreEachDefinedTermWithItsDefinition() {
+    // given
+    repository.replaceUnlessStored(
+        "graph",
+        () -> List.of(searchable(actWithAStructure("lamps", "bells")), searchable(act("bells"))));
+
+    // when
+    var rows = sql.fetch("SELECT act, term, provision FROM regulation.defined_term");
+
+    // then
+    assertThat(rows.intoArrays())
         .isDeepEqualTo(new Object[][] {{"lamps", "paper lamp", "lamps:1(1)"}});
   }
 
