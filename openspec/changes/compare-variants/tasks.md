@@ -6,11 +6,11 @@
 
 ## 2. Measurement
 
-- [ ] 2.1 Run the eval until each variant has three complete runs with three acts; keep the total under $40
-- [ ] 2.2 Write and commit the comparison; read the answers that failed
+- [x] 2.1 Run the eval until each variant has three complete runs with three acts; keep the total under $40
+- [x] 2.2 Write and commit the comparison; read the answers that failed
 
 ## 3. Documents
 
-- [ ] 3.1 The README with pictures, threshold, pass rate, cost and known failures
-- [ ] 3.2 The main README, its road picture and the stack table
+- [x] 3.1 The README with pictures, threshold, pass rate, cost and known failures
+- [x] 3.2 The main README, its road picture and the stack table
 - [ ] 3.3 The result for ADR-0002 in a pull request of its own, labelled `ready-for-human`

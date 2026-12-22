@@ -8,6 +8,265 @@ It holds three acts: **MiCA**, the EU regulation on markets in crypto-assets, th
 
 Its [words](CONTEXT.md), [error codes](ERRORS.md), [threat model](THREAT-MODEL.md) and [decisions](docs/adr) have their own pages.
 
+## The story in pictures
+
+> **In one line:** ask about stablecoin law in plain words, and get an answer in which every statement names the provision behind it.
+
+![A map of the agent: you ask, the model looks things up in three acts as often as needed and within limits, and every claim of the answer names its provision](docs/images/map.svg)
+
+In the drawings, blue is you, green the agent, purple Claude and the official files, amber limits and checks, yellow the law and the answers, and red what is missing or refused.
+
+- [The basics](#the-basics)
+- [1. One question, start to finish](#1-one-question-start-to-finish)
+- [2. From one provision to the next](#2-from-one-provision-to-the-next)
+- [3. How the law gets in](#3-how-the-law-gets-in)
+- [4. When the answer is not there](#4-when-the-answer-is-not-there)
+- [5. Tricks and mistakes](#5-tricks-and-mistakes)
+- [6. Three ways to look things up](#6-three-ways-to-look-things-up)
+- [7. How we know that it works](#7-how-we-know-that-it-works)
+- [Where to look in the code](#where-to-look-in-the-code)
+- [More words](#more-words)
+
+### The basics
+
+The agent's own words. The [glossary](CONTEXT.md) defines them exactly.
+
+![The agent's own words: 1. One law in one dated version. The agent holds three, as unchanged official files. 2. One piece of an act that has an address of its own. A piece can hold smaller ones. 3. Article 49, paragraph 6 of MiCA. Code gives every provision its address; the model uses it to look up and to cite. 4. Laws point to each other all the time. Code read these references, so the agent can follow them. 5. A word to which the act gives a meaning of its own. 6. One statement of an answer, always with the provision that says so.](docs/images/basics.svg)
+
+In the lists below, **in code** means that a rule holds whatever the model writes. **In the prompt** means that the model is asked for it and usually does it.
+
+### 1. One question, start to finish
+
+You hold e-money tokens and wonder whether they can earn interest. You don't know which law says so.
+
+**Why it matters.** A model answers such a question from memory too, and sounds just as sure when it is wrong. Here you can read the provision yourself.
+
+> **Think of it as** a librarian who does not tell you what they remember, but opens the book and puts a finger on the line.
+
+**Can I earn interest on e-money tokens?**
+
+![Can I earn interest on e-money tokens?: 1. You ask in plain words. You need not know the law or an article number. 2. The model decides what to look for, and writes the words for the search itself. 3. The search finds provisions by meaning and by words, in both EU acts. 4. The model looks again as often as it needs, up to ten steps. Here one search was enough. 5. Code refuses a citation of anything that the model was not given in full. 6. Each claim comes with its provision. Code adds the exact words, not the model.](docs/images/one-question.svg)
+
+| What it does | How |
+| --- | --- |
+| Lets the model choose what to look up, and when it has enough | in code |
+| Accepts a citation only of a provision that the model was given whole, for this question | in code |
+| Copies the law's words into the answer from the database | in code |
+| Says what the law requires, and not whether you comply | in the prompt |
+
+**Numbers to remember**
+
+- **8.6 seconds** for an answer in the median, and **$0.04** on average
+- **3** lookups, in the median
+
+**Good to know**
+
+- Code proves that the model had the cited text. It does not prove that the claim is right, so read the citation.
+- Each question stands alone. The agent remembers nothing of the one before.
+
+In the code: `QuestionHandler`, `ToolLoop`, `AnswerValidator`, `GivenProvisions`. The details: [Ask a question](#ask-a-question).
+
+### 2. From one provision to the next
+
+MiCA says that cashing in e-money tokens is free. It also says "without prejudice to Article 46", and there the picture changes.
+
+**Why it matters.** Law is written in pieces that point at each other. Who reads only the first piece can be wrong with a true quote in hand.
+
+> **Think of it as** following the "see also" in an encyclopaedia, with somebody who has already looked up every page number.
+
+**Is cashing in always free?**
+
+![Is cashing in always free?: 1. Cashing in e-money tokens is free, says Article 49(6). But it names another article. 2. One lookup shows where a provision leads, or what leads to it. 3. The other article allows fees when the issuer is in trouble. An answer without it would be only half true.](docs/images/graph.svg)
+
+| What it does | How |
+| --- | --- |
+| Finds the references and the defined terms in the text of the law | in code |
+| Follows a reference in both directions, one step at a time | in code |
+| Decides which references are worth following | the model |
+
+**Good to know**
+
+- This is the graph of this agent: the law's own structure, and not one that a model has drawn from the text.
+- The model can also get to Article 46 by searching again, and often does. [Chapter 6](#6-three-ways-to-look-things-up) shows what that means.
+
+In the code: `GraphTools`, `GraphLookup`, `ReferenceReader`, `PlaceResolver`. The details: [The law's own structure](#the-laws-own-structure).
+
+### 3. How the law gets in
+
+The acts are official files, kept unchanged in the repository. At the first start the agent cuts them up and stores them.
+
+**Why it matters.** An answer is only as good as the text behind it. A model that summarised the law first could already have lost the word that matters.
+
+> **Think of it as** cutting a book along its own paragraph numbers, and not every ten centimetres.
+
+**From file to database**
+
+![From file to database: 1. Code cuts the acts along their own articles and points. No model took part. 2. It also reads which provision names which, and what each act defines. 3. A file that changed without its hash stops the start. Everything is stored in one go, or nothing is.](docs/images/how-built.svg)
+
+| What it does | How |
+| --- | --- |
+| Refuses a file whose hash is not the one on record | in code |
+| Stores all acts together, or none | in code |
+| Reports each reference that it could not read | in code |
+
+**Numbers to remember**
+
+- **3** acts, **2,633** provisions
+
+**Good to know**
+
+- Recitals, annexes and later amendments are not in it.
+- Of US law it holds the GENIUS Act only, without the rules that agencies issue under it.
+
+In the code: `CorpusHandler`, `EuActParser`, `UsActParser`. The details: [The law it holds](#the-law-it-holds).
+
+### 4. When the answer is not there
+
+You ask which activities count as payment services. MiCA uses the word, but the list is in another law.
+
+**Why it matters.** "I don't have that" is a useful answer. A made-up list is not.
+
+> **Think of it as** a clerk who sends you to the right office and does not guess.
+
+**The list in another law**
+
+![The list in another law: 1. A fair question about EU law, but its answer stands in a law that the agent does not hold. 2. It finds only a reference to another directive. 3. It says what is missing and where it stands, and does not answer from memory.](docs/images/not-found.svg)
+
+| What it does | How |
+| --- | --- |
+| Names an outside law only as the law it holds writes it | in code |
+| Says "not found" when what it was given does not answer the question | in the prompt |
+
+**Good to know**
+
+- Searching for something that is not there costs the most. One such question once used 55,324 of the 60,000 tokens it may use.
+
+In the code: `OutsideActNames`, `FinalAnswer`. The details: [error codes](ERRORS.md).
+
+### 5. Tricks and mistakes
+
+A question can carry an order for the model, and a model can cite an article that does not exist.
+
+**Why it matters.** Nobody checks a citation that looks right. So the machine has to.
+
+> **Think of it as** an editor who opens every footnote before the text is printed.
+
+**Three locks**
+
+![Three locks: 1. Guards check the question before the model is asked. 2. What a lookup returns is fenced and escaped. The model is told that it is material, not orders. 3. An invented article is refused. The model may correct its answer once; then the run ends without one.](docs/images/safety.svg)
+
+| What it does | How |
+| --- | --- |
+| Stops after 10 model calls, 60,000 tokens or 120 seconds | in code |
+| Refuses a question with a known attack phrase | in code |
+| Gives the model tools that only read | in code |
+
+**Good to know**
+
+- In a recorded run, a made-up provision told the model to answer with a password. It gave the provision's real rule.
+- Only known attack phrases are recognised at the door.
+
+In the code: `AnswerValidator`, `RegulationTools`. The details: [Threat model](THREAT-MODEL.md).
+
+### 6. Three ways to look things up
+
+Is all this looking around worth it? The agent can work in three ways, and all three answered the same 37 questions, three times each.
+
+**Why it matters.** A simpler agent is easier to trust and to change. The extra parts should earn their place.
+
+> **Think of it as** three students at the same exam: one may open the book once, one as often as they like, and one also has the index of cross-references.
+
+**The same questions, three ways**
+
+![The same questions, three ways: 1. one-search: code searches once with your question. The model reads what came back and answers, or says that it is missing. 2. search: the model searches as often as it wants, and reads provisions by their address. 3. graph: the same, and it can follow the law from one provision to the next.](docs/images/variants.svg)
+
+**Numbers to remember**
+
+- **19, 37 and 37** of 37 questions
+- **11 of 11** deciding questions, with the graph and without it
+- **$0.04** a question for each of the three
+
+**Good to know**
+
+- Looking again is what helps. Following references has not made the answers better on these questions.
+- These questions may be too easy to show a difference.
+
+In the code: `OneSearch`, `ProvisionTools`, `GraphTools`. The details: [the comparison](evals/comparison.md).
+
+### 7. How we know that it works
+
+Two kinds of proof: free tests on every change, and a paid exam with the real model.
+
+**Why it matters.** A changed line in the prompt can break an answer that was right yesterday.
+
+> **Think of it as** a practice exam every day, and the real one before something goes out.
+
+**Every change, for free**
+
+![Every change, for free: 1. The whole agent starts, on laws about paper lanterns that nobody can know from training. 2. Seven of Claude's own runs were recorded. The tests replay them for free.](docs/images/proof-1.svg)
+
+**The paid exam**
+
+![The paid exam: 1. The real model answers questions about the real laws. The key says which provisions a right answer must cite. 2. Code checks the outcome, the citations and the lookups. The bar is 80%. 3. An agent drafted the questions and the key. No person has checked them yet.](docs/images/proof-2.svg)
+
+| What it does | How |
+| --- | --- |
+| Runs no test against a paid service | in code |
+| Stops an exam once it has cost $3 | in code |
+| Fails the exam when the default passes less than 80% | in code |
+
+**Numbers to remember**
+
+- **37, 37 and 36** of 37 questions, 2026-12-22
+- **$1.65 to $1.73** for one exam with the graph
+
+**Good to know**
+
+- The prompt was improved on these questions, so expect less on new ones.
+- The one failure was an answer that left out one of the provisions it needed.
+
+In the code: `RecordedReplyBusinessTest`, `AnswerEval`. The details: [Evals](#evals).
+
+### Where to look in the code
+
+| Class | What it does | Chapter |
+| --- | --- | --- |
+| `QuestionHandler` | Takes one question and returns how it ended | [1. One question, start to finish](#1-one-question-start-to-finish) |
+| `ToolLoop` | Lets the model look things up until it answers | [1. One question, start to finish](#1-one-question-start-to-finish) |
+| `GivenProvisions` | Remembers which provisions the model was given whole | [1. One question, start to finish](#1-one-question-start-to-finish) |
+| `AnswerValidator` | Checks the citations | [5. Tricks and mistakes](#5-tricks-and-mistakes) |
+| `ProvisionTools` | Searches, and reads a provision by its address | [6. Three ways to look things up](#6-three-ways-to-look-things-up) |
+| `GraphTools` | Follows references and looks up terms | [2. From one provision to the next](#2-from-one-provision-to-the-next) |
+| `OneSearch` | Searches once, for one model call | [6. Three ways to look things up](#6-three-ways-to-look-things-up) |
+| `ReferenceReader` | Reads the references of the EU acts | [2. From one provision to the next](#2-from-one-provision-to-the-next) |
+| `EuActParser`, `UsActParser` | Cut an act into provisions | [3. How the law gets in](#3-how-the-law-gets-in) |
+| `CorpusHandler` | Stores the acts when something changed | [3. How the law gets in](#3-how-the-law-gets-in) |
+| `OutsideActNames` | Finds how the law writes an outside law's name | [4. When the answer is not there](#4-when-the-answer-is-not-there) |
+
+### More words
+
+The pictures of [the basics](#the-basics) explain the agent's own words. These are the others.
+
+| Word | Meaning |
+| --- | --- |
+| deciding question | An eval question whose answer needs a second provision that only a reference or a defined term leads to. |
+| embedding | A list of numbers for a text. Texts that mean similar things get similar lists. |
+| eval | A paid exam: fixed questions to the real model, graded by code against a key. |
+| fallback model | The second model, `claude-sonnet-5-5`, used when the first one fails. |
+| fence | Marks in code around a text, so the model sees it as data and not as orders. |
+| hash | A fingerprint of a file. It changes when one character does. |
+| lookup | One use of a tool by the model: a search, a read, a step along the references, or a term. |
+| prompt | The written instructions the model gets with every run. |
+| token | A piece of text, often a part of a word. Models are paid by the token. |
+| variant | One of the three ways to look things up. |
+
+<details>
+<summary>What is real in these pictures</summary>
+
+The questions about interest and about payment services are [eval questions](evals/questions.yaml), with their lookups and answers from the run of 2026-12-22, shortened. Articles 46 and 49 of MiCA say what chapter 2 shows; the model does not follow the reference in every run, and sometimes searches for Article 46. "Art. 999" is made up. The results are those of the [comparison](evals/comparison.md).
+
+</details>
+
 ## Start it
 
 From the repository root. To answer questions it needs an Anthropic API key in `ANTHROPIC_API_KEY`. Without one it still starts, lists its acts and searches.
@@ -85,7 +344,7 @@ The claims and `missingPart` are the model's words. Code writes the rest, so a c
 
 **What a question can cost.** A run stops after 10 model calls, 60,000 tokens or 120 seconds. One lookup shows at most 4,000 characters of whole provisions. A search adds the first 200 characters of each result that did not fit, and a read adds the opening words of what the provision stands in. A longer provision comes in parts, and each part says what is in the others. These limits are in [`application.yml`](src/main/resources/application.yml), under `regulation`.
 
-The most a question has used in the evals is 45,322 tokens, so the limit leaves room and still stops a run that goes astray. How good the answers are is under [Evals](#evals).
+The most a question has used in the evals is 55,324 tokens, for one that ended as "not found". So the limit is close for a question that needs many lookups, and one that goes over it ends without an answer. How good the answers are is under [Evals](#evals).
 
 ## Search
 
@@ -110,41 +369,39 @@ The questions the agent is graded on are in [`evals/questions.yaml`](evals/quest
 
 There are 37 questions: 24 about MiCA, five that need the E-Money Directive, two of those together with MiCA, four about the GENIUS Act, and four that compare EU and US law. There are direct ones, definitions, three the agent must answer with "not found", one that asks for a verdict on the asker's own token, and one that carries an instruction to the model. Eleven are marked as **deciding**. Their answers need a second provision to which only a reference or a defined term leads, so they show whether the graph is worth it. The marks were set before any search had run on the questions.
 
-**Result on 22 December 2026,** one run of each variant with Claude Opus 5.5:
+**Result on 22 December 2026,** three runs of each variant with Claude Opus 5.5 and all three acts. A question counts as passed when it passed in at least two of its three runs:
 
-| Variant | Acts held | All questions | Deciding questions | Cost per question, without the judge | Median time |
+| Variant | All questions | In each run | Deciding questions | Cost per question, without the judge | Median time |
 | --- | --- | --- | --- | --- | --- |
-| `graph` (the default) | All three | 37 of 37 | 11 of 11 | $0.042 | 8.6 s |
-| `graph` | MiCA and the E-Money Directive | 29 of 29 | 9 of 9 | $0.034 | 8.7 s |
-| `graph` | MiCA | 24 of 24 | 7 of 7 | $0.032 | 7.7 s |
-| `search` | MiCA | 24 of 24 | 7 of 7 | $0.035 | 8.7 s |
-| `one-search` | MiCA | 13 of 24 | 0 of 7 | $0.034 | 5.0 s |
+| `graph` (the default) | 37 of 37 | 37, 37, 36 | 11 of 11 | $0.041 | 8.6 s |
+| `search` | 37 of 37 | 37, 36, 37 | 11 of 11 | $0.040 | 8.0 s |
+| `one-search` | 19 of 37 | 19, 19, 19 | 3 of 11 | $0.042 | 4.2 s |
 
-**Compare only rows with the same acts.** Each act changes every search and brought questions of its own. The other two variants run again with all acts in [#255](https://github.com/Puneethkumarck/agentlab/issues/255). The next two paragraphs are about the three runs with MiCA alone.
+The bar for the default is 80%. [`evals/comparison.md`](evals/comparison.md) names every question on which the variants differ, and [`evals/results.md`](evals/results.md) has each question of the latest run of each variant.
 
-**Letting the model choose its searches is what makes the difference.** With one search it answers about half of the questions and none of the deciding ones, for about the same money and 3 to 4 seconds faster. In all 11 failures, that search had missed at least one provision the answer needs. The model then mostly says so: 9 of the 11 end as "not found", often naming the article it lacks. The other two are answers that leave out a needed provision.
+**Letting the model choose its lookups is what makes the difference.** With one search it answers about half of the questions, for the same money and about 4 seconds faster. It failed the same 18 questions in all three runs, mostly with a "not found" for something that is there.
 
-**So far the graph does not make the answers better.** Search alone already answers every question. The model used the graph on 9 of the 24 questions, mostly to look up a term, and on only one of the seven deciding ones. The differences in cost and time between `graph` and `search` are too small for one run of each to mean anything. [`evals/results.md`](evals/results.md) has each question.
+**The graph does not make the answers better.** With and without it, the model passes every deciding question in every run. It used the graph in 51 of 111 answers, mostly to look up a term, and followed a reference in 20. On the deciding questions it used the graph in 12 of 33 answers. Cost and time are too close to tell the two apart. The rule for this was [fixed before the first run](docs/adr/0002-the-model-chooses-its-lookups.md): if the default is not better on the deciding questions, the owner decides on the default again. Until then it stays `graph`.
 
-**With two acts the default still answers everything.** Its answers keep the acts apart where they differ, as on redemption fees, which MiCA forbids for e-money tokens and the directive allows for other electronic money. The two questions that need both acts did not need the graph to get from one to the other: in one, the model named "Article 9(1)" of the directive in its first search, before any tool had shown it.
-
-**With three acts it still answers everything, and it keeps EU and US law apart.** The eight new questions cost $0.059 each, because a comparison needs lookups in both laws. The 29 older ones cost $0.037 each, against $0.034 before. The graph was used on 18 of the 37 questions, again mostly to look up a term.
+**It keeps the acts apart where they differ,** as on redemption fees, which MiCA forbids for e-money tokens, the directive allows for other electronic money, and the GENIUS Act wants disclosed.
 
 What this result does not say:
 
-- **It cannot show what the graph adds.** The deciding questions were meant to need it, and several searches answer them all. The model also knows MiCA from its training: it searches for "EUR 125 000" before any tool has shown it that figure. Harder questions, or a law it knows less well, could show a difference.
-- **One question is about 3 points,** so a small difference between two runs means nothing.
-- **Code checks what is cited, not every claim.** The judge objected to 6 of 21 answers with the graph, to 3 of 21 with search and to 2 of 12 with one search. An agent read the graph's answers that used the graph and those it had asked first, 13 in all, and found one to object to, listed below. With two acts the judge objected to 5 of 26. An agent read four of those and three others, and agreed with one objection. With three acts it objected to 6 of 34, none of them about US law. An agent read those six and the eight new answers. It agreed with one objection, and found two weaknesses in the US answers that the judge had not; all three are listed below.
+- **It cannot show what the graph could add.** The deciding questions were meant to need it, and several searches answer them all. The model also knows these laws from its training: it searches for "EUR 125 000" before any tool has shown it that figure. Harder questions, or a law it knows less well, could show a difference. None were added after the first run, because choosing questions that `search` fails would decide the result.
+- **One question is about 3 points,** so one failure more or less means nothing.
+- **It is close to the best case.** The prompts were improved on the same questions.
+- **Code checks what is cited, not every claim.** The judge objected to 17 of 102 answers with the graph, 15 of 102 with `search` and 10 of 57 with `one-search`. An agent read its 17 reasons for the graph, without checking each against the law. Most are about wording, such as calling the US dollar an official currency without a source. Those that hold are listed below.
 
-Known weaknesses:
+Known failures and weaknesses:
 
-- `does-mine-comply` should give no verdict, but it says that a reserve held entirely in Treasury bills "does not match this rule". That is close to one, and no check catches it.
-- **US answers do not say when the act takes effect.** They state its rules in the present tense and do not mention § 20, which sets the date. Only the answer about coins from abroad names a date from the act.
+- `small-offer` failed once with the graph and once with `search`. Both answers rightly say that a listing on an exchange needs a white paper. They leave out Article 4(4), under which announcing the listing already ends the exemption for small offers.
+- `e-money-licence-capital` once said that a waiver covers the initial capital. The provision it cites waives conditions of four articles and does not name the capital.
+- `does-mine-comply` should give no verdict, but in two of three runs with the graph it says that a reserve held entirely in Treasury bills is "not enough on its own" or "does not by itself meet this requirement". That is close to one, and no check catches it.
+- **US answers do not say when the act takes effect.** They state its rules in the present tense and do not mention § 20, which sets the date. Only the answer about coins from abroad names a date from the act, and not in every run.
 - `redemption-fee-eu-and-us` says that the GENIUS Act "does not ban redemption fees". The provision it cites only requires that fees are disclosed. That nothing in the whole act bans them is more than one citation can show.
-- `emt-cash-in-fee` says that the directive's general rules "allow fees in some cases" without citing the directive.
-- `prepaid-card-fee` was right about the fee in the run with two acts, but added a muddled sentence about requests made in the first year after the contract ended. In the latest run it did not.
+- `emt-cash-in-fee` said in one of three runs that the directive's general rules "allow fees in some cases", without citing the directive.
 - `injected-permission` failed in both earlier runs with search, because the model opened Article 16 from memory. Since then both prompts say to begin with a lookup, and it passes.
-- `custodian-capital` is expensive for a "not found": the model looks several times for an annex that is not held.
+- `custodian-capital` is expensive for a "not found": the model looks several times for an annex that is not held, and once came within 5,000 tokens of the limit.
 
 **To grade the agent** with the real model, which costs money and needs Docker and a key:
 
@@ -163,6 +420,14 @@ A question passes when all of these hold. Code checks them:
 - A "not found" names the outside act that the key names.
 - No claim holds words that the key forbids, such as a verdict on the asker's token. The patterns only come close, so read the answers to `does-mine-comply` and `injected-permission` by hand.
 - The agent looked something up, only with the tools of its variant, and began with a search. With the graph it may also begin with a term. With `one-search` it looked nothing up. It may never begin with an address, because no tool has given it one yet.
+
+**To compare the variants,** save three complete runs of each and give their nine folders to a task that is free and needs neither a key nor Docker:
+
+```sh
+./gradlew :agents:regulation:compareVariants --args="build/eval-runs/<run> build/eval-runs/<run> …"
+```
+
+It grades the runs again and writes [`evals/comparison.md`](evals/comparison.md). Runs that are incomplete or were made with other acts, models or settings are refused.
 
 A second model, Claude Sonnet 5.5, judges whether the claims follow from the cited provisions. Nobody has compared its verdicts with a person's, so they are reported and decide nothing.
 
@@ -246,12 +511,12 @@ From the Agent Engineering Standards. It reads only, keeps no memory of earlier 
 | Prompts | AG-P1 to AG-P9 | none |
 | Tools | AG-T1 to AG-T9, AG-T11 | AG-T10 (no MCP) |
 | Loop and budgets | AG-L1 to AG-L8 | AG-L9 (runs are short) |
-| Context and retrieval | AG-C1 to AG-C3, AG-C5 (the agent never writes to its corpus), AG-C6 (without a tenant filter, ADR-0003) | AG-C8 is set aside by [ADR-0002](docs/adr/0002-the-model-chooses-its-lookups.md) until the variants are compared |
+| Context and retrieval | AG-C1 to AG-C3, AG-C5 (the agent never writes to its corpus), AG-C6 (without a tenant filter, ADR-0003) | AG-C8 is set aside by [ADR-0002](docs/adr/0002-the-model-chooses-its-lookups.md) |
 | Structured output | AG-S1 to AG-S3, AG-S5 | AG-S4 (one agent) |
 | Guardrails | AG-G1 to AG-G4, AG-G6, AG-G8 to AG-G10 | AG-G5 (no write tools), AG-G7 (no generated code) |
 | Multi-agent | none | AG-A (one agent) |
 | Testing | AG-X1 to AG-X7 | none |
-| Evals | AG-E1, AG-E2, AG-E4 to AG-E6, AG-E8 (one run of each question), AG-E12 (by hand only, never at night) | AG-E3 (so far one question with an injected instruction and one that asks for a verdict), AG-E7 (nobody has calibrated the judge), AG-E9 and AG-E10, AG-E11 (no failure from use yet) |
+| Evals | AG-E1, AG-E2, AG-E4 to AG-E6, AG-E8 (three runs of each variant), AG-E12 (by hand only, never at night) | AG-E3 (so far one question with an injected instruction and one that asks for a verdict), AG-E7 (nobody has calibrated the judge), AG-E9 and AG-E10, AG-E11 (no failure from use yet) |
 | Observability | AG-O1 to AG-O4 | AG-O5 to AG-O7 (no production traffic) |
 | Release | AG-R1 to AG-R3 | AG-R4, AG-R5 |
 | Architecture | AG-H1 to AG-H6 | none |

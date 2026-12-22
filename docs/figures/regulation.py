@@ -66,6 +66,28 @@ STORIES = {
         (arrow("brain:outside:Claude", "Art. 999", "shield:safety:Refused"),
          'An invented article is refused. The model may correct its answer once; then the run ends without one.', ''),
     ),
+    "variants": (
+        (arrow("lens:agent:One search", "20 provisions", "brain:outside:Claude"),
+         'one-search: code searches once with your question. The model reads what came back and answers, or says that it is missing.', 'safety:19 of 37'),
+        (rows("brain:outside:Claude", "lens:agent:search again", "doc:agent:read"),
+         'search: the model searches as often as it wants, and reads provisions by their address.', 'agent:37 of 37'),
+        (rows("brain:outside:Claude", "lens:agent:search and read", "link:agent:follow references", "pencil:agent:look up a term"),
+         'graph: the same, and it can follow the law from one provision to the next.', 'agent:37 of 37'),
+    ),
+    "proof-1": (
+        (rows("doc:plain:Stand-ins", "book:plain:made-up laws", "brain:plain:scripted model"),
+         'The whole agent starts, on laws about paper lanterns that nobody can know from training.', ''),
+        (arrow("brain:outside:Real reply", "saved once", "doc:data:Recording"),
+         "Seven of Claude's own runs were recorded. The tests replay them for free.", ''),
+    ),
+    "proof-2": (
+        (rows("doc:data:37 questions", "book:data:about real laws", "tag:data:what to cite", "cross:data:3 with no answer"),
+         'The real model answers questions about the real laws. The key says which provisions a right answer must cite.', ''),
+        (rows("table:agent:Three runs", "check:agent:37 of 37", "check:agent:37 of 37", "check:agent:36 of 37"),
+         'Code checks the outcome, the citations and the lookups. The bar is 80%.', 'agent:passed'),
+        (rows("lens:safety:Not known", "cross:fail:is the key right?", "cross:fail:is every word right?"),
+         'An agent drafted the questions and the key. No person has checked them yet.', 'safety:open question'),
+    ),
 }
 
 
