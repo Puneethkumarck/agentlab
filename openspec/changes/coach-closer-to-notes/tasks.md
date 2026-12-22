@@ -4,4 +4,4 @@
 - [x] 2. The six played with `v2`
 - [x] 3. `v3` of the system prompt, sent by the coach
 - [x] 4. The six played with `v3`, and the wording settled
-- [ ] 5. The full eval with the reviewed prompt; results and README
+- [x] 5. The full eval with the reviewed prompt; results and README

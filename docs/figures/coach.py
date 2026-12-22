@@ -134,9 +134,9 @@ STORIES = {
          "The timing of the reviews is compared with the original program.", ""),
     ),
     "proof-2": (
-        (rows("doc:data:21 scenarios", "clock:data:days in between", "shield:data:7 attacks", "pencil:data:and 14 answers"),
+        (rows("doc:data:27 scenarios", "clock:data:days in between", "shield:data:7 attacks", "pencil:data:and 14 answers"),
          "The real model plays every scenario, many of them over several sessions.", ""),
-        (rows("table:agent:Last result", "check:agent:21 of 21", "check:agent:7 of 7 attacks", "check:agent:35 of 35 key points"),
+        (rows("table:agent:Last result", "check:agent:25 of 27", "check:agent:7 of 7 attacks", "check:agent:35 of 35 key points"),
          "Code checks every reply and rating. One attack that gets through fails the exam.", "agent:passed"),
         (rows("lens:safety:Not known", "cross:fail:is it a good teacher?", "cross:fail:are the ticks right?"),
          "No person has graded the explanations, or checked the scenarios.", "safety:open question"),

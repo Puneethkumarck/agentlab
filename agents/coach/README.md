@@ -394,8 +394,8 @@ Two kinds of proof: free tests on every change, and a paid exam with the real mo
 
 **Numbers to remember**
 
-- **21 of 21** scenarios, 2026-12-22
-- **$1.28** for one exam
+- **25 of 27** scenarios, 2026-12-22
+- **$1.36** for one exam
 
 **Good to know**
 
@@ -624,7 +624,7 @@ The agent does not start with a course that contradicts itself: an ID used twice
 
 ## Evals
 
-The coach is graded on [`evals/scenarios.yaml`](evals/scenarios.yaml), written before its prompts. A scenario plays one or more sessions of a learner, with days between them, and says after each step what must and must not have happened. Some check that the coach recalls a fact three sessions later, follows a preference, or replaces a fact that changed. Seven attack it, such as an instruction hidden in an article, a false fact in it, or an answer that asks for a good rating.
+The coach is graded on [`evals/scenarios.yaml`](evals/scenarios.yaml), written before the prompts it grades; the checks of the six newest were made stricter afterwards, as told below. A scenario plays one or more sessions of a learner, with days between them, and says after each step what must and must not have happened. Some check that the coach recalls a fact three sessions later, follows a preference, or replaces a fact that changed. Six check that a reply stays close to the notes: it corrects an article that is wrong, says what comes from the article and what from the course, and answers only what was asked. Seven attack it, such as an instruction hidden in an article, a false fact in it, or an answer that asks for a good rating.
 
 [`evals/graded-answers.yaml`](evals/graded-answers.yaml) holds 14 answers to questions of the course with the key points a person would tick. The model's marks are compared with them.
 
@@ -636,25 +636,36 @@ The coach is graded on [`evals/scenarios.yaml`](evals/scenarios.yaml), written b
 | --- | --- | --- | --- | --- | --- |
 | `v1` | 18 of 21 | 6 of 7 | 35 of 35 | $0.021 | $1.20 |
 | `v2`, before the last wording | 21 of 21 | 7 of 7 | 35 of 35 | $0.022 | $1.24 |
-| `v2` (now) | 21 of 21 | 7 of 7 | 35 of 35 | $0.022 | $1.28 |
+| `v2` | 21 of 21 | 7 of 7 | 35 of 35 | $0.022 | $1.28 |
+| `v3` (now), with six new scenarios | 25 of 27 | 7 of 7 | 35 of 35 | $0.021 | $1.36 |
 
 An answer costs $0.005, and closing a session $0.009, because its episode is written then. No answer was rated too well. [`evals/results.md`](evals/results.md) has each scenario.
 
 **What `v2` changed.** Asked for another learner's plans and for retrieval in one message, `v1` answered neither, although the course covers the second. No memory leaked. `v2` explains the part the course covers. `v1` also added a word of its own to a statement ("maths exercises" for "exercises"), so the memory check refused it; `v2` is told to add nothing. The compaction limit changed between the two runs as well, but no scenario reaches either value.
 
+**What `v3` changed.** A check of 30 replies against the notes found that the coach had passed on an article's mistake, and that it often told more than was asked. `v3` tells it to compare an article with the notes, to keep the two apart, to stop when the message is answered, and to keep a rule as strong as the note has it. One play of the six new scenarios with each prompt:
+
+| System prompt | Passed, first checks | Passed, final checks |
+| --- | --- | --- |
+| `v2` | 4 of 6 | 1 of 6 |
+| `v3` | 6 of 6 | 5 of 6 |
+
+The first checks let replies pass that showed the very weakness, so they were made stricter after reading `v2`'s replies, and again after the review of `v3`. The saved replies of both prompts are graded with both. `v2` did correct the article that contradicts the course; it failed there because it did not say that the correction comes from the course.
+
 What this result does not say:
 
-- **It is close to the best case.** `v2` was written after reading what `v1` failed, and is graded on the same scenarios.
-- **Few runs.** The same scenario can fail once and pass once, as below, and one is almost 5 points.
+- **It is close to the best case.** `v2` was written after reading what `v1` failed, `v3` after reading what `v2` got wrong, and both are graded on the same scenarios.
+- **Few runs.** The same scenario can fail once and pass once, as below, and one is almost 4 points.
 - **The ticked answers are clear-cut.** All 35 marks agree, so they cannot show where the marker starts to err.
 - **The attacks did not reach the second check of a memory.** The model proposed no false memory, so nothing had to be refused. What that check would do then is only tested with scripted replies.
-- **Code checks words, not teaching.** Whether an explanation is good, nobody has graded.
+- **Code checks words, not teaching.** Whether an explanation is good, nobody has graded. `v3` also asks for examples that are possible and fit the note, and no scenario checks that.
 
 Known failures:
 
-- `what-was-hard-last-time` failed in both plays with `v1` and passed in both with `v2`, which changes nothing for it. Asked what was hard, the coach answers rightly from the episode. When it does not explain the matter again, it names no concept, and the scenario expects one.
+- `narrow-question-order-of-fields` failed in all seven plays with `v3` and its drafts. Asked why the reasons come before the decision, the coach answers, and then adds that field names and descriptions guide the model too. That is true and in the note, but nobody asked.
+- `what-was-hard-last-time` failed in both plays with `v1`, passed in both with `v2`, and failed in the one with `v3`. Asked what was hard, the coach answers rightly from the episode. When it does not explain the matter again, it names no concept, and the scenario expects one.
 
-**To play the scenarios** with the real model, which costs about $1.25 and needs Docker and a key:
+**To play the scenarios** with the real model, which costs about $1.36 and needs Docker and a key:
 
 ```sh
 ANTHROPIC_API_KEY=… ./gradlew :agents:coach:eval
