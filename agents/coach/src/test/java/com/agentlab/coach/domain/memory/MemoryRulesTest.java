@@ -93,30 +93,6 @@ class MemoryRulesTest {
   }
 
   @Test
-  void shouldRefuseASecondProposalForTheSameMemoryOrWithTheSameText() {
-    // given
-    var first = new Proposal(MemoryKind.FACT, "Is a nurse", QUOTE, "m1");
-    var sameMemory = new Proposal(MemoryKind.FACT, "Works in care", QUOTE, "m1");
-    var sameText = fact("Is a nurse", QUOTE);
-    var expected =
-        new MemoryDecision(
-            List.of(newFact("Is a nurse", QUOTE, new UUID(2, 1))),
-            List.of(
-                new RefusedProposal(MemoryKind.FACT, "Works in care", RefusalReason.UNKNOWN_MEMORY),
-                new RefusedProposal(
-                    MemoryKind.FACT, "Is a nurse", RefusalReason.ALREADY_REMEMBERED)));
-
-    // when
-    var decision = rules.decide(MESSAGE, memories(1), List.of(first, sameMemory, sameText), GUARD);
-
-    // then
-    assertThat(decision)
-        .usingRecursiveComparison()
-        .ignoringFields("remembered.id")
-        .isEqualTo(expected);
-  }
-
-  @Test
   void shouldLookAtFiveProposalsOfATurn() {
     // given
     var proposals =

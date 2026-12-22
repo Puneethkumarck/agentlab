@@ -2,6 +2,7 @@ package com.agentlab.coach.test.fixtures;
 
 import static com.agentlab.coach.test.fixtures.SessionFixtures.ADA;
 import static com.agentlab.coach.test.fixtures.SessionFixtures.MONDAY;
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.coach.api.model.TurnResponse;
@@ -83,6 +84,14 @@ public final class MemoryFixtures {
     arguments.put("concepts", List.of());
     arguments.put("memories", List.of(memories));
     return ReplyFixtures.finalAnswer(id, JSON.writeValueAsString(arguments));
+  }
+
+  public static String checked(String... verdicts) {
+    var given =
+        IntStream.range(0, verdicts.length)
+            .mapToObj(index -> Map.of("proposal", index + 1, "verdict", verdicts[index]))
+            .toList();
+    return endTurn(JSON.writeValueAsString(Map.of("verdicts", given)));
   }
 
   public static TurnResponse remembering(TurnResponse turn, RememberedResponse... remembered) {

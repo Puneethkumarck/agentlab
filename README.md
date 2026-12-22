@@ -235,7 +235,7 @@ See [how to find a run](agents/research/README.md#find-the-run-in-grafana) and [
 
 **The agents have no user authentication** ([ADR-0001](docs/adr/0001-departures-from-base-engineering-standards.md)). Do not expose their ports to a network you do not trust.
 
-- **Threat models:** each agent has one: [research assistant](agents/research/THREAT-MODEL.md), [news desk](agents/newsdesk/THREAT-MODEL.md), [Slack agent](agents/repodesk/THREAT-MODEL.md).
+- **Threat models:** each agent has one: [research assistant](agents/research/THREAT-MODEL.md), [news desk](agents/newsdesk/THREAT-MODEL.md), [Slack agent](agents/repodesk/THREAT-MODEL.md), [regulation assistant](agents/regulation/THREAT-MODEL.md), [study coach](agents/coach/THREAT-MODEL.md).
 - **Untrusted text:** requests and everything a tool fetches are treated as data, never as instructions. The guards are pattern checks, so containment is the main defence: tools are read-only, and ways out are few and fixed.
 - **Secrets:** they come from environment variables and never enter a prompt. The build fails when a CI workflow holds a hardcoded key.
 - **Audit:** every guard decision and run stop is logged with its run ID, without the checked text.

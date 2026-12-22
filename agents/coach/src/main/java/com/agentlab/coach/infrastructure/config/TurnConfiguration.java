@@ -4,6 +4,7 @@ import static com.agentlab.coach.infrastructure.engine.CoachToolErrors.CODES;
 
 import com.agentlab.coach.domain.exceptions.ConceptNotFoundException;
 import com.agentlab.coach.domain.memory.MemoryRules;
+import com.agentlab.coach.infrastructure.engine.ChildStage;
 import com.agentlab.coach.infrastructure.engine.CoachToolErrors;
 import com.agentlab.coach.infrastructure.engine.ModelOptionsFactory;
 import com.agentlab.platform.advisor.GuardAdvisor;
@@ -12,6 +13,7 @@ import com.agentlab.platform.answer.RepairingToolCallingManager;
 import com.agentlab.platform.guard.Guardrails;
 import com.agentlab.platform.prompt.PromptRegistry;
 import com.agentlab.platform.stage.StageCaller;
+import com.agentlab.platform.telemetry.RunTelemetry;
 import com.agentlab.platform.telemetry.ToolCallingManagerDecorator;
 import com.agentlab.platform.tool.ToolErrorCodes;
 import com.agentlab.platform.tool.ToolErrorRule;
@@ -64,12 +66,29 @@ class TurnConfiguration {
   }
 
   @Bean
-  StageCaller stageCaller(
+  ChildStage summaryCall(
       ChatClient.Builder builder,
       ModelFallbackAdvisor fallback,
       GuardAdvisor guard,
-      ModelOptionsFactory options) {
-    return new StageCaller(builder, fallback, guard, options.forSummaries());
+      ModelOptionsFactory options,
+      RunTelemetry telemetry) {
+    return new ChildStage(
+        new StageCaller(builder, fallback, guard, options.forSummaries()),
+        telemetry,
+        "with every earlier turn, without a summary");
+  }
+
+  @Bean
+  ChildStage memoryCheckCall(
+      ChatClient.Builder builder,
+      ModelFallbackAdvisor fallback,
+      GuardAdvisor guard,
+      ModelOptionsFactory options,
+      RunTelemetry telemetry) {
+    return new ChildStage(
+        new StageCaller(builder, fallback, guard, options.forMemoryChecks()),
+        telemetry,
+        "without storing a memory");
   }
 
   @Bean

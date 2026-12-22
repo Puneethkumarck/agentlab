@@ -2,7 +2,7 @@
 
 The study coach teaches a course on building AI agents to one learner, in sessions of several turns. It replies from the course, and says so when the course does not cover something. It remembers what a learner says about themselves from one session to the next. It is being built: it does not ask questions yet.
 
-Its [words](CONTEXT.md), [error codes](ERRORS.md) and [decisions](docs/adr) have their own pages.
+Its [words](CONTEXT.md), [error codes](ERRORS.md), [threat model](THREAT-MODEL.md) and [decisions](docs/adr) have their own pages.
 
 ## Start it
 
@@ -84,11 +84,15 @@ The model proposes a memory with your words that support it, and [code decides](
 | `GUARD` | holds an instruction to a model or personal data; its text is not repeated |
 | `NOT_SHORT` | is empty or longer than 200 characters |
 | `UNKNOWN_KIND` | is neither a fact nor a preference |
-| `UNKNOWN_MEMORY` | replaces a memory that this run was not shown, or that another proposal replaced |
-| `ALREADY_REMEMBERED` | says the same as a current memory, letter case aside |
+| `UNKNOWN_MEMORY` | replaces a memory that this run was not shown, or that an earlier proposal of the turn replaced |
+| `ALREADY_REMEMBERED` | says the same as a current memory or an earlier proposal of the turn, letter case aside |
 | `TOO_MANY` | is the sixth or a later one of its turn; its text is not repeated |
+| `NOT_SUPPORTED` | says more than its quote, or something else |
+| `KNOWN_FROM_REVIEWS` | says how well you know something; only your answers to questions show that |
+| `ABOUT_THE_SUBJECT` | is not about you |
+| `NOT_CHECKED` | could not be checked, because the check failed or the run had no model call left |
 
-An article that you paste into `message` counts as your own words, so hand it over as `material`. Nothing checks yet whether the quote really supports the memory (#273).
+An article that you paste into `message` counts as your own words, so hand it over as `material`. Code finds the first nine reasons. For what is left, one more model call sees only the quotes and the statements, and decides whether they fit; so a turn with proposals costs one more call.
 
 A turn is shown the newest 30 memories. A memory that a newer one replaces keeps the time it ended, and the model no longer sees it.
 
@@ -142,7 +146,7 @@ From the Agent Engineering Standards.
 | Layers | AG-H1 to AG-H6 | |
 | Models, prompts, tools, loop, output | AG-M, AG-P1, AG-P2, AG-P4 to AG-P9, AG-T1 to AG-T9, AG-L, AG-S | AG-P3 (#278) |
 | Context, retrieval and memory | AG-C1 (each run's trace), AG-C2 (but the last four turns stay word for word), AG-C3, AG-C4, AG-C5, AG-C7 | AG-C6 (#277) |
-| Guardrails | AG-G1 to AG-G4, AG-G6, AG-G8, AG-G9 | AG-G10 (#273) |
+| Guardrails | AG-G1 to AG-G4, AG-G6, AG-G8 to AG-G10 | |
 | Observability | AG-O | |
 | Testing | AG-X1 to AG-X5, AG-X7 | AG-X6 (#279) |
 | Evals | AG-E1 to AG-E3 | AG-E4 to AG-E8, AG-E11, AG-E12 (#278) |

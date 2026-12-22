@@ -52,6 +52,7 @@ coach:
       system-version: v1
       turn-version: v1
       summary-version: v1
+      memory-check-version: v1
     run:
       max-steps: 8
       token-budget: 60000

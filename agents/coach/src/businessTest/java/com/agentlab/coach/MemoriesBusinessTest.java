@@ -7,6 +7,7 @@ import static com.agentlab.coach.test.fixtures.MemoryFixtures.EVENINGS;
 import static com.agentlab.coach.test.fixtures.MemoryFixtures.EVENINGS_SAID;
 import static com.agentlab.coach.test.fixtures.MemoryFixtures.MORNINGS;
 import static com.agentlab.coach.test.fixtures.MemoryFixtures.MORNINGS_SAID;
+import static com.agentlab.coach.test.fixtures.MemoryFixtures.checked;
 import static com.agentlab.coach.test.fixtures.MemoryFixtures.proposed;
 import static com.agentlab.coach.test.fixtures.MemoryFixtures.proposing;
 import static com.agentlab.coach.test.fixtures.MemoryFixtures.refusing;
@@ -54,7 +55,8 @@ class MemoriesBusinessTest extends BusinessTest {
   @Test
   void shouldRememberWhatTheLearnerSaid() {
     // given
-    anthropic.stubConversation(proposing("toolu_1", "Noted.", EVENINGS_PROPOSED));
+    anthropic.stubConversation(
+        proposing("toolu_1", "Noted.", EVENINGS_PROPOSED), checked("SUPPORTED"));
     var session = coach.open(learner);
 
     // when
@@ -84,7 +86,9 @@ class MemoriesBusinessTest extends BusinessTest {
   void shouldRecallInALaterSessionAfterARestart() {
     // given
     anthropic.stubConversation(
-        proposing("toolu_1", "Noted.", EVENINGS_PROPOSED), reply("toolu_2", "Good evening."));
+        proposing("toolu_1", "Noted.", EVENINGS_PROPOSED),
+        checked("SUPPORTED"),
+        reply("toolu_2", "Good evening."));
     var database = SharedPostgres.newDatabase();
     var first = StartedCoach.firstTurn(database, "ada", EVENINGS_SAID);
     try (var after = StartedCoach.start(database)) {
@@ -108,10 +112,12 @@ class MemoriesBusinessTest extends BusinessTest {
     // given
     anthropic.stubConversation(
         proposing("toolu_1", "Noted.", EVENINGS_PROPOSED),
+        checked("SUPPORTED"),
         proposing(
             "toolu_2",
             "Mornings, then.",
             replacing("m1", proposed("fact", MORNINGS, "I have the mornings now"))),
+        checked("SUPPORTED"),
         reply("toolu_3", "Good morning."));
     var session = coach.open(learner);
     coach.send(session, EVENINGS_SAID);
@@ -149,7 +155,9 @@ class MemoriesBusinessTest extends BusinessTest {
   void shouldKeepTwoLearnersApart() {
     // given
     anthropic.stubConversation(
-        proposing("toolu_1", "Noted.", EVENINGS_PROPOSED), reply("toolu_2", "Hello."));
+        proposing("toolu_1", "Noted.", EVENINGS_PROPOSED),
+        checked("SUPPORTED"),
+        reply("toolu_2", "Hello."));
     var other = "learner-" + UUID.randomUUID();
     coach.send(coach.open(learner), EVENINGS_SAID);
 
@@ -165,7 +173,9 @@ class MemoriesBusinessTest extends BusinessTest {
   void shouldForgetADeletedMemory() {
     // given
     anthropic.stubConversation(
-        proposing("toolu_1", "Noted.", EVENINGS_PROPOSED), reply("toolu_2", "Hello."));
+        proposing("toolu_1", "Noted.", EVENINGS_PROPOSED),
+        checked("SUPPORTED"),
+        reply("toolu_2", "Hello."));
     var session = coach.open(learner);
     var memory = coach.send(session, EVENINGS_SAID).remembered().getFirst().id();
     coach.close(session);
@@ -184,7 +194,8 @@ class MemoriesBusinessTest extends BusinessTest {
   @Test
   void shouldNotDeleteTheMemoryOfAnotherLearner() {
     // given
-    anthropic.stubConversation(proposing("toolu_1", "Noted.", EVENINGS_PROPOSED));
+    anthropic.stubConversation(
+        proposing("toolu_1", "Noted.", EVENINGS_PROPOSED), checked("SUPPORTED"));
     var memory = coach.send(coach.open(learner), EVENINGS_SAID).remembered().getFirst().id();
 
     // when
@@ -201,7 +212,8 @@ class MemoriesBusinessTest extends BusinessTest {
   @Test
   void shouldDeleteEverythingAboutALearner() {
     // given
-    anthropic.stubConversation(proposing("toolu_1", "Noted.", EVENINGS_PROPOSED));
+    anthropic.stubConversation(
+        proposing("toolu_1", "Noted.", EVENINGS_PROPOSED), checked("SUPPORTED"));
     var session = coach.open(learner);
     coach.send(session, EVENINGS_SAID);
     coach.fork(session, 1);
@@ -220,7 +232,9 @@ class MemoriesBusinessTest extends BusinessTest {
   void shouldKeepTheMemoriesOfAFork() {
     // given
     anthropic.stubConversation(
-        reply("toolu_1", "Hello."), proposing("toolu_2", "Noted.", EVENINGS_PROPOSED));
+        reply("toolu_1", "Hello."),
+        proposing("toolu_2", "Noted.", EVENINGS_PROPOSED),
+        checked("SUPPORTED"));
     var session = coach.open(learner);
     coach.send(session, "Hello.");
     coach.send(session, EVENINGS_SAID);
@@ -265,6 +279,7 @@ class MemoriesBusinessTest extends BusinessTest {
                 new RefusedMemoryResponse(kind, proposal.get("statement"), reason)));
     assertThat(coach.memories(learner)).isEmpty();
     assertThat(coach.read(session).turns()).hasSize(1);
+    assertThat(anthropic.messageRequests()).hasSize(1);
     assertThat(output.getOut().lines().filter(line -> line.contains("memory_refused")))
         .singleElement()
         .asString()
@@ -318,6 +333,7 @@ class MemoriesBusinessTest extends BusinessTest {
             .toList();
     anthropic.stubConversation(
         proposing("toolu_1", "Hello.", six.toArray(Map[]::new)),
+        checked("SUPPORTED", "SUPPORTED", "SUPPORTED", "SUPPORTED", "SUPPORTED"),
         proposing("toolu_2", "Hello.", six.getFirst()));
     var session = coach.open(learner);
     var first = coach.send(session, "I am a nurse.");
