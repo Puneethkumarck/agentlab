@@ -41,7 +41,10 @@ class ErrorCodesDocumentedTest {
             ErrorCodes.SESSION_CLOSED,
             ErrorCodes.TURN_IN_PROGRESS,
             ErrorCodes.TURN_NOT_FOUND,
-            ErrorCodes.MEMORY_NOT_FOUND);
+            ErrorCodes.MEMORY_NOT_FOUND,
+            ErrorCodes.QUESTION_NOT_FOUND,
+            ErrorCodes.QUESTION_ALREADY_ANSWERED,
+            ErrorCodes.QUESTION_NOT_ASKED);
     assertThat(documented)
         .containsExactlyElementsOf(Stream.concat(ofOutcomes, ofErrors).sorted().toList());
   }

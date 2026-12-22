@@ -6,6 +6,7 @@ import com.agentlab.coach.application.config.TurnProperties;
 import com.agentlab.coach.domain.course.Concept;
 import com.agentlab.coach.domain.course.Course;
 import com.agentlab.coach.domain.memory.CurrentMemories;
+import com.agentlab.coach.domain.memory.NewMemory;
 import com.agentlab.coach.domain.session.LearnerMessage;
 import com.agentlab.coach.domain.session.StudySession;
 import com.agentlab.coach.domain.session.Turn;
@@ -21,6 +22,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import org.springframework.ai.chat.messages.Message;
@@ -37,6 +39,7 @@ class CoachPrompts {
   private static final String SUMMARY = "coach-summary";
   private static final String COURSE_SLOT = "%COURSE%";
   private static final String CONCEPTS_SLOT = "%CONCEPTS%";
+  private static final String MEMORY_CHECK = "coach-memory-check";
   private static final Pattern SLOT = Pattern.compile("%(MEMORIES|EARLIER_TURNS|MESSAGE)%");
 
   private final PromptRegistry prompts;
@@ -73,15 +76,33 @@ class CoachPrompts {
         new UserMessage(tagged("earlier_turns", turns(session, older, false))));
   }
 
+  List<Message> memoryCheck(List<NewMemory> memories) {
+    var proposals =
+        IntStream.range(0, memories.size())
+            .mapToObj(index ->
+                tagged(
+                    "proposal number=\"%d\"".formatted(index + 1),
+                    fenced("quote", memories.get(index).quote())
+                        + "\n"
+                        + fenced("statement", memories.get(index).statement())))
+            .collect(joining("\n"));
+    return List.of(
+        new SystemMessage(
+            prompts.load(MEMORY_CHECK, properties.prompt().memoryCheckVersion()).text()),
+        new UserMessage(tagged("proposals", proposals)));
+  }
+
   String versions() {
-    return "%s@%s,%s@%s,%s@%s"
+    return "%s@%s,%s@%s,%s@%s,%s@%s"
         .formatted(
             SYSTEM,
             properties.prompt().systemVersion(),
             TURN,
             properties.prompt().turnVersion(),
             SUMMARY,
-            properties.prompt().summaryVersion());
+            properties.prompt().summaryVersion(),
+            MEMORY_CHECK,
+            properties.prompt().memoryCheckVersion());
   }
 
   private static String line(Concept concept) {

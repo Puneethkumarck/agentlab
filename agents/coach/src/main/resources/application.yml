@@ -1,4 +1,11 @@
 spring:
+  # A rating as a number and an asking such as 1.9 are mistakes, not values to convert.
+  jackson:
+    datatype:
+      enum:
+        fail-on-numbers-for-enums: true
+    deserialization:
+      accept-float-as-int: false
   application:
     name: coach
   # What the coach stores: the local stack's Postgres, shared with other agents (docs/adr/0004).
@@ -52,6 +59,7 @@ coach:
       system-version: v1
       turn-version: v1
       summary-version: v1
+      memory-check-version: v1
     run:
       max-steps: 8
       token-budget: 60000

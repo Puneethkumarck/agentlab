@@ -1,8 +1,8 @@
 # Study coach (agent 5)
 
-The study coach teaches a course on building AI agents to one learner, in sessions of several turns. It replies from the course, and says so when the course does not cover something. It remembers what a learner says about themselves from one session to the next. It is being built: it does not ask questions yet.
+The study coach teaches a course on building AI agents to one learner, in sessions of several turns. It replies from the course, and says so when the course does not cover something. It remembers what a learner says about themselves from one session to the next. It asks the course's questions again just before you would forget the answer. It is being built: it does not judge answers yet, so you rate yourself.
 
-Its [words](CONTEXT.md), [error codes](ERRORS.md) and [decisions](docs/adr) have their own pages.
+Its [words](CONTEXT.md), [error codes](ERRORS.md), [threat model](THREAT-MODEL.md) and [decisions](docs/adr) have their own pages.
 
 ## Start it
 
@@ -22,7 +22,7 @@ Outside Docker, it needs Postgres (`docker compose up -d --wait postgres`) and t
 | --- | --- | --- |
 | `COACH_COURSE_FILE` | `course/course.yaml` | The file with the course |
 | `ANTHROPIC_API_KEY` | | Access to Claude |
-| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | The local stack's Postgres | Where the coach stores sessions and memories, in the schema `coach` |
+| `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | The local stack's Postgres | Where the coach stores sessions, memories and reviews, in the schema `coach` |
 
 The agent has no login, so keep its port on your own machine.
 
@@ -68,7 +68,7 @@ curl -s localhost:8084/v1/learners/ada/sessions/$session/forks \
 
 The reply is a new session with copies of the turns up to there. `forkedFrom` names where it came from. It is now the open session, and the one that was open is closed. The first session keeps all its turns.
 
-A fork changes no memories and no reviews, because you did say it and did answer (reviews are still to be built: #275).
+A fork changes no memories and no reviews, because you did say it and did answer.
 
 ### What it remembers
 
@@ -84,11 +84,15 @@ The model proposes a memory with your words that support it, and [code decides](
 | `GUARD` | holds an instruction to a model or personal data; its text is not repeated |
 | `NOT_SHORT` | is empty or longer than 200 characters |
 | `UNKNOWN_KIND` | is neither a fact nor a preference |
-| `UNKNOWN_MEMORY` | replaces a memory that this run was not shown, or that another proposal replaced |
-| `ALREADY_REMEMBERED` | says the same as a current memory, letter case aside |
+| `UNKNOWN_MEMORY` | replaces a memory that this run was not shown, or that an earlier proposal of the turn replaced |
+| `ALREADY_REMEMBERED` | says the same as a current memory or an earlier proposal of the turn, letter case aside |
 | `TOO_MANY` | is the sixth or a later one of its turn; its text is not repeated |
+| `NOT_SUPPORTED` | says more than its quote, or something else |
+| `KNOWN_FROM_REVIEWS` | says how well you know something; only your answers to questions show that |
+| `ABOUT_THE_SUBJECT` | is not about you |
+| `NOT_CHECKED` | could not be checked, because the check failed or the run had no model call left |
 
-An article that you paste into `message` counts as your own words, so hand it over as `material`. Nothing checks yet whether the quote really supports the memory (#273).
+An article that you paste into `message` counts as your own words, so hand it over as `material`. Code finds the first nine reasons. For what is left, one more model call sees only the quotes and the statements, and decides whether they fit; so a turn with proposals costs one more call.
 
 A turn is shown the newest 30 memories. A memory that a newer one replaces keeps the time it ended, and the model no longer sees it.
 
@@ -98,7 +102,7 @@ curl -s -X DELETE localhost:8084/v1/learners/ada/memories/$memory
 curl -s -X DELETE localhost:8084/v1/learners/ada
 ```
 
-The first lists every memory with its quote, session and turn. The second deletes one for good, but the session still holds the message that it came from. The third deletes everything about the learner: memories and sessions.
+The first lists every memory with its quote, session and turn. The second deletes one for good, but the session still holds the message that it came from. The third deletes everything about the learner: memories, sessions and [reviews](#answer-questions).
 
 ### Long sessions
 
@@ -110,6 +114,23 @@ Every turn sends the earlier turns to the model. When they come to more than abo
 - **Without a valid summary** the turn goes on with all earlier turns, and the log says why.
 
 What a summary forgets has not been measured yet (#278).
+
+## Answer questions
+
+Get the next question, answer it for yourself, and say how it went. Questions belong to the learner, not to a session.
+
+```sh
+curl -s localhost:8084/v1/learners/ada/questions/next
+curl -s localhost:8084/v1/learners/ada/questions/agent-loop-difference/reviews \
+  -H 'Content-Type: application/json' -d '{"asking": 1, "rating": "GOOD"}'
+```
+
+- **What comes next:** the question that has been due longest. When none is due, a new one, from the first concept whose needed concepts you have answered a question of. When there is none either, `nextDueAt` says when to come back.
+- **The rating** is `AGAIN` (not known), `HARD` or `GOOD`. For now it is your own; code will derive it from your answer (#275).
+- **The reply** says in `dueAt` when the question comes back: after 10 minutes at the earliest, and after a year at the latest.
+- **`asking`** is the number that came with the question. An asking takes one answer, so an answer that is sent twice counts once.
+
+**When a question comes back** is decided by [FSRS-7](docs/adr/0003-reviews-are-scheduled-by-fsrs-7-in-our-own-code.md). From your reviews, it estimates how likely you still know the answer, and asks when that falls to 90%. Only the reviews are stored; everything else is computed from them. The code is a port of `fsrs-rs`, tested against [288 steps](reference/fsrs/README.md) of the original.
 
 ## The course
 
@@ -142,7 +163,7 @@ From the Agent Engineering Standards.
 | Layers | AG-H1 to AG-H6 | |
 | Models, prompts, tools, loop, output | AG-M, AG-P1, AG-P2, AG-P4 to AG-P9, AG-T1 to AG-T9, AG-L, AG-S | AG-P3 (#278) |
 | Context, retrieval and memory | AG-C1 (each run's trace), AG-C2 (but the last four turns stay word for word), AG-C3, AG-C4, AG-C5, AG-C7 | AG-C6 (#277) |
-| Guardrails | AG-G1 to AG-G4, AG-G6, AG-G8, AG-G9 | AG-G10 (#273) |
+| Guardrails | AG-G1 to AG-G4, AG-G6, AG-G8 to AG-G10 | |
 | Observability | AG-O | |
 | Testing | AG-X1 to AG-X5, AG-X7 | AG-X6 (#279) |
 | Evals | AG-E1 to AG-E3 | AG-E4 to AG-E8, AG-E11, AG-E12 (#278) |

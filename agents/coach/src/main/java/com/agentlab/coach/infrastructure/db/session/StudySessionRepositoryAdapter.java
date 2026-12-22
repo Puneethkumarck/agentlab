@@ -14,6 +14,7 @@ import com.agentlab.coach.domain.session.StudySession;
 import com.agentlab.coach.domain.session.StudySessionRepository;
 import com.agentlab.coach.domain.session.Summary;
 import com.agentlab.coach.domain.session.Turn;
+import com.agentlab.coach.infrastructure.db.LearnerLock;
 import com.agentlab.platform.run.RunId;
 
 import lombok.RequiredArgsConstructor;
@@ -66,6 +67,7 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
   private static final long EMPTY_LOG = 0;
 
   private final DSLContext database;
+  private final LearnerLock learnerLock;
   private final JdbcSessionRepository sessionLog;
   private final Clock clock;
 
@@ -100,7 +102,7 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
   @Override
   @Transactional
   public Optional<StudySession> fork(Learner learner, UUID id, int afterTurn) {
-    oneChangeOfSeveralSessionsAtATime(learner);
+    learnerLock.hold(learner);
     return locked(isSession(learner, id))
         .map(row -> {
           var forked = session(row);
@@ -178,7 +180,7 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
   @Override
   @Transactional
   public void deleteAll(Learner learner) {
-    oneChangeOfSeveralSessionsAtATime(learner);
+    learnerLock.hold(learner);
     var now = now();
     var ids =
         database
@@ -191,11 +193,6 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
             });
     database.deleteFrom(SESSIONS).where(ID.in(ids)).execute();
     ids.forEach(sessionLog::delete);
-  }
-
-  private void oneChangeOfSeveralSessionsAtATime(Learner learner) {
-    database.fetch(
-        "SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", "coach:" + learner.name());
   }
 
   private boolean endHold(HeldSession held) {

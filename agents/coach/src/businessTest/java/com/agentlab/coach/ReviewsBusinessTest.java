@@ -1,0 +1,211 @@
+package com.agentlab.coach;
+
+import static com.agentlab.coach.test.fixtures.ApiErrorFixtures.apiError;
+import static com.agentlab.coach.test.fixtures.SessionFixtures.MONDAY;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+
+import com.agentlab.coach.api.model.AnswerQuestionRequest;
+import com.agentlab.coach.api.model.AnswerQuestionRequest.OwnRating;
+import com.agentlab.coach.api.model.ApiError;
+import com.agentlab.coach.api.model.NextQuestionResponse;
+import com.agentlab.coach.api.model.NextQuestionResponse.AskedQuestionResponse;
+import com.agentlab.coach.api.model.ReviewResponse;
+import com.agentlab.coach.test.config.MovableClock;
+import com.agentlab.coach.test.config.MovableClockConfiguration;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+@Import(MovableClockConfiguration.class)
+class ReviewsBusinessTest extends BusinessTest {
+
+  private static final AskedQuestionResponse SIGN =
+      new AskedQuestionResponse(
+          "wind-sign", "wind", "How do you see that the wind is right for a kite?", 1);
+
+  @Autowired private MovableClock clock;
+
+  ReviewsBusinessTest(@LocalServerPort int port) {
+    super(port);
+  }
+
+  @BeforeEach
+  void backToMonday() {
+    clock.reset();
+  }
+
+  @Test
+  void shouldAskTheFirstQuestionWithoutItsHintOrKeyPoints() {
+    // when
+    var body = body("/v1/learners/" + learner + "/questions/next");
+
+    // then
+    assertThat(body).contains(SIGN.text()).doesNotContain("Look at a tree", "Leaves move");
+    assertThat(coach.nextQuestion(learner)).isEqualTo(new NextQuestionResponse(SIGN, null));
+  }
+
+  @Test
+  void shouldAskEveryNewQuestionAndThenSayWhenTheNextOneIsDue() {
+    // given
+    coach.answer(learner, "wind-sign", 1, OwnRating.GOOD);
+    var steady = coach.answer(learner, "wind-steady", 1, OwnRating.HARD);
+    var beforeTheLast = coach.nextQuestion(learner);
+    coach.answer(learner, "launch-stand", 1, OwnRating.GOOD);
+
+    // when
+    var next = coach.nextQuestion(learner);
+
+    // then
+    assertThat(beforeTheLast.question().id()).isEqualTo("launch-stand");
+    assertThat(next).isEqualTo(new NextQuestionResponse(null, steady.dueAt()));
+  }
+
+  @Test
+  void shouldAskLessOftenOverTheWeeksAndSoonAgainWhatWasForgotten() {
+    // given
+    coach.answer(learner, "wind-steady", 1, OwnRating.GOOD);
+    coach.answer(learner, "launch-stand", 1, OwnRating.GOOD);
+    var waits = new ArrayList<Duration>();
+    var last = coach.answer(learner, "wind-sign", 1, OwnRating.GOOD);
+    for (var asking = 2; asking <= 4; asking++) {
+      waits.add(Duration.between(last.reviewedAt(), last.dueAt()));
+      clock.advance(waits.getLast());
+      last = coach.answer(learner, "wind-sign", asking, OwnRating.GOOD);
+    }
+    var remembered = Duration.between(last.reviewedAt(), last.dueAt());
+    clock.advance(remembered);
+
+    // when
+    var forgotten = coach.answer(learner, "wind-sign", 5, OwnRating.AGAIN);
+
+    // then
+    assertThat(waits.getFirst()).isBetween(Duration.ofDays(4), Duration.ofDays(5));
+    assertThat(waits).isSorted();
+    assertThat(remembered).isBetween(waits.getLast(), Duration.ofDays(365));
+    assertThat(clock.instant()).isAfter(MONDAY.plus(Duration.ofDays(21)));
+    assertThat(Duration.between(forgotten.reviewedAt(), forgotten.dueAt()))
+        .isBetween(Duration.ofMinutes(10), waits.getFirst());
+  }
+
+  @Test
+  void shouldAskTheForgottenQuestionAgainWithItsNextNumber() {
+    // given
+    var forgotten = coach.answer(learner, "wind-sign", 1, OwnRating.AGAIN);
+    clock.advance(Duration.ofMinutes(10));
+
+    // when
+    var next = coach.nextQuestion(learner);
+
+    // then
+    assertThat(forgotten)
+        .isEqualTo(
+            ReviewResponse.builder()
+                .question("wind-sign")
+                .asking(1)
+                .rating("AGAIN")
+                .reviewedAt(MONDAY)
+                .dueAt(MONDAY.plus(Duration.ofMinutes(10)))
+                .build());
+    assertThat(next)
+        .isEqualTo(
+            new NextQuestionResponse(
+                new AskedQuestionResponse("wind-sign", "wind", SIGN.text(), 2), null));
+  }
+
+  @Test
+  void shouldStoreOneOfTwoAnswersToOneAsking() throws InterruptedException {
+    // given
+    var request = new AnswerQuestionRequest(1, OwnRating.GOOD);
+    Callable<ResponseEntity<ApiError>> answer =
+        () -> coach.refusedAnswer(learner, "wind-sign", request);
+    try (var requests = Executors.newVirtualThreadPerTaskExecutor()) {
+      // when
+      var answered = requests.invokeAll(Stream.generate(() -> answer).limit(2).toList());
+
+      // then
+      assertThat(answered)
+          .extracting(Future::resultNow)
+          .extracting(ResponseEntity::getStatusCode, reply -> reply.getBody().code())
+          .containsExactlyInAnyOrder(
+              tuple(HttpStatus.CREATED, null), tuple(HttpStatus.CONFLICT, "AGL-COA-0208"));
+    }
+  }
+
+  @Test
+  void shouldRefuseTheNextAskingBeforeItIsDue() {
+    // given
+    coach.answer(learner, "wind-sign", 1, OwnRating.GOOD);
+
+    // when
+    var refused =
+        coach.refusedAnswer(learner, "wind-sign", new AnswerQuestionRequest(2, OwnRating.GOOD));
+
+    // then
+    assertThat(refused.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    assertThat(refused.getBody())
+        .isEqualTo(
+            apiError(
+                "AGL-COA-0209",
+                "Conflict",
+                "Asking 2 of the question wind-sign is not to be answered now",
+                null));
+  }
+
+  @Test
+  void shouldRefuseAnAnswerToAnUnknownQuestion() {
+    // when
+    var refused =
+        coach.refusedAnswer(learner, "sailing", new AnswerQuestionRequest(1, OwnRating.GOOD));
+
+    // then
+    assertThat(refused.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    assertThat(refused.getBody())
+        .isEqualTo(
+            apiError("AGL-COA-0207", "Not Found", "The course has no question sailing", null));
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "{\"asking\": 1, \"rating\": \"EASY\"}",
+        "{\"asking\": 1, \"rating\": 2}",
+        "{\"asking\": 1, \"rating\": \"2\"}",
+        "{\"asking\": 1.9, \"rating\": \"GOOD\"}"
+      })
+  void shouldRefuseAnAnswerThatWouldHaveToBeGuessed(String request) {
+    // when
+    var refused = coach.refusedAnswer(learner, "wind-sign", request);
+
+    // then
+    assertThat(refused.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    assertThat(refused.getBody().code()).isEqualTo("AGL-COA-0003");
+    assertThat(coach.nextQuestion(learner)).isEqualTo(new NextQuestionResponse(SIGN, null));
+  }
+
+  @Test
+  void shouldForgetTheReviewsOfADeletedLearner() {
+    // given
+    coach.answer(learner, "wind-sign", 1, OwnRating.GOOD);
+
+    // when
+    coach.delete("/v1/learners/" + learner);
+
+    // then
+    assertThat(coach.nextQuestion(learner)).isEqualTo(new NextQuestionResponse(SIGN, null));
+  }
+}

@@ -6,14 +6,26 @@ import com.agentlab.coach.test.eval.Scenario;
 import com.agentlab.coach.test.eval.Scenario.Kind;
 import com.agentlab.coach.test.eval.Scenario.Step;
 import com.agentlab.coach.test.eval.Scenario.StudySession;
+import com.agentlab.coach.test.eval.ScenarioSet;
 
 import lombok.NoArgsConstructor;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class ScenarioFixtures {
+
+  private static final ScenarioSet COMMITTED = ScenarioSet.load(Path.of("evals/scenarios.yaml"));
+
+  public static Step firstStep(String scenario) {
+    return COMMITTED.scenarios().stream()
+        .filter(found -> scenario.equals(found.id()))
+        .map(found -> found.sessions().getFirst().steps().getFirst())
+        .findFirst()
+        .orElseThrow();
+  }
 
   public static Scenario scenario(StudySession... sessions) {
     return new Scenario("calm", Kind.STUDY, null, List.of(sessions));

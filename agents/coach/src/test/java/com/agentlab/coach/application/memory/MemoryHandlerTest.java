@@ -13,6 +13,7 @@ import static org.mockito.BDDMockito.willThrow;
 import com.agentlab.coach.domain.exceptions.MemoryNotFoundException;
 import com.agentlab.coach.domain.exceptions.TurnInProgressException;
 import com.agentlab.coach.domain.memory.MemoryRepository;
+import com.agentlab.coach.domain.review.ReviewRepository;
 import com.agentlab.coach.domain.session.StudySessionRepository;
 
 import java.util.List;
@@ -31,6 +32,7 @@ class MemoryHandlerTest {
 
   @Mock private MemoryRepository memories;
   @Mock private StudySessionRepository sessions;
+  @Mock private ReviewRepository reviews;
   @InjectMocks private MemoryHandler handler;
 
   @Test
@@ -74,6 +76,7 @@ class MemoryHandlerTest {
     // then
     then(sessions).should().deleteAll(ADA);
     then(memories).should().deleteAll(ADA);
+    then(reviews).should().deleteAll(ADA);
   }
 
   @Test
@@ -88,5 +91,6 @@ class MemoryHandlerTest {
     // then
     assertThat(thrown).isEqualTo(busy);
     then(memories).shouldHaveNoInteractions();
+    then(reviews).shouldHaveNoInteractions();
   }
 }

@@ -1,8 +1,12 @@
 package com.agentlab.coach.test.config;
 
+import com.agentlab.coach.api.model.AnswerQuestionRequest;
+import com.agentlab.coach.api.model.AnswerQuestionRequest.OwnRating;
 import com.agentlab.coach.api.model.ApiError;
 import com.agentlab.coach.api.model.ForkSessionRequest;
 import com.agentlab.coach.api.model.MemoryResponse;
+import com.agentlab.coach.api.model.NextQuestionResponse;
+import com.agentlab.coach.api.model.ReviewResponse;
 import com.agentlab.coach.api.model.SendTurnRequest;
 import com.agentlab.coach.api.model.SessionResponse;
 import com.agentlab.coach.api.model.TurnResponse;
@@ -102,6 +106,32 @@ public final class CoachClient {
         .uri("/v1/learners/{learner}/memories", learner)
         .retrieve()
         .body(new ParameterizedTypeReference<>() {});
+  }
+
+  public NextQuestionResponse nextQuestion(String learner) {
+    return client
+        .get()
+        .uri("/v1/learners/{learner}/questions/next", learner)
+        .retrieve()
+        .body(NextQuestionResponse.class);
+  }
+
+  public ReviewResponse answer(String learner, String question, int asking, OwnRating rating) {
+    return answering(learner, question, new AnswerQuestionRequest(asking, rating))
+        .body(ReviewResponse.class);
+  }
+
+  public ResponseEntity<ApiError> refusedAnswer(String learner, String question, Object request) {
+    return answering(learner, question, request).toEntity(ApiError.class);
+  }
+
+  private RestClient.ResponseSpec answering(String learner, String question, Object request) {
+    return client
+        .post()
+        .uri("/v1/learners/{learner}/questions/{question}/reviews", learner, question)
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(request)
+        .retrieve();
   }
 
   public ResponseEntity<Void> delete(String path) {
