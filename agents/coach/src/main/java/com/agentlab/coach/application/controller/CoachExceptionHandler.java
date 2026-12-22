@@ -3,6 +3,7 @@ package com.agentlab.coach.application.controller;
 import com.agentlab.coach.api.model.ApiError;
 import com.agentlab.coach.application.config.ApiProperties;
 import com.agentlab.coach.domain.exceptions.ConceptNotFoundException;
+import com.agentlab.coach.domain.exceptions.MemoryNotFoundException;
 import com.agentlab.coach.domain.exceptions.ModelUnavailableException;
 import com.agentlab.coach.domain.exceptions.SessionAlreadyOpenException;
 import com.agentlab.coach.domain.exceptions.SessionClosedException;
@@ -91,6 +92,11 @@ public class CoachExceptionHandler {
   @ExceptionHandler(TurnNotFoundException.class)
   ResponseEntity<ApiError> unknownTurn(TurnNotFoundException unknown) {
     return refused(HttpStatus.NOT_FOUND, ErrorCodes.TURN_NOT_FOUND, unknown, null);
+  }
+
+  @ExceptionHandler(MemoryNotFoundException.class)
+  ResponseEntity<ApiError> unknownMemory(MemoryNotFoundException unknown) {
+    return refused(HttpStatus.NOT_FOUND, ErrorCodes.MEMORY_NOT_FOUND, unknown, null);
   }
 
   @ExceptionHandler(SessionAlreadyOpenException.class)

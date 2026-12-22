@@ -1,12 +1,16 @@
 package com.agentlab.coach.infrastructure.engine.mapper;
 
 import com.agentlab.coach.domain.course.Concept;
+import com.agentlab.coach.domain.memory.MemoryKind;
+import com.agentlab.coach.domain.memory.Proposal;
 import com.agentlab.coach.domain.turn.FinalReply;
 import com.agentlab.coach.infrastructure.engine.ConceptToolResult;
 import com.agentlab.coach.infrastructure.engine.FinalAnswerArguments;
+import com.agentlab.coach.infrastructure.engine.ProposalArguments;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
 import org.mapstruct.Mapper;
@@ -19,9 +23,30 @@ public interface ToolMapper {
   @Mapping(target = "text", source = "reply")
   @Mapping(target = "missingPart", source = "notFound")
   @Mapping(target = "concepts", source = "concepts", qualifiedByName = "distinct")
+  @Mapping(target = "proposals", source = "memories", qualifiedByName = "proposals")
   FinalReply toDomain(FinalAnswerArguments arguments);
 
   ConceptToolResult toResult(Concept concept);
+
+  @Named("proposals")
+  default List<Proposal> proposals(@Nullable List<@Nullable ProposalArguments> memories) {
+    return Objects.requireNonNullElse(memories, List.<@Nullable ProposalArguments>of()).stream()
+        .filter(Objects::nonNull)
+        .map(memory ->
+            new Proposal(
+                kind(memory.kind()),
+                Objects.requireNonNullElse(memory.statement(), ""),
+                Objects.requireNonNullElse(memory.quote(), ""),
+                memory.replaces()))
+        .toList();
+  }
+
+  private static @Nullable MemoryKind kind(@Nullable String name) {
+    return Stream.of(MemoryKind.values())
+        .filter(kind -> name != null && kind.name().equalsIgnoreCase(name.strip()))
+        .findFirst()
+        .orElse(null);
+  }
 
   @Named("distinct")
   default List<String> distinct(@Nullable List<@Nullable String> concepts) {

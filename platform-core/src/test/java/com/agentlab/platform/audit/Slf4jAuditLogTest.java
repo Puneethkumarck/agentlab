@@ -70,4 +70,17 @@ class Slf4jAuditLogTest {
                     + "\"outcome\":\"STEP_LIMIT\",\"steps\":3,\"tokens\":1200,"
                     + "\"elapsedMillis\":2500}"));
   }
+
+  @Test
+  void shouldWriteARefusedMemoryWithoutItsText() {
+    // when
+    audit.record(new AuditEvent.MemoryRefused(RUN_ID.toString(), "FACT", "FROM_MATERIAL"));
+
+    // then
+    assertThat(onlyJson(appender))
+        .isEqualTo(
+            JSON.readTree(
+                "{\"event\":\"memory_refused\",\"runId\":\"7f1f2c9e-0c55-4c43-9a43-0f3d1c2b7a10\","
+                    + "\"kind\":\"FACT\",\"reason\":\"FROM_MATERIAL\"}"));
+  }
 }

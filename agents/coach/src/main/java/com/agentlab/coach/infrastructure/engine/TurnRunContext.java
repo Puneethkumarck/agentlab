@@ -1,5 +1,7 @@
 package com.agentlab.coach.infrastructure.engine;
 
+import com.agentlab.coach.domain.memory.MemoryDecision;
+import com.agentlab.coach.domain.memory.Proposal;
 import com.agentlab.coach.domain.session.CoachReply;
 import com.agentlab.coach.domain.session.HeldSession;
 import com.agentlab.coach.domain.session.Summary;
@@ -15,8 +17,10 @@ import com.agentlab.platform.run.RunContext;
 import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.run.RunOutcome;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.model.ToolContext;
@@ -70,18 +74,21 @@ final class TurnRunContext {
     finalAnswer.record(reply);
   }
 
-  TurnRun outcome(@Nullable Summary summary) {
+  TurnRun outcome(@Nullable Summary summary, Function<List<Proposal>, MemoryDecision> memories) {
     var stop = run.stopOutcome();
     if (stop.filter(RunOutcome.GUARD_TRIPPED::equals).isPresent()) {
       return new TurnRun.Stopped(id(), RunOutcome.GUARD_TRIPPED);
     }
     return finalAnswer
         .answer()
-        .map(answer -> ended(answer, summary))
+        .map(answer -> ended(answer, summary, memories))
         .orElseGet(() -> new TurnRun.Stopped(id(), stop.orElse(RunOutcome.INVALID_ANSWER)));
   }
 
-  private TurnRun ended(FinalReply answer, @Nullable Summary summary) {
+  private TurnRun ended(
+      FinalReply answer,
+      @Nullable Summary summary,
+      Function<List<Proposal>, MemoryDecision> memories) {
     if (!finalAnswer.problems().isEmpty()) {
       return new TurnRun.Stopped(id(), RunOutcome.INVALID_ANSWER);
     }
@@ -90,6 +97,6 @@ final class TurnRunContext {
         missingPart == null
             ? CoachReply.answered(Objects.requireNonNull(answer.text()), answer.concepts())
             : CoachReply.outsideTheCourse(missingPart);
-    return new TurnRun.Replied(id(), summary, reply);
+    return new TurnRun.Replied(id(), summary, reply, memories.apply(answer.proposals()));
   }
 }

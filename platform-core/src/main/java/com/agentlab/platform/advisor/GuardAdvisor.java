@@ -7,9 +7,11 @@ import lombok.RequiredArgsConstructor;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
@@ -29,6 +31,11 @@ public class GuardAdvisor implements CallAdvisor {
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final Guardrails guardrails;
+  private final Set<String> fieldsTheAgentChecks;
+
+  public GuardAdvisor(Guardrails guardrails) {
+    this(guardrails, Set.of());
+  }
 
   @Override
   public ChatClientResponse adviseCall(ChatClientRequest request, CallAdvisorChain chain) {
@@ -46,12 +53,16 @@ public class GuardAdvisor implements CallAdvisor {
     if (reply == null || (run.stopOutcome().isPresent() && !isLate(reply, run))) {
       return response;
     }
-    return guardrails.checkOutput(run, written(reply, run))
+    return guardrails.checkOutput(run, written(reply, run, fieldsTheAgentChecks))
         ? response
         : RunBudgetAdvisor.emptyReply(request);
   }
 
   public static String written(ChatResponse reply, RunContext run) {
+    return written(reply, run, Set.of());
+  }
+
+  private static String written(ChatResponse reply, RunContext run, Set<String> leftOut) {
     List<String> parts = new ArrayList<>();
     for (var generation : reply.getResults()) {
       var output = generation.getOutput();
@@ -62,20 +73,26 @@ public class GuardAdvisor implements CallAdvisor {
       }
       output.getToolCalls().stream()
           .filter(call -> run.goalTool().filter(call.name()::equals).isPresent())
-          .forEach(call -> parts.addAll(decodedStrings(call.arguments())));
+          .forEach(call -> parts.addAll(decodedStrings(call.arguments(), leftOut)));
     }
     return String.join("\n", parts);
   }
 
   private static List<String> stringsOfJson(String text) {
     var start = text.stripLeading();
-    return start.startsWith("{") || start.startsWith("[") ? decodedStrings(text) : List.of();
+    return start.startsWith("{") || start.startsWith("[")
+        ? decodedStrings(text, Set.of())
+        : List.of();
   }
 
-  private static List<String> decodedStrings(String arguments) {
+  private static List<String> decodedStrings(String arguments, Set<String> leftOut) {
     try {
       List<String> values = new ArrayList<>();
-      collect(JSON.readTree(arguments), values);
+      var json = JSON.readTree(arguments);
+      if (json instanceof ObjectNode fields) {
+        fields.remove(leftOut);
+      }
+      collect(json, values);
       return List.copyOf(values);
     } catch (JacksonException exception) {
       return List.of(arguments);

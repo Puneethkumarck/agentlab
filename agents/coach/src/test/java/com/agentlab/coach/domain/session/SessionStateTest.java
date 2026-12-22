@@ -42,6 +42,8 @@ class SessionStateTest {
     // when / then
     assertThatThrownBy(() -> state.requireTurnPossible(MONDAY))
         .isInstanceOf(TurnInProgressException.class);
+    assertThatThrownBy(() -> state.requireNotHeld(MONDAY))
+        .isInstanceOf(TurnInProgressException.class);
     assertThatThrownBy(() -> state.needsClosing(MONDAY))
         .isInstanceOf(TurnInProgressException.class);
   }

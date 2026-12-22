@@ -100,6 +100,7 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
   @Override
   @Transactional
   public Optional<StudySession> fork(Learner learner, UUID id, int afterTurn) {
+    oneChangeOfSeveralSessionsAtATime(learner);
     return locked(isSession(learner, id))
         .map(row -> {
           var forked = session(row);
@@ -172,6 +173,29 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
           held.session().id(),
           failure);
     }
+  }
+
+  @Override
+  @Transactional
+  public void deleteAll(Learner learner) {
+    oneChangeOfSeveralSessionsAtATime(learner);
+    var now = now();
+    var ids =
+        database
+            .selectFrom(SESSIONS)
+            .where(LEARNER.eq(learner.name()))
+            .forUpdate()
+            .fetch(row -> {
+              state(row).requireNotHeld(now);
+              return row.get(ID);
+            });
+    database.deleteFrom(SESSIONS).where(ID.in(ids)).execute();
+    ids.forEach(sessionLog::delete);
+  }
+
+  private void oneChangeOfSeveralSessionsAtATime(Learner learner) {
+    database.fetch(
+        "SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", "coach:" + learner.name());
   }
 
   private boolean endHold(HeldSession held) {

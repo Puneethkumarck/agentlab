@@ -119,4 +119,35 @@ class GuardrailsTest {
         .isEqualTo(
             decision(run.id().toString(), GuardStage.OUTPUT, "hanging", GuardVerdict.FAILED, null));
   }
+
+  @Test
+  void shouldRefuseATextOfTheAgentWithoutStoppingTheRun() {
+    // given
+    guardrails = guardrails(List.of(new InjectionMarkerGuard(), new PiiGuard()), TIMEOUT, audit);
+
+    // when
+    var passed = guardrails.passesOutput(run, "Write to jane@example.com");
+
+    // then
+    assertThat(passed).isFalse();
+    assertThat(run.stopOutcome()).isEmpty();
+    assertThat(events)
+        .containsExactly(
+            decision(
+                run.id().toString(), GuardStage.OUTPUT, "injection", GuardVerdict.PASSED, null),
+            decision(run.id().toString(), GuardStage.OUTPUT, "pii", GuardVerdict.REFUSED, "email"));
+  }
+
+  @Test
+  void shouldNotPassATextWhenAGuardFails() {
+    // given
+    guardrails = guardrails(List.of(new FailingGuard()), TIMEOUT, audit);
+
+    // when
+    var passed = guardrails.passesOutput(run, "I study in the evenings");
+
+    // then
+    assertThat(passed).isFalse();
+    assertThat(run.stopOutcome()).isEmpty();
+  }
 }

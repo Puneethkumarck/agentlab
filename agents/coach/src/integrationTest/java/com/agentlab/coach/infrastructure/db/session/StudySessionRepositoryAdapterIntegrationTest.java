@@ -35,6 +35,7 @@ import java.util.stream.Stream;
 
 import org.jooq.DSLContext;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
@@ -511,5 +512,28 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
                     + " NULL",
                 learner.name()))
         .isEqualTo(1L);
+  }
+
+  @RepeatedTest(10)
+  void shouldForkOrDeleteButNotFailWhenBothHappenAtOnce() throws InterruptedException {
+    // given
+    var first = sessions.open(learner);
+    storeNext(sessions, first, null, turn(1));
+    sessions.fork(learner, first.id(), 1);
+    List<Callable<Boolean>> requests =
+        List.of(
+            () -> sessions.fork(learner, first.id(), 1).isPresent(),
+            () -> {
+              sessions.deleteAll(learner);
+              return true;
+            });
+    try (var threads = Executors.newVirtualThreadPerTaskExecutor()) {
+      // when
+      var ended = threads.invokeAll(requests);
+
+      // then
+      assertThat(ended).allSatisfy(request -> assertThat(request).succeedsWithin(LEASE));
+    }
+    assertThat(sessions.read(learner, first.id())).isEmpty();
   }
 }

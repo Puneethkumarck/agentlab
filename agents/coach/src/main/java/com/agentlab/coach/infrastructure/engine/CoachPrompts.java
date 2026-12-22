@@ -5,6 +5,7 @@ import static java.util.stream.Collectors.joining;
 import com.agentlab.coach.application.config.TurnProperties;
 import com.agentlab.coach.domain.course.Concept;
 import com.agentlab.coach.domain.course.Course;
+import com.agentlab.coach.domain.memory.CurrentMemories;
 import com.agentlab.coach.domain.session.LearnerMessage;
 import com.agentlab.coach.domain.session.StudySession;
 import com.agentlab.coach.domain.session.Turn;
@@ -13,8 +14,13 @@ import com.agentlab.platform.prompt.PromptRegistry;
 
 import lombok.RequiredArgsConstructor;
 
+import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.springframework.ai.chat.messages.Message;
@@ -31,8 +37,7 @@ class CoachPrompts {
   private static final String SUMMARY = "coach-summary";
   private static final String COURSE_SLOT = "%COURSE%";
   private static final String CONCEPTS_SLOT = "%CONCEPTS%";
-  private static final String TURNS_SLOT = "%EARLIER_TURNS%";
-  private static final String MESSAGE_SLOT = "%MESSAGE%";
+  private static final Pattern SLOT = Pattern.compile("%(MEMORIES|EARLIER_TURNS|MESSAGE)%");
 
   private final PromptRegistry prompts;
   private final TurnProperties properties;
@@ -48,11 +53,14 @@ class CoachPrompts {
             course.concepts().stream().map(CoachPrompts::line).collect(joining("\n")));
   }
 
-  String user(StudySession session, LearnerMessage message) {
-    var template = prompts.load(TURN, properties.prompt().turnVersion()).text();
-    var head = template.substring(0, template.indexOf(MESSAGE_SLOT));
-    var tail = template.substring(template.indexOf(MESSAGE_SLOT) + MESSAGE_SLOT.length());
-    return head.replace(TURNS_SLOT, earlierTurns(session)) + said(message) + tail;
+  String user(StudySession session, CurrentMemories memories, LearnerMessage message) {
+    var parts =
+        Map.of(
+            "MEMORIES", remembered(memories),
+            "EARLIER_TURNS", earlierTurns(session),
+            "MESSAGE", said(message));
+    return SLOT.matcher(prompts.load(TURN, properties.prompt().turnVersion()).text())
+        .replaceAll(slot -> Matcher.quoteReplacement(parts.get(slot.group(1))));
   }
 
   String earlierTurns(StudySession session) {
@@ -79,6 +87,19 @@ class CoachPrompts {
   private static String line(Concept concept) {
     var needs = concept.needs().isEmpty() ? "" : ", needs " + String.join(", ", concept.needs());
     return "- %s: %s%s".formatted(concept.id(), concept.title(), needs);
+  }
+
+  private static String remembered(CurrentMemories memories) {
+    return memories.shown().stream()
+        .map(shown ->
+            tagged(
+                "memory id=\"%s\" kind=\"%s\" since=\"%s\""
+                    .formatted(
+                        shown.label(),
+                        shown.memory().kind().name().toLowerCase(Locale.ROOT),
+                        shown.memory().rememberedAt().atOffset(ZoneOffset.UTC).toLocalDate()),
+                Fence.escape(shown.memory().statement())))
+        .collect(joining("\n"));
   }
 
   private static String turns(StudySession session, List<Turn> turns, boolean withMaterial) {
