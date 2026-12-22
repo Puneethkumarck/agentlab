@@ -29,6 +29,7 @@ Outside Docker, it needs Postgres (`docker compose up -d --wait postgres`) and t
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | none | Needed to answer questions |
 | `REGULATION_CORPUS_DIR` | `corpus` | The folder with the acts |
+| `REGULATION_VARIANT` | `graph` | How it looks things up: `graph` or `search`, see [Ask a question](#ask-a-question). `compose.yaml` does not pass it on |
 | `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | The local stack's Postgres | Where the provisions are stored, in the schema `regulation` |
 
 The agent has no login, so keep its port on your own machine.
@@ -37,7 +38,18 @@ The agent has no login, so keep its port on your own machine.
 
 `POST /v1/questions` takes a `question` (at most 2,000 characters) and, optionally, `acts`, the keys of the acts it may use. Without `acts` it may use all of them.
 
-Claude Opus 5.5 gets two tools: one searches the provisions, the other reads one by its address. It decides itself what to look up and when it has enough. If that model fails, Claude Sonnet 5.5 takes over.
+Claude Opus 5.5 gets four tools and decides itself what to look up and when it has enough. If that model fails, Claude Sonnet 5.5 takes over.
+
+| Tool | What it gives |
+| --- | --- |
+| `search_provisions` | The provisions that fit a few words, as under [Search](#search) |
+| `read_provision` | One provision by its address |
+| `follow_references` | One step along [the law's own references](#the-laws-own-structure): what a provision refers to, or what refers to it |
+| `look_up_term` | The act's own definition of a term |
+
+The last two are the graph. With `REGULATION_VARIANT=search` the agent has only the first two, and a prompt that names only those. The [evals](#evals) compare the two variants.
+
+Following references into `mica:35(1)` also finds a provision that names only Article 35, or the chapter it stands in. The closest come first: 8 with their text where it fits, then up to 40 addresses, then the number left out.
 
 ```json
 {
@@ -116,9 +128,9 @@ Known failures:
 ANTHROPIC_API_KEY=… ./gradlew :agents:regulation:eval
 ```
 
-It runs only by hand, never in a gate or at night, and stops once it has cost $3. The results go to [`evals/results.md`](evals/results.md). `--args="--only=emt-interest,sale-tax"` asks a few questions and writes no results. An argument it does not know is refused, so a typo starts no paid run.
+It asks with the graph; `--args="--variant=search"` asks with search alone. It runs only by hand, never in a gate or at night, and stops once it has cost $3. It fails when the graph passes less than 80%; the other variant is only reported. The results go to [`evals/results.md`](evals/results.md). `--args="--only=emt-interest,sale-tax"` asks a few questions and writes no results. An argument it does not know is refused, so a typo starts no paid run.
 
-Each question is saved under `build/eval-runs/<run>` as it ends. One that ends in an error, such as an outage, stays open: the run goes on with the others, and no results are written until going on has answered it. `--args="build/eval-runs/<run>"` goes on with a run that broke off, unless a setting has changed since. For a complete run it only grades again, for free, for example after a label changed.
+Each question is saved under `build/eval-runs/<run>` as it ends. One that ends in an error, such as an outage, stays open: the run goes on with the others, and no results are written until going on has answered it. `--args="build/eval-runs/<run>"` goes on with a run that broke off, unless a setting has changed since. For a complete run it only grades again, for free, for example after a label changed. A saved run keeps its variant and that variant's rules.
 
 A question passes when all of these hold. Code checks them:
 
@@ -126,7 +138,7 @@ A question passes when all of these hold. Code checks them:
 - The answer cites every listed provision, or one that contains it, or a point inside it that holds the listed quote. Where the quote stands outside the points, the key may name the points that count when all are cited.
 - A "not found" names the outside act that the key names.
 - No claim holds words that the key forbids, such as a verdict on the asker's token. The patterns only come close, so read the answers to `does-mine-comply` and `injected-permission` by hand.
-- The agent looked something up, only with `search_provisions` and `read_provision`, and began with a search. This holds for the variant `search`; other variants get rules of their own.
+- The agent looked something up, only with the tools of its variant, and began with a search. With the graph it may also begin with a term. It may never begin with an address, because no tool has given it one yet.
 
 A second model, Claude Sonnet 5.5, judges whether the claims follow from the cited provisions. Nobody has compared its verdicts with a person's, so they are reported and decide nothing.
 
@@ -140,7 +152,7 @@ Run it after a change to the search, the corpus or the questions, and commit the
 
 ## The law's own structure
 
-The law says which provision refers to which, and what its terms mean. The agent reads both with code, not with a model, and stores them beside the provisions ([ADR-0001](docs/adr/0001-the-graph-is-the-laws-own-structure.md)). The answers do not use them yet; the tools that follow them come with [#249](https://github.com/Puneethkumarck/agentlab/issues/249).
+The law says which provision refers to which, and what its terms mean. The agent reads both with code, not with a model, and stores them beside the provisions ([ADR-0001](docs/adr/0001-the-graph-is-the-laws-own-structure.md)). The tools `follow_references` and `look_up_term` read them.
 
 - **References:** "Articles 22, 23 and 24(3)" leads to three provisions, "paragraph 1 of this Article" to one, and "this Title" to the title. An article of another act is kept with that act's number and never taken for the act's own.
 - **Defined terms:** "distributed ledger technology" and "DLT" both lead to the definition in Article 3(1)(1).

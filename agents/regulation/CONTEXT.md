@@ -49,7 +49,7 @@ Finding provisions by meaning and by words together, ranked into one list. A que
 _Avoid_: retrieval
 
 **Lookup**:
-One use of a tool by the model: a search, or reading one provision by its address.
+One use of a tool by the model: a search, reading one provision by its address, following references one step, or looking up a defined term.
 _Avoid_: retrieval, fetch
 
 **Part**:

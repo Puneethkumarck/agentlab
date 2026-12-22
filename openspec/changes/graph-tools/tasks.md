@@ -12,8 +12,8 @@
 
 ## 3. The eval
 
-- [ ] 3.1 `--variant`, path rules of `graph`, grading by the saved run's variant, the count of questions that used the graph
-- [ ] 3.2 README, glossary, threat model, harness
+- [x] 3.1 `--variant`, path rules of `graph`, grading by the saved run's variant, the count of questions that used the graph
+- [x] 3.2 README, glossary, threat model, harness
 
 ## 4. After the review
 

@@ -32,6 +32,7 @@ final class AnswerResultsTable {
               "Variant",
               "All questions",
               "Deciding questions",
+              "Questions that used the graph",
               "Groundedness (uncalibrated)",
               "Answered by the fallback",
               "Cost per question (USD, without the judge)",
@@ -83,6 +84,7 @@ final class AnswerResultsTable {
         report.loop(),
         passes(results),
         passes(results.stream().filter(result -> key.of(result.evalCase()).decides()).toList()),
+        String.valueOf(results.stream().filter(result -> usedTheGraph(report, result)).count()),
         report.groundedness().map(Objects::toString).orElse(NONE),
         String.valueOf(results.stream().filter(AnswerResultsTable::byFallback).count()),
         dollars(
@@ -114,6 +116,12 @@ final class AnswerResultsTable {
         String.valueOf(tokens(result)),
         seconds(millis(result)),
         result.passed() ? NONE : String.join("; ", result.failures()).replace('|', '/'));
+  }
+
+  private static boolean usedTheGraph(EvalReport report, CaseResult result) {
+    var variant = EvalVariant.of(report.loop());
+    return result.run().toolCalls().stream()
+        .anyMatch(call -> variant.asksTheGraphWith(call.tool()));
   }
 
   private static boolean byFallback(CaseResult result) {

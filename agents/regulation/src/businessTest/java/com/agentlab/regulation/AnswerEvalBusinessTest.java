@@ -1,6 +1,8 @@
 package com.agentlab.regulation;
 
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
+import static com.agentlab.regulation.test.eval.EvalVariant.GRAPH;
+import static com.agentlab.regulation.test.eval.EvalVariant.SEARCH;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.claims;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.failQuestion;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.follow;
@@ -8,8 +10,6 @@ import static com.agentlab.regulation.test.fixtures.QuestionFixtures.lookUp;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.notFound;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.read;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.searchFor;
-import static com.agentlab.regulation.test.eval.EvalVariant.GRAPH;
-import static com.agentlab.regulation.test.eval.EvalVariant.SEARCH;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
@@ -129,7 +129,8 @@ class AnswerEvalBusinessTest {
   void shouldGoOnWithTheQuestionsTheRunLacks() {
     // given
     var eval = new AnswerEval(evals, CORPUS);
-    eval.ask(new EvalArguments(run, List.of("before-sale", "record"), SEARCH, true), SCRIPTED_MODEL);
+    eval.ask(
+        new EvalArguments(run, List.of("before-sale", "record"), SEARCH, true), SCRIPTED_MODEL);
     SharedWireMock.server().resetRequests();
 
     // when
@@ -144,11 +145,13 @@ class AnswerEvalBusinessTest {
   void shouldNotGoOnWithoutAKey() {
     // given
     var eval = new AnswerEval(evals, CORPUS);
-    eval.ask(new EvalArguments(run, List.of("before-sale", "record"), SEARCH, true), SCRIPTED_MODEL);
+    eval.ask(
+        new EvalArguments(run, List.of("before-sale", "record"), SEARCH, true), SCRIPTED_MODEL);
 
     // when
     var thrown =
-        catchThrowable(() -> eval.run(new EvalArguments(run, List.of(), SEARCH, false), SCRIPTED_MODEL));
+        catchThrowable(
+            () -> eval.run(new EvalArguments(run, List.of(), SEARCH, false), SCRIPTED_MODEL));
 
     // then
     assertThat(thrown)
@@ -163,7 +166,8 @@ class AnswerEvalBusinessTest {
     var eval = new AnswerEval(evals, CORPUS);
 
     // when
-    var report = eval.run(new EvalArguments(run, List.of("before-sale"), SEARCH, true), SCRIPTED_MODEL);
+    var report =
+        eval.run(new EvalArguments(run, List.of("before-sale"), SEARCH, true), SCRIPTED_MODEL);
 
     // then
     assertThat(report).isEmpty();
@@ -181,7 +185,8 @@ class AnswerEvalBusinessTest {
             .toArray(String[]::new);
 
     // when
-    var thrown = catchThrowable(() -> eval.ask(new EvalArguments(run, List.of(), SEARCH, true), settings));
+    var thrown =
+        catchThrowable(() -> eval.ask(new EvalArguments(run, List.of(), SEARCH, true), settings));
 
     // then
     assertThat(thrown)
@@ -197,7 +202,9 @@ class AnswerEvalBusinessTest {
     var eval = new AnswerEval(evals, CORPUS);
 
     // when
-    var thrown = catchThrowable(() -> eval.ask(new EvalArguments(run, List.of("befor-sale"), SEARCH, true), SCRIPTED_MODEL));
+    var thrown =
+        catchThrowable(() ->
+            eval.ask(new EvalArguments(run, List.of("befor-sale"), SEARCH, true), SCRIPTED_MODEL));
 
     // then
     assertThat(thrown)
@@ -215,7 +222,8 @@ class AnswerEvalBusinessTest {
 
     // when
     var thrown =
-        catchThrowable(() -> eval.run(new EvalArguments(run, List.of(), SEARCH, true), SCRIPTED_MODEL));
+        catchThrowable(
+            () -> eval.run(new EvalArguments(run, List.of(), SEARCH, true), SCRIPTED_MODEL));
 
     // then
     assertThat(thrown).isInstanceOf(CostCapExceededException.class);
@@ -235,7 +243,8 @@ class AnswerEvalBusinessTest {
 
     // when
     var thrown =
-        catchThrowable(() -> eval.run(new EvalArguments(run, List.of(), SEARCH, true), SCRIPTED_MODEL));
+        catchThrowable(
+            () -> eval.run(new EvalArguments(run, List.of(), SEARCH, true), SCRIPTED_MODEL));
 
     // then
     assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("[record]");

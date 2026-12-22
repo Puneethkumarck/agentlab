@@ -6,23 +6,49 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 
-public record EvalArguments(Path folder, List<String> only, boolean hasKey) {
+public record EvalArguments(Path folder, List<String> only, EvalVariant variant, boolean hasKey) {
 
   private static final String ONLY = "--only=";
+  private static final String VARIANT = "--variant=";
+  private static final List<String> OPTIONS = List.of(ONLY, VARIANT);
   private static final String OPTION = "--";
 
   public EvalArguments {
     only = List.copyOf(only);
+    var saved = new SavedRun(folder);
+    if (saved.isStarted() && !saved.about().variant().equals(variant.toString())) {
+      throw new IllegalArgumentException(
+          "The run in %s was made with %s, not %s"
+              .formatted(folder, saved.about().variant(), variant));
+    }
   }
 
   public static EvalArguments parse(List<String> arguments, Path newFolder, boolean hasKey) {
     arguments.stream()
-        .filter(argument -> argument.startsWith(OPTION) && !argument.startsWith(ONLY))
+        .filter(argument -> argument.startsWith(OPTION))
+        .filter(argument -> OPTIONS.stream().noneMatch(argument::startsWith))
         .findFirst()
         .ifPresent(argument -> {
           throw new IllegalArgumentException("Unknown argument " + argument);
         });
-    return new EvalArguments(folder(arguments, newFolder), only(arguments), hasKey);
+    var folder = folder(arguments, newFolder);
+    return new EvalArguments(folder, only(arguments), variant(arguments, folder), hasKey);
+  }
+
+  private static EvalVariant variant(List<String> arguments, Path folder) {
+    var names =
+        arguments.stream()
+            .filter(argument -> argument.startsWith(VARIANT))
+            .map(argument -> argument.substring(VARIANT.length()))
+            .toList();
+    if (names.size() > 1) {
+      throw new IllegalArgumentException("Name one variant, not " + names);
+    }
+    if (!names.isEmpty()) {
+      return EvalVariant.of(names.getFirst());
+    }
+    var saved = new SavedRun(folder);
+    return saved.isStarted() ? EvalVariant.of(saved.about().variant()) : EvalVariant.GRAPH;
   }
 
   private static List<String> only(List<String> arguments) {

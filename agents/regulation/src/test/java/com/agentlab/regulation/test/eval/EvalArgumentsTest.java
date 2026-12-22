@@ -39,7 +39,8 @@ class EvalArgumentsTest {
     var arguments = EvalArguments.parse(List.of("--only=a,b", folder.toString()), NEW, false);
 
     // then
-    assertThat(arguments).isEqualTo(new EvalArguments(folder, List.of("a", "b"), EvalVariant.SEARCH, false));
+    assertThat(arguments)
+        .isEqualTo(new EvalArguments(folder, List.of("a", "b"), EvalVariant.SEARCH, false));
   }
 
   @Test
@@ -59,8 +60,7 @@ class EvalArgumentsTest {
     // when
     var thrown =
         catchThrowable(
-            () ->
-                EvalArguments.parse(List.of("--variant=graph", folder.toString()), NEW, true));
+            () -> EvalArguments.parse(List.of("--variant=graph", folder.toString()), NEW, true));
 
     // then
     assertThat(thrown)
