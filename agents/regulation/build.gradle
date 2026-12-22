@@ -61,3 +61,32 @@ tasks.withType(Test).configureEach {
     'DATABASE_PASSWORD'
   ])
 }
+
+// Programs that no gate runs: today the free retrieval report, later the paid eval (#247).
+sourceSets {
+  eval {
+    compileClasspath += sourceSets.main.output + sourceSets.testFixtures.output
+    runtimeClasspath += sourceSets.main.output + sourceSets.testFixtures.output
+  }
+}
+
+configurations {
+  evalImplementation.extendsFrom implementation, testFixturesApi, testFixturesImplementation
+  evalRuntimeOnly.extendsFrom runtimeOnly, testFixturesRuntimeOnly
+  evalCompileOnly.extendsFrom compileOnly
+  evalAnnotationProcessor.extendsFrom annotationProcessor
+}
+
+tasks.named('fast') {
+  dependsOn 'compileEvalJava'
+}
+
+// How well search finds what the eval's answers must cite (README, Evals). Free: it needs Docker and no key.
+tasks.register('retrievalReport', JavaExec) {
+  group = 'verification'
+  description = 'Searches with each eval question and writes evals/retrieval-report.md; needs Docker, no key.'
+  classpath = sourceSets.eval.runtimeClasspath
+  mainClass = 'com.agentlab.regulation.evals.WriteRetrievalReport'
+  workingDir = projectDir
+  jvmArgs nativeAccess
+}
