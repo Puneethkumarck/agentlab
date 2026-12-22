@@ -10,6 +10,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 
 class ConceptsBusinessTest extends BusinessTest {
 
@@ -50,6 +51,16 @@ class ConceptsBusinessTest extends BusinessTest {
 
     // then
     assertThat(JSON.readTree(body)).isEqualTo(JSON.readTree(expected));
+  }
+
+  @Test
+  void shouldAnswerInJsonWhenTheCallerAcceptsNone() {
+    // when
+    var response = refusedAccepting(MediaType.TEXT_PLAIN, "/v1/concepts");
+
+    // then
+    assertThat(response.getStatusCode().value()).isEqualTo(406);
+    assertThat(response.getBody()).isEqualTo(apiError("AGL-COA-0003", "Not Acceptable"));
   }
 
   @ParameterizedTest

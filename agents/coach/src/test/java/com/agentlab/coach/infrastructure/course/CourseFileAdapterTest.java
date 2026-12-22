@@ -1,19 +1,17 @@
 package com.agentlab.coach.infrastructure.course;
 
+import static com.agentlab.coach.test.fixtures.CourseFixtures.kiteCourse;
 import static com.agentlab.coach.test.fixtures.CourseFixtures.replaceInFile;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import com.agentlab.coach.application.config.CourseProperties;
-import com.agentlab.coach.domain.course.Concept;
-import com.agentlab.coach.domain.course.Question;
 import com.agentlab.coach.domain.exceptions.CourseMalformedException;
 import com.agentlab.coach.domain.exceptions.CourseUnreadableException;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,37 +35,21 @@ class CourseFileAdapterTest {
   }
 
   @Test
-  void shouldReadTheConceptsInTheirOrder() {
+  void shouldReadTheWholeCourse() {
     // given
-    var launch =
-        Concept.builder()
-            .id("launch")
-            .title("Launching")
-            .needs(List.of("wind"))
-            .note("Stand with your back to the wind and let the line out slowly.")
-            .questions(
-                List.of(
-                    Question.builder()
-                        .id("launch-stand")
-                        .text("How do you stand when you launch a kite?")
-                        .keyPoints(List.of("With your back to the wind"))
-                        .hint("Where does the wind come from?")
-                        .build()))
-            .build();
+    var expected = kiteCourse();
 
     // when
     var course = new CourseFileAdapter(new CourseProperties(file), mapper).read();
 
     // then
-    assertThat(course.title()).isEqualTo("Flying a kite");
-    assertThat(course.concepts()).extracting(Concept::id).containsExactly("wind", "launch");
-    assertThat(course.concept("launch")).isEqualTo(launch);
+    assertThat(course).isEqualTo(expected);
   }
 
   @ParameterizedTest
   @CsvSource({
     "needs: [wind], need: [wind]",
-    "needs: [wind], needs:",
+    "- With your back to the wind, '-'",
     "title: Launching, id: launch",
     "title: Flying a kite, '- title'"
   })
@@ -83,7 +65,26 @@ class CourseFileAdapterTest {
     // then
     assertThat(thrown)
         .isInstanceOf(CourseUnreadableException.class)
-        .hasMessageContaining("copy.yaml");
+        .hasMessageMatching("Could not read the course file .*copy\\.yaml, line \\d+: .+");
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "'          - With your back to the wind', '', The question launch-stand has no key points",
+    "'hint: Where does the wind come from?', '', The question launch-stand has no hint",
+    "'title: Launching', '', The concept launch has no title"
+  })
+  void shouldNameTheConceptOrQuestionThatLacksSomething(
+      String text, String replacement, String message) throws IOException {
+    // given
+    replaceInFile(file, text, replacement);
+
+    // when
+    var thrown =
+        catchThrowable(() -> new CourseFileAdapter(new CourseProperties(file), mapper).read());
+
+    // then
+    assertThat(thrown).isInstanceOf(CourseMalformedException.class).hasMessage(message);
   }
 
   @Test
@@ -112,6 +113,6 @@ class CourseFileAdapterTest {
     // then
     assertThat(thrown)
         .isInstanceOf(CourseMalformedException.class)
-        .hasMessageContaining("wind -> launch -> wind");
+        .hasMessage("Concepts need each other in a circle: wind -> launch -> wind");
   }
 }

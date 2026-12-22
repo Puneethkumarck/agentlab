@@ -14,9 +14,9 @@ final class CourseText {
 
   private static final Pattern ID = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
 
-  static void requireId(String id) {
+  static void requireId(String kind, String name, String id) {
     if (!ID.matcher(id).matches()) {
-      throw CourseMalformedException.badId(id);
+      throw CourseMalformedException.badId(kind, name, id);
     }
   }
 

@@ -8,6 +8,11 @@ public class CourseUnreadableException extends InternalException {
     super(message, cause);
   }
 
+  public static CourseUnreadableException at(Path file, int line, String reason, Exception cause) {
+    return new CourseUnreadableException(
+        "Could not read the course file %s, line %d: %s".formatted(file, line, reason), cause);
+  }
+
   public static CourseUnreadableException at(Path file, Exception cause) {
     return new CourseUnreadableException(
         "Could not read the course file %s".formatted(file), cause);

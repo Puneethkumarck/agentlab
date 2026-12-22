@@ -1,0 +1,33 @@
+# The kite course with a circle, which the agent must refuse.
+title: Flying a kite
+
+concepts:
+  - id: wind
+    title: Reading the wind
+    needs: [launch]
+    note: >-
+      A kite flies when the wind is steady. Leaves that move all the time are a good sign.
+    questions:
+      - id: wind-sign
+        text: How do you see that the wind is right for a kite?
+        keyPoints:
+          - Leaves move all the time
+        hint: Look at a tree.
+      - id: wind-steady
+        text: Why is a gusty wind bad for a kite?
+        keyPoints:
+          - The pull changes all the time
+          - The kite falls when the wind drops
+        hint: Think of what holds the kite up.
+
+  - id: launch
+    title: Launching
+    needs: [wind]
+    note: >-
+      Stand with your back to the wind and let the line out slowly.
+    questions:
+      - id: launch-stand
+        text: How do you stand when you launch a kite?
+        keyPoints:
+          - With your back to the wind
+        hint: Where does the wind come from?

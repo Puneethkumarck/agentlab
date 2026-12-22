@@ -37,7 +37,9 @@ class CourseTest {
     var thrown = catchThrowable(() -> course.concept("sails"));
 
     // then
-    assertThat(thrown).isInstanceOf(ConceptNotFoundException.class).hasMessageContaining("sails");
+    assertThat(thrown)
+        .isInstanceOf(ConceptNotFoundException.class)
+        .hasMessage("The course has no concept sails");
   }
 
   @Test
@@ -62,7 +64,7 @@ class CourseTest {
     // then
     assertThat(thrown)
         .isInstanceOf(CourseMalformedException.class)
-        .hasMessageStartingWith("Two concepts have the ID wind");
+        .hasMessage("Two concepts have the ID wind");
   }
 
   @Test
@@ -77,7 +79,7 @@ class CourseTest {
     // then
     assertThat(thrown)
         .isInstanceOf(CourseMalformedException.class)
-        .hasMessageStartingWith("Two questions have the ID why");
+        .hasMessage("Two questions have the ID why");
   }
 
   @Test
@@ -88,7 +90,7 @@ class CourseTest {
     // then
     assertThat(thrown)
         .isInstanceOf(CourseMalformedException.class)
-        .hasMessageStartingWith("The concept launch needs wind, which the course does not have");
+        .hasMessage("The concept launch needs wind, which the course does not have");
   }
 
   @Test
@@ -103,7 +105,7 @@ class CourseTest {
     // then
     assertThat(thrown)
         .isInstanceOf(CourseMalformedException.class)
-        .hasMessageStartingWith("Concepts need each other in a circle: a -> b -> c -> a");
+        .hasMessage("Concepts need each other in a circle: a -> b -> c -> a");
   }
 
   @Test
@@ -114,7 +116,7 @@ class CourseTest {
     // then
     assertThat(thrown)
         .isInstanceOf(CourseMalformedException.class)
-        .hasMessageStartingWith("Concepts need each other in a circle: wind -> wind");
+        .hasMessage("Concepts need each other in a circle: wind -> wind");
   }
 
   @Test
@@ -125,7 +127,7 @@ class CourseTest {
     // then
     assertThat(thrown)
         .isInstanceOf(CourseMalformedException.class)
-        .hasMessageStartingWith("The course has no concepts");
+        .hasMessage("The course has no concepts");
   }
 
   @Test
@@ -136,7 +138,7 @@ class CourseTest {
     // then
     assertThat(thrown)
         .isInstanceOf(CourseMalformedException.class)
-        .hasMessageStartingWith("The course has no title");
+        .hasMessage("The course has no title");
   }
 
   @Test
@@ -147,7 +149,7 @@ class CourseTest {
     // then
     assertThat(thrown)
         .isInstanceOf(CourseMalformedException.class)
-        .hasMessageStartingWith("The concept wind has no questions");
+        .hasMessage("The concept wind has no questions");
   }
 
   @Test
@@ -158,7 +160,7 @@ class CourseTest {
     // then
     assertThat(thrown)
         .isInstanceOf(CourseMalformedException.class)
-        .hasMessageStartingWith("The concept wind has no note");
+        .hasMessage("The concept wind has no note");
   }
 
   @Test
@@ -169,7 +171,7 @@ class CourseTest {
     // then
     assertThat(thrown)
         .isInstanceOf(CourseMalformedException.class)
-        .hasMessageStartingWith("The concept wind has no title");
+        .hasMessage("The concept wind has no title");
   }
 
   @Test
@@ -180,7 +182,7 @@ class CourseTest {
     // then
     assertThat(thrown)
         .isInstanceOf(CourseMalformedException.class)
-        .hasMessageStartingWith("The question why has no key points");
+        .hasMessage("The question why has no key points");
   }
 
   @Test
@@ -192,7 +194,7 @@ class CourseTest {
     // then
     assertThat(thrown)
         .isInstanceOf(CourseMalformedException.class)
-        .hasMessageStartingWith("The question why has no key point");
+        .hasMessage("The question why has a blank key point");
   }
 
   @Test
@@ -203,7 +205,7 @@ class CourseTest {
     // then
     assertThat(thrown)
         .isInstanceOf(CourseMalformedException.class)
-        .hasMessageStartingWith("The question why has no hint");
+        .hasMessage("The question why has no hint");
   }
 
   @Test
@@ -214,11 +216,11 @@ class CourseTest {
     // then
     assertThat(thrown)
         .isInstanceOf(CourseMalformedException.class)
-        .hasMessageStartingWith("The question why has no text");
+        .hasMessage("The question why has no text");
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"", "Wind", "the wind", "wind/1", "-wind", "wind-"})
+  @ValueSource(strings = {"", "Wind", "the wind", "wind/1", "-wind", "wind-", "a--b"})
   void shouldRefuseAnIdThatWouldNotFitAPath(String id) {
     // when
     var thrown = catchThrowable(() -> concept("wind").toBuilder().id(id).build());
@@ -226,6 +228,19 @@ class CourseTest {
     // then
     assertThat(thrown)
         .isInstanceOf(CourseMalformedException.class)
-        .hasMessageStartingWith("The course has the ID '" + id + "'");
+        .hasMessage(
+            "The concept 'Title of wind' has the ID '%s': an ID is lower-case letters and digits, with single hyphens between them"
+                .formatted(id));
+  }
+
+  @Test
+  void shouldNameAQuestionWithoutAnIdByItsText() {
+    // when
+    var thrown = catchThrowable(() -> question("why").toBuilder().id("").build());
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(CourseMalformedException.class)
+        .hasMessageStartingWith("The question 'Text of why' has the ID ''");
   }
 }

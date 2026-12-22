@@ -20,10 +20,15 @@ public class CourseMalformedException extends InternalException {
     return new CourseMalformedException("%s %s has no %s".formatted(owner, id, field));
   }
 
-  public static CourseMalformedException badId(String id) {
+  public static CourseMalformedException blankKeyPoint(String question) {
     return new CourseMalformedException(
-        "The course has the ID '%s': an ID is lower-case letters, digits and hyphens"
-            .formatted(id));
+        "The question %s has a blank key point".formatted(question));
+  }
+
+  public static CourseMalformedException badId(String kind, String name, String id) {
+    return new CourseMalformedException(
+        "The %s '%s' has the ID '%s': an ID is lower-case letters and digits, with single hyphens between them"
+            .formatted(kind, name, id));
   }
 
   public static CourseMalformedException repeatedId(String kind, String id) {

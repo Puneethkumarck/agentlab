@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: The course is one file written for this repository
-The study coach SHALL read its course from one YAML file, whose place is a setting (`coach.course.file`). The file SHALL hold about 12 concepts on building AI agents, each with an ID, a title, a note of 100 to 300 words, the IDs of the concepts it needs first, and two or three questions. Each question SHALL have an ID, a text, its key points and a hint. The agent SHALL never write to the file.
+The study coach SHALL read its course from one YAML file, whose place is a setting (`coach.course.file`). The file SHALL hold the course's title and about 12 concepts on building AI agents, each with an ID, a title, a note of 100 to 300 words, the IDs of the concepts it needs first, and two or three questions. Each question SHALL have an ID, a text, its key points and a hint. The agent SHALL never write to the file.
 
 #### Scenario: Default course
 - **WHEN** the default file is read
@@ -12,7 +12,7 @@ The study coach SHALL read its course from one YAML file, whose place is a setti
 - **THEN** the agent teaches the concepts of that file
 
 ### Requirement: A course that contradicts itself stops the start
-The start SHALL fail when the file cannot be read or has a field the agent does not know, with a message that names the file, and when a course has no concept, two concepts or two questions with one ID, an ID that is not lower-case letters, digits and hyphens, a prerequisite that is no concept of the course, concepts that need each other in a circle, a concept without questions, a question without key points, or a blank text, with a message that names the concept or question.
+The start SHALL fail, with a message that names the concept or question, when two concepts or two questions have one ID, an ID is not lower-case letters and digits with single hyphens between them, a prerequisite is no concept of the course, concepts need each other in a circle, a concept has no questions, a question has no key points, or a text is blank. It SHALL also fail when the course has no title or no concept.
 
 #### Scenario: Same ID twice
 - **WHEN** two concepts, or two questions of different concepts, have one ID
@@ -27,12 +27,15 @@ The start SHALL fail when the file cannot be read or has a field the agent does 
 - **THEN** the agent does not start, and the message shows the circle
 
 #### Scenario: Question without key points
-- **WHEN** a question has no key points
+- **WHEN** a question has no key points, or the field is left out
 - **THEN** the agent does not start, and the message names the question
+
+### Requirement: A course file that is not written as one stops the start
+The start SHALL fail when the file cannot be read, or has a field the agent does not know, a field twice or an empty list item. The message SHALL name the file, and the line where there is one.
 
 #### Scenario: Misspelt field
 - **WHEN** the file has a field the agent does not know
-- **THEN** the agent does not start, and the message names the file
+- **THEN** the agent does not start, and the message names the file and the line
 
 ### Requirement: A caller sees the course without its answers
 `GET /v1/concepts` SHALL give the course's title and its concepts in the file's order, each with its ID, title, prerequisites and number of questions. `GET /v1/concepts/{id}` SHALL give one concept's ID, title, prerequisites and note. Neither SHALL contain a question's text, a key point or a hint. A failure SHALL be an API error with an `AGL-COA` code.

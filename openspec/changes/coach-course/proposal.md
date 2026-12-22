@@ -25,4 +25,4 @@ Out of scope: any model call and sessions (#269), storing anything (#269, #274),
 ## Impact
 
 - New: `agents/coach`, a service in `compose.yaml`, a line in `settings.gradle`.
-- No change to the platform or to another agent, and no new library.
+- No change to the platform or to another agent's code, and no new library. The research agent's test of the compose file learns the new service. The drawing also shows agent 4 as partly built, which it has been since #243.
