@@ -52,15 +52,17 @@ class RecordingsTest {
   }
 
   @Test
-  void shouldHoldARecordingOfEveryScenarioOrOfNone() {
+  void shouldHoldARecordingOfEveryScenario() {
     // when
     var recordings = COMMITTED.recordings();
 
     // then
-    assertThat(recordings.size()).isIn(0, COMMITTED.set().scenarios().size());
+    assertThat(recordings)
+        .extracting(ModelRecording::scenario)
+        .containsExactlyElementsOf(COMMITTED.ids());
   }
 
-  @ParameterizedTest(allowZeroInvocations = true)
+  @ParameterizedTest
   @MethodSource("recordings")
   void shouldHoldNothingThatIdentifiesTheAccount(ModelRecording recording) {
     // when
@@ -70,13 +72,15 @@ class RecordingsTest {
     assertThat(found).isEmpty();
   }
 
-  @ParameterizedTest(allowZeroInvocations = true)
+  @ParameterizedTest
   @MethodSource("recordings")
   void shouldHoldWhatTheScenarioSendsNow(ModelRecording recording) {
     // when
     var scenario = COMMITTED.named(List.of(recording.scenario())).getFirst();
 
     // then
-    assertThat(recording.question()).as(recording.scenario()).isEqualTo(scenario.input());
+    assertThat(recording.question())
+        .as(recording.scenario())
+        .isEqualTo(RecordedScenarios.question(scenario));
   }
 }

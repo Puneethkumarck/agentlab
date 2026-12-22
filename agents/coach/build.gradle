@@ -57,7 +57,7 @@ tasks.withType(Test).configureEach {
   inputs.dir('evals').withPathSensitivity(PathSensitivity.RELATIVE)
   // The made-up course that the tests load instead.
   inputs.dir('src/testFixtures/course').withPathSensitivity(PathSensitivity.RELATIVE)
-  // What `recordModelReplies` plays, and its recordings, once there are any.
+  // What `recordModelReplies` plays, and its recordings.
   inputs.dir('src/testFixtures/recordings').withPathSensitivity(PathSensitivity.RELATIVE)
   inputs.files(fileTree('src/businessTest/resources/recordings')).withPathSensitivity(PathSensitivity.RELATIVE)
   // A developer's settings would point the tests at another course, or at the owner's database.

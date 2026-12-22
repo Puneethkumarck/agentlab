@@ -32,7 +32,7 @@ The recorder SHALL write a recording only when every step of the scenario meets 
 - **THEN** nothing is recorded for the scenario
 
 ### Requirement: Business tests replay the recordings
-Once recorded, a business test SHALL play every scenario against its recording and apply the same checks. A replay with more or fewer model requests than recorded SHALL fail. A unit test SHALL fail when only some scenarios have a recording, when a recording holds account data, or when it was made with other messages than the scenario has now. Stop and fault paths SHALL stay scripted.
+A business test SHALL play every scenario against its recording and apply the same checks. A replay with more or fewer model requests than recorded SHALL fail. A unit test SHALL fail when a scenario has no recording, when a recording holds account data, or when it was made with other messages than the scenario has now. Stop and fault paths SHALL stay scripted.
 
 #### Scenario: Recordings replayed
 - **WHEN** the replies that the recorder wrote are replayed

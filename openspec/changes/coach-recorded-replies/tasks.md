@@ -5,4 +5,4 @@
 - [x] 3. The recorder and the replay, on scripted replies
 - [x] 4. The key-gated Gradle task
 - [x] 5. README and harness
-- [ ] 6. The owner's recording, committed
+- [x] 6. The owner's recording, committed

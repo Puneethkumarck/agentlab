@@ -18,6 +18,7 @@ class RecordedReplyBusinessTest {
     var problems = replay.problems("--spring.ai.anthropic.api-key=test-key-not-real");
 
     // then
+    assertThat(problems).containsOnlyKeys(RecordedScenarios.COMMITTED.ids());
     assertThat(problems.values()).allSatisfy(found -> assertThat(found).isEmpty());
   }
 }

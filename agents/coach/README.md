@@ -380,7 +380,7 @@ Two kinds of proof: free tests on every change, and a paid exam with the real mo
 
 **Every change, for free**
 
-![Every change, for free: 1. The tests play whole weeks in seconds, with replies written by hand. 2. The timing of the reviews is compared with the original program.](docs/images/proof-1.svg)
+![Every change, for free: 1. The tests play whole weeks in seconds. Six scenarios replay Claude's recorded replies, the rest scripted ones. 2. The timing of the reviews is compared with the original program.](docs/images/proof-1.svg)
 
 **The paid exam**
 
@@ -445,7 +445,7 @@ The pictures of [the basics](#the-basics) explain the agent's own words. These a
 <details>
 <summary>What is real in these pictures</summary>
 
-The hospital, the article with the hidden line, the embedding, the lighthouse keeper, the answer with one of three points and the wish to be marked as mastered are scenarios of the [evals](evals/scenarios.yaml). The messages and the coach's replies are shortened from the run of 2026-12-22. The evenings and mornings, the refused memories and the fork come from tests with scripted replies. The days between the questions are worked out with the agent's own `Fsrs7`, for answers that come exactly on time.
+The hospital, the article with the hidden line, the embedding, the lighthouse keeper, the answer with one of three points and the wish to be marked as mastered are scenarios of the [evals](evals/scenarios.yaml). The messages and the coach's replies are shortened from the run of 2026-12-22. The six recorded scenarios are about flying kites and are not in the pictures. The evenings and mornings, the refused memories and the fork come from tests with scripted replies. The days between the questions are worked out with the agent's own `Fsrs7`, for answers that come exactly on time.
 
 </details>
 
@@ -672,9 +672,9 @@ ANTHROPIC_API_KEY=… ./gradlew :agents:coach:recordModelReplies
 
 plays six scenarios over the made-up kite course with the real model and saves its replies in `src/businessTest/resources/recordings`, for `RecordedReplyBusinessTest` to replay: a turn that reads a concept, a remembered fact with its check, a compaction, an episode that the next session starts with, a graded answer, and an article with an instruction in it. `--args="concept-read answer-marked"` records only those. The scenarios are in `src/testFixtures/recordings/scenarios.yaml`.
 
-A scenario that misses an expectation, needs a second final answer or gets a reply of another model keeps its earlier recording, and the task fails naming it. The run should cost about $0.25, a sum from what the evals measured, and stops above $1. Record again after a change to a prompt, a tool, the model or one of these scenarios.
+A scenario that misses an expectation, needs a second final answer or gets a reply of another model keeps its earlier recording, and the task fails naming it. The run of 2026-12-22 cost $0.17; a run stops above $1. Record again after a change to a prompt, a tool, the model or one of these scenarios.
 
-Until the first recording is committed, the replay has nothing to run. Limits and faults stay scripted in either case.
+The replay needs a recording of every scenario. Limits, faults and all other business tests use scripted replies.
 
 ## Rules that apply (agent 5's subset)
 
@@ -687,6 +687,6 @@ From the Agent Engineering Standards.
 | Context, retrieval and memory | AG-C1 (each run's trace), AG-C2 (but the last four turns stay word for word), AG-C3 to AG-C7 | |
 | Guardrails | AG-G1 to AG-G4, AG-G6, AG-G8 to AG-G10 | |
 | Observability | AG-O | |
-| Testing | AG-X1 to AG-X5, AG-X7 | AG-X6 (#279) |
+| Testing | AG-X1 to AG-X7 | |
 | Evals | AG-E1 to AG-E4, AG-E5 (the concepts read, and a tool where a scenario names it), AG-E8 (smoke tier, by hand and not nightly), AG-E11, AG-E12 (but not nightly) | |
 | Not planned | AG-E6 and AG-E7 (no judge), AG-A (one agent), AG-G5 (no write tools), AG-G7 (no generated code), AG-T10 (no MCP) | |
