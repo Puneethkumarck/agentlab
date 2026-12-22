@@ -25,10 +25,14 @@ import com.agentlab.regulation.domain.search.ProvisionLookup;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import lombok.extern.slf4j.Slf4j;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -107,7 +111,7 @@ public final class AnswerEval {
           "The questions %s got no result; go on with the run in %s"
               .formatted(open, saved.folder()));
     }
-    var report = saved.graded(dataset, graders(EvalVariant.of(saved.about().variant())));
+    var report = graded(saved);
     var calls =
         dataset.cases().stream()
             .collect(
@@ -116,6 +120,24 @@ public final class AnswerEval {
     AnswerResultsTable.write(
         results, report, key, calls, saved.spent(dataset), saved.about().day());
     return report;
+  }
+
+  public void compare(List<Path> folders, Path file) {
+    var runs = ComparedRuns.of(folders, dataset);
+    var reports = new EnumMap<EvalVariant, List<EvalReport>>(EvalVariant.class);
+    runs.byVariant()
+        .forEach(
+            (variant, saved) -> reports.put(variant, saved.stream().map(this::graded).toList()));
+    var text = runs.introduction() + "\n\n" + new ComparisonReport(key, reports).text() + "\n";
+    try {
+      Files.writeString(file, text);
+    } catch (IOException failure) {
+      throw new UncheckedIOException("Cannot write the comparison to " + file, failure);
+    }
+  }
+
+  private EvalReport graded(SavedRun saved) {
+    return saved.graded(dataset, graders(EvalVariant.of(saved.about().variant())));
   }
 
   private List<EvalCase> wanted(SavedRun saved, List<String> only) {

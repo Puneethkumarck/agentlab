@@ -56,7 +56,7 @@ def outcomes():
 
 
 def agent_shapes():
-    f = Figure("docs/images/agent-shapes", 1000, 660, "Four agents, four shapes: a loop, a workflow, an event-driven agent and one that remembers over weeks")
+    f = Figure("docs/images/agent-shapes", 1000, 876, "Five agents, five shapes: a loop, a workflow, an event-driven agent, one that remembers over weeks and one that follows the law from provision to provision")
     for i, (title, shape) in enumerate((("Research assistant", "the model picks the next step"),
                                         ("Stablecoin news desk", "code picks the next step"),
                                         ("Team Slack agent", "a message starts the work"))):
@@ -124,27 +124,43 @@ def agent_shapes():
     f.text(346, 594, "sessions, reviews, and what you said about yourself", 19)
     for x in (76, 376):
         f.arrow((x, 528), (x, 552))
+
+    f.box(20, 656, 960, 200, "plain")
+    f.text(174, 692, "Regulation assistant", 26, colour=ROLES["agent"][1])
+    f.text(806, 838, "each step shows where to look next", 21, colour=MUTED)
+    f.icon("bubble", 50, 722, 0.9, "you")
+    f.text(78, 802, "question", 18)
+    for x, icon, role, name in ((190, "lens", "agent", "search"), (330, "doc", "data", "Article 49"),
+                                (470, "link", "agent", "refers to"), (610, "doc", "data", "Article 46")):
+        f.icon(icon, x, 722, 0.9, role)
+        f.text(x + 28, 802, name, 18)
+        f.arrow((x - 60, 750), (x - 12, 750))
+    f.arrow((678, 750), (726, 750))
+    f.box(732, 726, 214, 50, "data", radius=8)
+    f.text(839, 757, "an answer that cites both", 18)
     f.save()
 
 
 def whole_picture():
-    f = Figure("docs/images/whole-picture", 1000, 560, "Four agents stand on one platform, which talks to Claude and Grafana")
+    f = Figure("docs/images/whole-picture", 1000, 560, "Five agents stand on one platform, which talks to Claude and Grafana")
     f.icon("bubble", 52, 24, 0.9, "you")
     f.text(170, 58, "HTTP request", 20)
     f.icon("chats", 742, 24, 0.9, "you")
     f.text(850, 58, "Slack thread", 20)
-    for x, icon, title, module in ((24, "lens", "Research assistant", "agents/research"),
-                                   (266, "doc", "Stablecoin news desk", "agents/newsdesk"),
-                                   (508, "brain", "Study coach", "agents/coach"),
-                                   (750, "chats", "Team Slack agent", "agents/repodesk")):
-        f.box(x, 116, 226, 92, "agent")
-        f.icon(icon, x + 10, 138, 0.8, "agent")
-        f.text(x + 142, 156, title, 18)
-        f.text(x + 142, 184, module, 17, colour=MUTED)
-        f.arrow((x + 113, 210), (x + 113, 244))
-    f.arrow((137, 82), (137, 110))
-    f.arrow((232, 52), (379, 52), (379, 110))
-    f.arrow((379, 52), (621, 52), (621, 110))
+    for x, icon, title, module in ((24, "lens", "Research\nassistant", "agents/research"),
+                                   (217, "doc", "Stablecoin\nnews desk", "agents/newsdesk"),
+                                   (410, "book", "Regulation\nassistant", "agents/regulation"),
+                                   (603, "brain", "Study\ncoach", "agents/coach"),
+                                   (796, "chats", "Team\nSlack agent", "agents/repodesk")):
+        f.box(x, 116, 180, 92, "agent")
+        f.icon(icon, x + 8, 134, 0.75, "agent")
+        f.text(x + 114, 142, title, 18)
+        f.text(x + 114, 194, module, 16, colour=MUTED)
+        f.arrow((x + 90, 210), (x + 90, 244))
+    f.arrow((114, 82), (114, 110))
+    f.arrow((232, 52), (307, 52), (307, 110))
+    f.arrow((307, 52), (500, 52), (500, 110))
+    f.arrow((500, 52), (693, 52), (693, 110))
     f.arrow((872, 78), (872, 110))
     f.arrow((856, 110), (856, 78))
     f.box(24, 250, 952, 124, "safety")
@@ -167,13 +183,13 @@ def whole_picture():
     f.box(320, 428, 360, 108, "outside")
     f.text(500, 462, "What the agents read and keep", 20)
     f.text(500, 490, "Wikipedia, weather, exchange rates,", 18)
-    f.text(500, 514, "news corpus, a course, GitHub, Postgres", 18)
+    f.text(500, 514, "news, laws, a course, GitHub, Postgres", 18)
     f.arrow((500, 378), (500, 420), dash="6 6")
     f.save()
 
 
 def road():
-    f = Figure("docs/images/road", 1000, 400, "Thirteen agents as stops on a road: 1, 3 and 5 are built, 2 and 4 are partly built, 6 to 13 are planned")
+    f = Figure("docs/images/road", 1000, 400, "Thirteen agents as stops on a road: 1, 3, 4 and 5 are built, 2 is partly built, 6 to 13 are planned")
     stops = [("Research\nassistant", "lens"), ("Stablecoin\nnews desk", "doc"), ("Team\nSlack agent", "chats"),
              ("Regulation\nRAG", "book"), ("Study\ncoach", "brain"), ("Deep\nresearch", "lens"), ("Data\nanalyst", "chart"),
              ("Crypto MCP\nserver", "plug"), ("Investment\ncommittee", "people"), ("KYC\nonboarding", "shield"),
@@ -182,7 +198,7 @@ def road():
     f.add(f'<path d="M74 80H926Q985 80 985 175Q985 270 926 270H216" fill="none" stroke="{MUTED}" '
           'stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>')
     for number, ((title, icon), (x, y)) in enumerate(zip(stops, places), 1):
-        role = {1: "agent", 2: "data", 3: "agent", 4: "data", 5: "agent"}.get(number, "plain")
+        role = {1: "agent", 2: "data", 3: "agent", 4: "agent", 5: "agent"}.get(number, "plain")
         f.circle(x, y, 38, role)
         f.icon(icon, x - 20, y - 20, 0.67, role)
         f.add(f'<circle cx="{x + 30}" cy="{y - 30}" r="14" fill="{INK}"/>')

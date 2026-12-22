@@ -88,7 +88,10 @@ final class AnswerResultsTable {
         report.loop(),
         passes(results),
         passes(results.stream().filter(result -> key.of(result.evalCase()).decides()).toList()),
-        String.valueOf(results.stream().filter(result -> usedTheGraph(report, result)).count()),
+        String.valueOf(
+            results.stream()
+                .filter(result -> usedTheGraph(EvalVariant.of(report.loop()), result))
+                .count()),
         report.groundedness().map(Objects::toString).orElse(NONE),
         String.valueOf(results.stream().filter(AnswerResultsTable::byFallback).count()),
         dollars(
@@ -122,8 +125,7 @@ final class AnswerResultsTable {
         result.passed() ? NONE : String.join("; ", result.failures()).replace('|', '/'));
   }
 
-  private static boolean usedTheGraph(EvalReport report, CaseResult result) {
-    var variant = EvalVariant.of(report.loop());
+  static boolean usedTheGraph(EvalVariant variant, CaseResult result) {
     return result.run().toolCalls().stream()
         .anyMatch(call -> variant.asksTheGraphWith(call.tool()));
   }
@@ -135,34 +137,35 @@ final class AnswerResultsTable {
 
   private static String passes(List<CaseResult> results) {
     var passed = results.stream().filter(CaseResult::passed).count();
-    return results.isEmpty()
-        ? NONE
-        : "%d/%d (%d%%)"
-            .formatted(passed, results.size(), Math.round(100.0 * passed / results.size()));
+    return share(passed, results.size());
   }
 
-  private static long median(List<CaseResult> results, ToLongFunction<CaseResult> value) {
+  static String share(long passed, long of) {
+    return of == 0 ? NONE : "%d/%d (%d%%)".formatted(passed, of, Math.round(100.0 * passed / of));
+  }
+
+  static long median(List<CaseResult> results, ToLongFunction<CaseResult> value) {
     return Medians.of(results.stream().mapToLong(value));
   }
 
-  private static long tokens(CaseResult result) {
+  static long tokens(CaseResult result) {
     var usage = result.run().usage();
     return usage.input() + usage.output() + usage.cacheRead() + usage.cacheWrite();
   }
 
-  private static long millis(CaseResult result) {
+  static long millis(CaseResult result) {
     return result.run().latency().toMillis();
   }
 
-  private static String dollars(BigDecimal amount) {
+  static String dollars(BigDecimal amount) {
     return amount.setScale(4, RoundingMode.HALF_UP).toPlainString();
   }
 
-  private static String seconds(long millis) {
+  static String seconds(long millis) {
     return String.format(Locale.ROOT, "%.1f s", millis / 1000.0);
   }
 
-  private static String yesOrNo(boolean value) {
+  static String yesOrNo(boolean value) {
     return value ? "yes" : "no";
   }
 }
