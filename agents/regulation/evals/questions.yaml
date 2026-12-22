@@ -77,6 +77,24 @@ cases:
     question: What licence does a company need before it sells a coin that tracks the US dollar to people in the EU?
     outcome: ANSWERED
 
+  # Added with the e-money directive (#251), from the law's text and before any search or model had
+  # run on them. The last two need provisions of both acts
+  - id: e-money-definition
+    question: What does "electronic money" mean in EU law?
+    outcome: ANSWERED
+  - id: prepaid-card-fee
+    question: The contract for my prepaid card ended two years ago. May the e-money issuer take a fee for paying out what is left on it?
+    outcome: ANSWERED
+  - id: e-money-licence-capital
+    question: How much capital does an electronic money institution need when it gets its licence?
+    outcome: ANSWERED
+  - id: small-token-issuer
+    question: May a small firm issue an e-money token without being a bank or an electronic money institution, and up to what amount?
+    outcome: ANSWERED
+  - id: paid-by-card
+    question: Buyers pay for an e-money token by card. How soon must the issuer protect their money, and what share of it must sit in bank accounts?
+    outcome: ANSWERED
+
   # Not found
   - id: payment-services
     question: Which activities are payment services under EU law? List them.
