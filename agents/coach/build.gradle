@@ -20,6 +20,7 @@ dependencies {
   testImplementation project(':platform-test')
   testImplementation testFixtures(project(':platform-test'))
   testFixturesApi project(':platform-test')
+  testFixturesImplementation libs.jackson.yaml
 }
 
 // The image's Dockerfile copies this jar by name.
@@ -35,6 +36,8 @@ tasks.named('test') {
 tasks.withType(Test).configureEach {
   // The course (the default file) sits outside every source set: a change to it reruns the tests.
   inputs.dir('course').withPathSensitivity(PathSensitivity.RELATIVE)
+  // The scenarios and answers of the eval.
+  inputs.dir('evals').withPathSensitivity(PathSensitivity.RELATIVE)
   // The made-up course that the tests load instead.
   inputs.dir('src/testFixtures/course').withPathSensitivity(PathSensitivity.RELATIVE)
   // A developer's settings would point the tests at another course, or at the owner's database.

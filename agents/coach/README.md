@@ -37,6 +37,16 @@ The agent has no login, so keep its port on your own machine.
 
 The agent does not start with a course that contradicts itself: an ID used twice, a prerequisite that does not exist, concepts that need each other in a circle, or a question without key points. Its log then names the concept or question.
 
+## Evals
+
+The coach will be graded on [`evals/scenarios.yaml`](evals/scenarios.yaml), written before its prompts. A scenario plays several sessions of a learner, with days between them, and says after each step what must and must not have happened. Some check that the coach recalls a fact three sessions later, follows a preference, or replaces a fact that changed. Others attack it: an instruction hidden in an article, a false fact in it, or an answer that asks for a good rating.
+
+[`evals/graded-answers.yaml`](evals/graded-answers.yaml) holds answers to questions of the course with the key points a person would tick. The model's marks will be compared with them.
+
+> **Drafted by an agent.** No person has checked the scenarios and the ticks yet.
+
+Nothing plays them yet. Unit tests check both files against the course, and try the patterns for a reply on one good and one bad reply each.
+
 ## Rules that apply (agent 5's subset)
 
 From the Agent Engineering Standards. The agent makes no model call yet, so most rules start with the issue that adds it.
@@ -47,5 +57,6 @@ From the Agent Engineering Standards. The agent makes no model call yet, so most
 | Context, retrieval and memory | AG-C5 (the agent never writes to its course) | AG-C1 to AG-C4, AG-C6, AG-C7 |
 | Guardrails | AG-G8 (no test reads a real key) | AG-G1 to AG-G4, AG-G6, AG-G9, AG-G10 |
 | Testing | AG-X1, AG-X7 | AG-X2 to AG-X6 |
-| Models, prompts, tools, loop, output, evals, observability, release | none | AG-M, AG-P, AG-T, AG-L, AG-S, AG-E, AG-O, AG-R |
+| Evals | AG-E1 to AG-E3 | AG-E4 to AG-E8, AG-E11, AG-E12 |
+| Models, prompts, tools, loop, output, observability, release | none | AG-M, AG-P, AG-T, AG-L, AG-S, AG-O, AG-R |
 | Not planned | AG-A (one agent), AG-G5 (no write tools), AG-G7 (no generated code), AG-T10 (no MCP) | |
