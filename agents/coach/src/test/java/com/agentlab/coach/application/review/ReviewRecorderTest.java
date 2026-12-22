@@ -28,16 +28,21 @@ import java.time.Duration;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class ReviewRecorderTest {
 
+  private static final UUID ASKING_ID = UUID.randomUUID();
   private static final Duration A_WEEK = Duration.ofDays(7);
   private static final MarkingRun.Marked FULL =
       new MarkingRun.Marked(
@@ -57,13 +62,13 @@ class ReviewRecorderTest {
   void shouldOpenAnAsking() {
     // given
     given(reviews.allToAnswer(ADA)).willReturn(List.of());
+    given(reviews.open(ADA, "wind-sign", 1)).willReturn(new OpenAsking(ASKING_ID, false));
 
     // when
-    var asked = recorder.open(ADA, "wind-sign", 1);
+    var opened = recorder.open(ADA, "wind-sign", 1);
 
     // then
-    assertThat(asked).isEqualTo(question("wind-sign"));
-    then(reviews).should().open(ADA, "wind-sign", 1);
+    assertThat(opened).isEqualTo(new OpenedQuestion(question("wind-sign"), 1, ASKING_ID));
   }
 
   @Test
@@ -102,11 +107,13 @@ class ReviewRecorderTest {
     var other = review("wind-steady", 1, Rating.GOOD, Duration.ZERO);
     var second = review("wind-sign", 2, Rating.HARD, A_WEEK);
     given(reviews.allToAnswer(ADA)).willReturn(List.of(first, other));
-    given(reviews.opened(ADA, "wind-sign", 2)).willReturn(Optional.of(new OpenAsking(true)));
+    given(reviews.opened(ADA, "wind-sign", 2))
+        .willReturn(Optional.of(new OpenAsking(ASKING_ID, true)));
     given(reviews.add(second)).willReturn(true);
 
     // when
-    var reviewed = recorder.record(ADA, "wind-sign", 2, FULL);
+    var reviewed =
+        recorder.record(ADA, new OpenedQuestion(question("wind-sign"), 2, ASKING_ID), FULL);
 
     // then
     assertThat(reviewed)
@@ -115,14 +122,20 @@ class ReviewRecorderTest {
                 FULL.runId(), FULL.answer(), true, new QuestionReviews(List.of(first, second))));
   }
 
-  @Test
-  void shouldRefuseAnAnswerWhoseAskingIsGone() {
+  static Stream<Optional<OpenAsking>> otherAskings() {
+    return Stream.of(Optional.empty(), Optional.of(new OpenAsking(UUID.randomUUID(), true)));
+  }
+
+  @ParameterizedTest
+  @MethodSource("otherAskings")
+  void shouldRefuseAnAnswerWhoseAskingIsGoneOrMadeAnew(Optional<OpenAsking> stored) {
     // given
     given(reviews.allToAnswer(ADA)).willReturn(List.of());
-    given(reviews.opened(ADA, "wind-sign", 1)).willReturn(Optional.empty());
+    given(reviews.opened(ADA, "wind-sign", 1)).willReturn(stored);
 
     // when / then
-    assertThatThrownBy(() -> recorder.record(ADA, "wind-sign", 1, FULL))
+    assertThatThrownBy(() ->
+            recorder.record(ADA, new OpenedQuestion(question("wind-sign"), 1, ASKING_ID), FULL))
         .isInstanceOf(QuestionNotAskedException.class)
         .hasMessage("Asking 1 of the question wind-sign is not to be answered now");
   }
@@ -131,11 +144,13 @@ class ReviewRecorderTest {
   void shouldRefuseTheSecondOfTwoAnswersAtOnce() {
     // given
     given(reviews.allToAnswer(ADA)).willReturn(List.of());
-    given(reviews.opened(ADA, "wind-sign", 1)).willReturn(Optional.of(new OpenAsking(false)));
+    given(reviews.opened(ADA, "wind-sign", 1))
+        .willReturn(Optional.of(new OpenAsking(ASKING_ID, false)));
     given(reviews.add(review("wind-sign", 1, Rating.GOOD, A_WEEK))).willReturn(false);
 
     // when / then
-    assertThatThrownBy(() -> recorder.record(ADA, "wind-sign", 1, FULL))
+    assertThatThrownBy(() ->
+            recorder.record(ADA, new OpenedQuestion(question("wind-sign"), 1, ASKING_ID), FULL))
         .isInstanceOf(QuestionAlreadyAnsweredException.class)
         .hasMessage("Asking 1 of the question wind-sign has its answer already");
   }

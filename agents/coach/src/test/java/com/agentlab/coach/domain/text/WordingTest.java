@@ -2,41 +2,41 @@ package com.agentlab.coach.domain.text;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class WordingTest {
 
-  private static final String TEXT = "It\u2019s the \u201cloop\u201d:\n a  <b> & R&D.";
+  private static final String TEXT =
+      "It\u2019s the \u201cLoop\u201d:\n a  <b> & R&D. Escape < as &lt; in HTML.";
 
   @ParameterizedTest
-  @ValueSource(
-      strings = {"It's the \"loop\"", "IT\u2019S THE", "loop\": a <b>", "&lt;b&gt; &amp; R&amp;D"})
-  void shouldFindAQuoteWhateverItsCaseSpacingAndQuoteMarks(String quote) {
+  @CsvSource(
+      quoteCharacter = '|',
+      value = {
+        "it\u2019s THE \"loop\", It's the \"Loop\"",
+        "loop\u201d: a <b>, Loop\": a <b>",
+        "&lt;b&gt; &amp; r&amp;d, <b> & R&D",
+        "< as &lt; in, < as &lt; in",
+        "&lt; as &amp;lt; in, < as &lt; in"
+      })
+  void shouldGiveTheWordsOfTheTextWhateverTheQuotesCaseSpacingAndEscapes(
+      String quote, String expected) {
     // when
-    var found = Wording.contains(TEXT, quote);
+    var passage = Wording.passage(TEXT, quote);
 
     // then
-    assertThat(found).isTrue();
+    assertThat(passage).contains(expected);
   }
 
   @ParameterizedTest
   @ValueSource(strings = {"", "  ", ".", "a loop", "loops"})
   void shouldNotFindOtherWordsOrAQuoteWithoutAny(String quote) {
     // when
-    var found = Wording.contains(TEXT, quote);
+    var passage = Wording.passage(TEXT, quote);
 
     // then
-    assertThat(found).isFalse();
-  }
-
-  @Test
-  void shouldLevelTextToOneLineWithPlainQuoteMarks() {
-    // when
-    var level = Wording.level(TEXT);
-
-    // then
-    assertThat(level).isEqualTo("It's the \"loop\": a <b> & R&D.");
+    assertThat(passage).isEmpty();
   }
 }

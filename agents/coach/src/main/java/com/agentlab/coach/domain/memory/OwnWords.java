@@ -1,6 +1,6 @@
 package com.agentlab.coach.domain.memory;
 
-import static com.agentlab.coach.domain.text.Wording.level;
+import com.agentlab.coach.domain.text.Wording;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,6 +38,10 @@ final class OwnWords {
     return new OwnWords(pieces);
   }
 
+  static boolean contains(String text, String quote) {
+    return !level(quote).isEmpty() && level(text).contains(level(quote));
+  }
+
   Optional<String> sentencesAround(String quote) {
     var words = level(quote);
     return words.isEmpty()
@@ -59,5 +63,9 @@ final class OwnWords {
       }
     }
     return piece.substring(from).strip();
+  }
+
+  private static String level(String text) {
+    return Wording.unescaped(Wording.level(text));
   }
 }

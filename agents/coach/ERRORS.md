@@ -24,7 +24,7 @@
 | <a id="agl-coa-0208"></a>AGL-COA-0208 | 409 | This asking has its answer already, and that one counts. |
 | <a id="agl-coa-0209"></a>AGL-COA-0209 | 409 | The question is not to be answered now: it is not due, its concept needs another one first, the asking has not come yet, or everything about the learner was deleted while the answer was checked. Get the next question. |
 
-A code with status 200 is the `errorCode` of a run that ended without an answer. Except after `NOT_FOUND`, nothing of the turn is stored, so the same message can be sent again. After an answer to a question, nothing is stored either, and the question stays due.
+A code with status 200 is the `errorCode` of a run that ended without an answer. Except after `NOT_FOUND`, nothing of the turn is stored, so the same message can be sent again. After an answer to a question, no review is stored, and the question stays due.
 
 The model gets errors of its own from the tools, which no caller sees: `AGL-COA-0102` (no such concept), `0106` (no such tool), `0107` (the tool failed) and `0108` (the reply broke the rules).
 

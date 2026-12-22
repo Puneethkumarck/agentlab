@@ -62,7 +62,7 @@ public class MarkingAdapter implements AnswerMarker {
     }
     return switch (call(run, question, answer)) {
       case StageReply.Valid<MarkingReply>(var reply) ->
-          new MarkingRun.Marked(run.id(), MarkedAnswer.of(question, reply.marks()));
+          new MarkingRun.Marked(run.id(), MarkedAnswer.of(question, answer, reply.marks()));
       case StageReply.Invalid<MarkingReply>(var problems) -> {
         log.warn("Run {} marked nothing: {}", run.id(), String.join("; ", problems));
         yield new MarkingRun.Stopped(run.id(), RunOutcome.INVALID_ANSWER);

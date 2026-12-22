@@ -133,7 +133,7 @@ curl -s localhost:8084/v1/learners/ada/questions/agent-loop-difference/answers \
 - **The hint** is optional. It is recorded, and the best rating for this asking is then `HARD`.
 - **The reply** has the key points you made and the ones you missed, the rating, and in `dueAt` when the question comes back: after 10 minutes at the earliest, and after a year at the latest.
 - **`asking`** is the number that came with the question. An asking takes one answer, so an answer that is sent twice counts once.
-- **When the check fails,** nothing is stored and the question stays due. The reply then has an `errorCode`. An answer that quotes an instruction to a model can also end this way, with `GUARD_TRIPPED`: say it in other words.
+- **When the check fails,** no review is stored and the question stays due. The reply then has an `errorCode`. An answer that quotes an instruction to a model can also end this way, with `GUARD_TRIPPED`: say it in other words.
 - **The text of your answer is not stored.** It is in the local trace, as every prompt.
 
 **When a question comes back** is decided by [FSRS-7](docs/adr/0003-reviews-are-scheduled-by-fsrs-7-in-our-own-code.md). From your reviews, it estimates how likely you still know the answer, and asks when that falls to 90%. Only the reviews are stored; everything else is computed from them. The code is a port of `fsrs-rs`, tested against [288 steps](reference/fsrs/README.md) of the original.

@@ -24,6 +24,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,6 +36,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class ReviewHandlerTest {
 
   private static final String ANSWER = "The leaves.";
+  private static final OpenedQuestion OPENED =
+      new OpenedQuestion(question("wind-sign"), 1, UUID.randomUUID());
 
   @Mock private ReviewRepository reviews;
   @Mock private ReviewRecorder recorder;
@@ -82,9 +85,9 @@ class ReviewHandlerTest {
             marked.answer(),
             false,
             new QuestionReviews(List.of(review("wind-sign", 1, Rating.AGAIN, Duration.ZERO))));
-    given(recorder.open(ADA, "wind-sign", 1)).willReturn(question("wind-sign"));
+    given(recorder.open(ADA, "wind-sign", 1)).willReturn(OPENED);
     given(marker.mark(question("wind-sign"), ANSWER)).willReturn(marked);
-    given(recorder.record(ADA, "wind-sign", 1, marked)).willReturn(reviewed);
+    given(recorder.record(ADA, OPENED, marked)).willReturn(reviewed);
 
     // when
     var result = handler.answer(ADA, "wind-sign", 1, ANSWER);
@@ -97,7 +100,7 @@ class ReviewHandlerTest {
   void shouldRecordNothingWhenTheRunStopped() {
     // given
     var runId = RunId.random();
-    given(recorder.open(ADA, "wind-sign", 1)).willReturn(question("wind-sign"));
+    given(recorder.open(ADA, "wind-sign", 1)).willReturn(OPENED);
     given(marker.mark(question("wind-sign"), ANSWER))
         .willReturn(new MarkingRun.Stopped(runId, RunOutcome.TIMEOUT));
 

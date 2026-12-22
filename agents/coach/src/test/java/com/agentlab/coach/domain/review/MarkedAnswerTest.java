@@ -51,20 +51,22 @@ class MarkedAnswerTest {
   }
 
   @Test
-  void shouldNameTheKeyPointsInTheOrderOfTheQuestion() {
+  void shouldNameTheKeyPointsInTheOrderOfTheQuestionWithTheLearnersWords() {
     // when
-    var answer = MarkedAnswer.of(QUESTION, List.of(made(2, "that"), made(1, "this")));
+    var answer =
+        MarkedAnswer.of(QUESTION, ANSWER, List.of(made(2, "THAT"), made(1, "first  this")));
 
     // then
     assertThat(answer)
         .isEqualTo(
-            new MarkedAnswer(List.of(new Made("One", "this"), new Made("Two", "that")), List.of()));
+            new MarkedAnswer(
+                List.of(new Made("One", "First this"), new Made("Two", "that")), List.of()));
   }
 
   @Test
   void shouldNameTheKeyPointsThatAreMissed() {
     // when
-    var answer = MarkedAnswer.of(QUESTION, List.of(missed(2), missed(1)));
+    var answer = MarkedAnswer.of(QUESTION, ANSWER, List.of(missed(2), missed(1)));
 
     // then
     assertThat(answer).isEqualTo(new MarkedAnswer(List.of(), List.of("One", "Two")));

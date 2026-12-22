@@ -18,6 +18,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.jooq.DSLContext;
 import org.jooq.Field;
@@ -31,6 +32,7 @@ public class ReviewRepositoryAdapter implements ReviewRepository {
 
   private static final Table<Record> REVIEWS = table(name("coach", "review"));
   private static final Table<Record> ASKINGS = table(name("coach", "asking"));
+  private static final Field<UUID> ID = field(name("id"), UUID.class);
   private static final Field<Boolean> HINT_SHOWN = field(name("hint_shown"), Boolean.class);
   private static final Field<String> LEARNER = field(name("learner"), String.class);
   private static final Field<String> QUESTION = field(name("question"), String.class);
@@ -79,12 +81,13 @@ public class ReviewRepositoryAdapter implements ReviewRepository {
   }
 
   @Override
-  public void open(Learner learner, String question, int asking) {
+  public OpenAsking open(Learner learner, String question, int asking) {
     database
         .insertInto(ASKINGS)
         .set(asking(learner, question, asking, false))
         .onConflictDoNothing()
         .execute();
+    return opened(learner, question, asking).orElseThrow();
   }
 
   @Override
@@ -101,10 +104,10 @@ public class ReviewRepositoryAdapter implements ReviewRepository {
   @Override
   public Optional<OpenAsking> opened(Learner learner, String question, int asking) {
     return database
-        .select(HINT_SHOWN)
+        .select(ID, HINT_SHOWN)
         .from(ASKINGS)
         .where(LEARNER.eq(learner.name()), QUESTION.eq(question), NUMBER.eq(asking))
-        .fetchOptional(row -> new OpenAsking(row.get(HINT_SHOWN)));
+        .fetchOptional(row -> new OpenAsking(row.get(ID), row.get(HINT_SHOWN)));
   }
 
   @Override
@@ -116,6 +119,10 @@ public class ReviewRepositoryAdapter implements ReviewRepository {
   private static Map<Field<?>, Object> asking(
       Learner learner, String question, int number, boolean hintShown) {
     return Map.of(
-        LEARNER, learner.name(), QUESTION, question, NUMBER, number, HINT_SHOWN, hintShown);
+        ID, UUID.randomUUID(),
+        LEARNER, learner.name(),
+        QUESTION, question,
+        NUMBER, number,
+        HINT_SHOWN, hintShown);
   }
 }

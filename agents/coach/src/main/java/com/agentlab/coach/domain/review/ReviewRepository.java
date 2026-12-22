@@ -13,7 +13,7 @@ public interface ReviewRepository {
 
   boolean add(Review review);
 
-  void open(Learner learner, String question, int asking);
+  OpenAsking open(Learner learner, String question, int asking);
 
   void showHint(Learner learner, String question, int asking);
 

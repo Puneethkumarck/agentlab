@@ -1,7 +1,6 @@
 package com.agentlab.coach.domain.memory;
 
 import com.agentlab.coach.domain.session.LearnerMessage;
-import com.agentlab.coach.domain.text.Wording;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,11 +52,11 @@ public class MemoryRules {
   }
 
   private static RefusalReason whereElse(LearnerMessage message, String quote) {
-    if (Wording.contains(message.text(), quote)) {
+    if (OwnWords.contains(message.text(), quote)) {
       return RefusalReason.FROM_QUOTED_TEXT;
     }
     var material = message.material();
-    return material != null && Wording.contains(material, quote)
+    return material != null && OwnWords.contains(material, quote)
         ? RefusalReason.FROM_MATERIAL
         : RefusalReason.NOT_IN_MESSAGE;
   }

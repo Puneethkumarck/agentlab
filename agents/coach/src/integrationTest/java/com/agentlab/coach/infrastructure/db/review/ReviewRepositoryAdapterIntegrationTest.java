@@ -95,25 +95,38 @@ class ReviewRepositoryAdapterIntegrationTest extends CoachIntegrationTest {
   void shouldKeepThatTheHintWasShownWhenTheAnswerArrives() {
     // given
     reviews.showHint(learner, "wind-sign", 1);
-    reviews.open(learner, "wind-sign", 1);
+    var withHint = reviews.opened(learner, "wind-sign", 1).orElseThrow();
 
     // when
-    var opened = reviews.opened(learner, "wind-sign", 1);
+    var opened = reviews.open(learner, "wind-sign", 1);
 
     // then
-    assertThat(opened).contains(new OpenAsking(true));
+    assertThat(opened).isEqualTo(new OpenAsking(withHint.id(), true));
   }
 
   @Test
   void shouldRecordAHintThatIsShownWhileTheAnswerIsMarked() {
     // given
-    reviews.open(learner, "wind-sign", 1);
+    var opened = reviews.open(learner, "wind-sign", 1);
 
     // when
     reviews.showHint(learner, "wind-sign", 1);
 
     // then
-    assertThat(reviews.opened(learner, "wind-sign", 1)).contains(new OpenAsking(true));
+    assertThat(reviews.opened(learner, "wind-sign", 1)).contains(new OpenAsking(opened.id(), true));
+  }
+
+  @Test
+  void shouldGiveAnAskingAnotherIdAfterADeletion() {
+    // given
+    var before = reviews.open(learner, "wind-sign", 1);
+    reviews.deleteAll(learner);
+
+    // when
+    var after = reviews.open(learner, "wind-sign", 1);
+
+    // then
+    assertThat(after.id()).isNotEqualTo(before.id());
   }
 
   @Test
@@ -121,14 +134,14 @@ class ReviewRepositoryAdapterIntegrationTest extends CoachIntegrationTest {
     // given
     var other = new Learner("learner-" + UUID.randomUUID());
     reviews.open(learner, "wind-sign", 1);
-    reviews.open(other, "wind-sign", 1);
+    var others = reviews.open(other, "wind-sign", 1);
 
     // when
     reviews.deleteAll(learner);
 
     // then
     assertThat(reviews.opened(learner, "wind-sign", 1)).isEmpty();
-    assertThat(reviews.opened(other, "wind-sign", 1)).contains(new OpenAsking(false));
+    assertThat(reviews.opened(other, "wind-sign", 1)).contains(others);
   }
 
   @Test

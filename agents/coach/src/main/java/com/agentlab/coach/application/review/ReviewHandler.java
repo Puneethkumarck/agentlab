@@ -34,9 +34,9 @@ public class ReviewHandler {
   }
 
   public AnswerResult answer(Learner learner, String question, int asking, String answer) {
-    var asked = recorder.open(learner, question, asking);
-    return switch (marker.mark(asked, answer)) {
-      case MarkingRun.Marked marked -> recorder.record(learner, question, asking, marked);
+    var opened = recorder.open(learner, question, asking);
+    return switch (marker.mark(opened.question(), answer)) {
+      case MarkingRun.Marked marked -> recorder.record(learner, opened, marked);
       case MarkingRun.Stopped(var runId, var outcome) ->
           new AnswerResult.NotReviewed(runId, outcome);
     };

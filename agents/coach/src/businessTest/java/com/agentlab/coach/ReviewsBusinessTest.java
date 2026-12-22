@@ -193,6 +193,7 @@ class ReviewsBusinessTest extends BusinessTest {
         "{\"asking\": 1, \"rating\": \"GOOD\"}",
         "{\"asking\": 1, \"answer\": \" \"}",
         "{\"asking\": 0, \"answer\": \"Leaves\"}",
+        "{\"asking\": 1, \"answer\": \"a\\u0000b\"}",
         "{\"asking\": 1.9, \"answer\": \"Leaves\"}"
       })
   void shouldRefuseARequestWithoutAnAnswerInWords(String request) {
@@ -203,6 +204,19 @@ class ReviewsBusinessTest extends BusinessTest {
     assertThat(refused.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     assertThat(refused.getBody().code()).isEqualTo("AGL-COA-0003");
     assertThat(coach.nextQuestion(learner)).isEqualTo(new NextQuestionResponse(SIGN, null));
+  }
+
+  @Test
+  void shouldRefuseAnAnswerThatIsTooLong() {
+    // given
+    var request = new AnswerQuestionRequest(1, "a".repeat(2_001));
+
+    // when
+    var refused = coach.refusedAnswer(learner, "wind-sign", request);
+
+    // then
+    assertThat(refused.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    assertThat(refused.getBody().details().errors()).containsOnlyKeys("answer");
   }
 
   @Test

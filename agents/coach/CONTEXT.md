@@ -92,13 +92,17 @@ _Avoid_: attempt, test, quiz
 One time that a question is put to a learner, by its number: the first, the second and so on. It takes one answer, which becomes a review.
 _Avoid_: attempt, prompt, round
 
+**Mark**:
+What the model says about one key point: whether an answer makes it, and with which words of the answer. Code refuses a mark whose words are not there, and derives the rating from the rest.
+_Avoid_: verdict, tick, score
+
 **Hint**:
 A nudge that the course has for each question. A learner may ask for it before they answer, and the rating is then hard at best.
 _Avoid_: clue, tip
 
 **Rating**:
 What a review was worth: again, hard or good. Code derives it from the key points and the hint, never the model.
-_Avoid_: score, grade, mark
+_Avoid_: score, grade
 
 **Due**:
 Said of a question whose chance of being remembered has fallen to the wanted level, so it is time for the next review.

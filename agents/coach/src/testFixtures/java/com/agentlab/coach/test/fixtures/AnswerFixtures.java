@@ -4,6 +4,8 @@ import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.coach.api.model.AnswerResponse;
+import com.agentlab.coach.api.model.ReviewResponse;
+import com.agentlab.coach.api.model.ReviewResponse.MadeResponse;
 import com.agentlab.coach.domain.course.Question;
 import com.agentlab.coach.domain.review.KeyPointMark;
 import com.agentlab.platform.run.RunOutcome;
@@ -53,6 +55,20 @@ public final class AnswerFixtures {
                     ? made(number, question.keyPoints().get(number - 1))
                     : missed(number))
             .toArray(KeyPointMark[]::new));
+  }
+
+  public static ReviewResponse rated(
+      ReviewResponse read,
+      String rating,
+      boolean withHint,
+      List<MadeResponse> made,
+      String... missed) {
+    return read.toBuilder()
+        .rating(rating)
+        .withHint(withHint)
+        .made(made)
+        .missed(List.of(missed))
+        .build();
   }
 
   public static AnswerResponse notReviewed(UUID runId, RunOutcome outcome, String code) {

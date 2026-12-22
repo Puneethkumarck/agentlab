@@ -31,10 +31,9 @@ public class ReviewRecorder {
   private final Clock clock;
 
   @Transactional
-  public Question open(Learner learner, String question, int asking) {
+  public OpenedQuestion open(Learner learner, String question, int asking) {
     var asked = requireAsked(learner, question, asking);
-    reviews.open(learner, question, asking);
-    return asked;
+    return new OpenedQuestion(asked, asking, reviews.open(learner, question, asking).id());
   }
 
   @Transactional
@@ -46,13 +45,16 @@ public class ReviewRecorder {
 
   @Transactional
   public AnswerResult.Reviewed record(
-      Learner learner, String question, int asking, MarkingRun.Marked marked) {
+      Learner learner, OpenedQuestion answered, MarkingRun.Marked marked) {
+    var question = answered.question().id();
+    var asking = answered.asking();
     var earlier = reviews.allToAnswer(learner);
     var now = now();
     new ReviewPlan(course, earlier).requireAsked(question, asking, now);
     var opened =
         reviews
             .opened(learner, question, asking)
+            .filter(open -> open.id().equals(answered.askingId()))
             .orElseThrow(() -> QuestionNotAskedException.of(question, asking));
     var rating = marked.answer().rating(opened.hintShown());
     var review = new Review(learner, question, asking, rating, now);

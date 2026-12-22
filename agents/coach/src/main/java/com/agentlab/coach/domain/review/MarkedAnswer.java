@@ -22,19 +22,21 @@ public record MarkedAnswer(List<Made> made, List<String> missed) {
     }
     return marks.stream()
         .filter(KeyPointMark::made)
-        .filter(mark -> !Wording.contains(answer, mark.words()))
+        .filter(mark -> Wording.passage(answer, mark.words()).isEmpty())
         .map(mark ->
             "the words for key point %d are not in the answer; copy them from it, or say that the key point is not made"
                 .formatted(mark.keyPoint()))
         .toList();
   }
 
-  public static MarkedAnswer of(Question question, List<KeyPointMark> marks) {
+  public static MarkedAnswer of(Question question, String answer, List<KeyPointMark> marks) {
     var inOrder = marks.stream().sorted(Comparator.comparingInt(KeyPointMark::keyPoint)).toList();
     return new MarkedAnswer(
         inOrder.stream()
             .filter(KeyPointMark::made)
-            .map(mark -> new Made(keyPoint(question, mark), mark.words()))
+            .map(mark ->
+                new Made(
+                    keyPoint(question, mark), Wording.passage(answer, mark.words()).orElseThrow()))
             .toList(),
         inOrder.stream()
             .filter(mark -> !mark.made())

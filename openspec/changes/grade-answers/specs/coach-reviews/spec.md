@@ -20,7 +20,7 @@ An answer SHALL be free text of at most 2,000 characters. One model call outside
 - **THEN** the model has no way to give a rating, and code rates it again
 
 ### Requirement: Code derives the rating
-All key points SHALL be good, all but one hard, and anything less again. A question with one key point SHALL be good or again. The reply SHALL hold the rating, the key points made with their words, the ones missed, and when the question comes back.
+All key points SHALL be good, all but one hard, and anything less again. Without a hint, a question with one key point SHALL be good or again. The reply SHALL hold the rating, the key points made with the learner's words, the ones missed, and when the question comes back.
 
 #### Scenario: All but one
 - **WHEN** an answer makes one of two key points
@@ -66,7 +66,7 @@ Deleting everything about a learner SHALL delete their reviews and askings.
 - **THEN** the first question of the course is new to them again
 
 #### Scenario: Answer beside the deletion
-- **WHEN** everything about a learner is deleted while an answer is being marked
+- **WHEN** everything about a learner is deleted while an answer is being marked, also when the same question is asked for again before the marks arrive
 - **THEN** no review is stored, and the answer gets a 409 with `AGL-COA-0209`
 
 ## REMOVED Requirements
