@@ -5,6 +5,7 @@ import static lombok.AccessLevel.PRIVATE;
 import com.agentlab.platform.eval.CaseResult;
 import com.agentlab.platform.eval.CaseRun;
 import com.agentlab.platform.eval.EvalCase;
+import com.agentlab.platform.eval.EvalDataset;
 import com.agentlab.platform.eval.EvalReport;
 import com.agentlab.platform.eval.ExpectedCall;
 import com.agentlab.platform.eval.JudgeInput;
@@ -30,6 +31,11 @@ import org.jspecify.annotations.Nullable;
 public final class EvalCaseFixtures {
 
   private static final String AGENT_FALLBACK = "agent-fallback-model";
+
+  public static EvalDataset datasetOf(EvalCase... cases) {
+    return new EvalDataset(
+        "agent", 0.8, BigDecimal.ONE, new EvalDataset.Gate("opus", "graph"), List.of(cases));
+  }
 
   public static EvalCase answered(String id) {
     return new EvalCase(
