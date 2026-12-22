@@ -36,10 +36,11 @@ class CoachComposeTest {
   }
 
   @Test
-  void shouldHoldOnlyPostgresAndTheOtlpSettings() {
+  void shouldHoldOnlyTheModelKeyPostgresAndTheOtlpSettings() {
     // given
     var expected =
         Map.of(
+            "ANTHROPIC_API_KEY", "${ANTHROPIC_API_KEY:-}",
             "DATABASE_HOST", "postgres",
             "DATABASE_PASSWORD", "${DATABASE_PASSWORD:-agentlab}",
             "AGENTLAB_OTLP_ENABLED", "true",

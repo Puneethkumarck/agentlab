@@ -71,6 +71,7 @@ spring-ai-model = { module = "org.springframework.ai:spring-ai-model" }
 spring-ai-systemone = { module = "org.springframework.ai:spring-ai-systemone" }
 # The MCP Java SDK, in the version the Spring AI BOM uses.
 spring-ai-mcp = { module = "org.springframework.ai:spring-ai-mcp" }
+spring-ai-session-jdbc = { module = "org.springframework.ai:spring-ai-session-jdbc" }
 spring-ai-starter-anthropic = { module = "org.springframework.ai:spring-ai-starter-model-anthropic" }
 spring-ai-starter-ollama = { module = "org.springframework.ai:spring-ai-starter-model-ollama" }
 spring-ai-starter-openai = { module = "org.springframework.ai:spring-ai-starter-model-openai" }

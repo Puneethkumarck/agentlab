@@ -1,0 +1,84 @@
+package com.agentlab.coach.test.config;
+
+import com.agentlab.coach.api.model.ApiError;
+import com.agentlab.coach.api.model.SendTurnRequest;
+import com.agentlab.coach.api.model.SessionResponse;
+import com.agentlab.coach.api.model.TurnResponse;
+
+import java.util.UUID;
+
+import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.RestClient;
+
+public final class CoachClient {
+
+  private final RestClient client;
+
+  public CoachClient(int port) {
+    this.client =
+        RestClient.builder()
+            .baseUrl("http://localhost:" + port)
+            .defaultStatusHandler(status -> true, (request, response) -> {})
+            .build();
+  }
+
+  public RestClient http() {
+    return client;
+  }
+
+  public SessionResponse open(String learner) {
+    return client
+        .post()
+        .uri("/v1/learners/{learner}/sessions", learner)
+        .retrieve()
+        .body(SessionResponse.class);
+  }
+
+  public SessionResponse read(SessionResponse session) {
+    return client.get().uri(path(session)).retrieve().body(SessionResponse.class);
+  }
+
+  public SessionResponse close(SessionResponse session) {
+    return client.post().uri(path(session) + "/close").retrieve().body(SessionResponse.class);
+  }
+
+  public TurnResponse send(SessionResponse session, String message) {
+    return send(session, message, null);
+  }
+
+  public TurnResponse send(SessionResponse session, String message, @Nullable String material) {
+    return turn(path(session), new SendTurnRequest(message, material)).body(TurnResponse.class);
+  }
+
+  public ResponseEntity<ApiError> refusedTurn(SessionResponse session, String message) {
+    return refusedTurn(session, new SendTurnRequest(message, null));
+  }
+
+  public ResponseEntity<ApiError> refusedTurn(SessionResponse session, SendTurnRequest request) {
+    return turn(path(session), request).toEntity(ApiError.class);
+  }
+
+  public ResponseEntity<ApiError> refused(HttpMethod method, String path) {
+    return client.method(method).uri(path).retrieve().toEntity(ApiError.class);
+  }
+
+  public static String path(SessionResponse session) {
+    return path(session.learner(), session.id());
+  }
+
+  public static String path(String learner, UUID session) {
+    return "/v1/learners/%s/sessions/%s".formatted(learner, session);
+  }
+
+  private RestClient.ResponseSpec turn(String session, SendTurnRequest request) {
+    return client
+        .post()
+        .uri(session + "/turns")
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(request)
+        .retrieve();
+  }
+}
