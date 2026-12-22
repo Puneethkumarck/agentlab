@@ -162,3 +162,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### A clause added to a prompt rule needs an eval item that only this clause decides
 
 #239, 2026-12-22. The new relevance rule let changes to a settlement network in, and a later sentence threw them out again. All six variants still scored 7 of 7, because no item of the fixture days touched the clause; a reviewer found it by reading. Before the paid run, give each new "in" or "out" one item that falls the other way without it. Not a check because no tool can tell which clause an item tests.
+
+### Questions meant to separate two variants need a run of the simpler one before they are frozen
+
+#247, 2026-12-22. Seven questions of the regulation eval were chosen because their answer needs a second provision that only the graph should find. Search alone answered all seven, twice: the model knows the law and searches for what the reference would have given. They can no longer show a gain. Before freezing such questions, run the simpler variant on them for a few cents and keep those it fails at least sometimes. Not a check because it needs a paid run and a judgement.

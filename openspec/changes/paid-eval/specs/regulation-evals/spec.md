@@ -22,7 +22,7 @@ A Gradle task outside both gates SHALL ask the dataset's questions with the real
 - **THEN** it refuses, and no question is asked
 
 ### Requirement: Runs are saved and can go on
-Each question SHALL be saved as it ends, with its question, outcome, claims, citations with their text, lookups, tokens, cost, time and verdict. Grading a complete saved run SHALL need no key and make no model call. An incomplete one SHALL need a key and ask only the questions it lacks or that ended in an error, and SHALL write no table while one is open. A run SHALL NOT go on with another model, variant, prompt version or run limit than it started with. A chosen few questions SHALL be askable without a change to the results table.
+Each question SHALL be saved as it ends, with its answer, citations with their text, lookups, tokens, cost, time and verdict. Grading a complete saved run SHALL need no key and call no model. An incomplete one SHALL need a key, ask only the questions it lacks or that ended in an error, and write no table while one is open. It SHALL NOT go on with another model, variant, prompt version or run limit. A chosen few questions SHALL be askable without a change to the results table.
 
 #### Scenario: Changed label
 - **WHEN** a label changes and a complete saved run is graded again

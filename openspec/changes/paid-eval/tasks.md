@@ -18,5 +18,5 @@
 
 ## 4. After the review
 
-- [ ] 4.1 Two questions with the real model, read by hand
-- [ ] 4.2 The full run, the token budget set from it, results and known failures in the README, each run and its cost on the issue
+- [x] 4.1 Two questions with the real model, read by hand
+- [x] 4.2 The full run, the token budget set from it, results and known failures in the README, each run and its cost on the issue
