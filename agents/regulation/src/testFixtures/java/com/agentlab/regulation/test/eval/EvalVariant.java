@@ -11,7 +11,10 @@ public enum EvalVariant {
   GRAPH(
       Set.of("search_provisions", "look_up_term"),
       Set.of("read_provision"),
-      Set.of("follow_references", "look_up_term"));
+      Set.of("follow_references", "look_up_term")),
+  LANGGRAPH(Set.of(), Set.of(), Set.of());
+
+  public static final List<EvalVariant> COMPARED = List.of(ONE_SEARCH, SEARCH, GRAPH);
 
   private final Set<String> beginsWith;
   private final Set<String> goesOnWith;

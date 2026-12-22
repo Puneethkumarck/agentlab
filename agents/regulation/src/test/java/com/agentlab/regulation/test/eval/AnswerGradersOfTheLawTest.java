@@ -342,6 +342,27 @@ class AnswerGradersOfTheLawTest {
   }
 
   @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      nullValues = "none",
+      value = {
+        "look_up_term follow_references|none",
+        "search_provisions read_provision|none",
+        "read_provision|path: the first lookup is read_provision, not one of [look_up_term,"
+            + " search_provisions]",
+      })
+  void shouldHoldLangGraphToThePathOfTheGraph(String tools, String expected) {
+    // given
+    var grader = new PathGrader(EvalVariant.LANGGRAPH);
+
+    // when
+    var failure = grader.failure(CASE, lookingUp(List.of(tools.split(" "))));
+
+    // then
+    assertThat(failure.orElse(null)).isEqualTo(expected);
+  }
+
+  @ParameterizedTest
   @MethodSource("paths")
   void shouldHoldTheLookupsToThePathOfTheVariant(List<String> tools, String expected) {
     // given

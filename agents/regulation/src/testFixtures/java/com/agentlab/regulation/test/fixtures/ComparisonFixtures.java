@@ -55,7 +55,7 @@ public final class ComparisonFixtures {
 
   public static List<Path> threeSavedRunsOfEachVariant(
       Path directory, Map<String, String> settings) {
-    return Stream.of(EvalVariant.values())
+    return EvalVariant.COMPARED.stream()
         .flatMap(variant ->
             IntStream.rangeClosed(1, 3)
                 .mapToObj(
@@ -113,7 +113,7 @@ public final class ComparisonFixtures {
         switch (variant) {
           case ONE_SEARCH -> List.<ToolCall>of();
           case SEARCH -> List.of(new ToolCall("search_provisions", Map.of()));
-          case GRAPH -> List.of(new ToolCall("look_up_term", Map.of()));
+          case GRAPH, LANGGRAPH -> List.of(new ToolCall("look_up_term", Map.of()));
         };
     return new CaseRun(
         "ANSWERED",

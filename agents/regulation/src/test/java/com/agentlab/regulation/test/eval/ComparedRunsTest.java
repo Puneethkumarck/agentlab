@@ -57,6 +57,21 @@ class ComparedRunsTest {
   }
 
   @Test
+  void shouldRefuseARunOfAVariantThatIsNotCompared() {
+    // given
+    var folders = new ArrayList<>(threeSavedRunsOfEachVariant(directory));
+    folders.add(savedRun(directory.resolve("other"), EvalVariant.LANGGRAPH, SETTINGS, 3));
+    var file = directory.resolve("comparison.md");
+
+    // when / then
+    assertThatThrownBy(() -> eval.compare(folders, file))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage(
+            "The comparison takes no runs of langgraph, only of [one-search, search, graph]");
+    assertThat(Files.exists(file)).isFalse();
+  }
+
+  @Test
   void shouldRefuseARunNamedTwice() {
     // given
     var folders = new ArrayList<>(threeSavedRunsOfEachVariant(directory));

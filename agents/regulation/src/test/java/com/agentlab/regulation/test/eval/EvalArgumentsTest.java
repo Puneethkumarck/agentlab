@@ -44,7 +44,7 @@ class EvalArgumentsTest {
   }
 
   @ParameterizedTest
-  @CsvSource({"one-search, ONE_SEARCH", "search, SEARCH", "graph, GRAPH"})
+  @CsvSource({"one-search, ONE_SEARCH", "search, SEARCH", "graph, GRAPH", "langgraph, LANGGRAPH"})
   void shouldTakeTheVariantItIsGiven(String name, EvalVariant variant) {
     // when
     var arguments = EvalArguments.parse(List.of("--variant=" + name), NEW, true);
