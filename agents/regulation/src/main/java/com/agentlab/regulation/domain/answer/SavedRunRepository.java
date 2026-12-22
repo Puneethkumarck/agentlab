@@ -13,4 +13,6 @@ public interface SavedRunRepository {
   void end(RunHold hold, AnswerRun outcome);
 
   void free(RunHold hold);
+
+  int deleteOlderThan(int days);
 }

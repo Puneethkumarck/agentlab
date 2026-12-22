@@ -1,13 +1,19 @@
 package com.agentlab.regulation.test.config;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
 import com.agentlab.platform.test.postgres.TestDatabase;
 
+import java.time.Duration;
 import java.util.List;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 public final class SavedRunRows {
+
+  private static final Duration PATIENCE = Duration.ofSeconds(10);
 
   private final JdbcClient database;
 
@@ -87,6 +93,48 @@ public final class SavedRunRows {
         .param(id)
         .query(Integer.class)
         .single();
+  }
+
+  public void add(String id, int daysOld) {
+    database
+        .sql(
+            """
+            INSERT INTO regulation.saved_run (id, question_hash, versions, begun_at)
+            VALUES (?, '', '', now() - ? * interval '1 day')
+            """)
+        .param(id)
+        .param(daysOld)
+        .update();
+  }
+
+  public void free(String id) {
+    database
+        .sql("UPDATE regulation.saved_run SET held_by = NULL, held_until = NULL WHERE id = ?")
+        .param(id)
+        .update();
+  }
+
+  public List<String> jobsThatTookTheLock() {
+    return database.sql("SELECT name FROM regulation.shedlock").query(String.class).list();
+  }
+
+  public int releasedRuns() {
+    return database
+        .sql("SELECT count(*) FROM regulation.lg4jthreadtag")
+        .query(Integer.class)
+        .single();
+  }
+
+  public void awaitOnly(String... ids) {
+    await()
+        .atMost(PATIENCE)
+        .untilAsserted(() ->
+            assertThat(
+                    database
+                        .sql("SELECT id FROM regulation.saved_run ORDER BY id")
+                        .query(String.class)
+                        .list())
+                .containsExactly(ids));
   }
 
   public void letTheLeaseRunOut(String id) {

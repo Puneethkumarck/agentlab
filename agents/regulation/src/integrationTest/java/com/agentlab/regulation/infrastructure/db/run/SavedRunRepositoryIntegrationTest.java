@@ -271,4 +271,78 @@ class SavedRunRepositoryIntegrationTest extends RegulationIntegrationTest {
     // then
     assertThat(repository.find(ID)).contains(RUN.stillGoing());
   }
+
+  @Test
+  void shouldDeleteAnOldRunWithItsSteps() throws Exception {
+    // given
+    repository.begin(RUN, FIRST);
+    steps.save(FIRST);
+    repository.end(FIRST, OUTCOME);
+    steps.makeOld(ID, 31);
+
+    // when
+    var deleted = repository.deleteOlderThan(30);
+
+    // then
+    assertThat(deleted).isOne();
+    assertThat(repository.find(ID)).isEmpty();
+    assertThat(steps.rowsOfTheLibrary()).isZero();
+  }
+
+  @Test
+  void shouldKeepARunThatIsNotOldEnough() throws Exception {
+    // given
+    repository.begin(RUN, FIRST);
+    steps.save(FIRST);
+    repository.free(FIRST);
+    steps.makeOld(ID, 29);
+
+    // when
+    var deleted = repository.deleteOlderThan(30);
+
+    // then
+    assertThat(deleted).isZero();
+    assertThat(repository.find(ID)).contains(RUN);
+    assertThat(steps.count()).isOne();
+  }
+
+  @Test
+  void shouldKeepAnOldRunThatIsStillGoing() {
+    // given
+    repository.begin(RUN, FIRST);
+    steps.makeOld(ID, 31);
+
+    // when
+    var deleted = repository.deleteOlderThan(30);
+
+    // then
+    assertThat(deleted).isZero();
+    assertThat(repository.find(ID)).contains(RUN.stillGoing());
+  }
+
+  @Test
+  void shouldKeepAnOldRunWhoseLeaseHasOnlyJustRunOut() {
+    // given
+    repository.begin(RUN, FIRST_AT_ITS_END);
+    steps.makeOld(ID, 31);
+
+    // when
+    var deleted = repository.deleteOlderThan(30);
+
+    // then
+    assertThat(deleted).isZero();
+  }
+
+  @Test
+  void shouldDeleteAnOldRunWhoseLeaseRanOutMoreThanADayAgo() {
+    // given
+    repository.begin(RUN, new RunHold(ID, FIRST.holder(), Duration.ofHours(-25)));
+    steps.makeOld(ID, 31);
+
+    // when
+    var deleted = repository.deleteOlderThan(30);
+
+    // then
+    assertThat(deleted).isOne();
+  }
 }

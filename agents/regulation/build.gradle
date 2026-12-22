@@ -20,6 +20,8 @@ dependencies {
   implementation libs.langgraph4j.core
   implementation libs.langgraph4j.postgres.saver
   implementation libs.langgraph4j.spring.ai
+  implementation libs.shedlock.spring
+  implementation libs.shedlock.jdbc
   annotationProcessor libs.spring.boot.configuration.processor
 
   testImplementation project(':platform-test')
@@ -32,6 +34,7 @@ dependencies {
   testFixturesApi libs.wiremock.standalone
   testFixturesImplementation libs.jackson.yaml
   testFixturesImplementation libs.spring.jdbc
+  testFixturesImplementation libs.awaitility
   testFixturesImplementation libs.langgraph4j.core
   testFixturesImplementation libs.langgraph4j.postgres.saver
   testFixturesImplementation libs.spring.boot.starter.jooq

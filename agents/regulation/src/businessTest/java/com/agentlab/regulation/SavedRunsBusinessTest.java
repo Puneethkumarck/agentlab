@@ -68,6 +68,7 @@ class SavedRunsBusinessTest extends BusinessTest {
     assertThat(response).isEqualTo(answered(response.runId(), TEST_CITED));
     assertThat(rows.stepsOf(response.runId().toString()))
         .containsExactly("__START__", "ask", "look-up", "ask", "look-up");
+    assertThat(rows.releasedRuns()).isZero();
   }
 
   @Test

@@ -34,6 +34,7 @@ class SchemaIntegrationTest extends RegulationIntegrationTest {
             "regulation.reference",
             "regulation.defined_term",
             "regulation.saved_run",
+            "regulation.shedlock",
             "regulation.lg4jthread",
             "regulation.lg4jthreadtag",
             "regulation.lg4jcheckpoint",

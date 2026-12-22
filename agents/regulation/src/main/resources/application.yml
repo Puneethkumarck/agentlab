@@ -73,6 +73,8 @@ regulation:
     token-budget: 60000
     timeout: 120s
   saved-runs:
+    # Days from the start of a run until it is deleted, with its question. From 1 to 3650.
+    keep-days: 30
     # An ID is held for the run's timeout and this long, from each saved step on, and a crashed run
     # frees it only then. A step whose model calls take longer can lose the ID to a second request.
     lease-margin: 2m
@@ -80,3 +82,8 @@ regulation:
 application:
   api:
     error-docs-url: https://github.com/Puneethkumarck/agentlab/blob/main/agents/regulation/ERRORS.md
+  schedule:
+    # Old saved runs are deleted when the agent starts and once a day, whatever the variant.
+    deleteOldRuns:
+      initial-delay: PT0S
+      fixed-delay: PT24H

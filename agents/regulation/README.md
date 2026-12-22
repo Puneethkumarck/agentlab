@@ -320,7 +320,9 @@ The last two are the graph. With `REGULATION_VARIANT=search` the agent has only 
 - An ID whose run is still going is refused, on every instance of the agent, so two runs never mix. After a crash the ID stays held for up to 4 minutes (the run's timeout and `regulation.saved-runs.lease-margin`), and then the run can go on.
 - An ID that belongs to another question, or to other acts, is refused. So is any ID while another variant is in use.
 
-Without an ID, the run is saved under its `runId`, which then works as a `savedRunId` too. A question that the guard stops is not saved. Saved runs hold the question, what was looked up and the answer, and nothing deletes them yet ([#313](https://github.com/Puneethkumarck/agentlab/issues/313)).
+Without an ID, the run is saved under its `runId`, which then works as a `savedRunId` too. A question that the guard stops is not saved.
+
+**How long questions are kept.** A saved run holds the question, what was looked up and the answer. The agent deletes it, with all its steps, 30 days after it began: it looks for old runs when it starts and once a day, in every variant. `regulation.saved-runs.keep-days` changes the number of days, from 1 to 3,650. A run that is still going is left until the next look. This does not cover the logs. With `AGENTLAB_OTLP_ENABLED=true`, every variant also sends the text of its model calls, questions included and personal data masked, to the log store, which keeps it for its own time ([ADR-0002](../../docs/adr/0002-large-run-payloads-as-log-records.md)).
 
 A question longer than the search takes is searched for by its beginning. The setting `regulation.one-search.provisions` holds the number of provisions. It is 20, the most that the search returns, because [the first 20 hold more of what an answer needs than the first 5](evals/retrieval-report.md), and their text is still at most about 29,000 characters.
 

@@ -1,5 +1,6 @@
 package com.agentlab.regulation.infrastructure.db.run;
 
+import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.BEGUN_AT;
 import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.HELD_BY;
 import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.HELD_UNTIL;
 import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.ID;
@@ -7,7 +8,9 @@ import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.OUTCOM
 import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.QUESTION_HASH;
 import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.RUNS;
 import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.VERSIONS;
+import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.before;
 import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.endOf;
+import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.isFreeFor;
 import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.isHeldBy;
 import static com.agentlab.regulation.infrastructure.db.run.SavedRunTable.isOpenTo;
 import static org.jooq.impl.DSL.currentOffsetDateTime;
@@ -24,6 +27,7 @@ import com.agentlab.regulation.domain.exceptions.SavedRunTakenException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import java.time.Duration;
 import java.util.Optional;
 
 import org.jooq.DSLContext;
@@ -38,6 +42,8 @@ import org.springframework.stereotype.Component;
 public class SavedRunRepositoryAdapter implements SavedRunRepository {
 
   private static final Field<Boolean> IS_GOING = field(HELD_UNTIL.gt(currentOffsetDateTime()));
+
+  private static final Duration GRACE_AFTER_A_LEASE = Duration.ofDays(1);
 
   private final DSLContext database;
 
@@ -123,6 +129,15 @@ public class SavedRunRepositoryAdapter implements SavedRunRepository {
           hold.lease(),
           failure);
     }
+  }
+
+  @Override
+  public int deleteOlderThan(int days) {
+    return database
+        .deleteFrom(RUNS)
+        .where(BEGUN_AT.lt(before(Duration.ofDays(days))))
+        .and(isFreeFor(GRACE_AFTER_A_LEASE))
+        .execute();
   }
 
   private RuntimeException refusalOf(SavedRun run) {
