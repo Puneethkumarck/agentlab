@@ -33,7 +33,8 @@ public record TurnProperties(
   public record Prompt(
       @NotBlank String systemVersion,
       @NotBlank String turnVersion,
-      @NotBlank String summaryVersion) {}
+      @NotBlank String summaryVersion,
+      @NotBlank String memoryCheckVersion) {}
 
   public record Compaction(int aboveTokens, int turnsKept) {
 

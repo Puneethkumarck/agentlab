@@ -42,7 +42,7 @@ class TurnHandlerTest {
   private static final CurrentMemories CURRENT = memories(2);
   private static final TurnProperties PROPERTIES =
       new TurnProperties(
-          new TurnProperties.Prompt("v1", "v1", "v1"),
+          new TurnProperties.Prompt("v1", "v1", "v1", "v1"),
           new TurnProperties.Run(8, 60_000, Duration.ofMinutes(2)),
           new TurnProperties.Compaction(12_000, 4),
           Duration.ofMinutes(1));

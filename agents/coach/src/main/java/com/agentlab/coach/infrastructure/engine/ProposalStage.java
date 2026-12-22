@@ -22,13 +22,15 @@ import org.springframework.stereotype.Component;
 class ProposalStage {
 
   private final MemoryRules rules;
+  private final MemoryCheckStage check;
   private final Guardrails guardrails;
   private final AuditLog audit;
 
   MemoryDecision decide(
       RunContext run, LearnerMessage message, CurrentMemories current, List<Proposal> proposals) {
-    var decision =
+    var byCode =
         rules.decide(message, current, proposals, text -> guardrails.passesOutput(run, text));
+    var decision = check.check(run, byCode);
     decision.refused().forEach(refused -> audit.record(event(run, refused)));
     return decision;
   }
