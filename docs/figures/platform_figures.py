@@ -156,7 +156,7 @@ def whole_picture():
 
 
 def road():
-    f = Figure("docs/images/road", 1000, 400, "Thirteen agents as stops on a road: 1 and 3 are built, 2, 4 and 5 are partly built, 6 to 13 are planned")
+    f = Figure("docs/images/road", 1000, 400, "Thirteen agents as stops on a road: 1, 3 and 4 are built, 2 and 5 are partly built, 6 to 13 are planned")
     stops = [("Research\nassistant", "lens"), ("Stablecoin\nnews desk", "doc"), ("Team\nSlack agent", "chats"),
              ("Regulation\nRAG", "book"), ("Study\ncoach", "brain"), ("Deep\nresearch", "lens"), ("Data\nanalyst", "chart"),
              ("Crypto MCP\nserver", "plug"), ("Investment\ncommittee", "people"), ("KYC\nonboarding", "shield"),
@@ -165,7 +165,7 @@ def road():
     f.add(f'<path d="M74 80H926Q985 80 985 175Q985 270 926 270H216" fill="none" stroke="{MUTED}" '
           'stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>')
     for number, ((title, icon), (x, y)) in enumerate(zip(stops, places), 1):
-        role = {1: "agent", 2: "data", 3: "agent", 4: "data", 5: "data"}.get(number, "plain")
+        role = {1: "agent", 2: "data", 3: "agent", 4: "agent", 5: "data"}.get(number, "plain")
         f.circle(x, y, 38, role)
         f.icon(icon, x - 20, y - 20, 0.67, role)
         f.add(f'<circle cx="{x + 30}" cy="{y - 30}" r="14" fill="{INK}"/>')
