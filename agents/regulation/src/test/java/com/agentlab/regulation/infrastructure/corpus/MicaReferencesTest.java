@@ -41,28 +41,29 @@ class MicaReferencesTest {
   @CsvSource(
       delimiter = '|',
       value = {
-        "17(4)|35",
+        "17(4)|16;18;20;21;24;35;41;42",
         "58(3)|22;23;24(3)",
         "49(6)|46",
         "48(1)|50;53",
-        "35(1)|67(3)",
-        "111(1)(d)|65;66;67;68;69;70;71;72;73;74;75;76;77;78;79;80;81;82;83",
-        "133(1)|131;132",
-        "4(5)|4(3)",
+        "35(1)|35(1)(b);35(1)(b);35(1)(c);67(3)",
+        "4(5)|59;4(3)",
         "56(1)|43(1)",
         "55|Title III, Chapter 6;46(2);47(3)",
         "54|Directive 2009/110/EC: Article 7(1)",
         "54(b)|38(1)",
-        "35(2)|Regulation (EU) No 575/2013: Articles 26 to 30;Regulation (EU) No 575/2013: Article 36;"
-            + "Regulation (EU) No 575/2013: Article 46(4);Regulation (EU) No 575/2013: Article 48",
+        "133(1)|131;132",
+        "111(1)(d)|59;60;64;65;66;67;68;69;70;71;72;73;74;75;76;77;78;79;80;81;82;83",
         "50(1)|Directive 2009/110/EC: Article 12",
+        "35(2)|35(1);Regulation (EU) No 575/2013: Articles 26 to 30;"
+            + "Regulation (EU) No 575/2013: Article 36;Regulation (EU) No 575/2013: Article 46(4);"
+            + "Regulation (EU) No 575/2013: Article 48",
       })
   void shouldLeadWhereTheLawSays(String from, String targets) {
     // when
     var references = writtenFrom(mica, from);
 
     // then
-    assertThat(references).contains(targets.split(";"));
+    assertThat(references).containsExactly(targets.split(";"));
   }
 
   @Test
