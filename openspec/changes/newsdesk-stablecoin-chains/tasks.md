@@ -6,5 +6,5 @@
 
 ## 2. Runs
 
-- [ ] 2.1 The development day once and the fixture days once, all six variants; results in the README
+- [x] 2.1 The development day once and the fixture days once, all six variants; results in the README
 - [ ] 2.2 The model replies recorded again, with the owner's approval

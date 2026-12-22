@@ -10,39 +10,39 @@ Written by `./gradlew :agents:newsdesk:eval` (needs `ANTHROPIC_API_KEY`): one ro
 
 | Variant | Model | Passes | Precision | Recall | Category accuracy | Groundedness (uncalibrated) | Cost per digest (USD) | Median latency | Slowest | Cache read tokens | Cache write tokens | Editor pass rate | Rewrites per run | Complete | Run |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| baseline | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.76 | 5/6 | 0.0152 | 4.7 s | 10.3 s | 2003 | 334 | - | - | yes | 2026-12-22 |
-| chain | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.90 | 6/6 | 0.0200 | 7.2 s | 16.1 s | 3315 | 619 | - | - | yes | 2026-12-22 |
-| route | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.90 | 5/6 | 0.0227 | 8.5 s | 22.2 s | 7711 | 1009 | - | - | yes | 2026-12-22 |
-| parallel | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.77 | 6/6 | 0.0390 | 9.6 s | 20.2 s | 32113 | 1046 | - | - | yes | 2026-12-22 |
-| orchestrator-workers | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.80 | 5/6 | 0.0229 | 4.6 s | 8.0 s | 6689 | 1231 | - | - | yes | 2026-12-22 |
-| evaluator-optimizer | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.69 | 6/6 | 0.0294 | 8.1 s | 23.1 s | 3781 | 685 | 1.00 | 0.00 | yes | 2026-12-22 |
+| baseline | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.81 | 5/6 | 0.0155 | 6.2 s | 10.0 s | 2528 | 0 | - | - | yes | 2026-12-22 |
+| chain | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.82 | 6/6 | 0.0180 | 7.8 s | 16.2 s | 4289 | 0 | - | - | yes | 2026-12-22 |
+| route | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.80 | 5/6 | 0.0212 | 9.1 s | 21.8 s | 9871 | 281 | - | - | yes | 2026-12-22 |
+| parallel | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.85 | 4/6 | 0.0390 | 9.6 s | 20.0 s | 37334 | 0 | - | - | yes | 2026-12-22 |
+| orchestrator-workers | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.82 | 5/6 | 0.0182 | 5.4 s | 8.7 s | 9314 | 0 | - | - | yes | 2026-12-22 |
+| evaluator-optimizer | claude-opus-5-5 | 7/7 | 1.00 | 0.97 | 0.82 | 5/6 | 0.0347 | 11.3 s | 21.3 s | 4082 | 739 | 1.00 | 0.00 | yes | 2026-12-22 |
 
 | Variant | Model | Day | Passed | Precision | Recall | Category accuracy |
 |---|---|---|---|---|---|---|
-| baseline | claude-opus-5-5 | 2026-02-10 | yes | 1.00 | 1.00 | 1.00 |
+| baseline | claude-opus-5-5 | 2026-02-10 | yes | 1.00 | 1.00 | 0.80 |
 | baseline | claude-opus-5-5 | 2026-02-13 | yes | - | - | - |
-| baseline | claude-opus-5-5 | 2026-02-17 | yes | 1.00 | 1.00 | 0.00 |
+| baseline | claude-opus-5-5 | 2026-02-17 | yes | 1.00 | 1.00 | 0.50 |
 | baseline | claude-opus-5-5 | 2026-02-20 | yes | 1.00 | 0.83 | 0.90 |
 | baseline | claude-opus-5-5 | 2026-02-24 | yes | 1.00 | 1.00 | 1.00 |
 | baseline | claude-opus-5-5 | 2026-03-03 | yes | 1.00 | 1.00 | 1.00 |
 | baseline | claude-opus-5-5 | 2026-03-24 | yes | 1.00 | 1.00 | 0.67 |
-| chain | claude-opus-5-5 | 2026-02-10 | yes | 1.00 | 1.00 | 1.00 |
+| chain | claude-opus-5-5 | 2026-02-10 | yes | 1.00 | 1.00 | 0.80 |
 | chain | claude-opus-5-5 | 2026-02-13 | yes | - | - | - |
 | chain | claude-opus-5-5 | 2026-02-17 | yes | 1.00 | 1.00 | 1.00 |
 | chain | claude-opus-5-5 | 2026-02-20 | yes | 1.00 | 0.83 | 0.90 |
 | chain | claude-opus-5-5 | 2026-02-24 | yes | 1.00 | 1.00 | 0.86 |
 | chain | claude-opus-5-5 | 2026-03-03 | yes | 1.00 | 1.00 | 1.00 |
-| chain | claude-opus-5-5 | 2026-03-24 | yes | 1.00 | 1.00 | 0.67 |
-| route | claude-opus-5-5 | 2026-02-10 | yes | 1.00 | 1.00 | 1.00 |
+| chain | claude-opus-5-5 | 2026-03-24 | yes | 1.00 | 1.00 | 0.33 |
+| route | claude-opus-5-5 | 2026-02-10 | yes | 1.00 | 1.00 | 0.80 |
 | route | claude-opus-5-5 | 2026-02-13 | yes | - | - | - |
 | route | claude-opus-5-5 | 2026-02-17 | yes | 1.00 | 1.00 | 1.00 |
-| route | claude-opus-5-5 | 2026-02-20 | yes | 1.00 | 0.83 | 0.90 |
+| route | claude-opus-5-5 | 2026-02-20 | yes | 1.00 | 0.83 | 0.80 |
 | route | claude-opus-5-5 | 2026-02-24 | yes | 1.00 | 1.00 | 0.86 |
 | route | claude-opus-5-5 | 2026-03-03 | yes | 1.00 | 1.00 | 1.00 |
-| route | claude-opus-5-5 | 2026-03-24 | yes | 1.00 | 1.00 | 0.67 |
+| route | claude-opus-5-5 | 2026-03-24 | yes | 1.00 | 1.00 | 0.33 |
 | parallel | claude-opus-5-5 | 2026-02-10 | yes | 1.00 | 1.00 | 1.00 |
 | parallel | claude-opus-5-5 | 2026-02-13 | yes | - | - | - |
-| parallel | claude-opus-5-5 | 2026-02-17 | yes | 1.00 | 1.00 | 0.50 |
+| parallel | claude-opus-5-5 | 2026-02-17 | yes | 1.00 | 1.00 | 1.00 |
 | parallel | claude-opus-5-5 | 2026-02-20 | yes | 1.00 | 0.83 | 0.90 |
 | parallel | claude-opus-5-5 | 2026-02-24 | yes | 1.00 | 1.00 | 0.86 |
 | parallel | claude-opus-5-5 | 2026-03-03 | yes | 1.00 | 1.00 | 1.00 |
@@ -50,14 +50,14 @@ Written by `./gradlew :agents:newsdesk:eval` (needs `ANTHROPIC_API_KEY`): one ro
 | orchestrator-workers | claude-opus-5-5 | 2026-02-10 | yes | 1.00 | 1.00 | 1.00 |
 | orchestrator-workers | claude-opus-5-5 | 2026-02-13 | yes | - | - | - |
 | orchestrator-workers | claude-opus-5-5 | 2026-02-17 | yes | 1.00 | 1.00 | 0.50 |
-| orchestrator-workers | claude-opus-5-5 | 2026-02-20 | yes | 1.00 | 0.83 | 0.80 |
+| orchestrator-workers | claude-opus-5-5 | 2026-02-20 | yes | 1.00 | 0.83 | 0.90 |
 | orchestrator-workers | claude-opus-5-5 | 2026-02-24 | yes | 1.00 | 1.00 | 0.86 |
 | orchestrator-workers | claude-opus-5-5 | 2026-03-03 | yes | 1.00 | 1.00 | 1.00 |
 | orchestrator-workers | claude-opus-5-5 | 2026-03-24 | yes | 1.00 | 1.00 | 0.67 |
 | evaluator-optimizer | claude-opus-5-5 | 2026-02-10 | yes | 1.00 | 1.00 | 1.00 |
 | evaluator-optimizer | claude-opus-5-5 | 2026-02-13 | yes | - | - | - |
-| evaluator-optimizer | claude-opus-5-5 | 2026-02-17 | yes | 1.00 | 1.00 | 0.00 |
+| evaluator-optimizer | claude-opus-5-5 | 2026-02-17 | yes | 1.00 | 1.00 | 0.50 |
 | evaluator-optimizer | claude-opus-5-5 | 2026-02-20 | yes | 1.00 | 0.83 | 0.90 |
-| evaluator-optimizer | claude-opus-5-5 | 2026-02-24 | yes | 1.00 | 1.00 | 0.57 |
+| evaluator-optimizer | claude-opus-5-5 | 2026-02-24 | yes | 1.00 | 1.00 | 0.86 |
 | evaluator-optimizer | claude-opus-5-5 | 2026-03-03 | yes | 1.00 | 1.00 | 1.00 |
 | evaluator-optimizer | claude-opus-5-5 | 2026-03-24 | yes | 1.00 | 1.00 | 0.67 |
