@@ -125,6 +125,20 @@ public final class EvalCaseFixtures {
         Duration.ofSeconds(1));
   }
 
+  public static CaseRun failed(String cost) {
+    return new CaseRun(
+        "ERROR",
+        null,
+        List.of(),
+        List.of(),
+        List.of(),
+        List.of(),
+        List.of(JudgeFixtures.AGENT_MODEL),
+        TokenUsage.NONE,
+        new BigDecimal(cost),
+        Duration.ofSeconds(1));
+  }
+
   public static CaseRun timed(boolean answered, String cost, long millis) {
     return new CaseRun(
         answered ? "ANSWERED" : "STOPPED",

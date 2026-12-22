@@ -1,5 +1,13 @@
 package com.agentlab.regulation.test.fixtures;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.containing;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
+
+import com.agentlab.platform.test.wiremock.AnthropicStubs;
+import com.agentlab.platform.test.wiremock.SharedWireMock;
+import com.github.tomakehurst.wiremock.stubbing.StubMapping;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.toolUse;
 import static java.util.stream.Collectors.joining;
 import static lombok.AccessLevel.PRIVATE;
@@ -107,5 +115,14 @@ public final class QuestionFixtures {
 
   public static QuestionResponse ended(UUID runId, RunOutcome outcome, String code) {
     return QuestionResponse.builder().outcome(outcome).errorCode(code).runId(runId).build();
+  }
+
+  public static StubMapping failQuestion(String question) {
+    return SharedWireMock.server()
+        .stubFor(
+            post(urlPathEqualTo(AnthropicStubs.MESSAGES_PATH))
+                .withRequestBody(containing(question))
+                .atPriority(1)
+                .willReturn(aResponse().withStatus(400)));
   }
 }

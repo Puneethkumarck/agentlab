@@ -6,10 +6,13 @@ import static com.agentlab.regulation.test.fixtures.EvalFixtures.measured;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.eval.CaseResult;
+import com.agentlab.platform.eval.CaseResult.ModelSwitch;
+import com.agentlab.platform.eval.CaseResult.ModelSwitch.Status;
 import com.agentlab.platform.eval.EvalReport;
 import com.agentlab.regulation.test.eval.KeyedQuestion.Kind;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -44,19 +47,24 @@ class AnswerResultsTableTest {
                     measured("0.20", 9_000, 40),
                     List.of("must cite: lantern:2", "path: a | b")),
                 new CaseResult(
-                    evalCase("three", "NOT_FOUND"), measured("0.03", 2_000, 20), List.of())));
+                    evalCase("three", "NOT_FOUND"),
+                    measured("0.03", 2_000, 20),
+                    List.of(),
+                    null,
+                    Map.of(),
+                    new ModelSwitch(Status.NOT_RERUN, BigDecimal.ZERO))));
     var calls = Map.of("one", 2, "two", 6, "three", 3);
     var file = folder.resolve("results.md");
 
     // when
-    AnswerResultsTable.write(file, report, key, calls, LocalDate.parse("2026-12-22"));
+    AnswerResultsTable.write(file, report, key, calls, new BigDecimal("0.5"), LocalDate.parse("2026-12-22"));
 
     // then
     assertThat(Files.readString(file))
         .contains(
-            "| opus | search | 2/3 (67%) | 0/1 (0%) | - | 0.1100 | 3 | 2000 | 9000 | 20.0 s | 2026-12-22 |",
-            "| opus | search | one | direct | no | yes | 0.1000 | 2 | 1000 | 10.0 s | - |",
-            "| opus | search | two | second-provision | yes | no | 0.2000 | 6 | 9000 | 40.0 s | must cite: lantern:2; path: a / b |",
-            "| opus | search | three | not-found | no | yes | 0.0300 | 3 | 2000 | 20.0 s | - |");
+            "| opus | search | 2/3 (67%) | 0/1 (0%) | - | 1 | 0.1100 | 0.5000 | 3 | 2000 | 9000 | 20.0 s | 2026-12-22 |",
+            "| opus | search | one | direct | no | yes | no | 0.1000 | 2 | 1000 | 10.0 s | - |",
+            "| opus | search | two | second-provision | yes | no | no | 0.2000 | 6 | 9000 | 40.0 s | must cite: lantern:2; path: a / b |",
+            "| opus | search | three | not-found | no | yes | yes | 0.0300 | 3 | 2000 | 20.0 s | - |");
   }
 }

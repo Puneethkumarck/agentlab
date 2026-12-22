@@ -3,6 +3,7 @@ package com.agentlab.platform.eval.test.support;
 import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.answer;
 import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.answered;
 import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.datasetOf;
+import static com.agentlab.platform.eval.test.fixtures.EvalCaseFixtures.failed;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
@@ -15,7 +16,9 @@ import com.agentlab.platform.eval.JudgeVerdict;
 import com.agentlab.platform.eval.JudgeVerdict.Result;
 import com.agentlab.platform.eval.test.support.SavedRun.About;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
@@ -52,16 +55,63 @@ class SavedRunTest {
   }
 
   @Test
-  void shouldNameTheCasesItLacksAndWhatItHasCost() {
-    // given
-    var dataset = datasetOf(answered("one"), answered("two"));
-
+  void shouldNameTheCasesItLacks() {
     // when
-    var missing = saved.missing(dataset);
+    var missing = saved.missing(datasetOf(answered("one"), answered("two")));
 
     // then
     assertThat(missing).containsExactly(answered("two"));
-    assertThat(saved.spent(dataset)).isEqualByComparingTo(first.spent());
+  }
+
+  @Test
+  void shouldAddUpWhatItHasCost() {
+    // when
+    var spent = saved.spent(datasetOf(answered("one"), answered("two")));
+
+    // then
+    assertThat(spent).isEqualByComparingTo("0.25");
+  }
+
+  @Test
+  void shouldStillLackACaseThatEndedInAnError() {
+    // given
+    saved.save(new CaseResult(answered("two"), failed("0.10"), List.of()));
+
+    // when
+    var missing = saved.missing(datasetOf(answered("one"), answered("two")));
+
+    // then
+    assertThat(missing).containsExactly(answered("two"));
+  }
+
+  @Test
+  void shouldCountWhatAFailedAttemptCost() {
+    // given
+    saved.save(new CaseResult(answered("two"), failed("0.10"), List.of()));
+    saved.save(new CaseResult(answered("two"), failed("0.05"), List.of()));
+    saved.save(second);
+
+    // when
+    var spent = saved.spent(datasetOf(answered("one"), answered("two")));
+
+    // then
+    assertThat(spent).isEqualByComparingTo("0.40");
+  }
+
+  @Test
+  void shouldReadARunSavedBeforeItHadSettings() throws IOException {
+    // given
+    Files.writeString(
+        folder.resolve("run.json"),
+        """
+        {"model": "opus", "systemPrompt": "v2", "day": "2026-12-20"}
+        """);
+
+    // when
+    var about = saved.about();
+
+    // then
+    assertThat(about).isEqualTo(new About("opus", "v2", LocalDate.parse("2026-12-20")));
   }
 
   @Test

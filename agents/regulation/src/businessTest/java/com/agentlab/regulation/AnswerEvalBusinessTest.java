@@ -2,6 +2,7 @@ package com.agentlab.regulation;
 
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.claims;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.failQuestion;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.notFound;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.read;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.searchFor;
@@ -13,6 +14,7 @@ import com.agentlab.platform.eval.CostCapExceededException;
 import com.agentlab.platform.test.wiremock.AnthropicStubs;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.regulation.test.eval.AnswerEval;
+import com.agentlab.regulation.test.eval.EvalArguments;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -64,8 +66,8 @@ class AnswerEvalBusinessTest {
         OPUS, Stream.of(BEFORE_SALE, RECORD, INTEREST).flatMap(Stream::of).toArray(String[]::new));
     anthropic.stubConversationFor(
         SONNET,
-        endTurn("{\"verdict\":\"pass\",\"reason\":\"The point says so.\"}"),
-        endTurn("{\"verdict\":\"fail\",\"reason\":\"Not said.\"}"));
+        endTurn("{\"verdict\":\"fail\",\"reason\":\"Not said.\"}"),
+        endTurn("{\"verdict\":\"pass\",\"reason\":\"The point says so.\"}"));
   }
 
   @Test
@@ -83,9 +85,9 @@ class AnswerEvalBusinessTest {
         .containsExactly(List.of(), List.of("must cite: lantern:2(2)"), List.of());
     assertThat(Files.readString(evals.resolve("results.md")))
         .contains(
-            "| claude-opus-5-5 | search | 2/3 (67%) | 0/1 (0%) | 1/2 | 0.0021 | 3 | 360 | 360 |",
-            "| claude-opus-5-5 | search | before-sale | direct | no | yes | 0.0016 | 2 | 240 |",
-            "| claude-opus-5-5 | search | interest | not-found | no | yes | 0.0024 | 3 | 360 |");
+            "| claude-opus-5-5 | search | 2/3 (67%) | 0/1 (0%) | 1/2 | 0 | 0.0021 | 0.0072 | 3 | 360 | 360 |",
+            "| claude-opus-5-5 | search | before-sale | direct | no | yes | no | 0.0016 | 2 | 240 |",
+            "| claude-opus-5-5 | search | interest | not-found | no | yes | no | 0.0024 | 3 | 360 |");
     assertThat(anthropic.messageRequestsFor(SONNET).getFirst().get("messages").toString())
         .contains(
             "A keeper tests each paper lantern before its sale. [0]",
@@ -96,7 +98,8 @@ class AnswerEvalBusinessTest {
   @Test
   void shouldGradeASavedRunAgainWithoutAModel() throws IOException {
     // given
-    var saved = new AnswerEval(evals, CORPUS).ask(run, List.of(), SCRIPTED_MODEL);
+    var eval = new AnswerEval(evals, CORPUS);
+    eval.run(new EvalArguments(run, List.of(), true), SCRIPTED_MODEL);
     var key = evals.resolve("must-cite.yaml");
     Files.writeString(
         key,
@@ -106,13 +109,15 @@ class AnswerEvalBusinessTest {
             .replace("lantern:2(2)", "lantern:3(1)(b)(ii)")
             .replace("a person who sells", "the name"));
     SharedWireMock.server().resetAll();
-    var eval = new AnswerEval(evals, CORPUS);
+    var relabelled = new AnswerEval(evals, CORPUS);
 
     // when
-    var report = eval.grade(eval.ask(saved.folder(), List.of(), SCRIPTED_MODEL));
+    relabelled.run(new EvalArguments(run, List.of(), false));
 
     // then
-    assertThat(report.passRate()).isEqualTo(1);
+    assertThat(Files.readString(evals.resolve("results.md")))
+        .contains("| claude-opus-5-5 | search | 3/3 (100%) |")
+        .doesNotContain("2/3 (67%)");
     assertThat(anthropic.messageRequests()).isEmpty();
   }
 
@@ -121,15 +126,32 @@ class AnswerEvalBusinessTest {
     // given
     var eval = new AnswerEval(evals, CORPUS);
     eval.ask(run, List.of("before-sale", "record"), SCRIPTED_MODEL);
-    var before = anthropic.messageRequestsFor(OPUS).size();
+    SharedWireMock.server().resetRequests();
 
     // when
-    var saved = eval.ask(run, List.of(), SCRIPTED_MODEL);
+    var report = eval.run(new EvalArguments(run, List.of(), true), SCRIPTED_MODEL);
 
     // then
-    assertThat(before).isEqualTo(5);
-    assertThat(anthropic.messageRequestsFor(OPUS)).hasSize(8);
-    assertThat(eval.grade(saved).results()).hasSize(3);
+    assertThat(anthropic.messageRequestsFor(OPUS)).hasSize(3);
+    assertThat(report.orElseThrow().results()).hasSize(3);
+  }
+
+  @Test
+  void shouldNotGoOnWithoutAKey() {
+    // given
+    var eval = new AnswerEval(evals, CORPUS);
+    eval.ask(run, List.of("before-sale", "record"), SCRIPTED_MODEL);
+
+    // when
+    var thrown =
+        catchThrowable(
+            () -> eval.run(new EvalArguments(run, List.of(), false), SCRIPTED_MODEL));
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("ANTHROPIC_API_KEY")
+        .hasMessageContaining("[interest]");
   }
 
   @Test
@@ -138,10 +160,11 @@ class AnswerEvalBusinessTest {
     var eval = new AnswerEval(evals, CORPUS);
 
     // when
-    var saved = eval.ask(run, List.of("before-sale"), SCRIPTED_MODEL);
+    var report = eval.run(new EvalArguments(run, List.of("before-sale"), true), SCRIPTED_MODEL);
 
     // then
-    assertThat(saved.folder().resolve("before-sale.case.json")).exists();
+    assertThat(report).isEmpty();
+    assertThat(run.resolve("before-sale.case.json")).exists();
     assertThat(evals.resolve("results.md")).doesNotExist();
   }
 
@@ -188,7 +211,8 @@ class AnswerEvalBusinessTest {
     eval.ask(run, List.of("before-sale"), SCRIPTED_MODEL);
 
     // when
-    var thrown = catchThrowable(() -> eval.ask(run, List.of(), SCRIPTED_MODEL));
+    var thrown =
+        catchThrowable(() -> eval.run(new EvalArguments(run, List.of(), true), SCRIPTED_MODEL));
 
     // then
     assertThat(thrown).isInstanceOf(CostCapExceededException.class);
@@ -198,21 +222,37 @@ class AnswerEvalBusinessTest {
   }
 
   @Test
-  void shouldCountAQuestionThatCouldNotBeAskedAsFailed() {
+  void shouldGoOnAfterAQuestionThatFailsAndWriteNoTable() {
     // given
-    SharedWireMock.server().resetAll();
-    anthropic.stubFailure(400);
+    failQuestion("What does the record of a keeper show?");
     var eval = new AnswerEval(evals, CORPUS);
 
     // when
-    var report = eval.grade(eval.ask(run, List.of(), SCRIPTED_MODEL));
+    var thrown =
+        catchThrowable(() -> eval.run(new EvalArguments(run, List.of(), true), SCRIPTED_MODEL));
 
     // then
-    assertThat(report.results())
-        .extracting(result -> result.failures().getFirst())
-        .containsExactly(
-            "outcome: expected ANSWERED, got ERROR",
-            "outcome: expected ANSWERED, got ERROR",
-            "outcome: expected NOT_FOUND, got ERROR");
+    assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("[record]");
+    assertThat(run.resolve("interest.case.json")).exists();
+    assertThat(evals.resolve("results.md")).doesNotExist();
+  }
+
+  @Test
+  void shouldAskAFailedQuestionAgain() {
+    // given
+    var failure = failQuestion("What does the record of a keeper show?");
+    var eval = new AnswerEval(evals, CORPUS);
+    eval.ask(run, List.of(), SCRIPTED_MODEL);
+    SharedWireMock.server().removeStub(failure);
+    SharedWireMock.server().resetScenarios();
+    anthropic.stubConversationFor(OPUS, RECORD);
+
+    // when
+    var report = eval.run(new EvalArguments(run, List.of(), true), SCRIPTED_MODEL);
+
+    // then
+    assertThat(report.orElseThrow().results())
+        .extracting(result -> result.run().outcome())
+        .containsExactly("ANSWERED", "ANSWERED", "NOT_FOUND");
   }
 }

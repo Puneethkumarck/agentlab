@@ -68,6 +68,17 @@ public final class EvalFixtures {
         0);
   }
 
+  public static CaseRun citing(String one, String oneText, String other, String otherText) {
+    return run(
+        "ANSWERED",
+        "A claim. [0, 1]",
+        List.of(new SourceEvidence(0, one, oneText), new SourceEvidence(1, other, otherText)),
+        List.of(),
+        new TokenUsage(0, 0, 0, 0),
+        "0",
+        0);
+  }
+
   public static CaseRun saying(String text) {
     return run("ANSWERED", text, List.of(), List.of(), new TokenUsage(0, 0, 0, 0), "0", 0);
   }
