@@ -28,7 +28,7 @@ Each reference SHALL belong to the deepest provision whose own text holds it, an
 - **THEN** the reference belongs to the point, and not also to its paragraph and article
 
 ### Requirement: A reference is resolved from where it stands
-A paragraph named without an article SHALL be one of the same article, and a point named without a paragraph one of the same paragraph, or of the same article when that has no numbered paragraphs. "That Article", "that paragraph" and "that point" SHALL mean the last one of that kind named before it in the same provision. A title or chapter SHALL be resolved to that division of the act, not to each article in it.
+A paragraph named without an article SHALL be one of the same article, and a point named without a paragraph one of the same paragraph, or of the same article when that has no numbered paragraphs. A title or chapter SHALL be resolved to that division of the act, not to each article in it.
 
 #### Scenario: Paragraph of the same article
 - **WHEN** Article 4(2) says "paragraph 1" or "paragraph 1 of this Article"
@@ -38,12 +38,15 @@ A paragraph named without an article SHALL be one of the same article, and a poi
 - **WHEN** an article in Title III says "this Title", or another says "Title III, Chapter 6"
 - **THEN** it refers to that title or chapter
 
+### Requirement: "That" names the last one before it
+"That Article", "that paragraph" and "that point" SHALL mean the last one of that kind named before it in the same numbered paragraph, its points included, or in the same article when that has no numbered paragraphs.
+
 #### Scenario: That article
 - **WHEN** a text says "Article 17 … paragraph 1 of that Article"
 - **THEN** the second reference is to `17(1)`
 
 ### Requirement: Articles of other acts are never taken for the act's own
-An act named after a list or range SHALL govern everything in it. "That Regulation" and "that Directive" SHALL mean the last act of that kind named before it in the same provision. A reference to an act the corpus does not hold SHALL be kept with that act's number and the place in it. An act SHALL be recognised as held by its official identifier in the manifest. In text that an article adds to another law, a reference that names no act SHALL not be resolved to the act being read.
+An act named after a list or range SHALL govern everything in it. "That Regulation" and "that Directive" SHALL mean the last act of that kind named before it in the same numbered paragraph. A reference to an act the corpus does not hold SHALL be kept with that act's number and the place in it. An act SHALL be recognised as held by its official identifier in the manifest. In text that an article adds to another law, a reference that names no act SHALL not be resolved to the act being read.
 
 #### Scenario: Outside act
 - **WHEN** a text says "Articles 10 to 14 of Regulation (EU) No 1093/2010"

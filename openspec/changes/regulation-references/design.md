@@ -18,6 +18,7 @@ A wrong relation is a wrong answer in law (agent ADR-0001), so a missing one, re
 - **The act is settled before the provisions.** The reader first looks for the act after the list, then resolves everything in the list in it.
 - **Outside references keep the act's number and the place in it.** When #251 adds the e-money directive, its identifier in the manifest makes the same references resolve with no change to the reader.
 - **A division is a target of its own.** Resolving "this Title" to each of its articles would put some 20 general mentions among the incoming references of every one of them.
+- **"That Regulation" is looked up in the whole numbered paragraph**, in reading order. Article 110a names an act in point (a) and says "that Regulation" in point (b)(iii). A new paragraph starts afresh.
 - **References are read from the provisions' own text**, not from the file's markup, so the US act's parser (#252) can reuse what does not depend on EU wording.
 - **The reader is in `infrastructure/corpus`** beside the parser; `Reference`, `DefinedTerm` and `Division` are domain types.
 - **Terms are found by their form** ("‘term’ or ‘other form’ means"), not by article number, because another act defines its terms elsewhere.

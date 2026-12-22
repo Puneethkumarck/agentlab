@@ -28,7 +28,10 @@ class ReferenceReportTest {
                 reference(0, "Articles 1 and 5", new ToProvision(address("shop:1"))),
                 reference(0, "Articles 1 and 5", new ToProvision(address("shop:5"))),
                 reference(20, "this Title", new ToDivision("shop", "Title II")),
-                reference(40, "Article 7 of Directive 2014/65/EU", new ToOutsideAct("Directive 2014/65/EU", "Article 7")),
+                reference(
+                    40,
+                    "Article 7 of Directive 2014/65/EU",
+                    new ToOutsideAct("Directive 2014/65/EU", "Article 7")),
                 reference(80, "Annex V", new ToAnnex("Annex V")),
                 reference(99, "Article 5 | thereof", new NotUnderstood())),
             List.of(new DefinedTerm("PL", address("shop:2(1)"))));
@@ -37,10 +40,13 @@ class ReferenceReportTest {
             7,
             "a tester",
             List.of(
-                new CheckedReference("shop:4(1)", 13, "Article 5", List.of("shop:1", "shop:5"), List.of()),
+                new CheckedReference(
+                    "shop:4(1)", 13, "Article 5", List.of("shop:1", "shop:5"), List.of()),
                 new CheckedReference("shop:4(1)", 99, "Article 5", List.of("shop:5"), List.of()),
-                new CheckedReference("shop:4(1)", 20, "this Title", List.of("Title II"), List.of("Title I")),
-                new CheckedReference("shop:4(1)", 300, "Article 9", List.of("nothing"), List.of())));
+                new CheckedReference(
+                    "shop:4(1)", 20, "this Title", List.of("Title II"), List.of("Title I")),
+                new CheckedReference(
+                    "shop:4(1)", 300, "Article 9", List.of("nothing"), List.of())));
 
     // when
     var text = new ReferenceReport(List.of(act), check).asMarkdown();

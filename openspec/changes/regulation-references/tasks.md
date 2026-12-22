@@ -9,13 +9,13 @@
 
 ## 2. Storing
 
-- [ ] 2.1 Migration and repository adapter, integration tests first; the parser's version raised
+- [x] 2.1 Migration and repository adapter, integration tests first; the parser's version raised
 
 ## 3. The report
 
-- [ ] 3.1 The report as text, test-first; the `referenceReport` task; a test that the committed file is current
-- [ ] 3.2 The 40 drawn with a seed, labelled by a fresh agent from the text alone, compared, and wrong ones fixed or listed
+- [x] 3.1 The report as text, test-first; the `referenceReport` task; a test that the committed file is current
+- [x] 3.2 The 40 drawn with a seed, labelled by a fresh agent from the text alone, compared, and wrong ones fixed or listed
 
 ## 4. Telling the reader
 
-- [ ] 4.1 `CONTEXT.md` (Division), README, `harness.md`
+- [x] 4.1 `CONTEXT.md` (Division), README, `harness.md`

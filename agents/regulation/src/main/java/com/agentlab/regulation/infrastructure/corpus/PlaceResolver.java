@@ -29,7 +29,7 @@ class PlaceResolver {
   private final List<Named> namedBefore = new ArrayList<>();
   private final List<String> actsBefore = new ArrayList<>();
 
-  private record Named(NamedPlace place, String text, List<ReferenceTarget> targets) {}
+  private record Named(NamedPlace place, List<ReferenceTarget> targets) {}
 
   private record Source(ProvisionAddress address, String line, boolean quoted) {}
 
@@ -52,7 +52,7 @@ class PlaceResolver {
       for (var place : places.orElse(List.of())) {
         var text = line.substring(place.start(), place.end());
         var targets = targets(place, source);
-        namedBefore.add(new Named(place, text, targets));
+        namedBefore.add(new Named(place, targets));
         targets.forEach(
             target -> references.add(new Reference(from, lineStart + place.start(), text, target)));
         rememberActs(line.substring(actsRead, place.end()));

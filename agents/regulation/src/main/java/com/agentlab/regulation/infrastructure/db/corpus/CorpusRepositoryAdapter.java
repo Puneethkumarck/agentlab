@@ -37,7 +37,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class CorpusRepositoryAdapter implements CorpusRepository {
 
-  private static final String SCHEMA = "regulation";
+  static final String SCHEMA = "regulation";
   private static final long STORING = 0x4147_4c5f_5245_4700L;
 
   private static final Table<Record> CORPUS = table(name(SCHEMA, "corpus"));
@@ -102,6 +102,7 @@ public class CorpusRepositoryAdapter implements CorpusRepository {
     transaction.deleteFrom(ACTS).execute();
     IntStream.range(0, acts.size())
         .forEach(position -> insert(transaction, position, acts.get(position)));
+    StructureRows.insertAll(transaction, acts.stream().map(SearchableAct::act).toList());
     transaction
         .insertInto(CORPUS)
         .set(HASH, hash)

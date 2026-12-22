@@ -18,12 +18,16 @@ _Avoid_: knowledge base, dataset, library
 One addressable piece of an act: an article or section, a paragraph, or a point. A provision sits inside the one above it, up to its act. Recitals are not held.
 _Avoid_: chunk, passage, node, clause
 
+**Division**:
+A numbered part of an act that groups articles: a title, or a chapter of a title. The law refers to divisions as a whole ("this Title"), so a reference can lead to one. It has no text of its own.
+_Avoid_: section (a US act's word for an article), part, group
+
 **Pinpoint**:
 The written address of a provision, such as "MiCA Art. 36(1)(a)" or "GENIUS Act § 4(a)(1)". Code writes it, never the model.
 _Avoid_: reference, link, citation (a citation points at a provision; the pinpoint is how it reads)
 
 **Reference**:
-A place where the text of one provision names another, in the same act or another one. It is resolved when the corpus holds the provision it names.
+A place where the text of one provision names another, in the same act or another one. It is resolved when the corpus holds the provision or division it names. One the code cannot read whole is not understood: it is reported and leads nowhere.
 _Avoid_: edge, link, citation
 
 **Outside act**:
