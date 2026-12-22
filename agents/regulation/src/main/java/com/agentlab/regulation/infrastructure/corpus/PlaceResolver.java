@@ -18,6 +18,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -25,6 +26,9 @@ import java.util.stream.Stream;
 class PlaceResolver {
 
   private static final Pattern ACT = Pattern.compile("\\b" + ActNumber.WRITTEN);
+  private static final Pattern NAMED_IN_THE_SENTENCE =
+      Pattern.compile(ACT.pattern() + "|\\bthis (?:Regulation|Directive|Decision)\\b");
+  private static final Pattern SENTENCE_END = Pattern.compile("\\. (?=\\p{Lu})");
   private static final Pattern QUOTE_OPEN = Pattern.compile("‘(?:[^’]|’(?=\\p{L}))*$");
   private static final Pattern ONE_OUTSIDE_ARTICLE =
       Pattern.compile(
@@ -94,7 +98,7 @@ class PlaceResolver {
     if (act.text().startsWith("those")) {
       return List.of();
     }
-    var name = act.is(TokenType.THAT_ACT) ? lastActLike(act.text()) : Optional.of(act.text());
+    var name = nameOf(act, sentenceBefore(place, source.line()));
     if (name.isEmpty() || !standsAlone(place)) {
       return List.of();
     }
@@ -105,6 +109,33 @@ class PlaceResolver {
                 new ToOutsideAct(
                     shortName(name.get()),
                     source.line().substring(place.start(), place.endBeforeAct()))));
+  }
+
+  private Optional<String> nameOf(Token act, String sentenceBefore) {
+    if (act.is(TokenType.THEREOF)) {
+      return lastNamedInTheSentence(sentenceBefore);
+    }
+    return act.is(TokenType.THAT_ACT) ? lastActLike(act.text()) : Optional.of(act.text());
+  }
+
+  private static String sentenceBefore(NamedPlace place, String line) {
+    var start =
+        SENTENCE_END
+            .matcher(line)
+            .results()
+            .map(MatchResult::end)
+            .filter(end -> end <= place.start())
+            .reduce(0, Math::max);
+    return line.substring(start, place.start());
+  }
+
+  private static Optional<String> lastNamedInTheSentence(String sentence) {
+    return NAMED_IN_THE_SENTENCE
+        .matcher(sentence)
+        .results()
+        .map(MatchResult::group)
+        .reduce((earlier, later) -> later)
+        .filter(name -> !name.startsWith("this"));
   }
 
   private static boolean standsAlone(NamedPlace place) {
@@ -196,13 +227,15 @@ class PlaceResolver {
         var above = reached.getFirst();
         var children =
             listed(place.levels().get(level), label -> Optional.of(childOf(above, label)));
-        var areOfThisLevel =
-            children.stream()
-                .allMatch(child -> held.isParagraph(child) == (level == TokenType.PARAGRAPH));
+        var areOfThisLevel = children.stream().allMatch(child -> isNamedAs(level, child));
         reached = areOfThisLevel ? children : List.of();
       }
     }
     return reached;
+  }
+
+  private boolean isNamedAs(TokenType level, ProvisionAddress named) {
+    return level == TokenType.PARAGRAPH ? isInAParagraph(named) : !held.isParagraph(named);
   }
 
   private List<ProvisionAddress> listed(

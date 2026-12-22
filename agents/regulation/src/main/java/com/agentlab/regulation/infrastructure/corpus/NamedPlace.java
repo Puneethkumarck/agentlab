@@ -32,14 +32,16 @@ record NamedPlace(
           TokenType.COMMA,
           TokenType.TO);
   private static final Set<TokenType> ACTS =
-      Set.of(TokenType.ACT, TokenType.THIS_ACT, TokenType.THAT_ACT);
+      Set.of(TokenType.ACT, TokenType.THIS_ACT, TokenType.THAT_ACT, TokenType.THEREOF);
 
   private static final String LIST = "[nli](?:[&,>][nli])*";
   private static final String SUBPARAGRAPH = "(?:,s)*";
+  private static final String SUBPARAGRAPH_BUT_NOT_OF_THE_NEXT = "(?:,s(?!fA))*";
   private static final String POINTS = "O" + LIST + SUBPARAGRAPH;
   private static final String PARAGRAPHS = "P" + LIST + SUBPARAGRAPH + "(?:," + POINTS + ")?";
   private static final String ARTICLES =
-      "A" + LIST + SUBPARAGRAPH + "(?:," + PARAGRAPHS + "|," + POINTS + ")?";
+      "A" + LIST + SUBPARAGRAPH_BUT_NOT_OF_THE_NEXT + "(?:," + PARAGRAPHS + "|," + POINTS + ")?";
+  private static final String NAMED_BY_SUBPARAGRAPH = "sf(?:" + ARTICLES + "|" + PARAGRAPHS + ")";
   private static final String TITLES = "T" + LIST + "(?:,C" + LIST + ")?";
   private static final String OTHERS = "C" + LIST + "|S(?:," + POINTS + ")?|X(?:" + LIST + ")?|h|v";
   private static final String CONTAINER =
@@ -57,12 +59,14 @@ record NamedPlace(
   private static final Pattern PLACE =
       Pattern.compile(
           "(?:"
-              + String.join("|", ARTICLES, PARAGRAPHS, POINTS, TITLES, OTHERS)
+              + String.join(
+                  "|", ARTICLES, PARAGRAPHS, POINTS, NAMED_BY_SUBPARAGRAPH, TITLES, OTHERS)
               + ")"
               + "(?:,?(?:y,?)?[f>]"
               + CONTAINER
               + ")*"
-              + SUBPARAGRAPH);
+              + SUBPARAGRAPH_BUT_NOT_OF_THE_NEXT
+              + "z?");
 
   static Optional<List<NamedPlace>> allIn(Stretch stretch) {
     var codes = stretch.codes();

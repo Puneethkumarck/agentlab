@@ -10,12 +10,13 @@ import java.util.regex.Pattern;
 enum TokenType {
   UNKNOWN_SOURCE(
       'u',
-      "TFEU\\b|TEU\\b|thereof\\b|(?:of|(?<=\\bAnnex [IVX]{1,5} )to) (?:(?:the|its|their) )?(?:same |said )?"
+      "TFEU\\b|TEU\\b|(?:of|(?<=\\bAnnex [IVX]{1,5} )to) (?:(?:the|its|their) )?(?:same |said )?"
           + "(?!"
           + ActNumber.WRITTEN
           + "|(?:Article|Title|Chapter|Annex|Section)(?:s|es)?\\b)"
           + "\\p{Lu}\\p{L}*(?: \\p{Lu}\\p{L}*)*(?: \\d+(?:/\\d+)*(?:/\\p{Lu}+)?)?"),
   ACT('R', ActNumber.WRITTEN),
+  THEREOF('z', "thereof\\b"),
   THIS_ACT('r', "this (?:Regulation|Directive|Decision)\\b"),
   THAT_ACT('q', "(?:that|those) (?:Regulation|Directive|Decision)s?\\b"),
   THIS_PROVISION('w', "this (?:Article|paragraph|point|subparagraph)\\b"),

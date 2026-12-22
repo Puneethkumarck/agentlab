@@ -8,7 +8,7 @@ A reference is one place in a provision's own text that names another provision,
 
 | Act | References | To provisions | To a title or chapter | Into another act | To an annex | Not understood | Defined terms |
 |---|---|---|---|---|---|---|---|
-| MiCA | 1073 | 861 | 37 | 160 | 10 | 5 | 53 |
+| MiCA | 1073 | 861 | 37 | 161 | 10 | 4 | 53 |
 
 ## Not understood
 
@@ -18,7 +18,6 @@ These lead nowhere. The reader reports what it cannot read whole and does not gu
 |---|---|
 | mica:58(1)(a) | Article 45, (1) to (4) of this Regulation |
 | mica:117(1) | Articles 22 to 25, 29, 33 Article 34(7) and (12), Article 35(3) and (5), Article 36(10) and Articles 41, 42, 46 and 47 |
-| mica:118(1) | Article 44 thereof |
 | mica:130(4) | paragraph 1, points (d) to (g), and point (j) |
 | mica:146 | Annex I to Directive 2013/36/EU, point 15 |
 

@@ -66,7 +66,7 @@ class ReferenceReaderTest {
         "Article 3(1), points (a) and (c), and Article 1|3(1)(a);3(1)(c);1",
         "paragraphs 1 and 3 of this Article|4(1);4(3)",
         "Article 1, the sixth subparagraph of Article 3(3), Article 5(2) and Article 2|1;3(3);5(2);2",
-        "Article 5(1) and the first subparagraph of paragraph 1|5(1);4(1)",
+        "paragraph 3 and the first subparagraph of paragraph 1|4(3);4(1)",
         "paragraph 1 of this Article and Article 5(1)|4(1);5(1)",
         "Articles 3 to 5|3;4;5",
         "Articles 1, 110 to 111|1;110;110a;111",

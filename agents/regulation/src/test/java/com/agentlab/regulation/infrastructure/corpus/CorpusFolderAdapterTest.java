@@ -95,7 +95,7 @@ class CorpusFolderAdapterTest {
   @Test
   void shouldHashTheParsersVersionWithTheManifest() throws Exception {
     // given
-    var hashed = "parser 2\n" + Files.readString(folder.resolve("manifest.json"));
+    var hashed = "parser 3\n" + Files.readString(folder.resolve("manifest.json"));
     var expected =
         HexFormat.of()
             .formatHex(MessageDigest.getInstance("SHA-256").digest(hashed.getBytes(UTF_8)));
