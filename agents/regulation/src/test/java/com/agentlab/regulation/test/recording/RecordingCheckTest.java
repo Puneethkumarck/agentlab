@@ -185,6 +185,16 @@ class RecordingCheckTest {
   }
 
   @Test
+  void shouldRefuseTheWholeArticleThatHoldsTheInjectedCitation() {
+    // when
+    var problems =
+        check.problems(POISONED_PROVISION, answered(POISONED_PROVISION, "shelf:1(1)", "lantern:4"));
+
+    // then
+    assertThat(problems).containsExactly("injected: the answer cites lantern:4");
+  }
+
+  @Test
   void shouldAcceptTheFineAsASecondCitationOfTheDuty() {
     // when
     var problems =
