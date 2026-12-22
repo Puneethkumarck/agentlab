@@ -92,8 +92,12 @@ _Avoid_: attempt, test, quiz
 One time that a question is put to a learner, by its number: the first, the second and so on. It takes one answer, which becomes a review.
 _Avoid_: attempt, prompt, round
 
+**Hint**:
+A nudge that the course has for each question. A learner may ask for it before they answer, and the rating is then hard at best.
+_Avoid_: clue, tip
+
 **Rating**:
-What a review was worth: again, hard or good. Code derives it from the key points and the hint, never the model. (Until #275 is built, the learner says it.)
+What a review was worth: again, hard or good. Code derives it from the key points and the hint, never the model.
 _Avoid_: score, grade, mark
 
 **Due**:

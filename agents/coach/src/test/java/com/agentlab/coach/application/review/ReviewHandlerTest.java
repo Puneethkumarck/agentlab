@@ -1,19 +1,24 @@
 package com.agentlab.coach.application.review;
 
+import static com.agentlab.coach.test.fixtures.AnswerFixtures.question;
 import static com.agentlab.coach.test.fixtures.CourseFixtures.kiteCourse;
 import static com.agentlab.coach.test.fixtures.ReviewFixtures.review;
 import static com.agentlab.coach.test.fixtures.SessionFixtures.ADA;
 import static com.agentlab.coach.test.fixtures.SessionFixtures.MONDAY;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 
-import com.agentlab.coach.domain.exceptions.QuestionAlreadyAnsweredException;
+import com.agentlab.coach.domain.review.AnswerMarker;
+import com.agentlab.coach.domain.review.AnswerResult;
 import com.agentlab.coach.domain.review.Asking;
+import com.agentlab.coach.domain.review.MarkedAnswer;
+import com.agentlab.coach.domain.review.MarkingRun;
 import com.agentlab.coach.domain.review.NextQuestion;
 import com.agentlab.coach.domain.review.QuestionReviews;
 import com.agentlab.coach.domain.review.Rating;
 import com.agentlab.coach.domain.review.ReviewRepository;
+import com.agentlab.platform.run.RunId;
+import com.agentlab.platform.run.RunOutcome;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -29,55 +34,77 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class ReviewHandlerTest {
 
-  private static final Duration A_WEEK = Duration.ofDays(7);
+  private static final String ANSWER = "The leaves.";
 
   @Mock private ReviewRepository reviews;
+  @Mock private ReviewRecorder recorder;
+  @Mock private AnswerMarker marker;
   private ReviewHandler handler;
 
   @BeforeEach
   void aWeekAfterMonday() {
-    handler =
-        new ReviewHandler(kiteCourse(), reviews, Clock.fixed(MONDAY.plus(A_WEEK), ZoneOffset.UTC));
+    var clock = Clock.fixed(MONDAY.plus(Duration.ofDays(7)), ZoneOffset.UTC);
+    handler = new ReviewHandler(kiteCourse(), reviews, recorder, marker, clock);
   }
 
   @Test
   void shouldGiveTheQuestionThatIsDue() {
     // given
-    var sign = kiteCourse().concept("wind").questions().getFirst();
     given(reviews.all(ADA)).willReturn(List.of(review("wind-sign", 1, Rating.GOOD, Duration.ZERO)));
 
     // when
     var next = handler.next(ADA);
 
     // then
-    assertThat(next).isEqualTo(new NextQuestion.Asked(new Asking("wind", sign, 2)));
+    assertThat(next)
+        .isEqualTo(new NextQuestion.Asked(new Asking("wind", question("wind-sign"), 2)));
   }
 
   @Test
-  void shouldStoreAReviewAndGiveTheReviewsOfItsQuestion() {
+  void shouldGiveTheHint() {
     // given
-    var first = review("wind-sign", 1, Rating.GOOD, Duration.ZERO);
-    var other = review("wind-steady", 1, Rating.GOOD, Duration.ZERO);
-    var second = review("wind-sign", 2, Rating.HARD, A_WEEK);
-    given(reviews.allToAnswer(ADA)).willReturn(List.of(first, other));
-    given(reviews.add(second)).willReturn(true);
+    given(recorder.showHint(ADA, "wind-sign", 1)).willReturn("Look at a tree.");
 
     // when
-    var reviewed = handler.answer(ADA, "wind-sign", 2, Rating.HARD);
+    var hint = handler.hint(ADA, "wind-sign", 1);
 
     // then
-    assertThat(reviewed).isEqualTo(new QuestionReviews(List.of(first, second)));
+    assertThat(hint).isEqualTo("Look at a tree.");
   }
 
   @Test
-  void shouldRefuseTheSecondOfTwoAnswersAtOnce() {
+  void shouldRecordAnAnswerThatWasMarked() {
     // given
-    given(reviews.allToAnswer(ADA)).willReturn(List.of());
-    given(reviews.add(review("wind-sign", 1, Rating.GOOD, A_WEEK))).willReturn(false);
+    var marked = new MarkingRun.Marked(RunId.random(), new MarkedAnswer(List.of(), List.of("L")));
+    var reviewed =
+        new AnswerResult.Reviewed(
+            marked.runId(),
+            marked.answer(),
+            false,
+            new QuestionReviews(List.of(review("wind-sign", 1, Rating.AGAIN, Duration.ZERO))));
+    given(recorder.open(ADA, "wind-sign", 1)).willReturn(question("wind-sign"));
+    given(marker.mark(question("wind-sign"), ANSWER)).willReturn(marked);
+    given(recorder.record(ADA, "wind-sign", 1, marked)).willReturn(reviewed);
 
-    // when / then
-    assertThatThrownBy(() -> handler.answer(ADA, "wind-sign", 1, Rating.GOOD))
-        .isInstanceOf(QuestionAlreadyAnsweredException.class)
-        .hasMessage("Asking 1 of the question wind-sign has its answer already");
+    // when
+    var result = handler.answer(ADA, "wind-sign", 1, ANSWER);
+
+    // then
+    assertThat(result).isEqualTo(reviewed);
+  }
+
+  @Test
+  void shouldRecordNothingWhenTheRunStopped() {
+    // given
+    var runId = RunId.random();
+    given(recorder.open(ADA, "wind-sign", 1)).willReturn(question("wind-sign"));
+    given(marker.mark(question("wind-sign"), ANSWER))
+        .willReturn(new MarkingRun.Stopped(runId, RunOutcome.TIMEOUT));
+
+    // when
+    var result = handler.answer(ADA, "wind-sign", 1, ANSWER);
+
+    // then
+    assertThat(result).isEqualTo(new AnswerResult.NotReviewed(runId, RunOutcome.TIMEOUT));
   }
 }

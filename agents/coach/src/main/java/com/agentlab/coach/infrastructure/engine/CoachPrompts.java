@@ -2,9 +2,11 @@ package com.agentlab.coach.infrastructure.engine;
 
 import static java.util.stream.Collectors.joining;
 
+import com.agentlab.coach.application.config.MarkingProperties;
 import com.agentlab.coach.application.config.TurnProperties;
 import com.agentlab.coach.domain.course.Concept;
 import com.agentlab.coach.domain.course.Course;
+import com.agentlab.coach.domain.course.Question;
 import com.agentlab.coach.domain.memory.CurrentMemories;
 import com.agentlab.coach.domain.memory.NewMemory;
 import com.agentlab.coach.domain.session.LearnerMessage;
@@ -40,10 +42,12 @@ class CoachPrompts {
   private static final String COURSE_SLOT = "%COURSE%";
   private static final String CONCEPTS_SLOT = "%CONCEPTS%";
   private static final String MEMORY_CHECK = "coach-memory-check";
+  private static final String MARKING = "coach-marking";
   private static final Pattern SLOT = Pattern.compile("%(MEMORIES|EARLIER_TURNS|MESSAGE)%");
 
   private final PromptRegistry prompts;
   private final TurnProperties properties;
+  private final MarkingProperties marking;
   private final Course course;
 
   String system() {
@@ -90,6 +94,32 @@ class CoachPrompts {
         new SystemMessage(
             prompts.load(MEMORY_CHECK, properties.prompt().memoryCheckVersion()).text()),
         new UserMessage(tagged("proposals", proposals)));
+  }
+
+  List<Message> marking(Question question, String answer) {
+    var keyPoints =
+        IntStream.range(0, question.keyPoints().size())
+            .mapToObj(index ->
+                fenced(
+                    "key_point number=\"%d\"".formatted(index + 1),
+                    question.keyPoints().get(index)))
+            .collect(joining("\n"));
+    return List.of(
+        new SystemMessage(
+            prompts
+                .load(MARKING, marking.promptVersion())
+                .text()
+                .replace(COURSE_SLOT, course.title())),
+        new UserMessage(
+            String.join(
+                "\n",
+                fenced("question", question.text()),
+                tagged("key_points", keyPoints),
+                fenced("answer", answer))));
+  }
+
+  String markingVersion() {
+    return MARKING + "@" + marking.promptVersion();
   }
 
   String versions() {

@@ -1,14 +1,15 @@
 package com.agentlab.coach.test.config;
 
 import com.agentlab.coach.api.model.AnswerQuestionRequest;
-import com.agentlab.coach.api.model.AnswerQuestionRequest.OwnRating;
+import com.agentlab.coach.api.model.AnswerResponse;
 import com.agentlab.coach.api.model.ApiError;
 import com.agentlab.coach.api.model.ForkSessionRequest;
+import com.agentlab.coach.api.model.HintResponse;
 import com.agentlab.coach.api.model.MemoryResponse;
 import com.agentlab.coach.api.model.NextQuestionResponse;
-import com.agentlab.coach.api.model.ReviewResponse;
 import com.agentlab.coach.api.model.SendTurnRequest;
 import com.agentlab.coach.api.model.SessionResponse;
+import com.agentlab.coach.api.model.ShowHintRequest;
 import com.agentlab.coach.api.model.TurnResponse;
 
 import java.util.List;
@@ -116,19 +117,28 @@ public final class CoachClient {
         .body(NextQuestionResponse.class);
   }
 
-  public ReviewResponse answer(String learner, String question, int asking, OwnRating rating) {
-    return answering(learner, question, new AnswerQuestionRequest(asking, rating))
-        .body(ReviewResponse.class);
+  public AnswerResponse answer(String learner, String question, int asking, String answer) {
+    return post(learner, question, "answers", new AnswerQuestionRequest(asking, answer))
+        .body(AnswerResponse.class);
   }
 
   public ResponseEntity<ApiError> refusedAnswer(String learner, String question, Object request) {
-    return answering(learner, question, request).toEntity(ApiError.class);
+    return post(learner, question, "answers", request).toEntity(ApiError.class);
   }
 
-  private RestClient.ResponseSpec answering(String learner, String question, Object request) {
+  public HintResponse hint(String learner, String question, int asking) {
+    return post(learner, question, "hint", new ShowHintRequest(asking)).body(HintResponse.class);
+  }
+
+  public ResponseEntity<ApiError> refusedHint(String learner, String question, int asking) {
+    return post(learner, question, "hint", new ShowHintRequest(asking)).toEntity(ApiError.class);
+  }
+
+  private RestClient.ResponseSpec post(
+      String learner, String question, String what, Object request) {
     return client
         .post()
-        .uri("/v1/learners/{learner}/questions/{question}/reviews", learner, question)
+        .uri("/v1/learners/{learner}/questions/{question}/{what}", learner, question, what)
         .contentType(MediaType.APPLICATION_JSON)
         .body(request)
         .retrieve();

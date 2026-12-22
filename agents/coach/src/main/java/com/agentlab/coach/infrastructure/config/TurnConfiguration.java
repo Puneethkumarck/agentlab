@@ -92,6 +92,15 @@ class TurnConfiguration {
   }
 
   @Bean
+  StageCaller markingCall(
+      ChatClient.Builder builder,
+      ModelFallbackAdvisor fallback,
+      GuardAdvisor guard,
+      ModelOptionsFactory options) {
+    return new StageCaller(builder, fallback, guard, options.forMarking());
+  }
+
+  @Bean
   TokenCountEstimator tokenCountEstimator() {
     return new JTokkitTokenCountEstimator();
   }

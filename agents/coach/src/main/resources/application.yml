@@ -1,9 +1,6 @@
 spring:
-  # A rating as a number and an asking such as 1.9 are mistakes, not values to convert.
+  # An asking such as 1.9 is a mistake, not a value to convert.
   jackson:
-    datatype:
-      enum:
-        fail-on-numbers-for-enums: true
     deserialization:
       accept-float-as-int: false
   application:
@@ -70,6 +67,13 @@ coach:
       turns-kept: 4
     # A run that crashed keeps its session for its timeout and this long.
     lease-margin: 60s
+  # The check of one answer to a question: one model call, and one repair.
+  marking:
+    prompt-version: v1
+    run:
+      max-steps: 2
+      token-budget: 30000
+      timeout: 60s
 
 application:
   api:

@@ -1,6 +1,6 @@
 # Study coach (agent 5)
 
-The study coach teaches a course on building AI agents to one learner, in sessions of several turns. It replies from the course, and says so when the course does not cover something. It remembers what a learner says about themselves from one session to the next. It asks the course's questions again just before you would forget the answer. It is being built: it does not judge answers yet, so you rate yourself.
+The study coach teaches a course on building AI agents to one learner, in sessions of several turns. It replies from the course, and says so when the course does not cover something. It remembers what a learner says about themselves from one session to the next. It asks the course's questions again just before you would forget the answer. It checks your answer against the question's key points, and code turns that into a rating. It is being built: no real model has been measured yet (#278).
 
 Its [words](CONTEXT.md), [error codes](ERRORS.md), [threat model](THREAT-MODEL.md) and [decisions](docs/adr) have their own pages.
 
@@ -117,18 +117,24 @@ What a summary forgets has not been measured yet (#278).
 
 ## Answer questions
 
-Get the next question, answer it for yourself, and say how it went. Questions belong to the learner, not to a session.
+Get the next question and answer it in your own words. Questions belong to the learner, not to a session.
 
 ```sh
 curl -s localhost:8084/v1/learners/ada/questions/next
-curl -s localhost:8084/v1/learners/ada/questions/agent-loop-difference/reviews \
-  -H 'Content-Type: application/json' -d '{"asking": 1, "rating": "GOOD"}'
+curl -s localhost:8084/v1/learners/ada/questions/agent-loop-difference/hint \
+  -H 'Content-Type: application/json' -d '{"asking": 1}'
+curl -s localhost:8084/v1/learners/ada/questions/agent-loop-difference/answers \
+  -H 'Content-Type: application/json' -d '{"asking": 1, "answer": "An agent can act and look at the result."}'
 ```
 
 - **What comes next:** the question that has been due longest. When none is due, a new one, from the first concept whose needed concepts you have answered a question of. When there is none either, `nextDueAt` says when to come back.
-- **The rating** is `AGAIN` (not known), `HARD` or `GOOD`. For now it is your own; code will derive it from your answer (#275).
-- **The reply** says in `dueAt` when the question comes back: after 10 minutes at the earliest, and after a year at the latest.
+- **What the model does:** one call says for each key point of the question whether your answer makes it, and with which words. Code checks that the words are in your answer. When they are not, the model gets one more try. The model never sees a rating.
+- **What code does:** all key points is `GOOD`, all but one is `HARD`, and anything less is `AGAIN`. A question with one key point is `GOOD` or `AGAIN`.
+- **The hint** is optional. It is recorded, and the best rating for this asking is then `HARD`.
+- **The reply** has the key points you made and the ones you missed, the rating, and in `dueAt` when the question comes back: after 10 minutes at the earliest, and after a year at the latest.
 - **`asking`** is the number that came with the question. An asking takes one answer, so an answer that is sent twice counts once.
+- **When the check fails,** nothing is stored and the question stays due. The reply then has an `errorCode`. An answer that quotes an instruction to a model can also end this way, with `GUARD_TRIPPED`: say it in other words.
+- **The text of your answer is not stored.** It is in the local trace, as every prompt.
 
 **When a question comes back** is decided by [FSRS-7](docs/adr/0003-reviews-are-scheduled-by-fsrs-7-in-our-own-code.md). From your reviews, it estimates how likely you still know the answer, and asks when that falls to 90%. Only the reviews are stored; everything else is computed from them. The code is a port of `fsrs-rs`, tested against [288 steps](reference/fsrs/README.md) of the original.
 

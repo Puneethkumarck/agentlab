@@ -41,9 +41,7 @@ A learner SHALL get the hint of a question that can be asked now. It SHALL be re
 - **WHEN** a learner asks for the hint of a question that is not to be asked now
 - **THEN** the reply is a 409 with `AGL-COA-0209`
 
-## MODIFIED Requirements
-
-### Requirement: An asking is answered once
+### Requirement: An asking takes one answer
 An answer SHALL name the question and the asking. The reply SHALL say when the question comes back. A second answer to one asking, and an answer to a question that is not to be asked now, SHALL be refused, the latter before a model is called.
 
 #### Scenario: Two answers at once
@@ -58,6 +56,8 @@ An answer SHALL name the question and the asking. The reply SHALL say when the q
 - **WHEN** an answer makes no key point after several good reviews
 - **THEN** the question comes back sooner than after the last good review
 
+## MODIFIED Requirements
+
 ### Requirement: Deleting a learner deletes their reviews
 Deleting everything about a learner SHALL delete their reviews and askings.
 
@@ -68,3 +68,9 @@ Deleting everything about a learner SHALL delete their reviews and askings.
 #### Scenario: Answer beside the deletion
 - **WHEN** everything about a learner is deleted while an answer is being marked
 - **THEN** no review is stored, and the answer gets a 409 with `AGL-COA-0209`
+
+## REMOVED Requirements
+
+### Requirement: An asking is answered once
+**Reason**: Learners no longer rate themselves.
+**Migration**: "An asking takes one answer" replaces it, with an answer in words.

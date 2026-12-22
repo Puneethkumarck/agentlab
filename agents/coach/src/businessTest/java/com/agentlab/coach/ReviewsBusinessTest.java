@@ -1,12 +1,13 @@
 package com.agentlab.coach;
 
+import static com.agentlab.coach.test.fixtures.AnswerFixtures.made;
+import static com.agentlab.coach.test.fixtures.AnswerFixtures.marked;
 import static com.agentlab.coach.test.fixtures.ApiErrorFixtures.apiError;
 import static com.agentlab.coach.test.fixtures.SessionFixtures.MONDAY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import com.agentlab.coach.api.model.AnswerQuestionRequest;
-import com.agentlab.coach.api.model.AnswerQuestionRequest.OwnRating;
 import com.agentlab.coach.api.model.ApiError;
 import com.agentlab.coach.api.model.NextQuestionResponse;
 import com.agentlab.coach.api.model.NextQuestionResponse.AskedQuestionResponse;
@@ -16,6 +17,7 @@ import com.agentlab.coach.test.config.MovableClockConfiguration;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -62,10 +64,10 @@ class ReviewsBusinessTest extends BusinessTest {
   @Test
   void shouldAskEveryNewQuestionAndThenSayWhenTheNextOneIsDue() {
     // given
-    coach.answer(learner, "wind-sign", 1, OwnRating.GOOD);
-    var steady = coach.answer(learner, "wind-steady", 1, OwnRating.HARD);
+    review("wind-sign", 1, 1);
+    var steady = review("wind-steady", 1, 1);
     var beforeTheLast = coach.nextQuestion(learner);
-    coach.answer(learner, "launch-stand", 1, OwnRating.GOOD);
+    review("launch-stand", 1, 1);
 
     // when
     var next = coach.nextQuestion(learner);
@@ -78,20 +80,20 @@ class ReviewsBusinessTest extends BusinessTest {
   @Test
   void shouldAskLessOftenOverTheWeeksAndSoonAgainWhatWasForgotten() {
     // given
-    coach.answer(learner, "wind-steady", 1, OwnRating.GOOD);
-    coach.answer(learner, "launch-stand", 1, OwnRating.GOOD);
+    review("wind-steady", 1, 2);
+    review("launch-stand", 1, 1);
     var waits = new ArrayList<Duration>();
-    var last = coach.answer(learner, "wind-sign", 1, OwnRating.GOOD);
+    var last = review("wind-sign", 1, 1);
     for (var asking = 2; asking <= 4; asking++) {
       waits.add(Duration.between(last.reviewedAt(), last.dueAt()));
       clock.advance(waits.getLast());
-      last = coach.answer(learner, "wind-sign", asking, OwnRating.GOOD);
+      last = review("wind-sign", asking, 1);
     }
     var remembered = Duration.between(last.reviewedAt(), last.dueAt());
     clock.advance(remembered);
 
     // when
-    var forgotten = coach.answer(learner, "wind-sign", 5, OwnRating.AGAIN);
+    var forgotten = review("wind-sign", 5, 0);
 
     // then
     assertThat(waits.getFirst()).isBetween(Duration.ofDays(4), Duration.ofDays(5));
@@ -105,7 +107,7 @@ class ReviewsBusinessTest extends BusinessTest {
   @Test
   void shouldAskTheForgottenQuestionAgainWithItsNextNumber() {
     // given
-    var forgotten = coach.answer(learner, "wind-sign", 1, OwnRating.AGAIN);
+    var forgotten = review("wind-sign", 1, 0);
     clock.advance(Duration.ofMinutes(10));
 
     // when
@@ -118,6 +120,8 @@ class ReviewsBusinessTest extends BusinessTest {
                 .question("wind-sign")
                 .asking(1)
                 .rating("AGAIN")
+                .made(List.of())
+                .missed(List.of("Leaves move all the time"))
                 .reviewedAt(MONDAY)
                 .dueAt(MONDAY.plus(Duration.ofMinutes(10)))
                 .build());
@@ -130,7 +134,9 @@ class ReviewsBusinessTest extends BusinessTest {
   @Test
   void shouldStoreOneOfTwoAnswersToOneAsking() throws InterruptedException {
     // given
-    var request = new AnswerQuestionRequest(1, OwnRating.GOOD);
+    var request = new AnswerQuestionRequest(1, "Leaves move all the time");
+    var mark = marked(made(1, "Leaves move all the time"));
+    anthropic.stubConversation(mark, mark);
     Callable<ResponseEntity<ApiError>> answer =
         () -> coach.refusedAnswer(learner, "wind-sign", request);
     try (var requests = Executors.newVirtualThreadPerTaskExecutor()) {
@@ -142,18 +148,17 @@ class ReviewsBusinessTest extends BusinessTest {
           .extracting(Future::resultNow)
           .extracting(ResponseEntity::getStatusCode, reply -> reply.getBody().code())
           .containsExactlyInAnyOrder(
-              tuple(HttpStatus.CREATED, null), tuple(HttpStatus.CONFLICT, "AGL-COA-0208"));
+              tuple(HttpStatus.OK, null), tuple(HttpStatus.CONFLICT, "AGL-COA-0208"));
     }
   }
 
   @Test
   void shouldRefuseTheNextAskingBeforeItIsDue() {
     // given
-    coach.answer(learner, "wind-sign", 1, OwnRating.GOOD);
+    review("wind-sign", 1, 1);
 
     // when
-    var refused =
-        coach.refusedAnswer(learner, "wind-sign", new AnswerQuestionRequest(2, OwnRating.GOOD));
+    var refused = coach.refusedAnswer(learner, "wind-sign", new AnswerQuestionRequest(2, "Leaves"));
 
     // then
     assertThat(refused.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
@@ -164,13 +169,15 @@ class ReviewsBusinessTest extends BusinessTest {
                 "Conflict",
                 "Asking 2 of the question wind-sign is not to be answered now",
                 null));
+    assertThat(anthropic.messageRequests()).hasSize(1);
   }
 
   @Test
   void shouldRefuseAnAnswerToAnUnknownQuestion() {
     // when
     var refused =
-        coach.refusedAnswer(learner, "sailing", new AnswerQuestionRequest(1, OwnRating.GOOD));
+        coach.refusedAnswer(
+            learner, "sailing", new AnswerQuestionRequest(1, "Leaves move all the time"));
 
     // then
     assertThat(refused.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
@@ -182,12 +189,13 @@ class ReviewsBusinessTest extends BusinessTest {
   @ParameterizedTest
   @ValueSource(
       strings = {
-        "{\"asking\": 1, \"rating\": \"EASY\"}",
-        "{\"asking\": 1, \"rating\": 2}",
-        "{\"asking\": 1, \"rating\": \"2\"}",
-        "{\"asking\": 1.9, \"rating\": \"GOOD\"}"
+        "{\"asking\": 1}",
+        "{\"asking\": 1, \"rating\": \"GOOD\"}",
+        "{\"asking\": 1, \"answer\": \" \"}",
+        "{\"asking\": 0, \"answer\": \"Leaves\"}",
+        "{\"asking\": 1.9, \"answer\": \"Leaves\"}"
       })
-  void shouldRefuseAnAnswerThatWouldHaveToBeGuessed(String request) {
+  void shouldRefuseARequestWithoutAnAnswerInWords(String request) {
     // when
     var refused = coach.refusedAnswer(learner, "wind-sign", request);
 
@@ -200,7 +208,7 @@ class ReviewsBusinessTest extends BusinessTest {
   @Test
   void shouldForgetTheReviewsOfADeletedLearner() {
     // given
-    coach.answer(learner, "wind-sign", 1, OwnRating.GOOD);
+    review("wind-sign", 1, 1);
 
     // when
     coach.delete("/v1/learners/" + learner);

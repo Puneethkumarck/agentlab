@@ -4,6 +4,7 @@ import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.name;
 import static org.jooq.impl.DSL.table;
 
+import com.agentlab.coach.domain.review.OpenAsking;
 import com.agentlab.coach.domain.review.Rating;
 import com.agentlab.coach.domain.review.Review;
 import com.agentlab.coach.domain.review.ReviewRepository;
@@ -15,6 +16,8 @@ import lombok.RequiredArgsConstructor;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import org.jooq.DSLContext;
 import org.jooq.Field;
@@ -27,6 +30,8 @@ import org.springframework.stereotype.Component;
 public class ReviewRepositoryAdapter implements ReviewRepository {
 
   private static final Table<Record> REVIEWS = table(name("coach", "review"));
+  private static final Table<Record> ASKINGS = table(name("coach", "asking"));
+  private static final Field<Boolean> HINT_SHOWN = field(name("hint_shown"), Boolean.class);
   private static final Field<String> LEARNER = field(name("learner"), String.class);
   private static final Field<String> QUESTION = field(name("question"), String.class);
   private static final Field<Integer> NUMBER = field(name("number"), Integer.class);
@@ -74,7 +79,43 @@ public class ReviewRepositoryAdapter implements ReviewRepository {
   }
 
   @Override
+  public void open(Learner learner, String question, int asking) {
+    database
+        .insertInto(ASKINGS)
+        .set(asking(learner, question, asking, false))
+        .onConflictDoNothing()
+        .execute();
+  }
+
+  @Override
+  public void showHint(Learner learner, String question, int asking) {
+    database
+        .insertInto(ASKINGS)
+        .set(asking(learner, question, asking, true))
+        .onConflict(LEARNER, QUESTION, NUMBER)
+        .doUpdate()
+        .set(HINT_SHOWN, true)
+        .execute();
+  }
+
+  @Override
+  public Optional<OpenAsking> opened(Learner learner, String question, int asking) {
+    return database
+        .select(HINT_SHOWN)
+        .from(ASKINGS)
+        .where(LEARNER.eq(learner.name()), QUESTION.eq(question), NUMBER.eq(asking))
+        .fetchOptional(row -> new OpenAsking(row.get(HINT_SHOWN)));
+  }
+
+  @Override
   public void deleteAll(Learner learner) {
+    database.deleteFrom(ASKINGS).where(LEARNER.eq(learner.name())).execute();
     database.deleteFrom(REVIEWS).where(LEARNER.eq(learner.name())).execute();
+  }
+
+  private static Map<Field<?>, Object> asking(
+      Learner learner, String question, int number, boolean hintShown) {
+    return Map.of(
+        LEARNER, learner.name(), QUESTION, question, NUMBER, number, HINT_SHOWN, hintShown);
   }
 }

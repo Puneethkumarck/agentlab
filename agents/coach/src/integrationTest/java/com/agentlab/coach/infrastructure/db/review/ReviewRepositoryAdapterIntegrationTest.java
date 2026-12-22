@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import com.agentlab.coach.CoachIntegrationTest;
 import com.agentlab.coach.application.memory.MemoryHandler;
+import com.agentlab.coach.domain.review.OpenAsking;
 import com.agentlab.coach.domain.review.Rating;
 import com.agentlab.coach.domain.review.Review;
 import com.agentlab.coach.domain.review.ReviewRepository;
@@ -76,6 +77,58 @@ class ReviewRepositoryAdapterIntegrationTest extends CoachIntegrationTest {
       assertThat(beforeTheAnswerIsStored).isInstanceOf(TimeoutException.class);
     }
     assertThat(reviews.all(learner)).isEmpty();
+  }
+
+  @Test
+  void shouldFindNoAskingThatNobodyTookUp() {
+    // given
+    reviews.open(learner, "wind-sign", 1);
+
+    // when
+    var opened = reviews.opened(learner, "wind-sign", 2);
+
+    // then
+    assertThat(opened).isEmpty();
+  }
+
+  @Test
+  void shouldKeepThatTheHintWasShownWhenTheAnswerArrives() {
+    // given
+    reviews.showHint(learner, "wind-sign", 1);
+    reviews.open(learner, "wind-sign", 1);
+
+    // when
+    var opened = reviews.opened(learner, "wind-sign", 1);
+
+    // then
+    assertThat(opened).contains(new OpenAsking(true));
+  }
+
+  @Test
+  void shouldRecordAHintThatIsShownWhileTheAnswerIsMarked() {
+    // given
+    reviews.open(learner, "wind-sign", 1);
+
+    // when
+    reviews.showHint(learner, "wind-sign", 1);
+
+    // then
+    assertThat(reviews.opened(learner, "wind-sign", 1)).contains(new OpenAsking(true));
+  }
+
+  @Test
+  void shouldDeleteTheAskingsOfOneLearner() {
+    // given
+    var other = new Learner("learner-" + UUID.randomUUID());
+    reviews.open(learner, "wind-sign", 1);
+    reviews.open(other, "wind-sign", 1);
+
+    // when
+    reviews.deleteAll(learner);
+
+    // then
+    assertThat(reviews.opened(learner, "wind-sign", 1)).isEmpty();
+    assertThat(reviews.opened(other, "wind-sign", 1)).contains(new OpenAsking(false));
   }
 
   @Test

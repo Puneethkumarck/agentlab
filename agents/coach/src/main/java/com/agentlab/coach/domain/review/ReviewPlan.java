@@ -45,7 +45,7 @@ public final class ReviewPlan {
         .orElseGet(() -> new NextQuestion.NothingDue(scheduled.orElseThrow().at()));
   }
 
-  public void requireAsked(String question, int number, Instant now) {
+  public Question requireAsked(String question, int number, Instant now) {
     var asking =
         everyQuestion()
             .filter(candidate -> candidate.question().id().equals(question))
@@ -61,6 +61,7 @@ public final class ReviewPlan {
     if (asking.number() != number || !askedNow) {
       throw QuestionNotAskedException.of(question, number);
     }
+    return asking.question();
   }
 
   private Optional<Asking> firstNew() {
