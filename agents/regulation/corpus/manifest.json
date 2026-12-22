@@ -1,0 +1,15 @@
+{
+  "acts": [
+    {
+      "key": "mica",
+      "shortName": "MiCA",
+      "title": "Regulation (EU) 2023/1114 on markets in crypto-assets",
+      "identifier": "02023R1114-20240109",
+      "version": "2024-01-09",
+      "origin": "http://publications.europa.eu/resource/celex/02023R1114-20240109",
+      "licence": "CC BY 4.0, © European Union, from EUR-Lex, unchanged",
+      "file": "mica-2024-01-09.xhtml",
+      "sha256": "078da6ed766fe117be60ff63536f25101ec21f2dec175394eef7bf82c02ffe19"
+    }
+  ]
+}
