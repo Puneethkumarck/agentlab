@@ -45,7 +45,7 @@ A turn takes a `message` and, if you like, `material`: a text that is not your o
 - **`NOT_FOUND`:** the course does not cover what you asked.
 - **Anything else** is a run that [ended without an answer](ERRORS.md). Nothing of it is stored, so send the message again.
 
-A learner has one open session at a time, and a session takes one turn at a time. Sessions stay until you delete them from the database.
+A learner has one open session at a time, and a session takes one turn at a time. Sessions stay until you delete them from the database; a session that was forked goes only together with its forks.
 
 **How a turn works:**
 

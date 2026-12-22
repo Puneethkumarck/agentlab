@@ -65,6 +65,7 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
             .learner(learner)
             .openedAt(MONDAY)
             .turns(List.of())
+            .summaries(List.of())
             .build();
 
     // when
@@ -313,19 +314,22 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
     storeNext(sessions, session, summary, turn(4));
 
     // then
-    assertThat(sessions.read(learner, session.id()).orElseThrow())
-        .returns(List.of(turn(1, "wind"), turn(2), turn(3), turn(4)), StudySession::turns)
-        .returns(summary, StudySession::summary)
-        .returns(List.of(turn(2), turn(3), turn(4)), StudySession::shownTurns);
+    assertThat(sessions.read(learner, session.id()))
+        .contains(
+            session.toBuilder()
+                .turns(List.of(turn(1, "wind"), turn(2), turn(3), turn(4)))
+                .summaries(List.of(summary))
+                .build());
   }
 
   @Test
-  void shouldShowTheNewestOfTwoSummaries() {
+  void shouldKeepBothOfTwoSummaries() {
     // given
     var session = sessions.open(learner);
     storeNext(sessions, session, null, turn(1));
     storeNext(sessions, session, null, turn(2));
-    storeNext(sessions, session, new Summary("The first turn.", 1), turn(3));
+    var first = new Summary("The first turn.", 1);
+    storeNext(sessions, session, first, turn(3));
     storeNext(sessions, session, null, turn(4));
     var second = new Summary("The first three turns.", 3);
 
@@ -333,10 +337,12 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
     storeNext(sessions, session, second, turn(5));
 
     // then
-    assertThat(sessions.read(learner, session.id()).orElseThrow())
-        .returns(List.of(turn(1), turn(2), turn(3), turn(4), turn(5)), StudySession::turns)
-        .returns(second, StudySession::summary)
-        .returns(List.of(turn(4), turn(5)), StudySession::shownTurns);
+    assertThat(sessions.read(learner, session.id()))
+        .contains(
+            session.toBuilder()
+                .turns(List.of(turn(1), turn(2), turn(3), turn(4), turn(5)))
+                .summaries(List.of(first, second))
+                .build());
   }
 
   @Test
@@ -357,16 +363,23 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
   }
 
   @Test
-  void shouldForkWithASummaryThatCoversOnlyCopiedTurns() {
+  void shouldForkWithTheSummariesThatCoverOnlyCopiedTurns() {
     // given
     var session = sessions.open(learner);
+    var sailing = turn(2).toBuilder().reply(CoachReply.outsideTheCourse("how to sail")).build();
+    var first = new Summary("The first turn.", 1);
+    var second = new Summary("The first two turns.", 2);
+    var third = new Summary("The first four turns.", 4);
     storeNext(sessions, session, null, turn(1, "wind"));
-    storeNext(sessions, session, null, turn(2));
-    storeNext(sessions, session, new Summary("The first turn.", 1), turn(3));
+    storeNext(sessions, session, null, sailing);
+    storeNext(sessions, session, first, turn(3));
+    storeNext(sessions, session, second, turn(4));
+    storeNext(sessions, session, null, turn(5));
+    storeNext(sessions, session, third, turn(6));
     clock.advance(Duration.ofHours(1));
 
     // when
-    var fork = sessions.fork(learner, session.id(), 2).orElseThrow();
+    var fork = sessions.fork(learner, session.id(), 4).orElseThrow();
 
     // then
     var expected =
@@ -374,15 +387,53 @@ class StudySessionRepositoryAdapterIntegrationTest extends CoachIntegrationTest 
             .id(fork.id())
             .learner(learner)
             .openedAt(MONDAY.plus(Duration.ofHours(1)))
-            .turns(List.of(turn(1, "wind"), turn(2)))
-            .summary(new Summary("The first turn.", 1))
-            .forkedFrom(new ForkPoint(session.id(), 2))
+            .turns(List.of(turn(1, "wind"), sailing, turn(3), turn(4)))
+            .summaries(List.of(first, second))
+            .forkedFrom(new ForkPoint(session.id(), 4))
             .build();
     assertThat(fork).isEqualTo(expected);
     assertThat(sessions.read(learner, fork.id())).contains(expected);
-    assertThat(sessions.read(learner, session.id()).orElseThrow())
-        .returns(List.of(turn(1, "wind"), turn(2), turn(3)), StudySession::turns)
-        .returns(MONDAY.plus(Duration.ofHours(1)), StudySession::closedAt);
+    assertThat(sessions.read(learner, session.id()))
+        .contains(
+            session.toBuilder()
+                .closedAt(MONDAY.plus(Duration.ofHours(1)))
+                .turns(List.of(turn(1, "wind"), sailing, turn(3), turn(4), turn(5), turn(6)))
+                .summaries(List.of(first, second, third))
+                .build());
+  }
+
+  @Test
+  void shouldGoOnWithAClosedSessionWhenNoneIsOpen() {
+    // given
+    var closed = sessions.open(learner);
+    storeNext(sessions, closed, null, turn(1));
+    sessions.close(learner, closed.id());
+    var fork = sessions.fork(learner, closed.id(), 1).orElseThrow();
+
+    // when
+    storeNext(sessions, fork, null, turn(2));
+
+    // then
+    assertThat(sessions.read(learner, fork.id()))
+        .contains(fork.toBuilder().turns(List.of(turn(1), turn(2))).build());
+  }
+
+  @Test
+  void shouldNotForkAClosedSessionWhileARunHoldsTheOpenOne() {
+    // given
+    var closed = sessions.open(learner);
+    storeNext(sessions, closed, null, turn(1));
+    sessions.close(learner, closed.id());
+    var open = sessions.open(learner);
+    sessions.hold(learner, open.id(), LEASE);
+
+    // when
+    var refused = catchThrowable(() -> sessions.fork(learner, closed.id(), 1));
+
+    // then
+    assertThat(refused)
+        .isInstanceOf(TurnInProgressException.class)
+        .hasMessageContaining(open.id().toString());
   }
 
   @Test

@@ -32,21 +32,19 @@ class ForksBusinessTest extends BusinessTest {
   }
 
   @Test
-  void shouldGoOnFromAnEarlierTurnAndLeaveTheFirstSessionAsItWas() {
+  void shouldCopyTheTurnsUpToTheNamedOneAndLeaveTheFirstSessionItsTurns() {
     // given
-    anthropic.stubConversation(
-        read("toolu_0", "wind"),
-        reply("toolu_1", "Reply 1.", "wind"),
-        reply("toolu_2", "Reply 2."),
-        reply("toolu_3", "Another way.", "wind"));
+    anthropic.stubConversation(replies(3));
     var session = coach.open(learner);
-    coach.sendMessages(session, 1, 2);
+    coach.sendMessages(session, 1, 3);
     var before = coach.read(session);
 
     // when
-    var fork = coach.fork(session, 1);
+    var response = coach.forked(session, 1);
 
     // then
+    assertThat(response.getStatusCode().value()).isEqualTo(201);
+    var fork = response.getBody();
     assertThat(fork)
         .isEqualTo(
             SessionResponse.builder()
@@ -56,14 +54,31 @@ class ForksBusinessTest extends BusinessTest {
                 .turns(before.turns().subList(0, 1))
                 .forkedFrom(new ForkPointResponse(session.id(), 1))
                 .build());
+    assertThat(coach.read(session).closedAt()).isNotNull();
+    assertThat(coach.read(session))
+        .isEqualTo(before.toBuilder().closedAt(coach.read(session).closedAt()).build());
+  }
+
+  @Test
+  void shouldGoOnFromTheForkWithoutTheTurnsAfterIt() {
+    // given
+    anthropic.stubConversation(
+        read("toolu_0", "wind"),
+        reply("toolu_1", "Reply 1.", "wind"),
+        reply("toolu_2", "Reply 2."),
+        reply("toolu_3", "Another way.", "wind"));
+    var session = coach.open(learner);
+    coach.sendMessages(session, 1, 2);
+    var fork = coach.fork(session, 1);
+
+    // when
     var next = coach.send(fork, "And differently?");
+
+    // then
     assertThat(next).isEqualTo(answered(next.runId(), "Another way.", "wind"));
     assertThat(textOf(anthropic.messageRequests().getLast()))
         .contains("Message 1.")
         .doesNotContain("Message 2.");
-    assertThat(coach.read(session))
-        .isEqualTo(before.toBuilder().closedAt(coach.read(session).closedAt()).build());
-    assertThat(coach.read(session).closedAt()).isNotNull();
   }
 
   @Test
@@ -76,12 +91,12 @@ class ForksBusinessTest extends BusinessTest {
     coach.send(first, "First way.");
     var second = coach.fork(session, 1);
     coach.send(second, "Second way.");
-
-    // when
     var third = coach.fork(second, 2);
 
-    // then
+    // when
     coach.send(third, "Third way.");
+
+    // then
     assertThat(messagesOf(coach.read(first))).containsExactly("Message 1.", "First way.");
     assertThat(messagesOf(coach.read(second))).containsExactly("Message 1.", "Second way.");
     assertThat(messagesOf(coach.read(third)))

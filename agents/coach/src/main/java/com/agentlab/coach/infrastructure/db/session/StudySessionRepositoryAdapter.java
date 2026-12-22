@@ -79,8 +79,9 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
             .learner(learner)
             .openedAt(now)
             .turns(List.of())
+            .summaries(List.of())
             .build();
-    log(session);
+    sessionLog.saveIfAbsent(logged(session));
     while (!opened(session)) {
       openSessionOf(learner)
           .ifPresent(open -> {
@@ -99,14 +100,16 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
   @Override
   @Transactional
   public Optional<StudySession> fork(Learner learner, UUID id, int afterTurn) {
-    var now = now();
     return locked(isSession(learner, id))
         .map(row -> {
-          var fork = session(row).forkedAfter(afterTurn, UUID.randomUUID(), now);
-          log(fork);
+          var forked = session(row);
+          var fork = forked.forkedAfter(afterTurn, UUID.randomUUID(), now());
+          sessionLog.saveIfAbsent(logged(fork));
           while (!opened(fork)) {
-            locked(isOpenSessionOf(learner)).ifPresent(open -> close(open, now));
+            locked(isOpenSessionOf(learner)).ifPresent(open -> close(open, now()));
+            fork = fork.toBuilder().openedAt(now()).build();
           }
+          copyLog(fork);
           return fork;
         });
   }
@@ -149,8 +152,8 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
     var id = held.session().id();
     var events = new ArrayList<SessionEvent>();
     if (summary != null) {
-      var view = sessionLog.findEvents(id.toString(), EventFilter.active());
-      events.addAll(SummaryEvents.of(held.session(), view, summary));
+      var log = sessionLog.findEvents(id.toString(), EventFilter.all());
+      events.addAll(SummaryEvents.of(logged(held.session()), log, summary));
     }
     events.addAll(TurnEvents.of(id, turn));
     if (!sessionLog.appendEvents(id.toString(), events, held.version())) {
@@ -182,21 +185,28 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
         == 1;
   }
 
-  private void log(StudySession session) {
-    var id = session.id().toString();
-    sessionLog.saveIfAbsent(Session.builder().id(id).createdAt(session.openedAt()).build());
-    var events =
-        new ArrayList<>(
-            session.turns().stream()
-                .flatMap(turn -> TurnEvents.of(session.id(), turn).stream())
-                .toList());
-    var summary = session.summary();
-    if (summary != null) {
-      events.addAll(SummaryEvents.of(session, List.copyOf(events), summary));
+  private void copyLog(StudySession fork) {
+    var events = new ArrayList<SessionEvent>();
+    var copied = 0;
+    for (var summary : fork.summaries()) {
+      events.addAll(turnEvents(fork, copied, summary.lastTurn() + 1));
+      events.addAll(SummaryEvents.of(logged(fork), events, summary));
+      copied = summary.lastTurn() + 1;
     }
-    if (!events.isEmpty() && !sessionLog.appendEvents(id, events, EMPTY_LOG)) {
-      throw new IllegalStateException("The log of the new session " + id + " is not empty");
+    events.addAll(turnEvents(fork, copied, fork.turns().size()));
+    if (!sessionLog.appendEvents(fork.id().toString(), events, EMPTY_LOG)) {
+      throw new IllegalStateException("The log of the new session " + fork.id() + " is not empty");
     }
+  }
+
+  private static List<SessionEvent> turnEvents(StudySession session, int from, int to) {
+    return session.turns().subList(from, to).stream()
+        .flatMap(turn -> TurnEvents.of(session.id(), turn).stream())
+        .toList();
+  }
+
+  private static Session logged(StudySession session) {
+    return Session.builder().id(session.id().toString()).createdAt(session.openedAt()).build();
   }
 
   private void close(Record row, Instant now) {
@@ -262,7 +272,7 @@ public class StudySessionRepositoryAdapter implements StudySessionRepository {
         .openedAt(row.get(OPENED_AT).toInstant())
         .closedAt(instant(row.get(CLOSED_AT)))
         .turns(TurnEvents.turns(events))
-        .summary(SummaryEvents.newest(events).orElse(null))
+        .summaries(SummaryEvents.summaries(events))
         .forkedFrom(forkPoint(row))
         .build();
   }

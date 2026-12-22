@@ -6,6 +6,7 @@ import com.agentlab.coach.api.model.SendTurnRequest;
 import com.agentlab.coach.api.model.SessionResponse;
 import com.agentlab.coach.api.model.TurnResponse;
 
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
@@ -43,8 +44,12 @@ public final class CoachClient {
     return client.get().uri(path(session)).retrieve().body(SessionResponse.class);
   }
 
+  public ResponseEntity<SessionResponse> forked(SessionResponse session, int afterTurn) {
+    return forking(session, afterTurn).toEntity(SessionResponse.class);
+  }
+
   public SessionResponse fork(SessionResponse session, int afterTurn) {
-    return forking(session, afterTurn).body(SessionResponse.class);
+    return Objects.requireNonNull(forked(session, afterTurn).getBody());
   }
 
   public ResponseEntity<ApiError> refusedFork(SessionResponse session, int afterTurn) {

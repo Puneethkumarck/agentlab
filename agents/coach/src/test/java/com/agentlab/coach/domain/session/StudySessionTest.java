@@ -138,10 +138,10 @@ class StudySessionTest {
   }
 
   @ParameterizedTest
-  @CsvSource({"3, 2", "2, 0", "1, 0"})
-  void shouldTakeASummaryAlongWhenItLeavesACopiedTurnToShow(int turn, int summarised) {
+  @CsvSource({"5, 3", "4, 3", "3, 1", "2, 1", "1, 0"})
+  void shouldTakeTheSummariesAlongThatLeaveACopiedTurnToShow(int turn, int summarised) {
     // given
-    var session = summarised(sessionOfTurns(5), 2);
+    var session = summarised(summarised(sessionOfTurns(5), 1), 3);
 
     // when
     var fork = session.forkedAfter(turn, FORK, TUESDAY);

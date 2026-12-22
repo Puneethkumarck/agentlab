@@ -17,7 +17,7 @@
 | <a id="agl-coa-0201"></a>AGL-COA-0201 | 404 | The learner has no session with this ID. A session of another learner gets the same reply. |
 | <a id="agl-coa-0202"></a>AGL-COA-0202 | 409 | The learner has an open session. `details.errors.openSession` holds its ID. Go on with it, or close it first. |
 | <a id="agl-coa-0203"></a>AGL-COA-0203 | 409 | The session is closed, so it takes no more turns. Open another one, or fork it. |
-| <a id="agl-coa-0204"></a>AGL-COA-0204 | 409 | Another turn of this session is running. Wait for its reply. After a crash, a session is free again within three minutes. |
+| <a id="agl-coa-0204"></a>AGL-COA-0204 | 409 | A turn is running in this session or, for a fork, in the session that is open; the message names it. Wait for its reply. After a crash, a session is free again within three minutes. |
 | <a id="agl-coa-0205"></a>AGL-COA-0205 | 404 | The session has no turn with this number, so it cannot be forked after it. Reading the session shows its turns. |
 
 A code with status 200 is the `errorCode` of a run that ended without an answer. Except after `NOT_FOUND`, nothing of the turn is stored, so the same message can be sent again.

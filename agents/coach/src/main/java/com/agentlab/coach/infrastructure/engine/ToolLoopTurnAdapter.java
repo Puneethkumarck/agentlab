@@ -60,8 +60,7 @@ public class ToolLoopTurnAdapter implements TurnEngine {
 
   private TurnRun reply(TurnRunContext run, HeldSession held, LearnerMessage message) {
     var summary = summaries.before(run.platform(), held.session(), message).orElse(null);
-    var session =
-        summary == null ? held.session() : held.session().toBuilder().summary(summary).build();
+    var session = summary == null ? held.session() : held.session().summarisedBy(summary);
     try {
       AgentTools.passTo(chatClient.prompt(), tools.getToolCallbacks())
           .system(prompts.system())
