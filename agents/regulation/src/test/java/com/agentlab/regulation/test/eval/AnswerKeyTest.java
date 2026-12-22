@@ -296,10 +296,14 @@ class AnswerKeyTest {
     // given
     var key =
         new AnswerKey(
-            Map.of("far", overReferences("lamps:1", true, "lamps:1(1)", "bells:1", "lamps:1")));
+            Map.of("far", overReferences("cords:1", true, "lamps:1(1)", "bells:1", "cords:1")));
 
     // when
-    var problems = key.problemsWith(List.of(actWithAStructure("lamps", "bells"), act("bells")));
+    var problems = key.problemsWith(
+            List.of(
+                actWithAStructure("lamps", "bells"),
+                actWithAStructure("cords", "bells"),
+                act("bells")));
 
     // then
     assertThat(problems).isEmpty();
@@ -324,8 +328,49 @@ class AnswerKeyTest {
         .containsExactly(
             "case broken: no reference links lamps:1 and cords:1",
             "case broken: no reference links cords:1 and bells:1",
+            "case broken: a reference links lamps:1 and bells:1, so the path has a shortcut",
             "case gone: the corpus holds no lamps:9",
             "case gone: no reference links lamps:9 and lamps:1",
             "case similar: the corpus holds no bells:9");
+  }
+
+  @Test
+  void shouldRefuseAPathThatStaysInsideOneProvision() {
+    // given
+    var key =
+        new AnswerKey(
+            Map.of("one", overReferences("bells:1", true, "lamps:1", "lamps:1(1)", "bells:1")));
+
+    // when
+    var problems = key.problemsWith(List.of(actWithAStructure("lamps", "bells"), act("bells")));
+
+    // then
+    assertThat(problems)
+        .contains("case one: its path names lamps:1 and lamps:1(1), which overlap");
+  }
+
+  @Test
+  void shouldRefuseAPathOrASimilarProvisionOfAnotherKind() {
+    // given
+    var cited = List.of(new MustCite("lamps:3", "Text"));
+    var key =
+        new AnswerKey(
+            Map.of(
+                "path",
+                    new KeyedQuestion(
+                        Kind.DATE, false, null, cited, List.of(), List.of("lamps:3"), List.of()),
+                "similar",
+                    new KeyedQuestion(
+                        Kind.DATE, false, null, cited, List.of(), List.of(), List.of("lamps:4"))));
+
+    // when
+    var problems =
+        key.problemsWith(datasetOf(evalCase("path", "ANSWERED"), evalCase("similar", "ANSWERED")));
+
+    // then
+    assertThat(problems)
+        .containsExactly(
+            "case path: names a path, but its kind is DATE",
+            "case similar: names a similar provision, but its kind is DATE");
   }
 }

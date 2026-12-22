@@ -30,11 +30,12 @@ class CommittedNearMissTest {
   void shouldFailAnAnswerThatRestsOnTheSimilarProvision(String id, String similar) {
     // given
     var grader = new CitationGrader(KEY);
+    var right = KEY.answers().get(id).mustCite().getFirst().provision();
 
     // when
     var failure = grader.failure(evalCase(id, "ANSWERED"), citing(similar, "Text"));
 
     // then
-    assertThat(failure).hasValueSatisfying(reason -> assertThat(reason).startsWith("must cite: "));
+    assertThat(failure).contains("must cite: " + right);
   }
 }
