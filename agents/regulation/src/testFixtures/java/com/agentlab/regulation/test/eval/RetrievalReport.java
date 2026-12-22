@@ -4,6 +4,7 @@ import com.agentlab.platform.eval.EvalDataset;
 import com.agentlab.platform.eval.MarkdownTable;
 import com.agentlab.regulation.domain.search.SearchResult;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -133,12 +134,15 @@ public record RetrievalReport(List<Finds> questions) {
   private List<String> sizes(int first) {
     var sizes =
         questions.stream()
-            .map(finds -> finds.lengths().stream().limit(first).mapToInt(Integer::intValue).sum())
-            .sorted()
+            .mapToLong(
+                finds -> finds.lengths().stream().limit(first).mapToInt(Integer::intValue).sum())
+            .toArray();
+    return sizes.length == 0
+        ? List.of(String.valueOf(first), "none", "none")
+        : Stream.of(
+                first, Medians.of(Arrays.stream(sizes)), Arrays.stream(sizes).max().orElseThrow())
+            .map(String::valueOf)
             .toList();
-    return Stream.of(first, sizes.get(sizes.size() / 2), sizes.getLast())
-        .map(String::valueOf)
-        .toList();
   }
 
   private static List<String> each(Finds finds) {

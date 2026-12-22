@@ -49,7 +49,7 @@ Claude Opus 5.5 gets four tools and decides itself what to look up and when it h
 
 The last two are the graph. With `REGULATION_VARIANT=search` the agent has only the first two, and a prompt that names only those. With `one-search` it has none: code searches once with the question and gives the model the first 20 provisions whole, and the model answers in one call. The answer has the same form and passes the same checks in every variant. The [evals](#evals) compare the three.
 
-A question longer than the search takes is searched for by its beginning. The setting `regulation.one-search.provisions` holds the number of provisions. It is 20, the most that the search returns, because [the first 20 hold more of what an answer needs than the first 5](evals/retrieval-report.md), and that is still at most about 16,000 characters.
+A question longer than the search takes is searched for by its beginning. The setting `regulation.one-search.provisions` holds the number of provisions. It is 20, the most that the search returns, because [the first 20 hold more of what an answer needs than the first 5](evals/retrieval-report.md), and their text is still at most about 16,000 characters.
 
 Following references into `mica:35(1)` also finds a provision that names only Article 35, or the chapter it stands in. The closest come first: 8 with their text where it fits, then up to 40 addresses, then the number left out.
 

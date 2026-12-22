@@ -46,6 +46,10 @@ public class FirstSearch {
       return text;
     }
     var space = text.lastIndexOf(' ', maxChars);
-    return text.substring(0, space > 0 ? space : maxChars);
+    if (space > 0) {
+      return text.substring(0, space);
+    }
+    var splitsACharacter = Character.isHighSurrogate(text.charAt(maxChars - 1));
+    return text.substring(0, splitsACharacter ? maxChars - 1 : maxChars);
   }
 }

@@ -6,15 +6,15 @@ Both variants so far run a tool loop that ends with `final_answer`. The platform
 
 ## Decisions
 
-**One `StageCaller` call.** The reply is the same record as the arguments of `final_answer`, and the rules are the same `AnswerValidator`. A forced tool call in the loop would also work, but would offer a tool and need the loop's reminder. The run is a workflow run (platform ADR-0003), since there is no final tool to call.
+**One `StageCaller` call.** The reply has the same fields as the arguments of `final_answer`, and the rules are the same `AnswerValidator`. A forced tool call in the loop would also work, but would offer a tool and need the loop's reminder. The run is a workflow run (platform ADR-0003), since there is no final tool to call.
 
 **One adapter, two ways to answer.** `AnswerAdapter` implements the port. It starts the run, reports it to the telemetry and maps model errors. Then it hands over to `ToolLoop` or `OneSearch`, by the variant.
 
-**`final_answer` stays registered.** The platform refuses to start an agent without tools, since its reply to an unknown tool names them. With `one-search` only `final_answer` is registered, and no request offers it. The reply has the fields of its arguments, so their descriptions stay in one place.
+**`final_answer` stays registered.** The platform refuses to start an agent without tools, since its reply to an unknown tool names them. With `one-search` only `final_answer` is registered, and no request offers it. The reply has the same fields in a record of its own, `WrittenAnswer`, since the descriptions of the tool's arguments speak of tools and may not change without new eval runs of the loops.
 
 **20 provisions.** The report shows 19 of 38 needed provisions among the first 20 and 14 among the first 5. The search returns at most 20. The number is fixed before the first paid call and does not change after a result.
 
-**Whole texts, whatever their size.** The search cuts long paragraphs into points, so no result is much longer than the embedding model reads. The report shows the total, so that the token budget can be checked against it.
+**Whole texts, whatever their size.** A long provision found by its own opening words comes back whole, and its points can be results too. The report shows the total, so that the token budget can be checked against it.
 
 **Prompts.** System prompt v4 is for this variant only. The provisions have a prompt of their own, before the question. The files the other variants use do not change, so their eval rows stay valid.
 

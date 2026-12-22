@@ -50,18 +50,18 @@ class OneSearch {
     var output =
         StageOutput.of(
             STAGE,
-            FinalAnswerArguments.class,
+            WrittenAnswer.class,
             reply -> {
               run.record(mapper.toDomain(reply));
               return run.problems();
             });
     return switch (stages.call(run.platform(), messages, input, output)) {
-      case StageReply.Valid<FinalAnswerArguments> valid -> run.outcome();
-      case StageReply.Invalid<FinalAnswerArguments>(var problems) -> {
+      case StageReply.Valid<WrittenAnswer> valid -> run.outcome();
+      case StageReply.Invalid<WrittenAnswer>(var problems) -> {
         log.info("run {} answer still invalid: {} problems", run.id(), problems.size());
         yield run.stopped(RunOutcome.INVALID_ANSWER);
       }
-      case StageReply.Stopped<FinalAnswerArguments>(var stop) -> run.stopped(stop);
+      case StageReply.Stopped<WrittenAnswer>(var stop) -> run.stopped(stop);
     };
   }
 }

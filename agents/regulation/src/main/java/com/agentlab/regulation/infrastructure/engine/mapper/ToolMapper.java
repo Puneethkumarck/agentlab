@@ -21,6 +21,8 @@ import com.agentlab.regulation.infrastructure.engine.ReadToolResult;
 import com.agentlab.regulation.infrastructure.engine.ReadToolResult.Above;
 import com.agentlab.regulation.infrastructure.engine.ReadToolResult.OtherPart;
 import com.agentlab.regulation.infrastructure.engine.SearchToolResult.Found;
+import com.agentlab.regulation.infrastructure.engine.WrittenAnswer;
+import com.agentlab.regulation.infrastructure.engine.WrittenAnswer.WrittenClaim;
 
 import java.util.List;
 import java.util.Objects;
@@ -38,6 +40,11 @@ public interface ToolMapper {
   @Mapping(target = "missingPart", source = "notFound", qualifiedByName = "blankAsMissing")
   @Mapping(target = "outsideAct", source = "outsideAct", qualifiedByName = "blankAsMissing")
   FinalAnswer toDomain(FinalAnswerArguments arguments);
+
+  @Mapping(target = "claims", source = "claims", defaultExpression = "java(java.util.List.of())")
+  @Mapping(target = "missingPart", source = "notFound", qualifiedByName = "blankAsMissing")
+  @Mapping(target = "outsideAct", source = "outsideAct", qualifiedByName = "blankAsMissing")
+  FinalAnswer toDomain(WrittenAnswer answer);
 
   @Mapping(target = ".", source = "result")
   Found toResult(ShownProvision shown);
@@ -95,14 +102,19 @@ public interface ToolMapper {
   }
 
   default Claim toDomain(@Nullable ClaimArguments claim) {
-    if (claim == null) {
-      return new Claim("", List.of());
-    }
-    var citations =
-        Objects.requireNonNullElse(claim.citations(), List.<@Nullable String>of()).stream()
+    return claim == null ? toClaim(null, null) : toClaim(claim.text(), claim.citations());
+  }
+
+  default Claim toDomain(@Nullable WrittenClaim claim) {
+    return claim == null ? toClaim(null, null) : toClaim(claim.text(), claim.citations());
+  }
+
+  private static Claim toClaim(@Nullable String text, @Nullable List<@Nullable String> citations) {
+    return new Claim(
+        Objects.requireNonNullElse(text, ""),
+        Objects.requireNonNullElse(citations, List.<@Nullable String>of()).stream()
             .map(citation -> Objects.requireNonNullElse(citation, ""))
-            .toList();
-    return new Claim(Objects.requireNonNullElse(claim.text(), ""), citations);
+            .toList());
   }
 
   default String toText(ProvisionAddress address) {

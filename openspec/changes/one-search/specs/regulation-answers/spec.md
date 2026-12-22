@@ -55,3 +55,41 @@ With the variant `one-search`, the guards SHALL check the question before the se
 #### Scenario: No tools
 - **WHEN** the agent runs with the variant `one-search`
 - **THEN** the request offers no tools, and its prompt names none
+
+### Requirement: Only what the model was given in full can be cited
+A citation SHALL be valid only when all of the provision's text was given to the model in this run, in a read, in a search result shown whole or with the question, before the reply that holds the answer. A shortened result, a provision only named, and the words above a provision SHALL NOT count. A provision inside one given whole SHALL count.
+
+#### Scenario: Point of a paragraph that was read
+- **WHEN** the model reads `lantern:3(1)` and cites `lantern:3(1)(b)(i)`
+- **THEN** the citation is valid
+
+#### Scenario: Only a point was read
+- **WHEN** the model reads `lantern:3(1)(a)` and cites `lantern:3(1)`
+- **THEN** the citation is refused
+
+#### Scenario: Read and answered in one reply
+- **WHEN** one model reply both asks to read `lantern:4(1)` and gives an answer that cites it
+- **THEN** the citation is refused, because the model had not seen the text
+
+#### Scenario: All parts were read
+- **WHEN** the model reads every part of a long provision and cites the provision
+- **THEN** the citation is valid
+
+### Requirement: An invalid answer is repaired once
+An answer with a citation that is not valid or not an address, a claim without text or citation, or neither or both of claims and a missing part SHALL be returned to the model once with each problem named: as tool error `AGL-REG-0108`, or as a message with `one-search`. A second invalid answer SHALL end the run as `INVALID_ANSWER` with `AGL-REG-0001`, without the answer.
+
+#### Scenario: Repaired citation
+- **WHEN** the model cites a provision it only saw named, reads it after the error, and answers again
+- **THEN** the run is answered
+
+#### Scenario: Invented citation
+- **WHEN** the model cites `lantern:99` twice
+- **THEN** the outcome is `INVALID_ANSWER` and the reply holds no claim
+
+#### Scenario: Not an address
+- **WHEN** the model cites "Article 3"
+- **THEN** the model gets the same error, not a failed run
+
+#### Scenario: Tokens used up
+- **WHEN** the first reply of `one-search` is wrong and has used up the tokens
+- **THEN** the model is not asked again, and the outcome is `BUDGET_EXHAUSTED`
