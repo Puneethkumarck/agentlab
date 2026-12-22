@@ -15,6 +15,7 @@ import lombok.NoArgsConstructor;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 
 import org.jspecify.annotations.Nullable;
@@ -53,6 +54,20 @@ public final class SearchFixtures {
                     address ->
                         new SearchEntry("glass", atAngle(Integer.parseInt(address.article())))));
     return new SearchableAct(ActFixtures.actOf(act, provisions), entries);
+  }
+
+  public static SearchableAct provisionsSaying(String act, String... texts) {
+    var searched = provisionsAt(act, texts.length);
+    var entries =
+        searched.entries().entrySet().stream()
+            .collect(
+                toMap(
+                    Map.Entry::getKey,
+                    entry ->
+                        new SearchEntry(
+                            texts[Integer.parseInt(entry.getKey().article()) - 1],
+                            entry.getValue().embedding())));
+    return new SearchableAct(searched.act(), entries);
   }
 
   public static Embedding atAngle(double degrees) {

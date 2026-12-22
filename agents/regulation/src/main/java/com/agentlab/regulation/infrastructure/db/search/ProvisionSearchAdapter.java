@@ -22,7 +22,7 @@ public class ProvisionSearchAdapter implements ProvisionSearch {
       """
       WITH question AS (
         SELECT CAST(? AS public.vector) AS embedding,
-               CAST(replace(CAST(plainto_tsquery('english', ?) AS text), ' & ', ' | ') AS tsquery) AS words
+               tsvector_to_array(to_tsvector('english', ?)) AS terms
       ), candidate AS (
         SELECT address, embedding, words
         FROM regulation.provision
@@ -32,10 +32,26 @@ public class ProvisionSearchAdapter implements ProvisionSearch {
         FROM candidate c, question q
         ORDER BY place
         LIMIT 20
+      ), occurrence AS (
+        SELECT c.address, w.lexeme, cardinality(w.positions) AS times
+        FROM candidate c, unnest(c.words) w
+      ), size AS (
+        SELECT address, sum(times) AS own, avg(sum(times)) OVER () AS average, count(*) OVER () AS searched
+        FROM occurrence
+        GROUP BY address
+      ), matched AS (
+        SELECT address, times, count(*) OVER (PARTITION BY lexeme) AS holders
+        FROM occurrence, question q
+        WHERE lexeme = ANY (q.terms)
+      ), scored AS (
+        SELECT address,
+               sum(ln(1 + (searched - holders + 0.5) / (holders + 0.5))
+                   * times * (1.2 + 1) / (times + 1.2 * (1 - 0.75 + 0.75 * own / average))) AS bm25
+        FROM matched JOIN size USING (address)
+        GROUP BY address
       ), by_words AS (
-        SELECT address, row_number() OVER (ORDER BY ts_rank_cd(c.words, q.words) DESC, address) AS place
-        FROM candidate c, question q
-        WHERE c.words @@ q.words
+        SELECT address, row_number() OVER (ORDER BY bm25 DESC, address) AS place
+        FROM scored
         ORDER BY place
         LIMIT 20
       )
