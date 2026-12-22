@@ -49,15 +49,13 @@ public class ReviewRecorder {
     var question = answered.question().id();
     var asking = answered.asking();
     var earlier = reviews.allToAnswer(learner);
-    var now = now();
-    new ReviewPlan(course, earlier).requireAsked(question, asking, now);
     var opened =
         reviews
             .opened(learner, question, asking)
             .filter(open -> open.id().equals(answered.askingId()))
             .orElseThrow(() -> QuestionNotAskedException.of(question, asking));
     var rating = marked.answer().rating(opened.hintShown());
-    var review = new Review(learner, question, asking, rating, now);
+    var review = new Review(learner, question, asking, rating, now());
     if (!reviews.add(review)) {
       throw QuestionAlreadyAnsweredException.of(question, asking);
     }

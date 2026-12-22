@@ -6,6 +6,7 @@ import com.agentlab.coach.domain.review.Rating;
 
 import lombok.NoArgsConstructor;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @NoArgsConstructor(access = PRIVATE)
@@ -17,12 +18,16 @@ public final class KnowledgeTracing {
   private static final double GUESS = 0.1;
 
   public static double mastery(List<Rating> ratings) {
-    var known = KNOWN_BEFORE;
+    return afterEach(ratings).getLast();
+  }
+
+  static List<Double> afterEach(List<Rating> ratings) {
+    var known = new ArrayList<>(List.of(KNOWN_BEFORE));
     for (var rating : ratings) {
-      var shown = afterSeeing(known, rating == Rating.GOOD);
-      known = shown + (1 - shown) * LEARNED;
+      var shown = afterSeeing(known.getLast(), rating == Rating.GOOD);
+      known.add(shown + (1 - shown) * LEARNED);
     }
-    return known;
+    return List.copyOf(known);
   }
 
   private static double afterSeeing(double known, boolean right) {

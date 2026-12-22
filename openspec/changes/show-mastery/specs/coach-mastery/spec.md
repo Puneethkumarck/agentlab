@@ -8,7 +8,7 @@ The mastery of a concept SHALL be the probability that Bayesian knowledge tracin
 - **THEN** its mastery is 0.967817, and it is mastered
 
 #### Scenario: Forgotten again
-- **WHEN** a third review is again
+- **WHEN** the reviews of a concept are good, good and again
 - **THEN** its mastery is below 0.95
 
 #### Scenario: Claim

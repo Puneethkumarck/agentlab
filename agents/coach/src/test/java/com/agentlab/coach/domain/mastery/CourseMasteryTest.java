@@ -67,6 +67,20 @@ class CourseMasteryTest {
   }
 
   @Test
+  void shouldRememberThatAConceptWasOpenWhenItsPrerequisiteIsForgotten() {
+    // given
+    var forgotten = review("base-q", 3, Rating.AGAIN, Duration.ofDays(20));
+
+    // when
+    var mastery = new CourseMastery(COURSE, List.of(BASE_GOOD, BASE_GOOD_AGAIN, forgotten));
+
+    // then
+    assertThat(mastery.state(MIDDLE)).isEqualTo(ConceptState.WAITING);
+    assertThat(mastery.wasOpenedOnce(MIDDLE)).isTrue();
+    assertThat(mastery.wasOpenedOnce(TOP)).isFalse();
+  }
+
+  @Test
   void shouldTraceTheReviewsOfAConceptInTheOrderOfTheirTime() {
     // given
     var forgotten = BASE_GOOD.toBuilder().rating(Rating.AGAIN).build();

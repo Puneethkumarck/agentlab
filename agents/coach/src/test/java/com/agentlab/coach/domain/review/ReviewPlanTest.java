@@ -1,6 +1,8 @@
 package com.agentlab.coach.domain.review;
 
+import static com.agentlab.coach.test.fixtures.CourseFixtures.concept;
 import static com.agentlab.coach.test.fixtures.CourseFixtures.kiteCourse;
+import static com.agentlab.coach.test.fixtures.CourseFixtures.question;
 import static com.agentlab.coach.test.fixtures.ReviewFixtures.review;
 import static com.agentlab.coach.test.fixtures.SessionFixtures.MONDAY;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -221,5 +223,42 @@ class ReviewPlanTest {
                         .dueQuestions(0)
                         .build())));
     assertThat(progress.dueQuestions()).isEqualTo(1);
+  }
+
+  @Test
+  void shouldTakeAnAnswerToANewQuestionWhosePrerequisiteWasForgottenMeanwhile() {
+    // given
+    var forgotten = review("wind-sign", 2, Rating.AGAIN, Duration.ofDays(5));
+    var plan = new ReviewPlan(COURSE, List.of(SIGN_GOOD, STEADY_GOOD, forgotten));
+
+    // when
+    var asked = plan.requireAsked("launch-stand", 1, MONDAY.plus(Duration.ofDays(5)));
+
+    // then
+    assertThat(asked).isEqualTo(STAND);
+  }
+
+  @Test
+  void shouldAskTheReadyConceptWithTheFewestOpenPrerequisites() {
+    // given
+    var course =
+        new Course(
+            "A course",
+            List.of(
+                concept("base"),
+                concept("middle", "base"),
+                concept("top", "middle"),
+                concept("other")));
+    var reviews =
+        List.of(
+            review("base-q", 1, Rating.AGAIN, Duration.ofDays(19)),
+            review("middle-q", 1, Rating.GOOD, Duration.ofDays(6)),
+            review("middle-q", 2, Rating.GOOD, Duration.ofDays(19)));
+
+    // when
+    var next = new ReviewPlan(course, reviews).next(MONDAY.plus(Duration.ofDays(19)));
+
+    // then
+    assertThat(next).isEqualTo(new NextQuestion.Asked(new Asking("other", question("other-q"), 1)));
   }
 }

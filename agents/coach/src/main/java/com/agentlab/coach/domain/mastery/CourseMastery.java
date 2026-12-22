@@ -23,7 +23,7 @@ public final class CourseMastery {
           .thenComparing(Review::number);
 
   private final Course course;
-  private final Map<String, Double> byConcept;
+  private final Map<String, List<Double>> byConcept;
 
   public CourseMastery(Course course, List<Review> reviews) {
     this.course = course;
@@ -33,7 +33,7 @@ public final class CourseMastery {
   }
 
   public double of(Concept concept) {
-    return byConcept.get(concept.id());
+    return byConcept.get(concept.id()).getLast();
   }
 
   public ConceptState state(Concept concept) {
@@ -47,6 +47,12 @@ public final class CourseMastery {
     return isMastered(concept.id())
         ? List.of()
         : concept.needs().stream().filter(need -> !isMastered(need)).toList();
+  }
+
+  public boolean wasOpenedOnce(Concept concept) {
+    return concept.needs().stream()
+        .allMatch(
+            need -> byConcept.get(need).stream().anyMatch(mastery -> mastery >= MASTERED_FROM));
   }
 
   public Stream<Concept> ready() {
@@ -68,12 +74,12 @@ public final class CourseMastery {
   }
 
   private boolean isMastered(String concept) {
-    return byConcept.get(concept) >= MASTERED_FROM;
+    return byConcept.get(concept).getLast() >= MASTERED_FROM;
   }
 
-  private static double masteryOf(Concept concept, List<Review> reviews) {
+  private static List<Double> masteryOf(Concept concept, List<Review> reviews) {
     var questions = concept.questions().stream().map(Question::id).toList();
-    return KnowledgeTracing.mastery(
+    return KnowledgeTracing.afterEach(
         reviews.stream()
             .filter(review -> questions.contains(review.question()))
             .sorted(BY_TIME)

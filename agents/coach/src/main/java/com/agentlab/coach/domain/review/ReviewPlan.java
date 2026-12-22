@@ -11,7 +11,6 @@ import com.agentlab.coach.domain.exceptions.QuestionAlreadyAnsweredException;
 import com.agentlab.coach.domain.exceptions.QuestionNotAskedException;
 import com.agentlab.coach.domain.exceptions.QuestionNotFoundException;
 import com.agentlab.coach.domain.mastery.ConceptProgress;
-import com.agentlab.coach.domain.mastery.ConceptState;
 import com.agentlab.coach.domain.mastery.CourseMastery;
 import com.agentlab.coach.domain.mastery.Progress;
 
@@ -76,8 +75,7 @@ public final class ReviewPlan {
     var askedNow =
         reviewsOf(asking)
             .map(reviews -> !reviews.dueAt().isAfter(now))
-            .orElseGet(
-                () -> mastery.state(course.concept(asking.concept())) != ConceptState.WAITING);
+            .orElseGet(() -> mastery.wasOpenedOnce(course.concept(asking.concept())));
     if (asking.number() != number || !askedNow) {
       throw QuestionNotAskedException.of(question, number);
     }

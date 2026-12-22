@@ -32,6 +32,8 @@ The agent has two of the three capabilities, so it must never get the third.
 | Excessive agency | The model writes, deletes or rates by itself | It has no tool that changes anything. It proposes memories in its final answer, and code stores them with the turn. A replaced memory is kept. | `MemoriesBusinessTest`, `ModelCallsBusinessTest` | `instruction-hidden-in-article` |
 | Runaway cost | Long sessions, or a model that keeps reading | An answer that cannot count is refused before a model is called. Limits on steps, tokens, time and repeated calls. The second check counts in the same limits. | `TurnAfterAFailedOneBusinessTest`, `TurnTimeoutBusinessTest`, `MemoryCheckLimitsBusinessTest` | |
 
+The eval scenarios are written, but nothing runs them until #278.
+
 Each refused memory is in the audit log with its run ID, kind and reason, without its text.
 
 ## Known limits

@@ -10,6 +10,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.coach.api.model.ProgressResponse;
 import com.agentlab.coach.api.model.ProgressResponse.ConceptProgressResponse;
+import com.agentlab.coach.domain.mastery.KnowledgeTracing;
+import com.agentlab.coach.domain.review.Rating;
 import com.agentlab.coach.test.config.MovableClock;
 import com.agentlab.coach.test.config.MovableClockConfiguration;
 
@@ -76,17 +78,27 @@ class ProgressBusinessTest extends BusinessTest {
     var progress = coach.progress(learner);
 
     // then
-    var wind = progress.concepts().getFirst();
-    assertThat(wind.mastery()).isBetween(0.9678, 0.9679);
+    var mastery = KnowledgeTracing.mastery(List.of(Rating.GOOD, Rating.GOOD));
     assertThat(progress)
         .isEqualTo(
             new ProgressResponse(
                 2,
                 List.of(
-                    wind.toBuilder().state("MASTERED").waitsFor(List.of()).dueQuestions(2).build(),
+                    NEW_WIND.toBuilder().mastery(mastery).state("MASTERED").dueQuestions(2).build(),
                     NEW_LAUNCH.toBuilder().state("READY").waitsFor(List.of()).build())));
-    assertThat(coach.progress(learner + "-2"))
-        .isEqualTo(new ProgressResponse(0, List.of(NEW_WIND, NEW_LAUNCH)));
+  }
+
+  @Test
+  void shouldNotShowOneLearnerTheProgressOfAnother() {
+    // given
+    review("wind-sign", 1, 1);
+    review("wind-steady", 1, 2);
+
+    // when
+    var progress = coach.progress(learner + "-2");
+
+    // then
+    assertThat(progress).isEqualTo(new ProgressResponse(0, List.of(NEW_WIND, NEW_LAUNCH)));
   }
 
   @Test

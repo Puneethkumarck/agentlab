@@ -147,7 +147,7 @@ curl -s localhost:8084/v1/learners/ada/progress
 The reply has every concept of the course with its due questions and:
 
 - **`mastery`:** the estimated chance that you know the concept, from your reviews alone ([Bayesian knowledge tracing](https://en.wikipedia.org/wiki/Bayesian_knowledge_tracing)). It starts at 0.2. A `GOOD` answer raises it; `HARD` and `AGAIN` count as wrong. Its settings are common values, not fitted to you, so read it as a rough guide.
-- **`state`:** `MASTERED` from 0.95, which takes two good answers in a row at the start. `READY` when everything it needs first is mastered. Otherwise `WAITING`, and `waitsFor` says for what.
+- **`state`:** `MASTERED` from 0.95, which takes two good answers in a row at the start. `READY` when everything it needs first is mastered. Otherwise `WAITING`, and `waitsFor` says for what. After several good answers, one wrong answer hardly lowers the mastery, but that question still comes back soon.
 
 In a session, ask the coach how you are doing or what to study next: it can look up the same numbers. Telling it that you know something changes nothing. Answer the questions instead.
 

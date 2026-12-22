@@ -22,3 +22,7 @@ The next question SHALL be the one that has been due longest. When none is due, 
 #### Scenario: Nothing of the answer
 - **WHEN** a question is asked
 - **THEN** the reply holds neither its key points nor its hint
+
+#### Scenario: Prerequisite forgotten meanwhile
+- **WHEN** a prerequisite is forgotten after a new question was asked, and the learner then answers that question
+- **THEN** the answer counts

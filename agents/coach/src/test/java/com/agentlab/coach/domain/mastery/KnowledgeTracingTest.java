@@ -19,6 +19,8 @@ class KnowledgeTracingTest {
         Arguments.of(List.of(), 0.2),
         Arguments.of(List.of(Rating.GOOD), 0.738462),
         Arguments.of(List.of(Rating.GOOD, Rating.GOOD), 0.967817),
+        Arguments.of(List.of(Rating.GOOD, Rating.GOOD, Rating.AGAIN), 0.804211),
+        Arguments.of(List.of(Rating.GOOD, Rating.GOOD, Rating.GOOD, Rating.AGAIN), 0.976648),
         Arguments.of(List.of(Rating.AGAIN), 0.172973),
         Arguments.of(List.of(Rating.HARD), 0.172973),
         Arguments.of(List.of(Rating.GOOD, Rating.AGAIN), 0.352985),
