@@ -112,6 +112,17 @@ class TestShapeRulesTest {
   }
 
   @Test
+  void shouldFailWhenTestStubsLeniently() {
+    // given
+    var classes = importer.importPackages(FIXTURES + ".mockitolenient");
+
+    // when/then
+    assertThatThrownBy(() -> TestShapeRules.noBannedTestApis().check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("Mockito.lenient(");
+  }
+
+  @Test
   void shouldFailWhenTestUsesMockitoVerify() {
     // given
     var classes = importer.importPackages(FIXTURES + ".mockitoverify");
