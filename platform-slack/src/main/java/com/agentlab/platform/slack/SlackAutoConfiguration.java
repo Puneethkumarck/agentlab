@@ -49,7 +49,7 @@ public class SlackAutoConfiguration {
 
   @Bean
   @ConditionalOnBean(SlackSocket.class)
-  SlackConnectionMeters slackConnectionMeters(SlackSocket socket, SlackProperties properties) {
-    return new SlackConnectionMeters(socket, properties);
+  SlackConnectionMeters slackConnectionMeters(SlackSocket socket) {
+    return new SlackConnectionMeters(socket);
   }
 }

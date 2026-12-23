@@ -4,6 +4,8 @@ public record SlackAction(Kind kind, String channel, String target, String value
 
   public enum Kind {
     ACKNOWLEDGED,
+    NOTED,
+    TOLD,
     REACTED,
     UNREACTED,
     REPLIED,
@@ -12,6 +14,14 @@ public record SlackAction(Kind kind, String channel, String target, String value
 
   public static SlackAction acknowledged(String envelopeId) {
     return new SlackAction(Kind.ACKNOWLEDGED, "", envelopeId, "");
+  }
+
+  public static SlackAction noted(String envelopeId, String text) {
+    return new SlackAction(Kind.NOTED, "", envelopeId, text);
+  }
+
+  public static SlackAction told(String text) {
+    return new SlackAction(Kind.TOLD, "", "", text);
   }
 
   public static SlackAction reacted(String channel, String message, String emoji) {

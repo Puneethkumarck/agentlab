@@ -17,5 +17,10 @@
 | <a id="agl-nws-0202"></a>AGL-NWS-0202 | 400 | Too many gaps: more than the allowed share of the day's feeds (`newsdesk.news-day.max-gap-share`, default half) had a gap at the deadline. `details.errors.feeds` names them. The day stays refused. No model call is made. |
 | <a id="agl-nws-0203"></a>AGL-NWS-0203 | 400 | Unknown variant; the message names the ones that exist. No model call is made. |
 | <a id="agl-nws-0204"></a>AGL-NWS-0204 | 409 | Still running: a run of the same day, items and variant holds the request, and no digest is stored for it. `fresh` gets it even when one is. Ask again once that run has ended; after a crash the hold ends by itself, at most the variant's timeout plus `agentlab.checkpoints.lease-margin` (2 min) after its last checkpoint. No model call is made. |
+| <a id="agl-nws-0205"></a>AGL-NWS-0205 | none: log | Not connected to Slack: Slack refused to open a connection (for example `invalid_auth` for a wrong `NEWSDESK_SLACK_APP_TOKEN`), or the socket failed or stayed silent for `application.slack.open-timeout` (10 s). The news desk tries again after `application.slack.retry-delay` (10 s). The HTTP API works meanwhile. |
+| <a id="agl-nws-0206"></a>AGL-NWS-0206 | none: log and private reply | Slack certainly did not take a digest message; the log names the reason: a refusal such as `not_in_channel` (invite the app to the channel) or `invalid_auth` (a wrong bot token), or a rate limit that outlasted two more tries. The digest stays stored, so asking again costs nothing. |
+| <a id="agl-nws-0207"></a>AGL-NWS-0207 | none: log and private reply | It is unknown whether Slack took a digest message: the answer timed out, the connection dropped or Slack answered with a server error. The message is not sent again, since it might appear twice. Look in the channel before you ask again. |
+
+A digest command that cannot be answered gets a private reply. When it names a code, that is the code the HTTP API would send.
 
 AGL-NWS-0009 (stagnated) is never sent: no variant calls tools, so no step can repeat a tool call.

@@ -19,7 +19,7 @@ class SchemaIntegrationTest extends NewsdeskIntegrationTest {
   @Autowired private DSLContext sql;
 
   @Test
-  void shouldKeepTheStoredDigestsApartFromTheCheckpoints() {
+  void shouldKeepItsOwnTablesApartFromTheCheckpoints() {
     // when
     var tables = sql.fetch(TABLES).getValues("name", String.class);
 
@@ -27,6 +27,7 @@ class SchemaIntegrationTest extends NewsdeskIntegrationTest {
     assertThat(tables)
         .containsExactlyInAnyOrder(
             "newsdesk.stored_digest",
+            "newsdesk.digest_message",
             "newsdesk.newsdesk_schema_history",
             "agentlab_checkpoints.run_claim",
             "agentlab_checkpoints.stage_checkpoint",

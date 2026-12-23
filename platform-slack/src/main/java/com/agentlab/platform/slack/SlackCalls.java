@@ -1,5 +1,6 @@
 package com.agentlab.platform.slack;
 
+import com.google.gson.JsonObject;
 import com.slack.api.Slack;
 import com.slack.api.methods.SlackApiException;
 import com.slack.api.methods.SlackApiTextResponse;
@@ -36,6 +37,7 @@ public class SlackCalls {
       Set.of("internal_error", "fatal_error", "service_unavailable");
 
   private static final MediaType PNG = MediaType.get("image/png");
+  private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
 
   private final SlackProperties properties;
   private final Slack slack;
@@ -79,14 +81,30 @@ public class SlackCalls {
     }
   }
 
+  public void replyPrivately(SlackCommand command, String text) {
+    var body = new JsonObject();
+    body.addProperty("response_type", "ephemeral");
+    body.addProperty("text", text);
+    var reply = RequestBody.create(body.toString(), JSON);
+    new RetryTemplate(new CallPolicy(SlackUnavailableException::isNotTaken))
+        .invoke(() -> {
+          send("the private reply", command.replyAddress(), reply);
+          return true;
+        });
+  }
+
   public void upload(String address, byte[] png) {
-    var request = new Request.Builder().url(address).post(RequestBody.create(png, PNG)).build();
+    send("the upload", address, RequestBody.create(png, PNG));
+  }
+
+  private void send(String name, String address, RequestBody body) {
+    var request = new Request.Builder().url(address).post(body).build();
     try (var response = slack.getHttpClient().getOkHttpClient().newCall(request).execute()) {
       if (!response.isSuccessful()) {
-        throw unsuccessful("the upload", response);
+        throw unsuccessful(name, response);
       }
     } catch (IOException failure) {
-      throw SlackUnavailableException.unanswered("the upload", failure);
+      throw SlackUnavailableException.unanswered(name, failure);
     }
   }
 

@@ -11,11 +11,10 @@ public class SlackConnectionMeters implements MeterBinder {
   static final String CONNECTED = "agentlab.slack.connected";
 
   private final SlackSocket socket;
-  private final SlackProperties properties;
 
   @Override
   public void bindTo(MeterRegistry meters) {
-    if (properties.hasTokens()) {
+    if (socket.isWanted()) {
       Gauge.builder(CONNECTED, () -> socket.isConnected() ? 1 : 0)
           .description("1 while the last check found the connection to Slack working")
           .register(meters);

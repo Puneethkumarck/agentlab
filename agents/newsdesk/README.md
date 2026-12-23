@@ -451,6 +451,20 @@ curl -s localhost:8081/v1/digests -H 'Content-Type: application/json' -d '{"date
 
 A day that is not captured, not ready yet or has too many gaps, and an unknown variant, are request errors, refused before any model call. So is a request whose identical twin is still running, unless it has a stored digest.
 
+### In Slack
+
+Type `/digest 2026-02-10` in the news channel. You get a note at once that only you see, and then the digest is posted for everyone. When there is nothing to post, a private reply tells you why. Slack is on when these three are set; otherwise the log names what is missing and the HTTP API works as before.
+
+| Setting | Environment variable | Holds |
+| --- | --- | --- |
+| `application.slack.app-token` | `NEWSDESK_SLACK_APP_TOKEN` | The app-level token (`xapp-`), with `connections:write` |
+| `application.slack.bot-token` | `NEWSDESK_SLACK_BOT_TOKEN` | The bot token (`xoxb-`), with `commands` and `chat:write` |
+| `newsdesk.slack.channel` | `NEWSDESK_SLACK_CHANNEL` | The ID (`C…`) of the news channel; invite the app to it |
+
+The app must be the news desk's own: two programs on one app take each other's commands. It needs Socket Mode and the command `/digest`, and no right to read messages.
+
+Each digest message is recorded in `newsdesk.digest_message` before it is sent: `SENDING`, then `SENT`, `REFUSED` or `UNKNOWN`. An unknown one is not sent again, because it might appear twice ([error codes](ERRORS.md)).
+
 ### Stored digests
 
 A result that is `ANSWERED` or `NOT_FOUND` is kept in the news desk's own Postgres table, `newsdesk.stored_digest`. Send the same request again and you get it back at once, without a model call: `stored` is true, `builtAt` says when it was built, and `runId` names the run that built it.

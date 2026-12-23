@@ -19,14 +19,13 @@ class SlackConnectionMetersTest {
   private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
 
   @Mock private SlackSocket socket;
-  @Mock private SlackProperties properties;
   @InjectMocks private SlackConnectionMeters binder;
 
   @ParameterizedTest
   @CsvSource({"true, 1", "false, 0"})
   void shouldShowWhetherSlackIsConnected(boolean connected, double expected) {
     // given
-    given(properties.hasTokens()).willReturn(true);
+    given(socket.isWanted()).willReturn(true);
     given(socket.isConnected()).willReturn(connected);
     binder.bindTo(meters);
 
@@ -38,9 +37,9 @@ class SlackConnectionMetersTest {
   }
 
   @Test
-  void shouldShowNothingWithoutTokens() {
+  void shouldShowNothingWhenSettingsAreMissing() {
     // given
-    given(properties.hasTokens()).willReturn(false);
+    given(socket.isWanted()).willReturn(false);
 
     // when
     binder.bindTo(meters);
