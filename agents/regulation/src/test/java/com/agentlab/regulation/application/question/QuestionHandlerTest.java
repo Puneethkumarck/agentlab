@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 
 import com.agentlab.platform.run.RunId;
@@ -16,6 +17,7 @@ import com.agentlab.regulation.domain.answer.Question;
 import com.agentlab.regulation.domain.answer.SavedRun;
 import com.agentlab.regulation.domain.answer.SavedRunId;
 import com.agentlab.regulation.domain.answer.SavedRunRepository;
+import com.agentlab.regulation.domain.exceptions.LawsNotLoadedException;
 import com.agentlab.regulation.domain.exceptions.RunStillGoingException;
 import com.agentlab.regulation.domain.exceptions.SavedRunRefusedException;
 import com.agentlab.regulation.domain.exceptions.SavedRunTakenException;
@@ -30,6 +32,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.availability.ApplicationAvailability;
+import org.springframework.boot.availability.ReadinessState;
 
 @ExtendWith(MockitoExtension.class)
 class QuestionHandlerTest {
@@ -41,6 +45,7 @@ class QuestionHandlerTest {
   @Mock private ProvisionLookup lookup;
   @Mock private AnswerEngine engine;
   @Mock private SavedRunRepository savedRuns;
+  @Mock private ApplicationAvailability availability;
   @InjectMocks private QuestionHandler handler;
 
   @Test
@@ -81,6 +86,33 @@ class QuestionHandlerTest {
         .isInstanceOf(SavedRunRefusedException.class)
         .hasMessageContaining("saves no runs");
     then(engine).should(never()).answer(QUESTION, ID);
+  }
+
+  @Test
+  void shouldRefuseAnyQuestionUntilTheLawsAreStored() {
+    // given
+    given(availability.getReadinessState()).willReturn(ReadinessState.REFUSING_TRAFFIC);
+    given(engine.savesRuns()).willReturn(true);
+
+    // when
+    var thrown = catchThrowable(() -> handler.ask(QUESTION, ID));
+
+    // then
+    assertThat(thrown).isInstanceOf(LawsNotLoadedException.class);
+    then(savedRuns).shouldHaveNoInteractions();
+    then(lookup).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldNotTellAnIdThatCannotBeUsedToTryAgain() {
+    // given
+    lenient().when(availability.getReadinessState()).thenReturn(ReadinessState.REFUSING_TRAFFIC);
+
+    // when
+    var thrown = catchThrowable(() -> handler.ask(QUESTION, ID));
+
+    // then
+    assertThat(thrown).isInstanceOf(SavedRunRefusedException.class);
   }
 
   @Test

@@ -45,45 +45,11 @@ class EarlyQuestionBusinessTest extends BusinessTest {
   void shouldRefuseAQuestionUntilTheLawsAreStored(String variant, CapturedOutput output) {
     // given
     var database = SharedPostgres.newDatabase();
-    anthropic.stubConversation(
-        variant.equals("one-search")
-            ? writtenClaims("lantern:3(1)(a)")
-            : notFound("toolu_1", "the fee"));
-    var early = new AtomicReference<ResponseEntity<ApiError>>();
-
-    // when
-    try (var agent =
-        OtherVariant.startOn(
-            database, variant, starting -> early.set(starting.refused(QUESTION, null)))) {
-      var callsBeforeItWasReady = anthropic.messageRequests().size();
-      var runsBeforeItWasReady = new SavedRunRows(database).runs();
-      var later = agent.ask(QUESTION);
-
-      // then
-      assertThat(early.get().getStatusCode().value()).isEqualTo(503);
-      assertThat(early.get().getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("5");
-      assertThat(early.get().getBody()).isEqualTo(TOO_EARLY);
-      assertThat(callsBeforeItWasReady).isZero();
-      assertThat(runsBeforeItWasReady).isZero();
-      assertThat(later.outcome())
-          .isEqualTo(variant.equals("one-search") ? RunOutcome.ANSWERED : RunOutcome.NOT_FOUND);
-      assertThat(output)
-          .contains("Refused request: The laws are still being loaded")
-          .doesNotContain("Internal failure");
-    }
-  }
-
-  @Test
-  void shouldRefuseAQuestionWhileOtherActsAreBeingReplaced() {
-    // given
-    var database = SharedPostgres.newDatabase();
-    OtherVariant.startOn(database, "graph", "--" + TestProperties.TWO_MADE_UP_ACTS).close();
     anthropic.stubConversation(notFound("toolu_1", "the fee"));
     var early = new AtomicReference<ResponseEntity<ApiError>>();
 
     // when
-    OtherVariant.startOn(
-            database, "graph", starting -> early.set(starting.refused(QUESTION, null, "bell")))
+    OtherVariant.startOn(database, variant, starting -> early.set(starting.refused(QUESTION, null)))
         .close();
 
     // then
@@ -91,6 +57,70 @@ class EarlyQuestionBusinessTest extends BusinessTest {
     assertThat(early.get().getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("5");
     assertThat(early.get().getBody()).isEqualTo(TOO_EARLY);
     assertThat(anthropic.messageRequests()).isEmpty();
+    assertThat(new SavedRunRows(database).runs()).isZero();
+    assertThat(output)
+        .contains("Refused request: The laws are still being loaded")
+        .doesNotContain("Internal failure");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"graph", "search", "one-search", "langgraph"})
+  void shouldAnswerARefusedQuestionOnceTheLawsAreStored(String variant) {
+    // given
+    anthropic.stubConversation(
+        variant.equals("one-search")
+            ? writtenClaims("lantern:3(1)(a)")
+            : notFound("toolu_1", "the fee"));
+    try (var agent =
+        OtherVariant.startOn(
+            SharedPostgres.newDatabase(), variant, starting -> starting.refused(QUESTION, null))) {
+
+      // when
+      var response = agent.ask(QUESTION);
+
+      // then
+      assertThat(response.outcome())
+          .isEqualTo(variant.equals("one-search") ? RunOutcome.ANSWERED : RunOutcome.NOT_FOUND);
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"graph", "search", "one-search", "langgraph"})
+  void shouldRefuseAQuestionWhileOtherActsAreBeingReplaced(String variant) {
+    // given
+    var database = SharedPostgres.newDatabase();
+    OtherVariant.startOn(database, variant, "--" + TestProperties.TWO_MADE_UP_ACTS).close();
+    anthropic.stubConversation(notFound("toolu_1", "the fee"));
+    var early = new AtomicReference<ResponseEntity<ApiError>>();
+
+    // when
+    OtherVariant.startOn(
+            database, variant, starting -> early.set(starting.refused(QUESTION, null, "bell")))
+        .close();
+
+    // then
+    assertThat(early.get().getStatusCode().value()).isEqualTo(503);
+    assertThat(early.get().getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("5");
+    assertThat(early.get().getBody()).isEqualTo(TOO_EARLY);
+    assertThat(anthropic.messageRequests()).isEmpty();
+    assertThat(new SavedRunRows(database).runs()).isZero();
+  }
+
+  @Test
+  void shouldNotTellAnInvalidQuestionToTryAgain() {
+    // given
+    var early = new AtomicReference<ResponseEntity<ApiError>>();
+
+    // when
+    OtherVariant.startOn(
+            SharedPostgres.newDatabase(),
+            "graph",
+            starting -> early.set(starting.refused(" ", null)))
+        .close();
+
+    // then
+    assertThat(early.get().getStatusCode().value()).isEqualTo(400);
+    assertThat(early.get().getBody().code()).isEqualTo("AGL-REG-0003");
   }
 
   @Test

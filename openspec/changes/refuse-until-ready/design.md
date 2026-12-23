@@ -12,7 +12,7 @@
 
 **The controller asks `ApplicationAvailability`** before it hands the question over. Turning the database's "no data" error into a 503 was rejected: it covers one variant only, and it would hide a corpus that goes missing later. The local commands and the eval do not pass the controller, and run after the start anyway.
 
-**Only a valid question gets the 503.** Validation comes first, as everywhere, so a malformed request is not told to try again.
+**The checks of the request's fields come first,** as everywhere, so a blank question is not told to try again. What the handler checks comes after: an act that is not held cannot be known before the laws are stored, and a `savedRunId` for a variant that saves no runs is refused on the next try.
 
 **`Retry-After: 5` is a constant.** Storing the laws takes seconds, and a client that is too early is told again.
 
