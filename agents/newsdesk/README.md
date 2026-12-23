@@ -465,11 +465,14 @@ Without a date, the command takes the newest of the last 4 ended UTC days (`news
 
 The news desk also sends each news day by itself, once. Every 30 minutes it looks at the last 4 ended UTC days and sends the oldest one that can be asked for and has no digest message yet, never before 07:00 UTC. A day somebody asked for in Slack counts as sent, and so does one whose message has an unknown outcome. On the first start with Slack, up to 4 past days arrive this way.
 
+A day that is not ready, or a corpus that cannot be read, is looked at again later. A day with too many gaps gets one line. A run without a digest and a message Slack refused each count as a failed attempt, kept in `newsdesk.daily_message_attempt`. After 5, the news desk gives the day up with one line and goes on to the next; `/digest` with its date still works.
+
 | Setting | Default | Holds |
 | --- | --- | --- |
 | `application.schedule.sendDailyDigest.initial-delay` | `PT1M` | The time from the start to the first look |
 | `application.schedule.sendDailyDigest.fixed-delay` | `PT30M` | The time between two looks |
 | `application.schedule.sendDailyDigest.not-before` | `07:00` | The UTC time of day before which nothing is sent by itself |
+| `application.schedule.sendDailyDigest.max-attempts` | `5` | The failed attempts after which a day is given up |
 | `newsdesk.slack.days-back` | `4` | How many ended days back it looks |
 
 One instance at a time does this (a lock in `newsdesk.shedlock`), and a unique index refuses a second daily message for a day.

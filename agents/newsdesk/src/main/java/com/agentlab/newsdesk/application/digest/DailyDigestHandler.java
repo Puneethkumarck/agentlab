@@ -2,11 +2,18 @@ package com.agentlab.newsdesk.application.digest;
 
 import com.agentlab.newsdesk.application.config.DailyDigestProperties;
 import com.agentlab.newsdesk.application.controller.ErrorCodes;
+import com.agentlab.newsdesk.domain.exceptions.CorpusUnreadableException;
 import com.agentlab.newsdesk.domain.exceptions.DigestStillRunningException;
 import com.agentlab.newsdesk.domain.exceptions.ModelUnavailableException;
+import com.agentlab.newsdesk.domain.message.DailyAttempts;
+import com.agentlab.newsdesk.domain.message.DigestMessage;
 import com.agentlab.newsdesk.domain.message.MessageRecordRepository;
 import com.agentlab.newsdesk.domain.message.MessageStarter;
 import com.agentlab.newsdesk.domain.message.NewsChannel;
+import com.agentlab.newsdesk.domain.message.Posting;
+import com.agentlab.newsdesk.domain.newsday.FeedGap;
+import com.agentlab.newsdesk.domain.newsday.NewsDayProvider;
+import com.agentlab.newsdesk.domain.newsday.NewsDayState;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.function.Supplier;
 
 import org.springframework.stereotype.Service;
 
@@ -24,7 +32,9 @@ public class DailyDigestHandler {
 
   private final DigestMessageHandler messages;
   private final MessageRecordRepository records;
+  private final DailyAttempts attempts;
   private final RecentNewsDays recent;
+  private final NewsDayProvider newsDays;
   private final NewsChannel channel;
   private final DailyDigestProperties properties;
   private final Clock clock;
@@ -34,31 +44,79 @@ public class DailyDigestHandler {
     if (!channel.isSetUp() || now.toLocalTime().isBefore(properties.notBefore())) {
       return;
     }
-    recent.before(now.toLocalDate()).stream()
-        .filter(day -> !records.isSent(day) && recent.canBeAskedFor(day))
-        .findFirst()
-        .ifPresent(this::send);
+    for (var day : recent.before(now.toLocalDate())) {
+      if (isOpen(day) && isTried(day)) {
+        return;
+      }
+    }
   }
 
-  private void send(LocalDate day) {
+  private boolean isOpen(LocalDate day) {
+    return !records.isSent(day) && attempts.of(day) < properties.maxAttempts();
+  }
+
+  private boolean isTried(LocalDate day) {
     try {
-      switch (messages.post(day, MessageStarter.JOB)) {
-        case DigestMessageResult.Tried(var runId, var posting) ->
-            log.info("Daily message of {}, run {}: {}", day, runId, posting.status());
-        case DigestMessageResult.NoDigest(var run) ->
-            log.error(
-                "{} No daily message of {}: run {} ended {}",
-                ErrorCodes.CODES.of(run.outcome()).orElse(ErrorCodes.INTERNAL_ERROR),
-                day,
-                run.runId(),
-                run.outcome());
-        case DigestMessageResult.SentBefore _ ->
-            log.info("No daily message of {}: somebody just asked for it", day);
-      }
+      return switch (newsDays.newsDay(day)) {
+        case NewsDayState.Complete _, NewsDayState.Partial _ -> {
+          attempt(day, () -> messages.post(day, MessageStarter.JOB));
+          yield true;
+        }
+        case NewsDayState.TooManyGaps tooMany -> {
+          var feeds = tooMany.gaps().stream().map(FeedGap::feed).toList();
+          var line = new DigestMessage.TooManyGaps(day, feeds);
+          attempt(day, () -> messages.postLine(line, MessageStarter.JOB));
+          yield true;
+        }
+        case NewsDayState.NotCaptured _, NewsDayState.NotReady _ -> false;
+      };
+    } catch (CorpusUnreadableException unreadable) {
+      log.warn("No daily message of {} yet: {}", day, unreadable.getMessage());
+      return false;
+    }
+  }
+
+  private void attempt(LocalDate day, Supplier<DigestMessageResult> message) {
+    if (!isFailed(day, message)) {
+      return;
+    }
+    var failed = attempts.count(day);
+    log.warn("Attempt {} of {} at {} failed", failed, properties.maxAttempts(), day);
+    if (failed >= properties.maxAttempts()) {
+      log.error("Gave up on the daily message of {}", day);
+      messages.postLine(new DigestMessage.GivenUp(day), MessageStarter.JOB);
+    }
+  }
+
+  private static boolean isFailed(LocalDate day, Supplier<DigestMessageResult> message) {
+    try {
+      return switch (message.get()) {
+        case DigestMessageResult.Tried(_, var posting) -> posting instanceof Posting.Refused;
+        case DigestMessageResult.NoDigest(var run) -> {
+          log.error(
+              "{} No daily message of {}: run {} ended {}",
+              ErrorCodes.CODES.of(run.outcome()).orElse(ErrorCodes.INTERNAL_ERROR),
+              day,
+              run.runId(),
+              run.outcome());
+          yield true;
+        }
+        case DigestMessageResult.SentBefore _ -> {
+          log.info("No daily message of {}: somebody just asked for it", day);
+          yield false;
+        }
+      };
+    } catch (CorpusUnreadableException unreadable) {
+      throw unreadable;
     } catch (DigestStillRunningException running) {
       log.info("No daily message of {} yet: {}", day, running.getMessage());
+      return false;
     } catch (ModelUnavailableException failure) {
       log.error("{} No daily message of {}", ErrorCodes.MODEL_UNAVAILABLE, day, failure);
+      return true;
+    } catch (RuntimeException failure) {
+      log.error("{} No daily message of {}", ErrorCodes.INTERNAL_ERROR, day, failure);
+      return true;
     }
   }
 }

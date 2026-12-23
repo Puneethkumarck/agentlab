@@ -29,7 +29,7 @@ public class RecentNewsDays {
     return IntStream.range(0, daysBack).mapToObj(day -> today.minusDays(daysBack - day)).toList();
   }
 
-  public boolean canBeAskedFor(LocalDate day) {
+  private boolean canBeAskedFor(LocalDate day) {
     return switch (newsDays.newsDay(day)) {
       case NewsDayState.Complete _, NewsDayState.Partial _ -> true;
       case NewsDayState.NotCaptured _, NewsDayState.NotReady _, NewsDayState.TooManyGaps _ -> false;

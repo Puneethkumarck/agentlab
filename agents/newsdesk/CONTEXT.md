@@ -106,6 +106,10 @@ _Avoid_: post (a feed item's word), delivery (a team Slack agent term), notifica
 The digest message the news desk sends by itself, once for each news day, when the day can be asked for. A requested message for the same day counts as it.
 _Avoid_: scheduled digest, morning digest, cron
 
+**Given up**:
+Said of a news day the news desk no longer sends by itself, after several failed attempts at its daily message. It can still be asked for.
+_Avoid_: failed day, dead, skipped
+
 **Requested message**:
 The digest message somebody in the news channel asked for with the digest command. Asking again posts it again.
 _Avoid_: on-demand digest, reply
