@@ -130,6 +130,34 @@ test("leaves no question and no answer behind", async ({ page, request }, { proj
   expect(said).toEqual([]);
 });
 
+test("names the part no law held here answers, and the outside act", async ({ page, request }, {
+  project,
+}) => {
+  const question = questionFor(project.name, "May a keeper pay interest?");
+  await scriptModel(request, question, [
+    { name: "read_provision", input: { address: "lantern:3(2)" } },
+    {
+      name: "final_answer",
+      input: { notFound: "the rules on interest", outsideAct: "Regulation (EU) 2023/1114" },
+    },
+  ]);
+  await page.goto("/");
+  const ask = page.getByRole("region", { name: "Ask a question" });
+  await ask.getByRole("textbox").fill(question);
+  const reply = page.waitForResponse("/v1/questions");
+
+  await ask.getByRole("button", { name: "Ask" }).click();
+
+  const run = strictRun.parse(await (await reply).json());
+  expect(run).toMatchObject({ outcome: "NOT_FOUND", errorCode: "AGL-REG-0005" });
+  const status = ask.getByRole("status");
+  await expect(status).toContainText("What is missing: the rules on interest");
+  await expect(status).toContainText("may say it: Regulation (EU) 2023/1114");
+  await expect(status.getByRole("link")).toHaveText("AGL-REG-0005");
+  await expect(ask.getByText(run.runId)).toBeVisible();
+  await expectAccessible(page);
+});
+
 test("sends nothing again after no model answered", async ({ page, request }, { project }) => {
   test.setTimeout(240_000);
   const question = questionFor(project.name, "What if no model answers?");
@@ -143,8 +171,11 @@ test("sends nothing again after no model answered", async ({ page, request }, { 
   await ask.getByRole("button", { name: "Ask" }).click();
   const refused = await reply;
   expect(refused.status()).toBe(503);
-  expect(strictRefusal.parse(await refused.json()).code).toBe("AGL-REG-0002");
-  await expect(ask.getByRole("alert")).toContainText("AGL-REG-0002");
+  const refusal = strictRefusal.parse(await refused.json());
+  expect(refusal.code).toBe("AGL-REG-0002");
+  await expect(ask.getByRole("alert")).toContainText("No model is available");
+  await expect(ask.getByRole("alert").getByRole("link")).toHaveText("AGL-REG-0002");
+  await expect(ask.getByText(refusal.details?.errors?.["runId"]?.[0] ?? "no run")).toBeVisible();
   await expect(ask.getByRole("textbox")).toHaveValue(question);
   await expectAccessible(page);
   const calls = await modelCallsAbout(request, question);

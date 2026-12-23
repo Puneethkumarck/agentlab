@@ -92,6 +92,7 @@ test("shows the code when the agent refuses", async () => {
     .toHaveTextContent(
       "The acts could not be loaded (AGL-REG-0004). To try again, reload the page.",
     );
+  await expect.element(page.getByRole("alert").getByRole("link")).toHaveTextContent("AGL-REG-0004");
   await expectAccessible(page);
 });
 

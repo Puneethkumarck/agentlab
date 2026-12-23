@@ -24,7 +24,20 @@ const strictAnswer = answerShape
     acts: z.array(citedActShape.strict()),
   })
   .strict();
-export const strictRun = z.discriminatedUnion("outcome", [
+export const strictRun = z.union([
   answeredShape.extend({ answer: strictAnswer }).strict(),
-  endedShape.strict(),
+  endedShape
+    .extend({
+      outcome: z.enum([
+        "NOT_FOUND",
+        "INVALID_ANSWER",
+        "STEP_LIMIT",
+        "BUDGET_EXHAUSTED",
+        "TIMEOUT",
+        "STAGNATED",
+        "GUARD_TRIPPED",
+        "MODEL_REFUSED",
+      ]),
+    })
+    .strict(),
 ]);

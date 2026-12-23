@@ -180,6 +180,7 @@ test.each([
   await button.click();
 
   await expect.element(search.getByRole("alert")).toHaveTextContent(message);
+  await expect.element(search.getByRole("alert").getByRole("link")).toHaveTextContent(code);
   await expectAccessible(page);
 });
 

@@ -274,7 +274,7 @@ The page SHALL show each claim with all its citations, each with pinpoint and wo
 - **THEN** the page says so in a sentence with the code
 
 #### Scenario: Failure that may have cost money
-- **WHEN** the connection is lost, the agent reports a failure, or the page cannot read the reply
+- **WHEN** the connection is lost, the agent reports a failure after a model may have been asked, or the page cannot read the reply
 - **THEN** the page says so, and that the question may still have cost money
 
 ### Requirement: Questions and answers stay on the page
@@ -283,3 +283,22 @@ The page SHALL put no question and no answer into an address, a history entry, t
 #### Scenario: After an answer
 - **WHEN** a question has been answered by the real agent
 - **THEN** none of these holds the question or the answer
+
+### Requirement: Every ending without an answer is explained
+The page SHALL say in a sentence of its own for every code in the assistant's list of error codes why there is no answer and what to do. It SHALL show the code, linked to the list of error codes, in every message about a failure or an ending. `AGL-REG-0203` is no failure while the page waits. A sentence SHALL be announced.
+
+#### Scenario: Code without a sentence
+- **WHEN** the list of error codes holds a code that the page has no sentence for
+- **THEN** a unit test fails, also when nothing else has changed
+
+#### Scenario: Unknown code
+- **WHEN** a run ends, or a call fails, with a code the page does not know
+- **THEN** the page shows the general sentence and the code
+
+#### Scenario: Not found
+- **WHEN** the laws held do not answer a part of the question
+- **THEN** the page names that part, and the outside act when there is one, and no code in these words becomes a link
+
+#### Scenario: Both models fail
+- **WHEN** neither model answers
+- **THEN** the page says so and shows the run's ID, and sends the question again only on a click

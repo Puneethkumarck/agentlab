@@ -54,9 +54,9 @@ export function useAsking(): { asking: Asking; ask: (request: QuestionRequest) =
         return { state: "failed", failure: mutation.error.failure };
       case "success": {
         const { question } = mutation.variables;
-        return mutation.data.outcome === "ANSWERED"
-          ? { state: "answered", question, run: mutation.data }
-          : { state: "ended", question, run: mutation.data };
+        return mutation.data.answer === null
+          ? { state: "ended", question, run: mutation.data }
+          : { state: "answered", question, run: mutation.data };
       }
     }
   }

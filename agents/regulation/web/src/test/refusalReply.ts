@@ -2,12 +2,12 @@ import { HttpResponse } from "msw";
 
 import { refusalShape, type Refusal } from "../shared/api/read";
 
-export const refusalReply = (code: string): Refusal =>
+export const refusalReply = (code: string, runId?: string): Refusal =>
   refusalShape.parse({
     code,
     status: "Internal Server Error",
     message: "Something went wrong",
-    details: null,
+    details: runId === undefined ? null : { errors: { runId: [runId] } },
   });
 
 export const lawsNotStored = () =>
