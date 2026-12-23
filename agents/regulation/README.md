@@ -271,18 +271,18 @@ curl -s localhost:8083/v1/questions -H 'Content-Type: application/json' \
 curl -s localhost:8083/v1/questions -H 'Content-Type: application/json' \
   -d '{"question":"Can e-money token holders earn interest?","savedRunId":"my-first-run"}'
 
-# 3. Look back at it. The steps are numbered in the order in which they ran.
+# 3. Look back at it, and note the number of the first step called "look up".
 ./gradlew -q :agents:regulation:savedRuns --args="show my-first-run"
 
 # 4. Start a new run from its step 1, the first time it asked the model.
 ANTHROPIC_API_KEY=… ./gradlew -q :agents:regulation:savedRuns --args="branch my-first-run 1"
 
-# 5. What if? Step 2 is the first lookup. Give the model another text in place of its result.
+# 5. What if? Give the model another text in place of what that lookup returned. Put its number for 3.
 echo "Nothing was found." > agents/regulation/build/other.txt
-ANTHROPIC_API_KEY=… ./gradlew -q :agents:regulation:savedRuns --args="branch my-first-run 2 --result=build/other.txt"
+ANTHROPIC_API_KEY=… ./gradlew -q :agents:regulation:savedRuns --args="branch my-first-run 3 --result=build/other.txt"
 ```
 
-Once the run has an answer, sending the question again gives the saved one, for free. If step 2 held several lookups, the last command says so; add `--call=1`.
+Once the run has an answer, sending the question again gives the saved one, for free. The first lookup is step 3 when the time was up once before it, and step 2 when it was not. If the step held several lookups, the last command says so; add `--call=1`.
 
 A run also goes on after a crash of the agent, but not at once: for up to 4 minutes the ID counts as in use, and the same request is refused with [`AGL-REG-0202`](ERRORS.md#agl-reg-0202). Wait, and send it again.
 
