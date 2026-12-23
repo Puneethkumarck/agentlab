@@ -13,7 +13,7 @@ It is a learning project, built the way you would build for production. It is fo
 | You want to | Use |
 | --- | --- |
 | Get a fact, the weather or an exchange rate, with its source | [Research assistant](agents/research/README.md) |
-| Read a day of stablecoin news as a short digest | [Stablecoin news desk](agents/newsdesk/README.md) |
+| Read a day of stablecoin news as a short digest, on request or daily in a Slack channel | [Stablecoin news desk](agents/newsdesk/README.md) |
 | Let your team ask questions about its GitHub repository in Slack | [Team Slack agent](agents/repodesk/README.md) |
 | Ask what EU or US stablecoin law says, with the exact provision | [Regulation assistant](agents/regulation/README.md) |
 | See what an agent did, how long it took and what it cost | [The dashboard](#see-what-happens) |
@@ -40,12 +40,12 @@ The colours mean the same in every drawing: blue is people, green is the agent, 
 
 Four are built and one partly. Who decides what happens next? **Each has its own picture story**, linked in the table.
 
-![The research assistant loops over its tools until it can answer. The news desk turns a day of news into a checked digest. The Slack agent decides whether a message is for it, reads GitHub and replies in the thread. The study coach teaches a concept, and asks about it again days and weeks later. The regulation assistant searches the law, follows a reference from one article to the next, and cites both.](docs/images/agent-shapes.svg)
+![The research assistant loops over its tools until it can answer. The news desk turns a day of news into a checked digest, on request or daily in Slack. The Slack agent decides whether a message is for it, reads GitHub and replies in the thread. The study coach teaches a concept, and asks about it again days and weeks later. The regulation assistant searches the law, follows a reference from one article to the next, and cites both.](docs/images/agent-shapes.svg)
 
 | # | Agent | What it does | Interface | State | In pictures |
 | --- | --- | --- | --- | --- | --- |
 | 1 | [Research assistant](agents/research/README.md) | Answers one factual question from Wikipedia, Open-Meteo and Frankfurter, with citations | `POST /v1/questions` | Built, with two interchangeable agent loops | [Its story](agents/research/README.md#the-story-in-pictures) |
-| 2 | [Stablecoin news desk](agents/newsdesk/README.md) | Turns one captured day of news feeds into a digest of stories about stablecoins and AI agents that handle money | `POST /v1/digests` | All six variants built (`chain`, the default, `route`, `parallel`, `orchestrator-workers`, `evaluator-optimizer` and `baseline`) | [Its story](agents/newsdesk/README.md#the-story-in-pictures) |
+| 2 | [Stablecoin news desk](agents/newsdesk/README.md) | Turns one captured day of news feeds into a digest of stories about stablecoins and AI agents that handle money, and sends it to a Slack channel if you want | `POST /v1/digests`, Slack (`/digest` and a daily message) | All six variants built (`chain`, the default, `route`, `parallel`, `orchestrator-workers`, `evaluator-optimizer` and `baseline`) | [Its story](agents/newsdesk/README.md#the-story-in-pictures) |
 | 3 | [Team Slack agent](agents/repodesk/README.md) | Answers a team's questions in Slack threads from its GitHub repository, with links to the sources | Slack (Socket Mode) | Built; see its [go-live checklist](agents/repodesk/docs/go-live.md) before use | [Its story](agents/repodesk/README.md#the-story-in-pictures) |
 | 4 | [Regulation assistant](agents/regulation/README.md) | Answers questions about stablecoin law and cites the exact provisions | `POST /v1/questions` | Built, with four variants compared, one of them on LangGraph4j; it holds MiCA, the E-Money Directive and the US GENIUS Act | [Its story](agents/regulation/README.md#the-story-in-pictures) |
 | 5 | [Study coach](agents/coach/README.md) | Teaches a course on building AI agents over many sessions, and remembers the learner | `POST /v1/learners/{learner}/sessions` | Built; it passed all 21 of its eval scenarios | [Its story](agents/coach/README.md#the-story-in-pictures) |
@@ -56,7 +56,7 @@ Eight more are planned, each with something new to learn.
 
 ## What the platform does
 
-![HTTP requests and Slack threads reach five agents. All five stand on platform-core, which provides run limits, guards, fallback, answer checks, prompts, cost and traces, and talks to Claude and Grafana. The agents read Wikipedia, weather, exchange rates, news, laws, a course and GitHub, and keep data in Postgres.](docs/images/whole-picture.svg)
+![HTTP requests reach four of the five agents. The news desk and the team Slack agent are in Slack. All five stand on platform-core, which provides run limits, guards, fallback, answer checks, prompts, cost and traces, and talks to Claude and Grafana. The agents read Wikipedia, weather, exchange rates, news, laws, a course and GitHub, and keep data in Postgres.](docs/images/whole-picture.svg)
 
 ### Every call passes the same gates
 
@@ -163,7 +163,7 @@ curl -s localhost:8081/v1/digests -H 'Content-Type: application/json' -d '{"date
 
 Each response carries an `outcome` and a `runId`. An answered one also carries the report or digest with its citations. The codes for everything else are in each agent's `ERRORS.md`.
 
-The Slack agent starts without Slack tokens but stays disconnected. [Its README](agents/repodesk/README.md#start-it) explains the Slack app, the tokens, and which data leaves Slack.
+The Slack agent starts without Slack tokens but stays disconnected. [Its README](agents/repodesk/README.md#start-it) explains the Slack app, the tokens, and which data leaves Slack. The news desk needs a Slack app of its own to send digests ([set it up](agents/newsdesk/README.md#set-it-up)).
 
 ```sh
 docker compose down      # stop, keep the data

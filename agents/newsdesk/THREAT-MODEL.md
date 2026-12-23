@@ -1,6 +1,6 @@
 # News desk: threat model
 
-Agent 2 turns one day of captured news feeds into a digest. Anyone who can publish in a feed can write text the model reads. This page covers what can go wrong, and which control in code stops each threat (AG-G2, AG-G10).
+Agent 2 turns one day of captured news feeds into a digest, and with Slack on it sends the digest to one channel. Anyone who can publish in a feed can write text the model reads. This page covers what can go wrong, and which control in code stops each threat (AG-G2, AG-G10).
 
 ## Assets and trust boundaries
 

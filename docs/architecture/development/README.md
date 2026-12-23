@@ -15,7 +15,7 @@ flowchart TB
   EVAL["platform-eval<br/>[Module: Java library]"]:::module
   TEST["platform-test<br/>[Module: Java library]"]:::module
   RES & NEWS & REPO -- "Runs on" --> CORE
-  REPO -- "Talks to Slack" --> SLACK
+  REPO & NEWS -- "Talks to Slack" --> SLACK
   EVAL -- "Prices, prompts, fences" --> CORE
   AG -. "Evals" .-> EVAL
   AG -. "Tests" .-> TEST

@@ -26,6 +26,8 @@ flowchart TB
   NEWS -- "Stage input,<br/>output rules" --> CORE
   REPO -- "Replies" --> SLACK
   SLACK -- "Events" --> REPO
+  NEWS -- "Digests" --> SLACK
+  SLACK -- "Commands" --> NEWS
   CORE -- "Guarded calls" --> LLM
   CORE -- "Spans, logs, metrics" --> OBS
   CORE -. "State of a run (planned)" .-> CP

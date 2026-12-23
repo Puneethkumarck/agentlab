@@ -13,10 +13,12 @@ It is for anyone who wants to follow this field without reading every feed. It i
 | Ask for a day that was not fully captured | Names the feeds with a gap, or refuses when too much is missing |
 | Send the same request again after a crash or a timeout | Goes on where it stopped |
 | Send the same request again after an answer | Returns the stored digest, with no model call |
+| Set up Slack | Sends each finished day to one channel by itself, once |
+| Type `/digest` in that channel | Posts the newest digest there, or that of the date you add |
 
 **What it does not do:** it collects no news itself. It reads a folder of feeds that were captured earlier, and only their titles and short teasers, not the full articles. It can be wrong, so follow the links when it matters. A digest of a sample day costs $0.02 to $0.04.
 
-> **Before you use it:** the sample days in this repository are invented. The real news is kept in a separate private repository, because the text belongs to its publishers ([ADR-0001](docs/adr/0001-news-corpus-stays-out-of-the-public-repo.md)). The items of the day you ask for go to Anthropic. The agent has no login, so keep its port on your own machine.
+> **Before you use it:** the sample days in this repository are invented. The real news is kept in a separate private repository, because the text belongs to its publishers ([ADR-0001](docs/adr/0001-news-corpus-stays-out-of-the-public-repo.md)). The items of the day you ask for go to Anthropic. With Slack on, the summaries, the links and the names of the feeds go to Slack, and each finished day starts a paid run without being asked. The agent has no login, so keep its port on your own machine.
 
 To run your own, [ask for a digest](#ask-for-a-digest) of a sample day. Its [words](CONTEXT.md), [error codes](ERRORS.md) and [threat model](THREAT-MODEL.md) have their own pages.
 
@@ -24,7 +26,7 @@ To run your own, [ask for a digest](#ask-for-a-digest) of a sample day. Its [wor
 
 > **In one line:** a whole day of stablecoin news, each story told once, with links to everyone who reported it.
 
-![A map of the agent. You ask for a day. The agent reads the captured feeds of that day and looks for gaps. Then it selects, groups and writes, within limits, and code checks each stage. The digest has stories, links and a word about gaps. Tests, evals, a dashboard and traces show whether to trust it. Outside are the publishers' feeds and Claude.](docs/images/map.svg)
+![A map of the agent. You ask for a day. The agent reads the captured feeds of that day and looks for gaps. Then it selects, groups and writes, within limits, and code checks each stage. The digest has stories, links and a word about gaps. Tests, evals, a dashboard and traces show whether to trust it. Outside are the publishers' feeds, Claude and Slack.](docs/images/map.svg)
 
 In the drawings, blue is you, green the agent, purple everything outside, amber limits and checks, yellow data and answers, and red what is stopped or fails.
 
@@ -38,7 +40,8 @@ In the drawings, blue is you, green the agent, purple everything outside, amber 
 - [7. Pick up where it stopped](#7-pick-up-where-it-stopped)
 - [8. News that gives orders](#8-news-that-gives-orders)
 - [9. When it stops](#9-when-it-stops)
-- [10. How we know that it works](#10-how-we-know-that-it-works)
+- [10. Into the Slack channel](#10-into-the-slack-channel)
+- [11. How we know that it works](#11-how-we-know-that-it-works)
 - [Where to look in the code](#where-to-look-in-the-code)
 - [More words](#more-words)
 
@@ -268,8 +271,8 @@ A run can break off: a crash, a timeout, a model that is down. The finished stag
 
 **Good to know**
 
-- Nothing starts again by itself. You have to send the request again.
-- If nobody does, the saved replies stay in the database.
+- A request you sent does not start again by itself. You have to send it again. Only the [daily message](#10-into-the-slack-channel) is tried again without you.
+- If nobody asks again, the saved replies stay in the database.
 
 In the code: `WorkflowDigestAdapter`, `RequestKeys`, `StageCaller`. The details: [Unfinished runs](#unfinished-runs).
 
@@ -341,7 +344,54 @@ Each run has a limit on calls, tokens and time. Some requests are refused before
 
 In the code: `VariantProperties`, `WorkflowDigestAdapter`, `DigestExceptionHandler`. The details: [Error codes](ERRORS.md).
 
-### 10. How we know that it works
+### 10. Into the Slack channel
+
+The digest can come to you: once a day by itself, and whenever somebody types `/digest`. Slack is off until you [set it up](#set-it-up).
+
+**Why it matters.** A digest nobody opens is of no use. But a channel that gets the same news twice is soon muted.
+
+> **Think of it as** a newspaper round: the paper comes once, and later if the printer was late. If you miss yours, you can ask for a copy.
+
+**A day is sent once**
+
+![A day is sent once: 1. A news day ends at midnight UTC. 2. The news desk looks for days that ended and were not sent. 3. Nothing is missing, so Monday is ready. 4. It builds the digest and sends it to the one channel in its settings. 5. The table remembers it. Monday is never sent by itself again.](docs/images/slack-daily.svg)
+
+**Why a day can come late**
+
+![Why a day can come late: 1. A later capture may still close the gap, so the day waits. 2. The first capture taken more than 48 hours after the day settles it. The message then names the feeds with a gap. 3. With too many gaps, the channel gets one line that says so. 4. After a break it catches up, the oldest day first, one every 30 minutes.](docs/images/slack-late.svg)
+
+**Why a lost message is not sent again**
+
+![Why a lost message is not sent again: 1. Before it sends a message, it writes a row. 2. The line breaks. Did Slack take the message or not? 3. Nobody can tell, so it is not sent again. 4. Is it missing? Ask for it. A stored digest costs nothing. 5. A clear no is different: nothing was posted, so another try is safe.](docs/images/slack-lost.svg)
+
+**Somebody types /digest**
+
+![Somebody types /digest: 1. Type it in the news channel, alone for the newest day or with a date. 2. You get a note at once. Nobody else sees it. 3. The digest goes to the channel. Ask again, and it is posted again. 4. When there is nothing to post, only you are told why. 5. All people in the channel share one limit.](docs/images/slack-command.svg)
+
+| What it does | How |
+| --- | --- |
+| Sends each news day by itself at most once, also after a restart | in code |
+| Sends to one channel, which no request, news item or model reply can change | in code |
+| Tells only the person who asked when something goes wrong | in code |
+| Gives a day up after 5 failed attempts, with one line in the channel | in code |
+
+**Numbers to remember**
+
+- **4 days** back is as far as it looks by itself
+- **30 minutes** between two looks, never before 07:00 UTC
+- **20** commands per UTC day, for everyone together
+
+**Good to know**
+
+- "Once" is meant for the message it sends by itself. Each `/digest` posts the digest again.
+- A day somebody asked for in the channel is not sent by itself any more.
+- A day is ready only after a capture taken once it has ended. When no captures are made, no digest comes.
+- A failed run or an unavailable model also makes a day late. The news desk tries again at a later look.
+- It reads no messages in the channel, only what you type after `/digest`.
+
+In the code: `SendDailyDigestJob`, `DailyDigestHandler`, `DigestCommandHandler`, `DigestMessageHandler`. The details: [In Slack](#in-slack).
+
+### 11. How we know that it works
 
 Free tests run on every change. A paid exam runs when a prompt changes. An answer key says what is right.
 
@@ -401,7 +451,14 @@ In the code: `RecordedDigestBusinessTest`, `DigestEvalBusinessTest`, `LabelSheet
 | `Writing` | Checks stage 3: every story written once | [6. The model picks numbers, code adds the links](#6-the-model-picks-numbers-code-adds-the-links) |
 | `DraftDigest` | Checks the reply of the baseline | [6. The model picks numbers, code adds the links](#6-the-model-picks-numbers-code-adds-the-links) |
 | `DigestExceptionHandler` | Turns a refusal into an error reply | [9. When it stops](#9-when-it-stops) |
-| `LabelSheetHandler` | Writes, checks and compares the label sheets | [10. How we know that it works](#10-how-we-know-that-it-works) |
+| `SendDailyDigestJob` | Looks every 30 minutes for a day to send | [10. Into the Slack channel](#10-into-the-slack-channel) |
+| `DailyDigestHandler` | Picks the day, counts failed attempts and gives a day up | [10. Into the Slack channel](#10-into-the-slack-channel) |
+| `RecentNewsDays` | Lists the last 4 days and finds the newest that is ready | [10. Into the Slack channel](#10-into-the-slack-channel) |
+| `DigestCommandHandler` | Answers `/digest`, in the channel or in private | [10. Into the Slack channel](#10-into-the-slack-channel) |
+| `DigestMessageHandler` | Records a message, sends it and records how it ended | [10. Into the Slack channel](#10-into-the-slack-channel) |
+| `DigestBlocks` | Lays the digest out for Slack, with all text from outside escaped | [10. Into the Slack channel](#10-into-the-slack-channel) |
+| `SlackNewsChannelAdapter` | Sends to the one channel, and tells "refused" from "unknown" | [10. Into the Slack channel](#10-into-the-slack-channel) |
+| `LabelSheetHandler` | Writes, checks and compares the label sheets | [11. How we know that it works](#11-how-we-know-that-it-works) |
 
 ### More words
 
@@ -410,14 +467,21 @@ The pictures of [the basics](#the-basics) explain the agent's own words. These a
 | Word | Meaning |
 | --- | --- |
 | corpus | All captures so far. The real one is in a private repository. |
+| daily message | The digest message the news desk sends by itself, once for each news day. |
+| digest command | `/digest`, typed in the news channel, with a date or without one. |
+| digest message | What appears in the news channel for one day: the digest, or one line that says why there is none. |
 | eval | A paid exam: fixed days to the real model, graded against an answer key. |
 | fallback model | The second model, `claude-sonnet-5-5`, used when the first one fails. |
 | fence | Marks in code around text from outside, so the model sees it as material and not as orders. |
+| given up | Said of a day that is no longer sent by itself after 5 failed attempts. `/digest` still works for it, unless too much of its news is missing. |
 | judge | A second model that checks whether a summary is backed by its teasers. |
 | label | A mark on one item, by a person or by whoever wrote the sample day: in scope or not, and its category. |
+| news channel | The one Slack channel the digests go to. A setting names it. |
 | partial day | A day with a gap in at most half of its feeds. It can be asked for. |
 | precision | The share of the cited items that are in scope. |
 | recall | The share of the items in scope that the digest cites. |
+| requested message | A digest message somebody asked for with `/digest`. |
+| Socket Mode | A line to Slack that the news desk opens itself, so Slack needs no address to call. |
 | stage | One call to the model with one job, such as `select`. |
 | teaser | The few lines under a title in a feed. |
 | token | A piece of text, often a part of a word. Models are paid by the token. |
@@ -426,7 +490,7 @@ The pictures of [the basics](#the-basics) explain the agent's own words. These a
 <details>
 <summary>What is real in these pictures</summary>
 
-The news is invented: it comes from the [fixture days](fixture-days/README.md) of February 2026. The digest of 24 February is Claude's reply through the chain, from the [recordings](src/businessTest/resources/recordings) that the tests replay, shortened here. The baseline made item 8 a story of its own. The supermarket is an example from the relevance rule. The times and item numbers in "A hole in the day" are made up. The results are from 2026-12-19.
+The news is invented: it comes from the [fixture days](fixture-days/README.md) of February 2026. The digest of 24 February is Claude's reply through the chain, from the [recordings](src/businessTest/resources/recordings) that the tests replay, shortened here. The baseline made item 8 a story of its own. The supermarket is an example from the relevance rule. The times and item numbers in "A hole in the day" are made up. The results are from 2026-12-19. The chapter on Slack shows the rules as the code and its tests have them, with made-up days. No digest has gone to a real Slack channel yet (#352).
 
 </details>
 
