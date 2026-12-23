@@ -16,6 +16,7 @@ import com.agentlab.platform.slack.test.SlackAction;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -75,10 +76,18 @@ class DigestCommandBusinessTest extends SlackBusinessTest {
 
     // then
     var row = endedMessage();
-    assertThat(row.get("status", String.class)).isEqualTo("SENT");
-    assertThat(row.get("slack_message_id", String.class)).isEqualTo(slack.lastReply());
-    assertThat(row.get("run_id"))
-        .isEqualTo(database.fetchSingle("SELECT run_id FROM newsdesk.stored_digest").get("run_id"));
+    var run = database.fetchSingle("SELECT run_id FROM newsdesk.stored_digest").get("run_id");
+    assertThat(row.intoMap())
+        .containsAllEntriesOf(
+            Map.of(
+                "status",
+                "SENT",
+                "attempts",
+                1,
+                "slack_message_id",
+                slack.lastReply(),
+                "run_id",
+                run));
     assertThat(row.toString()).doesNotContain(SUMMARY, ASKING_USER);
   }
 
@@ -196,7 +205,7 @@ class DigestCommandBusinessTest extends SlackBusinessTest {
   }
 
   @Test
-  void shouldNotSendAgainAfterAServerError() {
+  void shouldNotSendAgainAfterAServerError(CapturedOutput output) {
     // given
     stubDigest(SUMMARY);
     slack.failOnce(POST_MESSAGE, 500);
@@ -208,6 +217,7 @@ class DigestCommandBusinessTest extends SlackBusinessTest {
     var row = endedMessage();
     assertThat(row.get("status", String.class)).isEqualTo("UNKNOWN");
     assertThat(slack.blocks()).isEmpty();
+    assertThat(output).containsOnlyOnce("AGL-NWS-0207");
   }
 
   @Test
@@ -221,7 +231,7 @@ class DigestCommandBusinessTest extends SlackBusinessTest {
 
     // then
     var row = endedMessage();
-    assertThat(row.get("status", String.class)).isEqualTo("SENT");
+    assertThat(row.intoMap()).containsAllEntriesOf(Map.of("status", "SENT", "attempts", 2));
     assertThat(slack.blocks()).hasSize(1);
   }
 

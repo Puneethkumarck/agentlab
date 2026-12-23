@@ -6,11 +6,13 @@ public sealed interface Posting {
 
   MessageStatus status();
 
+  int attempts();
+
   default @Nullable String messageId() {
     return null;
   }
 
-  record Sent(String messageId) implements Posting {
+  record Sent(String messageId, int attempts) implements Posting {
 
     @Override
     public MessageStatus status() {
@@ -18,7 +20,7 @@ public sealed interface Posting {
     }
   }
 
-  record Refused(String reason) implements Posting {
+  record Refused(String reason, int attempts) implements Posting {
 
     @Override
     public MessageStatus status() {
@@ -26,7 +28,7 @@ public sealed interface Posting {
     }
   }
 
-  record Unknown(String reason) implements Posting {
+  record Unknown(String reason, int attempts) implements Posting {
 
     @Override
     public MessageStatus status() {

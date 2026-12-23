@@ -9,10 +9,13 @@ import com.agentlab.newsdesk.domain.message.MessageStarter;
 import com.agentlab.newsdesk.domain.message.Posting;
 import com.agentlab.platform.run.RunId;
 
+import java.sql.Date;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -51,9 +54,9 @@ class MessageRecordRepositoryAdapterIntegrationTest extends NewsdeskIntegrationT
 
   static Stream<Arguments> endings() {
     return Stream.of(
-        Arguments.of(new Posting.Sent("1766142999.000001"), "SENT", "1766142999.000001"),
-        Arguments.of(new Posting.Refused("is_archived"), "REFUSED", null),
-        Arguments.of(new Posting.Unknown("HTTP 500"), "UNKNOWN", null));
+        Arguments.of(new Posting.Sent("1766142999.000001", 2), "SENT", 2, "1766142999.000001"),
+        Arguments.of(new Posting.Refused("is_archived", 1), "REFUSED", 1, null),
+        Arguments.of(new Posting.Unknown("HTTP 500", 3), "UNKNOWN", 3, null));
   }
 
   @Test
@@ -62,30 +65,24 @@ class MessageRecordRepositoryAdapterIntegrationTest extends NewsdeskIntegrationT
     messages.begin(MESSAGE);
 
     // then
-    var row = sql.fetchSingle("SELECT * FROM newsdesk.digest_message");
-    assertThat(row.intoMap())
-        .containsAllEntriesOf(
-            Map.of(
-                "id",
-                MESSAGE.id(),
-                "channel",
-                "C1",
-                "started_by",
-                "COMMAND",
-                "status",
-                "SENDING",
-                "attempts",
-                1,
-                "run_id",
-                MESSAGE.runId().value()))
-        .containsEntry("slack_message_id", null);
-    assertThat(row.get("news_day", LocalDate.class)).isEqualTo(MESSAGE.newsDay());
-    assertThat(row.get("created_at", OffsetDateTime.class).toInstant()).isEqualTo(STARTED);
+    var row = sql.fetchSingle("SELECT * FROM newsdesk.digest_message").intoMap();
+    var expected = new HashMap<String, Object>();
+    expected.put("id", MESSAGE.id());
+    expected.put("news_day", Date.valueOf(MESSAGE.newsDay()));
+    expected.put("channel", "C1");
+    expected.put("started_by", "COMMAND");
+    expected.put("status", "SENDING");
+    expected.put("attempts", 1);
+    expected.put("run_id", MESSAGE.runId().value());
+    expected.put("slack_message_id", null);
+    expected.put("created_at", OffsetDateTime.ofInstant(STARTED, ZoneId.systemDefault()));
+    expected.put("updated_at", OffsetDateTime.ofInstant(STARTED, ZoneId.systemDefault()));
+    assertThat(row).isEqualTo(expected);
   }
 
   @ParameterizedTest
   @MethodSource("endings")
-  void shouldAddHowItEnded(Posting posting, String status, String messageId) {
+  void shouldAddHowItEnded(Posting posting, String status, int attempts, String messageId) {
     // given
     messages.begin(MESSAGE);
 
@@ -93,10 +90,12 @@ class MessageRecordRepositoryAdapterIntegrationTest extends NewsdeskIntegrationT
     later.end(MESSAGE.id(), posting);
 
     // then
-    var row = sql.fetchSingle("SELECT * FROM newsdesk.digest_message");
-    assertThat(row.get("status", String.class)).isEqualTo(status);
-    assertThat(row.get("slack_message_id", String.class)).isEqualTo(messageId);
-    assertThat(row.get("updated_at", OffsetDateTime.class).toInstant()).isEqualTo(ENDED);
+    var row =
+        sql.fetchSingle(
+            "SELECT status, attempts, slack_message_id, updated_at FROM newsdesk.digest_message");
+    assertThat(row.intoList())
+        .containsExactly(
+            status, attempts, messageId, OffsetDateTime.ofInstant(ENDED, ZoneId.systemDefault()));
   }
 
   @Test
@@ -106,7 +105,7 @@ class MessageRecordRepositoryAdapterIntegrationTest extends NewsdeskIntegrationT
         new MessageRecord(
             UUID.randomUUID(), MESSAGE.newsDay(), "C1", MESSAGE.startedBy(), RunId.random());
     messages.begin(sent);
-    messages.end(sent.id(), new Posting.Sent("1.1"));
+    messages.end(sent.id(), new Posting.Sent("1.1", 1));
     messages.begin(MESSAGE);
 
     // when

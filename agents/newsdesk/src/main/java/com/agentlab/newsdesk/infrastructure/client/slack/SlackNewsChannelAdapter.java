@@ -11,6 +11,8 @@ import com.agentlab.platform.slack.SlackUnavailableException;
 import com.slack.api.methods.MethodsClient;
 import lombok.RequiredArgsConstructor;
 
+import java.util.concurrent.atomic.AtomicInteger;
+
 import org.springframework.stereotype.Component;
 
 @Component
@@ -32,27 +34,30 @@ public class SlackNewsChannelAdapter implements NewsChannel {
   public Posting post(DigestMessage message) {
     var text = DigestBlocks.title(message);
     var blocks = DigestBlocks.of(message);
+    var attempts = new AtomicInteger();
     try {
       var posted =
           calls.retriedWhenNotTaken(
               POST_MESSAGE,
               "",
-              () ->
-                  slack.chatPostMessage(request ->
-                      request
-                          .channel(id())
-                          .text(text)
-                          .blocks(blocks)
-                          .parse("none")
-                          .unfurlLinks(false)
-                          .unfurlMedia(false)));
-      return new Posting.Sent(posted.getTs());
+              () -> {
+                attempts.incrementAndGet();
+                return slack.chatPostMessage(request ->
+                    request
+                        .channel(id())
+                        .text(text)
+                        .blocks(blocks)
+                        .parse("none")
+                        .unfurlLinks(false)
+                        .unfurlMedia(false));
+              });
+      return new Posting.Sent(posted.getTs(), attempts.get());
     } catch (SlackRefusedException refused) {
-      return new Posting.Refused(refused.getMessage());
+      return new Posting.Refused(refused.getMessage(), attempts.get());
     } catch (SlackUnavailableException failure) {
       return failure.isNotTaken()
-          ? new Posting.Refused(failure.getMessage())
-          : new Posting.Unknown(failure.getMessage());
+          ? new Posting.Refused(failure.getMessage(), attempts.get())
+          : new Posting.Unknown(failure.getMessage(), attempts.get());
     }
   }
 }

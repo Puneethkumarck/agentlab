@@ -66,6 +66,7 @@ public class MessageRecordRepositoryAdapter implements MessageRecordRepository {
     database
         .update(MESSAGES)
         .set(STATUS, posting.status().name())
+        .set(ATTEMPTS, posting.attempts())
         .set(SLACK_MESSAGE_ID, posting.messageId())
         .set(UPDATED_AT, OffsetDateTime.now(clock))
         .where(ID.eq(id))

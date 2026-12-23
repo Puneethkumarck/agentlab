@@ -4,6 +4,7 @@ import static com.agentlab.newsdesk.test.config.StartedNewsdesk.CHANNEL;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import com.agentlab.newsdesk.application.config.NewsChannelProperties;
 import com.agentlab.newsdesk.test.config.StartedNewsdesk;
 import com.agentlab.platform.slack.test.StandInSlack;
 import com.agentlab.platform.test.postgres.SharedPostgres;
@@ -12,6 +13,8 @@ import org.jooq.DSLContext;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpStatus;
@@ -61,8 +64,9 @@ class SlackSettingsBusinessTest {
     }
   }
 
-  @Test
-  void shouldNotSendAgainWhatACrashLeftUnfinished() {
+  @ParameterizedTest
+  @ValueSource(booleans = {true, false})
+  void shouldNotSendAgainWhatACrashLeftUnfinished(boolean withSlack) {
     // given
     var database = SharedPostgres.newDatabase();
     try (var crashed = StartedNewsdesk.start(database, slack)) {
@@ -80,8 +84,12 @@ class SlackSettingsBusinessTest {
     // when
     try (var restarted =
         StartedNewsdesk.start(
-            database, slack, APP_TOKEN + StandInSlack.APP_TOKEN, BOT_TOKEN, NEWS_CHANNEL)) {
-      slack.awaitConnectionsOpened(1);
+            database,
+            slack,
+            APP_TOKEN + StandInSlack.APP_TOKEN,
+            BOT_TOKEN,
+            withSlack ? NEWS_CHANNEL : NewsChannelProperties.WITHOUT_SLACK)) {
+      await().until(() -> slack.connectionsOpened() == (withSlack ? 1 : 0));
 
       // then
       assertThat(
@@ -92,6 +100,19 @@ class SlackSettingsBusinessTest {
                   .get("status", String.class))
           .isEqualTo("UNKNOWN");
       assertThat(slack.actions()).isEmpty();
+    }
+  }
+
+  @Test
+  void shouldNameAMissingChannelAndOpenNoConnection(CapturedOutput output) {
+    // when
+    try (var newsdesk =
+        StartedNewsdesk.start(
+            SharedPostgres.newDatabase(), slack, APP_TOKEN + StandInSlack.APP_TOKEN, BOT_TOKEN)) {
+      // then
+      assertThat(output).contains("Not connected to Slack: NEWSDESK_SLACK_CHANNEL is not set");
+      assertThat(slack.connectionsOpened()).isZero();
+      assertThat(newsdesk.answerToARequestWithoutADate()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
   }
 }
