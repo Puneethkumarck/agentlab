@@ -29,8 +29,8 @@ Agent 4 answers one question about the law from the acts it holds. This page cov
 | Data leaks | Personal data in a question reaches a log or a trace | The platform's guards and masking, as in the research assistant. The law itself passes both unchanged. | `CorpusGuardsTest`, and platform-core's own tests |
 | Code in a reply runs in the browser | An act, or an answer, holds a script, HTML or a `javascript:` address | The page shows every reply as text and makes a link only of an `http` or `https` address. The content security policy allows only the agent's own scripts and no inline ones. | `Acts.browser.test.tsx`, `webAddress.unit.test.ts`, `SecurityHeadersBusinessTest`, `closed.spec.ts` |
 | Another site tricks a person into a paid click | A page shows this one in a hidden frame under a button of its own | The policy and `X-Frame-Options` forbid every frame | `closed.spec.ts`, `SecurityHeadersBusinessTest` |
-| Another site asks questions itself | A page in the same browser sends a question to the agent | The API accepts JSON only, a browser asks the agent before it sends JSON for another site, and the agent never allows it | `SecurityHeadersBusinessTest` |
-| The page tells others where it runs | A click on an official text sends the page's address along | `Referrer-Policy: no-referrer`, and the same on each link | `SecurityHeadersBusinessTest` |
+| Another site asks questions itself | A page in the same browser sends a question to the agent | The API accepts JSON only, a browser asks the agent before it sends JSON for another site, and the agent never allows it | `SecurityHeadersBusinessTest`, `closed.spec.ts` |
+| The page tells others where it runs | A click on an official text sends the page's address along | `Referrer-Policy: no-referrer`, and the same on each link | `closed.spec.ts`, `Acts.browser.test.tsx` |
 
 ## Known limits
 
@@ -38,4 +38,4 @@ Agent 4 answers one question about the law from the acts it holds. This page cov
 - The guards look for patterns. A reworded injection gets past them; it can spoil one answer, since the agent cannot change or send anything.
 - The endpoint has no login. Anyone who can reach the port can spend money on model calls, so it listens only on this machine in the local stack.
 - The browser's checks go by the name of a site. A hostile site can point its own name at this machine and then counts as the page's own site (DNS rebinding). It could then ask questions, which cost money, and read public law; there is nothing private to read. A login would stop it, or a list of the names the agent answers to.
-- A request too malformed for the web server to read gets the server's own short error page, without these headers. It holds nothing from the agent.
+- The web server refuses some requests itself, before the agent sees them: one too malformed to read, for example. Its short error page has none of these headers and holds nothing from the agent.

@@ -15,6 +15,12 @@ import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpRequest.BodyPublishers;
+import java.net.http.HttpResponse;
+import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
@@ -41,10 +47,12 @@ abstract class BusinessTest {
 
   protected final AnthropicStubs anthropic = new AnthropicStubs(SharedWireMock.server());
   private final RestClient client;
+  private final int port;
 
   @Autowired private CircuitBreaker modelCircuitBreaker;
 
   protected BusinessTest(int port) {
+    this.port = port;
     this.client =
         RestClient.builder()
             .baseUrl("http://localhost:" + port)
@@ -123,14 +131,27 @@ abstract class BusinessTest {
         .toEntity(String.class);
   }
 
-  protected ResponseEntity<String> mayAskFrom(String site) {
-    return client
-        .options()
-        .uri("/v1/questions")
-        .header(HttpHeaders.ORIGIN, site)
-        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
-        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "content-type")
-        .retrieve()
-        .toEntity(String.class);
+  protected HttpResponse<String> mayAskFrom(String site) throws Exception {
+    return sendAsABrowser(
+        "/v1/questions",
+        HttpRequest.newBuilder()
+            .method("OPTIONS", BodyPublishers.noBody())
+            .header(HttpHeaders.ORIGIN, site)
+            .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+            .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "content-type"));
+  }
+
+  protected int sendWithoutContentType(String path, String body) throws Exception {
+    return sendAsABrowser(path, HttpRequest.newBuilder().POST(BodyPublishers.ofString(body)))
+        .statusCode();
+  }
+
+  private HttpResponse<String> sendAsABrowser(String path, HttpRequest.Builder request)
+      throws Exception {
+    try (var http = HttpClient.newHttpClient()) {
+      return http.send(
+          request.uri(URI.create("http://localhost:" + port + path)).build(),
+          BodyHandlers.ofString());
+    }
   }
 }
