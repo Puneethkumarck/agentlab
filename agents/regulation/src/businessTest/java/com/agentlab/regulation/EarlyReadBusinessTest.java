@@ -1,6 +1,7 @@
 package com.agentlab.regulation;
 
 import static com.agentlab.regulation.test.fixtures.ApiErrorFixtures.apiError;
+import static com.agentlab.regulation.test.web.SecurityHeaders.assertClosedToOtherSites;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.test.postgres.SharedPostgres;
@@ -63,6 +64,7 @@ class EarlyReadBusinessTest extends BusinessTest {
           assertThat(response.getStatusCode().value()).isEqualTo(503);
           assertThat(response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("5");
           assertThat(response.getBody()).isEqualTo(TOO_EARLY);
+          assertClosedToOtherSites(response);
         });
     assertThat(output)
         .contains("Refused request: The laws are still being loaded")

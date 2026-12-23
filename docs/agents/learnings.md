@@ -170,3 +170,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### A Spring Boot test with a Slack connection needs `@DirtiesContext`
 
 #347, 2026-12-23. Spring's test cache stops the beans of an application no test class is using, and starts them again when a class needs it. `SlackSocket` cannot start twice: "Failed to start bean 'slackSocket'", with a `RejectedExecutionException`. It shows only when several test classes run together, so the full gate found it. Extend `SlackBusinessTest` of the agent, which carries the annotation, and run the agent's whole `businessTest` task before the gate. Not a check because which application a class shares depends on its settings and on the order of the classes.
+
+### A test that something is blocked can pass because something else blocks it
+
+#357, 2026-12-23. A page made up with Playwright's `route` never loaded the agent in its frame, headers or not, so the frame test would have passed without them. Take the protection away once and see the test fail; use a real second server as the other site (`web/e2e/otherSite.ts`). Spring 7 answers a CORS preflight it does not allow with 200 and no `Access-Control-Allow-*` header, not with 403. Not a check because no tool knows why a request failed.

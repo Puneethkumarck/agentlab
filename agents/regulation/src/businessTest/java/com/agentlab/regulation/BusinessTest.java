@@ -15,12 +15,20 @@ import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpRequest.BodyPublishers;
+import java.net.http.HttpResponse;
+import java.net.http.HttpResponse.BodyHandlers;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -39,10 +47,12 @@ abstract class BusinessTest {
 
   protected final AnthropicStubs anthropic = new AnthropicStubs(SharedWireMock.server());
   private final RestClient client;
+  private final int port;
 
   @Autowired private CircuitBreaker modelCircuitBreaker;
 
   protected BusinessTest(int port) {
+    this.port = port;
     this.client =
         RestClient.builder()
             .baseUrl("http://localhost:" + port)
@@ -105,5 +115,43 @@ abstract class BusinessTest {
 
   protected ResponseEntity<ApiError> refused(HttpMethod method, String path) {
     return client.method(method).uri(path).retrieve().toEntity(ApiError.class);
+  }
+
+  protected ResponseEntity<String> reply(HttpMethod method, String path) {
+    return client.method(method).uri(path).retrieve().toEntity(String.class);
+  }
+
+  protected ResponseEntity<String> sendQuestion(MediaType type, String body) {
+    return client
+        .post()
+        .uri("/v1/questions")
+        .header(HttpHeaders.CONTENT_TYPE, type.toString())
+        .body(body.getBytes(StandardCharsets.UTF_8))
+        .retrieve()
+        .toEntity(String.class);
+  }
+
+  protected HttpResponse<String> mayAskFrom(String site) throws Exception {
+    return sendAsABrowser(
+        "/v1/questions",
+        HttpRequest.newBuilder()
+            .method("OPTIONS", BodyPublishers.noBody())
+            .header(HttpHeaders.ORIGIN, site)
+            .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+            .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "content-type"));
+  }
+
+  protected int sendWithoutContentType(String path, String body) throws Exception {
+    return sendAsABrowser(path, HttpRequest.newBuilder().POST(BodyPublishers.ofString(body)))
+        .statusCode();
+  }
+
+  private HttpResponse<String> sendAsABrowser(String path, HttpRequest.Builder request)
+      throws Exception {
+    try (var http = HttpClient.newHttpClient()) {
+      return http.send(
+          request.uri(URI.create("http://localhost:" + port + path)).build(),
+          BodyHandlers.ofString());
+    }
   }
 }
