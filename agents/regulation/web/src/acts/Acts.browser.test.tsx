@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import { actsReply, lanternAct } from "../test/actsReply";
 import { agent } from "../test/agent";
 import { expectAccessible } from "../test/expectAccessible";
+import { refusalReply } from "../test/refusalReply";
 import { renderPage } from "../test/renderPage";
 
 const ACTS = "/v1/acts";
@@ -18,6 +19,7 @@ test("lists each act with its version and origin, and the notice", async () => {
     .element(lantern.getByRole("heading", { name: "Regulation on lanterns" }))
     .toBeVisible();
   await expect.element(lantern.getByText("9 January 2024", { exact: true })).toBeVisible();
+  await expect.element(lantern.getByText("02024R0001", { exact: true })).toBeVisible();
   await expect.element(lantern.getByText("1,234", { exact: true })).toBeVisible();
   await expect.element(lantern.getByText("CC BY 4.0", { exact: true })).toBeVisible();
   await expect
@@ -36,6 +38,7 @@ test("keeps the agent's order", async () => {
   const titles = page.getByRole("heading", { level: 3 });
   await expect.element(titles.nth(0)).toHaveTextContent("Regulation on lanterns");
   await expect.element(titles.nth(1)).toHaveTextContent("Act on bells");
+  await expectAccessible(page);
 });
 
 test("shows marks in a title as text, and an unsafe origin without a link", async () => {
@@ -47,6 +50,7 @@ test("shows marks in a title as text, and an unsafe origin without a link", asyn
   await expect.element(page.getByRole("heading", { name: "On <b>lanterns</b>" })).toBeVisible();
   await expect.element(page.getByText("javascript:alert(1)")).toBeVisible();
   await expect.element(page.getByRole("link")).not.toBeInTheDocument();
+  await expectAccessible(page);
 });
 
 test("says that the acts are being loaded", async () => {
@@ -76,14 +80,7 @@ test("says that the agent cannot be reached", async () => {
 });
 
 test("shows the code when the agent refuses", async () => {
-  agent.use(
-    http.get(ACTS, () =>
-      HttpResponse.json(
-        { code: "AGL-REG-0004", status: "Internal Server Error", message: "x", details: null },
-        { status: 500 },
-      ),
-    ),
-  );
+  agent.use(http.get(ACTS, () => HttpResponse.json(refusalReply("AGL-REG-0004"), { status: 500 })));
 
   const page = await renderPage();
 
@@ -106,5 +103,39 @@ test("shows no part of a reply it does not understand", async () => {
       "The page did not understand the agent. Reload the page, in case the agent has a newer version.",
     );
   await expect.element(page.getByText("Half an act")).not.toBeInTheDocument();
+  await expectAccessible(page);
+});
+
+test("says so when an error is not the agent's own", async () => {
+  agent.use(http.get(ACTS, () => HttpResponse.html("<h1>Bad gateway</h1>", { status: 502 })));
+
+  const page = await renderPage();
+
+  await expect
+    .element(page.getByRole("alert"))
+    .toHaveTextContent("The acts could not be loaded. Reload the page to try again.");
+  await expectAccessible(page);
+});
+
+test("does not take an empty reply for an empty list", async () => {
+  agent.use(http.get(ACTS, () => HttpResponse.json({})));
+
+  const page = await renderPage();
+
+  await expect
+    .element(page.getByRole("alert"))
+    .toHaveTextContent(
+      "The page did not understand the agent. Reload the page, in case the agent has a newer version.",
+    );
+  await expectAccessible(page);
+});
+
+test("shows that the agent holds no act", async () => {
+  agent.use(http.get(ACTS, () => HttpResponse.json(actsReply([]))));
+
+  const page = await renderPage();
+
+  await expect.element(page.getByText("0 acts held")).toBeVisible();
+  await expect.element(page.getByRole("list")).not.toBeInTheDocument();
   await expectAccessible(page);
 });

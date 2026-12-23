@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { z } from "zod";
 
 import { actShape, actsShape } from "../src/acts/actsShape";
+import { refusalShape } from "../src/shared/api/read";
 
 const strictActs = actsShape.extend({ acts: z.array(actShape.strict()) }).strict();
 
@@ -29,7 +30,16 @@ test("keeps an unknown address below the API an error of the agent", async ({ re
   const reply = await request.get("/v1/nothing");
 
   expect(reply.status()).toBe(404);
-  expect(await reply.json()).toMatchObject({ code: "AGL-REG-0003" });
+  expect(refusalShape.strict().parse(await reply.json()).code).toBe("AGL-REG-0003");
+});
+
+test("asks no model for the list of acts", async ({ page, request }) => {
+  await page.goto("/");
+  await expect(page.getByText("1 act held")).toBeVisible();
+
+  const asked = await request.get(`${process.env["MODEL_URL"]}/__admin/requests`);
+
+  expect(await asked.json()).toMatchObject({ meta: { total: 0 } });
 });
 
 test("lets no browser keep the page of an older agent", async ({ request }) => {

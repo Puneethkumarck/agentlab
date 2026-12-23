@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { z } from "zod";
 
+import { refusalReply } from "../../test/refusalReply";
 import { read } from "./read";
 
 const shape = z.object({ name: z.string() });
@@ -30,10 +31,7 @@ test("says that the agent cannot be reached", async () => {
 });
 
 test("keeps the code of a refusal", async () => {
-  replyWith(
-    '{"code":"AGL-REG-0004","status":"Internal Server Error","message":"x","details":null}',
-    500,
-  );
+  replyWith(JSON.stringify(refusalReply("AGL-REG-0004")), 500);
 
   const reply = read("/v1/acts", shape);
 
