@@ -12,34 +12,45 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-record ComparedRuns(Map<EvalVariant, List<SavedRun>> byVariant) {
+record ComparedRuns(Map<EvalVariant, List<RunOfASet>> byVariant) {
 
   private static final List<String> SAME_FOR_ALL = List.of("acts", "effort", "judge");
 
-  static ComparedRuns of(List<Path> folders, EvalDataset dataset) {
+  record RunOfASet(SavedRun saved, QuestionSet set, EvalDataset questions) {}
+
+  static ComparedRuns of(List<Path> folders, EvalDataset dataset, AnswerKey key) {
     var places = folders.stream().map(folder -> folder.toAbsolutePath().normalize()).toList();
     if (places.stream().distinct().count() < places.size()) {
       throw new IllegalArgumentException("A run is named twice in " + folders);
     }
-    var runs = folders.stream().map(SavedRun::new).toList();
-    runs.forEach(run -> requireComplete(run, dataset));
-    var byVariant = runs.stream().collect(groupingBy(run -> EvalVariant.of(run.about().variant())));
-    byVariant.keySet().forEach(ComparedRuns::requireCompared);
-    EvalVariant.COMPARED.forEach(
-        variant -> requireThree(variant, byVariant.getOrDefault(variant, List.of()).size()));
-    runs.forEach(run -> requireAlike(run, sharedWith(run, runs.getFirst().about())));
+    var bySet = QuestionSet.split(dataset, key);
+    var runs =
+        folders.stream()
+            .map(SavedRun::new)
+            .map(saved -> requireOneCompleteSet(saved, dataset, bySet))
+            .toList();
+    var byVariant =
+        runs.stream().collect(groupingBy(run -> EvalVariant.of(run.saved().about().variant())));
+    for (var variant : EvalVariant.values()) {
+      for (var set : QuestionSet.values()) {
+        requireThree(variant, set, byVariant.getOrDefault(variant, List.of()));
+      }
+    }
+    var first = runs.getFirst().saved().about();
+    runs.forEach(run -> requireAlike(run.saved(), sharedWith(run.saved(), first)));
     byVariant
         .values()
-        .forEach(same -> same.forEach(run -> requireAlike(run, same.getFirst().about())));
+        .forEach(same ->
+            same.forEach(run -> requireAlike(run.saved(), same.getFirst().saved().about())));
     return new ComparedRuns(byVariant);
   }
 
   String introduction() {
-    var about = byVariant.get(EvalVariant.GRAPH).getFirst().about();
+    var about = byVariant.get(EvalVariant.GRAPH).getFirst().saved().about();
     var days =
         byVariant.values().stream()
             .flatMap(List::stream)
-            .map(run -> run.about().day().toString())
+            .map(run -> run.saved().about().day().toString())
             .distinct()
             .sorted()
             .collect(joining(", "));
@@ -47,37 +58,58 @@ record ComparedRuns(Map<EvalVariant, List<SavedRun>> byVariant) {
     # Comparison of the variants of the regulation assistant
 
     Written by `./gradlew :agents:regulation:compareVariants` from saved runs; do not edit. \
-    Three runs of each variant with %s, on %s. A question counts as passed when it passed in \
-    at least 2 of the 3 runs. Acts held: %s. The [README](../README.md#evals) says how a \
+    Each variant was asked each question in three runs with %s, on %s; the first and the harder \
+    questions in runs of their own. A question counts as passed when it passed in at least 2 of \
+    its 3 runs. Acts held: %s. The [README](../README.md#evals) says how a \
     question passes and what the numbers do not say.\
     """
         .formatted(about.model(), days, about.settings().get("acts"));
   }
 
-  private static void requireComplete(SavedRun run, EvalDataset dataset) {
+  private static RunOfASet requireOneCompleteSet(
+      SavedRun run, EvalDataset dataset, Map<QuestionSet, List<EvalCase>> bySet) {
     if (!run.isStarted()) {
       throw new IllegalArgumentException("No saved run in " + run.folder());
     }
-    var missing = run.missing(dataset).stream().map(EvalCase::id).toList();
-    if (!missing.isEmpty()) {
+    var missing = run.missing(dataset);
+    var held =
+        bySet.entrySet().stream()
+            .filter(set -> !missing.containsAll(set.getValue()))
+            .map(Map.Entry::getKey)
+            .toList();
+    if (held.isEmpty()) {
       throw new IllegalArgumentException(
-          "The run in %s lacks the questions %s".formatted(run.folder(), missing));
+          "The run in %s has answered no question".formatted(run.folder()));
     }
+    if (held.size() > 1) {
+      throw new IllegalArgumentException(
+          "The run in %s holds first and harder questions; each set needs runs of its own"
+              .formatted(run.folder()));
+    }
+    var questions = bySet.get(held.getFirst());
+    var lacking = questions.stream().filter(missing::contains).map(EvalCase::id).toList();
+    if (!lacking.isEmpty()) {
+      throw new IllegalArgumentException(
+          "The run in %s lacks the questions %s".formatted(run.folder(), lacking));
+    }
+    return new RunOfASet(
+        run,
+        held.getFirst(),
+        new EvalDataset(
+            dataset.agent(),
+            dataset.threshold(),
+            dataset.costCapUsd(),
+            dataset.gate(),
+            dataset.judge(),
+            questions));
   }
 
-  private static void requireCompared(EvalVariant variant) {
-    if (!EvalVariant.COMPARED.contains(variant)) {
+  private static void requireThree(EvalVariant variant, QuestionSet set, List<RunOfASet> runs) {
+    var ofTheSet = runs.stream().filter(run -> run.set() == set).count();
+    if (ofTheSet != VariantRuns.RUNS) {
       throw new IllegalArgumentException(
-          "The comparison takes no runs of %s, only of %s"
-              .formatted(variant, EvalVariant.COMPARED));
-    }
-  }
-
-  private static void requireThree(EvalVariant variant, int runs) {
-    if (runs != ComparisonReport.RUNS) {
-      throw new IllegalArgumentException(
-          "The comparison takes %d runs of each variant, but got %d of %s"
-              .formatted(ComparisonReport.RUNS, runs, variant));
+          "The comparison takes %d runs of the %s questions of each variant, but got %d of %s"
+              .formatted(VariantRuns.RUNS, set, ofTheSet, variant));
     }
   }
 

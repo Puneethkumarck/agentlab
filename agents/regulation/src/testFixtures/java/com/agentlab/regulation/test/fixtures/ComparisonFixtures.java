@@ -2,6 +2,8 @@ package com.agentlab.regulation.test.fixtures;
 
 import static com.agentlab.regulation.test.fixtures.EvalFixtures.evalCase;
 import static com.agentlab.regulation.test.fixtures.EvalFixtures.keyed;
+import static com.agentlab.regulation.test.fixtures.EvalFixtures.nearMiss;
+import static com.agentlab.regulation.test.fixtures.EvalFixtures.overReferences;
 import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.platform.eval.CaseResult;
@@ -33,7 +35,9 @@ public final class ComparisonFixtures {
       new AnswerKey(
           Map.of(
               "direct", keyed(Kind.DIRECT, false, "lantern:1"),
-              "deciding", keyed(Kind.SECOND_PROVISION, true, "lantern:2")));
+              "deciding", keyed(Kind.SECOND_PROVISION, true, "lantern:2"),
+              "far", overReferences("lantern:3", true, "lantern:1", "lantern:2", "lantern:3"),
+              "near", nearMiss("lantern:4", "lantern:5")));
   public static final Map<String, String> SETTINGS =
       Map.of("answers", "v1", "effort", "medium", "judge", "sonnet", "acts", "lantern 2026-01-31");
 
@@ -41,12 +45,17 @@ public final class ComparisonFixtures {
       List.of(
           "What does a keeper do before the sale?",
           "What does the record of a keeper show?",
-          "May a keeper pay interest on e-money tokens?");
-  private static final List<String> LANTERN_IDS = List.of("before-sale", "record", "interest");
+          "May a keeper pay interest on e-money tokens?",
+          "Who keeps the record of a seller from far away?");
+  private static final List<String> LANTERN_IDS =
+      List.of("before-sale", "record", "interest", "seller-far-away");
+  private static final int FIRST = 3;
 
   @SafeVarargs
   public static List<EvalReport> runs(EvalVariant variant, List<String>... passedInEach) {
-    return Stream.of(passedInEach).map(passed -> report(variant, passed)).toList();
+    return Stream.of(List.of("direct", "deciding"), List.of("far", "near"))
+        .flatMap(asked -> Stream.of(passedInEach).map(passed -> report(variant, asked, passed)))
+        .toList();
   }
 
   public static List<Path> threeSavedRunsOfEachVariant(Path directory) {
@@ -55,25 +64,40 @@ public final class ComparisonFixtures {
 
   public static List<Path> threeSavedRunsOfEachVariant(
       Path directory, Map<String, String> settings) {
-    return EvalVariant.COMPARED.stream()
+    return Stream.of(EvalVariant.values())
         .flatMap(variant ->
-            IntStream.rangeClosed(1, 3)
-                .mapToObj(
-                    run -> savedRun(directory.resolve(variant + "-" + run), variant, settings, 3)))
+            Stream.concat(
+                IntStream.rangeClosed(1, 3)
+                    .mapToObj(run ->
+                        savedRun(directory.resolve(variant + "-" + run), variant, settings, FIRST)),
+                IntStream.rangeClosed(1, 3)
+                    .mapToObj(run ->
+                        savedRunOfTheHarder(
+                            directory.resolve(variant + "-harder-" + run), variant, settings))))
         .toList();
+  }
+
+  public static Path savedRunOfTheHarder(
+      Path folder, EvalVariant variant, Map<String, String> settings) {
+    return savedRunOf(
+        "claude-opus-5-5", folder, variant, settings, IntStream.range(FIRST, LANTERN_IDS.size()));
   }
 
   public static Path savedRun(
       Path folder, EvalVariant variant, Map<String, String> settings, int questions) {
-    return savedRunOf("claude-opus-5-5", folder, variant, settings, questions);
+    return savedRunOf("claude-opus-5-5", folder, variant, settings, IntStream.range(0, questions));
   }
 
   public static Path savedRunOf(
-      String model, Path folder, EvalVariant variant, Map<String, String> settings, int questions) {
+      String model,
+      Path folder,
+      EvalVariant variant,
+      Map<String, String> settings,
+      IntStream questions) {
     var about =
         new SavedRun.About(model, variant.toString(), settings, LocalDate.parse("2026-12-22"));
     var saved = SavedRun.start(folder, about);
-    IntStream.range(0, questions)
+    questions
         .mapToObj(index ->
             new CaseResult(
                 new EvalCase(
@@ -94,12 +118,12 @@ public final class ComparisonFixtures {
     return folder;
   }
 
-  private static EvalReport report(EvalVariant variant, List<String> passed) {
+  private static EvalReport report(EvalVariant variant, List<String> asked, List<String> passed) {
     return new EvalReport(
         "regulation",
         "claude-opus-5-5",
         variant.toString(),
-        Stream.of("direct", "deciding")
+        asked.stream()
             .map(id ->
                 new CaseResult(
                     evalCase(id, "ANSWERED"),

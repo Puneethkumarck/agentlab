@@ -17,7 +17,6 @@ import com.agentlab.platform.eval.test.support.SavedRun;
 import com.agentlab.platform.eval.test.support.TranscriptFiles;
 import com.agentlab.platform.model.AgentModelProperties;
 import com.agentlab.platform.test.postgres.SharedPostgres;
-import com.agentlab.regulation.RegulationApplication;
 import com.agentlab.regulation.application.config.AnswerProperties;
 import com.agentlab.regulation.application.question.QuestionHandler;
 import com.agentlab.regulation.domain.search.ProvisionLookup;
@@ -36,17 +35,15 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import org.springframework.ai.chat.model.ChatModel;
-import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
 @Slf4j
 public final class AnswerEval {
 
+  private static final Path MAIN = Path.of("src/main");
   private static final String JUDGE_PROMPT = "groundedness-judge";
   private static final Duration LONGEST_WAIT = Duration.ofMinutes(2);
 
@@ -111,7 +108,7 @@ public final class AnswerEval {
           "The questions %s got no result; go on with the run in %s"
               .formatted(open, saved.folder()));
     }
-    var report = graded(saved);
+    var report = graded(saved, dataset);
     var calls =
         dataset.cases().stream()
             .collect(
@@ -123,12 +120,15 @@ public final class AnswerEval {
   }
 
   public void compare(List<Path> folders, Path file) {
-    var runs = ComparedRuns.of(folders, dataset);
+    var runs = ComparedRuns.of(folders, dataset, key);
     var reports = new EnumMap<EvalVariant, List<EvalReport>>(EvalVariant.class);
     runs.byVariant()
-        .forEach(
-            (variant, saved) -> reports.put(variant, saved.stream().map(this::graded).toList()));
-    var text = runs.introduction() + "\n\n" + new ComparisonReport(key, reports).text() + "\n";
+        .forEach((variant, ofVariant) ->
+            reports.put(
+                variant,
+                ofVariant.stream().map(run -> graded(run.saved(), run.questions())).toList()));
+    var report = new ComparisonReport(new VariantRuns(key, reports), code());
+    var text = runs.introduction() + "\n\n" + report.text() + "\n";
     try {
       Files.writeString(file, text);
     } catch (IOException failure) {
@@ -136,8 +136,21 @@ public final class AnswerEval {
     }
   }
 
-  private EvalReport graded(SavedRun saved) {
-    return saved.graded(dataset, graders(EvalVariant.of(saved.about().variant())));
+  private static String code() {
+    return """
+    Lines of the main code and the migrations that only one of the two variants needs, without \
+    blank lines, `package` and `import`. Left out is every class that both use: the tools, \
+    the prompts, the class that builds the requests of both loops, and the classes that got a few \
+    methods more so that a run can go on. So the lines of `langgraph` are a lower bound. The loop of `graph` is \
+    short because Spring AI brings most of it. The loop of `langgraph` also holds the few steps \
+    that begin a branch.
+
+    """
+        + OwnCode.table(MAIN);
+  }
+
+  private EvalReport graded(SavedRun saved, EvalDataset questions) {
+    return saved.graded(questions, graders(EvalVariant.of(saved.about().variant())));
   }
 
   private List<EvalCase> wanted(SavedRun saved, List<String> only) {
@@ -146,9 +159,27 @@ public final class AnswerEval {
     if (!unknown.isEmpty()) {
       throw new IllegalArgumentException("The dataset has no question " + unknown);
     }
-    return saved.missing(dataset).stream()
-        .filter(evalCase -> only.isEmpty() || only.contains(evalCase.id()))
-        .toList();
+    var missing = saved.missing(dataset);
+    var wanted =
+        missing.stream()
+            .filter(evalCase -> only.isEmpty() || only.contains(evalCase.id()))
+            .toList();
+    if (!wanted.isEmpty()) {
+      refuseACompleteSet(saved, missing);
+    }
+    return wanted;
+  }
+
+  private void refuseACompleteSet(SavedRun saved, List<EvalCase> missing) {
+    QuestionSet.split(dataset, key)
+        .forEach((set, questions) -> {
+          if (missing.equals(questions) && missing.size() < dataset.cases().size()) {
+            throw new IllegalArgumentException(
+                ("The run in %s is a complete run of the %s questions; ask the %s questions in a run"
+                        + " of their own, with --only")
+                    .formatted(saved.folder(), set.other(), set));
+          }
+        });
   }
 
   private List<Grader> graders(EvalVariant variant) {
@@ -225,19 +256,8 @@ public final class AnswerEval {
   }
 
   private ConfigurableApplicationContext start(EvalVariant variant, String... settings) {
-    var own =
-        Stream.of(
-            "--server.port=0",
-            "--management.otlp.metrics.export.enabled=false",
-            "--spring.ai.model.chat=anthropic",
-            "--regulation.variant=" + variant,
-            "--regulation.corpus.directory=" + corpus);
-    return new SpringApplicationBuilder(
-            RegulationApplication.class, EvalRecorderConfiguration.class)
-        .run(
-            Stream.of(own, SharedPostgres.newDatabase().arguments(), Stream.of(settings))
-                .flatMap(Function.identity())
-                .toArray(String[]::new));
+    return EvalAgent.start(
+        SharedPostgres.newDatabase(), variant, corpus, EvalRecorderConfiguration.class, settings);
   }
 
   private static void log(CaseResult result) {

@@ -2,7 +2,6 @@ package com.agentlab.regulation.test.config;
 
 import com.agentlab.platform.test.postgres.SharedPostgres;
 import com.agentlab.platform.test.postgres.TestDatabase;
-import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.regulation.RegulationApplication;
 import com.agentlab.regulation.api.model.ApiError;
 import com.agentlab.regulation.api.model.AskQuestionRequest;
@@ -47,16 +46,14 @@ public final class OtherVariant implements AutoCloseable {
             "--server.port=0",
             "--server.address=127.0.0.1",
             "--spring.profiles.active=test",
-            "--management.tracing.export.enabled=false",
-            "--management.otlp.metrics.export.enabled=false",
-            "--spring.ai.anthropic.base-url=" + SharedWireMock.baseUrl(),
-            "--spring.ai.anthropic.api-key=test-key-not-real",
-            "--spring.ai.anthropic.max-retries=0",
-            "--agentlab.model.retry.delay=1ms",
-            "--agentlab.model.retry.max-delay=1ms");
+            "--management.otlp.metrics.export.enabled=false");
     return new SpringApplicationBuilder(RegulationApplication.class)
         .run(
-            Stream.of(settings, database.arguments(), withACorpus(more))
+            Stream.of(
+                    settings,
+                    Stream.of(ScriptedModel.settings()),
+                    database.arguments(),
+                    withACorpus(more))
                 .flatMap(arguments -> arguments)
                 .distinct()
                 .toArray(String[]::new));

@@ -22,6 +22,10 @@ import java.util.List;
 import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.part.MessagePart;
+import org.springframework.ai.chat.messages.part.OpaquePayload;
+import org.springframework.ai.chat.messages.part.ReasoningPart;
 
 @NoArgsConstructor(access = PRIVATE)
 public final class EvalFixtures {
@@ -150,5 +154,17 @@ public final class EvalFixtures {
         usage,
         new BigDecimal(cost),
         Duration.ofSeconds(seconds));
+  }
+
+  public static AssistantMessage reasoned(String signature) {
+    return AssistantMessage.builder()
+        .parts(
+            List.<MessagePart>of(
+                new ReasoningPart(
+                    "I read it.",
+                    null,
+                    new OpaquePayload("anthropic", "signature", signature),
+                    Map.of())))
+        .build();
   }
 }

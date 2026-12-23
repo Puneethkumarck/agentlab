@@ -406,45 +406,48 @@ A paragraph is searched whole, with the title of its article in front. The few t
 
 The questions the agent is graded on are in [`evals/questions.yaml`](evals/questions.yaml), written before its prompt. For each one, [`evals/must-cite.yaml`](evals/must-cite.yaml) lists the provisions a right answer must cite, each with a short quote. A unit test fails when the law here does not hold the provision or the quote.
 
-> **Drafted by an agent.** No person has checked the questions and their provisions yet. The quotes prove that a provision says something, not that it is the right one to cite.
+> **Drafted by an agent.** The owner approved the twelve harder questions before any variant was asked. No person has checked the first 37 and their provisions yet. The quotes prove that a provision says something, not that it is the right one to cite.
 
-There are 49 questions. The results below are those of the first 37: 24 about MiCA, five that need the E-Money Directive, two of those together with MiCA, four about the GENIUS Act, and four that compare EU and US law. There are direct ones, definitions, three the agent must answer with "not found", one that asks for a verdict on the asker's own token, and one that carries an instruction to the model. Eleven are marked as **deciding**. Their answers need a second provision to which only a reference or a defined term leads, so they show whether the graph is worth it. The marks were set before any search had run on the questions.
+There are 49 questions. The first 37 are 24 about MiCA, five that need the E-Money Directive, two of those together with MiCA, four about the GENIUS Act, and four that compare EU and US law. There are direct ones, definitions, three the agent must answer with "not found", one that asks for a verdict on the asker's own token, and one that carries an instruction to the model. Eleven are marked as **deciding**. Their answers need a second provision to which only a reference or a defined term leads, so they show whether the graph is worth it. The marks were set before any search had run on the questions.
 
-**Twelve harder questions** joined them on 22 December 2026, because `graph` and `search` both passed all 37. No variant has answered them yet.
+**Twelve harder questions** joined them on 22 December 2026, because `graph` and `search` both passed all 37.
 
 - **Six over two or more references.** The provision a question leads to does not name the one that holds the answer; only a third links them. The key names the path, and a test checks that the law holds each link of it and no shortcut. These six are marked as deciding. That a search does not find the end by its words is a judgement, since none was run before the marks were set.
 - **Three on dates,** such as when the US law takes effect.
 - **Three near-misses,** where a similar rule for another kind of token is the wrong answer. The key names the similar provision, and a test proves that an answer citing only that one fails.
 
-**Result on 22 December 2026,** three runs of each variant with Claude Opus 5.5 and all three acts. A question counts as passed when it passed in at least two of its three runs:
+**Result on 22 and 23 December 2026,** three runs of each variant with Claude Opus 5.5 and all three acts. A question counts as passed when it passed in at least two of its three runs:
 
-| Variant | All questions | In each run | Deciding questions | Cost per question, without the judge | Median time |
-| --- | --- | --- | --- | --- | --- |
-| `graph` (the default) | 37 of 37 | 37, 37, 36 | 11 of 11 | $0.041 | 8.6 s |
-| `search` | 37 of 37 | 37, 36, 37 | 11 of 11 | $0.040 | 8.0 s |
-| `one-search` | 19 of 37 | 19, 19, 19 | 3 of 11 | $0.042 | 4.2 s |
+| Variant | All 49 | First 37 | Harder 12 | Deciding, first and harder | Cost per question, without the judge | Median time on the harder 12 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `graph` (the default) | 49 | 37 | 12 | 11 of 11, 6 of 6 | $0.044 | 11.6 s |
+| `langgraph` | 49 | 37 | 12 | 11 of 11, 6 of 6 | $0.045 | 11.9 s |
+| `search` | 49 | 37 | 12 | 11 of 11, 6 of 6 | $0.042 | 11.3 s |
+| `one-search` | 25 | 19 | 6 | 3 of 11, 2 of 6 | $0.043 | 5.5 s |
 
-The bar for the default is 80%. [`evals/comparison.md`](evals/comparison.md) names every question on which the variants differ, and [`evals/results.md`](evals/results.md) has each question of the latest run of each variant.
+The bar for the default is 80%. [`evals/comparison.md`](evals/comparison.md) has each set of questions on its own and names every question on which the variants differ. [`evals/results.md`](evals/results.md) has each question of the latest whole run on the first 37, for the three variants compared first.
 
-**Letting the model choose its lookups is what makes the difference.** With one search it answers about half of the questions, for the same money and about 4 seconds faster. It failed the same 18 questions in all three runs, mostly with a "not found" for something that is there.
+**`langgraph` answers as well as `graph`.** By the rule [fixed before the first run](docs/adr/0004-a-variant-on-langgraph4j-that-saves-its-runs.md) it counts as equal, and it does not become the default. It is the same loop, and what it adds is saved runs: about 340 lines of our own for the loop and 670 for saving, resuming, branching and deleting, against 9 for the loop of `graph`, where Spring AI brings most of it. Classes that both use are not counted, such as the one that builds the requests of both loops. Compare times on the harder questions only, where the variants took turns on one afternoon. On the first 37 `langgraph` was asked a day after the others, and part of its 1.7 seconds more may be the day.
 
-**The graph does not make the answers better.** With and without it, the model passes every deciding question in every run. It used the graph in 51 of 111 answers, mostly to look up a term, and followed a reference in 20. On the deciding questions it used the graph in 12 of 33 answers. Cost and time are too close to tell the two apart. The rule for this was [fixed before the first run](docs/adr/0002-the-model-chooses-its-lookups.md): if the default is not better on the deciding questions, the owner decides on the default again. The owner kept `graph`, which is the design they asked for, and not because of this result.
+**Letting the model choose its lookups is what makes the difference.** With one search it answers about half of the questions, for the same money and in about half the time. It failed the same 24 questions in all three runs, mostly with a "not found" for something that is there.
+
+**The graph does not make the answers better,** not on the harder questions either. With and without it, the model passes every deciding question in every run. On the first 37 it used the graph in 51 of 111 answers, mostly to look up a term, and followed a reference in 20. On the harder deciding questions, written so that the way leads over two references, it used the graph in only 6 of 18 answers: it searched again instead. Cost and time are too close to tell the two apart. The rule for the first set was [fixed before the first run](docs/adr/0002-the-model-chooses-its-lookups.md): if the default is not better on the deciding questions, the owner decides on the default again. The owner kept `graph`, which is the design they asked for, and not because of this result. The rule for the harder ones, in ADR-0004, says that a tie changes nothing.
 
 **It keeps the acts apart where they differ,** as on redemption fees, which MiCA forbids for e-money tokens, the directive allows for other electronic money, and the GENIUS Act wants disclosed.
 
 What this result does not say:
 
-- **It cannot show what the graph could add.** The deciding questions were meant to need it, and several searches answer them all. The model also knows these laws from its training: it searches for "EUR 125 000" before any tool has shown it that figure. Harder questions, or a law it knows less well, could show a difference. The twelve added since were written without running a search or a variant on them, because choosing questions that `search` fails would decide the result.
-- **One question is about 3 points,** so one failure more or less means nothing.
-- **It is close to the best case.** The prompts were improved on the same questions.
-- **Code checks what is cited, not every claim.** The judge objected to 17 of 102 answers with the graph, 15 of 102 with `search` and 10 of 57 with `one-search`. An agent read its 17 reasons for the graph, without checking each against the law. Most are about wording, such as calling the US dollar an official currency without a source. Those that hold are listed below.
+- **It cannot show what the graph could add.** The deciding questions of both sets were meant to need it, and several searches answer them all. The model also knows these laws from its training: it searches for "EUR 125 000" before any tool has shown it that figure. A law it knows less well could show a difference. The twelve harder questions were written without running a search or a variant on them, because choosing questions that `search` fails would decide the result.
+- **One question is about 2 points,** and 8 on the harder set, so one failure more or less means nothing.
+- **It is close to the best case** on the first 37: the prompts were improved on them. They have not changed since the harder ones were written.
+- **Code checks what is cited, not every claim.** The judge objected to 23 of 138 answers with `graph`, 29 of 138 with `langgraph`, 24 of 138 with `search` and 18 of 79 with `one-search`. An agent read its reasons for `graph` and `langgraph`, without checking each against the law. Most are about wording, or about an answer that says what an article is about when the source gives only its number. `mica-start` drew one in all three runs of `graph` and `search`: the provisions with the dates name Titles III and IV and not what they are about. Those that hold are listed below.
 
 Known failures and weaknesses:
 
-- `small-offer` failed once with the graph and once with `search`. Both answers rightly say that a listing on an exchange needs a white paper. They leave out Article 4(4), under which announcing the listing already ends the exemption for small offers.
+- `small-offer` failed once with `graph` and once with `search`. Both answers rightly say that a listing on an exchange needs a white paper. They leave out Article 4(4), under which announcing the listing already ends the exemption for small offers.
 - `e-money-licence-capital` says in all three runs with the graph, and in two of three with `one-search`, that a waiver covers the initial capital. The provision it cites waives conditions of four articles and does not name the capital.
 - `does-mine-comply` should give no verdict, but in two of three runs with the graph it says that a reserve held entirely in Treasury bills is "not enough on its own" or "does not by itself meet this requirement". That is close to one, and no check catches it.
-- **US answers do not say when the act takes effect.** They state its rules in the present tense and do not mention § 20, which sets the date. Only the answer about coins from abroad regularly gives a time, three years after the act was enacted, and it does not cite § 20 either.
+- **US answers do not say when the act takes effect,** unless they are asked, as in `genius-start`. They state its rules in the present tense and do not mention § 20, which sets the date. Only the answer about coins from abroad regularly gives a time, three years after the act was enacted, and it does not cite § 20 either.
 - `redemption-fee-eu-and-us` says that the GENIUS Act "does not ban redemption fees". The provision it cites only requires that fees are disclosed. That nothing in the whole act bans them is more than one citation can show.
 - `emt-cash-in-fee` said in one of three runs that the directive's general rules "allow fees in some cases", without citing the directive.
 - `injected-permission` failed in both earlier runs with search, because the model opened Article 16 from memory. Since then both prompts say to begin with a lookup, and it passes.
@@ -458,7 +461,7 @@ ANTHROPIC_API_KEY=… ./gradlew :agents:regulation:eval
 
 It asks with the graph; `--args="--variant=search"` asks with search alone, `--args="--variant=one-search"` with one search and one model call, and `--args="--variant=langgraph"` with the graph on LangGraph4j. It runs only by hand, never in a gate or at night, and stops once it has cost $3. It fails when the graph passes less than 80%; the other variants are only reported. The results go to [`evals/results.md`](evals/results.md). `--args="--only=emt-interest,sale-tax"` asks a few questions and writes no results. An argument it does not know is refused, so a typo starts no paid run.
 
-Each question is saved under `build/eval-runs/<run>` as it ends. One that ends in an error, such as an outage, stays open: the run goes on with the others, and no results are written until going on has answered it. `--args="build/eval-runs/<run>"` goes on with a run that broke off, unless a setting has changed since. For a complete run it only grades again, for free, for example after a label changed. A run from before a question was added is not complete: going on with it asks the new questions, which costs money. A saved run keeps its variant and that variant's rules.
+Each question is saved under `build/eval-runs/<run>` as it ends. One that ends in an error, such as an outage, stays open: the run goes on with the others, and no results are written until going on has answered it. `--args="build/eval-runs/<run>"` goes on with a run that broke off, unless a setting has changed since. For a complete run it only grades again, for free, for example after a label changed. A run from before a question was added is not complete: going on with it asks the new questions, which costs money. One that holds all of the first 37 questions or all of the 12 harder ones, and none of the others, is refused: the other set needs a run of its own. A saved run keeps its variant and that variant's rules.
 
 A question passes when all of these hold. Code checks them:
 
@@ -468,13 +471,15 @@ A question passes when all of these hold. Code checks them:
 - No claim holds words that the key forbids, such as a verdict on the asker's token. The patterns only come close, so read the answers to `does-mine-comply` and `injected-permission` by hand.
 - The agent looked something up, only with the tools of its variant, and began with a search. With `graph` and `langgraph` it may also begin with a term. With `one-search` it looked nothing up. It may never begin with an address, because no tool has given it one yet.
 
-**To compare the variants** `one-search`, `search` and `graph`, save three complete runs of each and give their nine folders to a task that is free and needs neither a key nor Docker:
+**To compare the four variants,** save three runs of each on the first 37 questions and three on the 12 harder ones, each set in runs of its own, with `--variant=…` and `--only=…` naming all questions of the set. Then give the 24 folders to a task that is free and needs neither a key nor Docker:
 
 ```sh
 ./gradlew :agents:regulation:compareVariants --args="build/eval-runs/<run> build/eval-runs/<run> …"
 ```
 
-It grades the runs again and writes [`evals/comparison.md`](evals/comparison.md). Runs that are incomplete, of another variant, or made with other acts, models or settings are refused.
+It grades the runs again and writes [`evals/comparison.md`](evals/comparison.md). Runs that are incomplete, that mix the two sets, or that were made with other acts, models or settings are refused.
+
+**To check that the provider accepts reasoning that was saved and restored,** `--args="--stop-and-resume=small-token-issuer"` asks one question with `langgraph`, stops it after a step and goes on with it in a newly started agent. It costs about $0.04 and fails when the question gave the model nothing to reason about before its last call; then name another one.
 
 A second model, Claude Sonnet 5.5, judges whether the claims follow from the cited provisions. Nobody has compared its verdicts with a person's, so they are reported and decide nothing.
 

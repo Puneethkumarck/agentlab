@@ -1,0 +1,24 @@
+answers:
+  before-sale:
+    kind: direct
+    must-cite:
+      - provision: lantern:3(1)(a)
+        quote: test each paper lantern
+  record:
+    kind: second-provision
+    decides: true
+    must-cite:
+      - provision: lantern:3(1)(b)
+        quote: keep a record
+      - provision: lantern:2(2)
+        quote: a person who sells
+  interest:
+    kind: not-found
+    outside-act: Regulation (EU) 2023/1114
+  seller-far-away:
+    kind: two-references
+    decides: true
+    path: ["lantern:4", "lantern:3(1)", "lantern:2(2)"]
+    must-cite:
+      - provision: lantern:2(2)
+        quote: a person who sells

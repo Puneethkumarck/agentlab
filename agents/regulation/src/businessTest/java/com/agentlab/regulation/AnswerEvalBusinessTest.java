@@ -20,6 +20,7 @@ import com.agentlab.platform.eval.CaseResult;
 import com.agentlab.platform.eval.CostCapExceededException;
 import com.agentlab.platform.test.wiremock.AnthropicStubs;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
+import com.agentlab.regulation.test.config.ScriptedModel;
 import com.agentlab.regulation.test.eval.AnswerEval;
 import com.agentlab.regulation.test.eval.EvalArguments;
 import com.agentlab.regulation.test.eval.EvalVariant;
@@ -42,11 +43,7 @@ class AnswerEvalBusinessTest {
   private static final Path CORPUS = Path.of("src/testFixtures/corpus");
   private static final String OPUS = "claude-opus-5-5";
   private static final String SONNET = "claude-sonnet-5-5";
-  private static final String[] SCRIPTED_MODEL = {
-    "--spring.ai.anthropic.base-url=" + SharedWireMock.baseUrl(),
-    "--spring.ai.anthropic.api-key=test-key-not-real",
-    "--management.tracing.export.enabled=false"
-  };
+  private static final String[] SCRIPTED_MODEL = ScriptedModel.settings();
   private static final String[] BEFORE_SALE = {
     searchFor("toolu_1", "test before the sale"), claims("toolu_2", "lantern:3(1)(a)")
   };
