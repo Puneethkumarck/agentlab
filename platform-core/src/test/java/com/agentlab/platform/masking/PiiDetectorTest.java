@@ -108,14 +108,22 @@ class PiiDetectorTest {
 
   @ParameterizedTest
   @MethodSource("longWithoutSpaces")
-  void shouldCheckAndMaskLongTextWithoutSpacesInTime(String text) {
+  void shouldCheckLongTextWithoutSpacesInTime(String text) {
     // when
-    var masked = CompletableFuture.supplyAsync(() -> PiiMasker.mask(text));
     var found = CompletableFuture.supplyAsync(() -> PiiDetector.firstRule(text));
 
     // then
-    assertThat(masked).succeedsWithin(ofSeconds(1)).isEqualTo(text);
     assertThat(found).succeedsWithin(ofSeconds(1)).isEqualTo(Optional.empty());
+  }
+
+  @ParameterizedTest
+  @MethodSource("longWithoutSpaces")
+  void shouldMaskLongTextWithoutSpacesInTime(String text) {
+    // when
+    var masked = CompletableFuture.supplyAsync(() -> PiiMasker.mask(text));
+
+    // then
+    assertThat(masked).succeedsWithin(ofSeconds(1)).isEqualTo(text);
   }
 
   static Stream<String> ordinary() {
