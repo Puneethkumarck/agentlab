@@ -12,6 +12,8 @@ import com.agentlab.platform.test.postgres.TestDatabase;
 import com.agentlab.platform.test.wiremock.AnthropicStubs;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
 
+import io.micrometer.core.instrument.MeterRegistry;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -111,5 +113,9 @@ abstract class ScheduledBusinessTest {
 
   protected void execute(String statement) {
     running.getFirst().context().getBean(DSLContext.class).execute(statement);
+  }
+
+  protected MeterRegistry meters() {
+    return running.getFirst().context().getBean(MeterRegistry.class);
   }
 }

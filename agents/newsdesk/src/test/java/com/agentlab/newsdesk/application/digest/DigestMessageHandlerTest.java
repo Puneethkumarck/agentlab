@@ -14,6 +14,8 @@ import com.agentlab.newsdesk.domain.message.DigestMessage;
 import com.agentlab.newsdesk.domain.message.MessageRecord;
 import com.agentlab.newsdesk.domain.message.MessageRecordRepository;
 import com.agentlab.newsdesk.domain.message.MessageStarter;
+import com.agentlab.newsdesk.domain.message.MessageStatus;
+import com.agentlab.newsdesk.domain.message.MessageTelemetry;
 import com.agentlab.newsdesk.domain.message.NewsChannel;
 import com.agentlab.newsdesk.domain.message.Posting;
 import com.agentlab.platform.run.RunId;
@@ -41,6 +43,7 @@ class DigestMessageHandlerTest {
   @Mock private DigestHandler digests;
   @Mock private NewsChannel channel;
   @Mock private MessageRecordRepository records;
+  @Mock private MessageTelemetry telemetry;
   @Captor private ArgumentCaptor<UUID> id;
   @Captor private ArgumentCaptor<MessageRecord> record;
   @Captor private ArgumentCaptor<Posting> posting;
@@ -67,6 +70,7 @@ class DigestMessageHandlerTest {
     assertThat(result).isEqualTo(new DigestMessageResult.Tried(RUN.runId(), unknown));
     then(records).should().end(id.capture(), posting.capture());
     assertThat(posting.getValue()).isEqualTo(unknown);
+    then(telemetry).should().ended(MessageStarter.COMMAND, MessageStatus.UNKNOWN);
   }
 
   @Test
@@ -83,6 +87,7 @@ class DigestMessageHandlerTest {
 
     // then
     assertThat(result).isEqualTo(new DigestMessageResult.Tried(RUN.runId(), sent));
+    then(telemetry).shouldHaveNoInteractions();
   }
 
   @Test
@@ -96,5 +101,6 @@ class DigestMessageHandlerTest {
     // then
     assertThat(result).isEqualTo(new DigestMessageResult.SentBefore());
     then(channel).should(never()).post(new DigestMessage.Stories(DAY, RUN.digest(), List.of()));
+    then(telemetry).shouldHaveNoInteractions();
   }
 }

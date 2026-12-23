@@ -477,7 +477,44 @@ A day that is not ready, or a corpus that cannot be read, is looked at again lat
 
 One instance at a time does this (a lock in `newsdesk.shedlock`), and a unique index refuses a second daily message for a day.
 
-The app must be the news desk's own: two programs on one app take each other's commands. It needs Socket Mode and the command `/digest`, and no right to read messages.
+#### Set it up
+
+1. At [api.slack.com/apps](https://api.slack.com/apps), create an app for the news desk alone: two programs on one app take each other's commands. Give it these settings, and no right to read messages:
+
+   | Setting | Value |
+   | --- | --- |
+   | Socket Mode | on |
+   | App-level token scope | `connections:write` |
+   | Slash command | `/digest`, with the usage hint `[YYYY-MM-DD]` |
+   | Bot token scopes | `commands`, `chat:write` |
+
+2. Install the app to your workspace, create the news channel and invite the app to it (`/invite @<the app>`). The channel's ID (`C…`) is at the bottom of its details.
+3. Put the settings in your shell, and keep them out of this repository. The tokens are never logged.
+
+   ```sh
+   export NEWSDESK_SLACK_APP_TOKEN=...   # app-level token, starts with xapp-
+   export NEWSDESK_SLACK_BOT_TOKEN=...   # bot token, starts with xoxb-
+   export NEWSDESK_SLACK_CHANNEL=...     # the channel's ID, not its name
+   export NEWSDESK_CORPUS_DIR=/path/to/agentlab-corpus   # a full path; without it, the fixture days
+   export ANTHROPIC_API_KEY=...          # each new digest is a paid model run
+   ```
+
+4. From the repository root, run `docker compose up --build -d --wait`. The stack mounts only the folder `captures` of the corpus, read-only, and new captures are seen without a restart. A folder that does not exist stops the start.
+5. Type `/digest` in the channel. When nothing happens, `docker compose logs newsdesk` names a missing setting or shows `AGL-NWS-0205`.
+
+With the fixture days the daily message never comes, since those days are long past, and the alert below fires after 3 days. `/digest 2026-02-10` works.
+
+#### See that it works
+
+The row **News desk in Slack** of the [dashboard](../research/README.md#the-dashboard) shows the connection, the time since the last daily message, and how digest messages ended.
+
+| Metric | Shows |
+| --- | --- |
+| `agentlab.slack.connected` | 1 while the connection works. Only there with all three settings |
+| `agentlab.digest.messages` | Digest messages, by `started_by` (`COMMAND`, `JOB`) and `status` (`SENT`, `REFUSED`, `UNKNOWN`) |
+| `agentlab.digest.last.daily` | When the last daily message was sent, in Unix time; 0 for never. It comes from the table, so a restart keeps it. The first message requested for one of the last 4 days counts, asking again does not |
+
+An alert fires when no daily message went out for 3 days, if Slack was set up for at least 24 of those 72 hours. A restart or a new installation does not fire it. Like the other alerts, it shows in Grafana only.
 
 Each digest message is recorded in `newsdesk.digest_message` before it is sent: `SENDING`, then `SENT`, `REFUSED` or `UNKNOWN`. An unknown one is not sent again, because it might appear twice ([error codes](ERRORS.md)).
 

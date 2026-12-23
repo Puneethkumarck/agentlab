@@ -44,6 +44,7 @@ The agent holds two legs at most, and never private data: the Slack app may take
 - A stored digest's summaries may name people too, and stay until a `fresh` request replaces them or someone deletes the row.
 - The daily job starts paid runs without being asked, outside the 20 commands. A day whose digest keeps failing is given up after 5 attempts, a count kept in Postgres, so a restart does not start it again. A run cut short by a crash is not counted; one interrupted by a normal stop may be.
 - Everyone in the news channel can start a paid run with the command. The news desk takes 20 commands per UTC day from all of them together, so one person can use up the day for the others.
+- The local stack gives the news desk only the captures of the corpus folder, read-only. The rest of that repository, with the labels, is not mounted.
 - The record of digest messages keeps no text and nobody's Slack ID. Slack keeps the messages themselves.
 - The model decides what is in scope, so a convincing false story in a feed can reach the digest. Its citation shows which feed it came from.
 - A summary that quotes a public e-mail address or phone number ends the run `GUARD_TRIPPED`. The prompt tells the model to leave them out.

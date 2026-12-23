@@ -3697,6 +3697,363 @@
       "interval": "5m"
     },
     {
+      "id": 59,
+      "type": "row",
+      "title": "News desk in Slack (only newsdesk)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 77
+      },
+      "panels": []
+    },
+    {
+      "id": 60,
+      "title": "Slack",
+      "type": "stat",
+      "description": "The last check of the connection.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 78
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "not set up",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "connected"
+                },
+                "0": {
+                  "text": "disconnected"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(agentlab_slack_connected{agent=\"newsdesk\"})",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 61,
+      "title": "Since the last daily message",
+      "type": "stat",
+      "description": "A daily message is due for each news day. The alert fires after 3 days.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 78
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 259200
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "never"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "time() - (max(agentlab_digest_last_daily_seconds{agent=\"newsdesk\"}) > 0)",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 62,
+      "title": "Digest messages sent",
+      "type": "stat",
+      "description": "Daily and requested ones, in the chosen time range.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 82
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "–",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "round(sum(increase(agentlab_digest_messages_total{agent=\"newsdesk\",status=\"SENT\"}[$__range] anchored))) or vector(0)",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 63,
+      "title": "Not sent, or not known",
+      "type": "stat",
+      "description": "Refused by Slack, or with an unknown outcome. The log names the reason.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 82
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "–",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "round(sum(increase(agentlab_digest_messages_total{agent=\"newsdesk\",status=~\"REFUSED|UNKNOWN\"}[$__range] anchored))) or vector(0)",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 64,
+      "title": "Digest messages",
+      "type": "timeseries",
+      "description": "By who started them, the job or a command, and how they ended.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 78
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "round(sum by (started_by, status) (increase(agentlab_digest_messages_total{agent=\"newsdesk\"}[$__interval] anchored)))",
+          "legendFormat": "{{started_by}} {{status}}",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "interval": "5m"
+    },
+    {
       "id": 49,
       "type": "row",
       "title": "Runtime",
@@ -3705,7 +4062,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 77
+        "y": 86
       },
       "panels": []
     },
@@ -3722,7 +4079,7 @@
         "h": 8,
         "w": 6,
         "x": 0,
-        "y": 78
+        "y": 87
       },
       "fieldConfig": {
         "defaults": {
@@ -3797,7 +4154,7 @@
         "h": 8,
         "w": 6,
         "x": 6,
-        "y": 78
+        "y": 87
       },
       "fieldConfig": {
         "defaults": {
@@ -3872,7 +4229,7 @@
         "h": 8,
         "w": 6,
         "x": 12,
-        "y": 78
+        "y": 87
       },
       "fieldConfig": {
         "defaults": {
@@ -3935,7 +4292,7 @@
         "h": 8,
         "w": 6,
         "x": 18,
-        "y": 78
+        "y": 87
       },
       "fieldConfig": {
         "defaults": {
@@ -4010,7 +4367,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 86
+        "y": 95
       },
       "fieldConfig": {
         "defaults": {
@@ -4138,7 +4495,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 86
+        "y": 95
       },
       "fieldConfig": {
         "defaults": {
@@ -4234,7 +4591,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 86
+        "y": 95
       },
       "fieldConfig": {
         "defaults": {
@@ -4293,7 +4650,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 94
+        "y": 103
       },
       "panels": []
     },
@@ -4310,7 +4667,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 95
+        "y": 104
       },
       "fieldConfig": {
         "defaults": {},

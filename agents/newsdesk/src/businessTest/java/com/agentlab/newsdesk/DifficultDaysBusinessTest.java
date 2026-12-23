@@ -8,6 +8,9 @@ import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.grouped;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.selected;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storyWith;
 import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.writtenAs;
+import static com.agentlab.newsdesk.test.fixtures.DigestMessageFixtures.NEWS_OF_THE_TENTH;
+import static com.agentlab.newsdesk.test.fixtures.DigestMessageFixtures.NO_NEWS_ON_THE_THIRD;
+import static com.agentlab.newsdesk.test.fixtures.DigestMessageFixtures.TOO_MANY_GAPS_ON_THE_ELEVENTH;
 import static com.agentlab.platform.slack.test.SlackAction.announced;
 import static com.agentlab.platform.slack.test.StandInSlack.POST_MESSAGE;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
@@ -27,17 +30,11 @@ import org.junit.jupiter.api.io.TempDir;
 class DifficultDaysBusinessTest extends ScheduledBusinessTest {
 
   private static final String LAST_CAPTURE_OF_THE_THIRD = "2026-02-04T0600";
-  private static final SlackAction THIRD =
-      announced(CHANNEL, "No stablecoin news on 3 February 2026.");
-  private static final SlackAction TENTH =
-      announced(CHANNEL, "Stablecoin news of 10 February 2026");
   private static final SlackAction TENTH_GIVEN_UP =
       announced(
           CHANNEL,
           "No digest of 10 February 2026: the news desk gave up after several attempts. Type"
               + " /digest 2026-02-10 to ask for it.");
-  private static final SlackAction ELEVENTH =
-      announced(CHANNEL, "No digest of 11 February 2026: too much of its news is missing.");
   private static final String[] DIGEST = {
     endTurn(selected(3)), endTurn(grouped(storyWith(3))), endTurn(writtenAs(SUMMARY))
   };
@@ -57,9 +54,9 @@ class DifficultDaysBusinessTest extends ScheduledBusinessTest {
     corpus.putBack(LAST_CAPTURE_OF_THE_THIRD);
 
     // then
-    slack.awaitAction(THIRD);
+    slack.awaitAction(NO_NEWS_ON_THE_THIRD);
     assertThat(early).isEmpty();
-    assertThat(slack.actions()).containsExactly(THIRD);
+    assertThat(slack.actions()).containsExactly(NO_NEWS_ON_THE_THIRD);
   }
 
   @Test
@@ -75,9 +72,9 @@ class DifficultDaysBusinessTest extends ScheduledBusinessTest {
     corpus.restoreManifestOf(LAST_CAPTURE_OF_THE_THIRD);
 
     // then
-    slack.awaitAction(THIRD);
+    slack.awaitAction(NO_NEWS_ON_THE_THIRD);
     assertThat(early).isEmpty();
-    assertThat(slack.actions()).containsExactly(THIRD);
+    assertThat(slack.actions()).containsExactly(NO_NEWS_ON_THE_THIRD);
   }
 
   @Test
@@ -106,9 +103,9 @@ class DifficultDaysBusinessTest extends ScheduledBusinessTest {
     startWithSlack();
 
     // then
-    slack.awaitAction(ELEVENTH);
+    slack.awaitAction(TOO_MANY_GAPS_ON_THE_ELEVENTH);
     awaitJobRuns(5);
-    assertThat(slack.actions()).containsExactly(ELEVENTH);
+    assertThat(slack.actions()).containsExactly(TOO_MANY_GAPS_ON_THE_ELEVENTH);
     assertThat(anthropic.messageRequests()).isEmpty();
   }
 
@@ -122,9 +119,9 @@ class DifficultDaysBusinessTest extends ScheduledBusinessTest {
     startWithSlack();
 
     // then
-    slack.awaitAction(ELEVENTH);
+    slack.awaitAction(TOO_MANY_GAPS_ON_THE_ELEVENTH);
     awaitJobRuns(5);
-    assertThat(slack.actions()).containsExactly(ELEVENTH);
+    assertThat(slack.actions()).containsExactly(TOO_MANY_GAPS_ON_THE_ELEVENTH);
   }
 
   @Test
@@ -138,9 +135,9 @@ class DifficultDaysBusinessTest extends ScheduledBusinessTest {
     startWithSlack();
 
     // then
-    slack.awaitAction(ELEVENTH);
+    slack.awaitAction(TOO_MANY_GAPS_ON_THE_ELEVENTH);
     awaitJobRuns(5);
-    assertThat(slack.actions()).containsExactly(TENTH_GIVEN_UP, ELEVENTH);
+    assertThat(slack.actions()).containsExactly(TENTH_GIVEN_UP, TOO_MANY_GAPS_ON_THE_ELEVENTH);
     assertThat(anthropic.messageRequests()).hasSize(5);
   }
 
@@ -159,7 +156,7 @@ class DifficultDaysBusinessTest extends ScheduledBusinessTest {
     slack.command(CHANNEL, "2026-02-10");
 
     // then
-    slack.awaitAction(TENTH);
+    slack.awaitAction(NEWS_OF_THE_TENTH);
     assertThat(anthropic.messageRequests()).hasSize(8);
   }
 
@@ -175,9 +172,9 @@ class DifficultDaysBusinessTest extends ScheduledBusinessTest {
     startWithSlack();
 
     // then
-    slack.awaitAction(ELEVENTH);
+    slack.awaitAction(TOO_MANY_GAPS_ON_THE_ELEVENTH);
     awaitJobRuns(5);
-    assertThat(slack.actions()).containsExactly(ELEVENTH);
+    assertThat(slack.actions()).containsExactly(TOO_MANY_GAPS_ON_THE_ELEVENTH);
     assertThat(statuses())
         .containsExactly("REFUSED", "REFUSED", "REFUSED", "REFUSED", "REFUSED", "REFUSED", "SENT");
     assertThat(anthropic.messageRequests()).hasSize(3);
@@ -196,7 +193,7 @@ class DifficultDaysBusinessTest extends ScheduledBusinessTest {
     startWithSlack();
 
     // then
-    slack.awaitAction(TENTH);
+    slack.awaitAction(NEWS_OF_THE_TENTH);
     assertThat(statuses()).containsExactly("REFUSED", "SENT");
     assertThat(anthropic.messageRequestsFor(FALLBACK)).hasSize(6);
   }
