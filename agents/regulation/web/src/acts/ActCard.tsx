@@ -1,5 +1,5 @@
 import { isWebAddress } from "../shared/webAddress";
-import type { Act } from "./actsShape";
+import type { Act } from "../shared/acts/actsShape";
 
 const DATE = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
 const NUMBER = new Intl.NumberFormat("en-GB");
@@ -22,7 +22,7 @@ export function ActCard({ act }: { act: Act }) {
         <dt>Licence</dt>
         <dd>{act.licence}</dd>
         <dt>Origin</dt>
-        <dd className="break-all">
+        <dd className="wrap-anywhere">
           {isWebAddress(act.origin) ? (
             <a className="underline" href={act.origin} rel="noreferrer">
               Official text of {act.shortName}
