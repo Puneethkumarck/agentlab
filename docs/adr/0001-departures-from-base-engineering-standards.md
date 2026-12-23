@@ -8,7 +8,7 @@ There is no OAuth2, `@Secured` or step-up auth: the agents serve no logged-in us
 
 ## No messaging
 
-There is no Kafka, Namastack outbox, listener or outbound event. Each agent is one synchronous service. Where an agent calls another (A2A on day 7), the call is an outbound adapter, not an event. The team Slack agent is the exception: Slack events start its runs ([its ADR-0001](../../agents/repodesk/docs/adr/0001-slack-messages-arrive-over-socket-mode.md)).
+There is no Kafka, Namastack outbox, listener or outbound event. Each agent is one synchronous service. Where an agent calls another (A2A on day 7), the call is an outbound adapter, not an event. The team Slack agent is the exception: Slack events start its runs ([its ADR-0001](../../agents/repodesk/docs/adr/0001-slack-messages-arrive-over-socket-mode.md)). The news desk will be a second one: a Slack command and a daily job start its runs ([its ADR-0002](../../agents/newsdesk/docs/adr/0002-digests-go-to-one-slack-channel.md)).
 
 ## Postgres with pgvector instead of MySQL
 
