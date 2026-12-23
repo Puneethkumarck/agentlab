@@ -1,7 +1,12 @@
 import { z } from "zod";
 
+import { secondsUntilRetry } from "./secondsUntilRetry";
+
+const LAWS_NOT_STORED = "AGL-REG-0203";
+
 export type Failure =
   | { kind: "unreachable" }
+  | { kind: "lawsNotStored"; seconds: number }
   | { kind: "refused"; code: string | null }
   | { kind: "notUnderstood" };
 
@@ -30,14 +35,28 @@ export const refusalShape = z.object({
 export type Refusal = z.infer<typeof refusalShape>;
 
 /** Reads one reply of the agent in the given shape, or throws an AgentFailure. */
-export async function read<T>(path: string, shape: z.ZodType<T>): Promise<T> {
-  const response = await fetch(path).catch(() => {
+export function read<T>(path: string, shape: z.ZodType<T>): Promise<T> {
+  return call(path, {}, shape);
+}
+
+/** Sends a body to the agent and reads its reply as `read` does. */
+export function send<T>(path: string, body: unknown, shape: z.ZodType<T>): Promise<T> {
+  const headers = { "Content-Type": "application/json" };
+  return call(path, { method: "POST", headers, body: JSON.stringify(body) }, shape);
+}
+
+async function call<T>(path: string, request: RequestInit, shape: z.ZodType<T>): Promise<T> {
+  const response = await fetch(path, request).catch(() => {
     throw new AgentFailure({ kind: "unreachable" });
   });
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const refusal = refusalShape.safeParse(body);
-    throw new AgentFailure({ kind: "refused", code: refusal.data?.code ?? null });
+    const code = refusalShape.safeParse(body).data?.code ?? null;
+    throw new AgentFailure(
+      code === LAWS_NOT_STORED
+        ? { kind: "lawsNotStored", seconds: secondsUntilRetry(response.headers.get("Retry-After")) }
+        : { kind: "refused", code },
+    );
   }
   const reply = shape.safeParse(body);
   if (!reply.success) {

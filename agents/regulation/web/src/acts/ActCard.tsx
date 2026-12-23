@@ -1,5 +1,5 @@
 import { isWebAddress } from "../shared/webAddress";
-import type { Act } from "./actsShape";
+import type { Act } from "../shared/acts/actsShape";
 
 const DATE = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
 const NUMBER = new Intl.NumberFormat("en-GB");
