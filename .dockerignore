@@ -12,3 +12,4 @@ infra/
 bin/
 **/.env
 **/*.local.yml
+**/node_modules/
