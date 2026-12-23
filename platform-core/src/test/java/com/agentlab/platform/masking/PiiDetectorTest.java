@@ -1,8 +1,11 @@
 package com.agentlab.platform.masking;
 
+import static java.time.Duration.ofSeconds;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.params.ParameterizedTest;
@@ -71,6 +74,59 @@ class PiiDetectorTest {
 
     // then
     assertThat(result).isEqualTo(masked);
+  }
+
+  static Stream<Arguments> touching() {
+    return Stream.of(
+        Arguments.of("a@b.com_c@d.org", "[EMAIL][EMAIL]"),
+        Arguments.of("a@b.com-c@d.org", "[EMAIL][EMAIL]"),
+        Arguments.of("a@b.com,c@d.org", "[EMAIL],[EMAIL]"),
+        Arguments.of("a@b@c.org", "a@[EMAIL]"),
+        Arguments.of("é.a@b.com", "é[EMAIL]"),
+        Arguments.of("a@b.com.1", "[EMAIL].1"),
+        Arguments.of("a@" + "1.".repeat(126) + "com", "[EMAIL]"),
+        Arguments.of("a@" + "b.".repeat(125) + "co.uk", "[EMAIL]"),
+        Arguments.of("a@" + "bc.".repeat(127) + "uk", "[EMAIL].uk"));
+  }
+
+  @ParameterizedTest
+  @MethodSource("touching")
+  void shouldMaskAddressesThatTouchOtherText(String text, String masked) {
+    // when
+    var result = PiiMasker.mask(text);
+
+    // then
+    assertThat(result).isEqualTo(masked);
+  }
+
+  static Stream<String> longWithoutSpaces() {
+    return Stream.of(
+        "a".repeat(60_000),
+        "a.".repeat(30_000),
+        "token=" + "=".repeat(60_000),
+        "token=".repeat(10_000),
+        "a@" + "a".repeat(60_000),
+        "a@" + "1.".repeat(30_000));
+  }
+
+  @ParameterizedTest
+  @MethodSource("longWithoutSpaces")
+  void shouldCheckLongTextWithoutSpacesInTime(String text) {
+    // when
+    var found = CompletableFuture.supplyAsync(() -> PiiDetector.firstRule(text));
+
+    // then
+    assertThat(found).succeedsWithin(ofSeconds(1)).isEqualTo(Optional.empty());
+  }
+
+  @ParameterizedTest
+  @MethodSource("longWithoutSpaces")
+  void shouldMaskLongTextWithoutSpacesInTime(String text) {
+    // when
+    var masked = CompletableFuture.supplyAsync(() -> PiiMasker.mask(text));
+
+    // then
+    assertThat(masked).succeedsWithin(ofSeconds(1)).isEqualTo(text);
   }
 
   static Stream<String> ordinary() {
