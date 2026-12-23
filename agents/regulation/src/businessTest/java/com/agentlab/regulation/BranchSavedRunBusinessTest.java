@@ -515,7 +515,7 @@ class BranchSavedRunBusinessTest extends BusinessTest {
     var program = command.asProgram("branch", "first", "2");
 
     // then
-    assertThat(program.complained()).isEmpty();
+    assertThat(program.complaintsOfOurs()).isEmpty();
     assertThat(program.exitCode()).isZero();
     assertThat(program.printed()).startsWith(COSTS + "# Saved run ").endsWith("the fee\n");
   }
