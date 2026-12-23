@@ -7,7 +7,7 @@ export const expectAccessible = async (page: { container: Element }): Promise<vo
   const { violations } = await axe.run(page.container, {
     runOnly: { type: "tag", values: WCAG_22_AA },
   });
-  expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((n) => n.html).join(", ")}`)).toEqual(
-    [],
-  );
+  expect(
+    violations.map(({ id, nodes }) => `${id}: ${nodes.map((n) => n.html).join(", ")}`),
+  ).toEqual([]);
 };

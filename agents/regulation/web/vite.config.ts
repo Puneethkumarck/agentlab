@@ -28,6 +28,8 @@ export default defineConfig({
       {
         extends: true,
         plugins: [msw({ mode: "worker-only" })],
+        // Found late, these would make Vite reload the page in the middle of a test.
+        optimizeDeps: { include: ["react-dom/client", "react/jsx-dev-runtime"] },
         test: {
           name: "component",
           include: ["src/**/*.browser.test.tsx"],

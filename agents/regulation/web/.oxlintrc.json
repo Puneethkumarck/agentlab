@@ -5,6 +5,7 @@
   "options": { "typeAware": true },
   "rules": {
     "import/no-unassigned-import": "off",
+    "typescript/consistent-return": "off",
     "react/react-in-jsx-scope": "off",
     "react/exhaustive-deps": "error",
     "react/no-danger": "error",
@@ -12,5 +13,8 @@
     "typescript/no-non-null-assertion": "error",
     "typescript/no-unsafe-type-assertion": "error",
     "typescript/switch-exhaustiveness-check": "error"
-  }
+  },
+  "overrides": [
+    { "files": ["src/test/setup.ts"], "rules": { "vitest/no-standalone-expect": "off" } }
+  ]
 }

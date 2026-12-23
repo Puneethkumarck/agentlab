@@ -14,10 +14,12 @@ test("lists each act with its version and origin, and the notice", async () => {
   const page = await renderPage();
 
   const lantern = page.getByRole("listitem").filter({ hasText: "Lantern Regulation" });
-  await expect.element(lantern.getByRole("heading", { name: "Regulation on lanterns" })).toBeVisible();
-  await expect.element(lantern).toHaveTextContent("9 January 2024");
-  await expect.element(lantern).toHaveTextContent("1,234");
-  await expect.element(lantern).toHaveTextContent("CC BY 4.0");
+  await expect
+    .element(lantern.getByRole("heading", { name: "Regulation on lanterns" }))
+    .toBeVisible();
+  await expect.element(lantern.getByText("9 January 2024", { exact: true })).toBeVisible();
+  await expect.element(lantern.getByText("1,234", { exact: true })).toBeVisible();
+  await expect.element(lantern.getByText("CC BY 4.0", { exact: true })).toBeVisible();
   await expect
     .element(lantern.getByRole("link", { name: "Official text of Lantern Regulation" }))
     .toHaveAttribute("href", "https://example.org/lantern");
@@ -31,8 +33,9 @@ test("keeps the agent's order", async () => {
 
   const page = await renderPage();
 
-  await expect.element(page.getByRole("listitem").nth(0)).toHaveTextContent("Regulation on lanterns");
-  await expect.element(page.getByRole("listitem").nth(1)).toHaveTextContent("Bell Act");
+  const titles = page.getByRole("heading", { level: 3 });
+  await expect.element(titles.nth(0)).toHaveTextContent("Regulation on lanterns");
+  await expect.element(titles.nth(1)).toHaveTextContent("Act on bells");
 });
 
 test("shows marks in a title as text, and an unsafe origin without a link", async () => {
@@ -55,7 +58,7 @@ test("says that the acts are being loaded", async () => {
 
   const page = await renderPage();
 
-  await expect.element(page.getByRole("status")).toHaveTextContent("Loading the acts");
+  await expect.element(page.getByRole("status")).toHaveTextContent("Loading the acts…");
   await expectAccessible(page);
 });
 
@@ -64,8 +67,11 @@ test("says that the agent cannot be reached", async () => {
 
   const page = await renderPage();
 
-  await expect.element(page.getByRole("alert")).toHaveTextContent("The agent cannot be reached");
-  await expect.element(page.getByRole("alert")).toHaveTextContent("Check that it is running");
+  await expect
+    .element(page.getByRole("alert"))
+    .toHaveTextContent(
+      "The agent cannot be reached. Check that it is running, then reload the page.",
+    );
   await expectAccessible(page);
 });
 
@@ -81,8 +87,11 @@ test("shows the code when the agent refuses", async () => {
 
   const page = await renderPage();
 
-  await expect.element(page.getByRole("alert")).toHaveTextContent("The acts could not be loaded");
-  await expect.element(page.getByRole("alert")).toHaveTextContent("AGL-REG-0004");
+  await expect
+    .element(page.getByRole("alert"))
+    .toHaveTextContent(
+      "The acts could not be loaded (AGL-REG-0004). Reload the page to try again.",
+    );
   await expectAccessible(page);
 });
 
@@ -93,7 +102,9 @@ test("shows no part of a reply it does not understand", async () => {
 
   await expect
     .element(page.getByRole("alert"))
-    .toHaveTextContent("The page did not understand the agent");
+    .toHaveTextContent(
+      "The page did not understand the agent. Reload the page, in case the agent has a newer version.",
+    );
   await expect.element(page.getByText("Half an act")).not.toBeInTheDocument();
   await expectAccessible(page);
 });
