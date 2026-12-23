@@ -71,6 +71,7 @@ tasks.named('test') {
   // AgentDashboardTest compares the dashboard with the meters in the sources.
   inputs.dir(rootProject.file('observability'))
   inputs.dir(rootProject.file('platform-core/src/main/java'))
+  inputs.dir(rootProject.file('platform-slack/src/main/java'))
   inputs.dir(rootProject.file('agents/repodesk/src/main/java'))
   // RecordingsTest scans the committed model recordings (#78).
   inputs.dir('src/businessTest/resources/recordings')

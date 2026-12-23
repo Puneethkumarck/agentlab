@@ -47,7 +47,7 @@ class AgentDashboardTest {
     expressions.addAll(RULES.findValuesAsString("expr"));
     var exported = Files.readAllLines(Path.of("src/test/resources/exported-metrics.txt"));
     var sources = new StringBuilder();
-    for (var module : List.of("platform-core", "agents/repodesk")) {
+    for (var module : List.of("platform-core", "platform-slack", "agents/repodesk")) {
       try (var files = Files.walk(ROOT.resolve(module).resolve("src/main/java"))) {
         for (var file : files.filter(Files::isRegularFile).toList()) {
           sources.append(Files.readString(file));

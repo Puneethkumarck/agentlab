@@ -2,6 +2,7 @@ package com.agentlab.repodesk.infrastructure.client.slack;
 
 import static lombok.AccessLevel.PRIVATE;
 
+import com.agentlab.platform.slack.SlackEscaping;
 import com.agentlab.repodesk.domain.answer.MentionMark;
 import com.agentlab.repodesk.domain.answer.SlackMarkup;
 import com.agentlab.repodesk.domain.answer.Source;
@@ -62,6 +63,6 @@ final class SlackText {
   }
 
   private static String escaped(String text) {
-    return text.strip().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    return SlackEscaping.escaped(text.strip());
   }
 }

@@ -1,6 +1,6 @@
 package com.agentlab.repodesk.test.recording;
 
-import com.agentlab.repodesk.test.slack.SlackAction;
+import com.agentlab.platform.slack.test.SlackAction;
 
 import tools.jackson.databind.JsonNode;
 

@@ -1,5 +1,11 @@
 package com.agentlab.repodesk.infrastructure.client.slack;
 
+import static com.agentlab.repodesk.infrastructure.client.slack.SlackFailures.translate;
+import static com.agentlab.repodesk.infrastructure.client.slack.SlackFailures.translated;
+
+import com.agentlab.platform.slack.SlackCalls;
+import com.agentlab.platform.slack.SlackRefusedException;
+import com.agentlab.platform.slack.SlackUnavailableException;
 import com.agentlab.repodesk.domain.answer.MentionMark;
 import com.agentlab.repodesk.domain.answer.Question;
 import com.agentlab.repodesk.domain.answer.SlackMarkup;
@@ -10,8 +16,6 @@ import com.agentlab.repodesk.domain.channel.MessageRef;
 import com.agentlab.repodesk.domain.channel.Reaction;
 import com.agentlab.repodesk.domain.channel.Reply;
 import com.agentlab.repodesk.domain.channel.SlackChannel;
-import com.agentlab.repodesk.domain.exceptions.SlackClientException;
-import com.agentlab.repodesk.domain.exceptions.SlackServerException;
 
 import com.slack.api.methods.MethodsClient;
 import com.slack.api.methods.request.chat.ChatPostMessageRequest.ChatPostMessageRequestBuilder;
@@ -59,6 +63,10 @@ public class SlackChannelAdapter implements SlackChannel {
 
   @Override
   public String agentId() {
+    return translated(() -> askedAgentId());
+  }
+
+  private String askedAgentId() {
     var known = agentId.get();
     if (known != null) {
       return known;
@@ -71,6 +79,10 @@ public class SlackChannelAdapter implements SlackChannel {
 
   @Override
   public SlackThread threadBefore(MessageRef message) {
+    return translated(() -> readThreadBefore(message));
+  }
+
+  private SlackThread readThreadBefore(MessageRef message) {
     var agent = calls.retried("auth.test", "", () -> slack.authTest(request -> request));
     var earlier = new TreeMap<String, ThreadMessage>();
     var cursor = "";
@@ -94,6 +106,10 @@ public class SlackChannelAdapter implements SlackChannel {
 
   @Override
   public List<String> ownRepliesAfter(MessageRef message) {
+    return translated(() -> findOwnRepliesAfter(message));
+  }
+
+  private List<String> findOwnRepliesAfter(MessageRef message) {
     return calls.retried(() -> ownMessagesAfter(message, NO_THREAD)).stream()
         .map(Message::getTs)
         .sorted()
@@ -101,7 +117,7 @@ public class SlackChannelAdapter implements SlackChannel {
   }
 
   private Optional<String> posted(MessageRef message, String reply) {
-    var agentId = agentId();
+    var agentId = askedAgentId();
     var expected = SlackText.comparable(SlackText.plain(reply, agentId));
     return ownMessagesAfter(message, "").stream()
         .filter(found ->
@@ -171,6 +187,10 @@ public class SlackChannelAdapter implements SlackChannel {
 
   @Override
   public Optional<Question> question(MessageRef message) {
+    return translated(() -> readQuestion(message));
+  }
+
+  private Optional<Question> readQuestion(MessageRef message) {
     var page =
         calls.retried(
             READ_THREAD,
@@ -193,12 +213,12 @@ public class SlackChannelAdapter implements SlackChannel {
 
   @Override
   public void showOffer(MessageRef message) {
-    react(message, Reaction.OFFER);
+    translate(() -> react(message, Reaction.OFFER));
   }
 
   @Override
   public void showWorking(MessageRef message) {
-    react(message, WORKING);
+    translate(() -> react(message, WORKING));
   }
 
   private void react(MessageRef message, String emoji) {
@@ -212,6 +232,10 @@ public class SlackChannelAdapter implements SlackChannel {
 
   @Override
   public void clearWorking(MessageRef message) {
+    translate(() -> removeWorking(message));
+  }
+
+  private void removeWorking(MessageRef message) {
     calls.retried(
         "reactions.remove",
         ALREADY_GONE,
@@ -222,6 +246,10 @@ public class SlackChannelAdapter implements SlackChannel {
 
   @Override
   public String reply(MessageRef message, Reply reply) {
+    return translated(() -> postReply(message, reply));
+  }
+
+  private String postReply(MessageRef message, Reply reply) {
     var text = SlackText.of(reply);
     var blocks = SlackBlocks.of(reply);
     var attempts = new AtomicInteger();
@@ -231,13 +259,17 @@ public class SlackChannelAdapter implements SlackChannel {
             attempts.getAndIncrement() > 0 ? posted(message, text) : Optional.<String>empty();
         return earlier.orElseGet(() -> post(message, text, blocks));
       });
-    } catch (SlackServerException failure) {
+    } catch (SlackUnavailableException failure) {
       return posted(message, text).orElseThrow(() -> failure);
     }
   }
 
   @Override
   public void addPicture(MessageRef message, byte[] png, String description) {
+    translate(() -> upload(message, png, description));
+  }
+
+  private void upload(MessageRef message, byte[] png, String description) {
     var place =
         calls.once(
             GET_UPLOAD_PLACE,
@@ -260,6 +292,10 @@ public class SlackChannelAdapter implements SlackChannel {
 
   @Override
   public String link(String channel, String thread, String reply) {
+    return translated(() -> linkTo(channel, thread, reply));
+  }
+
+  private String linkTo(String channel, String thread, String reply) {
     return "%sarchives/%s/p%s?thread_ts=%s&cid=%s"
         .formatted(workspace(), channel, reply.replace(".", ""), thread, channel);
   }
@@ -276,6 +312,10 @@ public class SlackChannelAdapter implements SlackChannel {
 
   @Override
   public void announce(String channel, Reply line) {
+    translate(() -> postLine(channel, line));
+  }
+
+  private void postLine(String channel, Reply line) {
     calls.retried(
         "chat.postMessage",
         "",
@@ -288,7 +328,7 @@ public class SlackChannelAdapter implements SlackChannel {
     }
     try {
       return send(message, text, blocks);
-    } catch (SlackClientException refused) {
+    } catch (SlackRefusedException refused) {
       if (!refused.isSaidBySlack()) {
         throw refused;
       }

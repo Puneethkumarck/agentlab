@@ -2,10 +2,10 @@ package com.agentlab.repodesk.test.config;
 
 import static lombok.AccessLevel.PRIVATE;
 
+import com.agentlab.platform.slack.test.StandInSlack;
 import com.agentlab.platform.test.postgres.TestDatabase;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.repodesk.test.github.StandInGitHub;
-import com.agentlab.repodesk.test.slack.StandInSlack;
 
 import lombok.NoArgsConstructor;
 

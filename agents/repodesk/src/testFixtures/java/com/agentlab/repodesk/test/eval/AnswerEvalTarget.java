@@ -11,6 +11,8 @@ import com.agentlab.platform.eval.SourceEvidence;
 import com.agentlab.platform.eval.test.support.RecordingChatModel;
 import com.agentlab.platform.eval.test.support.TranscriptFiles;
 import com.agentlab.platform.guard.Fence;
+import com.agentlab.platform.slack.test.SlackAction;
+import com.agentlab.platform.slack.test.StandInSlack;
 import com.agentlab.repodesk.domain.answer.AnswerRun;
 import com.agentlab.repodesk.domain.answer.Question;
 import com.agentlab.repodesk.domain.answer.Source;
@@ -21,8 +23,6 @@ import com.agentlab.repodesk.domain.channel.MentionHandler;
 import com.agentlab.repodesk.domain.channel.MessageRef;
 import com.agentlab.repodesk.test.eval.KeyedAnswer.Author;
 import com.agentlab.repodesk.test.eval.KeyedAnswer.Earlier;
-import com.agentlab.repodesk.test.slack.SlackAction;
-import com.agentlab.repodesk.test.slack.StandInSlack;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

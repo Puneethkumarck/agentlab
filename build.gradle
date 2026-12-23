@@ -340,11 +340,45 @@ configure(subprojects.findAll { it.path != ':agents' }) {
     }
   }
 
+  // An agent without Slack ships no Slack client: a module gets it only by asking for platform-slack.
+  if (path != ':platform-slack') {
+    def runtime = configurations.runtimeClasspath.incoming.resolutionResult.rootComponent
+    tasks.register('slackOnlyThroughItsLibrary') {
+      group = 'verification'
+      description = 'Fails when the module ships the Slack client without depending on platform-slack itself.'
+      inputs.files(configurations.runtimeClasspath)
+      doLast {
+        def root = runtime.get()
+        def asksForLibrary = root.dependencies.any {
+          it.requested instanceof ProjectComponentSelector && it.requested.projectPath == ':platform-slack'
+        }
+        def seen = [root] as Set
+        def next = [root] as ArrayDeque
+        while (!next.isEmpty()) {
+          next.poll().dependencies.findAll {
+            it instanceof ResolvedDependencyResult
+          }.each {
+            if (seen.add(it.selected)) {
+              next.add(it.selected)
+            }
+          }
+        }
+        if (!asksForLibrary && seen.any {
+              it.moduleVersion?.group == 'com.slack.api'
+            }) {
+          throw new GradleException("${modulePath} ships the Slack client: " +
+          'use Slack through platform-slack, and only in an agent that is in Slack')
+        }
+      }
+    }
+  }
+
   // make fast: format, static checks (Error Prone + NullAway run in compileJava), unit and architecture tests.
   tasks.register('fast') {
     group = 'verification'
     description = 'Format check, static checks, unit and architecture tests.'
     dependsOn 'spotlessCheck', 'noComments', 'testShapeTestPresent', 'compileTestFixturesJava', 'test'
+    dependsOn tasks.named { it == 'slackOnlyThroughItsLibrary' }
   }
 
   // make check: everything above plus integration tests and coverage.

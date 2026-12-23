@@ -1,5 +1,8 @@
 package com.agentlab.repodesk;
 
+import static com.agentlab.platform.slack.test.SlackAction.acknowledged;
+import static com.agentlab.platform.slack.test.SlackAction.reacted;
+import static com.agentlab.platform.slack.test.SlackAction.replied;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.findsNothing;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.CHANNEL;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.MESSAGE;
@@ -7,14 +10,11 @@ import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.OTHER_MESSA
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.WORKING;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.mention;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.question;
-import static com.agentlab.repodesk.test.slack.SlackAction.acknowledged;
-import static com.agentlab.repodesk.test.slack.SlackAction.reacted;
-import static com.agentlab.repodesk.test.slack.SlackAction.replied;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import com.agentlab.platform.slack.test.SlackAction;
 import com.agentlab.platform.test.postgres.SharedPostgres;
-import com.agentlab.repodesk.test.slack.SlackAction;
 
 import java.time.Duration;
 

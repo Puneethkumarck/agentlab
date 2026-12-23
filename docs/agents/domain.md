@@ -10,7 +10,7 @@ AgentLab is one Gradle monorepo with one module per agent. Each agent has its ow
 /
 ├── CONTEXT-MAP.md                     ← lists every context below
 ├── docs/adr/                          ← system-wide decisions (platform, build, model policy)
-├── platform-core/ platform-test/ platform-eval/
+├── platform-core/ platform-test/ platform-eval/ platform-slack/
 │   └── CONTEXT.md                     ← one shared "platform" context, at platform-core/CONTEXT.md
 └── agents/
     ├── research/

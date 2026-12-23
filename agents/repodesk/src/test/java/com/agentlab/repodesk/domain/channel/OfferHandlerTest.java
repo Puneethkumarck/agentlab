@@ -62,7 +62,7 @@ class OfferHandlerTest {
   @Test
   void shouldKeepAnOfferThatMayBeShown() {
     // given
-    var unavailable = SlackServerException.of("reactions.add", "HTTP 500", null);
+    var unavailable = SlackServerException.of("reactions.add", "HTTP 500");
     willThrow(unavailable).given(channel).showOffer(MESSAGE);
 
     // when/then

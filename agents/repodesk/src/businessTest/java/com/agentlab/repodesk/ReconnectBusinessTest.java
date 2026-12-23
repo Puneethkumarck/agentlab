@@ -1,14 +1,14 @@
 package com.agentlab.repodesk;
 
+import static com.agentlab.platform.slack.test.SlackAction.replied;
+import static com.agentlab.platform.slack.test.SlackAction.unreacted;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.CHANNEL;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.MESSAGE;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.WORKING;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.mention;
-import static com.agentlab.repodesk.test.slack.SlackAction.replied;
-import static com.agentlab.repodesk.test.slack.SlackAction.unreacted;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.agentlab.repodesk.test.slack.StandInSlack;
+import com.agentlab.platform.slack.test.StandInSlack;
 
 import org.junit.jupiter.api.Test;
 
