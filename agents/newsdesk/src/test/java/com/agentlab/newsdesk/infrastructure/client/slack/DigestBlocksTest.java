@@ -109,7 +109,10 @@ class DigestBlocksTest {
 
     // when
     var texts =
-        texts(DigestBlocks.of(new DigestMessage.Stories(DAY, digestOf(7, stories), List.of())));
+        texts(
+            DigestBlocks.of(
+                new DigestMessage.Stories(
+                    DAY, digestOf(7, stories), nCopies(500, "a feed & more"))));
 
     // then
     assertThat(texts).hasSizeLessThanOrEqualTo(50).allMatch(text -> text.length() <= 3000);

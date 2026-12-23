@@ -21,6 +21,6 @@
 | <a id="agl-nws-0206"></a>AGL-NWS-0206 | none: log and private reply | Slack certainly did not take a digest message; the log names the reason: a refusal such as `not_in_channel` (invite the app to the channel) or `invalid_auth` (a wrong bot token), or a rate limit that outlasted two more tries. The digest stays stored, so asking again costs nothing. |
 | <a id="agl-nws-0207"></a>AGL-NWS-0207 | none: log and private reply | It is unknown whether Slack took a digest message: the answer timed out, the connection dropped or Slack answered with a server error. The message is not sent again, since it might appear twice. Look in the channel before you ask again. |
 
-A digest command that cannot be answered gets a private reply. When it names a code, that is the code the HTTP API would send.
+A digest command that cannot be answered gets a private reply. When it names a code, that is the code the HTTP API would send. Replies without a code are no failures: the day is not captured, not ready or has too many gaps, no recent day can be asked for, the same digest is being built, or the commands of the UTC day are used up (`newsdesk.slack.requests-per-day`).
 
 AGL-NWS-0009 (stagnated) is never sent: no variant calls tools, so no step can repeat a tool call.

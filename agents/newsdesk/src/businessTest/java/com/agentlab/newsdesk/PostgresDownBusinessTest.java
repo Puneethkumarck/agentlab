@@ -1,5 +1,7 @@
 package com.agentlab.newsdesk;
 
+import static com.agentlab.newsdesk.test.config.StartedNewsdesk.CHANNEL;
+import static com.agentlab.platform.slack.test.SlackAction.told;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.test.postgres.SharedPostgres;
@@ -16,7 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
-class PostgresDownBusinessTest extends BusinessTest {
+class PostgresDownBusinessTest extends SlackBusinessTest {
 
   @Autowired private DataSource pool;
 
@@ -49,6 +51,20 @@ class PostgresDownBusinessTest extends BusinessTest {
     // then
     assertThat(reply.status()).isEqualTo(500);
     assertThat(reply.error().code()).isEqualTo("AGL-NWS-0004");
+    assertThat(anthropic.messageRequests()).isEmpty();
+  }
+
+  @Test
+  void shouldStartNothingForACommandItCannotCount() {
+    // given
+    SharedPostgres.disconnect(inUse);
+
+    // when
+    slack.command(CHANNEL, "2026-02-10");
+
+    // then
+    slack.awaitAction(
+        told("Something went wrong (AGL-NWS-0004), and no digest was posted. Ask again later."));
     assertThat(anthropic.messageRequests()).isEmpty();
   }
 }

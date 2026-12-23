@@ -96,6 +96,7 @@ class DigestCommandEndingsBusinessTest extends SlackBusinessTest {
         told(
             "The digest of 2026-02-10 could not be built (AGL-NWS-0008). Ask again in a few"
                 + " minutes; it goes on from where it stopped."));
+    assertThat(slack.blocks()).isEmpty();
   }
 
   @Test
@@ -143,6 +144,7 @@ class DigestCommandEndingsBusinessTest extends SlackBusinessTest {
     // then
     slack.awaitAction(told(reply));
     assertThat(slack.blocks()).isEmpty();
+    assertThat(database.fetch("SELECT * FROM newsdesk.digest_message")).isEmpty();
     assertThat(anthropic.messageRequests()).isEmpty();
   }
 
@@ -204,7 +206,7 @@ class DigestCommandEndingsBusinessTest extends SlackBusinessTest {
   }
 
   @Test
-  void shouldRefuseTheRequestPastTheLimitUntilTheNextDay() {
+  void shouldRefuseTheRequestPastTheLimitAlsoWhenTheOthersPostedNothing() {
     // given
     slack.command("C0OTHER01", DAY);
     slack.command(CHANNEL, "yesterday");
@@ -213,13 +215,27 @@ class DigestCommandEndingsBusinessTest extends SlackBusinessTest {
     slack.awaitActions(told(NOT_CAPTURED), 2);
 
     // when
-    slack.command(CHANNEL, "2026-02-03");
+    slack.command(CHANNEL, DAY);
 
     // then
     slack.awaitAction(told(USED_UP));
     assertThat(slack.blocks()).isEmpty();
+    assertThat(anthropic.messageRequests()).isEmpty();
+    assertThat(database.fetch("SELECT * FROM newsdesk.digest_message")).isEmpty();
+  }
+
+  @Test
+  void shouldTakeCommandsAgainOnTheNextDay() {
+    // given
+    slack.command(CHANNEL, "2020-01-01");
+    slack.command(CHANNEL, "2020-01-01");
+    slack.awaitActions(told(NOT_CAPTURED), 2);
     clock.advance(Duration.ofHours(12));
+
+    // when
     slack.command(CHANNEL, "2026-02-03");
+
+    // then
     slack.awaitAction(announced(CHANNEL, "No stablecoin news on 3 February 2026."));
   }
 }
