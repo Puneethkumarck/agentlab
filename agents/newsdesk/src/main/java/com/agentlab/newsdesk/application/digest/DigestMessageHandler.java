@@ -7,6 +7,8 @@ import com.agentlab.newsdesk.domain.message.DigestMessage;
 import com.agentlab.newsdesk.domain.message.MessageRecord;
 import com.agentlab.newsdesk.domain.message.MessageRecordRepository;
 import com.agentlab.newsdesk.domain.message.MessageStarter;
+import com.agentlab.newsdesk.domain.message.MessageStatus;
+import com.agentlab.newsdesk.domain.message.MessageTelemetry;
 import com.agentlab.newsdesk.domain.message.NewsChannel;
 import com.agentlab.newsdesk.domain.message.Posting;
 import com.agentlab.newsdesk.domain.newsday.FeedGap;
@@ -31,6 +33,7 @@ public class DigestMessageHandler {
   private final DigestHandler digests;
   private final NewsChannel channel;
   private final MessageRecordRepository records;
+  private final MessageTelemetry telemetry;
 
   public DigestMessageResult post(LocalDate newsDay, MessageStarter startedBy) {
     var result = digests.digest(new DigestQuery(newsDay, null, false));
@@ -55,8 +58,10 @@ public class DigestMessageHandler {
   @PostConstruct
   void endInterrupted() {
     var interrupted = records.endInterrupted();
-    if (interrupted > 0) {
-      log.warn("{} digest messages may or may not have reached Slack before a stop", interrupted);
+    interrupted.forEach(startedBy -> telemetry.ended(startedBy, MessageStatus.UNKNOWN));
+    if (!interrupted.isEmpty()) {
+      log.warn(
+          "{} digest messages may or may not have reached Slack before a stop", interrupted.size());
     }
   }
 
@@ -69,6 +74,7 @@ public class DigestMessageHandler {
     }
     var posting = posted(message);
     logEnding(record, posting);
+    telemetry.ended(startedBy, posting.status());
     try {
       records.end(record.id(), posting);
     } catch (RuntimeException failure) {

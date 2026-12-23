@@ -45,10 +45,24 @@ services:
       - 127.0.0.1:8081:8080
     environment:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Slack is on when all three are set. An app of its own, not the team Slack agent's
+      # (agents/newsdesk/README.md).
+      NEWSDESK_SLACK_APP_TOKEN: ${NEWSDESK_SLACK_APP_TOKEN:-}
+      NEWSDESK_SLACK_BOT_TOKEN: ${NEWSDESK_SLACK_BOT_TOKEN:-}
+      NEWSDESK_SLACK_CHANNEL: ${NEWSDESK_SLACK_CHANNEL:-}
+      NEWSDESK_CORPUS_DIR: /corpus
       DATABASE_HOST: postgres
       DATABASE_PASSWORD: ${DATABASE_PASSWORD:-agentlab}
       AGENTLAB_OTLP_ENABLED: "true"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
+    volumes:
+      # The captures of your corpus folder, or the fixture days. New captures are seen at once.
+      - type: bind
+        source: ${NEWSDESK_CORPUS_DIR:-./agents/newsdesk/fixture-days}/captures
+        target: /corpus/captures
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       lgtm:
         condition: service_healthy

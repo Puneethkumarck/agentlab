@@ -104,6 +104,13 @@ class DailyDigestBusinessTest extends ScheduledBusinessTest {
     awaitJobRuns(5);
     assertThat(slack.actions()).isEmpty();
     assertThat(statuses()).containsExactly("UNKNOWN");
+    assertThat(
+            meters()
+                .get("agentlab.digest.messages")
+                .tags("started_by", "JOB", "status", "UNKNOWN")
+                .counter()
+                .count())
+        .isOne();
   }
 
   @Test

@@ -33,12 +33,13 @@ class AgentDashboardTest {
   private static final JsonNode RULES =
       YAML.readTree(GRAFANA.resolve("provisioning/alerts.yaml").toFile()).at("/groups/0/rules");
   private static final String LABELS_AND_FUNCTIONS =
-      "\\{[^}]*}|\\[[^]]*]|\\b(by|on) \\([^)]*\\)|histogram_quantile|last_over_time";
+      "\\{[^}]*}|\\[[^]]*]|\\b(by|on) \\([^)]*\\)|histogram_quantile|last_over_time|count_over_time";
   private static final Pattern ESTIMATED_INCREASE =
       Pattern.compile("increase\\([^\\[]*\\[[^]]*]\\)");
   private static final Pattern METRIC = Pattern.compile("[a-z0-9]+(_[a-z0-9]+)+");
   private static final Pattern METER = Pattern.compile("\"(agentlab(?:\\.[a-z0-9]+)+)\"");
-  private static final String UNIT_AND_KIND = "(_usd|_milliseconds)?(_total|_bucket|_sum|_count)?";
+  private static final String UNIT_AND_KIND =
+      "(_usd|_milliseconds|_seconds)?(_total|_bucket|_sum|_count)?";
 
   @Test
   void shouldNameOnlyMetricsThatTheAgentsExport() throws IOException {
@@ -47,7 +48,8 @@ class AgentDashboardTest {
     expressions.addAll(RULES.findValuesAsString("expr"));
     var exported = Files.readAllLines(Path.of("src/test/resources/exported-metrics.txt"));
     var sources = new StringBuilder();
-    for (var module : List.of("platform-core", "platform-slack", "agents/repodesk")) {
+    for (var module :
+        List.of("platform-core", "platform-slack", "agents/repodesk", "agents/newsdesk")) {
       try (var files = Files.walk(ROOT.resolve(module).resolve("src/main/java"))) {
         for (var file : files.filter(Files::isRegularFile).toList()) {
           sources.append(Files.readString(file));
@@ -186,6 +188,7 @@ class AgentDashboardTest {
             "agentlab-spending-100",
             "agentlab-breaker",
             "agentlab-slack",
+            "agentlab-daily-message",
             "agentlab-log-errors");
   }
 

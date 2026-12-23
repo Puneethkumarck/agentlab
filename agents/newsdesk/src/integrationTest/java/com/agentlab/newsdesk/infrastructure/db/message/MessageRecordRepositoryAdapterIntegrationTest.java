@@ -18,6 +18,7 @@ import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -122,7 +124,7 @@ class MessageRecordRepositoryAdapterIntegrationTest extends NewsdeskIntegrationT
     var ended = later.endInterrupted();
 
     // then
-    assertThat(ended).isEqualTo(1);
+    assertThat(ended).containsExactly(MESSAGE.startedBy());
     assertThat(sql.fetch("SELECT id, status FROM newsdesk.digest_message").intoMap("id", "status"))
         .isEqualTo(Map.of(sent.id(), "SENT", MESSAGE.id(), "UNKNOWN"));
   }
@@ -195,5 +197,36 @@ class MessageRecordRepositoryAdapterIntegrationTest extends NewsdeskIntegrationT
     // then
     assertThat(begun).isTrue();
     assertThat(messages.isSent(MESSAGE.newsDay())).isTrue();
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "JOB, 10, SENT, true",
+    "COMMAND, 4, SENT, true",
+    "COMMAND, 5, SENT, false",
+    "JOB, 1, REFUSED, false",
+    "JOB, 1, UNKNOWN, false"
+  })
+  void shouldTellWhenTheLastDailyMessageWasSent(
+      MessageStarter startedBy, int daysAgo, String status, boolean daily) {
+    // given
+    var sentAt = Instant.parse("2026-02-12T23:30:00Z");
+    sql.execute(
+        """
+        INSERT INTO newsdesk.digest_message
+        VALUES (gen_random_uuid(), date '2026-02-12' - ?, 'C1', ?, ?, 1, NULL, NULL,
+                ?::timestamptz, ?::timestamptz)
+        """,
+        daysAgo,
+        startedBy.name(),
+        status,
+        sentAt.toString(),
+        sentAt.toString());
+
+    // when
+    var last = messages.lastDailySentAt(4);
+
+    // then
+    assertThat(last).isEqualTo(daily ? Optional.of(sentAt) : Optional.empty());
   }
 }

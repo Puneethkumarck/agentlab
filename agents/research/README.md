@@ -569,12 +569,13 @@ The data is in the volume `lgtm`, so it is still there after `docker compose dow
 | Cost and tokens | What does it cost, and does the cache work? |
 | Quality and safety | Are answers found? Are final answers sent back? Do guards refuse a lot? |
 | Team Slack agent | Is it connected, what is spent today, how long do people wait, do they like the answers? |
+| News desk in Slack | Is it connected, when did the last daily message go out, how did digest messages end? |
 | Runtime | Memory, CPU, database connections, errors in the log |
 | Latest runs | Which run was it? Each line links to its trace |
 
 Counts are exact, percentiles are estimates from buckets. With few runs a day, choose a longer time range.
 
-**Alerts.** Eleven rules watch success, p95 time, tool errors, guard trips, cost per run, spending at 80% and 100% of the daily cap, the circuit breaker, the Slack connection, errors in the log, and an agent that stopped sending. They show on the dashboard and under **Alerting**, and are sent nowhere else.
+**Alerts.** Twelve rules watch success, p95 time, tool errors, guard trips, cost per run, spending at 80% and 100% of the daily cap, the circuit breaker, the Slack connection, the news desk's daily message, errors in the log, and an agent that stopped sending. They show on the dashboard and under **Alerting**, and are sent nowhere else.
 
 **Objectives.** A run should succeed (end `ANSWERED` or `NOT_FOUND`) in 95% of cases and take at most 60 seconds at p95. An agent sets its own with `agentlab.objective.success` and `agentlab.objective.p95` in its `application.yml`; the dashboard and the alerts follow.
 

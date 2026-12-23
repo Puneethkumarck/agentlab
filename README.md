@@ -180,6 +180,8 @@ These variables are read from your shell by `compose.yaml`. Each agent's own set
 | `CHAT_MODEL` | Research assistant | `anthropic` | Model provider. In the stack, `openai` selects NVIDIA's hosted API. The news desk and the Slack agent run on Claude only |
 | `NVIDIA_API_KEY` | Research assistant | | Key for `CHAT_MODEL=openai` |
 | `SLACK_APP_TOKEN`, `SLACK_BOT_TOKEN` | Team Slack agent | | Slack connection. Set both or neither |
+| `NEWSDESK_SLACK_APP_TOKEN`, `NEWSDESK_SLACK_BOT_TOKEN`, `NEWSDESK_SLACK_CHANNEL` | News desk | | Its own Slack app and its channel. Slack is on when all three are set ([how](agents/newsdesk/README.md#set-it-up)) |
+| `NEWSDESK_CORPUS_DIR` | News desk | The fixture days | Full path of the folder that holds `captures/` |
 | `GITHUB_READ_TOKEN` | Team Slack agent | | Fine-grained token with read access to one repository |
 | `REPODESK_REPOSITORY` | Team Slack agent | `Puneethkumarck/agentlab` | The repository it answers from |
 | `TYPESAFE_API_KEY` | Team Slack agent | | Message screening. Without it, only mentions are answered |

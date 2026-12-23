@@ -1,6 +1,7 @@
 package com.agentlab.newsdesk.infrastructure.db.message;
 
 import static org.jooq.impl.DSL.field;
+import static org.jooq.impl.DSL.max;
 import static org.jooq.impl.DSL.name;
 import static org.jooq.impl.DSL.select;
 import static org.jooq.impl.DSL.selectOne;
@@ -9,15 +10,18 @@ import static org.jooq.impl.DSL.val;
 
 import com.agentlab.newsdesk.domain.message.MessageRecord;
 import com.agentlab.newsdesk.domain.message.MessageRecordRepository;
+import com.agentlab.newsdesk.domain.message.MessageStarter;
 import com.agentlab.newsdesk.domain.message.MessageStatus;
 import com.agentlab.newsdesk.domain.message.Posting;
 
 import lombok.RequiredArgsConstructor;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.jooq.DSLContext;
@@ -85,13 +89,28 @@ public class MessageRecordRepositoryAdapter implements MessageRecordRepository {
   }
 
   @Override
-  public int endInterrupted() {
+  public List<MessageStarter> endInterrupted() {
     return database
         .update(MESSAGES)
         .set(STATUS, MessageStatus.UNKNOWN.name())
         .set(UPDATED_AT, OffsetDateTime.now(clock))
         .where(STATUS.eq(MessageStatus.SENDING.name()))
-        .execute();
+        .returning(STARTED_BY)
+        .fetch(row -> MessageStarter.valueOf(row.get(STARTED_BY)));
+  }
+
+  @Override
+  public Optional<Instant> lastDailySentAt(int daysBack) {
+    var firstDayLookedAt =
+        field("({0} AT TIME ZONE 'UTC')::date - {1}", LocalDate.class, UPDATED_AT, val(daysBack));
+    return database
+        .select(max(UPDATED_AT))
+        .from(MESSAGES)
+        .where(
+            STATUS.eq(MessageStatus.SENT.name()),
+            STARTED_BY.eq(MessageStarter.JOB.name()).or(NEWS_DAY.ge(firstDayLookedAt)))
+        .fetchOptional(0, OffsetDateTime.class)
+        .map(OffsetDateTime::toInstant);
   }
 
   private static Select<?> sent(LocalDate newsDay) {
