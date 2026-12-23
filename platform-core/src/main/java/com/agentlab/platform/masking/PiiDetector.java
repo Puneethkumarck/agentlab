@@ -11,10 +11,15 @@ import java.util.regex.Pattern;
 @NoArgsConstructor(access = PRIVATE)
 public final class PiiDetector {
 
-  private static final Pattern CREDENTIAL_VALUE = Pattern.compile("[:=]\\s*[\"']?[^\\s\"',;]*\\d");
+  private static final Pattern DIGIT = Pattern.compile("\\d");
   private static final Pattern YEARS =
       Pattern.compile("(?:(?:19|20)\\d{2}[ -]){3,}(?:19|20)\\d{2}");
 
+  /**
+   * The rules run on text of any length, so each must take time in proportion to it. An address
+   * starts at the edge of a run of its characters, or where the last match ended, and has at most
+   * the 127 labels that DNS allows.
+   */
   static final List<PiiRule> RULES =
       List.of(
           PiiRule.of(
@@ -39,7 +44,8 @@ public final class PiiDetector {
           PiiRule.of(
               "email",
               "[EMAIL]",
-              "[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}"),
+              "(?:\\G|(?<![A-Za-z0-9._%+-]))[A-Za-z0-9._%+-]++"
+                  + "@[A-Za-z0-9-]++(?:\\.[A-Za-z0-9-]++){0,125}\\.[A-Za-z]{2,}"),
           PiiRule.of(
               "iban",
               "[IBAN]",
@@ -76,7 +82,7 @@ public final class PiiDetector {
   }
 
   private static boolean credentialValue(String match) {
-    return CREDENTIAL_VALUE.matcher(match).find();
+    return DIGIT.matcher(match).find();
   }
 
   private static boolean cardNumber(String match) {

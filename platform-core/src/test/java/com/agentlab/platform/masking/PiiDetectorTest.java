@@ -1,6 +1,8 @@
 package com.agentlab.platform.masking;
 
+import static java.time.Duration.ofSeconds;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -71,6 +73,47 @@ class PiiDetectorTest {
 
     // then
     assertThat(result).isEqualTo(masked);
+  }
+
+  static Stream<Arguments> touching() {
+    return Stream.of(
+        Arguments.of("a@b.com_c@d.org", "[EMAIL][EMAIL]"),
+        Arguments.of("a@b.com-c@d.org", "[EMAIL][EMAIL]"),
+        Arguments.of("a@b.com,c@d.org", "[EMAIL],[EMAIL]"),
+        Arguments.of("a@b@c.org", "a@[EMAIL]"),
+        Arguments.of("é.a@b.com", "é[EMAIL]"),
+        Arguments.of("a@b.com.1", "[EMAIL].1"));
+  }
+
+  @ParameterizedTest
+  @MethodSource("touching")
+  void shouldMaskAddressesThatTouchOtherText(String text, String masked) {
+    // when
+    var result = PiiMasker.mask(text);
+
+    // then
+    assertThat(result).isEqualTo(masked);
+  }
+
+  static Stream<String> longWithoutSpaces() {
+    return Stream.of(
+        "a".repeat(60_000),
+        "a.".repeat(30_000),
+        "token=" + "=".repeat(60_000),
+        "token=".repeat(10_000),
+        "a@" + "a".repeat(60_000),
+        "a@" + "1.".repeat(30_000));
+  }
+
+  @ParameterizedTest
+  @MethodSource("longWithoutSpaces")
+  void shouldCheckAndMaskLongTextWithoutSpacesInTime(String text) {
+    // when
+    var result = assertTimeoutPreemptively(ofSeconds(1), () -> PiiMasker.mask(text));
+
+    // then
+    assertThat(result).isEqualTo(text);
+    assertThat(PiiDetector.firstRule(text)).isEmpty();
   }
 
   static Stream<String> ordinary() {
