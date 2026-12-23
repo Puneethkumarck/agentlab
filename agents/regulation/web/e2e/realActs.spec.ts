@@ -30,12 +30,10 @@ test("shows the longest provision of the real acts at 400 % zoom without cutting
   const { results } = strictSearch.parse(await (await reply).json());
   const longest = results.find((provision) => provision.address === LONGEST);
   expect(longest?.text.length).toBeGreaterThan(20_000);
-  await expect(
-    search
-      .getByRole("listitem")
-      .filter({ hasText: longest?.pinpoint ?? "not found" })
-      .first(),
-  ).toContainText(longest?.text.slice(-200) ?? "not found");
+  const heading = page.getByRole("heading", { name: longest?.pinpoint ?? "", exact: true });
+  await expect(search.getByRole("listitem").filter({ has: heading })).toContainText(
+    longest?.text.slice(-200) ?? "not found",
+  );
   expect(await page.evaluate(cutOff)).toEqual([]);
   await expectAccessible(page);
 });

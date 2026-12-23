@@ -43,7 +43,7 @@ export function AskView() {
   }
 
   return (
-    <section aria-labelledby="ask-heading" className="wrap-anywhere">
+    <section aria-labelledby="ask-heading">
       <h2 id="ask-heading" className="text-xl font-semibold">
         Ask a question
       </h2>
@@ -104,7 +104,10 @@ export function AskView() {
       ) : null}
       {asking.state === "answered" || asking.state === "ended" ? (
         <>
-          <p className="mt-3 font-semibold whitespace-pre-line">{asking.question}</p>
+          <h3 className="mt-3 text-lg font-semibold">
+            {asking.state === "answered" ? "Answer" : "No answer"}
+          </h3>
+          <p className="font-medium whitespace-pre-line">{asking.question}</p>
           {asking.state === "answered" ? <AnswerView answer={asking.run.answer} /> : null}
           <RunId id={asking.run.runId} />
         </>

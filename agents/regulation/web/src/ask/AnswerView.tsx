@@ -9,9 +9,9 @@ export function AnswerView({ answer }: Pick<Answered, "answer">) {
           <ClaimBesideTheLaw key={number} claim={claim} />
         ))}
       </ol>
-      <h3 id="acts-cited" className="mt-4 font-semibold">
+      <h4 id="acts-cited" className="mt-4 font-semibold">
         Acts cited
-      </h3>
+      </h4>
       <ul aria-labelledby="acts-cited" className="mt-1 text-sm">
         {answer.acts.map((act) => (
           <li key={act.key}>

@@ -21,7 +21,7 @@ export function ActCard({ act }: { act: Act }) {
         <dt>Licence</dt>
         <dd>{act.licence}</dd>
         <dt>Origin</dt>
-        <dd className="wrap-anywhere">
+        <dd>
           <ActOrigin origin={act.origin} shortName={act.shortName} />
         </dd>
       </dl>
