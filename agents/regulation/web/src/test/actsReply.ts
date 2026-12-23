@@ -1,4 +1,4 @@
-import { actsShape, type Act, type Acts } from "../acts/actsShape";
+import { actsShape, type Act, type Acts } from "../shared/acts/actsShape";
 
 export const lanternAct = (changes: Partial<Act> = {}): Act => ({
   key: "lantern",
