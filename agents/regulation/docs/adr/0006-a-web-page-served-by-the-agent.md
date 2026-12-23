@@ -14,3 +14,5 @@ The regulation assistant gets a web page for one person on their own machine: as
 Saved runs stay out: they are not offered over HTTP, because the agent has no login (ADR-0004).
 
 Oxlint checks the code, because `typescript-eslint` does not accept TypeScript 7 yet. The tools run on Node 26, the latest LTS, pinned in the project.
+
+The rules for writing and testing the page are in [`docs/frontend`](../../../../docs/frontend/coding-standards.md).
