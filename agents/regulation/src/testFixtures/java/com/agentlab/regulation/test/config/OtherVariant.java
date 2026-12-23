@@ -3,9 +3,12 @@ package com.agentlab.regulation.test.config;
 import com.agentlab.platform.test.postgres.SharedPostgres;
 import com.agentlab.platform.test.postgres.TestDatabase;
 import com.agentlab.regulation.RegulationApplication;
+import com.agentlab.regulation.api.model.ActsResponse;
 import com.agentlab.regulation.api.model.ApiError;
 import com.agentlab.regulation.api.model.AskQuestionRequest;
 import com.agentlab.regulation.api.model.QuestionResponse;
+import com.agentlab.regulation.api.model.SearchRequest;
+import com.agentlab.regulation.api.model.SearchResponse;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import lombok.AccessLevel;
@@ -104,18 +107,46 @@ public final class OtherVariant implements AutoCloseable {
         .toEntity(ApiError.class);
   }
 
+  public ResponseEntity<ApiError> refusedSearch(String words) {
+    return search(words).toEntity(ApiError.class);
+  }
+
+  public SearchResponse searchFor(String words) {
+    return search(words).body(SearchResponse.class);
+  }
+
+  public ResponseEntity<ApiError> refusedActs() {
+    return client().get().uri("/v1/acts").retrieve().toEntity(ApiError.class);
+  }
+
+  public ActsResponse acts() {
+    return client().get().uri("/v1/acts").retrieve().body(ActsResponse.class);
+  }
+
+  private RestClient.ResponseSpec search(String words) {
+    return post("/v1/searches", new SearchRequest(words, List.of()));
+  }
+
   private RestClient.ResponseSpec post(AskQuestionRequest request) {
     agent.getBean(CircuitBreaker.class).reset();
+    return post("/v1/questions", request);
+  }
+
+  private RestClient.ResponseSpec post(String path, Object request) {
+    return client()
+        .post()
+        .uri(path)
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(request)
+        .retrieve();
+  }
+
+  private RestClient client() {
     return RestClient.builder()
         .baseUrl(
             "http://127.0.0.1:" + agent.getEnvironment().getRequiredProperty("local.server.port"))
         .defaultStatusHandler(status -> true, (sent, response) -> {})
-        .build()
-        .post()
-        .uri("/v1/questions")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(request)
-        .retrieve();
+        .build();
   }
 
   private static Stream<String> withACorpus(String... settings) {
