@@ -13,8 +13,8 @@ It is for anyone who wants to follow this field without reading every feed. It i
 | Ask for a day that was not fully captured | Names the feeds with a gap, or refuses when too much is missing |
 | Send the same request again after a crash or a timeout | Goes on where it stopped |
 | Send the same request again after an answer | Returns the stored digest, with no model call |
-| Set up Slack | Sends each finished day to one channel by itself, once |
-| Type `/digest` in that channel | Posts the newest digest there, or that of the date you add |
+| Set up Slack | Sends each finished day to one news channel by itself, once |
+| Type `/digest` in that news channel | Posts the newest digest there, or that of the date you add |
 
 **What it does not do:** it collects no news itself. It reads a folder of feeds that were captured earlier, and only their titles and short teasers, not the full articles. It can be wrong, so follow the links when it matters. A digest of a sample day costs $0.02 to $0.04.
 
@@ -358,22 +358,22 @@ The digest can come to you: once a day by itself, and whenever somebody types `/
 
 **Why a day can come late**
 
-![Why a day can come late: 1. A later capture may still close the gap, so the day waits. 2. The first capture taken more than 48 hours after the day settles it. The message then names the feeds with a gap. 3. With too many gaps, the channel gets one line that says so. 4. After a break it catches up, the oldest day first, one every 30 minutes.](docs/images/slack-late.svg)
+![Why a day can come late: 1. A later capture may still close the gap, so the day waits. 2. The first capture taken more than 48 hours after the day settles it. The message then names the feeds with a gap. 3. With too many gaps, the news channel gets one line that says so. 4. After a break it catches up, the oldest day first, one every 30 minutes.](docs/images/slack-late.svg)
 
 **Why a lost message is not sent again**
 
-![Why a lost message is not sent again: 1. Before it sends a message, it writes a row. 2. The line breaks. Did Slack take the message or not? 3. Nobody can tell, so it is not sent again. 4. Is it missing? Ask for it. A stored digest costs nothing. 5. A clear no is different: nothing was posted, so another try is safe.](docs/images/slack-lost.svg)
+![Why a lost message is not sent again: 1. Before it sends a message, it writes a row. 2. The line breaks. Did Slack take the message or not? 3. Nobody can tell. Sent again, it might appear twice, so it stays as it is. 4. Is it missing? Anyone can ask for it. The digest is usually stored, and then it costs nothing. 5. A clear no is different: nothing was posted, so another try is safe.](docs/images/slack-lost.svg)
 
 **Somebody types /digest**
 
-![Somebody types /digest: 1. Type it in the news channel, alone for the newest day or with a date. 2. You get a note at once. Nobody else sees it. 3. The digest goes to the channel. Ask again, and it is posted again. 4. When there is nothing to post, only you are told why. 5. All people in the channel share one limit.](docs/images/slack-command.svg)
+![Somebody types /digest: 1. Type it in the news channel, alone for the newest day or with a date. 2. You get a note at once. Nobody else sees it. 3. The digest goes to the news channel. Ask again, and it is posted again. 4. When there is nothing to post, only you are told why. 5. All people in the news channel share one limit.](docs/images/slack-command.svg)
 
 | What it does | How |
 | --- | --- |
 | Sends each news day by itself at most once, also after a restart | in code |
-| Sends to one channel, which no request, news item or model reply can change | in code |
+| Sends to one channel, which no request, feed item or model reply can change | in code |
 | Tells only the person who asked when something goes wrong | in code |
-| Gives a day up after 5 failed attempts, with one line in the channel | in code |
+| Gives a day up after 5 failed attempts, with one line in the news channel | in code |
 
 **Numbers to remember**
 
@@ -384,12 +384,13 @@ The digest can come to you: once a day by itself, and whenever somebody types `/
 **Good to know**
 
 - "Once" is meant for the message it sends by itself. Each `/digest` posts the digest again.
-- A day somebody asked for in the channel is not sent by itself any more.
+- A day whose digest was posted on request is not sent by itself any more.
+- When it is unknown whether Slack took a message, it is not sent again, because it might appear twice. Anyone can ask for it.
 - A day is ready only after a capture taken once it has ended. When no captures are made, no digest comes.
 - A failed run or an unavailable model also makes a day late. The news desk tries again at a later look.
-- It reads no messages in the channel, only what you type after `/digest`.
+- It reads no messages in the news channel, only what you type after `/digest`.
 
-In the code: `SendDailyDigestJob`, `DailyDigestHandler`, `DigestCommandHandler`, `DigestMessageHandler`. The details: [In Slack](#in-slack).
+In the code: `SendDailyDigestJob`, `DailyDigestHandler`, `DigestCommandListener`, `DigestCommandHandler`, `DigestMessageHandler`. The details: [In Slack](#in-slack).
 
 ### 11. How we know that it works
 
@@ -454,7 +455,8 @@ In the code: `RecordedDigestBusinessTest`, `DigestEvalBusinessTest`, `LabelSheet
 | `SendDailyDigestJob` | Looks every 30 minutes for a day to send | [10. Into the Slack channel](#10-into-the-slack-channel) |
 | `DailyDigestHandler` | Picks the day, counts failed attempts and gives a day up | [10. Into the Slack channel](#10-into-the-slack-channel) |
 | `RecentNewsDays` | Lists the last 4 days and finds the newest that is ready | [10. Into the Slack channel](#10-into-the-slack-channel) |
-| `DigestCommandHandler` | Answers `/digest`, in the channel or in private | [10. Into the Slack channel](#10-into-the-slack-channel) |
+| `DigestCommandListener` | Takes `/digest` from the news channel and sends the first private note | [10. Into the Slack channel](#10-into-the-slack-channel) |
+| `DigestCommandHandler` | Answers `/digest`, in the news channel or in private | [10. Into the Slack channel](#10-into-the-slack-channel) |
 | `DigestMessageHandler` | Records a message, sends it and records how it ended | [10. Into the Slack channel](#10-into-the-slack-channel) |
 | `DigestBlocks` | Lays the digest out for Slack, with all text from outside escaped | [10. Into the Slack channel](#10-into-the-slack-channel) |
 | `SlackNewsChannelAdapter` | Sends to the one channel, and tells "refused" from "unknown" | [10. Into the Slack channel](#10-into-the-slack-channel) |

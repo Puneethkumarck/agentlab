@@ -12,4 +12,8 @@
 
 **What was not tried is said.** The chapter's scenes follow the rules and the tests. No digest has gone to a real Slack channel yet (#352), and the list "What is real in these pictures" says so.
 
+**The specs were searched for sentences that Slack made untrue,** and none was found, so the change only adds a requirement.
+
+**The drawing of the agents' shapes** said that the news desk's variant was the first of six. All six exist, so the line now says how a digest is delivered.
+
 **The road picture keeps the news desk as partly built,** since that work is still open.
