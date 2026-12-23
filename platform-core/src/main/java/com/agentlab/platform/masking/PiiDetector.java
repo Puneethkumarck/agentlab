@@ -15,11 +15,6 @@ public final class PiiDetector {
   private static final Pattern YEARS =
       Pattern.compile("(?:(?:19|20)\\d{2}[ -]){3,}(?:19|20)\\d{2}");
 
-  /**
-   * The rules run on text of any length, so each must take time in proportion to it. An address
-   * starts at the edge of a run of its characters, or where the last match ended, and has at most
-   * the 127 labels that DNS allows.
-   */
   static final List<PiiRule> RULES =
       List.of(
           PiiRule.of(
