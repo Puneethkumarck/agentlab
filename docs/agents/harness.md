@@ -2,7 +2,7 @@
 
 ## Standards
 
-Code, build and tests follow the shared engineering standards, plus the Agent Engineering Standards for everything a model, a prompt or a tool call touches. They are Claude artifacts. A Markdown copy of each sits in `docs/agents/standards/` in the main checkout, which git ignores; from a worktree, read it at `$(git rev-parse --path-format=absolute --git-common-dir)/../docs/agents/standards/`. Each file's first line names its artifact, revision and the date it was copied. Whoever edits a standard refreshes its copy: export it as Markdown with the Claude Docs connector, then run `bin/save-standards.py` on the session's transcript.
+Code, build and tests follow the shared engineering standards, plus the Agent Engineering Standards for everything a model, a prompt or a tool call touches. They are Claude artifacts, except the two front-end standards, which are committed in `docs/frontend/` and edited there. A Markdown copy of each artifact sits in `docs/agents/standards/` in the main checkout, which git ignores; from a worktree, read it at `$(git rev-parse --path-format=absolute --git-common-dir)/../docs/agents/standards/`. Each file's first line names its artifact, revision and the date it was copied. Whoever edits one of the artifacts refreshes its copy: export it as Markdown with the Claude Docs connector, then run `bin/save-standards.py` on the session's transcript.
 
 | Area | Standard | Local copy |
 | --- | --- | --- |
@@ -12,6 +12,8 @@ Code, build and tests follow the shared engineering standards, plus the Agent En
 | Code style | [Coding Standards](https://claude.ai/artifact/3njNEGsu5wh6C72w3WUGoa) | `coding-standards.md` |
 | Tests | [Testing Standards](https://claude.ai/artifact/8vnrhprzF3QPsLDKuyeatr) | `testing-standards.md` |
 | Models, prompts, tools, loops, evals | [Agent Engineering Standards](https://claude.ai/artifact/GguXxQMjYpgBJ2tmVdSC8j) | `agent-engineering-standards.md` |
+| Web pages: code | [Front-end coding standards](../frontend/coding-standards.md) | committed, no copy |
+| Web pages: tests | [Front-end testing standards](../frontend/testing-standards.md) | committed, no copy |
 
 The base standards were written for crypto-swap's payment services; the Agent Engineering Standards' "How the base standards apply" table says which parts carry over. Precedence: an ADR in `docs/adr/` wins over the Agent Engineering Standards, which win over the base standards. Where a standard and a check disagree, the check is what holds.
 
