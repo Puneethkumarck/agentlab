@@ -25,5 +25,5 @@ Each group: tests first, in a commit of their own, then the code that makes them
 
 ## 4. CI and words
 
-- [ ] 4.1 CI runs both gates with the page
+- [x] 4.1 CI runs both gates with the page, without a change to the workflow; the pull request's own run shows the full one
 - [x] 4.2 The README's table of the code, the harness page's list of gates
