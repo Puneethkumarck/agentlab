@@ -8,6 +8,8 @@ import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 
 class SlackPropertiesTest {
 
@@ -23,6 +25,30 @@ class SlackPropertiesTest {
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage(
             missing + " is missing; set both Slack tokens, or neither to run without Slack");
+  }
+
+  @Test
+  void shouldRunWithoutSlackWhenTheAgentSetsNothing() {
+    // given
+    var nothing = new Binder(new MapConfigurationPropertySource());
+    var expected =
+        new SlackProperties(
+            "https://slack.com/api/",
+            "",
+            "",
+            Duration.ofSeconds(2),
+            Duration.ofSeconds(5),
+            Duration.ofSeconds(10),
+            Duration.ofSeconds(5),
+            Duration.ofSeconds(10),
+            SECOND,
+            Duration.ofSeconds(30));
+
+    // when
+    var bound = nothing.bindOrCreate("application.slack", SlackProperties.class);
+
+    // then
+    assertThat(bound).isEqualTo(expected).returns(false, SlackProperties::hasTokens);
   }
 
   @Test

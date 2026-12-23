@@ -246,6 +246,14 @@ public final class StandInSlack implements AutoCloseable {
     return socket.opened();
   }
 
+  public int connectionsOpenedBesideAnother() {
+    return socket.openedBesideAnother();
+  }
+
+  public void awaitAllRead() {
+    socket.readAllSentBefore(PATIENCE, () -> {});
+  }
+
   public void awaitConnectionsOpened(int count) {
     await()
         .atMost(PATIENCE)

@@ -4,7 +4,7 @@
 
 - [x] 1.1 Rule in `platform-test`: the Slack library depends on no agent and on nothing of Spring AI; its own test shows it failing on a violation
 - [x] 1.2 Module `platform-slack` with its architecture test, test-shape test and freeze store, before any production code; its `fast` task passes
-- [x] 1.3 `AGENTS.md`, `README.md`, `docs/agents/domain.md` and platform ADR-0001 name the library where they list the shared ones; a search for `platform-eval` finds no list without it
+- [x] 1.3 `AGENTS.md`, `README.md`, and `docs/agents/domain.md` name the library where they list the shared ones; platform ADR-0001 lists them too, and a change to an ADR waits for the owner, in an issue of its own
 
 ## 2. Text, settings and calls
 
@@ -25,4 +25,4 @@
 - [x] 4.2 The adapter translates the library's exceptions, with a test for each port method; its failure and logging tests pass
 - [x] 4.3 The agent's copies are gone; its unit, integration and business test classes that touch Slack pass with changed imports only, checked in the diff
 - [x] 4.4 Its README, `docs/` pages and threat model link to the moved classes
-- [x] 4.5 The run-time dependencies of `research` and `coach` hold no Slack client, and the team Slack agent's `bootJar` builds
+- [x] 4.5 `slackOnlyThroughItsLibrary` fails when a module gets the Slack client without asking for the library, and the team Slack agent's `bootJar` builds

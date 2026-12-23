@@ -97,6 +97,26 @@ class AgentArchitectureRulesTest {
   }
 
   @Test
+  void shouldFailWhenSlackLibraryDependsOnSpringAi() {
+    // given
+    var classes = classesOf("com.agentlab.platform.slack.testfixture.springai");
+
+    // when/then
+    assertThatThrownBy(() -> slackLibraryIsAgentFree().check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("SlackUsesSpringAi");
+  }
+
+  @Test
+  void shouldPassWhenSlackLibraryDependsOnItselfAndSpring() {
+    // given
+    var classes = classesOf("com.agentlab.platform.slack.testfixture.compliant");
+
+    // when/then
+    assertThatCode(() -> slackLibraryIsAgentFree().check(classes)).doesNotThrowAnyException();
+  }
+
+  @Test
   void shouldFailWhenRunPackageDependsOnSpringAi() {
     // given
     var classes = classesOf(RUN_FIXTURES + ".springai");

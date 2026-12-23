@@ -45,6 +45,7 @@ flowchart TB
 | Null safety, common bugs, and no comments outside a short list | NullAway, Error Prone and `noComments` |
 | Tests have the agreed shape | `TestShapeTest`, one subclass per module |
 | Tests see no provider key | The build removes the keys from every test |
+| Only an agent that asks for `platform-slack` ships the Slack client | `slackOnlyThroughItsLibrary` |
 | CI workflows hold no key | `noHardcodedKeysInWorkflows` |
 
 ## What runs when

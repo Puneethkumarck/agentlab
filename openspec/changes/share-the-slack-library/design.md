@@ -28,9 +28,11 @@ See proposal.md for the reason. Today the connection sits in the team Slack agen
 
 **Tests move with their code.** The library's integration tests use the stand-in Slack. The stand-in's own test moves too, and the constant it borrows becomes its own.
 
+**The library holds a default for every setting:** an agent that sets nothing starts without Slack, and sets only what differs.
+
 ## Risks / Trade-offs
 
 - [A changed order at start or stop loses an event] → the restart, reconnect and failure tests of the team Slack agent run unchanged except for imports.
 - [An exception of the library slips past the adapter untranslated, and an event is logged with the wrong code] → a test for each port method with a refusal and with a server error.
 - [Frozen test-shape violations name moved classes] → move their lines in the store by hand; add none.
-- [Slack's client reaches other agents] → checked in the run-time dependencies of the research assistant and the study coach.
+- [Slack's client reaches other agents] → `slackOnlyThroughItsLibrary` in the fast gate: a module gets the client only when it asks for `platform-slack` itself.

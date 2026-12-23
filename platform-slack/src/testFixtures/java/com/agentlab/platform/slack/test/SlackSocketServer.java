@@ -27,6 +27,7 @@ final class SlackSocketServer extends WebSocketServer {
 
   private final List<WebSocket> connections = new CopyOnWriteArrayList<>();
   private final AtomicInteger opened = new AtomicInteger();
+  private final AtomicInteger openedBesideAnother = new AtomicInteger();
   private final CountDownLatch started = new CountDownLatch(1);
   private final Consumer<String> received;
   private final AtomicInteger pings = new AtomicInteger();
@@ -53,6 +54,10 @@ final class SlackSocketServer extends WebSocketServer {
 
   int opened() {
     return opened.get();
+  }
+
+  int openedBesideAnother() {
+    return openedBesideAnother.get();
   }
 
   List<WebSocket> open() {
@@ -99,6 +104,9 @@ final class SlackSocketServer extends WebSocketServer {
 
   @Override
   public void onOpen(WebSocket connection, ClientHandshake handshake) {
+    if (!open().isEmpty()) {
+      openedBesideAnother.incrementAndGet();
+    }
     connection.send(HELLO);
     connections.add(connection);
     opened.incrementAndGet();

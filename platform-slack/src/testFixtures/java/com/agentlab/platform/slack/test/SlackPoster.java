@@ -20,11 +20,13 @@ public final class SlackPoster implements AutoCloseable {
   private final ConfigurableApplicationContext context;
   private final SlackCalls calls;
   private final MethodsClient slack;
+  private final String address;
 
-  private SlackPoster(ConfigurableApplicationContext context) {
+  private SlackPoster(ConfigurableApplicationContext context, String address) {
     this.context = context;
     this.calls = context.getBean(SlackCalls.class);
     this.slack = context.getBean(MethodsClient.class);
+    this.address = address;
   }
 
   public static SlackPoster to(StandInSlack slack) {
@@ -32,7 +34,8 @@ public final class SlackPoster implements AutoCloseable {
         new SpringApplicationBuilder(SlackAutoConfiguration.class)
             .web(WebApplicationType.NONE)
             .properties(SlackSettings.of(slack))
-            .run());
+            .run(),
+        slack.apiUrl() + StandInSlack.UPLOAD);
   }
 
   public void postOnce() {
@@ -45,6 +48,10 @@ public final class SlackPoster implements AutoCloseable {
 
   public void postRetriedWhenNotTaken() {
     calls.retriedWhenNotTaken(StandInSlack.POST_MESSAGE, "", this::post);
+  }
+
+  public void upload() {
+    calls.upload(address, new byte[] {1});
   }
 
   private ChatPostMessageResponse post() throws IOException, SlackApiException {

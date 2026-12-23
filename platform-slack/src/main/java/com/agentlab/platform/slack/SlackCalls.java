@@ -73,14 +73,7 @@ public class SlackCalls {
           ? SlackUnavailableException.failed(method, error)
           : SlackRefusedException.refused(method, error);
     } catch (SlackApiException failure) {
-      var response = failure.getResponse();
-      if (response.code() == TOO_MANY_REQUESTS) {
-        throw SlackUnavailableException.limited(method, "HTTP 429", retryAfter(response));
-      }
-      if (response.code() < SERVER_ERROR) {
-        throw SlackRefusedException.status(method, response.code());
-      }
-      throw SlackUnavailableException.failed(method, "HTTP " + response.code());
+      throw unsuccessful(method, failure.getResponse());
     } catch (IOException failure) {
       throw SlackUnavailableException.unanswered(method, failure);
     }
@@ -90,11 +83,20 @@ public class SlackCalls {
     var request = new Request.Builder().url(address).post(RequestBody.create(png, PNG)).build();
     try (var response = slack.getHttpClient().getOkHttpClient().newCall(request).execute()) {
       if (!response.isSuccessful()) {
-        throw SlackRefusedException.status("the upload", response.code());
+        throw unsuccessful("the upload", response);
       }
     } catch (IOException failure) {
       throw SlackUnavailableException.unanswered("the upload", failure);
     }
+  }
+
+  private static RuntimeException unsuccessful(String method, Response response) {
+    if (response.code() == TOO_MANY_REQUESTS) {
+      return SlackUnavailableException.limited(method, "HTTP 429", retryAfter(response));
+    }
+    return response.code() < SERVER_ERROR
+        ? SlackRefusedException.status(method, response.code())
+        : SlackUnavailableException.failed(method, "HTTP " + response.code());
   }
 
   private static @Nullable Duration retryAfter(Response response) {

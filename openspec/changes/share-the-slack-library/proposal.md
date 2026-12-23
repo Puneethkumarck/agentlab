@@ -27,5 +27,5 @@ None. The requirements of `repodesk-slack-mentions` and `repodesk-operations` ho
 
 - New module `platform-slack`; `settings.gradle`, `platform-test` (one rule).
 - `agents/repodesk`: its Slack connection, client, settings and test fixtures.
-- `AGENTS.md`, `README.md`, `docs/agents/domain.md`, platform ADR-0001, and pages of the team Slack agent that link to moved code.
+- `AGENTS.md`, `README.md`, `docs/agents/domain.md`, and pages of the team Slack agent that link to moved code.
 - No new third-party dependency. No prompt changes, so no eval and no recording.

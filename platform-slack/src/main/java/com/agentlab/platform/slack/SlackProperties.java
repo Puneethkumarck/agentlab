@@ -3,19 +3,20 @@ package com.agentlab.platform.slack;
 import java.time.Duration;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
 
 @ConfigurationProperties("application.slack")
 public record SlackProperties(
-    String apiUrl,
-    String appToken,
-    String botToken,
-    Duration connectTimeout,
-    Duration readTimeout,
-    Duration openTimeout,
-    Duration checkInterval,
-    Duration retryDelay,
-    Duration callRetryDelay,
-    Duration callRetryMaxWait) {
+    @DefaultValue("https://slack.com/api/") String apiUrl,
+    @DefaultValue("") String appToken,
+    @DefaultValue("") String botToken,
+    @DefaultValue("2s") Duration connectTimeout,
+    @DefaultValue("5s") Duration readTimeout,
+    @DefaultValue("10s") Duration openTimeout,
+    @DefaultValue("5s") Duration checkInterval,
+    @DefaultValue("10s") Duration retryDelay,
+    @DefaultValue("1s") Duration callRetryDelay,
+    @DefaultValue("30s") Duration callRetryMaxWait) {
 
   public SlackProperties {
     if (appToken.isBlank() != botToken.isBlank()) {

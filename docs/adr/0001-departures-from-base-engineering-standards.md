@@ -20,7 +20,7 @@ Data access uses jOOQ (owner's decision, 2026-12-19). There are no JPA entities 
 
 ## One module per agent, no `-api` or `-client` module
 
-Each agent is one Gradle module under `agents/`. No other service calls an agent through a Java client, so the `-api`/`-client` split would hold nothing. The platform libraries (`platform-core`, `platform-test`, `platform-eval`, `platform-slack`) are libraries, not hexagonal services.
+Each agent is one Gradle module under `agents/`. No other service calls an agent through a Java client, so the `-api`/`-client` split would hold nothing. The platform libraries (`platform-core`, `platform-test`, `platform-eval`) are libraries, not hexagonal services.
 
 ## Version catalog, no Sentry
 

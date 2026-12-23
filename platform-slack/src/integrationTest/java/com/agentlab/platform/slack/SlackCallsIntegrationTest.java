@@ -2,6 +2,7 @@ package com.agentlab.platform.slack;
 
 import static com.agentlab.platform.slack.test.SlackPoster.POSTED;
 import static com.agentlab.platform.slack.test.StandInSlack.POST_MESSAGE;
+import static com.agentlab.platform.slack.test.StandInSlack.UPLOAD;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
@@ -12,6 +13,8 @@ import java.time.Duration;
 
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class SlackCallsIntegrationTest {
 
@@ -77,15 +80,61 @@ class SlackCallsIntegrationTest {
   }
 
   @Test
-  void shouldSendAgainWhenSlackLimitsTheRate() {
+  void shouldWaitAsLongAsSlackAsksAndSendAgain() {
     // given
     slack.limitOnce(POST_MESSAGE, 1);
+    var before = System.nanoTime();
 
     // when
     poster.postRetriedWhenNotTaken();
 
     // then
+    assertThat(Duration.ofNanos(System.nanoTime() - before)).isGreaterThan(Duration.ofSeconds(1));
     assertThat(slack.actions()).containsExactly(POSTED);
+  }
+
+  @Test
+  void shouldGiveUpAfterTheThirdLimit() {
+    // given
+    slack.refuseTimes(POST_MESSAGE, "ratelimited", 3);
+
+    // when
+    var limited =
+        catchThrowableOfType(SlackUnavailableException.class, poster::postRetriedWhenNotTaken);
+
+    // then
+    assertThat(limited).hasMessage("Slack is unavailable for chat.postMessage: ratelimited");
+    slack.awaitUsed();
+    assertThat(slack.actions()).isEmpty();
+  }
+
+  @ParameterizedTest
+  @CsvSource({"429, true", "500, false"})
+  void shouldReportAnUploadThatFailsForAPassingReason(int status, boolean notTaken) {
+    // given
+    slack.failOnce(UPLOAD, status);
+
+    // when
+    var failure = catchThrowableOfType(SlackUnavailableException.class, poster::upload);
+
+    // then
+    assertThat(failure)
+        .hasMessage("Slack is unavailable for the upload: HTTP " + status)
+        .returns(notTaken, SlackUnavailableException::isNotTaken);
+  }
+
+  @Test
+  void shouldReportAnUploadThatSlackRefuses() {
+    // given
+    slack.failOnce(UPLOAD, 413);
+
+    // when
+    var refused = catchThrowableOfType(SlackRefusedException.class, poster::upload);
+
+    // then
+    assertThat(refused)
+        .hasMessage("Slack refused the upload: HTTP 413")
+        .returns(false, SlackRefusedException::isSaidBySlack);
   }
 
   @Test

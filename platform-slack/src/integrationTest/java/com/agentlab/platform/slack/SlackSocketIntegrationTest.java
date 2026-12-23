@@ -47,6 +47,7 @@ class SlackSocketIntegrationTest {
     agent.run(started -> {
       slack.send(FIRST);
       await().until(() -> !listener.events().isEmpty());
+      slack.awaitAllRead();
 
       // then
       assertThat(slack.actions()).isEmpty();
@@ -81,6 +82,21 @@ class SlackSocketIntegrationTest {
 
       // then
       await().untilAsserted(() -> assertThat(listener.events()).containsExactly(FIRST, SECOND));
+      assertThat(slack.connectionsOpenedBesideAnother()).isEqualTo(1);
+    });
+  }
+
+  @Test
+  void shouldStartWhileSlackIsAwayAndConnectLater() {
+    // given
+    slack.failTimes(StandInSlack.OPEN_CONNECTION, 503, 2);
+
+    // when
+    agent.run(started -> {
+      // then
+      assertThat(started).hasNotFailed();
+      slack.send(FIRST);
+      await().untilAsserted(() -> assertThat(listener.events()).containsExactly(FIRST));
     });
   }
 
@@ -116,6 +132,19 @@ class SlackSocketIntegrationTest {
       assertThat(started.getBean(SlackSocket.class).isRunning()).isFalse();
       assertThat(listener.told()).isEmpty();
       assertThat(output).contains("Not connected to Slack: SLACK_APP_TOKEN and SLACK_BOT_TOKEN");
+    });
+  }
+
+  @Test
+  void shouldStartWhenTheAgentSetsNothing() {
+    // given
+    var withoutSettings = library.withBean(SlackListener.class, () -> listener);
+
+    // when
+    withoutSettings.run(started -> {
+      // then
+      assertThat(started).hasNotFailed();
+      assertThat(listener.told()).isEmpty();
     });
   }
 
