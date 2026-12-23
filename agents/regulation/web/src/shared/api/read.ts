@@ -39,10 +39,16 @@ export function read<T>(path: string, shape: z.ZodType<T>): Promise<T> {
   return call(path, {}, shape);
 }
 
-/** Sends a body to the agent and reads its reply as `read` does. */
-export function send<T>(path: string, body: unknown, shape: z.ZodType<T>): Promise<T> {
+/** Sends a body to the agent and reads its reply as `read` does, unless it is given up. */
+export function send<T>(
+  path: string,
+  body: unknown,
+  shape: z.ZodType<T>,
+  givenUp: AbortSignal,
+): Promise<T> {
   const headers = { "Content-Type": "application/json" };
-  return call(path, { method: "POST", headers, body: JSON.stringify(body) }, shape);
+  const request = { method: "POST", headers, body: JSON.stringify(body), signal: givenUp };
+  return call(path, request, shape);
 }
 
 async function call<T>(path: string, request: RequestInit, shape: z.ZodType<T>): Promise<T> {

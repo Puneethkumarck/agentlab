@@ -11,25 +11,38 @@ import { FoundProvision } from "./FoundProvision";
 import { problemWith } from "./problemWith";
 import { type Search, searchShape } from "./searchShape";
 
+type SearchRequest = { words: string; acts: string[]; givenUp: AbortSignal };
+
 export function SearchView() {
   const acts = useActs();
   const box = useRef<HTMLInputElement>(null);
   const [words, setWords] = useState("");
   const [chosen, setChosen] = useState<string[]>([]);
-  const [refused, setRefused] = useState(false);
-  const search = useMutation<Search, AgentFailure, { words: string; acts: string[] }>({
-    mutationFn: (request) => send("/v1/searches", request, searchShape),
+  const [problem, setProblem] = useState<string | null>(null);
+  const newest = useRef(new AbortController());
+  const search = useMutation<Search, AgentFailure, SearchRequest>({
+    mutationFn: ({ givenUp, ...request }) => send("/v1/searches", request, searchShape, givenUp),
     ...untilTheLawsAreStored,
   });
-  const problem = refused ? problemWith(words) : null;
 
   function submit() {
-    const sendable = problemWith(words) === null;
-    setRefused(!sendable);
-    if (sendable) {
-      search.mutate({ words: words.trim(), acts: chosen });
+    // Without this, a search that waits for the laws would go on beside the one that replaces it.
+    newest.current.abort();
+    const refusal = problemWith(words);
+    setProblem(refusal);
+    if (refusal === null) {
+      newest.current = new AbortController();
+      search.mutate({ words: words.trim(), acts: chosen, givenUp: newest.current.signal });
     } else {
+      search.reset();
       box.current?.focus();
+    }
+  }
+
+  function type(typed: string) {
+    setWords(typed);
+    if (problemWith(typed) === null) {
+      setProblem(null);
     }
   }
 
@@ -60,7 +73,7 @@ export function SearchView() {
           aria-invalid={problem !== null}
           aria-describedby={problem === null ? undefined : "search-problem"}
           onChange={(event) => {
-            setWords(event.target.value);
+            type(event.target.value);
           }}
         />
         {problem === null ? null : <ErrorMessage id="search-problem" text={problem} />}

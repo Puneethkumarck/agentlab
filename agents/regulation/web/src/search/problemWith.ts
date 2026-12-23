@@ -6,7 +6,5 @@ export function problemWith(words: string): string | null {
   if (length === 0) {
     return "Type some words to search for.";
   }
-  return length > LONGEST
-    ? `Use at most ${String(LONGEST)} characters. These are ${String(length)}.`
-    : null;
+  return length > LONGEST ? `Use at most ${String(LONGEST)} characters.` : null;
 }

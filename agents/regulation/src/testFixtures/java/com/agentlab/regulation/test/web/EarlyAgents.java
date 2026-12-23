@@ -40,14 +40,16 @@ record EarlyAgents(String jar, HttpServer control, Map<String, EarlyAgent> start
 
   private void answer(HttpExchange exchange) throws IOException {
     try (exchange) {
-      switch (exchange.getRequestMethod()) {
-        case "POST" -> startOne(exchange);
-        case "DELETE" -> letGo(exchange);
-        default -> exchange.sendResponseHeaders(405, -1);
+      try {
+        switch (exchange.getRequestMethod()) {
+          case "POST" -> startOne(exchange);
+          case "DELETE" -> letGo(exchange);
+          default -> exchange.sendResponseHeaders(405, -1);
+        }
+      } catch (Exception failure) {
+        System.err.println("EarlyAgents failed: " + failure);
+        exchange.sendResponseHeaders(500, -1);
       }
-    } catch (Exception failure) {
-      System.err.println("EarlyAgents failed: " + failure);
-      exchange.sendResponseHeaders(500, -1);
     }
   }
 

@@ -13,3 +13,4 @@
 
 - The launcher repeats the number of the lock. When the agent's number changes, the held agent is ready at once and the browser test fails, since it never sees the page wait.
 - The waiting has no end while the agent keeps answering `AGL-REG-0203`. The message stays visible, and each try costs nothing.
+- A page in a hidden tab does not try again until it is shown, because TanStack Query rests while nobody looks. It goes on at once when the tab is shown, so a person never finds it stuck.
