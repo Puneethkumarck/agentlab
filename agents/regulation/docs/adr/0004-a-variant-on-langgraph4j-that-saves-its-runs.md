@@ -16,6 +16,15 @@ Fixed before the first run, with 12 harder questions added to the 37: six whose 
 - **`langgraph` counts as equal to `graph`** when it passes at most one question fewer of the 49 and loses none of the deciding ones. It does not become the default even then: it is the same loop with more parts.
 - **`graph` against `search`, on the new deciding questions:** if `graph` passes more, the measurement supports the default the owner chose (ADR-0002). If `search` passes more, the owner decides on the default again. If they tie, nothing changes.
 
+## The result
+
+Measured on 22 and 23 December 2026 with Claude Opus 5.5, three runs of each variant on each set of questions ([comparison](../../evals/comparison.md)).
+
+- **`langgraph` counts as equal to `graph`.** Both passed all 49 questions and all 17 deciding ones.
+- **`graph` and `search` tie on the six new deciding questions,** 6 of 6 each, so nothing changes and `graph` stays the default. The measurement still does not support it over `search`. With `graph` the model used the graph in 6 of the 18 answers to these questions and otherwise searched again.
+- **The provider accepts reasoning that was saved and restored.** The first paid run stopped a question after a step and went on with it in a newly started agent.
+- **The price of the variant is code, not money.** Cost and time are close to those of `graph`, but it needs about 1,000 lines that `graph` does not, two thirds of them for saved runs.
+
 ## What a trial showed
 
 Run on 22 December 2026 with LangGraph4j 1.9.15, the newest stable release (2.0.0 is in beta), Spring AI 2.1.1, a made-up model and a real Postgres.

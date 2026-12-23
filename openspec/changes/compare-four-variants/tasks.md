@@ -18,10 +18,10 @@
 
 ## 4. The paid runs
 
-- [ ] 4.1 One question of `langgraph`, stopped and resumed
-- [ ] 4.2 One run of `graph` on the 12, from which the rest is estimated against $15
-- [ ] 4.3 Three runs of `langgraph` on the 37, and three of each variant on the 12
+- [x] 4.1 One question of `langgraph`, stopped and resumed
+- [x] 4.2 One run of `graph` on the 12, from which the rest is estimated against $15
+- [x] 4.3 Three runs of `langgraph` on the 37, and three of each variant on the 12
 
 ## 5. The result
 
-- [ ] 5.1 `evals/comparison.md`, ADR-0004, README
+- [x] 5.1 `evals/comparison.md`, ADR-0004, README
