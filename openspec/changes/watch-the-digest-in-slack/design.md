@@ -6,7 +6,7 @@
 
 ## Decisions
 
-**The time of the last daily message comes from the table** `newsdesk.digest_message`, not from memory, so a restart does not lose it. It is 0 when there was none. A message somebody requested for one of the last days counts too, since the job then sends nothing for that day. A request for an older day does not count: it says nothing about the daily message.
+**The time of the last daily message comes from the table** `newsdesk.digest_message`, not from memory, so a restart does not lose it. It is 0 when there was none. The first message somebody requested for one of the last days counts too, since the job then sends nothing for that day. Asking again does not count. A request for an older day does not count: it says nothing about the daily message.
 
 **The alert needs three things:** the last daily message is over 3 days old, Slack was set up for at least 24 of the last 72 hours, and it was already set up 3 days ago. The second keeps a restart after a long pause from firing before the job had time. The third keeps a new installation quiet for its first 3 days. *Alternative:* the age alone. Rejected: it fires at the first start and after every holiday.
 
@@ -20,5 +20,7 @@
 
 ## Risks
 
+- [A second instance starts while the first is sending] → that message is counted as unknown and then as sent. The record ends right; the alert does not use the count.
+- [Slack was set up briefly within the last month and is set up again] → the alert may fire after 24 hours instead of 3 days.
 - [Nothing leaves Grafana] → the alert shows on the dashboard only, like the others.
 - [The machine is on for less than 24 of 72 hours] → no alert. Accepted: then missing days are expected.

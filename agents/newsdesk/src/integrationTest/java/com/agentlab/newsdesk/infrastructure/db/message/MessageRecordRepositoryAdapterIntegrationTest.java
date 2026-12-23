@@ -229,4 +229,23 @@ class MessageRecordRepositoryAdapterIntegrationTest extends NewsdeskIntegrationT
     // then
     assertThat(last).isEqualTo(daily ? Optional.of(sentAt) : Optional.empty());
   }
+
+  @Test
+  void shouldNotTakeASecondMessageForADayForANewDailyMessage() {
+    // given
+    sql.execute(
+        """
+        INSERT INTO newsdesk.digest_message
+        VALUES (gen_random_uuid(), '2026-02-10', 'C1', 'JOB', 'SENT', 1, NULL, NULL,
+                '2026-02-11T07:00:00Z', '2026-02-11T07:00:00Z'),
+               (gen_random_uuid(), '2026-02-10', 'C1', 'COMMAND', 'SENT', 1, NULL, NULL,
+                '2026-02-14T09:00:00Z', '2026-02-14T09:00:00Z')
+        """);
+
+    // when
+    var last = messages.lastDailySentAt(4);
+
+    // then
+    assertThat(last).contains(Instant.parse("2026-02-11T07:00:00Z"));
+  }
 }

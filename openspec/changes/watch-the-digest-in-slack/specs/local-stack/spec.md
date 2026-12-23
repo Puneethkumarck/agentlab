@@ -8,7 +8,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: The news desk reads the fixture days or a corpus
-The stack's news desk SHALL read the fixture days, or the captures of the corpus folder that `NEWSDESK_CORPUS_DIR` names, mounted read-only. It SHALL have a host port of its own, a readiness health check and images pinned by tag and digest. Its environment SHALL hold only the Anthropic key, its Slack settings, the corpus folder, the host and password of Postgres and the OTLP settings.
+The stack's news desk SHALL read the fixture days, or the captures of the corpus folder that `NEWSDESK_CORPUS_DIR` names, mounted read-only. It SHALL have a host port of its own, a readiness health check and images pinned by tag and digest. Its environment SHALL hold only the Anthropic key, its Slack settings, the corpus folder, the host and password of Postgres and the OTLP settings. Its README SHALL say how to ask for a digest.
 
 #### Scenario: Compose file
 - **WHEN** the compose file and the news desk's Dockerfile are read

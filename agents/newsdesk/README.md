@@ -502,7 +502,7 @@ One instance at a time does this (a lock in `newsdesk.shedlock`), and a unique i
 4. From the repository root, run `docker compose up --build -d --wait`. The stack mounts only the folder `captures` of the corpus, read-only, and new captures are seen without a restart. A folder that does not exist stops the start.
 5. Type `/digest` in the channel. When nothing happens, `docker compose logs newsdesk` names a missing setting or shows `AGL-NWS-0205`.
 
-With the fixture days the daily message never comes, since those days are long past; `/digest 2026-02-10` works.
+With the fixture days the daily message never comes, since those days are long past, and the alert below fires after 3 days. `/digest 2026-02-10` works.
 
 #### See that it works
 
@@ -512,7 +512,7 @@ The row **News desk in Slack** of the [dashboard](../research/README.md#the-dash
 | --- | --- |
 | `agentlab.slack.connected` | 1 while the connection works. Only there with all three settings |
 | `agentlab.digest.messages` | Digest messages, by `started_by` (`COMMAND`, `JOB`) and `status` (`SENT`, `REFUSED`, `UNKNOWN`) |
-| `agentlab.digest.last.daily` | When the last daily message was sent, in Unix time; 0 for never. It comes from the table, so a restart keeps it. A requested message for one of the last 4 days counts |
+| `agentlab.digest.last.daily` | When the last daily message was sent, in Unix time; 0 for never. It comes from the table, so a restart keeps it. The first message requested for one of the last 4 days counts, asking again does not |
 
 An alert fires when no daily message went out for 3 days, if Slack was set up for at least 24 of those 72 hours. A restart or a new installation does not fire it. Like the other alerts, it shows in Grafana only.
 

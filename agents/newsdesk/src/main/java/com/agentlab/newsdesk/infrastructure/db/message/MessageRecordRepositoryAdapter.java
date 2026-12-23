@@ -2,6 +2,7 @@ package com.agentlab.newsdesk.infrastructure.db.message;
 
 import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.max;
+import static org.jooq.impl.DSL.min;
 import static org.jooq.impl.DSL.name;
 import static org.jooq.impl.DSL.select;
 import static org.jooq.impl.DSL.selectOne;
@@ -103,12 +104,18 @@ public class MessageRecordRepositoryAdapter implements MessageRecordRepository {
   public Optional<Instant> lastDailySentAt(int daysBack) {
     var firstDayLookedAt =
         field("({0} AT TIME ZONE 'UTC')::date - {1}", LocalDate.class, UPDATED_AT, val(daysBack));
+    var sentAt = min(UPDATED_AT).as("sent_at");
+    var firstOfEachDay =
+        select(sentAt)
+            .from(MESSAGES)
+            .where(
+                STATUS.eq(MessageStatus.SENT.name()),
+                STARTED_BY.eq(MessageStarter.JOB.name()).or(NEWS_DAY.ge(firstDayLookedAt)))
+            .groupBy(NEWS_DAY)
+            .asTable("first_of_each_day");
     return database
-        .select(max(UPDATED_AT))
-        .from(MESSAGES)
-        .where(
-            STATUS.eq(MessageStatus.SENT.name()),
-            STARTED_BY.eq(MessageStarter.JOB.name()).or(NEWS_DAY.ge(firstDayLookedAt)))
+        .select(max(firstOfEachDay.field(sentAt)))
+        .from(firstOfEachDay)
         .fetchOptional(0, OffsetDateTime.class)
         .map(OffsetDateTime::toInstant);
   }

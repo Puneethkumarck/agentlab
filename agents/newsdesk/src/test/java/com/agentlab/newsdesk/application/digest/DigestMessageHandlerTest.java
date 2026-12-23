@@ -87,6 +87,7 @@ class DigestMessageHandlerTest {
 
     // then
     assertThat(result).isEqualTo(new DigestMessageResult.Tried(RUN.runId(), sent));
+    then(telemetry).shouldHaveNoInteractions();
   }
 
   @Test

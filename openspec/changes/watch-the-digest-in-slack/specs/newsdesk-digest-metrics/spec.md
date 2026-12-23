@@ -18,7 +18,7 @@ The news desk SHALL count digest messages by who started them, the command or th
 - **THEN** the count for its starter and unknown goes up by one
 
 ### Requirement: Time of the last daily message
-While Slack is set up, the news desk SHALL export when the last daily message was sent, from its records. A requested message for one of the news days the job looks at SHALL count as one. A restart SHALL NOT change the value.
+While Slack is set up, the news desk SHALL export when the last daily message was sent, from its records. A requested message SHALL count as one only when it is the first message sent for a news day the job looks at. A restart SHALL NOT change the value.
 
 #### Scenario: After a restart
 - **WHEN** the news desk restarts after a daily message
@@ -26,6 +26,10 @@ While Slack is set up, the news desk SHALL export when the last daily message wa
 
 #### Scenario: Request for an old day
 - **WHEN** somebody asks for a day that ended longer ago than the job looks back
+- **THEN** the value stays as it was
+
+#### Scenario: Asked again
+- **WHEN** somebody asks for a recent day that already has its digest message
 - **THEN** the value stays as it was
 
 #### Scenario: Never

@@ -74,9 +74,9 @@ public class DigestMessageHandler {
     }
     var posting = posted(message);
     logEnding(record, posting);
-    telemetry.ended(startedBy, posting.status());
     try {
       records.end(record.id(), posting);
+      telemetry.ended(startedBy, posting.status());
     } catch (RuntimeException failure) {
       log.error(
           "The digest message of {}, run {}, ended {}, which was not recorded",

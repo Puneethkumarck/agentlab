@@ -1,10 +1,7 @@
 package com.agentlab.newsdesk;
 
-import static com.agentlab.newsdesk.test.config.StartedNewsdesk.CHANNEL;
-import static com.agentlab.platform.slack.test.SlackAction.announced;
+import static com.agentlab.newsdesk.test.fixtures.DigestMessageFixtures.NO_NEWS_ON_THE_THIRD;
 import static org.assertj.core.api.Assertions.assertThat;
-
-import com.agentlab.platform.slack.test.SlackAction;
 
 import java.time.Instant;
 
@@ -13,15 +10,13 @@ import org.junit.jupiter.api.Test;
 class DigestMetricsBusinessTest extends ScheduledBusinessTest {
 
   private static final String LAST_DAILY = "agentlab.digest.last.daily";
-  private static final SlackAction THIRD =
-      announced(CHANNEL, "No stablecoin news on 3 February 2026.");
 
   @Test
   void shouldCountTheDailyMessageAndKeepItsTimeAfterARestart() {
     // given
     var noon = Instant.parse("2026-02-04T12:00:00Z");
     startWithSlack();
-    slack.awaitAction(THIRD);
+    slack.awaitAction(NO_NEWS_ON_THE_THIRD);
     awaitJobRuns(2);
     var sent =
         meters()
