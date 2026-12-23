@@ -1,5 +1,5 @@
 {
   "$schema": "./node_modules/knip/schema.json",
-  "project": ["src/**/*.{ts,tsx}", "e2e/**/*.ts", "*.ts"],
-  "ignoreDependencies": ["oxfmt", "oxlint", "oxlint-tsgolint", "tailwindcss"]
+  "project": ["src/**/*.{ts,tsx,css}", "e2e/**/*.ts", "*.ts"],
+  "ignoreDependencies": ["oxfmt", "oxlint", "oxlint-tsgolint"]
 }

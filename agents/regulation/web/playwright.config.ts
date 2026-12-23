@@ -1,10 +1,9 @@
 import { defineConfig } from "@playwright/test";
 
 // Gradle's webBrowserTest sets it: the launcher PageAgent, started without any provider key.
-const command = process.env["PAGE_AGENT_COMMAND"];
-if (command === undefined) {
-  throw new Error("Run the browser tests with ./gradlew :agents:regulation:webBrowserTest");
-}
+const command =
+  process.env["PAGE_AGENT_COMMAND"] ??
+  "echo 'Run the browser tests with ./gradlew :agents:regulation:webBrowserTest' >&2; exit 1";
 
 export default defineConfig({
   testDir: "e2e",
