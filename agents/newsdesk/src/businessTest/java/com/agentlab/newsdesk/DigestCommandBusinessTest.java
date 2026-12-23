@@ -174,7 +174,7 @@ class DigestCommandBusinessTest extends SlackBusinessTest {
                 + " appear in the channel, ask again."));
     assertThat(row.get("status", String.class)).isEqualTo("UNKNOWN");
     assertThat(slack.blocks()).hasSize(1);
-    assertThat(output).contains("AGL-NWS-0207 The outcome of the digest message of run");
+    assertThat(output).contains("AGL-NWS-0207 The outcome of the digest message of 2026-02-10");
   }
 
   @Test

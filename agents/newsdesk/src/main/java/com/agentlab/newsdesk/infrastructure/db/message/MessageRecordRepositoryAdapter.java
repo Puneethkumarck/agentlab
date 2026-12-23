@@ -102,6 +102,7 @@ public class MessageRecordRepositoryAdapter implements MessageRecordRepository {
 
   private List<Field<?>> valuesOf(MessageRecord message) {
     var now = OffsetDateTime.now(clock);
+    var runId = message.runId();
     return List.of(
         val(message.id()),
         val(message.newsDay()),
@@ -109,7 +110,7 @@ public class MessageRecordRepositoryAdapter implements MessageRecordRepository {
         val(message.startedBy().name()),
         val(MessageStatus.SENDING.name()),
         val(1),
-        val(message.runId().value()),
+        val(runId == null ? null : runId.value(), UUID.class),
         val(now),
         val(now));
   }

@@ -195,4 +195,34 @@ class DigestBlocksTest {
             "No stablecoin news on 10 February 2026. Some news of this day may be missing. Feeds"
                 + " with a gap: tollgate");
   }
+
+  @Test
+  void shouldSayInOneLineThatADayHasTooManyGaps() {
+    // given
+    var message = new DigestMessage.TooManyGaps(DAY, List.of("tollgate", "a<b"));
+
+    // when
+    var texts = texts(DigestBlocks.of(message));
+
+    // then
+    assertThat(texts)
+        .containsExactly(
+            "No digest of 10 February 2026: too much of its news is missing. Feeds with a gap:"
+                + " tollgate, a&lt;b");
+  }
+
+  @Test
+  void shouldSayInOneLineThatADayWasGivenUp() {
+    // given
+    var message = new DigestMessage.GivenUp(DAY);
+
+    // when
+    var texts = texts(DigestBlocks.of(message));
+
+    // then
+    assertThat(texts)
+        .containsExactly(
+            "No digest of 10 February 2026: the news desk gave up after several attempts. Type"
+                + " /digest 2026-02-10 to ask for it.");
+  }
 }

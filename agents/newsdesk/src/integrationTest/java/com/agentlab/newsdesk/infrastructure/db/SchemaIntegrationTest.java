@@ -29,6 +29,7 @@ class SchemaIntegrationTest extends NewsdeskIntegrationTest {
             "newsdesk.stored_digest",
             "newsdesk.digest_message",
             "newsdesk.shedlock",
+            "newsdesk.daily_message_attempt",
             "newsdesk.digest_request_count",
             "newsdesk.newsdesk_schema_history",
             "agentlab_checkpoints.run_claim",

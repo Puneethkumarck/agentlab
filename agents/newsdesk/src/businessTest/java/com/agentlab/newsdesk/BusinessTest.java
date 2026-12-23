@@ -57,6 +57,7 @@ abstract class BusinessTest {
     database.execute("DELETE FROM newsdesk.stored_digest");
     database.execute("DELETE FROM newsdesk.digest_message");
     database.execute("DELETE FROM newsdesk.digest_request_count");
+    database.execute("DELETE FROM newsdesk.daily_message_attempt");
     resetModel();
   }
 
