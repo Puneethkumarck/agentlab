@@ -2,9 +2,10 @@ package com.agentlab.platform.masking;
 
 import static java.time.Duration.ofSeconds;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.params.ParameterizedTest;
@@ -109,11 +110,12 @@ class PiiDetectorTest {
   @MethodSource("longWithoutSpaces")
   void shouldCheckAndMaskLongTextWithoutSpacesInTime(String text) {
     // when
-    var result = assertTimeoutPreemptively(ofSeconds(1), () -> PiiMasker.mask(text));
+    var masked = CompletableFuture.supplyAsync(() -> PiiMasker.mask(text));
+    var found = CompletableFuture.supplyAsync(() -> PiiDetector.firstRule(text));
 
     // then
-    assertThat(result).isEqualTo(text);
-    assertThat(PiiDetector.firstRule(text)).isEmpty();
+    assertThat(masked).succeedsWithin(ofSeconds(1)).isEqualTo(text);
+    assertThat(found).succeedsWithin(ofSeconds(1)).isEqualTo(Optional.empty());
   }
 
   static Stream<String> ordinary() {
