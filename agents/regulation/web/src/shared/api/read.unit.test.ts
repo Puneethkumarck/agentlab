@@ -36,8 +36,16 @@ test("keeps the code of a refusal", async () => {
   const reply = read("/v1/acts", shape);
 
   await expect(reply).rejects.toMatchObject({
-    failure: { kind: "refused", code: "AGL-REG-0004" },
+    failure: { kind: "refused", code: "AGL-REG-0004", runId: null },
   });
+});
+
+test("keeps the ID of a run that failed", async () => {
+  replyWith(JSON.stringify(refusalReply("AGL-REG-0002", "run-1")), 503);
+
+  const reply = read("/v1/acts", shape);
+
+  await expect(reply).rejects.toMatchObject({ failure: { code: "AGL-REG-0002", runId: "run-1" } });
 });
 
 test("knows no code when a refusal is not the agent's own", async () => {
@@ -45,7 +53,9 @@ test("knows no code when a refusal is not the agent's own", async () => {
 
   const reply = read("/v1/acts", shape);
 
-  await expect(reply).rejects.toMatchObject({ failure: { kind: "refused", code: null } });
+  await expect(reply).rejects.toMatchObject({
+    failure: { kind: "refused", code: null, runId: null },
+  });
 });
 
 test.each(['{"title":"lantern"}', "not JSON"])("does not understand %s", async (body) => {

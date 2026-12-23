@@ -1,6 +1,13 @@
-import { type Answered, type Claim, type Ended, type Run, runShape } from "../ask/runShape";
+import {
+  type Answered,
+  type Claim,
+  type Ended,
+  endedShape,
+  type Run,
+  runShape,
+} from "../ask/runShape";
 
-const RUN_ID = "0b9f4f9e-52a5-4d0c-9d3e-0f6f1c9a7b11";
+export const RUN_ID = "0b9f4f9e-52a5-4d0c-9d3e-0f6f1c9a7b11";
 
 export const claim = (changes: Partial<Claim> = {}): Claim => ({
   text: "A keeper tests each paper lantern before its sale.",
@@ -48,8 +55,8 @@ export const answeredReply = (changes: Partial<Answered["answer"]> = {}): Run =>
     outsideAct: null,
   });
 
-export const endedReply = (outcome: Ended["outcome"], errorCode: string): Run =>
-  runShape.parse({
+export const endedReply = (outcome: string, errorCode: string): Ended =>
+  endedShape.parse({
     outcome,
     errorCode,
     runId: RUN_ID,

@@ -171,7 +171,11 @@ test.each([
     400,
     "The agent no longer holds an act you chose (AGL-REG-0200). Reload the page to see the acts it holds.",
   ],
-  ["AGL-REG-0004", 500, "The search failed (AGL-REG-0004). To try again, search again."],
+  [
+    "AGL-REG-0004",
+    500,
+    "The agent has a fault (AGL-REG-0004), and its log says which. To try again, search again.",
+  ],
 ])("explains the refusal %s", async (code, status, message) => {
   agent.use(http.post(SEARCHES, () => HttpResponse.json(refusalReply(code), { status })));
   const { page, search, words, button } = await renderSearch();

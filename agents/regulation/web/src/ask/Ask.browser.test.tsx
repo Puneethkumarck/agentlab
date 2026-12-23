@@ -6,7 +6,7 @@ import { actsReply } from "../test/actsReply";
 import { agent } from "../test/agent";
 import { expectAccessible } from "../test/expectAccessible";
 import { loseInternet } from "../test/loseInternet";
-import { answeredReply, claim, endedReply } from "../test/runReply";
+import { answeredReply, claim, endedReply, RUN_ID } from "../test/runReply";
 import { lawsNotStored, refusalReply } from "../test/refusalReply";
 import { renderAsk } from "../test/renderPage";
 
@@ -67,7 +67,7 @@ test("shows each claim beside every provision it cites, the acts, the notice and
     .element(acts.getByRole("link", { name: "Official text of Lantern Regulation" }))
     .toHaveAttribute("href", "https://example.org/lantern");
   await expect.element(ask.getByText("This is not legal advice.")).toBeVisible();
-  await expect.element(ask.getByText("0b9f4f9e-52a5-4d0c-9d3e-0f6f1c9a7b11")).toBeVisible();
+  await expect.element(ask.getByText(RUN_ID)).toBeVisible();
   await expect.element(question).toHaveValue("What does a keeper do?");
   await expectAccessible(page);
 });
@@ -214,8 +214,8 @@ test("sends another question on another click after an answer", async () => {
 test.each([
   [
     "a refusal",
-    () => HttpResponse.json(refusalReply("AGL-REG-0002"), { status: 503 }),
-    "The question failed (AGL-REG-0002). It may still have cost money. To try again, ask again.",
+    () => HttpResponse.json(refusalReply("AGL-REG-0002", RUN_ID), { status: 503 }),
+    "No model is available: the usual one and its replacement both failed (AGL-REG-0002). The question may still have cost money. Wait a little, then ask again.",
   ],
   [
     "a lost connection",
@@ -262,18 +262,64 @@ test("sends nothing again when the person returns to the tab while it runs", asy
   expect(sent).toHaveLength(1);
 });
 
-test("says that a run ended without an answer", async () => {
+const LIST_OF_CODES =
+  "https://github.com/Puneethkumarck/agentlab/blob/main/agents/regulation/ERRORS.md";
+
+test("says why a run ended without an answer, and links the code", async () => {
   answerWith(() => HttpResponse.json(endedReply("TIMEOUT", "AGL-REG-0008")));
   const { page, ask, question, button } = await renderAsk();
   await question.fill("Bells?");
 
   await button.click();
 
+  const status = ask.getByRole("status");
   await expect
-    .element(ask.getByRole("status"))
-    .toHaveTextContent("The agent ended without an answer (AGL-REG-0008).");
-  await expect.element(ask.getByText("0b9f4f9e-52a5-4d0c-9d3e-0f6f1c9a7b11")).toBeVisible();
+    .element(status)
+    .toHaveTextContent(
+      "The agent ran out of time (AGL-REG-0008). Ask again, or ask about less at once.",
+    );
+  const link = status.getByRole("link", { name: "AGL-REG-0008, explained in a new tab" });
+  await expect.element(link).toHaveAttribute("href", `${LIST_OF_CODES}#agl-reg-0008`);
+  await expect.element(link).toHaveAttribute("target", "_blank");
+  await expect.element(link).toHaveAttribute("rel", "noreferrer");
+  await expect.element(ask.getByText(RUN_ID)).toBeVisible();
   await expect.element(question).toHaveValue("Bells?");
+  await expectAccessible(page);
+});
+
+test("names the missing part and the outside act, as text", async () => {
+  const reply = {
+    ...endedReply("NOT_FOUND", "AGL-REG-0005"),
+    missingPart: "the <b>fee</b>, see AGL-REG-0001",
+    outsideAct: "Bell Act <i>1999</i>",
+  };
+  answerWith(() => HttpResponse.json(reply));
+  const { page, ask, question, button } = await renderAsk();
+  await question.fill("Bells?");
+
+  await button.click();
+
+  const status = ask.getByRole("status");
+  await expect
+    .element(status)
+    .toHaveTextContent(
+      "The laws held here do not answer the whole question (AGL-REG-0005). What is missing: the <b>fee</b>, see AGL-REG-0001 A law that is not held here may say it: Bell Act <i>1999</i>",
+    );
+  expect(status.getByRole("link").elements()).toHaveLength(1);
+  await expectAccessible(page);
+});
+
+test("shows the run's ID when both models failed", async () => {
+  answerWith(() => HttpResponse.json(refusalReply("AGL-REG-0002", RUN_ID), { status: 503 }));
+  const { page, ask, question, button } = await renderAsk();
+  await question.fill("Bells?");
+
+  await button.click();
+
+  await expect.element(ask.getByText(RUN_ID)).toBeVisible();
+  await expect
+    .element(ask.getByRole("alert").getByRole("link", { name: /AGL-REG-0002/ }))
+    .toBeVisible();
   await expectAccessible(page);
 });
 
