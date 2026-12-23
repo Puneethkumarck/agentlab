@@ -2,6 +2,10 @@
   "name": "regulation-web",
   "private": true,
   "type": "module",
+  "scripts": {
+    "test:component": "PLAYWRIGHT_SKIP_BROWSER_GC=1 playwright install --only-shell chromium && vitest run --project light --project dark --coverage",
+    "test:browser": "PLAYWRIGHT_SKIP_BROWSER_GC=1 playwright install --only-shell chromium && playwright test"
+  },
   "dependencies": {
     "@tanstack/react-query": "5.108.9",
     "react": "19.3.1",

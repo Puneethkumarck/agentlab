@@ -82,6 +82,7 @@ def installPnpm = tasks.register('installPnpm', InstallPnpm) {
 }
 
 def webFolder = file('web')
+def providerKeys = rootProject.ext.providerKeys
 def markers = layout.buildDirectory.dir('web/passed')
 def sources = fileTree(webFolder) {
   exclude 'node_modules/**'
@@ -95,17 +96,10 @@ def tool = { String taskName, String what, List<String> command, Closure more = 
     dependsOn 'webInstall'
     workingDir = webFolder
     // A tool of the page needs no provider key.
-    environment.keySet().removeAll([
-      'ANTHROPIC_API_KEY',
-      'OPENAI_API_KEY',
-      'NVIDIA_API_KEY'
-    ])
+    environment.keySet().removeAll(providerKeys)
     environment 'CI', 'true'
     inputs.files(sources).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('page')
-    commandLine([
-      "${pnpmFolder}/pnpm",
-      'exec'
-    ] + command)
+    commandLine(["${pnpmFolder}/pnpm"] + command)
     configure more
   }
 }
@@ -124,6 +118,7 @@ tasks.register('webInstall', Exec) {
   description = 'Installs the packages of the page, and its Node.'
   dependsOn installPnpm
   workingDir = webFolder
+  environment.keySet().removeAll(providerKeys)
   environment 'CI', 'true'
   inputs.files('web/package.json', 'web/pnpm-lock.yaml')
   inputs.property('pnpm', pnpmVersion)
@@ -131,18 +126,23 @@ tasks.register('webInstall', Exec) {
   commandLine "${pnpmFolder}/pnpm", 'install', '--frozen-lockfile'
 }
 
-check('webTypes', 'Checks the types of the page.', ['tsc'])
-check('webLint', 'Lints the page.', ['oxlint', '--deny-warnings'])
-check('webFormat', 'Checks the format of the page.', ['oxfmt', '--check'])
-check('webUnused', 'Fails on unused files, exports and packages of the page.', ['knip'])
+check('webTypes', 'Checks the types of the page.', ['exec', 'tsc'])
+check('webLint', 'Lints the page.', [
+  'exec',
+  'oxlint',
+  '--deny-warnings'
+])
+check('webFormat', 'Checks the format of the page.', ['exec', 'oxfmt', '--check'])
+check('webUnused', 'Fails on unused files, exports and packages of the page.', ['exec', 'knip'])
 check('webUnitTest', 'Runs the unit tests of the page.', [
+  'exec',
   'vitest',
   'run',
   '--project',
   'unit'
 ])
 
-tool('webFormatApply', 'Formats the page.', ['oxfmt', '--write']) {
+tool('webFormatApply', 'Formats the page.', ['exec', 'oxfmt', '--write']) {
   outputs.upToDateWhen { false }
 }
 tasks.named('spotlessApply') {
@@ -151,4 +151,54 @@ tasks.named('spotlessApply') {
 
 tasks.named('fast') {
   dependsOn 'webTypes', 'webLint', 'webFormat', 'webUnused', 'webUnitTest'
+}
+
+check('webComponentTest', 'Runs the component tests of the page in a browser, with their coverage.', ['run', 'test:component'])
+
+def builtPage = layout.buildDirectory.dir('web/dist')
+def webBuild = tool('webBuild', 'Builds the page.', ['exec', 'vite', 'build']) {
+  outputs.dir(builtPage)
+}
+
+// Only the jar holds the page, so no Java test needs the page's tools.
+tasks.named('bootJar') {
+  dependsOn webBuild
+  from(builtPage) {
+    into 'BOOT-INF/classes/static'
+  }
+}
+
+// How the browser tests start the agent. A file, because the class path is long.
+def launcherArguments = layout.buildDirectory.file('web/page-agent.args')
+def launcherClasspath = sourceSets.eval.runtimeClasspath
+def agentJar = tasks.named('bootJar').flatMap { it.archiveFile }
+def writeLauncherArguments = tasks.register('webLauncherArguments') {
+  description = 'Writes how the browser tests start the agent.'
+  inputs.files(launcherClasspath)
+  inputs.files(agentJar)
+  outputs.file(launcherArguments)
+  doLast {
+    launcherArguments.get().asFile.text = ([
+      '--enable-native-access=ALL-UNNAMED',
+      '-cp',
+      "\"${launcherClasspath.asPath}\"",
+      'com.agentlab.regulation.test.web.PageAgent',
+      "\"${agentJar.get().asFile}\""
+    ] + providerKeys).join('\n')
+  }
+}
+
+def launcher = javaToolchains.launcherFor(java.toolchain)
+check('webBrowserTest', 'Opens the page of the built jar in a browser; needs Docker, no key.', ['run', 'test:browser']) {
+  dependsOn writeLauncherArguments
+  inputs.files(agentJar)
+  inputs.files(launcherClasspath).withNormalizer(ClasspathNormalizer)
+  inputs.dir('src/testFixtures/corpus').withPathSensitivity(PathSensitivity.RELATIVE)
+  // Playwright hands its own environment on, so the command itself drops the keys.
+  def withoutKeys = providerKeys.collect { "-u ${it}" }.join(' ')
+  environment 'PAGE_AGENT_COMMAND', "exec env ${withoutKeys} '${launcher.get().executablePath}' '@${launcherArguments.get().asFile}'"
+}
+
+tasks.named('check') {
+  dependsOn 'webComponentTest', 'webBrowserTest'
 }

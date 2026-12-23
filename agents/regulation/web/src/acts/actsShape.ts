@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const actShape = z.object({
+export const actShape = z.object({
   key: z.string(),
   shortName: z.string(),
   title: z.string(),
