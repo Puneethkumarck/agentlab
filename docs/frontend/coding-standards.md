@@ -1,7 +1,5 @@
 # Front-end coding standards
 
-Status: draft. A tool named here becomes a rule once it has passed the trial of ADR-0006 of the regulation assistant.
-
 These rules cover every web page in this repository. They are committed here, not kept as Claude artifacts like the base standards, so that worktrees and CI can read them. An ADR wins over this page. Where a rule and a check disagree, the check is what holds.
 
 ## Stack
@@ -11,12 +9,11 @@ These rules cover every web page in this repository. They are committed here, no
 | UI | React 19, function components | [React's guide](https://react.dev/learn/build-a-react-app-from-scratch) names Vite for an app built without a framework |
 | Language | TypeScript 7, `strict` | |
 | Build | Vite 8 | |
-| Memoization | React Compiler | [Stable, and recommended for new code](https://react.dev/learn/react-compiler/introduction) |
 | Calls to the agent | TanStack Query | |
 | Checking replies | Zod | |
 | Styles | Tailwind 4 | |
 | Lint, format, unused code | Oxlint with [type-aware rules](https://oxc.rs/docs/guide/usage/linter/type-aware.html), Oxfmt, Knip | |
-| Runtime and packages | Node 26 LTS, pnpm 12 | |
+| Runtime and packages | Node 26 LTS, pnpm 12 | `devEngines.runtime` pins Node, so everyone and CI run the same one. `typescript-eslint` does not accept TypeScript 7 |
 
 Add a library only when a ticket needs it, and say in the pull request what it replaces.
 
@@ -36,7 +33,7 @@ Add a library only when a ticket needs it, and say in the pull request what it r
 ## React
 
 - Work out during rendering what can be worked out. An effect is only for something outside React.
-- For new code, leave memoization to the compiler. Use `useMemo` or `useCallback` only for precise control, with a comment that says why.
+- No `useMemo`, `useCallback` or `memo` without a measured reason in a comment. React Compiler is not used ([ADR-0006](../../agents/regulation/docs/adr/0006-a-web-page-served-by-the-agent.md)).
 - Data from the agent stays in TanStack Query and is never copied into state.
 
 ## Calls to the agent

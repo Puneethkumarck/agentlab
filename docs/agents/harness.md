@@ -12,6 +12,8 @@ Code, build and tests follow the shared engineering standards, plus the Agent En
 | Code style | [Coding Standards](https://claude.ai/artifact/3njNEGsu5wh6C72w3WUGoa) | `coding-standards.md` |
 | Tests | [Testing Standards](https://claude.ai/artifact/8vnrhprzF3QPsLDKuyeatr) | `testing-standards.md` |
 | Models, prompts, tools, loops, evals | [Agent Engineering Standards](https://claude.ai/artifact/GguXxQMjYpgBJ2tmVdSC8j) | `agent-engineering-standards.md` |
+| Web pages: code | [Front-end coding standards](../frontend/coding-standards.md) | committed, no copy |
+| Web pages: tests | [Front-end testing standards](../frontend/testing-standards.md) | committed, no copy |
 
 The base standards were written for crypto-swap's payment services; the Agent Engineering Standards' "How the base standards apply" table says which parts carry over. Precedence: an ADR in `docs/adr/` wins over the Agent Engineering Standards, which win over the base standards. Where a standard and a check disagree, the check is what holds.
 

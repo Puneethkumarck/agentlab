@@ -1,6 +1,6 @@
 # Front-end testing standards
 
-Status: draft, like the [coding standards](coding-standards.md).
+The rules for the code itself are in the [coding standards](coding-standards.md).
 
 Tests are written first and committed before the code that makes them pass. No test calls a paid API.
 
@@ -23,11 +23,13 @@ Vitest's guide [recommends Browser Mode for components](https://vitest.dev/guide
 - Each test sets up its own data and passes alone and in any order.
 - Replies in tests come from builders that the Zod schemas have read, so a made-up reply cannot have a shape the schema refuses.
 - No snapshots of markup.
+- A request without a prepared reply fails a component test (MSW's `onUnhandledFrame: 'error'`).
 
 ## Integration tests
 
 - They start the real agent with a real Postgres in a container and a scripted model. MSW and Playwright's `route` are forbidden here.
-- The provider keys are removed from the agent's process. The run fails when the scripted model was not asked, since then something else answered.
+- The command that starts the agent removes the provider keys (`env -u`), and the agent's stand-in refuses to start when it finds one. Playwright's `env` setting only adds to its own environment and removes nothing. The run also fails when the scripted model was not asked, since then something else answered.
+- The agent takes a free port and prints it, and Playwright waits for that line. So two runs never clash.
 - They load the page as the agent serves it, from the built files, not from Vite's server.
 - They cover at least:
   1. A question with its answer, citations and acts
