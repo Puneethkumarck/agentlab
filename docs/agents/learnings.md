@@ -41,7 +41,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 
 ### Spring AI's tool loop: `returnDirect` is per turn, and hooks go on the manager or an inner advisor
 
-#7, #8, #9, #137 and #159, 2026-12-17. `DefaultToolCallingManager` ANDs `returnDirect` across all tools of one turn and reads it before they run, so a `returnDirect` tool beside another does not end the loop, and an engine must prefer a recorded final answer over the run's stop outcome. To change the framework's loop, wrap the `ToolCallingManager` bean or add a `CallAdvisor` ordered `ToolCallingAdvisor.DEFAULT_ORDER + 1`. A hand-written loop must catch `ToolCallLimitExceededException` and apply every per-reply platform rule itself, right after `afterModelCall`. Test what the model sees after a failed tool with the real manager and a scripted model, never a mocked manager. The full text is in the archive. Not a check: this is library behaviour, not a pattern in our code.
+#7 to #10, #137 and #159, 2026-12-17. `DefaultToolCallingManager` ANDs `returnDirect` across all tools of one turn and reads it before they run, so a `returnDirect` tool beside another does not end the loop, and an engine must prefer a recorded final answer over the run's stop outcome. To change the framework's loop, wrap the `ToolCallingManager` bean or add a `CallAdvisor` ordered `ToolCallingAdvisor.DEFAULT_ORDER + 1`. A hand-written loop must catch `ToolCallLimitExceededException` and apply every per-reply platform rule itself, right after `afterModelCall`. Test what the model sees after a failed tool with the real manager and a scripted model, never a mocked manager. The full text is in the archive. Not a check: this is library behaviour, not a pattern in our code.
 
 ### Spring AI 2.1 drops an Anthropic reply with empty content: read replies through `ModelReplies`
 
@@ -53,7 +53,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 
 ### A paid task is a `JavaExec`, priced from Spring AI usage with cache tokens taken out
 
-#14, 2026-12-17. The root build removes `ANTHROPIC_API_KEY` from every `Test` task, and `make check` runs every `Test` task, so write a key-gated job as a `JavaExec` over its own source set, as `:agents:research:eval` is, and hook that source set's compile into `fast`. `Usage.getPromptTokens()` includes both cache counts for Anthropic, so take them out to price uncached input; each call's usage is its own, not cumulative. Eval cases must not reuse a tool description's example (AG-P7). The full text is in the archive. Not a check: which task may see a key, and which examples a description uses, are choices no rule reads.
+#14, 2026-12-17. The root build removes `ANTHROPIC_API_KEY` from every `Test` task, and `coverageVerification`, part of `make check`, runs every `Test` task, so write a key-gated job as a `JavaExec` over its own source set, as `:agents:research:eval` is, and hook that source set's compile into `fast`. `Usage.getPromptTokens()` includes both cache counts for Anthropic, so take them out to price uncached input; each call's usage is its own, not cumulative. Eval cases must not reuse a tool description's example (AG-P7). The full text is in the archive. Not a check: which task may see a key, and which examples a description uses, are choices no rule reads.
 
 ### A test that reads anything outside its source set must declare it as a task input, or it stays up to date
 
@@ -69,7 +69,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 
 ### A program that boots an agent overrides `application.yml` with `--` arguments, not `SpringApplicationBuilder.properties`
 
-#78, #81 and #193, 2026-12-18. `SpringApplicationBuilder.properties(...)` has the lowest precedence, so `application.yml` wins and a paid run went to the live APIs. Pass overrides as arguments (`CommandLineOverrides.merged`), and make a paid program prove that its stubs were hit, as `RecordingCheck` does. A WireMock proxy needs `preserveUserAgentProxyHeader(true)` and `bindAddress("127.0.0.1")`, since its `/__admin/requests` shows the API key of each request. A program that uses `SharedWireMock` must stop it at the end, or the task never ends. The full text is in the archive. Report: `docs/upstream/wiremock-proxy-drops-user-agent.md`. Not a check: which program needs to override which setting is configuration no rule reads.
+#78, #81 and #193, 2026-12-18. `SpringApplicationBuilder.properties(...)` has the lowest precedence, so `application.yml` wins and a paid run went to the live APIs. Pass overrides as arguments (`CommandLineOverrides.merged`), and make a paid program prove that its stubs were hit, as `RecordingCheck` does. A WireMock proxy to a live API needs `preserveUserAgentProxyHeader(true)`, or Wikipedia answers 403, and `bindAddress("127.0.0.1")`, or its `/__admin/requests` shows the API key of each request to the network. A program that uses `SharedWireMock` must stop it at the end, or the task never ends. The full text is in the archive. Report: `docs/upstream/wiremock-proxy-drops-user-agent.md`. Not a check: which program needs to override which setting is configuration no rule reads.
 
 ### Settle the model request before handing off for a recording
 
@@ -119,9 +119,9 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 
 #239, 2026-12-22. The new relevance rule let changes to a settlement network in, and a later sentence threw them out again. All six variants still scored 7 of 7, because no item of the fixture days touched the clause; a reviewer found it by reading. Before the paid run, give each new "in" or "out" one item that falls the other way without it. Not a check because no tool can tell which clause an item tests.
 
-### Questions written to need the graph did not separate it from search, twice
+### A question written to need one variant is often answered by the simpler one too: decide beforehand how to deal with that
 
-#247 and #317, 2026-12-23. Seven questions, and then six more over two references, were written so that only following references should find the answer. Search alone answered them all: the model knows the law and searches for what the reference would have given. Before paying for such a comparison, ask the simpler variant a few of the questions once to see whether a gain is possible at all. Say so in the result if questions were then chosen by what that variant failed, because such a choice favours the other one. Not a check because it needs a paid run and a judgement.
+#247 and #317, 2026-12-23. The deciding questions of the regulation eval, 11 and later 6 over two references, were written so that only following references should find the answer. Search alone answered all 17: the model knows the law and searches for what the reference would have given, so they cannot show a gain. Running the simpler variant first and keeping what it fails makes a gain visible, but then the choice of questions helps to decide the result; ADR-0004 of the regulation assistant ruled it out for that reason. Settle which of the two is wanted before the questions are written, and say it beside the result. Not a check because it is a judgement about what the comparison should show.
 
 ### A publisher's markup is a hint: read every kind of row a parser makes from it against the source
 
