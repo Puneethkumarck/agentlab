@@ -1,0 +1,179 @@
+package com.agentlab.newsdesk;
+
+import static com.agentlab.newsdesk.test.config.StartedNewsdesk.CHANNEL;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.SUMMARY;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.grouped;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.selected;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.storyWith;
+import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.writtenAs;
+import static com.agentlab.platform.slack.test.SlackAction.announced;
+import static com.agentlab.platform.slack.test.StandInSlack.POST_MESSAGE;
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.agentlab.platform.slack.test.SlackAction;
+
+import java.time.Duration;
+
+import org.junit.jupiter.api.Test;
+
+class DailyDigestBusinessTest extends ScheduledBusinessTest {
+
+  private static final SlackAction THIRD =
+      announced(CHANNEL, "No stablecoin news on 3 February 2026.");
+  private static final SlackAction TENTH =
+      announced(CHANNEL, "Stablecoin news of 10 February 2026");
+  private static final SlackAction THIRTEENTH =
+      announced(CHANNEL, "No stablecoin news on 13 February 2026.");
+
+  @Test
+  void shouldSendNothingBeforeSevenAndTheDayOnceAfter() {
+    // given
+    setClock("2026-02-07T06:59:59Z");
+    startWithSlack();
+    awaitJobRuns(3);
+    var early = slack.actions();
+
+    // when
+    clock.advance(Duration.ofSeconds(1));
+
+    // then
+    slack.awaitAction(THIRD);
+    awaitJobRuns(5);
+    assertThat(early).isEmpty();
+    assertThat(slack.actions()).containsExactly(THIRD);
+    assertThat(statuses()).containsExactly("SENT");
+  }
+
+  @Test
+  void shouldSendTheOlderDayFirst() {
+    // given
+    setClock("2026-02-14T12:00:00Z");
+    anthropic.stubConversation(
+        endTurn(selected(3)),
+        endTurn(grouped(storyWith(3))),
+        endTurn(writtenAs(SUMMARY)),
+        endTurn(selected()));
+
+    // when
+    startWithSlack();
+
+    // then
+    slack.awaitAction(THIRTEENTH);
+    assertThat(slack.actions()).containsExactly(TENTH, THIRTEENTH);
+  }
+
+  @Test
+  void shouldNotSendADayAgainAfterARestart() {
+    // given
+    startWithSlack();
+    slack.awaitAction(THIRD);
+    awaitJobRuns(2);
+    stop();
+
+    // when
+    startWithSlack();
+
+    // then
+    awaitJobRuns(5);
+    assertThat(slack.actions()).containsExactly(THIRD);
+  }
+
+  @Test
+  void shouldNotSendADayAgainAfterACrashWhileSending() {
+    // given
+    start();
+    execute(
+        """
+        INSERT INTO newsdesk.digest_message
+        VALUES (gen_random_uuid(), '2026-02-03', 'C0NEWS001', 'JOB', 'SENDING', 1,
+                gen_random_uuid(), NULL, now(), now())
+        """);
+    stop();
+
+    // when
+    startWithSlack();
+
+    // then
+    awaitJobRuns(5);
+    assertThat(slack.actions()).isEmpty();
+    assertThat(statuses()).containsExactly("UNKNOWN");
+  }
+
+  @Test
+  void shouldSendADayOnceWithTwoInstances() {
+    // given
+    setClock("2026-02-07T06:00:00Z");
+    startWithSlack();
+    startWithSlack();
+
+    // when
+    clock.advance(Duration.ofHours(1));
+
+    // then
+    slack.awaitAction(THIRD);
+    awaitJobRuns(10);
+    assertThat(slack.actions()).containsExactly(THIRD);
+  }
+
+  @Test
+  void shouldNotSendADaySomebodyAskedFor() {
+    // given
+    setClock("2026-02-07T06:00:00Z");
+    startWithSlack();
+    slack.awaitConnectionsOpened(1);
+    slack.command(CHANNEL, "2026-02-03");
+    slack.awaitAction(THIRD);
+
+    // when
+    clock.advance(Duration.ofHours(1));
+
+    // then
+    awaitJobRuns(5);
+    assertThat(slack.actions()).filteredOn(THIRD::equals).hasSize(1);
+  }
+
+  @Test
+  void shouldSendTheStoredDigestAgainAfterARefusal() {
+    // given
+    setClock("2026-02-12T12:00:00Z");
+    slack.refuseOnce(POST_MESSAGE, "not_in_channel");
+    anthropic.stubConversation(
+        endTurn(selected(1)), endTurn(grouped(storyWith(1))), endTurn(writtenAs(SUMMARY)));
+
+    // when
+    startWithSlack();
+
+    // then
+    slack.awaitAction(announced(CHANNEL, "Stablecoin news of 9 February 2026"));
+    assertThat(statuses()).startsWith("REFUSED", "SENT");
+  }
+
+  @Test
+  void shouldDoNothingWithoutSlack() {
+    // given
+    setClock("2026-02-14T12:00:00Z");
+
+    // when
+    start();
+
+    // then
+    awaitJobRuns(5);
+    assertThat(statuses()).isEmpty();
+    assertThat(anthropic.messageRequests()).isEmpty();
+  }
+
+  @Test
+  void shouldSendNoneOfTheFixtureDaysToday() {
+    // given
+    setClock("2026-12-23T12:00:00Z");
+
+    // when
+    startWithSlack();
+
+    // then
+    awaitJobRuns(5);
+    assertThat(slack.actions()).isEmpty();
+    assertThat(anthropic.messageRequests()).isEmpty();
+  }
+}

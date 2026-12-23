@@ -48,7 +48,7 @@ newsdesk:
     channel: ${NEWSDESK_SLACK_CHANNEL:}
     # Digest commands taken per UTC day, whatever comes of them.
     requests-per-day: 20
-    # A command without a date takes the newest of this many ended news days that can be asked for.
+    # How many ended news days back the daily message and a command without a date look.
     days-back: 4
   prompts:
     relevance-rule: v4
@@ -156,5 +156,12 @@ application:
     variable-prefix: NEWSDESK_
     # Without Slack, or with a setting missing, the HTTP API works all the same.
     optional: true
+  schedule:
+    # Sends the oldest recent news day that is ready and has no digest message yet, one each time.
+    sendDailyDigest:
+      initial-delay: PT1M
+      fixed-delay: PT30M
+      # UTC. Nothing is sent by itself before this time of day.
+      not-before: "07:00"
   api:
     error-docs-url: https://github.com/Puneethkumarck/agentlab/blob/main/agents/newsdesk/ERRORS.md

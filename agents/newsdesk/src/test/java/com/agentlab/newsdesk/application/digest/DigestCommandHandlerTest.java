@@ -38,7 +38,7 @@ class DigestCommandHandlerTest {
   private final ArrayList<String> replies = new ArrayList<>();
 
   @Mock private DigestMessageHandler messages;
-  @Mock private NewestNewsDay newest;
+  @Mock private RecentNewsDays recent;
   @Mock private RequestCounter requests;
 
   private DigestCommandHandler handler;
@@ -48,7 +48,7 @@ class DigestCommandHandlerTest {
     var clock = Clock.fixed(Instant.parse("2026-02-12T23:59:59Z"), ZoneOffset.UTC);
     handler =
         new DigestCommandHandler(
-            messages, newest, requests, new NewsChannelProperties("C1", 20, 4), clock);
+            messages, recent, requests, new NewsChannelProperties("C1", 20, 4), clock);
   }
 
   @Test
@@ -68,7 +68,7 @@ class DigestCommandHandlerTest {
   void shouldPostTheNewestDayWithoutADate() {
     // given
     given(requests.countUpTo(TODAY, 20)).willReturn(true);
-    given(newest.before(TODAY)).willReturn(Optional.of(DAY));
+    given(recent.newestReadyBefore(TODAY)).willReturn(Optional.of(DAY));
     given(messages.post(DAY, COMMAND)).willReturn(SENT);
 
     // when

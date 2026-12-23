@@ -23,17 +23,17 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class NewestNewsDayTest {
+class RecentNewsDaysTest {
 
   private static final LocalDate TODAY = LocalDate.parse("2026-02-12");
 
   @Mock private NewsDayProvider newsDays;
 
-  private NewestNewsDay newest;
+  private RecentNewsDays recent;
 
   @BeforeEach
   void lookTwoDaysBack() {
-    newest = new NewestNewsDay(newsDays, new NewsChannelProperties("C1", 20, 2));
+    recent = new RecentNewsDays(newsDays, new NewsChannelProperties("C1", 20, 2));
   }
 
   static Stream<NewsDayState> readyDays() {
@@ -48,7 +48,7 @@ class NewestNewsDayTest {
     given(newsDays.newsDay(TODAY.minusDays(2))).willReturn(ready);
 
     // when
-    var day = newest.before(TODAY);
+    var day = recent.newestReadyBefore(TODAY);
 
     // then
     assertThat(day).contains(TODAY.minusDays(2));
@@ -61,9 +61,18 @@ class NewestNewsDayTest {
     given(newsDays.newsDay(TODAY.minusDays(2))).willReturn(TOO_MANY_GAPS_DAY);
 
     // when
-    var day = newest.before(TODAY);
+    var day = recent.newestReadyBefore(TODAY);
 
     // then
     assertThat(day).isEmpty();
+  }
+
+  @Test
+  void shouldListTheEndedDaysOldestFirst() {
+    // when
+    var days = recent.before(TODAY);
+
+    // then
+    assertThat(days).containsExactly(TODAY.minusDays(2), TODAY.minusDays(1));
   }
 }
