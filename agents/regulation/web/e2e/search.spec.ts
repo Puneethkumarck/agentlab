@@ -30,7 +30,7 @@ test("searches an act with the keyboard alone, and asks no model", async ({ page
   await expect(search.getByRole("heading", { level: 3 })).toHaveText(
     results.map((found) => found.pinpoint),
   );
-  expect(results.map((found) => found.address)).toContain("lantern:3(1)(a)");
+  expect(results.map((found) => found.address)).toContain("lantern:3(1)");
   await expect(
     search.getByRole("listitem").filter({ hasText: "test each paper lantern before its sale" }),
   ).not.toHaveCount(0);
