@@ -3,7 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { expectAccessible } from "./expectAccessible";
 import { startAgent } from "./ownAgent";
 import { breakModel, modelCallsAbout, scriptModel, type ToolCall } from "./scriptedModel";
-import { strictQuestion, strictRefusal } from "./strictShapes";
+import { strictRun, strictRefusal } from "./strictShapes";
 
 const CLAIM = "A keeper tests each paper lantern before its sale.";
 const READ: ToolCall = { name: "read_provision", input: { address: "lantern:3(1)(a)" } };
@@ -38,7 +38,7 @@ test("answers one question for one click, beside the law it cites", async ({ pag
   await expect(ask.getByRole("timer")).toBeVisible();
   await ask.getByRole("button", { name: "Ask" }).click({ force: true });
   await expectAccessible(page);
-  const run = strictQuestion.parse(await (await reply).json());
+  const run = strictRun.parse(await (await reply).json());
   const claims = ask.getByRole("list", { name: "Claims" });
   await expect(claims.getByText(CLAIM)).toBeVisible();
   await expect(claims.getByText("Lantern Regulation Art. 3(1)(a)")).toBeVisible();
@@ -74,7 +74,7 @@ test("asks about a chosen act with the keyboard alone", async ({ page, request }
 
   const answered = await reply;
   expect(answered.request().postDataJSON()).toEqual({ question, acts: ["lantern"] });
-  expect(strictQuestion.parse(await answered.json()).outcome).toBe("ANSWERED");
+  expect(strictRun.parse(await answered.json()).outcome).toBe("ANSWERED");
   await expect(ask.getByRole("status")).toHaveText("Answered, with 1 claim.");
 });
 

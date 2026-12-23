@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 
 import { type AgentFailure, type Failure, send } from "../shared/api/read";
 import { untilTheLawsAreStored } from "../shared/api/untilTheLawsAreStored";
-import { type Answered, type Ended, type Question, questionShape } from "./questionShape";
+import { type Answered, type Ended, type Run, runShape } from "./runShape";
 
 type QuestionRequest = { question: string; acts: string[] };
 
@@ -20,10 +20,10 @@ export function useAsking(): { asking: Asking; ask: (request: QuestionRequest) =
   // Set in the click itself: the mutation shows that it is pending only a moment later.
   const going = useRef(false);
   const [tries, setTries] = useState({ sent: 0, lastAt: 0 });
-  const mutation = useMutation<Question, AgentFailure, QuestionRequest>({
+  const mutation = useMutation<Run, AgentFailure, QuestionRequest>({
     mutationFn: (request) => {
       setTries(({ sent }) => ({ sent: sent + 1, lastAt: Date.now() }));
-      return send("/v1/questions", request, questionShape);
+      return send("/v1/questions", request, runShape);
     },
     onSettled: () => {
       going.current = false;

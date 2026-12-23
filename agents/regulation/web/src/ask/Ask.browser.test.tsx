@@ -6,7 +6,7 @@ import { actsReply } from "../test/actsReply";
 import { agent } from "../test/agent";
 import { expectAccessible } from "../test/expectAccessible";
 import { loseInternet } from "../test/loseInternet";
-import { answeredReply, claim, endedReply } from "../test/questionReply";
+import { answeredReply, claim, endedReply } from "../test/runReply";
 import { lawsNotStored, refusalReply } from "../test/refusalReply";
 import { renderAsk } from "../test/renderPage";
 

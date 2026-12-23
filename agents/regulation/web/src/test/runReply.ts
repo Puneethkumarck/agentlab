@@ -1,10 +1,4 @@
-import {
-  type Answered,
-  type Claim,
-  type Ended,
-  type Question,
-  questionShape,
-} from "../ask/questionShape";
+import { type Answered, type Claim, type Ended, type Run, runShape } from "../ask/runShape";
 
 const RUN_ID = "0b9f4f9e-52a5-4d0c-9d3e-0f6f1c9a7b11";
 
@@ -32,8 +26,8 @@ const secondClaim = claim({
   ],
 });
 
-export const answeredReply = (changes: Partial<Answered["answer"]> = {}): Question =>
-  questionShape.parse({
+export const answeredReply = (changes: Partial<Answered["answer"]> = {}): Run =>
+  runShape.parse({
     outcome: "ANSWERED",
     errorCode: null,
     runId: RUN_ID,
@@ -54,8 +48,8 @@ export const answeredReply = (changes: Partial<Answered["answer"]> = {}): Questi
     outsideAct: null,
   });
 
-export const endedReply = (outcome: Ended["outcome"], errorCode: string): Question =>
-  questionShape.parse({
+export const endedReply = (outcome: Ended["outcome"], errorCode: string): Run =>
+  runShape.parse({
     outcome,
     errorCode,
     runId: RUN_ID,

@@ -1,5 +1,5 @@
 import { ActOrigin, ActVersion } from "../shared/acts/ActFacts";
-import type { Answered, Claim } from "./questionShape";
+import type { Answered, Claim } from "./runShape";
 
 export function AnswerView({ answer }: Pick<Answered, "answer">) {
   return (

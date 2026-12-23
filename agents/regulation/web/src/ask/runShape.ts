@@ -50,9 +50,9 @@ export const endedShape = z.object({
   outsideAct: z.string().nullable(),
 });
 
-export const questionShape = z.discriminatedUnion("outcome", [answeredShape, endedShape]);
+export const runShape = z.discriminatedUnion("outcome", [answeredShape, endedShape]);
 
 export type Claim = z.infer<typeof claimShape>;
 export type Answered = z.infer<typeof answeredShape>;
 export type Ended = z.infer<typeof endedShape>;
-export type Question = z.infer<typeof questionShape>;
+export type Run = z.infer<typeof runShape>;

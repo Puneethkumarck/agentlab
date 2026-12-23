@@ -7,7 +7,7 @@ import {
   citedActShape,
   claimShape,
   endedShape,
-} from "../src/ask/questionShape";
+} from "../src/ask/runShape";
 import { provisionShape, searchShape } from "../src/search/searchShape";
 import { actShape, actsShape } from "../src/shared/acts/actsShape";
 import { refusalShape } from "../src/shared/api/read";
@@ -24,7 +24,7 @@ const strictAnswer = answerShape
     acts: z.array(citedActShape.strict()),
   })
   .strict();
-export const strictQuestion = z.discriminatedUnion("outcome", [
+export const strictRun = z.discriminatedUnion("outcome", [
   answeredShape.extend({ answer: strictAnswer }).strict(),
   endedShape.strict(),
 ]);
