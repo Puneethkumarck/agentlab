@@ -1,6 +1,7 @@
 package com.agentlab.regulation;
 
 import static com.agentlab.regulation.test.fixtures.ApiErrorFixtures.apiError;
+import static com.agentlab.regulation.test.web.SecurityHeaders.assertClosedToOtherSites;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.test.postgres.SharedPostgres;
@@ -53,5 +54,6 @@ class PostgresDownBusinessTest extends BusinessTest {
     // then
     assertThat(response.getStatusCode().value()).isEqualTo(500);
     assertThat(response.getBody()).isEqualTo(apiError("AGL-REG-0004", "Internal Server Error"));
+    assertClosedToOtherSites(response);
   }
 }
