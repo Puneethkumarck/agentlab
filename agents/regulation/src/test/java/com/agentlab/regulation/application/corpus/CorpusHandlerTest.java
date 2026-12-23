@@ -7,11 +7,13 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.assertArg;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.BDDMockito.willThrow;
 
 import com.agentlab.regulation.domain.corpus.CorpusFiles;
 import com.agentlab.regulation.domain.corpus.CorpusRepository;
 import com.agentlab.regulation.domain.corpus.HeldAct;
 import com.agentlab.regulation.domain.exceptions.CorpusUnreadableException;
+import com.agentlab.regulation.domain.exceptions.LawsNotLoadedException;
 import com.agentlab.regulation.domain.search.Embedding;
 import com.agentlab.regulation.domain.search.SearchEntry;
 import com.agentlab.regulation.domain.search.SearchableAct;
@@ -35,6 +37,7 @@ class CorpusHandlerTest {
   @Mock private CorpusFiles files;
   @Mock private TextEmbedder embedder;
   @Mock private CorpusRepository repository;
+  @Mock private CorpusReadiness readiness;
   @InjectMocks private CorpusHandler handler;
 
   @Test
@@ -78,6 +81,20 @@ class CorpusHandlerTest {
 
     // then
     assertThat(acts).isEqualTo(held);
+  }
+
+  @Test
+  void shouldListNoActsUntilTheyAreStored() {
+    // given
+    var tooEarly = LawsNotLoadedException.of();
+    willThrow(tooEarly).given(readiness).refuseUntilStored();
+
+    // when
+    var thrown = catchThrowable(handler::heldActs);
+
+    // then
+    assertThat(thrown).isSameAs(tooEarly);
+    then(repository).shouldHaveNoInteractions();
   }
 
   @Test
