@@ -11,7 +11,11 @@ export default defineConfig({
   forbidOnly: true,
   retries: 0,
   reporter: "list",
-  use: { baseURL: process.env["AGENT_URL"], trace: "retain-on-failure" },
+  use: {
+    baseURL: process.env["AGENT_URL"],
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
   projects: [
     { name: "light", use: { colorScheme: "light" } },
     { name: "dark", use: { colorScheme: "dark" } },
@@ -19,8 +23,8 @@ export default defineConfig({
   webServer: {
     command,
     cwd: "..",
-    // The named group becomes AGENT_URL in the tests.
-    wait: { stdout: /PAGE AGENT (?<agent_url>\S+) READY/ },
+    // The named groups become AGENT_URL and MODEL_URL in the tests.
+    wait: { stdout: /PAGE AGENT (?<agent_url>\S+) MODEL (?<model_url>\S+) READY/ },
     stdout: "pipe",
     timeout: 180_000,
     gracefulShutdown: { signal: "SIGTERM", timeout: 30_000 },

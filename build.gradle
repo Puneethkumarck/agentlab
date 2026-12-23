@@ -352,7 +352,7 @@ configure(subprojects.findAll { it.path != ':agents' }) {
 
   // make check: everything above plus integration tests and coverage.
   tasks.named('check') {
-    dependsOn testing.suites.integrationTest, testing.suites.businessTest, coverageVerification, coverageReport
+    dependsOn 'fast', testing.suites.integrationTest, testing.suites.businessTest, coverageVerification, coverageReport
   }
 }
 

@@ -11,6 +11,8 @@ export function ActCard({ act }: { act: Act }) {
       <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt>Short name</dt>
         <dd>{act.shortName}</dd>
+        <dt>Identifier</dt>
+        <dd>{act.identifier}</dd>
         <dt>Version</dt>
         <dd>
           <time dateTime={act.version}>{DATE.format(new Date(act.version))}</time>

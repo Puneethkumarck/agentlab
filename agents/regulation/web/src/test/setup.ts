@@ -1,9 +1,9 @@
 import "../styles.css";
 
 import { HttpNetworkFrame } from "msw/experimental";
-import { afterEach, beforeAll, expect } from "vitest";
+import { afterEach, beforeAll } from "vitest";
 
-import { agent, noteUnprepared, takeUnprepared } from "./agent";
+import { agent, expectEveryRequestPrepared, noteUnprepared } from "./agent";
 
 beforeAll(async () => {
   await agent.start({
@@ -18,5 +18,5 @@ beforeAll(async () => {
 
 afterEach(() => {
   agent.resetHandlers();
-  expect(takeUnprepared(), "requests without a prepared reply").toEqual([]);
+  expectEveryRequestPrepared();
 });

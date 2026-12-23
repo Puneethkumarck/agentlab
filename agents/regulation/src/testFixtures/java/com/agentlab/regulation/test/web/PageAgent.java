@@ -6,6 +6,7 @@ import static lombok.AccessLevel.PRIVATE;
 import static org.awaitility.Awaitility.await;
 
 import com.agentlab.platform.test.postgres.SharedPostgres;
+import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.regulation.test.config.ScriptedModel;
 
 import lombok.NoArgsConstructor;
@@ -25,10 +26,21 @@ import java.util.stream.Stream;
 @NoArgsConstructor(access = PRIVATE)
 public final class PageAgent {
 
+  private static final String STOP_WITH_THE_LAUNCHER =
+      """
+      exec 3<&0
+      "$@" &
+      agent=$!
+      (cat <&3; kill $agent) >/dev/null 2>&1 &
+      wait $agent
+      """;
   private static final Pattern PORT = Pattern.compile("Tomcat started on port (\\d+)");
 
   public static void main(String[] args) throws Exception {
     refuseKeys(List.of(args).subList(1, args.length), System.getenv());
+    ProcessHandle.current()
+        .parent()
+        .ifPresent(starter -> Thread.ofVirtual().start(() -> endWith(starter)));
     var postgres = SharedPostgres.forThisProgram();
     var agent = start(args[0], postgres.arguments());
     Runtime.getRuntime()
@@ -38,8 +50,7 @@ public final class PageAgent {
               postgres.close();
             }));
     Thread.ofVirtual().start(() -> announceWhenReady(agent));
-    System.err.println("The agent ended by itself, with " + agent.waitFor());
-    System.exit(1);
+    end("the agent ended with " + agent.waitFor());
   }
 
   public static void refuseKeys(List<String> keys, Map<String, String> environment) {
@@ -50,10 +61,24 @@ public final class PageAgent {
     }
   }
 
+  private static void endWith(ProcessHandle starter) {
+    starter.onExit().join();
+    end("its starter is gone");
+  }
+
+  private static void end(String reason) {
+    System.err.println("PageAgent ends: " + reason);
+    System.exit(1);
+  }
+
   private static Process start(String jar, String... database) throws IOException {
     var command =
         Stream.of(
                 Stream.of(
+                    "/bin/sh",
+                    "-c",
+                    STOP_WITH_THE_LAUNCHER,
+                    "sh",
                     Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                     "--enable-native-access=ALL-UNNAMED",
                     "-jar",
@@ -82,7 +107,7 @@ public final class PageAgent {
         }
       }
     } catch (IOException closed) {
-      System.err.println("The agent's log ended: " + closed.getMessage());
+      end("the agent's log cannot be read: " + closed.getMessage());
     }
   }
 
@@ -95,18 +120,21 @@ public final class PageAgent {
           .until(
               () -> client.send(readiness, BodyHandlers.discarding()).statusCode(),
               status -> status == 200);
+      System.out.println("PAGE AGENT " + address + " MODEL " + SharedWireMock.baseUrl() + " READY");
+    } catch (RuntimeException failure) {
+      end("the agent did not get ready: " + failure.getMessage());
     }
-    System.out.println("PAGE AGENT " + address + " READY");
   }
 
   private static void stop(Process agent) {
-    agent.destroy();
     try {
+      agent.getOutputStream().close();
       if (!agent.waitFor(15, SECONDS)) {
-        agent.destroyForcibly();
+        agent.descendants().forEach(ProcessHandle::destroyForcibly);
       }
+    } catch (IOException closed) {
+      agent.descendants().forEach(ProcessHandle::destroyForcibly);
     } catch (InterruptedException stopped) {
-      agent.destroyForcibly();
       Thread.currentThread().interrupt();
     }
   }

@@ -15,7 +15,19 @@ export class AgentFailure extends Error {
   }
 }
 
-const refusalShape = z.object({ code: z.string() });
+export const refusalShape = z.object({
+  code: z.string(),
+  status: z.string(),
+  message: z.string(),
+  details: z
+    .object({
+      documentLink: z.string().nullish(),
+      errors: z.record(z.string(), z.array(z.string())).nullish(),
+    })
+    .nullish(),
+});
+
+export type Refusal = z.infer<typeof refusalShape>;
 
 /** Reads one reply of the agent in the given shape, or throws an AgentFailure. */
 export async function read<T>(path: string, shape: z.ZodType<T>): Promise<T> {

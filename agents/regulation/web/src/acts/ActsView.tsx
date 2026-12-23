@@ -29,11 +29,13 @@ export function ActsView() {
       )}
       {acts.data === undefined ? null : (
         <>
-          <ul className="mt-3 grid gap-3">
-            {acts.data.acts.map((act) => (
-              <ActCard key={act.key} act={act} />
-            ))}
-          </ul>
+          {acts.data.acts.length === 0 ? null : (
+            <ul className="mt-3 grid gap-3">
+              {acts.data.acts.map((act) => (
+                <ActCard key={act.key} act={act} />
+              ))}
+            </ul>
+          )}
           <p className="mt-3 text-sm">{acts.data.notice}</p>
         </>
       )}

@@ -1,4 +1,5 @@
 import { setupWorker } from "msw/browser";
+import { expect } from "vitest";
 
 const unprepared: string[] = [];
 
@@ -12,4 +13,6 @@ export const noteUnprepared = (request: Request): void => {
   }
 };
 
-export const takeUnprepared = (): string[] => unprepared.splice(0);
+export const expectEveryRequestPrepared = (): void => {
+  expect(unprepared.splice(0), "requests without a prepared reply").toEqual([]);
+};

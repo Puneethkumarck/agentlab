@@ -32,7 +32,7 @@ abstract class InstallPnpm extends DefaultTask {
   abstract FileSystemOperations getFiles()
 
   @Inject
-  abstract ArchiveOperations getArchives()
+  abstract ExecOperations getPrograms()
 
   InstallPnpm() {
     outputs.upToDateWhen {
@@ -57,9 +57,9 @@ abstract class InstallPnpm extends DefaultTask {
     }
     target.parentFile.mkdirs()
     def unpacked = Files.createTempDirectory(target.parentFile.toPath(), 'pnpm-').toFile()
-    files.copy {
-      from archives.tarTree(archives.gzip(archive))
-      into unpacked
+    // Not Gradle's tarTree: it turns the archive's hard links into empty files.
+    programs.exec {
+      commandLine 'tar', '-xzf', archive, '-C', unpacked
     }
     try {
       Files.move(unpacked.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE)
@@ -73,7 +73,7 @@ abstract class InstallPnpm extends DefaultTask {
   }
 }
 
-def pnpmFolder = new File(gradle.gradleUserHomeDir, "agentlab/pnpm-${pnpmVersion}-${platformName}")
+def pnpmFolder = new File(gradle.gradleUserHomeDir, "agentlab/pnpm/${pnpmVersion}-${platformName}")
 def installPnpm = tasks.register('installPnpm', InstallPnpm) {
   description = 'Downloads the pinned pnpm once per machine.'
   address = "https://github.com/pnpm/pnpm/releases/download/v${pnpmVersion}/pnpm-${platformName}.tar.gz"
@@ -170,12 +170,13 @@ tasks.named('bootJar') {
 
 // How the browser tests start the agent. A file, because the class path is long.
 def launcherArguments = layout.buildDirectory.file('web/page-agent.args')
-def launcherClasspath = sourceSets.eval.runtimeClasspath
+def launcherClasspath = sourceSets.testFixtures.runtimeClasspath
 def agentJar = tasks.named('bootJar').flatMap { it.archiveFile }
 def writeLauncherArguments = tasks.register('webLauncherArguments') {
   description = 'Writes how the browser tests start the agent.'
   inputs.files(launcherClasspath)
   inputs.files(agentJar)
+  inputs.property('providerKeys', providerKeys)
   outputs.file(launcherArguments)
   doLast {
     launcherArguments.get().asFile.text = ([
@@ -194,7 +195,12 @@ check('webBrowserTest', 'Opens the page of the built jar in a browser; needs Doc
   inputs.files(agentJar)
   inputs.files(launcherClasspath).withNormalizer(ClasspathNormalizer)
   inputs.dir('src/testFixtures/corpus').withPathSensitivity(PathSensitivity.RELATIVE)
-  // Playwright hands its own environment on, so the command itself drops the keys.
+  inputs.property('providerKeys', providerKeys)
+  // Playwright hands its own environment on, so the command itself drops the keys. Each run proves
+  // it with made-up ones: the launcher refuses to start when a key reaches it.
+  providerKeys.each {
+    environment it, 'made-up-key-not-real'
+  }
   def withoutKeys = providerKeys.collect { "-u ${it}" }.join(' ')
   environment 'PAGE_AGENT_COMMAND', "exec env ${withoutKeys} '${launcher.get().executablePath}' '@${launcherArguments.get().asFile}'"
 }

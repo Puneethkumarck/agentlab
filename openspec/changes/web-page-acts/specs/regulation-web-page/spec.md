@@ -20,11 +20,15 @@ The agent SHALL serve a web page at its own address, from its own jar. The API b
 - **THEN** the reply is a 404 with `AGL-REG-0003`, not the page
 
 ### Requirement: The page lists the acts
-The page SHALL list the acts that `GET /v1/acts` returns, in that order, each with its title, short name, version date, number of provisions, licence and origin, and SHALL show the agent's notice. An origin SHALL be a link only when it starts with `http://` or `https://`. Everything from the agent SHALL be shown as text.
+The page SHALL list the acts that `GET /v1/acts` returns, in that order, each with its title, short name, identifier, version date, number of provisions, licence and origin, and SHALL show the agent's notice. An origin SHALL be a link only when it starts with `http://` or `https://`. Everything from the agent SHALL be shown as text.
 
 #### Scenario: Acts held
 - **WHEN** the page is open and the agent has replied
-- **THEN** each act shows its title, short name, version date, number of provisions, licence and a link to its origin, and the notice is shown
+- **THEN** each act shows its title, short name, identifier, version date, number of provisions, licence and a link to its origin, the number of acts is announced, and the notice is shown
+
+#### Scenario: No act held
+- **WHEN** the agent replies with an empty list
+- **THEN** the page says that 0 acts are held
 
 #### Scenario: Origin that is no web address
 - **WHEN** an act's origin is `javascript:alert(1)`
@@ -108,6 +112,10 @@ A browser test SHALL open the page as the built jar serves it, with a real Postg
 #### Scenario: After the test
 - **WHEN** the browser test has ended
 - **THEN** the agent, the scripted model and the Postgres have stopped
+
+#### Scenario: Launcher killed
+- **WHEN** the launcher, or the program that started it, is killed
+- **THEN** the agent stops by itself
 
 ### Requirement: Component tests meet no unprepared request
 A component test SHALL fail when the page sends a request for which the test prepared no reply.

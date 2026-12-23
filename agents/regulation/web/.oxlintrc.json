@@ -14,7 +14,5 @@
     "typescript/no-unsafe-type-assertion": "error",
     "typescript/switch-exhaustiveness-check": "error"
   },
-  "overrides": [
-    { "files": ["src/test/setup.ts"], "rules": { "vitest/no-standalone-expect": "off" } }
-  ]
+  "overrides": [{ "files": ["src/test/*.ts"], "rules": { "vitest/no-standalone-expect": "off" } }]
 }
