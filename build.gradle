@@ -4,6 +4,13 @@ plugins {
   alias(libs.plugins.errorprone) apply false
 }
 
+// The provider keys that no test and no tool of a web page may see.
+ext.providerKeys = [
+  'ANTHROPIC_API_KEY',
+  'OPENAI_API_KEY',
+  'NVIDIA_API_KEY'
+]
+
 allprojects {
   group = 'com.agentlab'
   version = '0.1.0-SNAPSHOT'
@@ -206,11 +213,7 @@ configure(subprojects.findAll { it.path != ':agents' }) {
   tasks.withType(Test).configureEach {
     // No test may reach a paid API: tests never see the real keys. The keys are removed, not
     // blanked, so a test starts the context as production does with a key unset (#42).
-    def providerKeys = [
-      'ANTHROPIC_API_KEY',
-      'OPENAI_API_KEY',
-      'NVIDIA_API_KEY'
-    ]
+    def providerKeys = rootProject.ext.providerKeys
     environment.keySet().removeAll(providerKeys)
     // A developer's CHAT_MODEL would switch every test's provider: tests pick theirs in config.
     environment.remove('CHAT_MODEL')
@@ -383,7 +386,7 @@ configure(subprojects.findAll { it.path != ':agents' }) {
 
   // make check: everything above plus integration tests and coverage.
   tasks.named('check') {
-    dependsOn testing.suites.integrationTest, testing.suites.businessTest, coverageVerification, coverageReport
+    dependsOn 'fast', testing.suites.integrationTest, testing.suites.businessTest, coverageVerification, coverageReport
   }
 }
 

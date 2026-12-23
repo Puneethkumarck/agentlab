@@ -102,4 +102,13 @@ class RegulationComposeTest {
         .isNotEmpty()
         .noneMatch(line -> line.matches(".*(agents/regulation|corpus).*"));
   }
+
+  @Test
+  void shouldKeepInstalledPackagesOutOfTheBuildContext() throws IOException {
+    // when
+    var ignored = Files.readAllLines(Path.of("../../.dockerignore"));
+
+    // then
+    assertThat(ignored).contains("**/node_modules/");
+  }
 }

@@ -351,6 +351,17 @@ In the code: `RecordedReplyBusinessTest`, `AnswerEval`. The details: [Evals](#ev
 | `CorpusHandler` | Stores the acts when something changed | [3. How the law gets in](#3-how-the-law-gets-in) |
 | `OutsideActNames` | Finds how the law writes an outside law's name | [4. When the answer is not there](#4-when-the-answer-is-not-there) |
 
+The web page (`web/`, [ADR-0006](docs/adr/0006-a-web-page-served-by-the-agent.md)) is packed into the jar and opens at the agent's own address:
+
+| File | What it does |
+| --- | --- |
+| `web/src/Page.tsx` | Puts the views of the page together |
+| `web/src/acts/` | Lists the acts the agent holds |
+| `web/src/shared/api/read.ts` | Asks the agent and checks the shape of the reply; nothing else calls it |
+| `web/src/test/` | What the component tests share: a stand-in for the agent and the accessibility check |
+| `web/e2e/` | Opens the page of the built jar in a browser; the class `PageAgent` starts it with a scripted model |
+| `web.gradle` | Downloads the page's tools and runs them as part of `make fast` and `make check` |
+
 ### More words
 
 The pictures of [the basics](#the-basics) explain the agent's own words. These are the others.

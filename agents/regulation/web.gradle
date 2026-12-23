@@ -1,0 +1,210 @@
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import javax.inject.Inject
+
+// The web page (web/, ADR-0006). pnpm comes from its GitHub release and brings the Node that
+// web/package.json names, so no machine needs a Node of its own.
+def pnpmVersion = '12.30.1'
+def pnpmChecksums = [
+  'darwin-arm64': 'b122680cd2a0c6278567d03318348d4bc7236f59d51b4e875ee433386a6df747',
+  'darwin-x64': '5b56f33892e5d6434375d93cab0b010333f169f4379605541867fcaafb79240c',
+  'linux-arm64': '678a1e17b3c7e2c47222b6b0c64e461bac9aa5a392c093fe86842591a9c48322',
+  'linux-x64': '49bb526fbc273538be733746d044ac016f20b12c74bf57dd35f5296c433ca2c2'
+]
+def system = System.getProperty('os.name').startsWith('Mac') ? 'darwin' : 'linux'
+def processor = System.getProperty('os.arch') in ['aarch64', 'arm64'] ? 'arm64' : 'x64'
+def platformName = "${system}-${processor}".toString()
+
+abstract class InstallPnpm extends DefaultTask {
+
+  @Input
+  abstract Property<String> getAddress()
+
+  @Input
+  abstract Property<String> getChecksum()
+
+  // Shared by every checkout, so it is no declared output that Gradle would clean.
+  @Internal
+  abstract DirectoryProperty getFolder()
+
+  @Inject
+  abstract FileSystemOperations getFiles()
+
+  @Inject
+  abstract ExecOperations getPrograms()
+
+  InstallPnpm() {
+    outputs.upToDateWhen {
+      new File(folder.get().asFile, 'pnpm').canExecute()
+    }
+  }
+
+  @TaskAction
+  void install() {
+    def target = folder.get().asFile
+    if (new File(target, 'pnpm').canExecute()) {
+      return
+    }
+    def archive = new File(temporaryDir, 'pnpm.tar.gz')
+    URI.create(address.get()).toURL().openStream().withStream { input ->
+      Files.copy(input, archive.toPath(), StandardCopyOption.REPLACE_EXISTING)
+    }
+    def found = MessageDigest.getInstance('SHA-256').digest(archive.bytes).encodeHex().toString()
+    if (found != checksum.get()) {
+      archive.delete()
+      throw new GradleException("${address.get()} has the checksum ${found}, not ${checksum.get()}")
+    }
+    target.parentFile.mkdirs()
+    def unpacked = Files.createTempDirectory(target.parentFile.toPath(), 'pnpm-').toFile()
+    // Not Gradle's tarTree: it turns the archive's hard links into empty files.
+    programs.exec {
+      commandLine 'tar', '-xzf', archive, '-C', unpacked
+    }
+    try {
+      Files.move(unpacked.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE)
+    } catch (IOException alreadyThere) {
+      // Another build was quicker.
+      files.delete { delete unpacked }
+      if (!new File(target, 'pnpm').canExecute()) {
+        throw alreadyThere
+      }
+    }
+  }
+}
+
+def pnpmFolder = new File(gradle.gradleUserHomeDir, "agentlab/pnpm/${pnpmVersion}-${platformName}")
+def installPnpm = tasks.register('installPnpm', InstallPnpm) {
+  description = 'Downloads the pinned pnpm once per machine.'
+  address = "https://github.com/pnpm/pnpm/releases/download/v${pnpmVersion}/pnpm-${platformName}.tar.gz"
+  checksum = pnpmChecksums[platformName]
+  folder = pnpmFolder
+}
+
+def webFolder = file('web')
+def providerKeys = rootProject.ext.providerKeys
+def markers = layout.buildDirectory.dir('web/passed')
+def sources = fileTree(webFolder) {
+  exclude 'node_modules/**'
+}
+
+// A task that runs a tool of the page; it runs again only when a file of the page changed.
+def tool = { String taskName, String what, List<String> command, Closure more = {} ->
+  tasks.register(taskName, Exec) {
+    group = 'verification'
+    description = what
+    dependsOn 'webInstall'
+    workingDir = webFolder
+    // A tool of the page needs no provider key.
+    environment.keySet().removeAll(providerKeys)
+    environment 'CI', 'true'
+    inputs.files(sources).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('page')
+    commandLine(["${pnpmFolder}/pnpm"] + command)
+    configure more
+  }
+}
+def check = { String taskName, String what, List<String> command, Closure more = {} ->
+  tool(taskName, what, command) {
+    def marker = markers.map { it.file(taskName) }
+    outputs.file(marker)
+    doLast {
+      marker.get().asFile.text = ''
+    }
+    configure more
+  }
+}
+
+tasks.register('webInstall', Exec) {
+  description = 'Installs the packages of the page, and its Node.'
+  dependsOn installPnpm
+  workingDir = webFolder
+  environment.keySet().removeAll(providerKeys)
+  environment 'CI', 'true'
+  inputs.files('web/package.json', 'web/pnpm-lock.yaml')
+  inputs.property('pnpm', pnpmVersion)
+  outputs.file('web/node_modules/.pnpm/lock.yaml')
+  commandLine "${pnpmFolder}/pnpm", 'install', '--frozen-lockfile'
+}
+
+check('webTypes', 'Checks the types of the page.', ['exec', 'tsc'])
+check('webLint', 'Lints the page.', [
+  'exec',
+  'oxlint',
+  '--deny-warnings'
+])
+check('webFormat', 'Checks the format of the page.', ['exec', 'oxfmt', '--check'])
+check('webUnused', 'Fails on unused files, exports and packages of the page.', ['exec', 'knip'])
+check('webUnitTest', 'Runs the unit tests of the page.', [
+  'exec',
+  'vitest',
+  'run',
+  '--project',
+  'unit'
+])
+
+tool('webFormatApply', 'Formats the page.', ['exec', 'oxfmt', '--write']) {
+  outputs.upToDateWhen { false }
+}
+tasks.named('spotlessApply') {
+  dependsOn 'webFormatApply'
+}
+
+tasks.named('fast') {
+  dependsOn 'webTypes', 'webLint', 'webFormat', 'webUnused', 'webUnitTest'
+}
+
+check('webComponentTest', 'Runs the component tests of the page in a browser, with their coverage.', ['run', 'test:component'])
+
+def builtPage = layout.buildDirectory.dir('web/dist')
+def webBuild = tool('webBuild', 'Builds the page.', ['exec', 'vite', 'build']) {
+  outputs.dir(builtPage)
+}
+
+// Only the jar holds the page, so no Java test needs the page's tools.
+tasks.named('bootJar') {
+  dependsOn webBuild
+  from(builtPage) {
+    into 'BOOT-INF/classes/static'
+  }
+}
+
+// How the browser tests start the agent. A file, because the class path is long.
+def launcherArguments = layout.buildDirectory.file('web/page-agent.args')
+def launcherClasspath = sourceSets.testFixtures.runtimeClasspath
+def agentJar = tasks.named('bootJar').flatMap { it.archiveFile }
+def writeLauncherArguments = tasks.register('webLauncherArguments') {
+  description = 'Writes how the browser tests start the agent.'
+  inputs.files(launcherClasspath)
+  inputs.files(agentJar)
+  inputs.property('providerKeys', providerKeys)
+  outputs.file(launcherArguments)
+  doLast {
+    launcherArguments.get().asFile.text = ([
+      '--enable-native-access=ALL-UNNAMED',
+      '-cp',
+      "\"${launcherClasspath.asPath}\"",
+      'com.agentlab.regulation.test.web.PageAgent',
+      "\"${agentJar.get().asFile}\""
+    ] + providerKeys).join('\n')
+  }
+}
+
+def launcher = javaToolchains.launcherFor(java.toolchain)
+check('webBrowserTest', 'Opens the page of the built jar in a browser; needs Docker, no key.', ['run', 'test:browser']) {
+  dependsOn writeLauncherArguments
+  inputs.files(agentJar)
+  inputs.files(launcherClasspath).withNormalizer(ClasspathNormalizer)
+  inputs.dir('src/testFixtures/corpus').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.property('providerKeys', providerKeys)
+  // Playwright hands its own environment on, so the command itself drops the keys. Each run proves
+  // it with made-up ones: the launcher refuses to start when a key reaches it.
+  providerKeys.each {
+    environment it, 'made-up-key-not-real'
+  }
+  def withoutKeys = providerKeys.collect { "-u ${it}" }.join(' ')
+  environment 'PAGE_AGENT_COMMAND', "exec env ${withoutKeys} '${launcher.get().executablePath}' '@${launcherArguments.get().asFile}'"
+}
+
+tasks.named('check') {
+  dependsOn 'webComponentTest', 'webBrowserTest'
+}

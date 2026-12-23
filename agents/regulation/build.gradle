@@ -168,3 +168,6 @@ tasks.register('referenceReport', JavaExec) {
   mainClass = 'com.agentlab.regulation.infrastructure.corpus.WriteReferenceReport'
   workingDir = projectDir
 }
+
+// The web page the agent serves.
+apply from: 'web.gradle'

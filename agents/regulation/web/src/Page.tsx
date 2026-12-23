@@ -1,0 +1,21 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useState } from "react";
+
+import { ActsView } from "./acts/ActsView";
+
+export function Page() {
+  const [client] = useState(() => new QueryClient());
+
+  return (
+    <QueryClientProvider client={client}>
+      <div className="mx-auto max-w-3xl p-4">
+        <header>
+          <h1 className="text-2xl font-bold">Regulation assistant</h1>
+        </header>
+        <main className="mt-6">
+          <ActsView />
+        </main>
+      </div>
+    </QueryClientProvider>
+  );
+}

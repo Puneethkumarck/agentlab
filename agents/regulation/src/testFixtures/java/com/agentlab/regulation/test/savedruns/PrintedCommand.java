@@ -17,6 +17,7 @@ import java.util.stream.Stream;
 
 public record PrintedCommand(TestDatabase database, boolean hasKey, List<String> settings) {
 
+  private static final Pattern EMBEDDING_LIBRARY = Pattern.compile("\\[W:onnxruntime:");
   private static final Pattern TITLE = Pattern.compile("# Saved run (\\S+)");
 
   public PrintedCommand(TestDatabase database) {
@@ -88,5 +89,13 @@ public record PrintedCommand(TestDatabase database, boolean hasKey, List<String>
         process.exitValue(), Files.readString(printed), Files.readString(complained));
   }
 
-  public record Program(int exitCode, String printed, String complained) {}
+  public record Program(int exitCode, String printed, String complained) {
+
+    public List<String> complaintsOfOurs() {
+      return complained
+          .lines()
+          .filter(line -> !line.isBlank() && !EMBEDDING_LIBRARY.matcher(line).find())
+          .toList();
+    }
+  }
 }
