@@ -8,6 +8,8 @@ import com.agentlab.newsdesk.domain.message.MessageRecordRepository;
 import com.agentlab.newsdesk.domain.message.MessageStarter;
 import com.agentlab.newsdesk.domain.message.NewsChannel;
 import com.agentlab.newsdesk.domain.message.Posting;
+import com.agentlab.newsdesk.domain.newsday.FeedGap;
+import com.agentlab.platform.run.RunId;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,10 +31,19 @@ public class DigestMessageHandler {
   private final MessageRecordRepository records;
 
   public DigestMessageResult post(LocalDate newsDay, MessageStarter startedBy) {
-    var run = digests.digest(new DigestQuery(newsDay, null, false)).run();
-    return run instanceof DigestRun.Answered answered
-        ? new DigestMessageResult.Tried(answered.runId(), post(newsDay, startedBy, answered))
-        : new DigestMessageResult.NoDigest(run);
+    var result = digests.digest(new DigestQuery(newsDay, null, false));
+    var gaps = result.gaps().stream().map(FeedGap::feed).toList();
+    return switch (result.run()) {
+      case DigestRun.Answered answered ->
+          post(
+              new DigestMessage.Stories(newsDay, answered.digest(), gaps),
+              startedBy,
+              answered.runId());
+      case DigestRun.NotFound notFound ->
+          post(new DigestMessage.NoNews(newsDay, gaps), startedBy, notFound.runId());
+      case DigestRun.InvalidAnswer invalid -> new DigestMessageResult.NoDigest(invalid);
+      case DigestRun.Stopped stopped -> new DigestMessageResult.NoDigest(stopped);
+    };
   }
 
   @PostConstruct
@@ -43,21 +54,21 @@ public class DigestMessageHandler {
     }
   }
 
-  private Posting post(LocalDate newsDay, MessageStarter startedBy, DigestRun.Answered answered) {
+  private DigestMessageResult post(DigestMessage message, MessageStarter startedBy, RunId runId) {
     var record =
-        new MessageRecord(UUID.randomUUID(), newsDay, channel.id(), startedBy, answered.runId());
+        new MessageRecord(UUID.randomUUID(), message.newsDay(), channel.id(), startedBy, runId);
     records.begin(record);
-    var posting = posted(new DigestMessage(newsDay, answered.digest()));
+    var posting = posted(message);
     try {
       records.end(record.id(), posting);
     } catch (RuntimeException failure) {
       log.error(
           "The digest message of run {} ended {}, which was not recorded",
-          answered.runId(),
+          runId,
           posting.status(),
           failure);
     }
-    return posting;
+    return new DigestMessageResult.Tried(runId, posting);
   }
 
   private Posting posted(DigestMessage message) {

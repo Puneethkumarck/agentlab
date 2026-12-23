@@ -18,11 +18,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.slack.test.SlackAction;
 import com.agentlab.platform.slack.test.StandInSlack;
+import com.agentlab.platform.test.clock.MovableClock;
 import com.agentlab.platform.test.postgres.SharedPostgres;
 import com.agentlab.platform.test.postgres.TestDatabase;
 import com.agentlab.platform.test.wiremock.AnthropicStubs;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
-import com.agentlab.repodesk.test.config.MovableClock;
 import com.agentlab.repodesk.test.config.StartedAgent;
 import com.agentlab.repodesk.test.github.StandInGitHub;
 import com.agentlab.repodesk.test.typesafe.JevStubs;

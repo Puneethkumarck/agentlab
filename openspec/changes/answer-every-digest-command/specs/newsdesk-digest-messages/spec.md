@@ -17,6 +17,10 @@ In the news channel, `/digest <date>` SHALL be acknowledged before any work with
 - **WHEN** the text after the command is not a date
 - **THEN** the note shows an example, and there is no model call
 
+#### Scenario: Day refused
+- **WHEN** the day is not captured
+- **THEN** nothing is posted, and the person gets a private reply
+
 #### Scenario: Without a date
 - **WHEN** the command has no date and the day before yesterday is the newest that can be asked for
 - **THEN** the digest message of that day is posted
@@ -26,7 +30,7 @@ In the news channel, `/digest <date>` SHALL be acknowledged before any work with
 - **THEN** nothing is posted, and a private reply says so
 
 ### Requirement: The digest message
-A digest message SHALL have the news day in its heading and, for each story, its category, topics, summary and a link to each cited feed item, then the number of stories not shown, if any, and the feeds with a gap, if any. A link's text SHALL be the feed's name. A digest with 10 stories SHALL fit in one message: a summary of more than 3,000 escaped characters is cut, and links beyond two sections of 3,000 characters are counted instead. For a news day without news in scope, the digest message SHALL be one line that says so and names the feeds with a gap, if any.
+A digest message SHALL have the news day in its heading and, for each story, its category, topics, summary and a link to each cited feed item, then the number of stories not shown, if any, and the feeds with a gap, if any. A link's text SHALL be the feed's name. A digest with 10 stories SHALL fit in one message: a summary of more than 3,000 escaped characters is cut, and links beyond two sections of 3,000 characters are counted instead.
 
 #### Scenario: Ten long stories
 - **WHEN** a digest has 10 stories, each with a summary and links beyond those bounds
@@ -40,11 +44,14 @@ A digest message SHALL have the news day in its heading and, for each story, its
 - **WHEN** the news day is partial
 - **THEN** the message names each feed with a gap
 
+## ADDED Requirements
+
+### Requirement: A day without news
+For a news day without news in scope, the digest message SHALL be one line that says so and names the feeds with a gap, if any.
+
 #### Scenario: No news in scope
 - **WHEN** a day has no news in scope
 - **THEN** one line for everyone says so, and the message is recorded
-
-## ADDED Requirements
 
 ### Requirement: A private reply for every other ending
 When a digest command posts nothing, or it is not certain that it did, the person who typed it SHALL get a private reply that says why and what to do next, and nobody else SHALL be told. The replies SHALL tell apart a day that is not captured, not ready or has too many gaps, a digest that is being built already, an unavailable model, and a run that stopped, was refused or gave an invalid answer. A failed run's reply SHALL name its error code.

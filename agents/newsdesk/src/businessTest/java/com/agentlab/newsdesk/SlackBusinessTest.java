@@ -8,18 +8,25 @@ import static com.agentlab.newsdesk.test.fixtures.DigestFixtures.writtenAs;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.endTurn;
 import static org.awaitility.Awaitility.await;
 
+import com.agentlab.newsdesk.test.config.MovableClockConfiguration;
 import com.agentlab.platform.slack.test.StandInSlack;
+import com.agentlab.platform.test.clock.MovableClock;
 
 import java.time.Duration;
 
 import org.jooq.Record;
 import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
+@Import(MovableClockConfiguration.class)
 abstract class SlackBusinessTest extends BusinessTest {
 
   protected static final StandInSlack slack = StandInSlack.start();
+
+  @Autowired protected MovableClock clock;
 
   protected SlackBusinessTest(int port) {
     super(port);
@@ -37,6 +44,7 @@ abstract class SlackBusinessTest extends BusinessTest {
   @BeforeEach
   void resetSlack() {
     slack.reset();
+    clock.reset();
   }
 
   protected void stubDigest(String summary) {

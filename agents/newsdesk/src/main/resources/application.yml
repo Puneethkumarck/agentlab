@@ -46,6 +46,10 @@ newsdesk:
     # The ID (C...) of the one channel that gets digest messages and takes the command. Slack is on
     # when it and both tokens below are set.
     channel: ${NEWSDESK_SLACK_CHANNEL:}
+    # Digest commands taken per UTC day, whatever comes of them.
+    requests-per-day: 20
+    # A command without a date takes the newest of this many ended news days that can be asked for.
+    days-back: 4
   prompts:
     relevance-rule: v4
     ranking-rule: v2

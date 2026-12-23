@@ -11,13 +11,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -27,7 +26,7 @@ public class DigestCommandListener implements SlackListener {
 
   private static final String COMMAND = "/digest";
   private static final String EXAMPLE =
-      "Type a news day after the command, such as `/digest 2026-02-10`.";
+      "Type `/digest` for the newest digest, or add a news day, such as `/digest 2026-02-10`.";
 
   private final DigestCommandHandler commands;
   private final SlackCalls slack;
@@ -70,22 +69,17 @@ public class DigestCommandListener implements SlackListener {
       note(acknowledge, "This command works in <#" + newsChannel.channel() + "> only.");
       return;
     }
-    var newsDay = newsDay(command.text());
-    if (newsDay.isEmpty()) {
-      note(acknowledge, EXAMPLE);
-      return;
-    }
-    var day = newsDay.get();
-    if (note(acknowledge, "Getting the digest of " + day + ". A new one takes a few minutes.")) {
-      work.execute(() -> commands.handle(day, problem -> slack.replyPrivately(command, problem)));
+    switch (RequestedDay.in(command.text())) {
+      case RequestedDay.Newest _ -> start(command, null, "the newest digest", acknowledge);
+      case RequestedDay.On(var day) -> start(command, day, "the digest of " + day, acknowledge);
+      case RequestedDay.Unreadable _ -> note(acknowledge, EXAMPLE);
     }
   }
 
-  private static Optional<LocalDate> newsDay(String text) {
-    try {
-      return Optional.of(LocalDate.parse(text.strip()));
-    } catch (DateTimeParseException _) {
-      return Optional.empty();
+  private void start(
+      SlackCommand command, @Nullable LocalDate day, String what, Consumer<String> acknowledge) {
+    if (note(acknowledge, "Getting " + what + ". A new one takes a few minutes.")) {
+      work.execute(() -> commands.handle(day, problem -> slack.replyPrivately(command, problem)));
     }
   }
 

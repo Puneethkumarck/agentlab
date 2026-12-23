@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agentlab.platform.run.RunId;
+import com.agentlab.platform.test.clock.MovableClock;
 import com.agentlab.repodesk.AgentIntegrationTest;
 import com.agentlab.repodesk.application.config.RepodeskProperties;
 import com.agentlab.repodesk.domain.channel.Delivery;
@@ -16,7 +17,6 @@ import com.agentlab.repodesk.domain.channel.DeliveryEnd;
 import com.agentlab.repodesk.domain.channel.DeliveryRepository;
 import com.agentlab.repodesk.domain.channel.MessageRef;
 import com.agentlab.repodesk.domain.exceptions.DatabaseUnavailableException;
-import com.agentlab.repodesk.test.config.MovableClock;
 
 import java.time.Duration;
 import java.time.Instant;

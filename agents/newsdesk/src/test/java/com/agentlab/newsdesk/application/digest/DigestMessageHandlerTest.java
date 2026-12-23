@@ -54,7 +54,7 @@ class DigestMessageHandlerTest {
   void shouldEndAsUnknownWhenPostingFailsInAnUnforeseenWay() {
     // given
     var failure = new IllegalStateException("unreadable answer");
-    given(channel.post(new DigestMessage(DAY, RUN.digest()))).willThrow(failure);
+    given(channel.post(new DigestMessage.Stories(DAY, RUN.digest(), List.of()))).willThrow(failure);
 
     // when
     var result = handler.post(DAY, MessageStarter.COMMAND);
@@ -70,7 +70,7 @@ class DigestMessageHandlerTest {
   void shouldStillSayThatItWasSentWhenTheEndingIsNotRecorded() {
     // given
     var sent = new Posting.Sent("1.1", 1);
-    given(channel.post(new DigestMessage(DAY, RUN.digest()))).willReturn(sent);
+    given(channel.post(new DigestMessage.Stories(DAY, RUN.digest(), List.of()))).willReturn(sent);
     willThrow(new IllegalStateException("database away"))
         .given(records)
         .end(id.capture(), posting.capture());
