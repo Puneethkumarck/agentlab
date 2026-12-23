@@ -6,6 +6,6 @@
 
 **The reference sections stay the reference.** The chapter shows one path through asking, resuming, looking back and branching, and leads to "Ask a question" and "Look back at a run" for the rules.
 
-**The commands are tried** on a throwaway database, with an address for the model at which nobody answers. That costs nothing and gives a run that stopped. Branching for real calls the paid model and is the owner's to run; its tests cover it.
+**The commands are tried** on a throwaway database, with a scripted stand-in for the model that goes down after the first step. That costs nothing and covers asking, a run that stops and goes on, looking back and branching. It also showed that a question fails when it comes before the laws are stored on the very first start, so the chapter says to wait until the agent is ready.
 
 **The drawings of the whole platform do not change.** None of them names a variant of the regulation assistant. The main README names them in two tables, which are brought up to date.
