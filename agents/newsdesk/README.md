@@ -467,6 +467,7 @@ The news desk also sends each news day by itself, once. Every 30 minutes it look
 
 | Setting | Default | Holds |
 | --- | --- | --- |
+| `application.schedule.sendDailyDigest.initial-delay` | `PT1M` | The time from the start to the first look |
 | `application.schedule.sendDailyDigest.fixed-delay` | `PT30M` | The time between two looks |
 | `application.schedule.sendDailyDigest.not-before` | `07:00` | The UTC time of day before which nothing is sent by itself |
 | `newsdesk.slack.days-back` | `4` | How many ended days back it looks |

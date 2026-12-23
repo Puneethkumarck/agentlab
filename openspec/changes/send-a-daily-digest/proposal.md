@@ -24,5 +24,5 @@ None.
 ## Impact
 
 - `agents/newsdesk`: a job, a use case, the record of digest messages, a migration, settings and documents. ShedLock, which the regulation assistant uses already, becomes a dependency.
-- Not here: a limit on attempts, and lines for days with too many gaps or a failing build (#349); the local stack and metrics (#350). Until #349 a day that keeps failing is tried at every run of the job, so the news desk should not go live before it.
+- Not here: a limit on attempts, and lines for days with too many gaps or a failing build (#349); the local stack and metrics (#350). Until #349 a day that keeps failing is tried at every run of the job, each time with a new paid run, and holds up the newer days until it is more than 4 days old. So the news desk must not go live before #349.
 - No prompt, variant, eval or recording changes, and no paid call.

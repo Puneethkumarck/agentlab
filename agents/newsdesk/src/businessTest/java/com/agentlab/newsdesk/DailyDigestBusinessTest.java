@@ -136,17 +136,26 @@ class DailyDigestBusinessTest extends ScheduledBusinessTest {
   @Test
   void shouldSendTheStoredDigestAgainAfterARefusal() {
     // given
-    setClock("2026-02-12T12:00:00Z");
+    setClock("2026-02-13T12:00:00Z");
     slack.refuseOnce(POST_MESSAGE, "not_in_channel");
     anthropic.stubConversation(
-        endTurn(selected(1)), endTurn(grouped(storyWith(1))), endTurn(writtenAs(SUMMARY)));
+        endTurn(selected(1)),
+        endTurn(grouped(storyWith(1))),
+        endTurn(writtenAs(SUMMARY)),
+        endTurn(selected()));
 
     // when
     startWithSlack();
 
     // then
-    slack.awaitAction(announced(CHANNEL, "Stablecoin news of 9 February 2026"));
-    assertThat(statuses()).startsWith("REFUSED", "SENT");
+    slack.awaitAction(announced(CHANNEL, "No stablecoin news on 10 February 2026."));
+    awaitJobRuns(2);
+    assertThat(slack.actions())
+        .containsExactly(
+            announced(CHANNEL, "Stablecoin news of 9 February 2026"),
+            announced(CHANNEL, "No stablecoin news on 10 February 2026."));
+    assertThat(statuses()).containsExactly("REFUSED", "SENT", "SENT");
+    assertThat(anthropic.messageRequests()).hasSize(4);
   }
 
   @Test

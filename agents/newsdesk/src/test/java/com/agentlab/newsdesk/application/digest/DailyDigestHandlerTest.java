@@ -141,4 +141,36 @@ class DailyDigestHandlerTest {
     // when/then
     assertThatCode(handler::sendNext).doesNotThrowAnyException();
   }
+
+  @Test
+  void shouldSendNothingWhenEachDayWasSentOrIsNotReady() {
+    // given
+    given(channel.isSetUp()).willReturn(true);
+    given(recent.before(TODAY)).willReturn(List.of(OLDER, NEWER));
+    given(records.isSent(OLDER)).willReturn(true);
+    given(records.isSent(NEWER)).willReturn(false);
+    given(recent.canBeAskedFor(NEWER)).willReturn(false);
+
+    // when
+    handler.sendNext();
+
+    // then
+    then(messages).shouldHaveNoInteractions();
+  }
+
+  @Test
+  void shouldStopAtADaySomebodyJustAskedFor() {
+    // given
+    given(channel.isSetUp()).willReturn(true);
+    given(recent.before(TODAY)).willReturn(List.of(OLDER, NEWER));
+    given(recent.canBeAskedFor(OLDER)).willReturn(true);
+    given(messages.post(OLDER, JOB)).willReturn(new DigestMessageResult.SentBefore());
+
+    // when
+    handler.sendNext();
+
+    // then
+    then(messages).should().post(OLDER, JOB);
+    then(messages).shouldHaveNoMoreInteractions();
+  }
 }
