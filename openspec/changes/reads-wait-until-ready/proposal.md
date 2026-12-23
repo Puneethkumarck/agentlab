@@ -14,6 +14,7 @@ None.
 
 ### Modified Capabilities
 - `regulation-corpus`: what is read from the corpus waits until it is stored.
+- `regulation-search`: a search is answered once the laws are stored.
 
 ## Impact
 

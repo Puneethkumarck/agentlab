@@ -14,7 +14,7 @@ The question handler reads the application's readiness itself. The search contro
 
 **Searches get a handler of their own.** The check cannot sit in `ProvisionLookup`, because a domain service knows nothing of the application's state.
 
-**What needs the laws or the embedding model is judged after the check:** an act that is not held, and a search longer than the model reads. Both get the 503 first and their 400 on the next try.
+**Only what needs the laws is judged after the check:** an act that is not held gets the 503 first and its 400 on the next try. A search longer than the embedding model reads can be judged at once, so the handler does that first. The lookup checks the length again, because the engine calls it without the handler.
 
 ## Risks / Trade-offs
 

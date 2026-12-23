@@ -19,6 +19,7 @@ public class SearchHandler {
   private final ProvisionLookup lookup;
 
   public List<SearchResult> search(SearchQuery query) {
+    lookup.refuseTooLong(query.words());
     readiness.refuseUntilStored();
     return lookup.search(query);
   }
