@@ -22,9 +22,9 @@ test("lists each act with its version and origin, and the notice", async () => {
   await expect.element(lantern.getByText("02024R0001", { exact: true })).toBeVisible();
   await expect.element(lantern.getByText("1,234", { exact: true })).toBeVisible();
   await expect.element(lantern.getByText("CC BY 4.0", { exact: true })).toBeVisible();
-  await expect
-    .element(lantern.getByRole("link", { name: "Official text of Lantern Regulation" }))
-    .toHaveAttribute("href", "https://example.org/lantern");
+  const origin = lantern.getByRole("link", { name: "Official text of Lantern Regulation" });
+  await expect.element(origin).toHaveAttribute("href", "https://example.org/lantern");
+  await expect.element(origin).toHaveAttribute("rel", "noreferrer");
   await expect.element(page.getByText("Only the official text counts.")).toBeVisible();
   await expect.element(page.getByText("2 acts held")).toBeVisible();
   await expectAccessible(page);
