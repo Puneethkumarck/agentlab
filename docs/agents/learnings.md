@@ -154,3 +154,11 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### A regular expression that reads text of any length needs a test with 60,000 characters and no space
 
 #330, 2026-12-23. `[class]+@` tries every start in a run, so its time grows with the square of the run: the email rule took 16 s for 64,000 letters, and its guard timed out on 4,001 in CI. `(?:\.[class]+)*` recurses once for each repeat and ends in a `StackOverflowError`. Start at the edge of the run with a lookbehind, add `\G` or an address that touches the last match is missed, and bound the repeated group. Compare the old and the new pattern on random text before trusting a rewrite. Not a check because no rule can tell which pattern reads text from outside. The bug first showed as one test that failed now and then in CI: read such a failure before calling it flaky.
+
+### Gradle's `tarTree` turns hard links into empty files
+
+#356, 2026-12-23. The code review found eight empty files in the pnpm the build had unpacked; installs still worked. Unpack a downloaded archive with the system's `tar` (`InstallPnpm` in `agents/regulation/web.gradle`). Not a check because `tarTree` is right for archives without hard links. Report: `docs/upstream/gradle-tartree-hard-links-empty.md`.
+
+### Vitest 5's `toHaveTextContent` compares the whole text
+
+#356, 2026-12-23. Unlike jest-dom's, it takes no part of the text and no regular expression, and each wrong one waits about 15 s before it fails. Give a message its whole sentence; for one fact among others, look it up with `getByText(…, { exact: true })`. Not a check because the test fails by itself; this saves the detour.
