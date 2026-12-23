@@ -92,6 +92,28 @@ _Avoid_: tag, label (a label is the owner's)
 A pointer from a story to one feed item of the same news day.
 _Avoid_: source, link
 
+### Digest to Slack
+
+**News channel**:
+The one Slack channel the news desk posts to, fixed by whoever runs it and never by a request.
+_Avoid_: channel (alone: the team Slack agent's channels are any it is invited to), feed, room
+
+**Digest message**:
+What the news desk posts in the news channel for one news day: its digest, or one line that says why there is none.
+_Avoid_: post (a feed item's word), delivery (a team Slack agent term), notification, newsletter
+
+**Daily message**:
+The digest message the news desk sends by itself, once for each news day, when the day can be asked for. A requested message for the same day counts as it.
+_Avoid_: scheduled digest, morning digest, cron
+
+**Requested message**:
+The digest message somebody in the news channel asked for with the digest command. Asking again posts it again.
+_Avoid_: on-demand digest, reply
+
+**Digest command**:
+The Slack command a person types in the news channel to ask for a digest message, with a date or without one for the newest news day that can be asked for. What goes wrong is told to that person alone.
+_Avoid_: mention, question (a team Slack agent term), trigger
+
 ### Building it six ways
 
 **Variant**:

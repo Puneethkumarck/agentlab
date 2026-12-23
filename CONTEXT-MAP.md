@@ -15,6 +15,7 @@
 - **Research assistant → Platform**: each question is one run; a research report is what a run that ends with an answer returns
 - **Stablecoin news desk → Platform**: each digest request is one run unless its stored digest answers it, and every variant is a workflow; long runs keep checkpoints and can resume
 - **Stablecoin news desk ↔ Research assistant**: none; both cite only what their own run read, but a news desk citation points to a feed item, a research citation to a source
+- **Stablecoin news desk ↔ Team Slack agent**: none; both are in Slack, each through an app of its own. The news desk posts digests to one channel and reads no messages there; the team Slack agent answers questions in any channel it is invited to
 - **Team Slack agent → Platform**: each question it looks up is one run; a thread is not a platform session, since many people share it and the agent stores none of it
 - **Regulation assistant → Platform**: each question is one run, a tool loop like the research assistant's
 - **Regulation assistant ↔ Stablecoin news desk**: none; both use the word corpus, but the news desk's is private and grows with each capture, and the regulation assistant's is a few official acts that only a person changes
