@@ -91,7 +91,7 @@ def agent_shapes():
     f.text(x + 177, 236, "up to 10 stories,", 19)
     f.text(x + 177, 262, "each with its topic", 19)
     f.text(x + 177, 288, "and its citations", 19)
-    f.text(x + 154, 344, "the first of six variants to compare", 18)
+    f.text(x + 154, 344, "on request, or daily in Slack", 18)
 
     x = 672
     f.icon("chats", x + 26, 86, 1.0, "you")
@@ -146,11 +146,11 @@ def whole_picture():
     f.icon("bubble", 52, 24, 0.9, "you")
     f.text(170, 58, "HTTP request", 20)
     f.icon("chats", 742, 24, 0.9, "you")
-    f.text(850, 58, "Slack thread", 20)
+    f.text(836, 58, "Slack", 20)
     for x, icon, title, module in ((24, "lens", "Research\nassistant", "agents/research"),
-                                   (217, "doc", "Stablecoin\nnews desk", "agents/newsdesk"),
-                                   (410, "book", "Regulation\nassistant", "agents/regulation"),
-                                   (603, "brain", "Study\ncoach", "agents/coach"),
+                                   (217, "book", "Regulation\nassistant", "agents/regulation"),
+                                   (410, "brain", "Study\ncoach", "agents/coach"),
+                                   (603, "doc", "Stablecoin\nnews desk", "agents/newsdesk"),
                                    (796, "chats", "Team\nSlack agent", "agents/repodesk")):
         f.box(x, 116, 180, 92, "agent")
         f.icon(icon, x + 8, 134, 0.75, "agent")
@@ -163,6 +163,8 @@ def whole_picture():
     f.arrow((500, 52), (693, 52), (693, 110))
     f.arrow((872, 78), (872, 110))
     f.arrow((856, 110), (856, 78))
+    f.arrow((752, 82), (752, 110))
+    f.arrow((768, 110), (768, 82))
     f.box(24, 250, 952, 124, "safety")
     f.text(500, 282, "platform-core: built once, used by every agent", 24)
     for i, (icon, name) in enumerate((("hourglass", "run limits"), ("shield", "guards"), ("gauge", "fallback"),
