@@ -88,6 +88,11 @@ export function AskView() {
           Ask
         </button>
       </form>
+      {asking.state === "answered" || asking.state === "ended" ? (
+        <h3 className="mt-3 text-lg font-semibold">
+          {asking.state === "answered" ? "Answer" : "No answer"}
+        </h3>
+      ) : null}
       <output className="mt-3 block text-sm whitespace-pre-line">
         <WithCode text={progressOf(asking)} />
         {asking.state === "ended" ? missingIn(asking.run) : null}
@@ -104,10 +109,7 @@ export function AskView() {
       ) : null}
       {asking.state === "answered" || asking.state === "ended" ? (
         <>
-          <h3 className="mt-3 text-lg font-semibold">
-            {asking.state === "answered" ? "Answer" : "No answer"}
-          </h3>
-          <p className="font-medium whitespace-pre-line">{asking.question}</p>
+          <p className="mt-3 font-medium whitespace-pre-line">{asking.question}</p>
           {asking.state === "answered" ? <AnswerView answer={asking.run.answer} /> : null}
           <RunId id={asking.run.runId} />
         </>

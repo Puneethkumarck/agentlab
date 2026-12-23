@@ -13,7 +13,7 @@ export function WithCode({ text }: { text: string }) {
     <>
       {text.slice(0, found.index)}
       <a
-        className="underline"
+        className="whitespace-nowrap underline"
         href={`${EXPLAINED_AT}#${code.toLowerCase()}`}
         // Leaving the page would lose the question, and an answer that was paid for.
         target="_blank"
