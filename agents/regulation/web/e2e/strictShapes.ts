@@ -1,5 +1,13 @@
 import { z } from "zod";
 
+import {
+  answeredShape,
+  answerShape,
+  citationShape,
+  citedActShape,
+  claimShape,
+  endedShape,
+} from "../src/ask/runShape";
 import { provisionShape, searchShape } from "../src/search/searchShape";
 import { actShape, actsShape } from "../src/shared/acts/actsShape";
 import { refusalShape } from "../src/shared/api/read";
@@ -10,3 +18,13 @@ export const strictSearch = searchShape
   .extend({ results: z.array(provisionShape.strict()) })
   .strict();
 export const strictRefusal = refusalShape.strict();
+const strictAnswer = answerShape
+  .extend({
+    claims: z.array(claimShape.extend({ citations: z.array(citationShape.strict()) }).strict()),
+    acts: z.array(citedActShape.strict()),
+  })
+  .strict();
+export const strictRun = z.discriminatedUnion("outcome", [
+  answeredShape.extend({ answer: strictAnswer }).strict(),
+  endedShape.strict(),
+]);

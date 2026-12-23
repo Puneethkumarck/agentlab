@@ -14,3 +14,14 @@ export const renderSearch = async () => {
     button: search.getByRole("button", { name: "Search" }),
   };
 };
+
+export const renderAsk = async () => {
+  const page = await renderPage();
+  const ask = page.getByRole("region", { name: "Ask a question" });
+  return {
+    page,
+    ask,
+    question: ask.getByRole("textbox", { name: "Your question" }),
+    button: ask.getByRole("button", { name: "Ask" }),
+  };
+};

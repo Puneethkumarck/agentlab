@@ -1,7 +1,6 @@
-import { isWebAddress } from "../shared/webAddress";
+import { ActOrigin, ActVersion } from "../shared/acts/ActFacts";
 import type { Act } from "../shared/acts/actsShape";
 
-const DATE = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
 const NUMBER = new Intl.NumberFormat("en-GB");
 
 export function ActCard({ act }: { act: Act }) {
@@ -15,7 +14,7 @@ export function ActCard({ act }: { act: Act }) {
         <dd>{act.identifier}</dd>
         <dt>Version</dt>
         <dd>
-          <time dateTime={act.version}>{DATE.format(new Date(act.version))}</time>
+          <ActVersion version={act.version} />
         </dd>
         <dt>Provisions</dt>
         <dd>{NUMBER.format(act.provisions)}</dd>
@@ -23,13 +22,7 @@ export function ActCard({ act }: { act: Act }) {
         <dd>{act.licence}</dd>
         <dt>Origin</dt>
         <dd className="wrap-anywhere">
-          {isWebAddress(act.origin) ? (
-            <a className="underline" href={act.origin} rel="noreferrer">
-              Official text of {act.shortName}
-            </a>
-          ) : (
-            act.origin
-          )}
+          <ActOrigin origin={act.origin} shortName={act.shortName} />
         </dd>
       </dl>
     </li>

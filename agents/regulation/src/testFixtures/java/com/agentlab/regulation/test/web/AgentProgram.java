@@ -2,12 +2,18 @@ package com.agentlab.regulation.test.web;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.concurrent.TimeUnit.SECONDS;
+import static org.awaitility.Awaitility.await;
 
 import com.agentlab.platform.test.postgres.TestDatabase;
 import com.agentlab.regulation.test.config.ScriptedModel;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -63,6 +69,18 @@ record AgentProgram(Process process, CompletableFuture<String> address) implemen
       address.completeExceptionally(new IllegalStateException("the agent ended without a port"));
     } catch (IOException closed) {
       address.completeExceptionally(closed);
+    }
+  }
+
+  void awaitReadiness() {
+    var readiness =
+        HttpRequest.newBuilder(URI.create(address.join() + "/actuator/health/readiness")).build();
+    try (var client = HttpClient.newHttpClient()) {
+      await()
+          .atMost(Duration.ofMinutes(2))
+          .until(
+              () -> client.send(readiness, BodyHandlers.discarding()).statusCode(),
+              status -> status == 200);
     }
   }
 

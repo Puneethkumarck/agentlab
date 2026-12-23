@@ -174,3 +174,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### A test that something is blocked can pass because something else blocks it
 
 #357, 2026-12-23. A page made up with Playwright's `route` never loaded the agent in its frame, headers or not, so the frame test would have passed without them. Take the protection away once and see the test fail; use a real second server as the other site (`web/e2e/otherSite.ts`). Spring 7 answers a CORS preflight it does not allow with 200 and no `Access-Control-Allow-*` header, not with 403. Not a check because no tool knows why a request failed.
+
+### TanStack Query pauses a retry while the tab is hidden, also with `networkMode: "always"`
+
+#359, 2026-12-24. Its retry waits until the page is visible, so coming back to the tab sends the call. For a call that costs money the page waits by itself (`useAsking.ts`). Such a wait outlives the component: a component test that ends while one runs sends its next try into the following test, so let the call finish first. Not a check for every call, because free calls may rest in a hidden tab; the question has a test.

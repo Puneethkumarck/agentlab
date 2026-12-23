@@ -11,6 +11,7 @@ import { renderSearch } from "../test/renderPage";
 import { foundProvision, searchReply } from "../test/searchReply";
 
 const SEARCHES = "/v1/searches";
+const PAST_THE_QUESTION = "{Tab}{Tab}{Tab}{Tab}";
 const LOADING = "The laws are still being loaded. The page tries again by itself every second.";
 
 beforeEach(() => {
@@ -95,7 +96,7 @@ test("searches the chosen acts, with the keyboard alone", async () => {
   const { page, search, words } = await renderSearch();
   await expect.element(search.getByRole("checkbox", { name: "Bell Act" })).toBeVisible();
 
-  await userEvent.keyboard("{Tab}sale{Tab}{Tab}[Space]{Tab}{Enter}");
+  await userEvent.keyboard(`${PAST_THE_QUESTION}{Tab}sale{Tab}{Tab}[Space]{Tab}{Enter}`);
 
   await expect.element(search.getByRole("status")).toHaveTextContent("2 provisions found");
   expect(sent).toEqual([{ words: "sale", acts: ["bell"] }]);

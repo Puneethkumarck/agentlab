@@ -1,14 +1,19 @@
 import { expect, test } from "@playwright/test";
 
 import { expectAccessible } from "./expectAccessible";
+import { expectNoOtherModelCall } from "./scriptedModel";
 import { strictRefusal, strictSearch } from "./strictShapes";
 
 test("searches an act with the keyboard alone, and asks no model", async ({ page, request }) => {
   await page.goto("/");
-  await expect(page.getByRole("checkbox", { name: "Lantern Regulation" })).toBeVisible();
+  const search = page.getByRole("region", { name: "Search the provisions" });
+  await expect(search.getByRole("checkbox", { name: "Lantern Regulation" })).toBeVisible();
   const reply = page.waitForResponse("/v1/searches");
 
-  await page.keyboard.press("Tab");
+  // The question, its act and its button come first.
+  for (let stop = 0; stop < 4; stop += 1) {
+    await page.keyboard.press("Tab");
+  }
   await page.keyboard.type("test before the sale");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Space");
@@ -21,7 +26,6 @@ test("searches an act with the keyboard alone, and asks no model", async ({ page
     acts: ["lantern"],
   });
   const { results } = strictSearch.parse(await answered.json());
-  const search = page.getByRole("region", { name: "Search the provisions" });
   await expect(search.getByRole("status")).toHaveText(`${String(results.length)} provisions found`);
   await expect(search.getByRole("heading", { level: 3 })).toHaveText(
     results.map((found) => found.pinpoint),
@@ -31,8 +35,7 @@ test("searches an act with the keyboard alone, and asks no model", async ({ page
     search.getByRole("listitem").filter({ hasText: "test each paper lantern before its sale" }),
   ).not.toHaveCount(0);
   await expectAccessible(page);
-  const asked = await request.get(`${process.env["MODEL_URL"]}/__admin/requests`);
-  expect(await asked.json()).toMatchObject({ meta: { total: 0 } });
+  await expectNoOtherModelCall(request);
 });
 
 test("explains words that only the agent can refuse", async ({ page }) => {
