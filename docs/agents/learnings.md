@@ -89,7 +89,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 
 ### Search the standards with `grep -r` and quoted globs
 
-#145, 2026-12-19. The copies in `docs/agents/standards/` are ignored by git, so `git grep` finds nothing there, and in zsh an unquoted glob without a match stops the command. One such empty search hid the rule against retrying writes until the review. Not a check because it is about how to search.
+#145 and #351, 2026-12-24. The copies in `docs/agents/standards/` are ignored by git, so `git grep` finds nothing there, and in zsh an unquoted glob without a match stops the command. One such empty search hid the rule against retrying writes until the review. The whole command stops, also for the folders that do exist (#351), so start a search over several globs with `setopt nonomatch`, and never read its silence as "nothing found". Not a check because it is about how to search.
 
 ### Before a proposal is validated, look up each changed term in `openspec/specs` and the `CONTEXT.md` files
 

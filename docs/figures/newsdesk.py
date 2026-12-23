@@ -157,6 +157,52 @@ STORIES = {
         (arrow("people:you:Two people", "same request", "stop:safety:Not twice"),
          "The same request runs once at a time. The second gets \"still running\".", ""),
     ),
+    "slack-daily": (
+        (turn("Monday\n00:00 UTC", "data", "Tuesday\n00:00 UTC", "data", "a day"),
+         "A news day ends at midnight UTC.", ""),
+        (rows("clock:agent:Every 30 min", "moon:plain:never before 07:00", "eyes:agent:the last 4 days", "database:agent:not sent yet?"),
+         "The news desk looks for days that ended and were not sent.", ""),
+        (rows("doc:data:Monday", "check:agent:every feed captured", "check:agent:no gap"),
+         "Nothing is missing, so Monday is ready.", "agent:complete"),
+        (arrow("table:agent:Digest", "one message", "chats:outside:News channel"),
+         "It builds the digest and sends it to the one channel in its settings.", ""),
+        (note("database:agent:Table", "Monday:\nsent", "agent"),
+         "The table remembers it. Monday is never sent by itself again.", "agent:SENT"),
+    ),
+    "slack-late": (
+        (note("clock:safety:Not ready", "one feed has a gap.\nLook again later", "safety"),
+         "A later capture may still close the gap, so the day waits.", ""),
+        (arrow("database:data:A capture", "after 48 hours", "doc:data:Settled"),
+         "The first capture taken more than 48 hours after the day settles it. The message then names the feeds with a gap.", "safety:partial day"),
+        (note("chats:outside:News channel", "No digest of Monday:\ntoo much is missing", "fail"),
+         "With too many gaps, the news channel gets one line that says so.", ""),
+        (rows("moon:plain:It was off", "doc:data:Monday: first", "doc:data:Tuesday: next", "cross:fail:over 4 days: no"),
+         "After a break it catches up, the oldest day first, one every 30 minutes.", ""),
+    ),
+    "slack-lost": (
+        (arrow("robot:agent:Agent", "writes it down", "database:agent:Table"),
+         "Before it sends a message, it writes a row.", "safety:SENDING"),
+        (arrow("robot:agent:Agent", "no answer", "chats:fail:Slack"),
+         "The line breaks. Did Slack take the message or not?", "safety:UNKNOWN"),
+        (rows("stop:safety:Not again", "layers:fail:maybe twice", "check:agent:better once or never"),
+         "Nobody can tell. Sent again, it might appear twice, so it stays as it is.", ""),
+        (note("person:you:Anyone", "/digest 2026-02-10", "you"),
+         "Is it missing? Anyone can ask for it. The digest is usually stored, and then it costs nothing.", ""),
+        (rows("cross:fail:Slack says no", "clock:agent:try again later", "stop:safety:5 times at most"),
+         "A clear no is different: nothing was posted, so another try is safe.", "safety:REFUSED"),
+    ),
+    "slack-command": (
+        (note("person:you:You", "/digest", "you"),
+         "Type it in the news channel, alone for the newest day or with a date.", ""),
+        (arrow("robot:agent:Agent", "one moment", "person:you:Only you"),
+         "You get a note at once. Nobody else sees it.", ""),
+        (arrow("table:agent:Digest", "for everyone", "chats:outside:News channel"),
+         "The digest goes to the news channel. Ask again, and it is posted again.", ""),
+        (note("robot:agent:Only to you", "not complete yet.\nAsk again later", "safety"),
+         "When there is nothing to post, only you are told why.", ""),
+        (note("gauge:safety:For everyone", "20 commands\nin one UTC day", "data"),
+         "All people in the news channel share one limit.", ""),
+    ),
     "proof-1": (
         (arrow("brain:outside:Real reply", "saved once", "doc:data:Recording"),
          "Claude's replies to the sample days were recorded. The tests replay them.", ""),
@@ -190,7 +236,7 @@ def picture_map(path):
          ("gauge:safety:Limits", "stop:safety:Guards", "database:agent:Checkpoints", "brain:outside:Fallback"))
     area(f, 640, 250, 340, 278, "agent", "The digest", ("table:agent:Stories", "link:data:Links"),
          ("eyes:safety:Feed gaps", "moon:plain:Quiet day"))
-    world(f, "people:Publishers", "layers:Feeds", "brain:Claude")
+    world(f, "layers:Feeds", "brain:Claude", "chats:Slack")
     f.save()
 
 
