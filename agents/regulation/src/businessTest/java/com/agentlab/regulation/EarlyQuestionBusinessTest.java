@@ -8,10 +8,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.test.postgres.SharedPostgres;
-import com.agentlab.platform.test.postgres.TestDatabase;
 import com.agentlab.regulation.api.model.ApiError;
 import com.agentlab.regulation.test.config.OtherVariant;
 import com.agentlab.regulation.test.config.SavedRunRows;
+import com.agentlab.regulation.test.config.StoredCorpus;
 import com.agentlab.regulation.test.config.TestProperties;
 
 import java.util.concurrent.atomic.AtomicReference;
@@ -25,8 +25,6 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 @ExtendWith(OutputCaptureExtension.class)
 class EarlyQuestionBusinessTest extends BusinessTest {
@@ -62,7 +60,9 @@ class EarlyQuestionBusinessTest extends BusinessTest {
       var later = agent.ask(QUESTION);
 
       // then
-      assertTooEarly(early.get());
+      assertThat(early.get().getStatusCode().value()).isEqualTo(503);
+      assertThat(early.get().getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("5");
+      assertThat(early.get().getBody()).isEqualTo(TOO_EARLY);
       assertThat(callsBeforeItWasReady).isZero();
       assertThat(runsBeforeItWasReady).isZero();
       assertThat(later.outcome())
@@ -87,7 +87,9 @@ class EarlyQuestionBusinessTest extends BusinessTest {
         .close();
 
     // then
-    assertTooEarly(early.get());
+    assertThat(early.get().getStatusCode().value()).isEqualTo(503);
+    assertThat(early.get().getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("5");
+    assertThat(early.get().getBody()).isEqualTo(TOO_EARLY);
     assertThat(anthropic.messageRequests()).isEmpty();
   }
 
@@ -96,7 +98,7 @@ class EarlyQuestionBusinessTest extends BusinessTest {
     // given
     var database = SharedPostgres.newDatabase();
     try (var agent = OtherVariant.startOn(database, "langgraph")) {
-      forgetTheCorpusOf(database);
+      StoredCorpus.deleteFrom(database);
 
       // when
       var response = agent.refused(QUESTION, null);
@@ -105,18 +107,5 @@ class EarlyQuestionBusinessTest extends BusinessTest {
       assertThat(response.getStatusCode().value()).isEqualTo(500);
       assertThat(response.getBody()).isEqualTo(apiError("AGL-REG-0004", "Internal Server Error"));
     }
-  }
-
-  private static void assertTooEarly(ResponseEntity<ApiError> response) {
-    assertThat(response.getStatusCode().value()).isEqualTo(503);
-    assertThat(response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("5");
-    assertThat(response.getBody()).isEqualTo(TOO_EARLY);
-  }
-
-  private static void forgetTheCorpusOf(TestDatabase database) {
-    JdbcClient.create(
-            new DriverManagerDataSource(database.url(), database.username(), database.password()))
-        .sql("DELETE FROM regulation.corpus")
-        .update();
   }
 }
