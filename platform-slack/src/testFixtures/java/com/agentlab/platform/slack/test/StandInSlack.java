@@ -454,7 +454,7 @@ public final class StandInSlack implements AutoCloseable {
         posted
             .computeIfAbsent(thread, _ -> new CopyOnWriteArrayList<>())
             .add(ownMessage(timestamp, form.get("text")));
-        blocks.add(form.getOrDefault("blocks", ""));
+        blocks.add(form.containsKey("blocks") ? JSON.readTree(form.get("blocks")).toString() : "");
         called(SlackAction.replied(form.get("channel"), thread, form.get("text")));
         return new Refusal(200, "{\"ok\":true,\"ts\":\"" + timestamp + "\"}");
       }

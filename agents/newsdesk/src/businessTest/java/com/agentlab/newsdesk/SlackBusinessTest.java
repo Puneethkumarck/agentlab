@@ -10,8 +10,6 @@ import static org.awaitility.Awaitility.await;
 
 import com.agentlab.platform.slack.test.StandInSlack;
 
-import tools.jackson.databind.json.JsonMapper;
-
 import java.time.Duration;
 
 import org.jooq.Record;
@@ -54,10 +52,5 @@ abstract class SlackBusinessTest extends BusinessTest {
                 .fetchOptional("SELECT 1 FROM newsdesk.digest_message WHERE status <> 'SENDING'")
                 .isPresent());
     return database.fetchSingle("SELECT * FROM newsdesk.digest_message");
-  }
-
-  protected String postedBlocks() {
-    var json = JsonMapper.shared();
-    return slack.blocks().stream().map(json::readTree).toList().toString();
   }
 }

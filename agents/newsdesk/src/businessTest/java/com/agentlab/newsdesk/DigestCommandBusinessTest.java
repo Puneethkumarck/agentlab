@@ -59,8 +59,9 @@ class DigestCommandBusinessTest extends SlackBusinessTest {
     assertThat(posted).isGreaterThan(Duration.ofSeconds(3));
     assertThat(slack.actions()).containsExactly(noted(envelope, NOTE), POSTED);
     var cited = item(ORDINARY_DAY, 3);
-    assertThat(slack.blocks()).hasSize(1);
-    assertThat(postedBlocks())
+    assertThat(slack.blocks())
+        .singleElement()
+        .asString()
         .contains("Stablecoin news of 10 February 2026", "*Business*", SUMMARY)
         .contains(cited.link().value() + "|" + cited.feed())
         .doesNotContain(cited.title());
@@ -124,8 +125,9 @@ class DigestCommandBusinessTest extends SlackBusinessTest {
 
     // then
     endedMessage();
-    assertThat(slack.blocks()).hasSize(1);
-    assertThat(postedBlocks())
+    assertThat(slack.blocks())
+        .singleElement()
+        .asString()
         .contains("&lt;!channel&gt; &lt;@U012AB3CD&gt; &lt;https://evil.example|Read more&gt;")
         .doesNotContain("<!channel>", "<@U012AB3CD>", "<https://evil.example");
   }
