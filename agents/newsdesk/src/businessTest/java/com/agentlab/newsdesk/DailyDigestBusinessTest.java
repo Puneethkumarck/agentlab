@@ -23,13 +23,17 @@ class DailyDigestBusinessTest extends ScheduledBusinessTest {
       announced(CHANNEL, "No stablecoin news on 3 February 2026.");
   private static final SlackAction TENTH =
       announced(CHANNEL, "Stablecoin news of 10 February 2026");
+  private static final SlackAction ELEVENTH =
+      announced(CHANNEL, "No digest of 11 February 2026: too much of its news is missing.");
+  private static final SlackAction TWELFTH =
+      announced(CHANNEL, "No digest of 12 February 2026: too much of its news is missing.");
   private static final SlackAction THIRTEENTH =
       announced(CHANNEL, "No stablecoin news on 13 February 2026.");
 
   @Test
   void shouldSendNothingBeforeSevenAndTheDayOnceAfter() {
     // given
-    setClock("2026-02-07T06:59:59Z");
+    setClock("2026-02-04T06:59:59Z");
     startWithSlack();
     awaitJobRuns(3);
     var early = slack.actions();
@@ -46,8 +50,9 @@ class DailyDigestBusinessTest extends ScheduledBusinessTest {
   }
 
   @Test
-  void shouldSendTheOlderDayFirst() {
+  void shouldSendTheDaysOfAPauseOldestFirst() {
     // given
+    daysBack = 4;
     setClock("2026-02-14T12:00:00Z");
     anthropic.stubConversation(
         endTurn(selected(3)),
@@ -60,7 +65,8 @@ class DailyDigestBusinessTest extends ScheduledBusinessTest {
 
     // then
     slack.awaitAction(THIRTEENTH);
-    assertThat(slack.actions()).containsExactly(TENTH, THIRTEENTH);
+    awaitJobRuns(5);
+    assertThat(slack.actions()).containsExactly(TENTH, ELEVENTH, TWELFTH, THIRTEENTH);
   }
 
   @Test
@@ -103,7 +109,7 @@ class DailyDigestBusinessTest extends ScheduledBusinessTest {
   @Test
   void shouldSendADayOnceWithTwoInstances() {
     // given
-    setClock("2026-02-07T06:00:00Z");
+    setClock("2026-02-04T06:00:00Z");
     startWithSlack();
     startWithSlack();
 
@@ -119,7 +125,7 @@ class DailyDigestBusinessTest extends ScheduledBusinessTest {
   @Test
   void shouldNotSendADaySomebodyAskedFor() {
     // given
-    setClock("2026-02-07T06:00:00Z");
+    setClock("2026-02-04T06:00:00Z");
     startWithSlack();
     slack.awaitConnectionsOpened(1);
     slack.command(CHANNEL, "2026-02-03");
@@ -136,31 +142,26 @@ class DailyDigestBusinessTest extends ScheduledBusinessTest {
   @Test
   void shouldSendTheStoredDigestAgainAfterARefusal() {
     // given
-    setClock("2026-02-13T12:00:00Z");
+    setClock("2026-02-11T12:00:00Z");
     slack.refuseOnce(POST_MESSAGE, "not_in_channel");
     anthropic.stubConversation(
-        endTurn(selected(1)),
-        endTurn(grouped(storyWith(1))),
-        endTurn(writtenAs(SUMMARY)),
-        endTurn(selected()));
+        endTurn(selected(3)), endTurn(grouped(storyWith(3))), endTurn(writtenAs(SUMMARY)));
 
     // when
     startWithSlack();
 
     // then
-    slack.awaitAction(announced(CHANNEL, "No stablecoin news on 10 February 2026."));
-    awaitJobRuns(2);
-    assertThat(slack.actions())
-        .containsExactly(
-            announced(CHANNEL, "Stablecoin news of 9 February 2026"),
-            announced(CHANNEL, "No stablecoin news on 10 February 2026."));
-    assertThat(statuses()).containsExactly("REFUSED", "SENT", "SENT");
-    assertThat(anthropic.messageRequests()).hasSize(4);
+    slack.awaitAction(TENTH);
+    awaitJobRuns(3);
+    assertThat(slack.actions()).containsExactly(TENTH);
+    assertThat(statuses()).containsExactly("REFUSED", "SENT");
+    assertThat(anthropic.messageRequests()).hasSize(3);
   }
 
   @Test
   void shouldDoNothingWithoutSlack() {
     // given
+    daysBack = 4;
     setClock("2026-02-14T12:00:00Z");
 
     // when
@@ -175,6 +176,7 @@ class DailyDigestBusinessTest extends ScheduledBusinessTest {
   @Test
   void shouldSendNoneOfTheFixtureDaysToday() {
     // given
+    daysBack = 4;
     setClock("2026-12-23T12:00:00Z");
 
     // when

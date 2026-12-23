@@ -37,15 +37,17 @@ abstract class ScheduledBusinessTest {
 
   protected StandInSlack slack;
   protected MovableClock clock;
+  protected int daysBack;
   private TestDatabase database;
 
   @BeforeEach
-  void startAtNoonOnADayAfterAReadyOne() {
+  void startAtNoonOnTheDayAfterAReadyOne() {
     SharedWireMock.server().resetAll();
     anthropic.delayEveryReply(Duration.ZERO);
     slack = StandInSlack.start();
     database = SharedPostgres.newDatabase();
-    clock = new MovableClock(Instant.parse("2026-02-07T12:00:00Z"));
+    clock = new MovableClock(Instant.parse("2026-02-04T12:00:00Z"));
+    daysBack = 1;
   }
 
   @AfterEach
@@ -58,15 +60,16 @@ abstract class ScheduledBusinessTest {
     clock.advance(Duration.between(clock.instant(), Instant.parse(time)));
   }
 
-  protected StartedNewsdesk startWithSlack() {
-    return start(SLACK_ON);
+  protected StartedNewsdesk startWithSlack(String... settings) {
+    return start(Stream.concat(Stream.of(SLACK_ON), Stream.of(settings)).toArray(String[]::new));
   }
 
   protected StartedNewsdesk start(String... settings) {
     var often =
         Stream.of(
             "--application.schedule.sendDailyDigest.initial-delay=PT0S",
-            "--application.schedule.sendDailyDigest.fixed-delay=PT0.05S");
+            "--application.schedule.sendDailyDigest.fixed-delay=PT0.05S",
+            "--newsdesk.slack.days-back=" + daysBack);
     var started =
         StartedNewsdesk.start(
             database,

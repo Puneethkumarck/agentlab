@@ -32,7 +32,7 @@ final class DigestBlocks {
   private static final int MAX_NAME_CHARS = 100;
   private static final int ROOM_FOR_THE_REST = 30;
   private static final int ROOM_FOR_GAPS = 200;
-  private static final String GAPS = "Some news of this day may be missing. Feeds with a gap: ";
+  private static final String GAPS = "Some news of this day may be missing. ";
   private static final String BETWEEN = " · ";
   private static final String CUT = "…";
   private static final Pattern WEB_ADDRESS =
@@ -45,6 +45,14 @@ final class DigestBlocks {
     return switch (message) {
       case DigestMessage.Stories _ -> "Stablecoin news of " + day;
       case DigestMessage.NoNews _ -> "No stablecoin news on " + day + ".";
+      case DigestMessage.TooManyGaps _ ->
+          "No digest of " + day + ": too much of its news is missing.";
+      case DigestMessage.GivenUp _ ->
+          "No digest of "
+              + day
+              + ": the news desk gave up after several attempts. Type /digest "
+              + message.newsDay()
+              + " to ask for it.";
     };
   }
 
@@ -52,6 +60,9 @@ final class DigestBlocks {
     return switch (message) {
       case DigestMessage.Stories stories -> blocksOf(stories);
       case DigestMessage.NoNews noNews -> List.of(section(plain(lineOf(noNews))));
+      case DigestMessage.TooManyGaps tooMany ->
+          List.of(section(plain(title(tooMany) + " " + feedsOf(tooMany))));
+      case DigestMessage.GivenUp givenUp -> List.of(section(plain(title(givenUp))));
     };
   }
 
@@ -74,7 +85,12 @@ final class DigestBlocks {
   }
 
   private static String gapsOf(DigestMessage message) {
-    return GAPS + cut(String.join(", ", message.feedsWithGap()), MAX_SECTION_CHARS - ROOM_FOR_GAPS);
+    return GAPS + feedsOf(message);
+  }
+
+  private static String feedsOf(DigestMessage message) {
+    return "Feeds with a gap: "
+        + cut(String.join(", ", message.feedsWithGap()), MAX_SECTION_CHARS - ROOM_FOR_GAPS);
   }
 
   private static List<LayoutBlock> blocksOf(Story story) {

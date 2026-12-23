@@ -20,6 +20,7 @@ import java.util.UUID;
 
 import jakarta.annotation.PostConstruct;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 @Slf4j
@@ -47,6 +48,10 @@ public class DigestMessageHandler {
     };
   }
 
+  public DigestMessageResult postLine(DigestMessage line, MessageStarter startedBy) {
+    return post(line, startedBy, null);
+  }
+
   @PostConstruct
   void endInterrupted() {
     var interrupted = records.endInterrupted();
@@ -55,20 +60,22 @@ public class DigestMessageHandler {
     }
   }
 
-  private DigestMessageResult post(DigestMessage message, MessageStarter startedBy, RunId runId) {
+  private DigestMessageResult post(
+      DigestMessage message, MessageStarter startedBy, @Nullable RunId runId) {
     var record =
         new MessageRecord(UUID.randomUUID(), message.newsDay(), channel.id(), startedBy, runId);
     if (!begins(record)) {
       return new DigestMessageResult.SentBefore();
     }
     var posting = posted(message);
-    logProblem(runId, posting);
+    logEnding(record, posting);
     try {
       records.end(record.id(), posting);
     } catch (RuntimeException failure) {
       log.error(
-          "The digest message of run {} ended {}, which was not recorded",
-          runId,
+          "The digest message of {}, run {}, ended {}, which was not recorded",
+          record.newsDay(),
+          runOf(record),
           posting.status(),
           failure);
     }
@@ -85,16 +92,28 @@ public class DigestMessageHandler {
     };
   }
 
-  private static void logProblem(RunId runId, Posting posting) {
+  private static String runOf(MessageRecord record) {
+    var runId = record.runId();
+    return runId == null ? "none" : runId.toString();
+  }
+
+  private static void logEnding(MessageRecord record, Posting posting) {
     switch (posting) {
-      case Posting.Sent _ -> log.info("Digest message of run {} sent", runId);
+      case Posting.Sent _ ->
+          log.info("Digest message of {}, run {}, sent", record.newsDay(), runOf(record));
       case Posting.Refused(var reason, _) ->
-          log.error("{} Digest message of run {}: {}", ErrorCodes.SLACK_REFUSED, runId, reason);
+          log.error(
+              "{} Digest message of {}, run {}: {}",
+              ErrorCodes.SLACK_REFUSED,
+              record.newsDay(),
+              runOf(record),
+              reason);
       case Posting.Unknown(var reason, _) ->
           log.error(
-              "{} The outcome of the digest message of run {} is unknown, and it is not sent again: {}",
+              "{} The outcome of the digest message of {}, run {}, is unknown, and it is not sent again: {}",
               ErrorCodes.SLACK_OUTCOME_UNKNOWN,
-              runId,
+              record.newsDay(),
+              runOf(record),
               reason);
     }
   }

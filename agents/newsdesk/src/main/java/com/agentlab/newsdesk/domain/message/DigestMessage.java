@@ -19,6 +19,19 @@ public sealed interface DigestMessage {
     }
   }
 
+  record TooManyGaps(LocalDate newsDay, List<String> feedsWithGap) implements DigestMessage {
+    public TooManyGaps {
+      feedsWithGap = List.copyOf(feedsWithGap);
+    }
+  }
+
+  record GivenUp(LocalDate newsDay) implements DigestMessage {
+    @Override
+    public List<String> feedsWithGap() {
+      return List.of();
+    }
+  }
+
   record NoNews(LocalDate newsDay, List<String> feedsWithGap) implements DigestMessage {
 
     public NoNews {

@@ -182,4 +182,18 @@ class MessageRecordRepositoryAdapterIntegrationTest extends NewsdeskIntegrationT
       assertThat(begun).extracting(Future::resultNow).filteredOn(begins -> begins).hasSize(1);
     }
   }
+
+  @Test
+  void shouldCountALineWithoutARunAsSent() {
+    // given
+    var line =
+        new MessageRecord(UUID.randomUUID(), MESSAGE.newsDay(), "C1", MessageStarter.JOB, null);
+
+    // when
+    var begun = messages.beginUnlessSent(line);
+
+    // then
+    assertThat(begun).isTrue();
+    assertThat(messages.isSent(MESSAGE.newsDay())).isTrue();
+  }
 }
