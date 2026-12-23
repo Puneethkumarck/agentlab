@@ -5,6 +5,7 @@ import com.agentlab.platform.eval.EvalCase;
 import com.agentlab.platform.eval.EvalTarget;
 import com.agentlab.platform.run.ModelPrice;
 import com.agentlab.platform.run.TokenUsage;
+import com.agentlab.platform.slack.test.StandInSlack;
 import com.agentlab.repodesk.application.config.RepodeskProperties.Screening;
 import com.agentlab.repodesk.domain.answer.Question;
 import com.agentlab.repodesk.domain.answer.SlackThread;
@@ -13,7 +14,6 @@ import com.agentlab.repodesk.domain.answer.Writer;
 import com.agentlab.repodesk.domain.channel.Screener;
 import com.agentlab.repodesk.domain.exceptions.ScreeningFailedException;
 import com.agentlab.repodesk.test.eval.EarlierMessages.Line;
-import com.agentlab.repodesk.test.slack.StandInSlack;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

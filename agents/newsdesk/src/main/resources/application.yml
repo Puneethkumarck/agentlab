@@ -42,6 +42,10 @@ agentlab:
     p95: 180s
 
 newsdesk:
+  slack:
+    # The ID (C...) of the one channel that gets digest messages and takes the command. Slack is on
+    # when it and both tokens below are set.
+    channel: ${NEWSDESK_SLACK_CHANNEL:}
   prompts:
     relevance-rule: v4
     ranking-rule: v2
@@ -139,5 +143,14 @@ newsdesk:
     max-gap-share: 0.5
 
 application:
+  # The timings and the address of Slack come from platform-slack (SlackProperties).
+  slack:
+    # An app-level token (xapp-) with connections:write, and the bot token (xoxb-). See README.md.
+    # The news desk's own app: on another agent's, the two would take each other's events.
+    app-token: ${NEWSDESK_SLACK_APP_TOKEN:}
+    bot-token: ${NEWSDESK_SLACK_BOT_TOKEN:}
+    variable-prefix: NEWSDESK_
+    # Without Slack, or with a setting missing, the HTTP API works all the same.
+    optional: true
   api:
     error-docs-url: https://github.com/Puneethkumarck/agentlab/blob/main/agents/newsdesk/ERRORS.md

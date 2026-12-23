@@ -1,5 +1,6 @@
 package com.agentlab.repodesk;
 
+import static com.agentlab.platform.slack.test.SlackAction.acknowledged;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.CHANNEL;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.MESSAGE;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.OTHER_MESSAGE;
@@ -9,7 +10,6 @@ import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.mentionInTh
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.reaction;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.reactionRemoved;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.threadMessage;
-import static com.agentlab.repodesk.test.slack.SlackAction.acknowledged;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 

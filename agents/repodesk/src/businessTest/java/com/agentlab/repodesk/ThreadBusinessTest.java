@@ -12,7 +12,7 @@ import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.threadMessa
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
-import com.agentlab.repodesk.test.slack.StandInSlack;
+import com.agentlab.platform.slack.test.StandInSlack;
 
 import java.util.List;
 import java.util.Map;

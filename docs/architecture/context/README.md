@@ -14,6 +14,7 @@ flowchart TB
     REPO["Slack agent<br/>[Module: agents/repodesk]<br/>Tool loop"]:::module
     NEWS["News desk<br/>[Module: agents/newsdesk]<br/>Workflow"]:::module
   end
+  SLACK["platform-slack<br/>[Module: Java library]<br/>Line to Slack, calls, escaping"]:::module
   CORE["platform-core<br/>[Module: Java library]<br/>Runs a model within limits"]:::module
   CP["Checkpoints<br/>[Planned: ADR-0004]<br/>Resume a long run"]:::planned
   LLM["Model provider<br/>[External system]"]:::external
@@ -23,6 +24,8 @@ flowchart TB
   RES -- "Prompt, tools,<br/>answer rules" --> CORE
   REPO -- "Prompt, tools,<br/>answer rules" --> CORE
   NEWS -- "Stage input,<br/>output rules" --> CORE
+  REPO -- "Replies" --> SLACK
+  SLACK -- "Events" --> REPO
   CORE -- "Guarded calls" --> LLM
   CORE -- "Spans, logs, metrics" --> OBS
   CORE -. "State of a run (planned)" .-> CP
@@ -36,11 +39,12 @@ flowchart TB
 | Solid arrow | Data moves this way, not a code dependency |
 | Dotted arrow | Planned flow |
 
-## The three modules
+## The four modules
 
 | Module | What it gives | Used when |
 | --- | --- | --- |
 | `platform-core` | Run limits, guards, model access with retries and fallback, typed answers, prompts, tool errors, cost and telemetry ([inside](l3-platform-core.md)) | In production |
+| `platform-slack` | A connection to Slack that renews itself, calls with their retries, and escaped text. The agent brings a `SlackListener` that decides what an event means | In production, by agents in Slack |
 | `platform-test` | ArchUnit and test-shape rules, stubs and recordings of model replies, one shared WireMock and Postgres | In tests |
 | `platform-eval` | Eval cases from YAML, graders, a pass-rate gate, a cost cap, result tables, and a judge for "is this backed by its sources?" | In paid evals |
 

@@ -10,9 +10,9 @@ import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.PARENT;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.threadMessage;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agentlab.platform.slack.test.StandInSlack;
 import com.agentlab.repodesk.test.github.GitHubCall;
 import com.agentlab.repodesk.test.github.StandInGitHub;
-import com.agentlab.repodesk.test.slack.StandInSlack;
 
 import java.util.List;
 import java.util.Map;

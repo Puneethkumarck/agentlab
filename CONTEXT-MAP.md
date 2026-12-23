@@ -2,7 +2,7 @@
 
 ## Contexts
 
-- [Platform](./platform-core/CONTEXT.md): the words every agent shares (run, step, budget), used by `platform-core`, `platform-test` and `platform-eval`
+- [Platform](./platform-core/CONTEXT.md): the words every agent shares (run, step, budget), used by `platform-core`, `platform-test`, `platform-eval` and `platform-slack`
 - [Research assistant](./agents/research/CONTEXT.md): agent 1, answers one factual question from public sources and cites them
 
 - [Stablecoin news desk](./agents/newsdesk/CONTEXT.md): agent 2, turns one captured day of news feeds into a digest of stories about stablecoins and AI agents that handle money, built as six variants

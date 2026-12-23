@@ -6,12 +6,12 @@ import com.agentlab.platform.eval.EvalDatasets;
 import com.agentlab.platform.eval.EvalRunner;
 import com.agentlab.platform.eval.Grader;
 import com.agentlab.platform.eval.test.support.SavedRun;
+import com.agentlab.platform.slack.test.StandInSlack;
 import com.agentlab.repodesk.application.config.RepodeskProperties;
 import com.agentlab.repodesk.domain.channel.Screener;
 import com.agentlab.repodesk.test.eval.AnswerBars.Bar;
 import com.agentlab.repodesk.test.github.RepositoryCopy;
 import com.agentlab.repodesk.test.github.StandInGitHub;
-import com.agentlab.repodesk.test.slack.StandInSlack;
 
 import lombok.extern.slf4j.Slf4j;
 

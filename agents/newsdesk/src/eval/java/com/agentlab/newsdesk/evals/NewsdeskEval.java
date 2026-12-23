@@ -1,6 +1,7 @@
 package com.agentlab.newsdesk.evals;
 
 import com.agentlab.newsdesk.NewsdeskApplication;
+import com.agentlab.newsdesk.application.config.NewsChannelProperties;
 import com.agentlab.newsdesk.domain.digest.DigestEngine;
 import com.agentlab.newsdesk.domain.label.LabelSheetRepository;
 import com.agentlab.newsdesk.domain.newsday.NewsDayProvider;
@@ -42,6 +43,7 @@ public final class NewsdeskEval {
                 .run(
                     postgres.arguments(
                         "--server.port=0",
+                        NewsChannelProperties.WITHOUT_SLACK,
                         "--management.otlp.metrics.export.enabled=false",
                         "--spring.ai.model.chat=anthropic",
                         "--newsdesk.corpus.directory=" + plan.corpus()))) {

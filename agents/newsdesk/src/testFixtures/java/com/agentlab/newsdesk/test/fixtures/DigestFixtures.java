@@ -6,21 +6,25 @@ import static lombok.AccessLevel.PRIVATE;
 import com.agentlab.newsdesk.api.model.CitationResponse;
 import com.agentlab.newsdesk.api.model.StoryResponse;
 import com.agentlab.newsdesk.domain.digest.Category;
+import com.agentlab.newsdesk.domain.digest.Digest;
 import com.agentlab.newsdesk.domain.digest.DigestRun;
 import com.agentlab.newsdesk.domain.digest.DraftDigest;
 import com.agentlab.newsdesk.domain.digest.DraftStory;
+import com.agentlab.newsdesk.domain.digest.Story;
 import com.agentlab.newsdesk.domain.digest.StoryGroup;
 import com.agentlab.newsdesk.domain.digest.StoryText;
 import com.agentlab.newsdesk.domain.digest.Topic;
 import com.agentlab.newsdesk.domain.digest.Vote;
 import com.agentlab.newsdesk.domain.digest.Vote.Answer;
 import com.agentlab.newsdesk.domain.newsday.FeedItem;
+import com.agentlab.newsdesk.domain.newsday.ItemLink;
 import com.agentlab.newsdesk.domain.newsday.NewsDay;
 import com.agentlab.newsdesk.domain.newsday.NewsDayState;
 import com.agentlab.platform.run.RunId;
 
 import lombok.NoArgsConstructor;
 
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -143,6 +147,33 @@ public final class DigestFixtures {
                 "{\"story\":%d,\"topics\":[\"STABLECOIN\"],\"summary\":\"A bank moved money.\"}"
                     ::formatted)
             .toArray(String[]::new));
+  }
+
+  public static String writtenAs(String summary) {
+    return grouped(
+        "{\"story\":1,\"topics\":[\"STABLECOIN\"],\"summary\":\"%s\"}".formatted(summary));
+  }
+
+  public static Digest digestOf(int storiesNotShown, Story... stories) {
+    return new Digest(List.of(stories), storiesNotShown, false);
+  }
+
+  public static Story storyLinking(String summary, String... links) {
+    return new Story(
+        Category.REGULATION,
+        List.of(Topic.STABLECOIN, Topic.ONCHAIN_PAYMENTS),
+        summary,
+        Arrays.stream(links)
+            .map(link ->
+                new FeedItem(
+                    1,
+                    "tollgate",
+                    new ItemLink(link),
+                    "Title <!here>",
+                    "Teaser",
+                    null,
+                    Instant.EPOCH))
+            .toList());
   }
 
   public static StoryResponse storyOf(NewsDayState state, String summary, int... items) {

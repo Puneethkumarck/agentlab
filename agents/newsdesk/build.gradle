@@ -6,6 +6,7 @@ description = 'Agent 2: stablecoin news desk (one digest, built six ways).'
 
 dependencies {
   implementation project(':platform-core')
+  implementation project(':platform-slack')
   implementation libs.spring.boot.starter.webmvc
   implementation libs.spring.boot.starter.validation
   implementation libs.spring.boot.starter.actuator
@@ -32,6 +33,7 @@ dependencies {
   testFixturesApi project(':platform-eval')
   testFixturesApi testFixtures(project(':platform-eval'))
   testFixturesApi testFixtures(project(':platform-core'))
+  testFixturesApi testFixtures(project(':platform-slack'))
   testFixturesApi libs.spring.boot.starter.webmvc.test
 }
 
@@ -64,6 +66,13 @@ tasks.withType(Test).configureEach {
     'DATABASE_POOL_SIZE',
     'DATABASE_USERNAME',
     'DATABASE_PASSWORD'
+  ]
+  .each { environment.remove(it) }
+  // Nor at the owner's Slack: a test would take the commands of the running news desk.
+  [
+    'NEWSDESK_SLACK_APP_TOKEN',
+    'NEWSDESK_SLACK_BOT_TOKEN',
+    'NEWSDESK_SLACK_CHANNEL'
   ]
   .each { environment.remove(it) }
   inputs.dir('fixture-days').withPathSensitivity(PathSensitivity.RELATIVE)

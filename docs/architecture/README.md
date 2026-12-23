@@ -1,6 +1,6 @@
 # Platform architecture
 
-How `platform-core`, `platform-test` and `platform-eval` fit together, and how an agent plugs into them. It is for someone who is learning to build agents, or who adds one here.
+How `platform-core`, `platform-test`, `platform-eval` and `platform-slack` fit together, and how an agent plugs into them. It is for someone who is learning to build agents, or who adds one here.
 
 **State:** what is on `main` on 2026-12-21. Everything drawn was read from the code; planned parts are marked *planned*. The words are those of the [platform's glossary](../../platform-core/CONTEXT.md).
 

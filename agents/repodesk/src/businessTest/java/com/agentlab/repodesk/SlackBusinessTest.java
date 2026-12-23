@@ -1,5 +1,6 @@
 package com.agentlab.repodesk;
 
+import static com.agentlab.platform.slack.test.SlackAction.unreacted;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.MESSAGES_PATH;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.findsNothing;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.CHANNEL;
@@ -8,11 +9,12 @@ import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.PARENT;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.WORKING;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.mention;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.mentionInThread;
-import static com.agentlab.repodesk.test.slack.SlackAction.unreacted;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 
 import com.agentlab.platform.guard.Fence;
+import com.agentlab.platform.slack.test.SlackAction;
+import com.agentlab.platform.slack.test.StandInSlack;
 import com.agentlab.platform.test.postgres.SharedPostgres;
 import com.agentlab.platform.test.postgres.TestDatabase;
 import com.agentlab.platform.test.wiremock.AnthropicStubs;
@@ -20,8 +22,6 @@ import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.repodesk.test.config.MovableClock;
 import com.agentlab.repodesk.test.config.StandIns;
 import com.agentlab.repodesk.test.github.StandInGitHub;
-import com.agentlab.repodesk.test.slack.SlackAction;
-import com.agentlab.repodesk.test.slack.StandInSlack;
 import com.agentlab.repodesk.test.slack.WorkThreads;
 import com.agentlab.repodesk.test.typesafe.JevStubs;
 

@@ -1,5 +1,8 @@
 package com.agentlab.repodesk;
 
+import static com.agentlab.platform.slack.test.SlackAction.acknowledged;
+import static com.agentlab.platform.slack.test.SlackAction.reacted;
+import static com.agentlab.platform.slack.test.SlackAction.replied;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.findsNothing;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.readsFile;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.CHANNEL;
@@ -9,13 +12,10 @@ import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.mention;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.question;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.reaction;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.threadMessage;
-import static com.agentlab.repodesk.test.slack.SlackAction.acknowledged;
-import static com.agentlab.repodesk.test.slack.SlackAction.reacted;
-import static com.agentlab.repodesk.test.slack.SlackAction.replied;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.agentlab.repodesk.test.slack.SlackAction;
-import com.agentlab.repodesk.test.slack.StandInSlack;
+import com.agentlab.platform.slack.test.SlackAction;
+import com.agentlab.platform.slack.test.StandInSlack;
 
 import java.time.Duration;
 import java.util.List;

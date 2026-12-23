@@ -264,6 +264,7 @@ agents/
   coach/            agent 5, study coach
 platform-core/      runs, budgets, guards, model access, telemetry
 platform-eval/      eval runner, graders and groundedness judge
+platform-slack/     the line to Slack, calls with retries and escaping, for agents in Slack
 platform-test/      ArchUnit rules, model stubs and recordings, shared Postgres
 observability/      Grafana dashboard and alert rules
 openspec/           specs of current behaviour, and past changes

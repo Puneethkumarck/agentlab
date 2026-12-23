@@ -14,9 +14,9 @@ import static com.agentlab.repodesk.test.github.StandInGitHub.BLOB;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
+import com.agentlab.platform.slack.test.SlackAction;
+import com.agentlab.platform.slack.test.StandInSlack;
 import com.agentlab.repodesk.test.github.GitHubCall;
-import com.agentlab.repodesk.test.slack.SlackAction;
-import com.agentlab.repodesk.test.slack.StandInSlack;
 
 import java.util.List;
 import java.util.Map;

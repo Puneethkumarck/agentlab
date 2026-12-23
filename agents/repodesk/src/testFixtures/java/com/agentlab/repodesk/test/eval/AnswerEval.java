@@ -12,12 +12,12 @@ import com.agentlab.platform.eval.test.support.JudgeFactory;
 import com.agentlab.platform.eval.test.support.RecordingChatModel;
 import com.agentlab.platform.eval.test.support.SavedRun;
 import com.agentlab.platform.model.AgentModelProperties;
+import com.agentlab.platform.slack.test.StandInSlack;
 import com.agentlab.repodesk.application.config.RepodeskProperties;
 import com.agentlab.repodesk.domain.channel.MentionHandler;
 import com.agentlab.repodesk.test.eval.AnswerBars.Bar;
 import com.agentlab.repodesk.test.github.RepositoryCopy;
 import com.agentlab.repodesk.test.github.StandInGitHub;
-import com.agentlab.repodesk.test.slack.StandInSlack;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import lombok.extern.slf4j.Slf4j;

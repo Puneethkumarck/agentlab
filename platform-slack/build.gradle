@@ -1,0 +1,18 @@
+description = 'Slack for agents: a Socket Mode connection that renews itself, Web API calls with their retries, ' +
+    'and escaping. An agent sets application.slack and defines a SlackListener bean, which decides what an event ' +
+    'means; without one there is no connection, only the client and the calls (SlackAutoConfiguration).'
+
+dependencies {
+  api libs.slack.api.client
+  api libs.spring.boot.autoconfigure
+  api 'io.micrometer:micrometer-core'
+  // The WebSocket backend the Slack client is told to use; it brings none itself.
+  implementation libs.java.websocket
+  annotationProcessor libs.spring.boot.configuration.processor
+
+  testImplementation project(':platform-test')
+  testFixturesApi libs.wiremock.standalone
+  testFixturesApi libs.awaitility
+  testFixturesApi libs.java.websocket
+  testFixturesApi libs.jackson.databind
+}

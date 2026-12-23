@@ -1,6 +1,7 @@
 package com.agentlab.newsdesk;
 
 import com.agentlab.newsdesk.application.label.LabelCommand;
+import com.agentlab.platform.slack.SlackAutoConfiguration;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -11,6 +12,9 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 
 @Slf4j
 public final class LabelTool {
+
+  private static final String WITHOUT_SLACK =
+      "--spring.autoconfigure.exclude=" + SlackAutoConfiguration.class.getName();
 
   private LabelTool() {}
 
@@ -23,7 +27,7 @@ public final class LabelTool {
         new SpringApplicationBuilder(NewsdeskApplication.class)
             .web(WebApplicationType.NONE)
             .lazyInitialization(true)
-            .run()) {
+            .run(WITHOUT_SLACK)) {
       var result = context.getBean(LabelCommand.class).run(List.of(args));
       result.lines().forEach(log::info);
       return result.succeeded();
