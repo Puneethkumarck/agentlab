@@ -305,9 +305,39 @@ groups:
         labels: { severity: critical }
         annotations:
           summary: >-
-            {{ $$labels.agent }} has had no connection to Slack for 3 minutes, so it sees no questions. Look for "Not connected to Slack" in its log.
+            {{ $$labels.agent }} has had no connection to Slack for 3 minutes, so it sees no questions or commands. Look for "Not connected to Slack" in its log.
           __dashboardUid__: agentlab-agents
           __panelId__: "37"
+      - uid: agentlab-daily-message
+        title: No daily message for 3 days
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange: { from: 2937600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                (time() - max by (agent) (agentlab_digest_last_daily_seconds) > bool 259200) * on (agent) (count_over_time((max by (agent) (agentlab_slack_connected))[3d:1h]) >= bool 24) * on (agent) (count by (agent) (last_over_time(agentlab_slack_connected[30d] offset 3d)) > bool 0)
+          - refId: B
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: >-
+            No daily message of {{ $$labels.agent }} went out for 3 days, though Slack was set up. Look for AGL-NWS in its log, and check that new captures arrive in the corpus folder.
+          __dashboardUid__: agentlab-agents
+          __panelId__: "61"
       - uid: agentlab-log-errors
         title: Errors in the log
         condition: B

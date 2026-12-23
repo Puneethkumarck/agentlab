@@ -36,11 +36,15 @@ class NewsdeskComposeTest {
   }
 
   @Test
-  void shouldHoldOnlyTheAnthropicKeyPostgresAndTheOtlpSettings() {
+  void shouldHoldOnlyItsKeysSlackSettingsPostgresAndTheOtlpSettings() {
     // given
     var expected =
         Map.of(
             "ANTHROPIC_API_KEY", "${ANTHROPIC_API_KEY:-}",
+            "NEWSDESK_SLACK_APP_TOKEN", "${NEWSDESK_SLACK_APP_TOKEN:-}",
+            "NEWSDESK_SLACK_BOT_TOKEN", "${NEWSDESK_SLACK_BOT_TOKEN:-}",
+            "NEWSDESK_SLACK_CHANNEL", "${NEWSDESK_SLACK_CHANNEL:-}",
+            "NEWSDESK_CORPUS_DIR", "/corpus",
             "DATABASE_HOST", "postgres",
             "DATABASE_PASSWORD", "${DATABASE_PASSWORD:-agentlab}",
             "AGENTLAB_OTLP_ENABLED", "true",
@@ -51,6 +55,25 @@ class NewsdeskComposeTest {
 
     // then
     assertThat(environment).isEqualTo(expected);
+  }
+
+  @Test
+  void shouldReadOnlyTheCapturesOfTheNamedCorpusOrTheFixtureDays() {
+    // given
+    var expected =
+        Map.of(
+            "type", "bind",
+            "source", "${NEWSDESK_CORPUS_DIR:-./agents/newsdesk/fixture-days}/captures",
+            "target", "/corpus/captures",
+            "read_only", true,
+            "bind", Map.of("create_host_path", false));
+
+    // when
+    var volumes = YAML.convertValue(SERVICE.get("volumes"), List.class);
+
+    // then
+    assertThat(volumes).isEqualTo(List.of(expected));
+    assertThat(Path.of("fixture-days/captures")).isDirectory();
   }
 
   @Test
