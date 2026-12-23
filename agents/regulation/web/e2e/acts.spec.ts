@@ -31,3 +31,11 @@ test("keeps an unknown address below the API an error of the agent", async ({ re
   expect(reply.status()).toBe(404);
   expect(await reply.json()).toMatchObject({ code: "AGL-REG-0003" });
 });
+
+test("lets no browser keep the page of an older agent", async ({ request }) => {
+  const reply = await request.get("/");
+
+  expect(reply.headers()["cache-control"]).toBe("no-cache");
+  // Every file in the jar carries the same date, so an old page would pass for the current one.
+  expect(reply.headers()["last-modified"]).toBeUndefined();
+});

@@ -1,6 +1,8 @@
 # Build context: the repository root (the service compiles platform-core). See compose.yaml.
 
 FROM eclipse-temurin:25-jdk-noble@sha256:0538ad255ad3893e3598b0b46f0314ae258481d483428c28f0ec3743602ac210 AS build
+# The page is built with Node, which needs this library; pnpm brings the Node itself.
+RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 && rm -rf /var/lib/apt/lists/*
 WORKDIR /workspace
 COPY . .
 RUN --mount=type=cache,target=/root/.gradle \
