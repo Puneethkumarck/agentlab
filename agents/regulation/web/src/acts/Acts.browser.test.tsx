@@ -90,8 +90,9 @@ test("shows the code when the agent refuses", async () => {
   await expect
     .element(page.getByRole("alert"))
     .toHaveTextContent(
-      "The agent has a fault (AGL-REG-0004), and its log says which. To try again, reload the page.",
+      "The acts could not be loaded (AGL-REG-0004). To try again, reload the page.",
     );
+  await expect.element(page.getByRole("alert").getByRole("link")).toHaveTextContent("AGL-REG-0004");
   await expectAccessible(page);
 });
 

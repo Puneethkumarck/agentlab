@@ -55,7 +55,11 @@ export const answeredReply = (changes: Partial<Answered["answer"]> = {}): Run =>
     outsideAct: null,
   });
 
-export const endedReply = (outcome: string, errorCode: string): Ended =>
+export const endedReply = (
+  outcome: string,
+  errorCode: string,
+  changes: Partial<Pick<Ended, "missingPart" | "outsideAct">> = {},
+): Ended =>
   endedShape.parse({
     outcome,
     errorCode,
@@ -63,4 +67,5 @@ export const endedReply = (outcome: string, errorCode: string): Ended =>
     answer: null,
     missingPart: null,
     outsideAct: null,
+    ...changes,
   });

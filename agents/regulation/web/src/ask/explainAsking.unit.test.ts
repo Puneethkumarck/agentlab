@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 
 import type { Failure } from "../shared/api/read";
 import { endedReply } from "../test/runReply";
-import { explainEnding, explainFailure } from "./explainAsking";
+import { explainEnding, explainFailure, missingIn } from "./explainAsking";
 
 const LIST = readFileSync(new URL("../../../ERRORS.md", import.meta.url), "utf8");
 const CODES = Array.from(LIST.matchAll(/^\| <a id="[a-z0-9-]+"><\/a>(\S+) \|/gm), ([, code]) =>
@@ -50,13 +50,10 @@ test("gives an ending with an unknown code the general sentence", () => {
   );
 });
 
-test("names the missing part when no outside act is why", () => {
-  const sentence = explainEnding({
-    ...endedReply("NOT_FOUND", "AGL-REG-0005"),
-    missingPart: "the rules on interest",
-  });
-
-  expect(sentence).toBe(
-    "The laws held here do not answer the whole question (AGL-REG-0005).\nWhat is missing: the rules on interest",
+test("names only the missing part when no outside act is why", () => {
+  const missing = missingIn(
+    endedReply("NOT_FOUND", "AGL-REG-0005", { missingPart: "the rules on interest" }),
   );
+
+  expect(missing).toBe("\nWhat is missing: the rules on interest");
 });

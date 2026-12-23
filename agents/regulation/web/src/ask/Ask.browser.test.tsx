@@ -287,25 +287,51 @@ test("says why a run ended without an answer, and links the code", async () => {
   await expectAccessible(page);
 });
 
-test("names the missing part and the outside act, as text", async () => {
-  const reply = {
-    ...endedReply("NOT_FOUND", "AGL-REG-0005"),
-    missingPart: "the <b>fee</b>, see AGL-REG-0001",
-    outsideAct: "Bell Act <i>1999</i>",
-  };
-  answerWith(() => HttpResponse.json(reply));
+test("names the missing part and the outside act, and says what to do", async () => {
+  const missing = { missingPart: "the <b>fee</b>", outsideAct: "Bell Act <i>1999</i>" };
+  answerWith(() => HttpResponse.json(endedReply("NOT_FOUND", "AGL-REG-0005", missing)));
   const { page, ask, question, button } = await renderAsk();
   await question.fill("Bells?");
 
   await button.click();
 
-  const status = ask.getByRole("status");
   await expect
-    .element(status)
+    .element(ask.getByRole("status"))
     .toHaveTextContent(
-      "The laws held here do not answer the whole question (AGL-REG-0005). What is missing: the <b>fee</b>, see AGL-REG-0001 A law that is not held here may say it: Bell Act <i>1999</i>",
+      "The laws held here do not answer the whole question (AGL-REG-0005). Ask again without the missing part, or look for that part elsewhere. What is missing: the <b>fee</b> A law that is not held here may say it: Bell Act <i>1999</i>",
     );
-  expect(status.getByRole("link").elements()).toHaveLength(1);
+  await expectAccessible(page);
+});
+
+test("shows an unknown code, and links no code of the model's own words", async () => {
+  const missing = { missingPart: "the fee, see AGL-REG-0102" };
+  answerWith(() => HttpResponse.json(endedReply("LOST", "NEW-1", missing)));
+  const { page, ask, question, button } = await renderAsk();
+  await question.fill("Bells?");
+
+  await button.click();
+
+  await expect
+    .element(ask.getByRole("status"))
+    .toHaveTextContent(
+      "The agent ended without an answer (NEW-1). Ask again, or put the question another way. What is missing: the fee, see AGL-REG-0102",
+    );
+  await expect.element(ask.getByRole("link")).not.toBeInTheDocument();
+  await expectAccessible(page);
+});
+
+test("shows the general sentence when a question fails with an unknown code", async () => {
+  answerWith(() => HttpResponse.json(refusalReply("AGL-REG-9999"), { status: 500 }));
+  const { page, ask, question, button } = await renderAsk();
+  await question.fill("Bells?");
+
+  await button.click();
+
+  await expect
+    .element(ask.getByRole("alert"))
+    .toHaveTextContent(
+      "The question failed (AGL-REG-9999). It may still have cost money. To try again, ask again.",
+    );
   await expectAccessible(page);
 });
 
