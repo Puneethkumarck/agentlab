@@ -6,6 +6,7 @@ Agent 4 answers one question about the law from the acts it holds. This page cov
 
 - **Untrusted in:** the question, and the text of the law, which is treated as data although a person chose the files. The US act is XML that names a schema and a style sheet; the parser fetches neither and resolves no external entity.
 - **Trusted:** the system prompt, the tool definitions, configuration, and the code that checks citations and writes the reply.
+- **The browser:** the web page sends only what a person types or chooses, and only to the agent. What comes back, the law, the model's words and an error, is untrusted text to the page. Other sites open in the same browser are outside the boundary.
 - **Out:** the HTTP response, logs, traces, metrics and the audit log.
 - **Not held:** no user accounts and no memory between questions. The database holds only public law. The model API key never enters a prompt.
 
@@ -26,9 +27,15 @@ Agent 4 answers one question about the law from the acts it holds. This page cov
 | Wider scope than asked | The model looks into an act that the question leaves out | The limit is applied in code. `look_up_term` may name one act, which can only narrow the limit. A reference into another act shows its address without the text. | `ActLimitBusinessTest`, `GraphLookupTest`, `OneSearchBusinessTest` |
 | Runaway cost | The model keeps looking things up | Limits on steps, tokens, time and repeated calls, and on the size of each result | `RunLimitsBusinessTest`, `RunTimeoutBusinessTest`, `OneSearchLimitsBusinessTest`, `LongProvisionBusinessTest` |
 | Data leaks | Personal data in a question reaches a log or a trace | The platform's guards and masking, as in the research assistant. The law itself passes both unchanged. | `CorpusGuardsTest`, and platform-core's own tests |
+| Code in a reply runs in the browser | An act, or an answer, holds a script, HTML or a `javascript:` address | The page shows every reply as text and makes a link only of an `http` or `https` address. The content security policy allows only the agent's own scripts and no inline ones. | `Acts.browser.test.tsx`, `webAddress.unit.test.ts`, `SecurityHeadersBusinessTest`, `closed.spec.ts` |
+| Another site tricks a person into a paid click | A page shows this one in a hidden frame under a button of its own | The policy and `X-Frame-Options` forbid every frame | `closed.spec.ts`, `SecurityHeadersBusinessTest` |
+| Another site asks questions itself | A page in the same browser sends a question to the agent | The API accepts JSON only, a browser asks the agent before it sends JSON for another site, and the agent never allows it | `SecurityHeadersBusinessTest` |
+| The page tells others where it runs | A click on an official text sends the page's address along | `Referrer-Policy: no-referrer`, and the same on each link | `SecurityHeadersBusinessTest` |
 
 ## Known limits
 
 - A valid citation proves that the model had the text, not that its claim follows from it. The reply shows both side by side, and the evals (#247) measure it.
 - The guards look for patterns. A reworded injection gets past them; it can spoil one answer, since the agent cannot change or send anything.
 - The endpoint has no login. Anyone who can reach the port can spend money on model calls, so it listens only on this machine in the local stack.
+- The browser's checks go by the name of a site. A hostile site can point its own name at this machine and then counts as the page's own site (DNS rebinding). It could then ask questions, which cost money, and read public law; there is nothing private to read. A login would stop it, or a list of the names the agent answers to.
+- A request too malformed for the web server to read gets the server's own short error page, without these headers. It holds nothing from the agent.

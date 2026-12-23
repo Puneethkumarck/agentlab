@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { otherSite } from "./otherSite";
+
 test("loads only files of its own, and nothing is blocked or missing", async ({
   page,
   baseURL,
@@ -33,21 +35,15 @@ test("loads only files of its own, and nothing is blocked or missing", async ({
 });
 
 test("shows itself in no frame of another site", async ({ page, baseURL }) => {
-  await page.route("http://localhost:1/", (route) =>
-    route.fulfill({
-      contentType: "text/html",
-      body: `<h1>Another site</h1><iframe title="agent" src="${baseURL}/"></iframe>`,
-    }),
-  );
-  const refusal = page.waitForEvent("console", {
-    predicate: (message) => message.text().includes("frame-ancestors"),
-    timeout: 10_000,
-  });
+  const site = await otherSite(`<iframe title="agent" src="${baseURL}/"></iframe>`);
+  const framed = page.waitForResponse(`${baseURL}/`);
 
-  await page.goto("http://localhost:1/");
+  await page.goto(site.url);
 
-  await refusal;
-  await expect(
-    page.frameLocator("iframe").getByRole("heading", { name: "Regulation assistant" }),
-  ).toHaveCount(0);
+  expect((await framed).status()).toBe(200);
+  // Chromium puts an error page of its own in the place of a page it may not frame.
+  await expect
+    .poll(() => page.frames().map((frame) => frame.url()))
+    .toEqual([site.url, "chrome-error://chromewebdata/"]);
+  site.close();
 });

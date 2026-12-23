@@ -15,12 +15,14 @@ import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -105,5 +107,30 @@ abstract class BusinessTest {
 
   protected ResponseEntity<ApiError> refused(HttpMethod method, String path) {
     return client.method(method).uri(path).retrieve().toEntity(ApiError.class);
+  }
+
+  protected ResponseEntity<String> reply(HttpMethod method, String path) {
+    return client.method(method).uri(path).retrieve().toEntity(String.class);
+  }
+
+  protected ResponseEntity<String> sendQuestion(MediaType type, String body) {
+    return client
+        .post()
+        .uri("/v1/questions")
+        .header(HttpHeaders.CONTENT_TYPE, type.toString())
+        .body(body.getBytes(StandardCharsets.UTF_8))
+        .retrieve()
+        .toEntity(String.class);
+  }
+
+  protected ResponseEntity<String> mayAskFrom(String site) {
+    return client
+        .options()
+        .uri("/v1/questions")
+        .header(HttpHeaders.ORIGIN, site)
+        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "content-type")
+        .retrieve()
+        .toEntity(String.class);
   }
 }
