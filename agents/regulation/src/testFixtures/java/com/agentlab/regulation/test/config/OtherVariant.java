@@ -115,8 +115,10 @@ public final class OtherVariant implements AutoCloseable {
     return search(words).body(SearchResponse.class);
   }
 
-  public ResponseEntity<ApiError> refusedActs() {
-    return client().get().uri("/v1/acts").retrieve().toEntity(ApiError.class);
+  public List<ResponseEntity<ApiError>> refusedReads() {
+    return List.of(
+        refusedSearch("lantern"),
+        client().get().uri("/v1/acts").retrieve().toEntity(ApiError.class));
   }
 
   public ActsResponse acts() {
