@@ -83,7 +83,10 @@ class PiiDetectorTest {
         Arguments.of("a@b.com,c@d.org", "[EMAIL],[EMAIL]"),
         Arguments.of("a@b@c.org", "a@[EMAIL]"),
         Arguments.of("é.a@b.com", "é[EMAIL]"),
-        Arguments.of("a@b.com.1", "[EMAIL].1"));
+        Arguments.of("a@b.com.1", "[EMAIL].1"),
+        Arguments.of("a@" + "1.".repeat(126) + "com", "[EMAIL]"),
+        Arguments.of("a@" + "b.".repeat(125) + "co.uk", "[EMAIL]"),
+        Arguments.of("a@" + "bc.".repeat(127) + "uk", "[EMAIL].uk"));
   }
 
   @ParameterizedTest

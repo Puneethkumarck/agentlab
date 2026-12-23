@@ -194,3 +194,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### Postgres refuses text that holds the character NUL
 
 #314, 2026-12-22. JSON may carry `\u0000`, and no request check stops it, so storing a question as `text` would have turned such a question into a server error on a path that worked before. The code review found it; no test had tried. When text from outside goes into a `text` or `jsonb` column for the first time, take the character out or refuse the request, and test with it. Not a check because no tool knows which text comes from outside.
+
+### A regular expression that reads text of any length needs a test with 60,000 characters and no space
+
+#330, 2026-12-23. `[class]+@` tries every start in a run, so its time grows with the square of the run: the email rule took 16 s for 64,000 letters, and its guard timed out on 4,001 in CI. `(?:\.[class]+)*` recurses once for each repeat and ends in a `StackOverflowError`. Start at the edge of the run with a lookbehind, add `\G` or an address that touches the last match is missed, and bound the repeated group. Compare the old and the new pattern on random text before trusting a rewrite. Not a check because no rule can tell which pattern reads text from outside. The bug first showed as one test that failed now and then in CI: read such a failure before calling it flaky.
