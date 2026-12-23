@@ -16,9 +16,11 @@ import com.agentlab.regulation.test.config.TestProperties;
 
 import java.util.concurrent.atomic.AtomicReference;
 
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -106,8 +108,9 @@ class EarlyQuestionBusinessTest extends BusinessTest {
     assertThat(new SavedRunRows(database).runs()).isZero();
   }
 
-  @Test
-  void shouldNotTellAnInvalidQuestionToTryAgain() {
+  @ParameterizedTest
+  @CsvSource({"' ',", QUESTION + ", my-run"})
+  void shouldNotTellAnInvalidQuestionToTryAgain(String question, @Nullable String savedRunId) {
     // given
     var early = new AtomicReference<ResponseEntity<ApiError>>();
 
@@ -115,7 +118,7 @@ class EarlyQuestionBusinessTest extends BusinessTest {
     OtherVariant.startOn(
             SharedPostgres.newDatabase(),
             "graph",
-            starting -> early.set(starting.refused(" ", null)))
+            starting -> early.set(starting.refused(question, savedRunId)))
         .close();
 
     // then

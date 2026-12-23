@@ -10,9 +10,11 @@
 
 ## Decisions
 
-**The controller asks `ApplicationAvailability`** before it hands the question over. Turning the database's "no data" error into a 503 was rejected: it covers one variant only, and it would hide a corpus that goes missing later. The local commands and the eval do not pass the controller, and run after the start anyway.
+**The question handler asks `ApplicationAvailability`** before it looks at the question's acts or at a saved run. Turning the database's "no data" error into a 503 was rejected: it covers some variants only, and it would hide a corpus that goes missing later. The local commands and the eval ask after the start, so the check never stops them.
 
-**The checks of the request's fields come first,** as everywhere, so a blank question is not told to try again. What the handler checks comes after: an act that is not held cannot be known before the laws are stored, and a `savedRunId` for a variant that saves no runs is refused on the next try.
+**What can be judged without the laws is judged first:** a blank question, or a `savedRunId` for a variant that saves no runs, is a 400 at once and is not told to try again. An act that is not held cannot be known yet, so it gets the 503.
+
+**Logged as information, with a message of its own.** The base standards log every 5xx as an error and replace its message with the status text. The agent's ADR-0005 records this departure.
 
 **`Retry-After: 5` is a constant.** Storing the laws takes seconds, and a client that is too early is told again.
 

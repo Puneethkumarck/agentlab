@@ -6,6 +6,7 @@ import com.agentlab.regulation.domain.answer.Question;
 import com.agentlab.regulation.domain.answer.SavedRun;
 import com.agentlab.regulation.domain.answer.SavedRunId;
 import com.agentlab.regulation.domain.answer.SavedRunRepository;
+import com.agentlab.regulation.domain.exceptions.LawsNotLoadedException;
 import com.agentlab.regulation.domain.exceptions.RunStillGoingException;
 import com.agentlab.regulation.domain.exceptions.SavedRunRefusedException;
 import com.agentlab.regulation.domain.exceptions.SavedRunTakenException;
@@ -14,6 +15,8 @@ import com.agentlab.regulation.domain.search.ProvisionLookup;
 import lombok.RequiredArgsConstructor;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.boot.availability.ApplicationAvailability;
+import org.springframework.boot.availability.ReadinessState;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -23,13 +26,17 @@ public class QuestionHandler {
   private final ProvisionLookup lookup;
   private final AnswerEngine engine;
   private final SavedRunRepository savedRuns;
+  private final ApplicationAvailability availability;
 
   public AnswerRun ask(Question question, @Nullable SavedRunId savedRunId) {
+    if (savedRunId != null && !engine.savesRuns()) {
+      throw SavedRunRefusedException.variantSavesNoRuns();
+    }
+    if (availability.getReadinessState() == ReadinessState.REFUSING_TRAFFIC) {
+      throw LawsNotLoadedException.of();
+    }
     if (savedRunId == null) {
       return start(question, null);
-    }
-    if (!engine.savesRuns()) {
-      throw SavedRunRefusedException.variantSavesNoRuns();
     }
     return savedRuns
         .find(savedRunId)

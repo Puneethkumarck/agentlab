@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 
 import com.agentlab.platform.run.RunId;
@@ -101,18 +100,6 @@ class QuestionHandlerTest {
     assertThat(thrown).isInstanceOf(LawsNotLoadedException.class);
     then(savedRuns).shouldHaveNoInteractions();
     then(lookup).shouldHaveNoInteractions();
-  }
-
-  @Test
-  void shouldNotTellAnIdThatCannotBeUsedToTryAgain() {
-    // given
-    lenient().when(availability.getReadinessState()).thenReturn(ReadinessState.REFUSING_TRAFFIC);
-
-    // when
-    var thrown = catchThrowable(() -> handler.ask(QUESTION, ID));
-
-    // then
-    assertThat(thrown).isInstanceOf(SavedRunRefusedException.class);
   }
 
   @Test
