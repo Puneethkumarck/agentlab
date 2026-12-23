@@ -1,11 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { z } from "zod";
 
-import { provisionShape, searchShape } from "../src/search/searchShape";
-import { refusalShape } from "../src/shared/api/read";
 import { expectAccessible } from "./expectAccessible";
-
-const strictSearch = searchShape.extend({ results: z.array(provisionShape.strict()) }).strict();
+import { strictRefusal, strictSearch } from "./strictShapes";
 
 test("searches an act with the keyboard alone, and asks no model", async ({ page, request }) => {
   await page.goto("/");
@@ -48,7 +44,7 @@ test("explains words that only the agent can refuse", async ({ page }) => {
 
   const refused = await reply;
   expect(refused.status()).toBe(400);
-  expect(refusalShape.strict().parse(await refused.json()).code).toBe("AGL-REG-0003");
+  expect(strictRefusal.parse(await refused.json()).code).toBe("AGL-REG-0003");
   await expect(page.getByRole("alert")).toContainText("Use fewer or shorter words");
   await expectAccessible(page);
 });

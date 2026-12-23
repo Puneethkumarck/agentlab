@@ -10,6 +10,6 @@ test.each(["", "   ", "\n\t"])("asks for words when there are none: %j", (words)
   expect(problemWith(words)).toBe("Type some words to search for.");
 });
 
-test("says how long too many words are", () => {
-  expect(problemWith("a".repeat(412))).toBe("Use at most 400 characters. These are 412.");
+test("names the limit when the words are too long", () => {
+  expect(problemWith("a".repeat(401))).toBe("Use at most 400 characters.");
 });

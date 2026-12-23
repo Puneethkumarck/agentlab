@@ -1,11 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { z } from "zod";
 
-import { actShape, actsShape } from "../src/shared/acts/actsShape";
-import { refusalShape } from "../src/shared/api/read";
 import { expectAccessible } from "./expectAccessible";
-
-const strictActs = actsShape.extend({ acts: z.array(actShape.strict()) }).strict();
+import { strictActs, strictRefusal } from "./strictShapes";
 
 test("shows the acts the agent holds", async ({ page }) => {
   const errors: string[] = [];
@@ -27,7 +23,7 @@ test("keeps an unknown address below the API an error of the agent", async ({ re
   const reply = await request.get("/v1/nothing");
 
   expect(reply.status()).toBe(404);
-  expect(refusalShape.strict().parse(await reply.json()).code).toBe("AGL-REG-0003");
+  expect(strictRefusal.parse(await reply.json()).code).toBe("AGL-REG-0003");
 });
 
 test("asks no model for the list of acts", async ({ page, request }) => {

@@ -5,11 +5,13 @@ import { userEvent } from "vitest/browser";
 import { actsReply } from "../test/actsReply";
 import { agent } from "../test/agent";
 import { expectAccessible } from "../test/expectAccessible";
-import { refusalReply } from "../test/refusalReply";
+import { loseInternet } from "../test/loseInternet";
+import { lawsNotStored, refusalReply } from "../test/refusalReply";
 import { renderSearch } from "../test/renderPage";
 import { foundProvision, searchReply } from "../test/searchReply";
 
 const SEARCHES = "/v1/searches";
+const LOADING = "The laws are still being loaded. The page tries again by itself every second.";
 
 beforeEach(() => {
   agent.use(http.get("/v1/acts", () => HttpResponse.json(actsReply())));
@@ -119,9 +121,7 @@ test("sends no words that are too long, and drops the message once they are shor
   const { page, search, words, button } = await renderSearch();
   await words.fill("a".repeat(401));
   await button.click();
-  await expect
-    .element(search.getByRole("alert"))
-    .toHaveTextContent("Use at most 400 characters. These are 401.");
+  await expect.element(search.getByRole("alert")).toHaveTextContent("Use at most 400 characters.");
   await expectAccessible(page);
 
   await words.fill("a");
@@ -163,7 +163,7 @@ test.each([
   [
     "AGL-REG-0003",
     400,
-    "The agent cannot read these words (AGL-REG-0003). Use fewer or shorter words, then search again.",
+    "The agent cannot read this search (AGL-REG-0003). Use fewer or shorter words, or fewer acts, then search again.",
   ],
   [
     "AGL-REG-0200",
@@ -196,13 +196,17 @@ test("says that the agent cannot be reached", async () => {
 });
 
 test("shows the newer search only", async () => {
+  const older = Promise.withResolvers<undefined>();
+  const olderAnswered = Promise.withResolvers<undefined>();
   agent.use(
     http.post(SEARCHES, async ({ request }) => {
-      const older = JSON.stringify(await request.json()).includes("older");
-      await delay(older ? 400 : 0);
-      return HttpResponse.json(
-        searchReply([foundProvision({ articleTitle: older ? "Older" : "Newer" })]),
-      );
+      const isOlder = JSON.stringify(await request.json()).includes("older");
+      if (isOlder) {
+        await older.promise;
+        olderAnswered.resolve(undefined);
+      }
+      const articleTitle = isOlder ? "Older" : "Newer";
+      return HttpResponse.json(searchReply([foundProvision({ articleTitle })]));
     }),
   );
   const { search, words, button } = await renderSearch();
@@ -213,9 +217,87 @@ test("shows the newer search only", async () => {
   await button.click();
 
   await expect.element(search.getByText("Newer")).toBeVisible();
-  await delay(600);
+  older.resolve(undefined);
+  await olderAnswered.promise;
   await expect.element(search.getByText("Newer")).toBeVisible();
   await expect.element(search.getByText("Older")).not.toBeInTheDocument();
+});
+
+test("stops trying an older search once there is a newer one", async () => {
+  const sent: string[] = [];
+  agent.use(
+    http.post(SEARCHES, async ({ request }) => {
+      sent.push(JSON.stringify(await request.json()).includes("older") ? "older" : "newer");
+      return sent.length < 4 ? lawsNotStored() : HttpResponse.json(searchReply());
+    }),
+  );
+  const { search, words, button } = await renderSearch();
+  await words.fill("older");
+  await button.click();
+  await expect.element(search.getByRole("status")).toHaveTextContent(LOADING);
+  await words.fill("newer");
+
+  await button.click();
+
+  await expect
+    .element(search.getByRole("status"), { timeout: 8000 })
+    .toHaveTextContent("2 provisions found");
+  expect(sent).toEqual(["older", "newer", "newer", "newer"]);
+});
+
+test("searches on a machine without internet", async () => {
+  agent.use(http.post(SEARCHES, () => HttpResponse.json(searchReply())));
+  const { search, words, button } = await renderSearch();
+  await words.fill("sale");
+  loseInternet();
+
+  await button.click();
+
+  await expect.element(search.getByRole("status")).toHaveTextContent("2 provisions found");
+});
+
+test("shows no part of a reply it does not understand", async () => {
+  agent.use(http.post(SEARCHES, () => HttpResponse.json({ results: [{ text: "Half" }] })));
+  const { page, search, words, button } = await renderSearch();
+  await words.fill("sale");
+
+  await button.click();
+
+  await expect
+    .element(search.getByRole("alert"))
+    .toHaveTextContent(
+      "The page did not understand the agent. Reload the page, in case the agent has a newer version.",
+    );
+  await expect.element(search.getByText("Half")).not.toBeInTheDocument();
+  await expectAccessible(page);
+});
+
+test("takes away what it found when the next words are refused", async () => {
+  agent.use(http.post(SEARCHES, () => HttpResponse.json(searchReply())));
+  const { search, words, button } = await renderSearch();
+  await words.fill("sale");
+  await button.click();
+  await expect.element(search.getByRole("status")).toHaveTextContent("2 provisions found");
+  await words.fill("");
+
+  await button.click();
+
+  await expect
+    .element(search.getByRole("alert"))
+    .toHaveTextContent("Type some words to search for.");
+  await expect.element(search.getByRole("list")).not.toBeInTheDocument();
+  await expect.element(search.getByRole("status")).toHaveTextContent("");
+});
+
+test("does not complain about words that are still being typed", async () => {
+  const { search, words, button } = await renderSearch();
+  await button.click();
+  await expect.element(search.getByRole("alert")).toBeVisible();
+  await words.fill("sale");
+
+  await words.fill("");
+
+  await expect.element(search.getByRole("alert")).not.toBeInTheDocument();
 });
 
 test("waits while the laws are being loaded, then shows what it found", async () => {
@@ -223,12 +305,7 @@ test("waits while the laws are being loaded, then shows what it found", async ()
   agent.use(
     http.post(SEARCHES, () => {
       tries.push(performance.now());
-      return tries.length < 3
-        ? HttpResponse.json(refusalReply("AGL-REG-0203"), {
-            status: 503,
-            headers: { "Retry-After": "1" },
-          })
-        : HttpResponse.json(searchReply());
+      return tries.length < 3 ? lawsNotStored() : HttpResponse.json(searchReply());
     }),
   );
   const { page, search, words, button } = await renderSearch();
@@ -236,11 +313,7 @@ test("waits while the laws are being loaded, then shows what it found", async ()
 
   await button.click();
 
-  await expect
-    .element(search.getByRole("status"))
-    .toHaveTextContent(
-      "The laws are still being loaded. The page tries again by itself every second.",
-    );
+  await expect.element(search.getByRole("status")).toHaveTextContent(LOADING);
   await expectAccessible(page);
   await expect
     .element(search.getByRole("status"), { timeout: 5000 })
