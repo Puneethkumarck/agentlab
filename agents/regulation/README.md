@@ -57,7 +57,7 @@ You hold e-money tokens and wonder whether they can earn interest. You don't kno
 
 **Numbers to remember**
 
-- **8.6 seconds** for an answer in the median, and **$0.04** on average
+- **9.2 seconds** for an answer in the median, and **$0.04** on average
 - **3** lookups, in the median
 
 **Good to know**
@@ -87,7 +87,7 @@ MiCA says that cashing in e-money tokens is free. It also says "without prejudic
 
 **Good to know**
 
-- This is the graph of this agent: the law's own structure, and not one that a model has drawn from the text.
+- This is what "graph" means in most of this page: the law's own structure, and not one that a model has drawn from the text.
 - The model can also get to Article 46 by searching again, and often does. [Chapter 6](#6-three-ways-to-look-things-up) shows what that means.
 
 In the code: `GraphTools`, `GraphLookup`, `ReferenceReader`, `PlaceResolver`. The details: [The law's own structure](#the-laws-own-structure).
@@ -140,7 +140,7 @@ You ask which activities count as payment services. MiCA uses the word, but the 
 
 **Good to know**
 
-- Searching for something that is not there costs the most. One such question once used 55,324 of the 60,000 tokens it may use.
+- Searching for something that is not there costs the most. One such question once used 55,324 of the 60,000 tokens a run may use.
 
 In the code: `OutsideActNames`, `FinalAnswer`. The details: [error codes](ERRORS.md).
 
@@ -190,13 +190,13 @@ Is all this looking around worth it? The agent can look things up in three ways,
 **Good to know**
 
 - Looking again is what helps. Following references has not made the answers better on these questions.
-- Twelve of the questions were written to be harder, half of them so that the answer lies two references away. They showed no difference either.
+- Twelve of the questions were written to be harder, half of them so that the answer lies two or more references away. They showed no difference either.
 
 In the code: `OneSearch`, `ProvisionTools`, `GraphTools`. The details: [the comparison](evals/comparison.md).
 
 ### 7. The same loop on LangGraph
 
-Set the variant to `langgraph`, and the agent answers with the same prompt, tools, limits and checks as `graph`. What changes is the engine that runs the loop, and that every run is saved.
+Set the variant to `langgraph`, and the agent answers with the same prompt, tools, limits and checks as `graph`. What changes is the engine that runs the loop, and that every run is saved under an ID, which you may choose yourself.
 
 **LangGraph** is a library for building agents. You draw the work as steps with arrows between them, and the library walks along the arrows and can save where it is after each step. The original is for Python and JavaScript. This agent uses [LangGraph4j](https://github.com/langgraph4j/langgraph4j), a separate project that brings the idea to Java.
 
@@ -206,17 +206,19 @@ Set the variant to `langgraph`, and the agent answers with the same prompt, tool
 
 **Two graphs, one word**
 
-![Two graphs, one word: 1. The graph of the law. Its points are provisions, its arrows are references. It is stored once, and every run reads it. 2. The graph of steps. Its points are things to do, its arrows say what comes next. Each run walks through it.](docs/images/two-graphs.svg)
+![Two graphs, one word: 1. The graph of the law. Its points are provisions, its arrows are references. It is stored once, for all runs. 2. The graph of steps. Its points are things to do, its arrows say what comes next. Each run walks through it.](docs/images/two-graphs.svg)
 
 The variant `graph` is named after the first one. LangGraph draws the second. `langgraph` has both.
 
 **The loop as steps**
 
+There are only two kinds of step. A run goes back and forth between them, so it takes many steps.
+
 ![The loop as steps: 1. The first step asks the model. When the model wants to look something up, the arrow leads to the second step. 2. The second step runs the lookups, and leads back to the first with what they found. 3. After each step, code reads what happened and picks the arrow: on to the next step, or to the end.](docs/images/langgraph-loop.svg)
 
 **Saved, and picked up again**
 
-![Saved, and picked up again: 1. Each step is saved: the conversation, which provisions were read, and the steps and tokens used. 2. A run can stop halfway. What was saved until then stays. 3. Ask again with the same ID. The run goes on after its last saved step, and pays for no saved reply twice.](docs/images/saved-run.svg)
+![Saved, and picked up again: 1. Each step is saved: the messages, which provisions were read, and the steps and tokens used. 2. A run can stop halfway. What was saved until then stays. 3. Send the question again with the ID you gave it. The run goes on after its last saved step, and pays for no saved reply twice.](docs/images/saved-run.svg)
 
 **What if?**
 
@@ -226,7 +228,7 @@ The variant `graph` is named after the first one. LangGraph draws the second. `l
 | --- | --- |
 | Saves every step in Postgres | in code, by the library |
 | Lets only one run work under an ID at a time | in code, ours |
-| Starts anew when the model, the prompt or the law has changed since | in code, ours |
+| Starts a stopped run anew when the model, the prompt or the law has changed since, so that no answer mixes two versions | in code, ours |
 | Deletes a saved run, with its question, after 30 days | in code, ours |
 
 **What the framework gave and took**
@@ -234,43 +236,59 @@ The variant `graph` is named after the first one. LangGraph draws the second. `l
 | | `graph` | `langgraph` |
 | --- | --- | --- |
 | Questions passed | 49 of 49 | 49 of 49 |
-| Cost of a question | $0.044 | $0.045 |
-| Median time, on the 12 harder questions | 11.6 s | 11.9 s |
+| Cost of a question, over all 49 | $0.044 | $0.045 |
+| Median time, over the 12 harder ones | 11.6 s | 11.9 s |
 | Lines of our own code for the loop | 9 | 342 |
 | Lines of our own code for saved runs | none | 667 |
 
+The 9 lines are few because Spring AI brings most of that loop, and code that both use is not counted. So the numbers say what this variant added here, and not how the two libraries compare. The times are of the 12 harder questions, because only there the variants took turns on one afternoon.
+
 - **It gave** a loop that can be seen and changed as steps, saving after each of them, and a history from which a run can go on or branch.
-- **It took** code. The library saves the steps, but these things had to be built around it: keeping the model's reasoning, which the library's own way of saving loses; the lock on an ID; what a run knows beside its messages, such as the provisions it may cite; the check whether an old run still fits; and the deletion.
+- **It took** code, and hardly any time or money. The library saves the steps, but these things had to be built around it:
+  - keeping the model's reasoning, the notes Claude writes before it acts and wants back unchanged, which the library's own way of saving loses
+  - the lock on an ID
+  - what a run knows beside its messages, such as the provisions it may cite
+  - the check that the model, the prompt and the law are still the same
+  - the deletion
 - **It did not make the answers better,** and was not meant to. `graph` stays the default.
 
-**Try it.** You need Postgres and an API key. Asking and branching cost about $0.04 each, the rest is free.
+**Try it.** You need Postgres and an API key. Asking and branching cost about $0.04 each, the rest is free. The time limit of 3 seconds is far too short, on purpose: the run breaks off, and you can watch it go on.
 
 ```sh
 docker compose up -d --wait postgres
-REGULATION_VARIANT=langgraph SERVER_PORT=8083 ANTHROPIC_API_KEY=… ./gradlew :agents:regulation:bootRun
+docker compose stop regulation   # only if it is running, since both use port 8083
+REGULATION_VARIANT=langgraph REGULATION_RUN_TIMEOUT=3s SERVER_PORT=8083 ANTHROPIC_API_KEY=… ./gradlew :agents:regulation:bootRun
 ```
 
 In a second terminal, once `curl -s localhost:8083/actuator/health/readiness` says `UP`. The first start stores the laws, and a question sent before that fails.
 
 ```sh
-# 1. Ask, with an ID of your own.
+# 1. Ask, with an ID of your own. The outcome is probably TIMEOUT.
 curl -s localhost:8083/v1/questions -H 'Content-Type: application/json' \
   -d '{"question":"Can e-money token holders earn interest?","savedRunId":"my-first-run"}'
 
-# 2. Send the same again. A run that stopped goes on; one that has ended gives its saved answer, for free.
+# 2. Send exactly the same again, until the outcome is ANSWERED. Each time the run goes on where it was.
+curl -s localhost:8083/v1/questions -H 'Content-Type: application/json' \
+  -d '{"question":"Can e-money token holders earn interest?","savedRunId":"my-first-run"}'
 
-# 3. Look back at it, step by step.
+# 3. Look back at it. The steps are numbered in the order in which they ran.
 ./gradlew -q :agents:regulation:savedRuns --args="show my-first-run"
 
-# 4. Start a new run from its step 1.
+# 4. Start a new run from its step 1, the first time it asked the model.
 ANTHROPIC_API_KEY=… ./gradlew -q :agents:regulation:savedRuns --args="branch my-first-run 1"
+
+# 5. What if? Step 2 is the first lookup. Give the model another text in place of its result.
+echo "Nothing was found." > agents/regulation/build/other.txt
+ANTHROPIC_API_KEY=… ./gradlew -q :agents:regulation:savedRuns --args="branch my-first-run 2 --result=build/other.txt"
 ```
 
-To see a run go on, stop the agent while it is answering, start it again, and repeat the first command. After a crash the ID stays held for up to 4 minutes.
+Once the run has an answer, sending the question again gives the saved one, for free. If step 2 held several lookups, the last command says so; add `--call=1`.
+
+A run also goes on after a crash of the agent, but not at once: for up to 4 minutes the ID counts as in use, and the same request is refused with [`AGL-REG-0202`](ERRORS.md#agl-reg-0202). Wait, and send it again.
 
 **Numbers to remember**
 
-- **2** steps: ask, and look up
+- **2** kinds of step: ask, and look up
 - **About 1,000** lines of our own, at least, for the same answers
 - **30 days** until a saved run is deleted
 
@@ -306,7 +324,7 @@ Two kinds of proof: free tests on every change, and a paid exam with the real mo
 **Numbers to remember**
 
 - **One** miss with the graph, in three runs over 49 questions, 2026-12-22 and 2026-12-23
-- **About $2.40** for one exam over all of them
+- **About $2.40** for one exam with the graph: $1.69 for the first 37 questions and $0.71 for the harder 12, on average, with the model that judges the answers
 
 **Good to know**
 
@@ -449,7 +467,7 @@ The claims and `missingPart` are the model's words. Code writes the rest, so a c
 
 **What a question can cost.** A run stops after 10 model calls, 60,000 tokens or 120 seconds. One lookup shows at most 4,000 characters of whole provisions. A search adds the first 200 characters of each result that did not fit, and a read adds the opening words of what the provision stands in. A longer provision comes in parts, and each part says what is in the others. These limits are in [`application.yml`](src/main/resources/application.yml), under `regulation`.
 
-The most a question has used in the evals is 55,324 tokens, for one that ended as "not found". So the limit is close for a question that needs many lookups, and one that goes over it ends without an answer. How good the answers are is under [Evals](#evals).
+The most a question has used in the evals is 56,789 tokens, for one that `langgraph` answered. With `graph` it was 55,324, for one that ended as "not found". So the limit is close for a question that needs many lookups, and one that goes over it ends without an answer. How good the answers are is under [Evals](#evals).
 
 ## Look back at a run
 

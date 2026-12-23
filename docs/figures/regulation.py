@@ -76,7 +76,7 @@ STORIES = {
     ),
     "two-graphs": (
         (arrow("doc:data:Art. 49(6)", "names", "doc:data:Art. 46"),
-         'The graph of the law. Its points are provisions, its arrows are references. It is stored once, and every run reads it.', ''),
+         'The graph of the law. Its points are provisions, its arrows are references. It is stored once, for all runs.', ''),
         (arrow("brain:outside:Ask", "then", "lens:agent:Look up"),
          'The graph of steps. Its points are things to do, its arrows say what comes next. Each run walks through it.', ''),
     ),
@@ -90,11 +90,11 @@ STORIES = {
     ),
     "saved-run": (
         (arrow("robot:agent:Agent", "after\neach step", "database:agent:Postgres"),
-         'Each step is saved: the conversation, which provisions were read, and the steps and tokens used.', ''),
+         'Each step is saved: the messages, which provisions were read, and the steps and tokens used.', ''),
         (rows("bolt:fail:Broken off", "clock:safety:the time is up", "cloud:outside:no model answers", "cross:fail:the agent went down"),
          'A run can stop halfway. What was saved until then stays.', ''),
         (arrow("person:you:You", "same ID,\nsame question", "robot:agent:Goes on"),
-         'Ask again with the same ID. The run goes on after its last saved step, and pays for no saved reply twice.', ''),
+         'Send the question again with the ID you gave it. The run goes on after its last saved step, and pays for no saved reply twice.', ''),
     ),
     "branch": (
         (rows("runs:agent:A saved run", "brain:outside:ask", "lens:agent:look up", "brain:outside:ask"),
