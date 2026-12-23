@@ -13,6 +13,6 @@ export function ActOrigin({ origin, shortName }: Pick<Act, "origin" | "shortName
       Official text of {shortName}
     </a>
   ) : (
-    origin
+    <span>{origin}</span>
   );
 }

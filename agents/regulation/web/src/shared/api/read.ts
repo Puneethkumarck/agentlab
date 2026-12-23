@@ -44,7 +44,7 @@ export function send<T>(
   path: string,
   body: unknown,
   shape: z.ZodType<T>,
-  givenUp: AbortSignal,
+  givenUp: AbortSignal | null = null,
 ): Promise<T> {
   const headers = { "Content-Type": "application/json" };
   const request = { method: "POST", headers, body: JSON.stringify(body), signal: givenUp };
