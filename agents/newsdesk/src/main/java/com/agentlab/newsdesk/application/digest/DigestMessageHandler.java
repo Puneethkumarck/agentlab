@@ -1,5 +1,6 @@
 package com.agentlab.newsdesk.application.digest;
 
+import com.agentlab.newsdesk.application.controller.ErrorCodes;
 import com.agentlab.newsdesk.domain.digest.DigestQuery;
 import com.agentlab.newsdesk.domain.digest.DigestRun;
 import com.agentlab.newsdesk.domain.message.DigestMessage;
@@ -57,8 +58,11 @@ public class DigestMessageHandler {
   private DigestMessageResult post(DigestMessage message, MessageStarter startedBy, RunId runId) {
     var record =
         new MessageRecord(UUID.randomUUID(), message.newsDay(), channel.id(), startedBy, runId);
-    records.begin(record);
+    if (!begins(record)) {
+      return new DigestMessageResult.SentBefore();
+    }
     var posting = posted(message);
+    logProblem(runId, posting);
     try {
       records.end(record.id(), posting);
     } catch (RuntimeException failure) {
@@ -69,6 +73,30 @@ public class DigestMessageHandler {
           failure);
     }
     return new DigestMessageResult.Tried(runId, posting);
+  }
+
+  private boolean begins(MessageRecord record) {
+    return switch (record.startedBy()) {
+      case COMMAND -> {
+        records.begin(record);
+        yield true;
+      }
+      case JOB -> records.beginUnlessSent(record);
+    };
+  }
+
+  private static void logProblem(RunId runId, Posting posting) {
+    switch (posting) {
+      case Posting.Sent _ -> log.info("Digest message of run {} sent", runId);
+      case Posting.Refused(var reason, _) ->
+          log.error("{} Digest message of run {}: {}", ErrorCodes.SLACK_REFUSED, runId, reason);
+      case Posting.Unknown(var reason, _) ->
+          log.error(
+              "{} The outcome of the digest message of run {} is unknown, and it is not sent again: {}",
+              ErrorCodes.SLACK_OUTCOME_UNKNOWN,
+              runId,
+              reason);
+    }
   }
 
   private Posting posted(DigestMessage message) {

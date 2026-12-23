@@ -463,6 +463,17 @@ Type `/digest` in the news channel for the newest digest, or `/digest 2026-02-10
 
 Without a date, the command takes the newest of the last 4 ended UTC days (`newsdesk.slack.days-back`) that can be asked for. The news desk takes 20 commands per UTC day (`newsdesk.slack.requests-per-day`), stored digests and refused days included. The count is kept in `newsdesk.digest_request_count`.
 
+The news desk also sends each news day by itself, once. Every 30 minutes it looks at the last 4 ended UTC days and sends the oldest one that can be asked for and has no digest message yet, never before 07:00 UTC. A day somebody asked for in Slack counts as sent, and so does one whose message has an unknown outcome. On the first start with Slack, up to 4 past days arrive this way.
+
+| Setting | Default | Holds |
+| --- | --- | --- |
+| `application.schedule.sendDailyDigest.initial-delay` | `PT1M` | The time from the start to the first look |
+| `application.schedule.sendDailyDigest.fixed-delay` | `PT30M` | The time between two looks |
+| `application.schedule.sendDailyDigest.not-before` | `07:00` | The UTC time of day before which nothing is sent by itself |
+| `newsdesk.slack.days-back` | `4` | How many ended days back it looks |
+
+One instance at a time does this (a lock in `newsdesk.shedlock`), and a unique index refuses a second daily message for a day.
+
 The app must be the news desk's own: two programs on one app take each other's commands. It needs Socket Mode and the command `/digest`, and no right to read messages.
 
 Each digest message is recorded in `newsdesk.digest_message` before it is sent: `SENDING`, then `SENT`, `REFUSED` or `UNKNOWN`. An unknown one is not sent again, because it might appear twice ([error codes](ERRORS.md)).

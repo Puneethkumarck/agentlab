@@ -11,7 +11,6 @@ import com.agentlab.newsdesk.domain.exceptions.NewsDayTooManyGapsException;
 import com.agentlab.newsdesk.domain.message.MessageStarter;
 import com.agentlab.newsdesk.domain.message.Posting;
 import com.agentlab.newsdesk.domain.message.RequestCounter;
-import com.agentlab.platform.run.RunId;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,7 +36,7 @@ public class DigestCommandHandler {
       "Asking again will probably end the same way, so try another day.";
 
   private final DigestMessageHandler messages;
-  private final NewestNewsDay newest;
+  private final RecentNewsDays recent;
   private final RequestCounter requests;
   private final NewsChannelProperties properties;
   private final Clock clock;
@@ -63,7 +62,7 @@ public class DigestCommandHandler {
                 + properties.requestsPerDay()
                 + " requests a day, and today's are used up. Ask again after midnight UTC.");
       }
-      var day = requested == null ? newest.before(today) : Optional.of(requested);
+      var day = requested == null ? recent.newestReadyBefore(today) : Optional.of(requested);
       return day.isPresent() ? problemWithDay(day.get()) : Optional.of(noDay());
     } catch (RuntimeException failure) {
       log.error("{} Digest command failed", ErrorCodes.INTERNAL_ERROR, failure);
@@ -84,8 +83,9 @@ public class DigestCommandHandler {
   private Optional<String> problemWithDay(LocalDate day) {
     try {
       return switch (messages.post(day, MessageStarter.COMMAND)) {
-        case DigestMessageResult.Tried(var runId, var posting) -> problemWith(runId, posting);
+        case DigestMessageResult.Tried(_, var posting) -> problemWith(posting);
         case DigestMessageResult.NoDigest(var run) -> Optional.of(withoutDigest(day, run));
+        case DigestMessageResult.SentBefore _ -> Optional.empty();
       };
     } catch (NewsDayNotCapturedException refused) {
       return refused(refused, "The news of " + day + " was not captured. Try another day.");
@@ -108,27 +108,19 @@ public class DigestCommandHandler {
     return Optional.of(reply);
   }
 
-  private static Optional<String> problemWith(RunId runId, Posting posting) {
+  private static Optional<String> problemWith(Posting posting) {
     return switch (posting) {
       case Posting.Sent _ -> Optional.empty();
-      case Posting.Refused(var reason, _) -> {
-        log.error("{} Digest message of run {}: {}", ErrorCodes.SLACK_REFUSED, runId, reason);
-        yield Optional.of(
-            "The digest is ready, but Slack did not take the message ("
-                + ErrorCodes.SLACK_REFUSED
-                + "). Ask again later.");
-      }
-      case Posting.Unknown(var reason, _) -> {
-        log.error(
-            "{} The outcome of the digest message of run {} is unknown, and it is not sent again: {}",
-            ErrorCodes.SLACK_OUTCOME_UNKNOWN,
-            runId,
-            reason);
-        yield Optional.of(
-            "Slack did not say whether it took the message ("
-                + ErrorCodes.SLACK_OUTCOME_UNKNOWN
-                + "). If the digest does not appear in the channel, ask again.");
-      }
+      case Posting.Refused _ ->
+          Optional.of(
+              "The digest is ready, but Slack did not take the message ("
+                  + ErrorCodes.SLACK_REFUSED
+                  + "). Ask again later.");
+      case Posting.Unknown _ ->
+          Optional.of(
+              "Slack did not say whether it took the message ("
+                  + ErrorCodes.SLACK_OUTCOME_UNKNOWN
+                  + "). If the digest does not appear in the channel, ask again.");
     };
   }
 

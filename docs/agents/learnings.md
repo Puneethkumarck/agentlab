@@ -157,7 +157,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 
 ### A bean that starts by itself also starts in an agent's command-line tools
 
-#346, 2026-12-23. `LabelTool` of the news desk boots the agent lazily and without a database. A `SmartLifecycle` bean or a meter is created all the same, with everything it needs: the Slack connection pulled in the database, and the tool no longer started. The full gate found it, since the targeted runs named only new test classes. After adding such a bean, run the agent's whole `integrationTest` task, and leave the bean's auto-configuration out of tools that do not need it. Not a check because `LabelToolIntegrationTest` already is one; it only runs late.
+#346, 2026-12-23. `LabelTool` of the news desk boots the agent lazily and without a database. A `SmartLifecycle` bean, a meter or a bean with `@Scheduled` is created all the same, with everything it needs: the Slack connection pulled in the database, and the tool no longer started. The full gate found it, since the targeted runs named only new test classes. After adding such a bean, run the agent's whole `integrationTest` task, and leave the bean's auto-configuration out of tools that do not need it. Not a check because `LabelToolIntegrationTest` already is one; it only runs late.
 
 ### A Spring Boot test with a Slack connection needs `@DirtiesContext`
 
