@@ -47,6 +47,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 @Slf4j
 public final class AnswerEval {
 
+  private static final Path MAIN = Path.of("src/main");
   private static final String JUDGE_PROMPT = "groundedness-judge";
   private static final Duration LONGEST_WAIT = Duration.ofMinutes(2);
 
@@ -111,7 +112,7 @@ public final class AnswerEval {
           "The questions %s got no result; go on with the run in %s"
               .formatted(open, saved.folder()));
     }
-    var report = graded(saved);
+    var report = graded(saved, dataset);
     var calls =
         dataset.cases().stream()
             .collect(
@@ -123,12 +124,15 @@ public final class AnswerEval {
   }
 
   public void compare(List<Path> folders, Path file) {
-    var runs = ComparedRuns.of(folders, dataset);
+    var runs = ComparedRuns.of(folders, dataset, key);
     var reports = new EnumMap<EvalVariant, List<EvalReport>>(EvalVariant.class);
     runs.byVariant()
-        .forEach(
-            (variant, saved) -> reports.put(variant, saved.stream().map(this::graded).toList()));
-    var text = runs.introduction() + "\n\n" + new ComparisonReport(key, reports).text() + "\n";
+        .forEach((variant, ofVariant) ->
+            reports.put(
+                variant,
+                ofVariant.stream().map(run -> graded(run.saved(), run.questions())).toList()));
+    var report = new ComparisonReport(new VariantRuns(key, reports), code());
+    var text = runs.introduction() + "\n\n" + report.text() + "\n";
     try {
       Files.writeString(file, text);
     } catch (IOException failure) {
@@ -136,8 +140,20 @@ public final class AnswerEval {
     }
   }
 
-  private EvalReport graded(SavedRun saved) {
-    return saved.graded(dataset, graders(EvalVariant.of(saved.about().variant())));
+  private static String code() {
+    return """
+    Lines of the main code and the migrations that only one of the two variants needs, without \
+    blank lines, `package` and `import`. Left out is what both use, such as the tools, the \
+    prompts, and the places where a shared class chooses between them. The loop of `graph` is \
+    short because Spring AI brings most of it. The loop of `langgraph` also holds the few steps \
+    that begin a branch.
+
+    """
+        + OwnCode.table(MAIN);
+  }
+
+  private EvalReport graded(SavedRun saved, EvalDataset questions) {
+    return saved.graded(questions, graders(EvalVariant.of(saved.about().variant())));
   }
 
   private List<EvalCase> wanted(SavedRun saved, List<String> only) {

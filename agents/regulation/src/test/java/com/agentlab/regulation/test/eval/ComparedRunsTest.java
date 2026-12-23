@@ -55,7 +55,8 @@ class ComparedRunsTest {
     // when / then
     assertThatThrownBy(() -> eval.compare(folders, file))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage("The comparison takes 3 runs of the first questions of each variant, but got 2 of one-search");
+        .hasMessage(
+            "The comparison takes 3 runs of the first questions of each variant, but got 2 of one-search");
     assertThat(Files.exists(file)).isFalse();
   }
 
@@ -78,7 +79,7 @@ class ComparedRunsTest {
   void shouldRefuseARunWithQuestionsOfBothSets() {
     // given
     var folders = new ArrayList<>(threeSavedRunsOfEachVariant(directory));
-    folders.set(12, savedRun(directory.resolve("both"), EvalVariant.GRAPH, SETTINGS, 4));
+    folders.set(14, savedRun(directory.resolve("both"), EvalVariant.GRAPH, SETTINGS, 4));
 
     // when / then
     assertThatThrownBy(() -> eval.compare(folders, directory.resolve("comparison.md")))
@@ -92,13 +93,12 @@ class ComparedRunsTest {
   void shouldRefuseARunWithoutAnAnswer() {
     // given
     var folders = new ArrayList<>(threeSavedRunsOfEachVariant(directory));
-    folders.set(12, savedRun(directory.resolve("empty"), EvalVariant.GRAPH, SETTINGS, 0));
+    folders.set(14, savedRun(directory.resolve("empty"), EvalVariant.GRAPH, SETTINGS, 0));
 
     // when / then
     assertThatThrownBy(() -> eval.compare(folders, directory.resolve("comparison.md")))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage(
-            "The run in %s has answered no question".formatted(directory.resolve("empty")));
+        .hasMessage("The run in %s has answered no question".formatted(directory.resolve("empty")));
   }
 
   @Test
@@ -129,7 +129,7 @@ class ComparedRunsTest {
   void shouldRefuseARunThatLacksAQuestion() {
     // given
     var folders = new ArrayList<>(threeSavedRunsOfEachVariant(directory));
-    folders.set(12, savedRun(directory.resolve("broken"), EvalVariant.GRAPH, SETTINGS, 2));
+    folders.set(14, savedRun(directory.resolve("broken"), EvalVariant.GRAPH, SETTINGS, 2));
 
     // when / then
     assertThatThrownBy(() -> eval.compare(folders, directory.resolve("comparison.md")))
@@ -144,7 +144,7 @@ class ComparedRunsTest {
     var folders = new ArrayList<>(threeSavedRunsOfEachVariant(directory));
     var settings = new HashMap<>(SETTINGS);
     settings.put("acts", "bell 2026-01-31");
-    folders.set(12, savedRun(directory.resolve("bell"), EvalVariant.GRAPH, settings, 3));
+    folders.set(14, savedRun(directory.resolve("bell"), EvalVariant.GRAPH, settings, 3));
 
     // when / then
     assertThatThrownBy(() -> eval.compare(folders, directory.resolve("comparison.md")))
@@ -161,7 +161,7 @@ class ComparedRunsTest {
     var folders = new ArrayList<>(threeSavedRunsOfEachVariant(directory));
     var settings = new HashMap<>(SETTINGS);
     settings.put(name, "other");
-    folders.set(12, savedRun(directory.resolve("other"), EvalVariant.GRAPH, settings, 3));
+    folders.set(14, savedRun(directory.resolve("other"), EvalVariant.GRAPH, settings, 3));
 
     // when / then
     assertThatThrownBy(() -> eval.compare(folders, directory.resolve("comparison.md")))
@@ -176,7 +176,7 @@ class ComparedRunsTest {
     // given
     var folders = new ArrayList<>(threeSavedRunsOfEachVariant(directory));
     folders.set(
-        12,
+        14,
         savedRunOf(
             "claude-sonnet-5-5",
             directory.resolve("other"),
@@ -213,7 +213,7 @@ class ComparedRunsTest {
     var folders = new ArrayList<>(threeSavedRunsOfEachVariant(directory));
     var settings = new HashMap<>(SETTINGS);
     settings.put("answers", "v2");
-    folders.set(12, savedRun(directory.resolve("v2"), EvalVariant.GRAPH, settings, 3));
+    folders.set(14, savedRun(directory.resolve("v2"), EvalVariant.GRAPH, settings, 3));
 
     // when / then
     assertThatThrownBy(() -> eval.compare(folders, directory.resolve("comparison.md")))

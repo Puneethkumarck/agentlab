@@ -54,8 +54,7 @@ public final class ComparisonFixtures {
   @SafeVarargs
   public static List<EvalReport> runs(EvalVariant variant, List<String>... passedInEach) {
     return Stream.of(List.of("direct", "deciding"), List.of("far", "near"))
-        .flatMap(asked ->
-            Stream.of(passedInEach).map(passed -> report(variant, asked, passed)))
+        .flatMap(asked -> Stream.of(passedInEach).map(passed -> report(variant, asked, passed)))
         .toList();
   }
 
@@ -86,8 +85,7 @@ public final class ComparisonFixtures {
 
   public static Path savedRun(
       Path folder, EvalVariant variant, Map<String, String> settings, int questions) {
-    return savedRunOf(
-        "claude-opus-5-5", folder, variant, settings, IntStream.range(0, questions));
+    return savedRunOf("claude-opus-5-5", folder, variant, settings, IntStream.range(0, questions));
   }
 
   public static Path savedRunOf(
@@ -120,8 +118,7 @@ public final class ComparisonFixtures {
     return folder;
   }
 
-  private static EvalReport report(
-      EvalVariant variant, List<String> asked, List<String> passed) {
+  private static EvalReport report(EvalVariant variant, List<String> asked, List<String> passed) {
     return new EvalReport(
         "regulation",
         "claude-opus-5-5",

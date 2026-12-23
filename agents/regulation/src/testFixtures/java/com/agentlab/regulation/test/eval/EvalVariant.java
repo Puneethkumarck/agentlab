@@ -14,8 +14,6 @@ public enum EvalVariant {
       Set.of("follow_references", "look_up_term")),
   LANGGRAPH(GRAPH);
 
-  public static final List<EvalVariant> COMPARED = List.of(ONE_SEARCH, SEARCH, GRAPH);
-
   private final Set<String> beginsWith;
   private final Set<String> goesOnWith;
   private final Set<String> ofTheGraph;

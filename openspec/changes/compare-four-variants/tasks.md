@@ -2,14 +2,14 @@
 
 ## 1. The comparison
 
-- [ ] 1.1 Tests: runs of either set, a run that mixes them, a run that lacks a question, too few runs of one set, `langgraph` among them
-- [ ] 1.2 Tests: the two rules (equal, one fewer, two fewer, a deciding one lost; better, worse, tie on the new deciding questions only)
-- [ ] 1.3 Compare four variants over two sets, with a table for each set and one for all
+- [x] 1.1 Tests: runs of either set, a run that mixes them, a run that lacks a question, too few runs of one set, `langgraph` among them
+- [x] 1.2 Tests: the two rules (equal, one fewer, two fewer, a deciding one lost; better, worse, tie on the new deciding questions only)
+- [x] 1.3 Compare four variants over two sets, with a table for each set and one for all
 
 ## 2. Lines of code
 
-- [ ] 2.1 Tests: what counts as a line; every listed file exists and is listed once; every file `langgraph` alone uses is listed
-- [ ] 2.2 The report shows them
+- [x] 2.1 Tests: what counts as a line; every listed file exists and is listed once; every file `langgraph` alone uses is listed
+- [x] 2.2 The report shows them
 
 ## 3. Restored reasoning
 
