@@ -20,14 +20,14 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 
-record EarlyAgents(String jar, HttpServer control, Map<String, EarlyAgent> started)
+record AgentsOnDemand(String jar, HttpServer control, Map<String, OwnAgent> started)
     implements AutoCloseable {
 
   private static final long LOCK_OF_AN_INSTANCE_STORING_THE_ACTS = 0x4147_4c5f_5245_4700L;
 
-  static EarlyAgents serve(String jar) throws IOException {
+  static AgentsOnDemand serve(String jar) throws IOException {
     var control = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-    var agents = new EarlyAgents(jar, control, new ConcurrentHashMap<>());
+    var agents = new AgentsOnDemand(jar, control, new ConcurrentHashMap<>());
     control.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
     control.createContext("/", agents::answer);
     control.start();
@@ -47,19 +47,26 @@ record EarlyAgents(String jar, HttpServer control, Map<String, EarlyAgent> start
           default -> exchange.sendResponseHeaders(405, -1);
         }
       } catch (Exception failure) {
-        System.err.println("EarlyAgents failed: " + failure);
+        System.err.println("AgentsOnDemand failed: " + failure);
         exchange.sendResponseHeaders(500, -1);
       }
     }
   }
 
   private void startOne(HttpExchange exchange) throws Exception {
+    var held = exchange.getRequestURI().getPath().equals("/held");
     var database = SharedPostgres.newDatabase();
     var lock = lock(database);
-    var agent = new EarlyAgent(AgentProgram.start(jar, database), lock);
+    if (!held) {
+      lock.close();
+    }
+    var agent = new OwnAgent(AgentProgram.start(jar, database), lock);
     var path = "/" + UUID.randomUUID();
     started.put(path, agent);
     var address = agent.program().address().get(1, MINUTES).getBytes(UTF_8);
+    if (!held) {
+      agent.program().awaitReadiness();
+    }
     exchange.getResponseHeaders().set("Location", path);
     exchange.sendResponseHeaders(201, address.length);
     exchange.getResponseBody().write(address);
@@ -88,10 +95,10 @@ record EarlyAgents(String jar, HttpServer control, Map<String, EarlyAgent> start
   @Override
   public void close() {
     control.stop(0);
-    started.values().parallelStream().forEach(EarlyAgent::close);
+    started.values().parallelStream().forEach(OwnAgent::close);
   }
 
-  record EarlyAgent(AgentProgram program, Connection lock) implements AutoCloseable {
+  record OwnAgent(AgentProgram program, Connection lock) implements AutoCloseable {
 
     @Override
     public void close() {
