@@ -20,8 +20,8 @@ The base standards were written for crypto-swap's payment services; the Agent En
 ## Commands
 
 - `make fmt`: format (Spotless).
-- `make fast`: format check, static checks (Error Prone and NullAway in `compileJava`), unit and architecture tests, and the tests of CI's Python scripts (`.github/scripts`, needs `python3`). Run before ending a turn.
-- `make check`: everything in `fast` plus integration tests and coverage verification. Run before a merge.
+- `make fast`: format check, static checks (Error Prone and NullAway in `compileJava`), unit and architecture tests, and the tests of CI's Python scripts (`.github/scripts`, needs `python3`). For a module with a web page also its types, lint, format, unused code and unit tests; the build downloads their tools. Run before ending a turn.
+- `make check`: everything in `fast` plus integration tests and coverage verification, and for a web page its component tests and the browser test against the built jar. Run before a merge.
 
 No test calls a paid API, and no test reads a real `ANTHROPIC_API_KEY`.
 

@@ -21,8 +21,11 @@ ADR-0006 and the two front-end standards settle the tools and rules. Spring Boot
 - **Reading a reply:** one function fetches, reads the body as `unknown` and passes it through a Zod schema. Its result is a value or a typed failure: unreachable, refused with a code, or not understood. The strict form of the schema is used by the browser test only: a person should not lose the page because the agent gained a field.
 - **The list of acts** is a query with `retry: false`, `staleTime: Infinity` and no refetch, since the acts change only when the agent restarts.
 
+- **The page is never served from a browser's store unasked.** A reproducible jar dates every file 1980; a browser would keep the page for years. The files are fetched again on each visit, which is about 110 kB from the agent on the same network.
+
 ## Risks / Trade-offs
 
 - `make fast` needs the network once per version → the tools are cached in the user's home, and Gradle skips tasks whose inputs have not changed.
 - Chromium needs system libraries on Linux → CI runs on GitHub's Ubuntu image, which has a browser and so its libraries. The pull request's own run proves it.
+- Node 26 needs `libatomic1` on Linux → the image's build stage installs it; the image that runs has neither.
 - The image build now needs GitHub, nodejs.org and npm → it needed Maven Central already. The versions and checksums are pinned.

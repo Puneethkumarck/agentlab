@@ -1,6 +1,13 @@
 spring:
   application:
     name: regulation
+  # The jar gives every file of the page the same date, so a date cannot tell an old page from a new one.
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          no-cache: true
+        use-last-modified: false
   # The corpus as provisions: the local stack's Postgres, shared with other agents (docs/adr/0004).
   datasource:
     url: jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:agentlab}

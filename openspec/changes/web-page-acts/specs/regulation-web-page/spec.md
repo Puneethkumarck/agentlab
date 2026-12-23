@@ -5,11 +5,15 @@ The regulation assistant's web page: what a person can see and do on it, how the
 ## ADDED Requirements
 
 ### Requirement: The agent serves its own page
-The agent SHALL serve a web page at its own address, from its own jar. The API below `/v1` SHALL stay as it is.
+The agent SHALL serve a web page at its own address, from its own jar. The API below `/v1` SHALL stay as it is. A browser SHALL ask the agent before it uses a stored copy of the page.
 
 #### Scenario: Opening the page
 - **WHEN** a person opens the agent's address in a browser
 - **THEN** the page titled "Regulation assistant" appears
+
+#### Scenario: Page after an upgrade
+- **WHEN** a client asks for the page
+- **THEN** the reply says `Cache-Control: no-cache` and names no date of last change, since the jar gives every file the same one
 
 #### Scenario: Unknown address below the API
 - **WHEN** a client asks for `/v1/nothing`

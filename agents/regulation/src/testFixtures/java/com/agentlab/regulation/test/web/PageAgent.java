@@ -3,6 +3,7 @@ package com.agentlab.regulation.test.web;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static lombok.AccessLevel.PRIVATE;
+import static org.awaitility.Awaitility.await;
 
 import com.agentlab.platform.test.postgres.SharedPostgres;
 import com.agentlab.regulation.test.config.ScriptedModel;
@@ -37,7 +38,8 @@ public final class PageAgent {
               postgres.close();
             }));
     Thread.ofVirtual().start(() -> announceWhenReady(agent));
-    throw new IllegalStateException("The agent ended by itself, with " + agent.waitFor());
+    System.err.println("The agent ended by itself, with " + agent.waitFor());
+    System.exit(1);
   }
 
   public static void refuseKeys(List<String> keys, Map<String, String> environment) {
@@ -88,15 +90,13 @@ public final class PageAgent {
     var readiness =
         HttpRequest.newBuilder(URI.create(address + "/actuator/health/readiness")).build();
     try (var client = HttpClient.newHttpClient()) {
-      while (client.send(readiness, BodyHandlers.discarding()).statusCode() != 200) {
-        Thread.sleep(Duration.ofMillis(200));
-      }
-      System.out.println("PAGE AGENT " + address + " READY");
-    } catch (IOException failure) {
-      System.err.println("The agent stopped answering: " + failure.getMessage());
-    } catch (InterruptedException stopped) {
-      Thread.currentThread().interrupt();
+      await()
+          .atMost(Duration.ofMinutes(2))
+          .until(
+              () -> client.send(readiness, BodyHandlers.discarding()).statusCode(),
+              status -> status == 200);
     }
+    System.out.println("PAGE AGENT " + address + " READY");
   }
 
   private static void stop(Process agent) {
