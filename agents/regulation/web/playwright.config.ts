@@ -23,9 +23,10 @@ export default defineConfig({
   webServer: {
     command,
     cwd: "..",
-    // The named groups become AGENT_URL, MODEL_URL and EARLY_URL in the tests.
+    // The named groups become AGENT_URL, MODEL_URL and AGENTS_URL in the tests.
     wait: {
-      stdout: /PAGE AGENT (?<agent_url>\S+) MODEL (?<model_url>\S+) EARLY (?<early_url>\S+) READY/,
+      stdout:
+        /PAGE AGENT (?<agent_url>\S+) MODEL (?<model_url>\S+) AGENTS (?<agents_url>\S+) READY/,
     },
     stdout: "pipe",
     timeout: 180_000,

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { expectAccessible } from "./expectAccessible";
+import { expectNoUnscriptedCall } from "./scriptedModel";
 import { strictActs, strictRefusal } from "./strictShapes";
 
 test("shows the acts the agent holds", async ({ page }) => {
@@ -30,9 +31,7 @@ test("asks no model for the list of acts", async ({ page, request }) => {
   await page.goto("/");
   await expect(page.getByText("1 act held")).toBeVisible();
 
-  const asked = await request.get(`${process.env["MODEL_URL"]}/__admin/requests`);
-
-  expect(await asked.json()).toMatchObject({ meta: { total: 0 } });
+  await expectNoUnscriptedCall(request);
 });
 
 test("lets no browser keep the page of an older agent", async ({ request }) => {

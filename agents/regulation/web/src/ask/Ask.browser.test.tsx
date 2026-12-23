@@ -1,0 +1,322 @@
+import { delay, http, HttpResponse } from "msw";
+import { beforeEach, expect, test } from "vitest";
+import { userEvent } from "vitest/browser";
+
+import { actsReply } from "../test/actsReply";
+import { agent } from "../test/agent";
+import { expectAccessible } from "../test/expectAccessible";
+import { loseInternet } from "../test/loseInternet";
+import { answeredReply, claim, endedReply } from "../test/questionReply";
+import { lawsNotStored, refusalReply } from "../test/refusalReply";
+import { renderAsk } from "../test/renderPage";
+
+const QUESTIONS = "/v1/questions";
+
+beforeEach(() => {
+  agent.use(http.get("/v1/acts", () => HttpResponse.json(actsReply())));
+});
+
+/** Prepares the replies in turn, the last one for good, and keeps the questions that arrive. */
+const answerWith = (...replies: (() => Response | Promise<Response>)[]): unknown[] => {
+  const sent: unknown[] = [];
+  agent.use(
+    http.post(QUESTIONS, async ({ request }) => {
+      sent.push(await request.json());
+      const reply = replies[Math.min(sent.length, replies.length) - 1];
+      return reply === undefined ? HttpResponse.error() : reply();
+    }),
+  );
+  return sent;
+};
+
+const answered = () => HttpResponse.json(answeredReply());
+
+/** What a browser tells the page when its tab is shown again. */
+const returnToTheTab = async () => {
+  window.dispatchEvent(new Event("visibilitychange"));
+  window.dispatchEvent(new Event("focus"));
+  window.dispatchEvent(new Event("online"));
+  // Whatever these set off would have left before this reply is back.
+  await fetch("/v1/acts");
+};
+
+test("shows each claim beside every provision it cites, the acts, the notice and the run", async () => {
+  answerWith(answered);
+  const { page, ask, question, button } = await renderAsk();
+  await question.fill("What does a keeper do?");
+
+  await button.click();
+
+  await expect.element(ask.getByRole("status")).toHaveTextContent("Answered, with 2 claims.");
+  const claims = ask.getByRole("list", { name: "Claims" });
+  const first = claims.getByRole("listitem").filter({ hasText: "A keeper tests" });
+  await expect
+    .element(first.getByText("A keeper tests each paper lantern before its sale."))
+    .toBeVisible();
+  await expect.element(first.getByText("Lantern Regulation Art. 3(1)(a)")).toBeVisible();
+  await expect.element(first.getByText("test each paper lantern before its sale;")).toBeVisible();
+  await expect.element(first.getByText("Lantern Regulation Art. 4(1)")).toBeVisible();
+  await expect
+    .element(first.getByText("A keeper that infringes Article 3(1) shall pay a fine."))
+    .toBeVisible();
+  await expect.element(claims.getByText("The fine for a bell is EUR 100.")).toBeVisible();
+  const acts = ask.getByRole("list", { name: "Acts cited" });
+  await expect.element(acts.getByText("31 January 2026")).toBeVisible();
+  await expect
+    .element(acts.getByRole("link", { name: "Official text of Lantern Regulation" }))
+    .toHaveAttribute("href", "https://example.org/lantern");
+  await expect.element(ask.getByText("This is not legal advice.")).toBeVisible();
+  await expect.element(ask.getByText("0b9f4f9e-52a5-4d0c-9d3e-0f6f1c9a7b11")).toBeVisible();
+  await expect.element(question).toHaveValue("What does a keeper do?");
+  await expectAccessible(page);
+});
+
+test("says that a question costs money", async () => {
+  const { page, ask } = await renderAsk();
+
+  await expect
+    .element(ask.getByText("Each question costs money: the agent asks a paid model."))
+    .toBeVisible();
+  await expectAccessible(page);
+});
+
+test("keeps the question beside its answer when the box changes", async () => {
+  answerWith(answered);
+  const { ask, question, button } = await renderAsk();
+  await question.fill("What does a keeper do?");
+  await button.click();
+  await expect.element(ask.getByRole("list", { name: "Claims" })).toBeVisible();
+
+  await question.fill("Something else");
+
+  await expect.element(ask.getByText("What does a keeper do?")).toBeVisible();
+});
+
+test("shows marks as text, and an unsafe origin without a link", async () => {
+  const marked = claim({
+    text: "Ring <b>twice</b>",
+    citations: [{ address: "bell:9", pinpoint: "Bell <i>Act</i>", text: "<script>x</script>" }],
+  });
+  const act = {
+    key: "bell",
+    shortName: "Bell Act",
+    version: "2024-01-09",
+    origin: "javascript:alert(1)",
+  };
+  answerWith(() => HttpResponse.json(answeredReply({ claims: [marked], acts: [act] })));
+  const { page, ask, question, button } = await renderAsk();
+  await question.fill("Bells?");
+
+  await button.click();
+
+  await expect.element(ask.getByRole("status")).toHaveTextContent("Answered, with 1 claim.");
+  await expect.element(ask.getByText("Ring <b>twice</b>")).toBeVisible();
+  await expect.element(ask.getByText("Bell <i>Act</i>")).toBeVisible();
+  await expect.element(ask.getByText("<script>x</script>")).toBeVisible();
+  await expect.element(ask.getByText("javascript:alert(1)")).toBeVisible();
+  await expect.element(ask.getByRole("link")).not.toBeInTheDocument();
+  await expectAccessible(page);
+});
+
+test("asks about all acts when none is chosen", async () => {
+  const sent = answerWith(answered);
+  const { ask, question, button } = await renderAsk();
+  await question.fill("  What does a keeper do?  ");
+
+  await button.click();
+
+  await expect.element(ask.getByRole("list", { name: "Claims" })).toBeVisible();
+  expect(sent).toEqual([{ question: "What does a keeper do?", acts: [] }]);
+});
+
+test("asks about the chosen acts, with the keyboard alone", async () => {
+  const sent = answerWith(answered);
+  const { ask } = await renderAsk();
+  await expect.element(ask.getByRole("checkbox", { name: "Bell Act" })).toBeVisible();
+
+  await userEvent.keyboard("{Tab}Bells?{Tab}{Tab}[Space]{Tab}{Enter}");
+
+  await expect.element(ask.getByRole("list", { name: "Claims" })).toBeVisible();
+  expect(sent).toEqual([{ question: "Bells?", acts: ["bell"] }]);
+});
+
+test("shows that the agent is working, and lets the time go on", async () => {
+  answerWith(async () => {
+    await delay("infinite");
+    return answered();
+  });
+  const { page, ask, question, button } = await renderAsk();
+  await question.fill("Bells?");
+
+  await button.click();
+
+  await expect
+    .element(ask.getByRole("status"))
+    .toHaveTextContent(
+      "The agent is working on your question. This usually takes some seconds, and at most two minutes.",
+    );
+  await expect.element(ask.getByText("Closing the page may not stop the cost.")).toBeVisible();
+  await expect.element(ask.getByRole("timer")).toHaveTextContent("0:00");
+  await expect.element(ask.getByRole("timer"), { timeout: 4000 }).toHaveTextContent("0:02");
+  await expectAccessible(page);
+});
+
+test("sends nothing on a second click while a question runs", async () => {
+  const running = Promise.withResolvers<undefined>();
+  const sent = answerWith(async () => {
+    await running.promise;
+    return answered();
+  });
+  const { ask, question, button } = await renderAsk();
+  await question.fill("Bells?");
+
+  await button.dblClick();
+  await button.click({ force: true });
+  await userEvent.keyboard("{Enter}");
+
+  await expect.element(button).toHaveAttribute("aria-disabled", "true");
+  await expect.element(button).toHaveFocus();
+  running.resolve(undefined);
+  await expect.element(ask.getByRole("list", { name: "Claims" })).toBeVisible();
+  await expect.element(button).toHaveAttribute("aria-disabled", "false");
+  expect(sent).toHaveLength(1);
+});
+
+test("sends another question on another click after an answer", async () => {
+  const sent = answerWith(answered);
+  const { ask, question, button } = await renderAsk();
+  await question.fill("Bells?");
+  await button.click();
+  await expect.element(ask.getByRole("list", { name: "Claims" })).toBeVisible();
+  await question.fill("Lanterns?");
+
+  await button.click();
+
+  await expect.element(ask.getByText("Lanterns?", { exact: true }).last()).toBeVisible();
+  await expect.poll(() => sent.length).toBe(2);
+});
+
+test.each([
+  [
+    "a refusal",
+    () => HttpResponse.json(refusalReply("AGL-REG-0002"), { status: 503 }),
+    "The question failed (AGL-REG-0002). To try again, ask again.",
+  ],
+  [
+    "a lost connection",
+    () => HttpResponse.error(),
+    "The connection to the agent was lost, or it is not running. The question may still have cost money. Check the agent before you ask again.",
+  ],
+  [
+    "a reply it does not understand",
+    () => HttpResponse.json({ outcome: "ANSWERED", answer: "Half" }),
+    "The page did not understand the agent. Reload the page, in case the agent has a newer version.",
+  ],
+])("sends nothing again after %s, and keeps the question", async (_what, reply, message) => {
+  const sent = answerWith(reply);
+  const { page, ask, question, button } = await renderAsk();
+  await question.fill("Bells?");
+  await button.click();
+  await expect.element(ask.getByRole("alert")).toHaveTextContent(message);
+
+  await returnToTheTab();
+
+  expect(sent).toHaveLength(1);
+  await expect.element(ask.getByRole("alert")).toBeVisible();
+  await expect.element(question).toHaveValue("Bells?");
+  await expect.element(button).toHaveAttribute("aria-disabled", "false");
+  await expectAccessible(page);
+});
+
+test("sends nothing again when the person returns to the tab while it runs", async () => {
+  const running = Promise.withResolvers<undefined>();
+  const sent = answerWith(async () => {
+    await running.promise;
+    return answered();
+  });
+  const { ask, question, button } = await renderAsk();
+  await question.fill("Bells?");
+  await button.click();
+  await expect.element(ask.getByRole("timer")).toBeVisible();
+  loseInternet();
+
+  await returnToTheTab();
+
+  running.resolve(undefined);
+  await expect.element(ask.getByRole("list", { name: "Claims" })).toBeVisible();
+  expect(sent).toHaveLength(1);
+});
+
+test("says that a run ended without an answer", async () => {
+  answerWith(() => HttpResponse.json(endedReply("TIMEOUT", "AGL-REG-0008")));
+  const { page, ask, question, button } = await renderAsk();
+  await question.fill("Bells?");
+
+  await button.click();
+
+  await expect
+    .element(ask.getByRole("status"))
+    .toHaveTextContent("The agent ended without an answer (AGL-REG-0008).");
+  await expect.element(ask.getByText("0b9f4f9e-52a5-4d0c-9d3e-0f6f1c9a7b11")).toBeVisible();
+  await expect.element(question).toHaveValue("Bells?");
+  await expectAccessible(page);
+});
+
+test("waits for the laws, then shows that the agent is working", async () => {
+  const running = Promise.withResolvers<undefined>();
+  const sent = answerWith(lawsNotStored, async () => {
+    await running.promise;
+    return answered();
+  });
+  const { page, ask, question, button } = await renderAsk();
+  await question.fill("Bells?");
+
+  await button.click();
+
+  await expect
+    .element(ask.getByRole("status"))
+    .toHaveTextContent(
+      "The laws are still being loaded. The page tries again by itself every second.",
+    );
+  await expect.element(ask.getByRole("timer")).not.toBeInTheDocument();
+  await expectAccessible(page);
+  await expect.element(ask.getByRole("timer"), { timeout: 4000 }).toHaveTextContent("0:00");
+  running.resolve(undefined);
+  await expect.element(ask.getByRole("list", { name: "Claims" })).toBeVisible();
+  expect(sent).toHaveLength(2);
+});
+
+test("sends no blank question, says what to change and keeps the answer", async () => {
+  const sent = answerWith(answered);
+  const { page, ask, question, button } = await renderAsk();
+  await question.fill("Bells?");
+  await button.click();
+  await expect.element(ask.getByRole("list", { name: "Claims" })).toBeVisible();
+  await question.fill("  ");
+
+  await button.click();
+
+  await expect.element(ask.getByRole("alert")).toHaveTextContent("Type a question.");
+  await expect.element(question).toHaveFocus();
+  await expect.element(question).toBeInvalid();
+  await expect.element(ask.getByRole("list", { name: "Claims" })).toBeVisible();
+  expect(sent).toHaveLength(1);
+  await expectAccessible(page);
+});
+
+test("shows how many characters are left near the limit, and sends no question past it", async () => {
+  const { page, ask, question, button } = await renderAsk();
+  await question.fill("a".repeat(1799));
+  await expect.element(ask.getByText(/left/)).not.toBeInTheDocument();
+  await question.fill("a".repeat(1800));
+  await expect.element(ask.getByText("200 characters left")).toBeVisible();
+  await question.fill("a".repeat(1999));
+  await expect.element(ask.getByText("1 character left")).toBeVisible();
+  await question.fill("a".repeat(2003));
+  await expect.element(ask.getByText("3 characters too many")).toBeVisible();
+
+  await button.click();
+
+  await expect.element(ask.getByRole("alert")).toHaveTextContent("Use at most 2,000 characters.");
+  await expectAccessible(page);
+});

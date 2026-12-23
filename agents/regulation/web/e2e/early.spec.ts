@@ -1,19 +1,17 @@
 import { expect, test } from "@playwright/test";
 
 import { expectAccessible } from "./expectAccessible";
+import { startAgent } from "./ownAgent";
 import { strictActs, strictRefusal, strictSearch } from "./strictShapes";
 
 test("waits for an agent that is still storing its laws, then goes on without a click", async ({
   page,
   request,
 }) => {
-  test.setTimeout(90_000);
-  const control = process.env["EARLY_URL"] ?? "";
-  const started = await request.post(control, { timeout: 60_000 });
-  expect(started.status()).toBe(201);
-  const held = started.headers()["location"] ?? "";
+  test.setTimeout(120_000);
+  const agent = await startAgent(request, "held");
   const refusal = page.waitForResponse("**/v1/acts");
-  await page.goto(await started.text());
+  await page.goto(agent.url);
   const refused = await refusal;
   expect(refused.status()).toBe(503);
   expect(refused.headers()["retry-after"]).toBe("5");
@@ -29,7 +27,7 @@ test("waits for an agent that is still storing its laws, then goes on without a 
   const acts = page.waitForResponse((reply) => reply.url().endsWith("/v1/acts") && reply.ok());
   const found = page.waitForResponse((reply) => reply.url().endsWith("/v1/searches") && reply.ok());
 
-  await request.delete(`${control}${held}`);
+  await agent.letGo();
 
   strictActs.parse(await (await acts).json());
   const { results } = strictSearch.parse(await (await found).json());
