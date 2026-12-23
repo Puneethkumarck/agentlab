@@ -1,9 +1,9 @@
-import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { z } from "zod";
 
-import { actShape, actsShape } from "../src/acts/actsShape";
+import { actShape, actsShape } from "../src/shared/acts/actsShape";
 import { refusalShape } from "../src/shared/api/read";
+import { expectAccessible } from "./expectAccessible";
 
 const strictActs = actsShape.extend({ acts: z.array(actShape.strict()) }).strict();
 
@@ -19,10 +19,7 @@ test("shows the acts the agent holds", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 3 })).toHaveText(held.acts.map((a) => a.title));
   await expect(page.getByText("1 act held")).toBeVisible();
   await expect(page.getByText(held.notice)).toBeVisible();
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(violations).toEqual([]);
+  await expectAccessible(page);
   expect(errors).toEqual([]);
 });
 

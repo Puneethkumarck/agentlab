@@ -1,5 +1,5 @@
 import { delay, http, HttpResponse } from "msw";
-import { expect, test } from "vitest";
+import { expect, onTestFinished, test } from "vitest";
 
 import { actsReply, lanternAct } from "../test/actsReply";
 import { agent } from "../test/agent";
@@ -62,7 +62,9 @@ test("says that the acts are being loaded", async () => {
 
   const page = await renderPage();
 
-  await expect.element(page.getByRole("status")).toHaveTextContent("Loading the acts…");
+  await expect
+    .element(page.getByRole("region", { name: "Acts" }).getByRole("status"))
+    .toHaveTextContent("Loading the acts…");
   await expectAccessible(page);
 });
 
@@ -87,7 +89,7 @@ test("shows the code when the agent refuses", async () => {
   await expect
     .element(page.getByRole("alert"))
     .toHaveTextContent(
-      "The acts could not be loaded (AGL-REG-0004). Reload the page to try again.",
+      "The acts could not be loaded (AGL-REG-0004). To try again, reload the page.",
     );
   await expectAccessible(page);
 });
@@ -113,7 +115,7 @@ test("says so when an error is not the agent's own", async () => {
 
   await expect
     .element(page.getByRole("alert"))
-    .toHaveTextContent("The acts could not be loaded. Reload the page to try again.");
+    .toHaveTextContent("The acts could not be loaded. To try again, reload the page.");
   await expectAccessible(page);
 });
 
@@ -138,4 +140,42 @@ test("shows that the agent holds no act", async () => {
   await expect.element(page.getByText("0 acts held")).toBeVisible();
   await expect.element(page.getByRole("list")).not.toBeInTheDocument();
   await expectAccessible(page);
+});
+
+test("waits while the laws are being loaded, then lists the acts", async () => {
+  let tries = 0;
+  agent.use(
+    http.get(ACTS, () => {
+      tries += 1;
+      return tries < 3
+        ? HttpResponse.json(refusalReply("AGL-REG-0203"), {
+            status: 503,
+            headers: { "Retry-After": "1" },
+          })
+        : HttpResponse.json(actsReply());
+    }),
+  );
+
+  const page = await renderPage();
+
+  await expect
+    .element(page.getByRole("region", { name: "Acts" }).getByRole("status"))
+    .toHaveTextContent(
+      "The laws are still being loaded. The page tries again by itself every second.",
+    );
+  await expectAccessible(page);
+  await expect.element(page.getByText("2 acts held"), { timeout: 5000 }).toBeVisible();
+  expect(tries).toBe(3);
+});
+
+test("lists the acts on a machine without internet", async () => {
+  agent.use(http.get(ACTS, () => HttpResponse.json(actsReply())));
+  window.dispatchEvent(new Event("offline"));
+  onTestFinished(() => {
+    window.dispatchEvent(new Event("online"));
+  });
+
+  const page = await renderPage();
+
+  await expect.element(page.getByText("2 acts held")).toBeVisible();
 });
