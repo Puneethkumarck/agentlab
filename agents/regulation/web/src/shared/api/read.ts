@@ -7,7 +7,7 @@ const LAWS_NOT_STORED = "AGL-REG-0203";
 export type Failure =
   | { kind: "unreachable" }
   | { kind: "lawsNotStored"; seconds: number }
-  | { kind: "refused"; code: string | null }
+  | { kind: "refused"; code: string | null; runId: string | null }
   | { kind: "notUnderstood" };
 
 export class AgentFailure extends Error {
@@ -57,11 +57,13 @@ async function call<T>(path: string, request: RequestInit, shape: z.ZodType<T>):
   });
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const code = refusalShape.safeParse(body).data?.code ?? null;
+    const refusal = refusalShape.safeParse(body).data;
+    const code = refusal?.code ?? null;
+    const runId = refusal?.details?.errors?.["runId"]?.[0] ?? null;
     throw new AgentFailure(
       code === LAWS_NOT_STORED
         ? { kind: "lawsNotStored", seconds: secondsUntilRetry(response.headers.get("Retry-After")) }
-        : { kind: "refused", code },
+        : { kind: "refused", code, runId },
     );
   }
   const reply = shape.safeParse(body);

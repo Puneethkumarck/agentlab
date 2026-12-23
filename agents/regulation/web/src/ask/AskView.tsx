@@ -4,6 +4,7 @@ import { ActChoice } from "../shared/acts/ActChoice";
 import { useActs } from "../shared/acts/useActs";
 import { ErrorMessage } from "../shared/ErrorMessage";
 import { problemWith } from "../shared/problemWith";
+import { WithCode } from "../shared/WithCode";
 import { AnswerView } from "./AnswerView";
 import { explainFailure, progressOf } from "./explainAsking";
 import { Clock } from "./Clock";
@@ -87,7 +88,9 @@ export function AskView() {
           Ask
         </button>
       </form>
-      <output className="mt-3 block text-sm">{progressOf(asking)}</output>
+      <output className="mt-3 block text-sm whitespace-pre-line">
+        <WithCode text={progressOf(asking)} />
+      </output>
       {asking.state === "working" ? (
         <p className="text-sm">
           Time passed: <Clock since={asking.since} />.{" "}
@@ -95,16 +98,25 @@ export function AskView() {
         </p>
       ) : null}
       {asking.state === "failed" ? <ErrorMessage text={explainFailure(asking.failure)} /> : null}
+      {asking.state === "failed" && asking.failure.kind === "refused" ? (
+        <RunId id={asking.failure.runId} />
+      ) : null}
       {asking.state === "answered" || asking.state === "ended" ? (
         <>
           <p className="mt-3 font-semibold whitespace-pre-line">{asking.question}</p>
           {asking.state === "answered" ? <AnswerView answer={asking.run.answer} /> : null}
-          <p className="mt-1 text-sm">
-            Run <code>{asking.run.runId}</code>
-          </p>
+          <RunId id={asking.run.runId} />
         </>
       ) : null}
     </section>
+  );
+}
+
+function RunId({ id }: { id: string | null }) {
+  return id === null ? null : (
+    <p className="mt-1 text-sm">
+      Run <code>{id}</code>
+    </p>
   );
 }
 

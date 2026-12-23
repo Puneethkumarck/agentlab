@@ -1,5 +1,7 @@
 import { explain } from "../shared/api/explain";
 import type { Failure } from "../shared/api/read";
+import type { Ended } from "./runShape";
+import { SENTENCES } from "./sentences";
 import type { Asking } from "./useAsking";
 
 const MAY_HAVE_COST = "may still have cost money.";
@@ -19,7 +21,7 @@ export function progressOf(asking: Asking): string {
       return length === 1 ? "Answered, with 1 claim." : `Answered, with ${String(length)} claims.`;
     }
     case "ended":
-      return `The agent ended without an answer (${asking.run.errorCode}).`;
+      return explainEnding(asking.run);
   }
 }
 
@@ -30,8 +32,22 @@ export function explainFailure(failure: Failure): string {
     case "unreachable":
       return `The connection to the agent was lost, or it is not running. The question ${MAY_HAVE_COST} Check the agent before you ask again.`;
     case "refused":
-      return `The question failed${failure.code === null ? "" : ` (${failure.code})`}. It ${MAY_HAVE_COST} To try again, ask again.`;
+      return (
+        SENTENCES.get(failure.code ?? "") ??
+        `The question failed${failure.code === null ? "" : ` (${failure.code})`}. It ${MAY_HAVE_COST} To try again, ask again.`
+      );
     case "notUnderstood":
       return `The page did not understand the agent, which may have a newer version. The question ${MAY_HAVE_COST} Copy it before you reload the page: that empties the box.`;
   }
+}
+
+/** Says why a run ended without an answer, and for "not found" what is missing. */
+export function explainEnding({ errorCode, missingPart, outsideAct }: Ended): string {
+  const sentence =
+    SENTENCES.get(errorCode) ??
+    `The agent ended without an answer (${errorCode}). Ask again, or put the question another way.`;
+  const missing = missingPart === null ? "" : `\nWhat is missing: ${missingPart}`;
+  const outside =
+    outsideAct === null ? "" : `\nA law that is not held here may say it: ${outsideAct}`;
+  return sentence + missing + outside;
 }

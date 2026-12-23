@@ -140,7 +140,10 @@ check('webUnitTest', 'Runs the unit tests of the page.', [
   'run',
   '--project',
   'unit'
-])
+]) {
+  // A test compares the page's sentences with this list.
+  inputs.file('ERRORS.md').withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('codes')
+}
 
 tool('webFormatApply', 'Formats the page.', ['exec', 'oxfmt', '--write']) {
   outputs.upToDateWhen { false }

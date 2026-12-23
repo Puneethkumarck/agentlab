@@ -33,16 +33,8 @@ export const answeredShape = z.object({
 });
 
 export const endedShape = z.object({
-  outcome: z.enum([
-    "NOT_FOUND",
-    "INVALID_ANSWER",
-    "STEP_LIMIT",
-    "BUDGET_EXHAUSTED",
-    "TIMEOUT",
-    "STAGNATED",
-    "GUARD_TRIPPED",
-    "MODEL_REFUSED",
-  ]),
+  // Not a list: a newer agent may end a run in a way this page does not know, with a code to show.
+  outcome: z.string(),
   errorCode: z.string(),
   runId: z.uuid(),
   answer: z.null(),
@@ -50,7 +42,7 @@ export const endedShape = z.object({
   outsideAct: z.string().nullable(),
 });
 
-export const runShape = z.discriminatedUnion("outcome", [answeredShape, endedShape]);
+export const runShape = z.union([answeredShape, endedShape]);
 
 export type Claim = z.infer<typeof claimShape>;
 export type Answered = z.infer<typeof answeredShape>;
