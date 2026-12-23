@@ -18,7 +18,8 @@ export default defineConfig({
   },
   projects: [
     { name: "light", use: { colorScheme: "light" } },
-    { name: "dark", use: { colorScheme: "dark" } },
+    // The layout does not depend on the colours, and an agent with the real acts starts slowly.
+    { name: "dark", use: { colorScheme: "dark" }, testIgnore: "realActs.spec.ts" },
   ],
   webServer: {
     command,
