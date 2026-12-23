@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { timePassed } from "./timePassed";
 
 export function Clock({ since }: { since: number }) {
-  const [now, setNow] = useState(since);
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     const clock = setInterval(() => {

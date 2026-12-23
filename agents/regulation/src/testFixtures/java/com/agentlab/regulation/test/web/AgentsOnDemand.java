@@ -16,6 +16,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
@@ -54,7 +55,12 @@ record AgentsOnDemand(String jar, HttpServer control, Map<String, OwnAgent> star
   }
 
   private void startOne(HttpExchange exchange) throws Exception {
-    var held = exchange.getRequestURI().getPath().equals("/held");
+    var laws = exchange.getRequestURI().getPath();
+    if (!Set.of("/held", "/stored").contains(laws)) {
+      exchange.sendResponseHeaders(404, -1);
+      return;
+    }
+    var held = laws.equals("/held");
     var database = SharedPostgres.newDatabase();
     var lock = lock(database);
     if (!held) {

@@ -1,8 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
-import { type AgentFailure, type Failure, send } from "../shared/api/read";
-import { untilTheLawsAreStored } from "../shared/api/untilTheLawsAreStored";
+import { AgentFailure, type Failure, send } from "../shared/api/read";
 import { type Answered, type Ended, type Run, runShape } from "./runShape";
 
 type QuestionRequest = { question: string; acts: string[] };
@@ -15,27 +14,32 @@ export type Asking =
   | { state: "ended"; question: string; run: Ended }
   | { state: "failed"; failure: Failure };
 
+type Going = Extract<Asking, { state: "waiting" | "working" }>;
+
+/** The agent refuses a question before its laws are stored at once, so a longer try is at work. */
+const LONGER_THAN_A_REFUSAL = 1000;
+
 /** Sends one question for each call, and none while another is still going. */
 export function useAsking(): { asking: Asking; ask: (request: QuestionRequest) => void } {
   // Set in the click itself: the mutation shows that it is pending only a moment later.
-  const going = useRef(false);
-  const [tries, setTries] = useState({ sent: 0, lastAt: 0 });
+  const locked = useRef(false);
+  const [going, setGoing] = useState<Going>({ state: "working", since: 0 });
   const mutation = useMutation<Run, AgentFailure, QuestionRequest>({
     mutationFn: (request) => {
-      setTries(({ sent }) => ({ sent: sent + 1, lastAt: Date.now() }));
-      return send("/v1/questions", request, runShape);
+      setGoing({ state: "working", since: Date.now() });
+      return sendUntilTheLawsAreStored(request, setGoing);
     },
     onSettled: () => {
-      going.current = false;
+      locked.current = false;
     },
-    // A question costs money. This sends it again only when the agent refused it before any model.
-    ...untilTheLawsAreStored,
+    retry: false,
+    // The agent usually runs on this machine, so it can be reached without internet.
+    networkMode: "always",
   });
 
   function ask(request: QuestionRequest) {
-    if (!going.current) {
-      going.current = true;
-      setTries({ sent: 0, lastAt: Date.now() });
+    if (!locked.current) {
+      locked.current = true;
       mutation.mutate(request);
     }
   }
@@ -45,10 +49,7 @@ export function useAsking(): { asking: Asking; ask: (request: QuestionRequest) =
       case "idle":
         return { state: "ready" };
       case "pending":
-        // The last refusal stays while the next try runs, so only the count tells the two apart.
-        return mutation.failureReason !== null && mutation.failureCount === tries.sent
-          ? { state: "waiting", failure: mutation.failureReason.failure }
-          : { state: "working", since: tries.lastAt };
+        return going;
       case "error":
         return { state: "failed", failure: mutation.error.failure };
       case "success": {
@@ -61,4 +62,34 @@ export function useAsking(): { asking: Asking; ask: (request: QuestionRequest) =
   }
 
   return { asking: asking(), ask };
+}
+
+/**
+ * Sends a question again only when the agent refused it before any model, which costs nothing. The
+ * library's own retry would wait for a hidden tab, so that a return to it sent the question.
+ */
+async function sendUntilTheLawsAreStored(
+  request: QuestionRequest,
+  tell: (going: Going) => void,
+): Promise<Run> {
+  const since = Date.now();
+  const atWork = setTimeout(() => {
+    tell({ state: "working", since });
+  }, LONGER_THAN_A_REFUSAL);
+  try {
+    return await send("/v1/questions", request, runShape);
+  } catch (error) {
+    if (!(error instanceof AgentFailure) || error.failure.kind !== "lawsNotStored") {
+      throw error;
+    }
+    clearTimeout(atWork);
+    const { failure } = error;
+    tell({ state: "waiting", failure });
+    await new Promise((resolve) => {
+      setTimeout(resolve, failure.seconds * 1000);
+    });
+  } finally {
+    clearTimeout(atWork);
+  }
+  return sendUntilTheLawsAreStored(request, tell);
 }

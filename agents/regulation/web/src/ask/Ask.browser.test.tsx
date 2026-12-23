@@ -298,7 +298,7 @@ test("waits for the laws, then shows that the agent is working", async () => {
 });
 
 test("announces no work while the agent goes on refusing", async () => {
-  const sent = answerWith(lawsNotStored);
+  const sent = answerWith(lawsNotStored, lawsNotStored, lawsNotStored, answered);
   const { ask, question, button } = await renderAsk();
   await question.fill("Bells?");
   await button.click();
@@ -313,6 +313,8 @@ test("announces no work while the agent goes on refusing", async () => {
 
   watcher.disconnect();
   expect(announced).toEqual([]);
+  // A question left waiting would be sent into the next test.
+  await expect.element(ask.getByRole("list", { name: "Claims" }), { timeout: 4000 }).toBeVisible();
 });
 
 test("does not leave the question waiting for the person to return to the tab", async () => {

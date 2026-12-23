@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: A person can ask a question
-The page SHALL let a person ask a question about all acts or the ones they choose, and SHALL say that each question costs money. It SHALL refuse a blank question and one longer than 2,000 characters without a request, and show how many characters are left when 200 or fewer are. The question SHALL stay in the box after an answer, an ending or a failure.
+The page SHALL let a person ask a question about all acts or the ones they choose, and SHALL say that each question costs money. It SHALL refuse a blank question and one longer than 2,000 characters without a request, and show how many characters are left when 200 or fewer are, or how many there are too many. The question SHALL stay in the box after an answer, an ending or a failure.
 
 #### Scenario: Question with no act chosen
 - **WHEN** a person asks and has chosen no act
@@ -30,6 +30,10 @@ A question SHALL be sent once for each click. Only `AGL-REG-0203` SHALL be follo
 - **WHEN** the agent refuses a question with `AGL-REG-0203`
 - **THEN** the page says that it waits, sends it again after the time named, and then shows that the agent is working
 
+#### Scenario: Agent goes on refusing, or the tab is hidden
+- **WHEN** the agent refuses several tries, or the person has gone to another tab
+- **THEN** the page goes on trying after the time named, and does not announce that the agent is working
+
 ### Requirement: The page shows that the agent is working
 While a question runs, the page SHALL show the time passed, that it usually takes some seconds and at most two minutes, and that closing the page may not stop the cost. Start, answer, ending and failure SHALL be announced, and the time passed SHALL not.
 
@@ -52,8 +56,8 @@ The page SHALL show each claim with all its citations, each with pinpoint and wo
 - **WHEN** a run ends without an answer, or a question fails
 - **THEN** the page says so in a sentence with the code
 
-#### Scenario: Lost connection
-- **WHEN** the connection is lost while a question runs
+#### Scenario: Failure that may have cost money
+- **WHEN** the connection is lost, the agent reports a failure, or the page cannot read the reply
 - **THEN** the page says so, and that the question may still have cost money
 
 ### Requirement: Questions and answers stay on the page

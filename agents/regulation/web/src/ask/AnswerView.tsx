@@ -5,10 +5,8 @@ export function AnswerView({ answer }: Pick<Answered, "answer">) {
   return (
     <>
       <ol aria-label="Claims" className="mt-3 grid gap-3">
-        {answer.claims.map((claim, place) => (
-          // Two claims can be the same, and an answer never changes its order.
-          // oxlint-disable-next-line react/no-array-index-key
-          <ClaimBesideTheLaw key={place} claim={claim} />
+        {numbered(answer.claims).map(({ number, claim }) => (
+          <ClaimBesideTheLaw key={number} claim={claim} />
         ))}
       </ol>
       <h3 id="acts-cited" className="mt-4 font-semibold">
@@ -25,6 +23,11 @@ export function AnswerView({ answer }: Pick<Answered, "answer">) {
       <p className="mt-3 text-sm">{answer.notice}</p>
     </>
   );
+}
+
+/** Two claims can be the same, so only their place in the answer, which never changes, tells them apart. */
+function numbered(claims: Claim[]) {
+  return claims.map((claim, place) => ({ number: place + 1, claim }));
 }
 
 function ClaimBesideTheLaw({ claim }: { claim: Claim }) {
