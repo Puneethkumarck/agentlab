@@ -17,7 +17,6 @@ import com.agentlab.platform.eval.test.support.SavedRun;
 import com.agentlab.platform.eval.test.support.TranscriptFiles;
 import com.agentlab.platform.model.AgentModelProperties;
 import com.agentlab.platform.test.postgres.SharedPostgres;
-import com.agentlab.regulation.RegulationApplication;
 import com.agentlab.regulation.application.config.AnswerProperties;
 import com.agentlab.regulation.application.question.QuestionHandler;
 import com.agentlab.regulation.domain.search.ProvisionLookup;
@@ -36,12 +35,9 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import org.springframework.ai.chat.model.ChatModel;
-import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
 @Slf4j
@@ -241,19 +237,8 @@ public final class AnswerEval {
   }
 
   private ConfigurableApplicationContext start(EvalVariant variant, String... settings) {
-    var own =
-        Stream.of(
-            "--server.port=0",
-            "--management.otlp.metrics.export.enabled=false",
-            "--spring.ai.model.chat=anthropic",
-            "--regulation.variant=" + variant,
-            "--regulation.corpus.directory=" + corpus);
-    return new SpringApplicationBuilder(
-            RegulationApplication.class, EvalRecorderConfiguration.class)
-        .run(
-            Stream.of(own, SharedPostgres.newDatabase().arguments(), Stream.of(settings))
-                .flatMap(Function.identity())
-                .toArray(String[]::new));
+    return EvalAgent.start(
+        SharedPostgres.newDatabase(), variant, corpus, EvalRecorderConfiguration.class, settings);
   }
 
   private static void log(CaseResult result) {

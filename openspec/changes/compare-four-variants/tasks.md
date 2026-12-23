@@ -13,8 +13,8 @@
 
 ## 3. Restored reasoning
 
-- [ ] 3.1 Tests: a resumed run with the same reasoning, no reasoning at all, a refusal hidden by the fallback model
-- [ ] 3.2 `--stop-and-resume=<question>`
+- [x] 3.1 Tests: a resumed run with the same reasoning, no reasoning at all, a refusal hidden by the fallback model
+- [x] 3.2 `--stop-and-resume=<question>`
 
 ## 4. The paid runs
 

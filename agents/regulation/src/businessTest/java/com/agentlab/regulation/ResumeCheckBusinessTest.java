@@ -56,8 +56,7 @@ class ResumeCheckBusinessTest {
 
     // then
     assertThat(result)
-        .isEqualTo(
-            new ResumeCheck.Result(2, 1, 1, new BigDecimal("0.0024"), "lantern:3(1)(a)"));
+        .isEqualTo(new ResumeCheck.Result(2, 1, 1, new BigDecimal("0.0024"), "lantern:3(1)(a)"));
     assertThat(anthropic.messageRequests()).hasSize(3);
     assertThat(anthropic.messageRequests().getLast().get("messages").toString())
         .contains("I read it.", "c2lnLTE=");
