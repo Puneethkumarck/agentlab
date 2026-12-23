@@ -1,15 +1,17 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
+import { ActChoice } from "../shared/acts/ActChoice";
 import { useActs } from "../shared/acts/useActs";
 import { type AgentFailure, send } from "../shared/api/read";
 import { untilTheLawsAreStored } from "../shared/api/untilTheLawsAreStored";
 import { ErrorMessage } from "../shared/ErrorMessage";
-import { ActChoice } from "./ActChoice";
+import { problemWith } from "../shared/problemWith";
 import { explainSearch } from "./explainSearch";
 import { FoundProvision } from "./FoundProvision";
-import { problemWith } from "./problemWith";
 import { type Search, searchShape } from "./searchShape";
+
+const LIMITS = { longest: 400, whenBlank: "Type some words to search for." };
 
 type SearchRequest = { words: string; acts: string[]; givenUp: AbortSignal };
 
@@ -28,7 +30,7 @@ export function SearchView() {
   function submit() {
     // Without this, a search that waits for the laws would go on beside the one that replaces it.
     newest.current.abort();
-    const refusal = problemWith(words);
+    const refusal = problemWith(words, LIMITS);
     setProblem(refusal);
     if (refusal === null) {
       newest.current = new AbortController();
@@ -41,7 +43,7 @@ export function SearchView() {
 
   function type(typed: string) {
     setWords(typed);
-    if (problemWith(typed) === null) {
+    if (problemWith(typed, LIMITS) === null) {
       setProblem(null);
     }
   }

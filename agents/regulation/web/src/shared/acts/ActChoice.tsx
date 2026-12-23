@@ -1,4 +1,4 @@
-import type { Act } from "../shared/acts/actsShape";
+import type { Act } from "./actsShape";
 
 type Choice = {
   acts: Act[];
