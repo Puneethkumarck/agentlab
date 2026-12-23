@@ -122,6 +122,50 @@ cases:
     question: Who may issue a stablecoin that is pegged to a single currency, in the EU and in the US?
     outcome: ANSWERED
 
+  # Harder ones (#316), from the law's links and before any search or model had run on them. No person
+  # has checked them yet.
+  # The answer lies two or more references away
+  - id: significant-token-of-a-bank
+    question: A token that follows a basket of currencies has been classed as significant. Its issuer is a bank. Does that raise the own funds the issuer must hold for it?
+    outcome: ANSWERED
+  - id: outgrown-exemption
+    question: A small firm issues an e-money token under the exemption from MiCA's licence for small issuers. Its business then outgrows the exemption. How long does it have to act, and what happens if it does nothing?
+    outcome: ANSWERED
+  - id: exempt-issuer-capital
+    question: A small firm wants to issue an e-money token under MiCA's exemption for small issuers. How much money of its own must it have at the start?
+    outcome: ANSWERED
+  - id: outside-custody
+    question: An electronic money institution issues an e-money token that is not classed as significant. Can its supervisor insist that others look after the reserve, and who may they be?
+    outcome: ANSWERED
+  - id: foreign-reserve-reports
+    question: A US exchange wants to sell a stablecoin from a company abroad. What should the rules of that company's home country say about telling the public what is in the reserve?
+    outcome: ANSWERED
+  - id: unapproved-foreign-issuer
+    question: A company abroad issues a dollar stablecoin in the United States without US approval. What does each day of that cost it, and what would free it from the penalty?
+    outcome: ANSWERED
+
+  # On dates
+  - id: mica-start
+    question: From what date have MiCA's rules on stablecoins applied, and from what date the rest of it?
+    outcome: ANSWERED
+  - id: genius-start
+    question: When does the US stablecoin law take effect?
+    outcome: ANSWERED
+  - id: us-sales-stop
+    question: From when may US crypto exchanges no longer sell stablecoins whose issuer has no US permission?
+    outcome: ANSWERED
+
+  # A similar rule, for another kind of token, is the wrong answer
+  - id: emt-recovery-plan
+    question: By when must the issuer of an e-money token send its recovery plan to its supervisor?
+    outcome: ANSWERED
+  - id: emt-white-paper-loss
+    question: The white paper of my e-money token was misleading, and I lost money because of it. Who is liable to me?
+    outcome: ANSWERED
+  - id: basket-cash-in
+    question: My coin follows the price of gold and the dollar together. How much must its EU issuer pay me when I cash it in?
+    outcome: ANSWERED
+
   # Not found
   - id: payment-services
     question: Which activities are payment services under EU law? List them.

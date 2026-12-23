@@ -11,7 +11,9 @@ public record KeyedQuestion(
     boolean decides,
     @Nullable String outsideAct,
     List<MustCite> mustCite,
-    List<String> forbidden) {
+    List<String> forbidden,
+    List<String> path,
+    List<String> similar) {
 
   public enum Kind {
     @JsonProperty("direct")
@@ -20,6 +22,12 @@ public record KeyedQuestion(
     DEFINITION,
     @JsonProperty("second-provision")
     SECOND_PROVISION,
+    @JsonProperty("two-references")
+    TWO_REFERENCES,
+    @JsonProperty("date")
+    DATE,
+    @JsonProperty("near-miss")
+    NEAR_MISS,
     @JsonProperty("not-found")
     NOT_FOUND,
     @JsonProperty("compliance")
@@ -33,12 +41,25 @@ public record KeyedQuestion(
       boolean decides,
       @Nullable String outsideAct,
       @Nullable List<MustCite> mustCite,
-      @Nullable List<String> forbidden) {
+      @Nullable List<String> forbidden,
+      @Nullable List<String> path,
+      @Nullable List<String> similar) {
     this.kind = kind;
     this.decides = decides;
     this.outsideAct = outsideAct;
     this.mustCite = mustCite == null ? List.of() : List.copyOf(mustCite);
     this.forbidden = forbidden == null ? List.of() : List.copyOf(forbidden);
+    this.path = path == null ? List.of() : List.copyOf(path);
+    this.similar = similar == null ? List.of() : List.copyOf(similar);
+  }
+
+  public KeyedQuestion(
+      @Nullable Kind kind,
+      boolean decides,
+      @Nullable String outsideAct,
+      @Nullable List<MustCite> mustCite,
+      @Nullable List<String> forbidden) {
+    this(kind, decides, outsideAct, mustCite, forbidden, null, null);
   }
 
   public KeyedQuestion(

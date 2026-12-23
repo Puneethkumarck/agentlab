@@ -48,6 +48,28 @@ public final class EvalFixtures {
         Arrays.stream(provisions).map(address -> new MustCite(address, "Text")).toList());
   }
 
+  public static KeyedQuestion overReferences(String cited, boolean decides, String... path) {
+    return new KeyedQuestion(
+        Kind.TWO_REFERENCES,
+        decides,
+        null,
+        List.of(new MustCite(cited, "Text")),
+        List.of(),
+        List.of(path),
+        List.of());
+  }
+
+  public static KeyedQuestion nearMiss(String cited, String... similar) {
+    return new KeyedQuestion(
+        Kind.NEAR_MISS,
+        false,
+        null,
+        List.of(new MustCite(cited, "Text")),
+        List.of(),
+        List.of(),
+        List.of(similar));
+  }
+
   public static AnswerKey keyOf(String id, Kind kind, MustCite... provisions) {
     return new AnswerKey(Map.of(id, new KeyedQuestion(kind, false, null, List.of(provisions))));
   }

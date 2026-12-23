@@ -88,6 +88,12 @@ public record AnswerKey(Map<String, KeyedQuestion> answers) {
                 .flatMap(cited -> problemOf(cited, texts).stream())
                 .map(problem -> "case %s: %s".formatted(id, problem))
                 .forEach(problems::add));
+    var links = new LawLinks(corpus);
+    new TreeMap<>(answers)
+        .forEach((id, answer) ->
+            links.problemsWith(answer).stream()
+                .map(problem -> "case %s: %s".formatted(id, problem))
+                .forEach(problems::add));
     return List.copyOf(problems);
   }
 
@@ -114,6 +120,18 @@ public record AnswerKey(Map<String, KeyedQuestion> answers) {
     }
     if (answer.kind() == Kind.SECOND_PROVISION && problemOfTheSecond(answer).isPresent()) {
       return problemOfTheSecond(answer);
+    }
+    if (answer.kind() != Kind.TWO_REFERENCES && !answer.path().isEmpty()) {
+      return Optional.of("names a path, but its kind is " + answer.kind());
+    }
+    if (answer.kind() != Kind.NEAR_MISS && !answer.similar().isEmpty()) {
+      return Optional.of("names a similar provision, but its kind is " + answer.kind());
+    }
+    if (answer.kind() == Kind.TWO_REFERENCES && problemOfThePath(answer).isPresent()) {
+      return problemOfThePath(answer);
+    }
+    if (answer.kind() == Kind.NEAR_MISS && problemOfTheSimilar(answer).isPresent()) {
+      return problemOfTheSimilar(answer);
     }
     return Stream.of(brokenPattern(answer), missingQuote(answer), numberlessAct(answer))
         .flatMap(Optional::stream)
@@ -166,6 +184,34 @@ public record AnswerKey(Map<String, KeyedQuestion> answers) {
     return answer.decides()
         ? Optional.empty()
         : Optional.of("needs a second provision, but is not marked as deciding");
+  }
+
+  private static Optional<String> problemOfThePath(KeyedQuestion answer) {
+    if (answer.path().size() < 3) {
+      return Optional.of("its path has fewer than three provisions");
+    }
+    if (!overlapsOneToCite(answer.path().getLast(), answer)) {
+      return Optional.of("its path does not end at a provision it must cite");
+    }
+    return answer.decides()
+        ? Optional.empty()
+        : Optional.of("leads over two references, but is not marked as deciding");
+  }
+
+  private static Optional<String> problemOfTheSimilar(KeyedQuestion answer) {
+    if (answer.similar().isEmpty()) {
+      return Optional.of("is a near-miss, but names no similar provision");
+    }
+    return answer.similar().stream().anyMatch(similar -> overlapsOneToCite(similar, answer))
+        ? Optional.of("names a similar provision that overlaps one it must cite")
+        : Optional.empty();
+  }
+
+  private static boolean overlapsOneToCite(String provision, KeyedQuestion answer) {
+    var address = ProvisionAddress.parse(provision);
+    return answer.mustCite().stream()
+        .map(cited -> ProvisionAddress.parse(cited.provision()))
+        .anyMatch(cited -> LawLinks.overlap(address, cited));
   }
 
   private static Optional<String> problemOf(MustCite cited, Map<String, String> texts) {
