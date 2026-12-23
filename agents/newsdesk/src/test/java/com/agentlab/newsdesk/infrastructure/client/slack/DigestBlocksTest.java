@@ -31,7 +31,8 @@ class DigestBlocksTest {
     var story = storyLinking("A bank moved money.", "https://a.test/1", "http://b.test/2?x=1&y=2");
 
     // when
-    var texts = texts(DigestBlocks.of(new DigestMessage(DAY, digestOf(2, story))));
+    var texts =
+        texts(DigestBlocks.of(new DigestMessage.Stories(DAY, digestOf(2, story), List.of())));
 
     // then
     assertThat(texts)
@@ -50,7 +51,7 @@ class DigestBlocksTest {
     var digest = new Digest(List.of(), count, approximate);
 
     // when
-    var texts = texts(DigestBlocks.of(new DigestMessage(DAY, digest)));
+    var texts = texts(DigestBlocks.of(new DigestMessage.Stories(DAY, digest, List.of())));
 
     // then
     assertThat(texts).last().isEqualTo(expected);
@@ -62,7 +63,7 @@ class DigestBlocksTest {
     var story = storyLinking("<!channel> *R&D* <@U012AB3CD> <https://e.test|Read>");
 
     // when
-    var blocks = DigestBlocks.of(new DigestMessage(DAY, digestOf(0, story)));
+    var blocks = DigestBlocks.of(new DigestMessage.Stories(DAY, digestOf(0, story), List.of()));
 
     // then
     assertThat(((SectionBlock) blocks.get(2)).getText())
@@ -79,7 +80,8 @@ class DigestBlocksTest {
     var story = storyLinking("A", "https://a.test/x|Click>here<!channel>");
 
     // when
-    var texts = texts(DigestBlocks.of(new DigestMessage(DAY, digestOf(0, story))));
+    var texts =
+        texts(DigestBlocks.of(new DigestMessage.Stories(DAY, digestOf(0, story), List.of())));
 
     // then
     assertThat(texts).last().isEqualTo("<https://a.test/x%7CClick%3Ehere%3C!channel%3E|tollgate>");
@@ -90,7 +92,10 @@ class DigestBlocksTest {
   void shouldOnlyNameTheFeedOfAnyOtherAddress(String address) {
     // when
     var texts =
-        texts(DigestBlocks.of(new DigestMessage(DAY, digestOf(0, storyLinking("A", address)))));
+        texts(
+            DigestBlocks.of(
+                new DigestMessage.Stories(
+                    DAY, digestOf(0, storyLinking("A", address)), List.of())));
 
     // then
     assertThat(texts).last().isEqualTo("tollgate");
@@ -103,7 +108,11 @@ class DigestBlocksTest {
     var stories = nCopies(10, storyLinking("&".repeat(5000), links)).toArray(Story[]::new);
 
     // when
-    var texts = texts(DigestBlocks.of(new DigestMessage(DAY, digestOf(7, stories))));
+    var texts =
+        texts(
+            DigestBlocks.of(
+                new DigestMessage.Stories(
+                    DAY, digestOf(7, stories), nCopies(500, "a feed & more"))));
 
     // then
     assertThat(texts).hasSizeLessThanOrEqualTo(50).allMatch(text -> text.length() <= 3000);
@@ -118,7 +127,8 @@ class DigestBlocksTest {
     var summary =
         texts(
                 DigestBlocks.of(
-                    new DigestMessage(DAY, digestOf(0, storyLinking("a".repeat(length))))))
+                    new DigestMessage.Stories(
+                        DAY, digestOf(0, storyLinking("a".repeat(length))), List.of())))
             .get(2);
 
     // then
@@ -130,7 +140,10 @@ class DigestBlocksTest {
   void shouldNotCutAnEmojiInHalf() {
     // when
     var summary =
-        texts(DigestBlocks.of(new DigestMessage(DAY, digestOf(0, storyLinking("🏦".repeat(2000))))))
+        texts(
+                DigestBlocks.of(
+                    new DigestMessage.Stories(
+                        DAY, digestOf(0, storyLinking("🏦".repeat(2000))), List.of())))
             .get(2);
 
     // then
@@ -143,10 +156,43 @@ class DigestBlocksTest {
     var texts =
         texts(
             DigestBlocks.of(
-                new DigestMessage(
-                    DAY, digestOf(0, storyLinking("A", "https://a.test/" + "p".repeat(3000))))));
+                new DigestMessage.Stories(
+                    DAY,
+                    digestOf(0, storyLinking("A", "https://a.test/" + "p".repeat(3000))),
+                    List.of())));
 
     // then
     assertThat(texts).last().isEqualTo("tollgate");
+  }
+
+  @Test
+  void shouldNameTheFeedsWithAGapLast() {
+    // given
+    var message = new DigestMessage.Stories(DAY, digestOf(1), List.of("tollgate", "a<b"));
+
+    // when
+    var texts = texts(DigestBlocks.of(message));
+
+    // then
+    assertThat(texts)
+        .containsExactly(
+            "Stablecoin news of 10 February 2026",
+            "1 more story did not fit.",
+            "Some news of this day may be missing. Feeds with a gap: tollgate, a&lt;b");
+  }
+
+  @Test
+  void shouldSayInOneLineThatADayHadNoNews() {
+    // given
+    var message = new DigestMessage.NoNews(DAY, List.of("tollgate"));
+
+    // when
+    var texts = texts(DigestBlocks.of(message));
+
+    // then
+    assertThat(texts)
+        .containsExactly(
+            "No stablecoin news on 10 February 2026. Some news of this day may be missing. Feeds"
+                + " with a gap: tollgate");
   }
 }

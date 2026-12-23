@@ -1,4 +1,4 @@
-package com.agentlab.repodesk.test.config;
+package com.agentlab.platform.test.clock;
 
 import lombok.RequiredArgsConstructor;
 

@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 
+import com.agentlab.platform.test.clock.MovableClock;
 import com.agentlab.repodesk.application.config.RepodeskProperties;
 import com.agentlab.repodesk.domain.spending.SpendingRepository;
-import com.agentlab.repodesk.test.config.MovableClock;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 

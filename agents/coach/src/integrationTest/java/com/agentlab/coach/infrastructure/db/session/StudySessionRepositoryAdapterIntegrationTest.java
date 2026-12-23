@@ -19,8 +19,8 @@ import com.agentlab.coach.domain.session.LearnerMessage;
 import com.agentlab.coach.domain.session.StudySession;
 import com.agentlab.coach.domain.session.StudySessionRepository;
 import com.agentlab.coach.domain.session.Summary;
-import com.agentlab.coach.test.config.MovableClock;
 import com.agentlab.coach.test.config.MovableClockConfiguration;
+import com.agentlab.platform.test.clock.MovableClock;
 
 import java.time.Duration;
 import java.util.List;

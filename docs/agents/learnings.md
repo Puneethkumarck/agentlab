@@ -154,3 +154,11 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### A regular expression that reads text of any length needs a test with 60,000 characters and no space
 
 #330, 2026-12-23. `[class]+@` tries every start in a run, so its time grows with the square of the run: the email rule took 16 s for 64,000 letters, and its guard timed out on 4,001 in CI. `(?:\.[class]+)*` recurses once for each repeat and ends in a `StackOverflowError`. Start at the edge of the run with a lookbehind, add `\G` or an address that touches the last match is missed, and bound the repeated group. Compare the old and the new pattern on random text before trusting a rewrite. Not a check because no rule can tell which pattern reads text from outside. The bug first showed as one test that failed now and then in CI: read such a failure before calling it flaky.
+
+### A bean that starts by itself also starts in an agent's command-line tools
+
+#346, 2026-12-23. `LabelTool` of the news desk boots the agent lazily and without a database. A `SmartLifecycle` bean or a meter is created all the same, with everything it needs: the Slack connection pulled in the database, and the tool no longer started. The full gate found it, since the targeted runs named only new test classes. After adding such a bean, run the agent's whole `integrationTest` task, and leave the bean's auto-configuration out of tools that do not need it. Not a check because `LabelToolIntegrationTest` already is one; it only runs late.
+
+### A Spring Boot test with a Slack connection needs `@DirtiesContext`
+
+#347, 2026-12-23. Spring's test cache stops the beans of an application no test class is using, and starts them again when a class needs it. `SlackSocket` cannot start twice: "Failed to start bean 'slackSocket'", with a `RejectedExecutionException`. It shows only when several test classes run together, so the full gate found it. Extend `SlackBusinessTest` of the agent, which carries the annotation, and run the agent's whole `businessTest` task before the gate. Not a check because which application a class shares depends on its settings and on the order of the classes.
