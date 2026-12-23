@@ -139,8 +139,9 @@ public final class AnswerEval {
   private static String code() {
     return """
     Lines of the main code and the migrations that only one of the two variants needs, without \
-    blank lines, `package` and `import`. Left out is what both use, such as the tools, the \
-    prompts, and the places where a shared class chooses between them. The loop of `graph` is \
+    blank lines, `package` and `import`. Left out is every class that both use: the tools, \
+    the prompts, the class that builds the requests of both loops, and the classes that got a few \
+    methods more so that a run can go on. So the lines of `langgraph` are a lower bound. The loop of `graph` is \
     short because Spring AI brings most of it. The loop of `langgraph` also holds the few steps \
     that begin a branch.
 
@@ -158,9 +159,27 @@ public final class AnswerEval {
     if (!unknown.isEmpty()) {
       throw new IllegalArgumentException("The dataset has no question " + unknown);
     }
-    return saved.missing(dataset).stream()
-        .filter(evalCase -> only.isEmpty() || only.contains(evalCase.id()))
-        .toList();
+    var missing = saved.missing(dataset);
+    var wanted =
+        missing.stream()
+            .filter(evalCase -> only.isEmpty() || only.contains(evalCase.id()))
+            .toList();
+    if (!wanted.isEmpty()) {
+      refuseACompleteSet(saved, missing);
+    }
+    return wanted;
+  }
+
+  private void refuseACompleteSet(SavedRun saved, List<EvalCase> missing) {
+    QuestionSet.split(dataset, key)
+        .forEach((set, questions) -> {
+          if (missing.equals(questions) && missing.size() < dataset.cases().size()) {
+            throw new IllegalArgumentException(
+                ("The run in %s is a complete run of the %s questions; ask the %s questions in a run"
+                        + " of their own, with --only")
+                    .formatted(saved.folder(), set.other(), set));
+          }
+        });
   }
 
   private List<Grader> graders(EvalVariant variant) {

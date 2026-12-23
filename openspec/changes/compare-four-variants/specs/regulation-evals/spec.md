@@ -45,7 +45,25 @@ The eval's graded runs and the recording SHALL send no `savedRunId`, so a saved 
 - **WHEN** the eval asks the same question twice with `langgraph`
 - **THEN** each is a run of its own that asks the model for every step
 
+### Requirement: The results table compares variants
+A committed table SHALL hold one row for each model and variant that was asked every question of its day in one run: the pass rate for all and for the deciding questions, the judge's count, the number of questions the fallback model answered, the cost per question without the judge, what the run cost in all, the median number of model calls, the median and highest number of tokens, the median time and the day. A second table SHALL hold each question with its result and the reasons it failed. A run that was asked only some questions SHALL write no row; the comparison shows those.
+
+#### Scenario: Low pass rate
+- **WHEN** the loop with search passes half of its questions
+- **THEN** the row is written and the task succeeds
+
+#### Scenario: Harder questions alone
+- **WHEN** a run of `langgraph` was asked only the harder questions
+- **THEN** the table does not change
+
 ## ADDED Requirements
+
+### Requirement: Going on with a run does not mix the two sets
+The eval SHALL refuse to ask further questions in a saved run that holds all of the first questions and none of the harder ones, or the other way round, and SHALL name the set that needs a run of its own.
+
+#### Scenario: Run from before the harder questions
+- **WHEN** the eval is told to go on with a complete run over the first questions
+- **THEN** it refuses, and no question is asked
 
 ### Requirement: The rules of ADR-0004 are applied as fixed
 The report SHALL state the result of both rules that ADR-0004 fixed before the first run, and no code SHALL change the default.

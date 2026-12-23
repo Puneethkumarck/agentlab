@@ -23,8 +23,7 @@ record ComparedRuns(Map<EvalVariant, List<RunOfASet>> byVariant) {
     if (places.stream().distinct().count() < places.size()) {
       throw new IllegalArgumentException("A run is named twice in " + folders);
     }
-    var bySet =
-        dataset.cases().stream().collect(groupingBy(evalCase -> QuestionSet.of(key.of(evalCase))));
+    var bySet = QuestionSet.split(dataset, key);
     var runs =
         folders.stream()
             .map(SavedRun::new)
@@ -33,9 +32,9 @@ record ComparedRuns(Map<EvalVariant, List<RunOfASet>> byVariant) {
     var byVariant =
         runs.stream().collect(groupingBy(run -> EvalVariant.of(run.saved().about().variant())));
     for (var variant : EvalVariant.values()) {
-      bySet
-          .keySet()
-          .forEach(set -> requireThree(variant, set, byVariant.getOrDefault(variant, List.of())));
+      for (var set : QuestionSet.values()) {
+        requireThree(variant, set, byVariant.getOrDefault(variant, List.of()));
+      }
     }
     var first = runs.getFirst().saved().about();
     runs.forEach(run -> requireAlike(run.saved(), sharedWith(run.saved(), first)));

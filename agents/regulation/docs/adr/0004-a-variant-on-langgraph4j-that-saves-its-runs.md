@@ -22,8 +22,8 @@ Measured on 22 and 23 December 2026 with Claude Opus 5.5, three runs of each var
 
 - **`langgraph` counts as equal to `graph`.** Both passed all 49 questions and all 17 deciding ones.
 - **`graph` and `search` tie on the six new deciding questions,** 6 of 6 each, so nothing changes and `graph` stays the default. The measurement still does not support it over `search`. With `graph` the model used the graph in 6 of the 18 answers to these questions and otherwise searched again.
-- **The provider accepts reasoning that was saved and restored.** The first paid run stopped a question after a step and went on with it in a newly started agent.
-- **The price of the variant is code, not money.** Cost and time are close to those of `graph`, but it needs about 1,000 lines that `graph` does not, two thirds of them for saved runs.
+- **The provider accepts reasoning that was saved and restored.** Before any graded run, one question was stopped after a step and went on in a newly started agent, which sent the same request, signature included. The question tried first proved nothing, because its replies held no reasoning.
+- **The price of the variant is code, not money.** Cost and time are close to those of `graph`, but it needs at least 1,000 lines that `graph` does not, two thirds of them for saved runs. What shared classes got for it is not counted.
 
 ## What a trial showed
 

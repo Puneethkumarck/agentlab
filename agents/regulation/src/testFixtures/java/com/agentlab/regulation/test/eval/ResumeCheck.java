@@ -79,6 +79,7 @@ public final class ResumeCheck {
       try {
         agent.getBean(QuestionHandler.class).ask(question, ID);
       } catch (StoppedOnPurpose stopped) {
+        requirePinned("stopped", id, agent);
         var requests = model.requests();
         return new Stopped(requests.getLast(), requests.size() - 1, model.recording().cost());
       }
@@ -95,13 +96,7 @@ public final class ResumeCheck {
       var run = goOn(id, question, agent);
       var request = model.requests().getFirst();
       requireSameRequest(id, stopped.request(), request);
-      var pinned = agent.getBean(AgentModelProperties.class).pinnedId();
-      var recording = model.recording();
-      if (!recording.models().equals(List.of(pinned))) {
-        throw new IllegalStateException(
-            "The resumed run of %s was answered by %s, not by %s alone"
-                .formatted(id, recording.models(), pinned));
-      }
+      requirePinned("resumed", id, agent);
       if (!(run instanceof AnswerRun.Answered answered)) {
         throw new IllegalStateException(
             "The resumed run of %s ended with %s, not with an answer".formatted(id, run.outcome()));
@@ -110,8 +105,18 @@ public final class ResumeCheck {
           stopped.calls(),
           StoppableChatModel.reasoningParts(request),
           model.requests().size(),
-          stopped.cost().add(recording.cost()),
+          stopped.cost().add(model.recording().cost()),
           cited(answered));
+    }
+  }
+
+  private static void requirePinned(String which, String id, ConfigurableApplicationContext agent) {
+    var pinned = agent.getBean(AgentModelProperties.class).pinnedId();
+    var models = modelOf(agent).recording().models();
+    if (!models.equals(List.of(pinned))) {
+      throw new IllegalStateException(
+          "The %s run of %s was answered by %s, not by %s alone"
+              .formatted(which, id, models, pinned));
     }
   }
 
