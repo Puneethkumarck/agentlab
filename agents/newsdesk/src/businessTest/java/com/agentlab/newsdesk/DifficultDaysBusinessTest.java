@@ -113,6 +113,21 @@ class DifficultDaysBusinessTest extends ScheduledBusinessTest {
   }
 
   @Test
+  void shouldNotAdviseToAskForADayWithTooManyGaps() {
+    // given
+    setClock("2026-02-12T12:00:00Z");
+    slack.refuseTimes(POST_MESSAGE, "not_in_channel", 5);
+
+    // when
+    startWithSlack();
+
+    // then
+    slack.awaitAction(ELEVENTH);
+    awaitJobRuns(5);
+    assertThat(slack.actions()).containsExactly(ELEVENTH);
+  }
+
+  @Test
   void shouldGiveUpADayThatKeepsFailingAndGoOnWithTheNext() {
     // given
     daysBack = 2;

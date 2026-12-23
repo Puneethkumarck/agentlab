@@ -157,7 +157,8 @@ application:
     # Without Slack, or with a setting missing, the HTTP API works all the same.
     optional: true
   schedule:
-    # Sends the oldest recent news day that is ready and has no digest message yet, one each time.
+    # Sends the oldest recent news day that is ready, or has too many gaps, and has no digest
+    # message yet, one each time.
     # After max-attempts runs without a digest or messages Slack refused, it gives the day up.
     sendDailyDigest:
       initial-delay: PT1M

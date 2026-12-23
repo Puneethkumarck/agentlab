@@ -8,7 +8,7 @@
 
 **A table of its own holds the attempts:** one row for each news day, raised in one statement. *Alternative:* a status in `digest_message`. Rejected: every status but `REFUSED` counts as sent there, and a failed run has no message.
 
-**Given up is a fact in that table,** the count at the limit. It does not depend on Slack taking the line, since what refused the digest will often refuse the line too. The line is posted once, right after the last attempt. If the news desk stops in between, the line is lost and the day stays given up.
+**Given up is a fact in that table,** the count at the limit. It does not depend on Slack taking the line, since what refused the digest will often refuse the line too. The line is posted once, right after the last attempt. For a day with too many gaps it is the line about the gaps once more, since asking for such a day does not help. If the news desk stops in between, the line is lost and the day stays given up.
 
 **What counts as an attempt:** a run without a digest, an unavailable model, a message Slack refused (the line about too many gaps included), and any failure nobody foresaw, because it may have cost a run. Not counted: a day that is not captured or not ready, an unreadable corpus, a digest being built, and a message with an unknown outcome, which counts as sent.
 

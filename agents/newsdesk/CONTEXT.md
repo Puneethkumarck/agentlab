@@ -103,11 +103,11 @@ What the news desk posts in the news channel for one news day: its digest, or on
 _Avoid_: post (a feed item's word), delivery (a team Slack agent term), notification, newsletter
 
 **Daily message**:
-The digest message the news desk sends by itself, once for each news day, when the day can be asked for. A requested message for the same day counts as it.
+The digest message the news desk sends by itself, once for each news day: its digest when the day can be asked for, or one line when it has too many gaps or was given up. A requested message for the same day counts as it.
 _Avoid_: scheduled digest, morning digest, cron
 
 **Given up**:
-Said of a news day the news desk no longer sends by itself, after several failed attempts at its daily message. It can still be asked for.
+Said of a news day the news desk no longer sends by itself, after several failed attempts at its daily message. The digest command does not take this into account.
 _Avoid_: failed day, dead, skipped
 
 **Requested message**:

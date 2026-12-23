@@ -75,7 +75,7 @@ public class DigestMessageHandler {
       log.error(
           "The digest message of {}, run {}, ended {}, which was not recorded",
           record.newsDay(),
-          runId,
+          runOf(record),
           posting.status(),
           failure);
     }
@@ -92,23 +92,28 @@ public class DigestMessageHandler {
     };
   }
 
+  private static String runOf(MessageRecord record) {
+    var runId = record.runId();
+    return runId == null ? "none" : runId.toString();
+  }
+
   private static void logEnding(MessageRecord record, Posting posting) {
     switch (posting) {
       case Posting.Sent _ ->
-          log.info("Digest message of {}, run {}, sent", record.newsDay(), record.runId());
+          log.info("Digest message of {}, run {}, sent", record.newsDay(), runOf(record));
       case Posting.Refused(var reason, _) ->
           log.error(
               "{} Digest message of {}, run {}: {}",
               ErrorCodes.SLACK_REFUSED,
               record.newsDay(),
-              record.runId(),
+              runOf(record),
               reason);
       case Posting.Unknown(var reason, _) ->
           log.error(
               "{} The outcome of the digest message of {}, run {}, is unknown, and it is not sent again: {}",
               ErrorCodes.SLACK_OUTCOME_UNKNOWN,
               record.newsDay(),
-              record.runId(),
+              runOf(record),
               reason);
     }
   }

@@ -29,6 +29,29 @@ A job SHALL send the digest message of the oldest news day that ended within the
 - **WHEN** a complete day has no news in scope
 - **THEN** the channel gets one line that says so, once
 
+### Requirement: Once by itself
+The job SHALL NOT send a news day that has a digest message that is being sent, was sent or has an unknown outcome, whoever started it. This SHALL hold after a restart, after a crash while sending, and with two instances running. A message Slack certainly did not take SHALL NOT count.
+
+#### Scenario: Restart
+- **WHEN** the news desk restarts after it sent a day
+- **THEN** the day is not sent again
+
+#### Scenario: Crash while sending
+- **WHEN** the news desk stopped between the record and the message
+- **THEN** the day is not sent again
+
+#### Scenario: Two instances
+- **WHEN** two instances run on one database
+- **THEN** the day is sent once
+
+#### Scenario: Already requested
+- **WHEN** somebody got the day's digest message with the digest command
+- **THEN** the job does not send it
+
+#### Scenario: Refused by Slack
+- **WHEN** Slack refused the message and the day was not given up
+- **THEN** a later run sends the stored digest without a model call
+
 ## ADDED Requirements
 
 ### Requirement: Day with too many gaps
@@ -50,7 +73,7 @@ A day that is not ready, and a corpus that cannot be read, SHALL lead to no mess
 - **THEN** the day is sent
 
 ### Requirement: Limit on attempts
-A run without a digest and a message Slack certainly did not take SHALL each count as an attempt at the news day. After 5 attempts, a setting, the job SHALL give the day up and post one line that says so. When Slack does not take that line either, the day SHALL stay given up. The count SHALL survive a restart.
+A run without a digest, an unavailable model, a message Slack certainly did not take and any unforeseen failure SHALL each count as an attempt at the news day. After 5 attempts, a setting, the job SHALL give the day up and post one line that says so. When Slack does not take that line either, the day SHALL stay given up. The count SHALL survive a restart.
 
 #### Scenario: Digest keeps failing
 - **WHEN** 5 runs for a day end without a digest
@@ -60,8 +83,12 @@ A run without a digest and a message Slack certainly did not take SHALL each cou
 - **WHEN** Slack refuses the digest message 5 times and the line after it
 - **THEN** the job sends nothing more for that day
 
+#### Scenario: Line about too many gaps is refused
+- **WHEN** Slack refuses the line about too many gaps 5 times
+- **THEN** the job tries that line once more as its last one, without advice to ask for the day
+
 #### Scenario: Asked for after it was given up
-- **WHEN** somebody asks for the day with the digest command
+- **WHEN** somebody asks for a day that was given up, but can be asked for, with the digest command
 - **THEN** its digest is posted
 
 #### Scenario: Digest built with the fallback model

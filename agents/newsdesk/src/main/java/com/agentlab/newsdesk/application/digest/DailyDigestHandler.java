@@ -5,6 +5,9 @@ import com.agentlab.newsdesk.application.controller.ErrorCodes;
 import com.agentlab.newsdesk.domain.exceptions.CorpusUnreadableException;
 import com.agentlab.newsdesk.domain.exceptions.DigestStillRunningException;
 import com.agentlab.newsdesk.domain.exceptions.ModelUnavailableException;
+import com.agentlab.newsdesk.domain.exceptions.NewsDayNotCapturedException;
+import com.agentlab.newsdesk.domain.exceptions.NewsDayNotReadyException;
+import com.agentlab.newsdesk.domain.exceptions.NewsDayTooManyGapsException;
 import com.agentlab.newsdesk.domain.message.DailyAttempts;
 import com.agentlab.newsdesk.domain.message.DigestMessage;
 import com.agentlab.newsdesk.domain.message.MessageRecordRepository;
@@ -59,13 +62,14 @@ public class DailyDigestHandler {
     try {
       return switch (newsDays.newsDay(day)) {
         case NewsDayState.Complete _, NewsDayState.Partial _ -> {
-          attempt(day, () -> messages.post(day, MessageStarter.JOB));
+          attempt(
+              day, () -> messages.post(day, MessageStarter.JOB), new DigestMessage.GivenUp(day));
           yield true;
         }
         case NewsDayState.TooManyGaps tooMany -> {
           var feeds = tooMany.gaps().stream().map(FeedGap::feed).toList();
           var line = new DigestMessage.TooManyGaps(day, feeds);
-          attempt(day, () -> messages.postLine(line, MessageStarter.JOB));
+          attempt(day, () -> messages.postLine(line, MessageStarter.JOB), line);
           yield true;
         }
         case NewsDayState.NotCaptured _, NewsDayState.NotReady _ -> false;
@@ -76,7 +80,8 @@ public class DailyDigestHandler {
     }
   }
 
-  private void attempt(LocalDate day, Supplier<DigestMessageResult> message) {
+  private void attempt(
+      LocalDate day, Supplier<DigestMessageResult> message, DigestMessage lastLine) {
     if (!isFailed(day, message)) {
       return;
     }
@@ -84,7 +89,7 @@ public class DailyDigestHandler {
     log.warn("Attempt {} of {} at {} failed", failed, properties.maxAttempts(), day);
     if (failed >= properties.maxAttempts()) {
       log.error("Gave up on the daily message of {}", day);
-      messages.postLine(new DigestMessage.GivenUp(day), MessageStarter.JOB);
+      messages.postLine(lastLine, MessageStarter.JOB);
     }
   }
 
@@ -106,10 +111,12 @@ public class DailyDigestHandler {
           yield false;
         }
       };
-    } catch (CorpusUnreadableException unreadable) {
-      throw unreadable;
-    } catch (DigestStillRunningException running) {
-      log.info("No daily message of {} yet: {}", day, running.getMessage());
+    } catch (DigestStillRunningException
+        | CorpusUnreadableException
+        | NewsDayNotCapturedException
+        | NewsDayNotReadyException
+        | NewsDayTooManyGapsException later) {
+      log.info("No daily message of {} yet: {}", day, later.getMessage());
       return false;
     } catch (ModelUnavailableException failure) {
       log.error("{} No daily message of {}", ErrorCodes.MODEL_UNAVAILABLE, day, failure);

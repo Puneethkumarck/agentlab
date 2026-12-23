@@ -4,12 +4,16 @@ import static com.agentlab.newsdesk.domain.message.MessageStarter.JOB;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 
 import com.agentlab.newsdesk.application.config.DailyDigestProperties;
 import com.agentlab.newsdesk.domain.digest.DigestRun;
 import com.agentlab.newsdesk.domain.exceptions.CorpusUnreadableException;
 import com.agentlab.newsdesk.domain.exceptions.DigestStillRunningException;
 import com.agentlab.newsdesk.domain.exceptions.ModelUnavailableException;
+import com.agentlab.newsdesk.domain.exceptions.NewsDayNotCapturedException;
+import com.agentlab.newsdesk.domain.exceptions.NewsDayNotReadyException;
+import com.agentlab.newsdesk.domain.exceptions.NewsDayTooManyGapsException;
 import com.agentlab.newsdesk.domain.message.DailyAttempts;
 import com.agentlab.newsdesk.domain.message.DigestMessage;
 import com.agentlab.newsdesk.domain.message.MessageRecordRepository;
@@ -115,6 +119,15 @@ class DailyDigestHandlerTest {
       given(recent.before(TODAY)).willReturn(List.of(OLDER, NEWER));
     }
 
+    static Stream<RuntimeException> noAttempt() {
+      return Stream.of(
+          DigestStillRunningException.on(OLDER, new IllegalStateException("cause")),
+          NewsDayNotCapturedException.on(OLDER),
+          NewsDayNotReadyException.on(OLDER),
+          NewsDayTooManyGapsException.on(OLDER, List.of("tollgate")),
+          UNREADABLE);
+    }
+
     static Stream<RuntimeException> failedAttempt() {
       var cause = new IllegalStateException("cause");
       return Stream.of(ModelUnavailableException.forRun(RunId.random(), cause), cause);
@@ -195,26 +208,12 @@ class DailyDigestHandlerTest {
       then(attempts).should(never()).count(OLDER);
     }
 
-    @Test
-    void shouldNotCountADigestThatIsBeingBuilt() {
+    @ParameterizedTest
+    @MethodSource("noAttempt")
+    void shouldNotCountARunThatDidNotStart(RuntimeException refusal) {
       // given
       given(newsDays.newsDay(OLDER)).willReturn(READY);
-      given(messages.post(OLDER, JOB))
-          .willThrow(DigestStillRunningException.on(OLDER, new IllegalStateException("cause")));
-
-      // when
-      handler.sendNext();
-
-      // then
-      then(attempts).should(never()).count(OLDER);
-    }
-
-    @Test
-    void shouldNotCountACorpusThatBecomesUnreadable() {
-      // given
-      given(newsDays.newsDay(OLDER)).willReturn(READY);
-      given(newsDays.newsDay(NEWER)).willReturn(new NewsDayState.NotReady(NEWER, List.of()));
-      given(messages.post(OLDER, JOB)).willThrow(UNREADABLE);
+      given(messages.post(OLDER, JOB)).willThrow(refusal);
 
       // when
       handler.sendNext();
@@ -254,18 +253,20 @@ class DailyDigestHandlerTest {
     }
 
     @Test
-    void shouldCountARefusedLineAboutTooManyGaps() {
+    void shouldTryTheLineAboutTooManyGapsOnceMoreWhenItGivesUp() {
       // given
       var gaps = List.of(new FeedGap("tollgate", GapReason.values()[0]));
       var line = new DigestMessage.TooManyGaps(OLDER, List.of("tollgate"));
       given(newsDays.newsDay(OLDER)).willReturn(new NewsDayState.TooManyGaps(OLDER, gaps));
       given(messages.postLine(line, JOB)).willReturn(new DigestMessageResult.Tried(null, REFUSED));
+      given(attempts.count(OLDER)).willReturn(MAX_ATTEMPTS);
 
       // when
       handler.sendNext();
 
       // then
-      then(attempts).should().count(OLDER);
+      then(messages).should(times(2)).postLine(line, JOB);
+      then(messages).shouldHaveNoMoreInteractions();
     }
   }
 }

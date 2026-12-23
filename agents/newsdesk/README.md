@@ -465,7 +465,7 @@ Without a date, the command takes the newest of the last 4 ended UTC days (`news
 
 The news desk also sends each news day by itself, once. Every 30 minutes it looks at the last 4 ended UTC days and sends the oldest one that can be asked for and has no digest message yet, never before 07:00 UTC. A day somebody asked for in Slack counts as sent, and so does one whose message has an unknown outcome. On the first start with Slack, up to 4 past days arrive this way.
 
-A day that is not ready, or a corpus that cannot be read, is looked at again later. A day with too many gaps gets one line. A run without a digest and a message Slack refused each count as a failed attempt, kept in `newsdesk.daily_message_attempt`. After 5, the news desk gives the day up with one line and goes on to the next; `/digest` with its date still works.
+A day that is not ready, or a corpus that cannot be read, is looked at again later. A day with too many gaps gets one line. A run without a digest and a message Slack refused each count as a failed attempt, kept in `newsdesk.daily_message_attempt`. After 5, the news desk gives the day up with one line and goes on to the next. `/digest` with its date still works, unless the day has too many gaps.
 
 | Setting | Default | Holds |
 | --- | --- | --- |
