@@ -23,7 +23,7 @@ Vitest's guide [recommends Browser Mode for components](https://vitest.dev/guide
 - Each test sets up its own data and passes alone and in any order.
 - Replies in tests come from builders that the Zod schemas have read, so a made-up reply cannot have a shape the schema refuses.
 - No snapshots of markup.
-- A request without a prepared reply fails a component test (MSW's `onUnhandledFrame: 'error'`).
+- A request without a prepared reply fails a component test. The shared setup records such requests and checks after each test that there were none. MSW's `onUnhandledFrame: 'error'` alone only answers with a 500, which a test can miss.
 
 ## Integration tests
 
@@ -31,6 +31,7 @@ Vitest's guide [recommends Browser Mode for components](https://vitest.dev/guide
 - The command that starts the agent removes the provider keys (`env -u`), and the agent's stand-in refuses to start when it finds one. Playwright's `env` setting only adds to its own environment and removes nothing. The run also fails when the scripted model was not asked, since then something else answered.
 - The agent takes a free port and prints it, and Playwright waits for that line. So two runs never clash.
 - They load the page as the agent serves it, from the built files, not from Vite's server.
+- The agent's stand-in scripts the model and picks the database, the port and the acts. It adds no bean and changes no web setting, so the headers and the page are the agent's own.
 - They cover at least:
   1. A question with its answer, citations and acts
   2. A question that is not found
@@ -39,7 +40,11 @@ Vitest's guide [recommends Browser Mode for components](https://vitest.dev/guide
   5. An unavailable model
   6. A second click while a question runs, which sends nothing
   7. The headers of the content security policy, and no blocked file
-- Every reply they receive passes the page's Zod schema. This is the check that the two sides still agree.
+- Every reply they receive passes the page's Zod schema in its strict form, which also refuses fields the page does not know. This shows that the two sides agree on the replies these tests cause, and no more.
+
+## Error codes
+
+A unit test reads the agent's `ERRORS.md` and fails when a code has no message on the page.
 
 ## Accessibility
 

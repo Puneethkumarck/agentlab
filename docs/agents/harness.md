@@ -2,7 +2,7 @@
 
 ## Standards
 
-Code, build and tests follow the shared engineering standards, plus the Agent Engineering Standards for everything a model, a prompt or a tool call touches. They are Claude artifacts. A Markdown copy of each sits in `docs/agents/standards/` in the main checkout, which git ignores; from a worktree, read it at `$(git rev-parse --path-format=absolute --git-common-dir)/../docs/agents/standards/`. Each file's first line names its artifact, revision and the date it was copied. Whoever edits a standard refreshes its copy: export it as Markdown with the Claude Docs connector, then run `bin/save-standards.py` on the session's transcript.
+Code, build and tests follow the shared engineering standards, plus the Agent Engineering Standards for everything a model, a prompt or a tool call touches. They are Claude artifacts, except the two front-end standards, which are committed in `docs/frontend/` and edited there. A Markdown copy of each artifact sits in `docs/agents/standards/` in the main checkout, which git ignores; from a worktree, read it at `$(git rev-parse --path-format=absolute --git-common-dir)/../docs/agents/standards/`. Each file's first line names its artifact, revision and the date it was copied. Whoever edits one of the artifacts refreshes its copy: export it as Markdown with the Claude Docs connector, then run `bin/save-standards.py` on the session's transcript.
 
 | Area | Standard | Local copy |
 | --- | --- | --- |
