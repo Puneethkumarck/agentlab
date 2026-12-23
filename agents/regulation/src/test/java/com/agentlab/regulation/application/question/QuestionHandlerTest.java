@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 
 import com.agentlab.platform.run.RunId;
 import com.agentlab.platform.run.RunOutcome;
+import com.agentlab.regulation.application.corpus.CorpusReadiness;
 import com.agentlab.regulation.domain.answer.AnswerEngine;
 import com.agentlab.regulation.domain.answer.AnswerRun;
 import com.agentlab.regulation.domain.answer.BranchPoint;
@@ -31,8 +32,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.boot.availability.ApplicationAvailability;
-import org.springframework.boot.availability.ReadinessState;
 
 @ExtendWith(MockitoExtension.class)
 class QuestionHandlerTest {
@@ -44,7 +43,7 @@ class QuestionHandlerTest {
   @Mock private ProvisionLookup lookup;
   @Mock private AnswerEngine engine;
   @Mock private SavedRunRepository savedRuns;
-  @Mock private ApplicationAvailability availability;
+  @Mock private CorpusReadiness readiness;
   @InjectMocks private QuestionHandler handler;
 
   @Test
@@ -90,14 +89,15 @@ class QuestionHandlerTest {
   @Test
   void shouldRefuseAnyQuestionUntilTheLawsAreStored() {
     // given
-    given(availability.getReadinessState()).willReturn(ReadinessState.REFUSING_TRAFFIC);
+    var tooEarly = LawsNotLoadedException.of();
+    willThrow(tooEarly).given(readiness).refuseUntilStored();
     given(engine.savesRuns()).willReturn(true);
 
     // when
     var thrown = catchThrowable(() -> handler.ask(QUESTION, ID));
 
     // then
-    assertThat(thrown).isInstanceOf(LawsNotLoadedException.class);
+    assertThat(thrown).isSameAs(tooEarly);
     then(savedRuns).shouldHaveNoInteractions();
     then(lookup).shouldHaveNoInteractions();
   }

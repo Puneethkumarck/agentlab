@@ -28,6 +28,7 @@ public class CorpusHandler {
   private final CorpusFiles files;
   private final TextEmbedder embedder;
   private final CorpusRepository repository;
+  private final CorpusReadiness readiness;
 
   public void load() {
     var hash =
@@ -53,6 +54,7 @@ public class CorpusHandler {
   }
 
   public List<HeldAct> heldActs() {
+    readiness.refuseUntilStored();
     return repository.heldActs();
   }
 }

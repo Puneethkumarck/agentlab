@@ -1,6 +1,6 @@
 # A question before the laws are stored is told to try again
 
-The port opens a few seconds before the laws are stored. A question sent in that gap gets 503 with `Retry-After` and `AGL-REG-0203`, for every variant and before any model call. The question handler reads the application's readiness for it, the same state that the health endpoint shows (owner's decision, #337).
+The port opens a few seconds before the laws are stored. A question sent in that gap gets 503 with `Retry-After` and `AGL-REG-0203`, for every variant and before any model call. A search and the list of acts get the same reply. One class, `CorpusReadiness`, reads the application's readiness for all three, the same state that the health endpoint shows (owner's decisions, #337 and #339).
 
 This departs from the base standards in two points, for this one reply:
 

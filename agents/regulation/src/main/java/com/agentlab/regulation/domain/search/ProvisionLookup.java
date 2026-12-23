@@ -24,9 +24,7 @@ public class ProvisionLookup {
 
   public List<SearchResult> search(SearchQuery query) {
     refuseUnknownActs(query.acts());
-    if (!embedder.fitsSearch(query.words())) {
-      throw SearchTooLongException.forTheModel();
-    }
+    refuseTooLong(query.words());
     return provisions.search(query, embedder.embedSearch(query.words()));
   }
 
@@ -48,6 +46,12 @@ public class ProvisionLookup {
       throw ProvisionNotHeldException.at(address.toString());
     }
     return ProvisionText.of(held);
+  }
+
+  public void refuseTooLong(String words) {
+    if (!embedder.fitsSearch(words)) {
+      throw SearchTooLongException.forTheModel();
+    }
   }
 
   public void refuseUnknownActs(List<String> acts) {
