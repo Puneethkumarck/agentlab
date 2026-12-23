@@ -6,7 +6,7 @@ import { ErrorMessage } from "../shared/ErrorMessage";
 import { problemWith } from "../shared/problemWith";
 import { WithCode } from "../shared/WithCode";
 import { AnswerView } from "./AnswerView";
-import { explainFailure, progressOf } from "./explainAsking";
+import { explainFailure, missingIn, progressOf } from "./explainAsking";
 import { Clock } from "./Clock";
 import { useAsking } from "./useAsking";
 
@@ -90,6 +90,7 @@ export function AskView() {
       </form>
       <output className="mt-3 block text-sm whitespace-pre-line">
         <WithCode text={progressOf(asking)} />
+        {asking.state === "ended" ? missingIn(asking.run) : null}
       </output>
       {asking.state === "working" ? (
         <p className="text-sm">

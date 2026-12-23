@@ -2,7 +2,7 @@ const EXPLAINED_AT =
   "https://github.com/Puneethkumarck/agentlab/blob/main/agents/regulation/ERRORS.md";
 const CODE = /AGL-REG-\d{4}/;
 
-/** Shows a sentence of the page and links the first code in it; what follows may be a reply's text. */
+/** Shows a sentence of the page and links its code. Never give it the words of a reply. */
 export function WithCode({ text }: { text: string }) {
   const found = CODE.exec(text);
   if (found === null) {

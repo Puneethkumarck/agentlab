@@ -18,7 +18,10 @@ export const SENTENCES: ReadonlyMap<string, string> = new Map([
     "AGL-REG-0004",
     `The agent has a fault (AGL-REG-0004), and its log says which. ${MAY_HAVE_COST} Look at the log before you ask again.`,
   ],
-  ["AGL-REG-0005", "The laws held here do not answer the whole question (AGL-REG-0005)."],
+  [
+    "AGL-REG-0005",
+    "The laws held here do not answer the whole question (AGL-REG-0005). Ask again without the missing part, or look for that part elsewhere.",
+  ],
   [
     "AGL-REG-0006",
     "The agent used all the steps a question may take and had no answer yet (AGL-REG-0006). Ask about less at once.",
@@ -53,6 +56,6 @@ export const SENTENCES: ReadonlyMap<string, string> = new Map([
   ],
   [
     "AGL-REG-0202",
-    "The agent is still working on this question (AGL-REG-0202). Wait until it has ended, then ask again.",
+    `The agent is still working on this question (AGL-REG-0202). ${MAY_HAVE_COST} Wait until it has ended, then ask again.`,
   ],
 ]);

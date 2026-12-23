@@ -41,13 +41,17 @@ export function explainFailure(failure: Failure): string {
   }
 }
 
-/** Says why a run ended without an answer, and for "not found" what is missing. */
-export function explainEnding({ errorCode, missingPart, outsideAct }: Ended): string {
-  const sentence =
+export function explainEnding({ errorCode }: Ended): string {
+  return (
     SENTENCES.get(errorCode) ??
-    `The agent ended without an answer (${errorCode}). Ask again, or put the question another way.`;
+    `The agent ended without an answer (${errorCode}). Ask again, or put the question another way.`
+  );
+}
+
+/** What a run that found no answer says is missing, in the model's words. */
+export function missingIn({ missingPart, outsideAct }: Ended): string {
   const missing = missingPart === null ? "" : `\nWhat is missing: ${missingPart}`;
   const outside =
     outsideAct === null ? "" : `\nA law that is not held here may say it: ${outsideAct}`;
-  return sentence + missing + outside;
+  return missing + outside;
 }
