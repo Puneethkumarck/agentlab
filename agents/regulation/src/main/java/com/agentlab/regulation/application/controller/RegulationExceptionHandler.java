@@ -6,6 +6,7 @@ import static java.util.stream.Collectors.toList;
 
 import com.agentlab.regulation.api.model.ApiError;
 import com.agentlab.regulation.application.config.ApiProperties;
+import com.agentlab.regulation.domain.exceptions.LawsNotLoadedException;
 import com.agentlab.regulation.domain.exceptions.ModelUnavailableException;
 import com.agentlab.regulation.domain.exceptions.RunStillGoingException;
 import com.agentlab.regulation.domain.exceptions.SavedRunRefusedException;
@@ -37,6 +38,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 @RequiredArgsConstructor
 public class RegulationExceptionHandler {
+
+  private static final String SECONDS_UNTIL_THE_NEXT_TRY = "5";
 
   private final ApiProperties properties;
 
@@ -89,6 +92,19 @@ public class RegulationExceptionHandler {
   ResponseEntity<ApiError> unknownAct(UnknownActException exception) {
     log.info("Refused request: {}", exception.getMessage());
     return badRequest(ErrorCodes.UNKNOWN_ACT, Objects.requireNonNull(exception.getMessage()), null);
+  }
+
+  @ExceptionHandler(LawsNotLoadedException.class)
+  ResponseEntity<ApiError> lawsNotLoaded(LawsNotLoadedException exception) {
+    log.info("Refused request: {}", exception.getMessage());
+    var headers = new HttpHeaders();
+    headers.set(HttpHeaders.RETRY_AFTER, SECONDS_UNTIL_THE_NEXT_TRY);
+    return error(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        ErrorCodes.LAWS_NOT_LOADED,
+        headers,
+        Objects.requireNonNull(exception.getMessage()),
+        null);
   }
 
   @ExceptionHandler(ModelUnavailableException.class)

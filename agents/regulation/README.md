@@ -260,7 +260,7 @@ docker compose stop regulation   # only if it is running, since both use port 80
 REGULATION_VARIANT=langgraph REGULATION_RUN_TIMEOUT=3s SERVER_PORT=8083 ANTHROPIC_API_KEY=… ./gradlew :agents:regulation:bootRun
 ```
 
-In a second terminal, once `curl -s localhost:8083/actuator/health/readiness` says `UP`. The first start stores the laws, and a question sent before that fails.
+In a second terminal, once `curl -s localhost:8083/actuator/health/readiness` says `UP`. The first start stores the laws, and a question sent before that is refused with [`AGL-REG-0203`](ERRORS.md#agl-reg-0203), which says to try again.
 
 ```sh
 # 1. Ask, with an ID of your own. The outcome is probably TIMEOUT.
@@ -649,7 +649,7 @@ A unit test fails when the committed report is out of date.
 
 **How a provision is addressed.** `mica:36(1)(a)` is point (a) of paragraph 1 of Article 36, and `genius:4(a)(1)` is paragraph (1) of section 4(a), written "GENIUS Act § 4(a)(1)". Capital and small letters are different labels. A paragraph's text includes its points and the unnumbered sentences after it, so each provision can be read alone. What an act inserts into other laws, as Articles 146 and 147 of MiCA and Articles 19 and 20 of the directive and sections 11 and 17 of the GENIUS Act do, is text of those articles or sections, not provisions of its own.
 
-**When it is stored.** At the start, before the agent reports ready. It compares a hash of the manifest, each parser's version, the way provisions are split for search and the embedding model with the stored one, and replaces everything in one transaction when they differ. A file whose SHA-256 is not the one in [`manifest.json`](corpus/manifest.json) stops the start.
+**When it is stored.** At the start, before the agent reports ready. Until then a question gets status 503 and [`AGL-REG-0203`](ERRORS.md#agl-reg-0203), so none is answered from missing or outdated laws. The agent compares a hash of the manifest, each parser's version, the way provisions are split for search and the embedding model with the stored one, and replaces everything in one transaction when they differ. A file whose SHA-256 is not the one in [`manifest.json`](corpus/manifest.json) stops the start.
 
 **To add or replace an act:** put the official file in `corpus`, add its entry to `manifest.json` with its SHA-256 (`shasum -a 256`) and its `format`, and raise the `VERSION` of the parser if that changed. There are two formats: `CONSOLIDATED_EU_ACT`, and `US_PUBLIC_LAW` for the USLM XML of a US public law from [govinfo](https://www.govinfo.gov). Consolidated EU acts come from the Publications Office:
 

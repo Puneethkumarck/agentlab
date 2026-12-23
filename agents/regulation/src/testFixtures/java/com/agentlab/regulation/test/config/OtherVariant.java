@@ -12,10 +12,13 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.context.event.ApplicationStartedEvent;
+import org.springframework.context.ApplicationListener;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -40,23 +43,38 @@ public final class OtherVariant implements AutoCloseable {
                 .toArray(String[]::new)));
   }
 
+  public static OtherVariant startOn(
+      TestDatabase database, String variant, Consumer<OtherVariant> beforeItIsReady) {
+    ApplicationListener<ApplicationStartedEvent> early =
+        started -> beforeItIsReady.accept(new OtherVariant(started.getApplicationContext()));
+    return new OtherVariant(
+        contextOn(
+            new SpringApplicationBuilder(RegulationApplication.class).listeners(early),
+            database,
+            "--regulation.variant=" + variant));
+  }
+
   public static ConfigurableApplicationContext contextOn(TestDatabase database, String... more) {
+    return contextOn(new SpringApplicationBuilder(RegulationApplication.class), database, more);
+  }
+
+  private static ConfigurableApplicationContext contextOn(
+      SpringApplicationBuilder agent, TestDatabase database, String... more) {
     var settings =
         Stream.of(
             "--server.port=0",
             "--server.address=127.0.0.1",
             "--spring.profiles.active=test",
             "--management.otlp.metrics.export.enabled=false");
-    return new SpringApplicationBuilder(RegulationApplication.class)
-        .run(
-            Stream.of(
-                    settings,
-                    Stream.of(ScriptedModel.settings()),
-                    database.arguments(),
-                    withACorpus(more))
-                .flatMap(arguments -> arguments)
-                .distinct()
-                .toArray(String[]::new));
+    return agent.run(
+        Stream.of(
+                settings,
+                Stream.of(ScriptedModel.settings()),
+                database.arguments(),
+                withACorpus(more))
+            .flatMap(arguments -> arguments)
+            .distinct()
+            .toArray(String[]::new));
   }
 
   public static QuestionResponse askOnce(
@@ -80,7 +98,8 @@ public final class OtherVariant implements AutoCloseable {
         .body(QuestionResponse.class);
   }
 
-  public ResponseEntity<ApiError> refused(String question, String savedRunId, String... acts) {
+  public ResponseEntity<ApiError> refused(
+      String question, @Nullable String savedRunId, String... acts) {
     return post(new AskQuestionRequest(question, List.of(acts), savedRunId))
         .toEntity(ApiError.class);
   }

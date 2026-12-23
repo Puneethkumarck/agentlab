@@ -37,7 +37,8 @@ class ErrorCodesDocumentedTest {
             ErrorCodes.INTERNAL_ERROR,
             ErrorCodes.UNKNOWN_ACT,
             ErrorCodes.SAVED_RUN_TAKEN,
-            ErrorCodes.RUN_STILL_GOING);
+            ErrorCodes.RUN_STILL_GOING,
+            ErrorCodes.LAWS_NOT_LOADED);
     assertThat(documented)
         .containsExactlyElementsOf(Stream.concat(ofOutcomes, ofErrors).sorted().toList());
   }
