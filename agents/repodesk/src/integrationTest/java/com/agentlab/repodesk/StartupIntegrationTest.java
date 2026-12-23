@@ -3,10 +3,10 @@ package com.agentlab.repodesk;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.agentlab.platform.slack.test.StandInSlack;
 import com.agentlab.platform.test.postgres.SharedPostgres;
 import com.agentlab.platform.test.postgres.TestDatabase;
 import com.agentlab.repodesk.test.config.StandIns;
-import com.agentlab.repodesk.test.slack.StandInSlack;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;

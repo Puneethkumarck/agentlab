@@ -1,5 +1,11 @@
 package com.agentlab.repodesk;
 
+import static com.agentlab.platform.slack.test.SlackAction.acknowledged;
+import static com.agentlab.platform.slack.test.SlackAction.announced;
+import static com.agentlab.platform.slack.test.SlackAction.reacted;
+import static com.agentlab.platform.slack.test.SlackAction.replied;
+import static com.agentlab.platform.slack.test.SlackAction.unreacted;
+import static com.agentlab.platform.slack.test.StandInSlack.AGENT_USER;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.CHANNEL;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.MESSAGE;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.OTHER_MESSAGE;
@@ -7,12 +13,6 @@ import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.WORKING;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.joined;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.mention;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.question;
-import static com.agentlab.repodesk.test.slack.SlackAction.acknowledged;
-import static com.agentlab.repodesk.test.slack.SlackAction.announced;
-import static com.agentlab.repodesk.test.slack.SlackAction.reacted;
-import static com.agentlab.repodesk.test.slack.SlackAction.replied;
-import static com.agentlab.repodesk.test.slack.SlackAction.unreacted;
-import static com.agentlab.repodesk.test.slack.StandInSlack.AGENT_USER;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;

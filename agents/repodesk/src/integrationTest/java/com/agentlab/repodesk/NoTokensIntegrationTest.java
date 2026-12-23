@@ -3,7 +3,7 @@ package com.agentlab.repodesk;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import com.agentlab.repodesk.application.stream.SlackSocket;
+import com.agentlab.platform.slack.SlackSocket;
 
 import io.micrometer.core.instrument.MeterRegistry;
 

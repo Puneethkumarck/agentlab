@@ -1,4 +1,4 @@
-package com.agentlab.repodesk.test.slack;
+package com.agentlab.platform.slack.test;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.ok;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
@@ -6,8 +6,6 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.awaitility.Awaitility.await;
-
-import com.agentlab.repodesk.test.fixtures.SlackEventFixtures;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
@@ -353,9 +351,7 @@ public final class StandInSlack implements AutoCloseable {
     }
     var thread = form.getOrDefault("thread_ts", "");
     var timestamp = "1766142999.%06d".formatted(replies.incrementAndGet());
-    posted
-        .computeIfAbsent(thread, _ -> new CopyOnWriteArrayList<>())
-        .add(SlackEventFixtures.pictureMessage(timestamp, AGENT_USER));
+    posted.computeIfAbsent(thread, _ -> new CopyOnWriteArrayList<>()).add(ownPicture(timestamp));
     called(SlackAction.pictured(form.get("channel_id"), thread, description.get()));
     return new Refusal(200, OK);
   }
@@ -462,6 +458,21 @@ public final class StandInSlack implements AutoCloseable {
             text.replace("\u23f3", ":hourglass_flowing_sand:"),
             "ts",
             timestamp));
+  }
+
+  private static String ownPicture(String timestamp) {
+    return JSON.writeValueAsString(
+        Map.of(
+            "type",
+            "message",
+            "user",
+            AGENT_USER,
+            "text",
+            "",
+            "ts",
+            timestamp,
+            "files",
+            List.of(Map.of("id", FILE, "name", "diagram.png"))));
   }
 
   private void holdSocket() {

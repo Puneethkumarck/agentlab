@@ -1,23 +1,25 @@
 package com.agentlab.repodesk.infrastructure.client.slack;
 
+import static com.agentlab.platform.slack.test.StandInSlack.ADD_REACTION;
+import static com.agentlab.platform.slack.test.StandInSlack.AGENT_USER;
+import static com.agentlab.platform.slack.test.StandInSlack.COMPLETE_UPLOAD;
+import static com.agentlab.platform.slack.test.StandInSlack.GET_UPLOAD_PLACE;
+import static com.agentlab.platform.slack.test.StandInSlack.POST_MESSAGE;
+import static com.agentlab.platform.slack.test.StandInSlack.READ_THREAD;
+import static com.agentlab.platform.slack.test.StandInSlack.REMOVE_REACTION;
+import static com.agentlab.platform.slack.test.StandInSlack.UPLOAD;
 import static com.agentlab.repodesk.test.fixtures.AnswerFixtures.TABLE;
 import static com.agentlab.repodesk.test.fixtures.AnswerFixtures.table;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.botMessage;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.deletedMessage;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.pictureMessage;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.threadMessage;
-import static com.agentlab.repodesk.test.slack.StandInSlack.ADD_REACTION;
-import static com.agentlab.repodesk.test.slack.StandInSlack.AGENT_USER;
-import static com.agentlab.repodesk.test.slack.StandInSlack.COMPLETE_UPLOAD;
-import static com.agentlab.repodesk.test.slack.StandInSlack.GET_UPLOAD_PLACE;
-import static com.agentlab.repodesk.test.slack.StandInSlack.POST_MESSAGE;
-import static com.agentlab.repodesk.test.slack.StandInSlack.READ_THREAD;
-import static com.agentlab.repodesk.test.slack.StandInSlack.REMOVE_REACTION;
-import static com.agentlab.repodesk.test.slack.StandInSlack.UPLOAD;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
+import com.agentlab.platform.slack.test.SlackAction;
+import com.agentlab.platform.slack.test.StandInSlack;
 import com.agentlab.repodesk.AgentIntegrationTest;
 import com.agentlab.repodesk.domain.answer.MentionMark;
 import com.agentlab.repodesk.domain.answer.Question;
@@ -29,8 +31,6 @@ import com.agentlab.repodesk.domain.channel.Reply;
 import com.agentlab.repodesk.domain.exceptions.SlackClientException;
 import com.agentlab.repodesk.domain.exceptions.SlackServerException;
 import com.agentlab.repodesk.test.config.StandIns;
-import com.agentlab.repodesk.test.slack.SlackAction;
-import com.agentlab.repodesk.test.slack.StandInSlack;
 
 import tools.jackson.databind.json.JsonMapper;
 

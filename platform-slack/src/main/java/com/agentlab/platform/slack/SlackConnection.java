@@ -1,4 +1,4 @@
-package com.agentlab.repodesk.application.stream;
+package com.agentlab.platform.slack;
 
 import com.slack.api.Slack;
 import com.slack.api.socket_mode.SocketModeClient;
@@ -22,10 +22,7 @@ final class SlackConnection extends SocketModeClientJavaWSImpl {
   private final Consumer<SlackConnection> onRefresh;
 
   SlackConnection(
-      Slack slack,
-      String appToken,
-      SlackEventListener listener,
-      Consumer<SlackConnection> onRefresh)
+      Slack slack, String appToken, SlackListener listener, Consumer<SlackConnection> onRefresh)
       throws IOException, URISyntaxException {
     super(
         slack,
@@ -52,7 +49,7 @@ final class SlackConnection extends SocketModeClientJavaWSImpl {
     onRefresh.accept(this);
   }
 
-  private void receive(EventsApiEnvelope envelope, SlackEventListener listener) {
+  private void receive(EventsApiEnvelope envelope, SlackListener listener) {
     listener.accept(
         envelope.getPayload(),
         () ->

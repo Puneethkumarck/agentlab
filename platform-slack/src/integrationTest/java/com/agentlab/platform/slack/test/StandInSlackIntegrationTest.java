@@ -1,10 +1,7 @@
-package com.agentlab.repodesk.test.slack;
+package com.agentlab.platform.slack.test;
 
-import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.CHANNEL;
-import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.MESSAGE;
-import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.WORKING;
-import static com.agentlab.repodesk.test.slack.SlackAction.acknowledged;
-import static com.agentlab.repodesk.test.slack.SlackAction.reacted;
+import static com.agentlab.platform.slack.test.SlackAction.acknowledged;
+import static com.agentlab.platform.slack.test.SlackAction.reacted;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.AutoClose;
@@ -12,6 +9,9 @@ import org.junit.jupiter.api.Test;
 
 class StandInSlackIntegrationTest {
 
+  private static final String CHANNEL = "C123ABC456";
+  private static final String MESSAGE = "1766142000.000001";
+  private static final String WORKING = "hourglass_flowing_sand";
   private static final String ENVELOPE = "envelope-1";
 
   @AutoClose private final StandInSlack slack = StandInSlack.start();
@@ -22,7 +22,7 @@ class StandInSlackIntegrationTest {
     try (var caller = SlackCaller.connectedTo(slack)) {
       slack.holdSocketUntilNextCall();
       caller.acknowledge(ENVELOPE);
-      caller.react(MESSAGE);
+      caller.react(CHANNEL, MESSAGE, WORKING);
 
       // when
       slack.awaitAction(acknowledged(ENVELOPE));
@@ -37,7 +37,7 @@ class StandInSlackIntegrationTest {
   void shouldLogCallFirstWhenItWasAnsweredBeforeAcknowledgement() {
     // given
     try (var caller = SlackCaller.connectedTo(slack)) {
-      caller.react(MESSAGE);
+      caller.react(CHANNEL, MESSAGE, WORKING);
       caller.acknowledge(ENVELOPE);
 
       // when
@@ -55,7 +55,7 @@ class StandInSlackIntegrationTest {
     try (var caller = SlackCaller.closingWhenPinged(slack)) {
 
       // when
-      caller.react(MESSAGE);
+      caller.react(CHANNEL, MESSAGE, WORKING);
     }
 
     // then

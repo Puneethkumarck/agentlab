@@ -121,7 +121,7 @@ Before the agent does anything with a message, it writes its ID into a notebook.
 - A question that starts over is paid for twice.
 - If two questions in one thread are open at a crash, the wrong one can count as answered.
 
-In the code: `SlackSocket`, `DeliveryHandler`, `PickUpHandler`, `DeliveryRepositoryAdapter`. The details: [What it records](docs/running.md#what-it-records).
+In the code: `SlackSocket` (in `platform-slack`), `DeliveryHandler`, `PickUpHandler`, `DeliveryRepositoryAdapter`. The details: [What it records](docs/running.md#what-it-records).
 
 ### 3. Is this one for me?
 
@@ -363,7 +363,7 @@ Slack, GitHub and the models all fail sometimes. The agent tries again where tha
 - When Slack takes no reply at all, the ⏳ stays on your message.
 - A failed screening leaves no trace in the channel. Mention the agent to be sure.
 
-In the code: `ReplyWriter`, `SlackCalls`, `SlackChannelAdapter`, `ErrorCodes`. The details: [When something fails](docs/messages.md#when-something-fails).
+In the code: `ReplyWriter`, `SlackCalls` (in `platform-slack`), `SlackChannelAdapter`, `ErrorCodes`. The details: [When something fails](docs/messages.md#when-something-fails).
 
 ### 10. The purse
 

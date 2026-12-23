@@ -1,4 +1,4 @@
-package com.agentlab.repodesk.application.config;
+package com.agentlab.platform.slack;
 
 import java.time.Duration;
 

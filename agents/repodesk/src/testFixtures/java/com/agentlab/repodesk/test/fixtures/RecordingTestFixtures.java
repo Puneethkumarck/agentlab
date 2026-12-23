@@ -7,10 +7,10 @@ import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.uses;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.CHANNEL;
 import static lombok.AccessLevel.PRIVATE;
 
+import com.agentlab.platform.slack.test.SlackAction;
 import com.agentlab.repodesk.test.recording.RecordedRun;
 import com.agentlab.repodesk.test.recording.RecordedScenario;
 import com.agentlab.repodesk.test.recording.ScenarioFiles;
-import com.agentlab.repodesk.test.slack.SlackAction;
 
 import lombok.NoArgsConstructor;
 import tools.jackson.databind.JsonNode;

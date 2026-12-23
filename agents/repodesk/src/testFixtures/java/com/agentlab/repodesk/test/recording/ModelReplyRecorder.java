@@ -1,6 +1,7 @@
 package com.agentlab.repodesk.test.recording;
 
 import com.agentlab.platform.model.AgentModelProperties;
+import com.agentlab.platform.slack.test.StandInSlack;
 import com.agentlab.platform.test.postgres.SharedPostgres;
 import com.agentlab.platform.test.recording.AnthropicRecordingProxy;
 import com.agentlab.repodesk.application.config.RepodeskProperties;
@@ -8,7 +9,6 @@ import com.agentlab.repodesk.domain.channel.Screener;
 import com.agentlab.repodesk.test.config.MovableClock;
 import com.agentlab.repodesk.test.config.StartedAgent;
 import com.agentlab.repodesk.test.github.StandInGitHub;
-import com.agentlab.repodesk.test.slack.StandInSlack;
 import com.agentlab.repodesk.test.slack.WorkThreads;
 
 import lombok.RequiredArgsConstructor;

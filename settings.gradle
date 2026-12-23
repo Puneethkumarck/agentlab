@@ -17,5 +17,5 @@ dependencyResolutionManagement {
 
 rootProject.name = 'agentlab'
 
-include 'platform-test', 'platform-core', 'platform-eval'
+include 'platform-test', 'platform-core', 'platform-eval', 'platform-slack'
 include 'agents:research', 'agents:newsdesk', 'agents:repodesk', 'agents:regulation', 'agents:coach'

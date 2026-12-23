@@ -1,4 +1,4 @@
-package com.agentlab.repodesk.test.slack;
+package com.agentlab.platform.slack.test;
 
 public record SlackAction(Kind kind, String channel, String target, String value) {
 

@@ -46,7 +46,7 @@ Catch `Exception` in the monitor's scheduled task and log it, or let `issueSocke
 
 ## Workaround in use
 
-The team Slack agent switches the monitor off. `SlackConnection` overrides `connectToNewEndpoint()`, so a `disconnect` message reaches `SlackSocket`, whose one thread does all the connecting: it opens a connection, waits for the first message (`hello`), closes the old one, and after any failure tries again. Catching the exception around the SDK's own monitor was not possible, because the task is created inside the SDK. `ReconnectBusinessTest` and `SlackFailureLoggingBusinessTest` cover it.
+`platform-slack`, which the team Slack agent uses, switches the monitor off. `SlackConnection` overrides `connectToNewEndpoint()`, so a `disconnect` message reaches `SlackSocket`, whose one thread does all the connecting: it opens a connection, waits for the first message (`hello`), closes the old one, and after any failure tries again. Catching the exception around the SDK's own monitor was not possible, because the task is created inside the SDK. `ReconnectBusinessTest` and `SlackFailureLoggingBusinessTest` cover it.
 
 ## Not covered
 

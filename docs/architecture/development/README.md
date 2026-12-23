@@ -11,14 +11,17 @@ flowchart TB
     REPO["Slack agent<br/>[Module: agents/repodesk]"]:::module
   end
   CORE["platform-core<br/>[Module: Java library]"]:::module
+  SLACK["platform-slack<br/>[Module: Java library]"]:::module
   EVAL["platform-eval<br/>[Module: Java library]"]:::module
   TEST["platform-test<br/>[Module: Java library]"]:::module
   RES & NEWS & REPO -- "Runs on" --> CORE
+  REPO -- "Talks to Slack" --> SLACK
   EVAL -- "Prices, prompts, fences" --> CORE
   AG -. "Evals" .-> EVAL
   AG -. "Tests" .-> TEST
   CORE -. "Tests" .-> TEST
   EVAL -. "Tests" .-> TEST
+  SLACK -. "Tests" .-> TEST
 ```
 
 | Drawn as | Means |
@@ -27,7 +30,7 @@ flowchart TB
 | Solid arrow | Depends on, in production code |
 | Dotted arrow | Depends on, in tests and evals only |
 
-- **Production code of an agent depends on `platform-core` only.** The test and eval modules never ship.
+- **Production code of an agent depends on `platform-core`, and on `platform-slack` when the agent is in Slack.** The test and eval modules never ship.
 - **Agents do not depend on each other.** What two of them need moves into the platform.
 - **`platform-test` depends on none of our modules**, so every module can use it, `platform-core` included.
 
@@ -37,7 +40,7 @@ flowchart TB
 | --- | --- |
 | The domain uses no Spring AI, no provider SDK, and only the `run` package of the platform | `AgentArchitectureRules`, through one `ArchitectureTest` per agent |
 | The `run` package has no Spring in it | An ArchUnit rule |
-| The eval harness and its judge name no agent | An ArchUnit rule |
+| The eval harness, its judge and the Slack library name no agent | An ArchUnit rule |
 | Model replies are read through `ModelReplies`, and tool lists are built through `AgentTools` | `AgentArchitectureRules` |
 | Null safety, common bugs, and no comments outside a short list | NullAway, Error Prone and `noComments` |
 | Tests have the agreed shape | `TestShapeTest`, one subclass per module |

@@ -1,15 +1,10 @@
-package com.agentlab.repodesk.application.stream;
-
-import com.agentlab.repodesk.application.config.SlackProperties;
+package com.agentlab.platform.slack;
 
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.binder.MeterBinder;
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.stereotype.Component;
-
-@Component
 @RequiredArgsConstructor
 public class SlackConnectionMeters implements MeterBinder {
 

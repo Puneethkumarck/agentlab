@@ -1,5 +1,9 @@
 package com.agentlab.repodesk;
 
+import static com.agentlab.platform.slack.test.SlackAction.acknowledged;
+import static com.agentlab.platform.slack.test.SlackAction.reacted;
+import static com.agentlab.platform.slack.test.SlackAction.replied;
+import static com.agentlab.platform.slack.test.SlackAction.unreacted;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.CHANNEL;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.MESSAGE;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.OTHER_MESSAGE;
@@ -16,14 +20,10 @@ import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.mentionInTh
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.message;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.oldStyleBotMention;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.threadMessage;
-import static com.agentlab.repodesk.test.slack.SlackAction.acknowledged;
-import static com.agentlab.repodesk.test.slack.SlackAction.reacted;
-import static com.agentlab.repodesk.test.slack.SlackAction.replied;
-import static com.agentlab.repodesk.test.slack.SlackAction.unreacted;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
-import com.agentlab.repodesk.test.slack.StandInSlack;
+import com.agentlab.platform.slack.test.StandInSlack;
 
 import java.util.List;
 import java.util.stream.Stream;

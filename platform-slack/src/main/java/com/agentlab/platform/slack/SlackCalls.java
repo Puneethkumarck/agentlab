@@ -1,8 +1,4 @@
-package com.agentlab.repodesk.infrastructure.client.slack;
-
-import com.agentlab.repodesk.application.config.SlackProperties;
-import com.agentlab.repodesk.domain.exceptions.SlackClientException;
-import com.agentlab.repodesk.domain.exceptions.SlackServerException;
+package com.agentlab.platform.slack;
 
 import com.slack.api.Slack;
 import com.slack.api.methods.SlackApiException;
@@ -19,25 +15,25 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.core.retry.RetryPolicy;
 import org.springframework.core.retry.RetryTemplate;
-import org.springframework.stereotype.Component;
 import org.springframework.util.backoff.BackOff;
 import org.springframework.util.backoff.BackOffExecution;
 
-@Component
 @RequiredArgsConstructor
-class SlackCalls {
+public class SlackCalls {
 
   private static final int MAX_RETRIES = 2;
   private static final long MAX_JITTER_MS = 100;
   private static final int TOO_MANY_REQUESTS = 429;
   private static final int SERVER_ERROR = 500;
+  private static final Set<String> LIMITS = Set.of("ratelimited", "rate_limited");
   private static final Set<String> PASSING_ERRORS =
-      Set.of("internal_error", "fatal_error", "service_unavailable", "ratelimited", "rate_limited");
+      Set.of("internal_error", "fatal_error", "service_unavailable");
 
   private static final MediaType PNG = MediaType.get("image/png");
 
@@ -45,50 +41,59 @@ class SlackCalls {
   private final Slack slack;
 
   @FunctionalInterface
-  interface Call<T extends SlackApiTextResponse> {
+  public interface Call<T extends SlackApiTextResponse> {
     T send() throws IOException, SlackApiException;
   }
 
-  <T extends SlackApiTextResponse> T retried(String method, String harmless, Call<T> call) {
+  public <T extends SlackApiTextResponse> T retried(String method, String harmless, Call<T> call) {
     return retried(() -> once(method, harmless, call));
   }
 
-  <T> T retried(Supplier<T> call) {
-    return new RetryTemplate(new CallPolicy()).invoke(call);
+  public <T> T retried(Supplier<T> call) {
+    return new RetryTemplate(new CallPolicy(_ -> true)).invoke(call);
   }
 
-  <T extends SlackApiTextResponse> T once(String method, String harmless, Call<T> call) {
+  public <T extends SlackApiTextResponse> T retriedWhenNotTaken(
+      String method, String harmless, Call<T> call) {
+    return new RetryTemplate(new CallPolicy(SlackUnavailableException::isNotTaken))
+        .invoke(() -> once(method, harmless, call));
+  }
+
+  public <T extends SlackApiTextResponse> T once(String method, String harmless, Call<T> call) {
     try {
       var response = call.send();
       var error = Objects.requireNonNullElse(response.getError(), "");
       if (response.isOk() || (!error.isEmpty() && error.equals(harmless))) {
         return response;
       }
+      if (LIMITS.contains(error)) {
+        throw SlackUnavailableException.limited(method, error, null);
+      }
       throw PASSING_ERRORS.contains(error)
-          ? SlackServerException.of(method, error, null)
-          : SlackClientException.refused(method, error);
+          ? SlackUnavailableException.failed(method, error)
+          : SlackRefusedException.refused(method, error);
     } catch (SlackApiException failure) {
       var response = failure.getResponse();
       if (response.code() == TOO_MANY_REQUESTS) {
-        throw SlackServerException.of(method, "HTTP 429", retryAfter(response));
+        throw SlackUnavailableException.limited(method, "HTTP 429", retryAfter(response));
       }
       if (response.code() < SERVER_ERROR) {
-        throw SlackClientException.status(method, response.code());
+        throw SlackRefusedException.status(method, response.code());
       }
-      throw SlackServerException.of(method, "HTTP " + response.code(), null);
+      throw SlackUnavailableException.failed(method, "HTTP " + response.code());
     } catch (IOException failure) {
-      throw SlackServerException.of(method, failure);
+      throw SlackUnavailableException.unanswered(method, failure);
     }
   }
 
-  void upload(String address, byte[] png) {
+  public void upload(String address, byte[] png) {
     var request = new Request.Builder().url(address).post(RequestBody.create(png, PNG)).build();
     try (var response = slack.getHttpClient().getOkHttpClient().newCall(request).execute()) {
       if (!response.isSuccessful()) {
-        throw SlackClientException.status("the upload", response.code());
+        throw SlackRefusedException.status("the upload", response.code());
       }
     } catch (IOException failure) {
-      throw SlackServerException.of("the upload", failure);
+      throw SlackUnavailableException.unanswered("the upload", failure);
     }
   }
 
@@ -97,13 +102,17 @@ class SlackCalls {
     return seconds.matches("\\d{1,6}") ? Duration.ofSeconds(Long.parseLong(seconds)) : null;
   }
 
+  @RequiredArgsConstructor
   private final class CallPolicy implements RetryPolicy {
+
+    private final Predicate<SlackUnavailableException> repeatable;
 
     private Optional<Duration> asked = Optional.empty();
 
     @Override
     public boolean shouldRetry(Throwable failure) {
-      if (!(failure instanceof SlackServerException unavailable)) {
+      if (!(failure instanceof SlackUnavailableException unavailable)
+          || !repeatable.test(unavailable)) {
         return false;
       }
       asked = unavailable.retryAfter();

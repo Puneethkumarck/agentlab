@@ -1,5 +1,8 @@
 package com.agentlab.repodesk;
 
+import static com.agentlab.platform.slack.test.SlackAction.acknowledged;
+import static com.agentlab.platform.slack.test.SlackAction.replied;
+import static com.agentlab.platform.slack.test.SlackAction.unreacted;
 import static com.agentlab.repodesk.test.fixtures.ModelReplyFixtures.findsNothing;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.CHANNEL;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.MESSAGE;
@@ -11,11 +14,10 @@ import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.mentionInTh
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.question;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.reaction;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.threadMessage;
-import static com.agentlab.repodesk.test.slack.SlackAction.acknowledged;
-import static com.agentlab.repodesk.test.slack.SlackAction.replied;
-import static com.agentlab.repodesk.test.slack.SlackAction.unreacted;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agentlab.platform.slack.test.SlackAction;
+import com.agentlab.platform.slack.test.StandInSlack;
 import com.agentlab.platform.test.postgres.SharedPostgres;
 import com.agentlab.platform.test.postgres.TestDatabase;
 import com.agentlab.platform.test.wiremock.AnthropicStubs;
@@ -23,8 +25,6 @@ import com.agentlab.platform.test.wiremock.SharedWireMock;
 import com.agentlab.repodesk.test.config.MovableClock;
 import com.agentlab.repodesk.test.config.StartedAgent;
 import com.agentlab.repodesk.test.github.StandInGitHub;
-import com.agentlab.repodesk.test.slack.SlackAction;
-import com.agentlab.repodesk.test.slack.StandInSlack;
 import com.agentlab.repodesk.test.typesafe.JevStubs;
 
 import java.time.Duration;

@@ -6,6 +6,7 @@ description = 'Agent 3: team Slack agent (answers a team\'s questions from its G
 
 dependencies {
   implementation project(':platform-core')
+  implementation project(':platform-slack')
   implementation libs.spring.boot.starter.webmvc
   implementation libs.spring.boot.starter.actuator
   implementation libs.spring.boot.starter.opentelemetry
@@ -17,9 +18,6 @@ dependencies {
   implementation libs.spring.ai.starter.anthropic
   implementation libs.spring.ai.mcp
   implementation libs.spring.ai.systemone
-  implementation libs.slack.api.client
-  // The WebSocket backend the Slack client is told to use; it brings none itself.
-  implementation libs.java.websocket
   annotationProcessor libs.spring.boot.configuration.processor
 
   testImplementation project(':platform-test')
@@ -30,12 +28,12 @@ dependencies {
   testFixturesApi project(':platform-eval')
   testFixturesApi testFixtures(project(':platform-eval'))
   testFixturesApi testFixtures(project(':platform-core'))
+  testFixturesApi testFixtures(project(':platform-slack'))
   testFixturesApi libs.wiremock.standalone
   testFixturesApi libs.awaitility
-  testFixturesApi libs.java.websocket
   testFixturesApi libs.jackson.databind
   testFixturesApi libs.spring.ai.mcp
-  testFixturesApi libs.slack.api.client
+  testFixturesApi project(':platform-slack')
   testFixturesApi libs.spring.boot.starter.webmvc.test
 }
 

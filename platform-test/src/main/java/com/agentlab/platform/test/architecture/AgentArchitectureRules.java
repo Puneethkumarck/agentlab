@@ -34,6 +34,8 @@ public final class AgentArchitectureRules {
   public static final String EVAL_PACKAGE = "com.agentlab.platform.eval";
   public static final String JUDGE_PACKAGE = "com.agentlab.platform.judge";
 
+  public static final String SLACK_PACKAGE = "com.agentlab.platform.slack";
+
   private static final String PLATFORM_PACKAGE = "com.agentlab.platform";
 
   private static final String CHAT_RESPONSE = "org.springframework.ai.chat.model.ChatResponse";
@@ -212,6 +214,20 @@ public final class AgentArchitectureRules {
                         "com.agentlab.platform.guard..",
                         "com.agentlab.platform.advisor..")))
         .because("AG-E4: the judge serves every agent's eval, so it names none")
+        .allowEmptyShould(true);
+  }
+
+  public static ArchRule slackLibraryIsAgentFree() {
+    return noClasses()
+        .that()
+        .resideInAPackage(SLACK_PACKAGE + "..")
+        .should()
+        .dependOnClassesThat(
+            resideInAPackage("org.springframework.ai..")
+                .or(
+                    resideInAPackage("com.agentlab..")
+                        .and(resideOutsideOfPackage(SLACK_PACKAGE + ".."))))
+        .because("one Slack library serves every agent, so it names none")
         .allowEmptyShould(true);
   }
 

@@ -6,7 +6,7 @@ import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.mentionInTh
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.question;
 import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.threadMessage;
 
-import com.agentlab.repodesk.test.slack.StandInSlack;
+import com.agentlab.platform.slack.test.StandInSlack;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;

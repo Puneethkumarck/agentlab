@@ -4,6 +4,7 @@ import static com.agentlab.platform.test.architecture.AgentArchitectureRules.age
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.evalHarnessIsAgentAndSpringFree;
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.evalJudgeIsAgentFree;
 import static com.agentlab.platform.test.architecture.AgentArchitectureRules.runPackageIsSpringFree;
+import static com.agentlab.platform.test.architecture.AgentArchitectureRules.slackLibraryIsAgentFree;
 import static com.agentlab.platform.test.architecture.ArchitectureFixtures.classesOf;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -81,6 +82,18 @@ class AgentArchitectureRulesTest {
 
     // when/then
     assertThatCode(() -> evalJudgeIsAgentFree().check(classes)).doesNotThrowAnyException();
+  }
+
+  @Test
+  void shouldFailWhenSlackLibraryDependsOnAnAgent() {
+    // given
+    var classes = classesOf("com.agentlab.platform.slack.testfixture.agent");
+
+    // when/then
+    assertThatThrownBy(() -> slackLibraryIsAgentFree().check(classes))
+        .isInstanceOf(AssertionError.class)
+        .hasMessageContaining("SlackUsesAgent")
+        .hasMessageContaining("Question");
   }
 
   @Test

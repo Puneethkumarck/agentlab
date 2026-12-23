@@ -1,7 +1,4 @@
-package com.agentlab.repodesk.test.slack;
-
-import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.CHANNEL;
-import static com.agentlab.repodesk.test.fixtures.SlackEventFixtures.WORKING;
+package com.agentlab.platform.slack.test;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -81,14 +78,14 @@ public final class SlackCaller implements AutoCloseable {
     socket.send("{\"envelope_id\":\"" + envelope + "\"}");
   }
 
-  public void react(String message) {
+  public void react(String channel, String message, String emoji) {
     var request =
         HttpRequest.newBuilder(URI.create(apiUrl + StandInSlack.ADD_REACTION))
             .header("Authorization", "Bearer " + StandInSlack.BOT_TOKEN)
             .header("Content-Type", "application/x-www-form-urlencoded")
             .POST(
                 BodyPublishers.ofString(
-                    "channel=" + CHANNEL + "&timestamp=" + message + "&name=" + WORKING))
+                    "channel=" + channel + "&timestamp=" + message + "&name=" + emoji))
             .build();
     http.sendAsync(request, BodyHandlers.discarding()).join();
   }

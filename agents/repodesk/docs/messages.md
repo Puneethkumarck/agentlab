@@ -4,7 +4,7 @@ What the [team Slack agent](../README.md) does with a message: when it speaks, w
 
 ## How a message is handled
 
-1. `SlackSocket` keeps a Socket Mode connection open. For a message, `DeliveryHandler` first saves its Slack ID in Postgres. Then `SlackConnection` acknowledges the event, so Slack does not send it again. A message whose ID is already there is acknowledged and left. When the ID cannot be saved, the event is not acknowledged, and Slack sends it again. See [What it records](running.md#what-it-records).
+1. `SlackSocket`, from the shared library `platform-slack`, keeps a Socket Mode connection open and hands each event to `SlackWorkListener`. For a message, `DeliveryHandler` first saves its Slack ID in Postgres. Then `SlackEventListener` acknowledges the event, so Slack does not send it again. A message whose ID is already there is acknowledged and left. When the ID cannot be saved, the event is not acknowledged, and Slack sends it again. See [What it records](running.md#what-it-records).
 2. `SlackEventListener` works on each event in a thread of its own, so a slow reply holds up no other message.
 3. `DeliveryHandler` leaves out messages from bots, edited messages and direct ones, group ones included. Without a mention it also leaves out those without text and Slack's own notices (a subtype it does not know). `MentionHandler` takes the mentions: `QuestionReplier` adds the ⏳, has the question answered, replies and removes the ⏳ through `SlackChannelAdapter`. A mention without a question is asked for one.
 4. `MessageHandler` takes the `message` events. It leaves out messages that mention the agent, which arrive as `app_mention` too. The rest is screened, and `QuestionReplier` answers when the decision is to answer.

@@ -15,7 +15,7 @@ import static com.agentlab.repodesk.test.recording.RecordedScenario.SCREENED_CHA
 import static com.agentlab.repodesk.test.recording.RecordedScenario.SCREENED_QUESTION;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.agentlab.repodesk.test.slack.SlackAction;
+import com.agentlab.platform.slack.test.SlackAction;
 
 import java.util.List;
 

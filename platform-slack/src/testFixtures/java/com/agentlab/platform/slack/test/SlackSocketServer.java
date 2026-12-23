@@ -1,4 +1,4 @@
-package com.agentlab.repodesk.test.slack;
+package com.agentlab.platform.slack.test;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
