@@ -50,6 +50,8 @@ tasks.named('bootJar') {
 // RegulationComposeTest and ErrorCodesDocumentedTest read files outside their source set.
 tasks.named('test') {
   inputs.files(rootProject.file('compose.yaml'), rootProject.file('.dockerignore'), file('Dockerfile'), file('ERRORS.md'))
+  // OwnCodeTest counts the lines of these sources.
+  inputs.dir('src/main').withPathSensitivity(PathSensitivity.RELATIVE)
   // RecordingsTest reads the committed model recordings, once there are any.
   inputs.files(fileTree('src/businessTest/resources/recordings'))
 }
@@ -67,8 +69,6 @@ tasks.withType(Test).configureEach {
   // The made-up acts that the tests load instead.
   inputs.dir('src/testFixtures/corpus').withPathSensitivity(PathSensitivity.RELATIVE)
   inputs.dir('src/testFixtures/two-acts').withPathSensitivity(PathSensitivity.RELATIVE)
-  // ComparedRunsTest reads the made-up questions from there.
-  inputs.dir('src/businessTest/resources/evals-of-the-lantern').withPathSensitivity(PathSensitivity.RELATIVE)
   inputs.dir('src/testFixtures/poisoned-act').withPathSensitivity(PathSensitivity.RELATIVE)
   // The eval's questions and their key, and the reference report with its check by hand: a changed
   // label is checked against the law again.

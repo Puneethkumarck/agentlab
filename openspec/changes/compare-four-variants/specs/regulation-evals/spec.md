@@ -15,6 +15,10 @@ A free task SHALL compare saved runs and write a committed report. It SHALL take
 - **WHEN** a run holds first and harder questions
 - **THEN** the task refuses and names the run
 
+#### Scenario: Run of `langgraph`
+- **WHEN** three runs of each set were made with `langgraph`
+- **THEN** the task compares it like the other variants
+
 #### Scenario: Other acts
 - **WHEN** one run was made with fewer acts than the others
 - **THEN** the task refuses and names the difference
@@ -34,7 +38,16 @@ For each variant the report SHALL show the pass rate on all and on the deciding 
 - **WHEN** `search` passes every first question and half of the harder ones
 - **THEN** the report shows both results, and not only their sum
 
-### Requirement: The rule for the default is applied as fixed
+### Requirement: Eval runs start fresh
+The eval's graded runs and the recording SHALL send no `savedRunId`, so a saved step never makes a run look cheap or fast.
+
+#### Scenario: Asked twice
+- **WHEN** the eval asks the same question twice with `langgraph`
+- **THEN** each is a run of its own that asks the model for every step
+
+## ADDED Requirements
+
+### Requirement: The rules of ADR-0004 are applied as fixed
 The report SHALL state the result of both rules that ADR-0004 fixed before the first run, and no code SHALL change the default.
 
 - `langgraph` counts as equal to `graph` when, over all questions, it passes at most one fewer and passes every deciding question that `graph` passes.
@@ -55,15 +68,6 @@ The report SHALL state the result of both rules that ADR-0004 fixed before the f
 #### Scenario: Search passes more
 - **WHEN** `search` passes more of the harder deciding questions than `graph`
 - **THEN** the report says that the owner decides on the default again
-
-### Requirement: Eval runs start fresh
-The eval's graded runs and the recording SHALL send no `savedRunId`, so a saved step never makes a run look cheap or fast.
-
-#### Scenario: Asked twice
-- **WHEN** the eval asks the same question twice with `langgraph`
-- **THEN** each is a run of its own that asks the model for every step
-
-## ADDED Requirements
 
 ### Requirement: The comparison counts the code of the two loops
 The report SHALL give the lines of code that only `graph` and only `langgraph` need, counted by one rule: every line of the main code and the migrations that is not blank and not a `package` or `import` line. It SHALL show the loop of `langgraph` apart from the code for saving, resuming, branching and deleting runs, and SHALL say that files both use are left out.
@@ -90,3 +94,9 @@ The eval task SHALL offer a check that asks one question with `langgraph`, stops
 #### Scenario: No key
 - **WHEN** the check is asked for without `ANTHROPIC_API_KEY`
 - **THEN** it refuses and starts nothing
+
+## REMOVED Requirements
+
+### Requirement: The rule for the default is applied as fixed
+**Reason**: It compared `graph` with `search` over all deciding questions. That question is answered in ADR-0002, and ADR-0004 fixed new rules for the harder ones.
+**Migration**: "The rules of ADR-0004 are applied as fixed" takes its place.

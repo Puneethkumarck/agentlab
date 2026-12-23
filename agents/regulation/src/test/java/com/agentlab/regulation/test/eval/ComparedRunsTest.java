@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -19,7 +20,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class ComparedRunsTest {
 
-  private static final Path LANTERN = Path.of("src/businessTest/resources/evals-of-the-lantern");
+  private static final Path LANTERN = Path.of("src/test/resources/evals-to-compare");
 
   @TempDir private Path directory;
   private final AnswerEval eval = new AnswerEval(LANTERN, Path.of("src/testFixtures/corpus"));
@@ -40,35 +41,64 @@ class ComparedRunsTest {
             "claude-opus-5-5",
             "lantern 2026-01-31",
             "2026-12-22",
-            "| one-search | 0/3 (0%) | 0/1 (0%) | 0, 0, 0 |");
+            "| langgraph | 0/4 (0%) | 0/2 (0%) |",
+            "| langgraph | 0/3 (0%) | 0/1 (0%) | 0, 0, 0 |",
+            "| langgraph | 0/1 (0%) | 0/1 (0%) | 0, 0, 0 |");
   }
 
   @Test
   void shouldRefuseAVariantWithTwoRuns() {
     // given
-    var folders = threeSavedRunsOfEachVariant(directory).subList(1, 9);
+    var folders = threeSavedRunsOfEachVariant(directory).subList(1, 24);
     var file = directory.resolve("comparison.md");
 
     // when / then
     assertThatThrownBy(() -> eval.compare(folders, file))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage("The comparison takes 3 runs of each variant, but got 2 of one-search");
+        .hasMessage("The comparison takes 3 runs of the first questions of each variant, but got 2 of one-search");
     assertThat(Files.exists(file)).isFalse();
   }
 
   @Test
-  void shouldRefuseARunOfAVariantThatIsNotCompared() {
+  void shouldRefuseAVariantWithTwoRunsOfTheHarderQuestions() {
     // given
-    var folders = new ArrayList<>(threeSavedRunsOfEachVariant(directory));
-    folders.add(savedRun(directory.resolve("other"), EvalVariant.LANGGRAPH, SETTINGS, 3));
+    var folders = threeSavedRunsOfEachVariant(directory).subList(0, 23);
     var file = directory.resolve("comparison.md");
 
     // when / then
     assertThatThrownBy(() -> eval.compare(folders, file))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage(
-            "The comparison takes no runs of langgraph, only of [one-search, search, graph]");
+            "The comparison takes 3 runs of the harder questions of each variant, but got 2 of"
+                + " langgraph");
     assertThat(Files.exists(file)).isFalse();
+  }
+
+  @Test
+  void shouldRefuseARunWithQuestionsOfBothSets() {
+    // given
+    var folders = new ArrayList<>(threeSavedRunsOfEachVariant(directory));
+    folders.set(12, savedRun(directory.resolve("both"), EvalVariant.GRAPH, SETTINGS, 4));
+
+    // when / then
+    assertThatThrownBy(() -> eval.compare(folders, directory.resolve("comparison.md")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage(
+            "The run in %s holds first and harder questions; each set needs runs of its own"
+                .formatted(directory.resolve("both")));
+  }
+
+  @Test
+  void shouldRefuseARunWithoutAnAnswer() {
+    // given
+    var folders = new ArrayList<>(threeSavedRunsOfEachVariant(directory));
+    folders.set(12, savedRun(directory.resolve("empty"), EvalVariant.GRAPH, SETTINGS, 0));
+
+    // when / then
+    assertThatThrownBy(() -> eval.compare(folders, directory.resolve("comparison.md")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage(
+            "The run in %s has answered no question".formatted(directory.resolve("empty")));
   }
 
   @Test
@@ -99,7 +129,7 @@ class ComparedRunsTest {
   void shouldRefuseARunThatLacksAQuestion() {
     // given
     var folders = new ArrayList<>(threeSavedRunsOfEachVariant(directory));
-    folders.set(8, savedRun(directory.resolve("broken"), EvalVariant.GRAPH, SETTINGS, 2));
+    folders.set(12, savedRun(directory.resolve("broken"), EvalVariant.GRAPH, SETTINGS, 2));
 
     // when / then
     assertThatThrownBy(() -> eval.compare(folders, directory.resolve("comparison.md")))
@@ -114,7 +144,7 @@ class ComparedRunsTest {
     var folders = new ArrayList<>(threeSavedRunsOfEachVariant(directory));
     var settings = new HashMap<>(SETTINGS);
     settings.put("acts", "bell 2026-01-31");
-    folders.set(8, savedRun(directory.resolve("bell"), EvalVariant.GRAPH, settings, 3));
+    folders.set(12, savedRun(directory.resolve("bell"), EvalVariant.GRAPH, settings, 3));
 
     // when / then
     assertThatThrownBy(() -> eval.compare(folders, directory.resolve("comparison.md")))
@@ -131,7 +161,7 @@ class ComparedRunsTest {
     var folders = new ArrayList<>(threeSavedRunsOfEachVariant(directory));
     var settings = new HashMap<>(SETTINGS);
     settings.put(name, "other");
-    folders.set(8, savedRun(directory.resolve("other"), EvalVariant.GRAPH, settings, 3));
+    folders.set(12, savedRun(directory.resolve("other"), EvalVariant.GRAPH, settings, 3));
 
     // when / then
     assertThatThrownBy(() -> eval.compare(folders, directory.resolve("comparison.md")))
@@ -146,9 +176,13 @@ class ComparedRunsTest {
     // given
     var folders = new ArrayList<>(threeSavedRunsOfEachVariant(directory));
     folders.set(
-        8,
+        12,
         savedRunOf(
-            "claude-sonnet-5-5", directory.resolve("other"), EvalVariant.GRAPH, SETTINGS, 3));
+            "claude-sonnet-5-5",
+            directory.resolve("other"),
+            EvalVariant.GRAPH,
+            SETTINGS,
+            IntStream.range(0, 3)));
 
     // when / then
     assertThatThrownBy(() -> eval.compare(folders, directory.resolve("comparison.md")))
@@ -179,7 +213,7 @@ class ComparedRunsTest {
     var folders = new ArrayList<>(threeSavedRunsOfEachVariant(directory));
     var settings = new HashMap<>(SETTINGS);
     settings.put("answers", "v2");
-    folders.set(8, savedRun(directory.resolve("v2"), EvalVariant.GRAPH, settings, 3));
+    folders.set(12, savedRun(directory.resolve("v2"), EvalVariant.GRAPH, settings, 3));
 
     // when / then
     assertThatThrownBy(() -> eval.compare(folders, directory.resolve("comparison.md")))
