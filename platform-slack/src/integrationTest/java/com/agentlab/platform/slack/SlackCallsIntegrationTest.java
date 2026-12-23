@@ -2,10 +2,13 @@ package com.agentlab.platform.slack;
 
 import static com.agentlab.platform.slack.test.SlackPoster.POSTED;
 import static com.agentlab.platform.slack.test.StandInSlack.POST_MESSAGE;
+import static com.agentlab.platform.slack.test.StandInSlack.PRIVATE_REPLY;
 import static com.agentlab.platform.slack.test.StandInSlack.UPLOAD;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
+import com.agentlab.platform.slack.test.SlackAction;
 import com.agentlab.platform.slack.test.SlackPoster;
 import com.agentlab.platform.slack.test.StandInSlack;
 
@@ -173,6 +176,32 @@ class SlackCallsIntegrationTest {
 
     // then
     assertThat(limited.retryAfter()).contains(Duration.ofSeconds(60));
+    assertThat(slack.actions()).isEmpty();
+  }
+
+  @Test
+  void shouldReplyPrivatelyAlsoAfterALimit() {
+    // given
+    slack.limitOnce(PRIVATE_REPLY, 0);
+
+    // when
+    poster.replyPrivately();
+
+    // then
+    assertThat(slack.actions()).containsExactly(SlackAction.told("Not today"));
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "404, Slack refused the private reply: HTTP 404",
+    "500, Slack is unavailable for the private reply: HTTP 500"
+  })
+  void shouldNotReplyPrivatelyAgainAfterAnyOtherFailure(int status, String message) {
+    // given
+    slack.failOnce(PRIVATE_REPLY, status);
+
+    // when/then
+    assertThatThrownBy(poster::replyPrivately).hasMessage(message);
     assertThat(slack.actions()).isEmpty();
   }
 }

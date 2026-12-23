@@ -149,6 +149,58 @@ class SlackSocketIntegrationTest {
   }
 
   @Test
+  void shouldHandOverACommandAndCarryTheNoteOfTheAgent() {
+    // when
+    agent.run(started -> {
+      var envelope = slack.command("C1", "2026-02-10");
+      slack.awaitAction(SlackAction.noted(envelope, "On it"));
+      await().until(() -> !listener.commands().isEmpty());
+
+      // then
+      assertThat(listener.commands())
+          .containsExactly(
+              new SlackCommand(
+                  "/digest", "2026-02-10", "C1", slack.apiUrl() + StandInSlack.PRIVATE_REPLY));
+      assertThat(listener.commands().getFirst().toString()).doesNotContain("private-reply");
+    });
+  }
+
+  @Test
+  void shouldOpenNoConnectionWhenASettingOfTheAgentIsMissing(CapturedOutput output) {
+    // given
+    var incomplete =
+        library
+            .withPropertyValues(SlackSettings.of(slack))
+            .withBean(SlackListener.class, () -> new RecordingListener("NEWS_CHANNEL"));
+
+    // when
+    incomplete.run(started -> {
+      // then
+      assertThat(started.getBean(SlackSocket.class).isRunning()).isFalse();
+      assertThat(output).contains("Not connected to Slack: NEWS_CHANNEL is not set");
+    });
+  }
+
+  @Test
+  void shouldStartWithOneTokenWhenSlackIsOptional(CapturedOutput output) {
+    // given
+    var optional =
+        library
+            .withPropertyValues(
+                "application.slack.optional=true",
+                "application.slack.app-token=" + StandInSlack.APP_TOKEN)
+            .withBean(SlackListener.class, () -> listener);
+
+    // when
+    optional.run(started -> {
+      // then
+      assertThat(started).hasNotFailed();
+      assertThat(started.getBean(SlackSocket.class).isRunning()).isFalse();
+      assertThat(output).contains("Not connected to Slack: SLACK_BOT_TOKEN is not set");
+    });
+  }
+
+  @Test
   void shouldOpenNoConnectionForAnAgentWithoutAListener() {
     // given
     var withoutListener = library.withPropertyValues(SlackSettings.of(slack));

@@ -18,4 +18,7 @@ public final class ErrorCodes {
   public static final String TOO_MANY_GAPS = CODES.code(202);
   public static final String UNKNOWN_VARIANT = CODES.code(203);
   public static final String STILL_RUNNING = CODES.code(204);
+  public static final String SLACK_NOT_CONNECTED = CODES.code(205);
+  public static final String SLACK_REFUSED = CODES.code(206);
+  public static final String SLACK_OUTCOME_UNKNOWN = CODES.code(207);
 }

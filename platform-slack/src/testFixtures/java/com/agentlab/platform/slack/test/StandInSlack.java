@@ -45,6 +45,8 @@ public final class StandInSlack implements AutoCloseable {
   public static final String GET_UPLOAD_PLACE = "files.getUploadURLExternal";
   public static final String COMPLETE_UPLOAD = "files.completeUploadExternal";
   public static final String UPLOAD = "upload";
+  public static final String PRIVATE_REPLY = "private-reply";
+  public static final String ASKING_USER = "U0ASKING1";
 
   public static final String READ_THREAD = "conversations.replies";
   public static final String WHO_AM_I = "auth.test";
@@ -138,17 +140,37 @@ public final class StandInSlack implements AutoCloseable {
   }
 
   public String send(String eventJson) {
+    return sendEnvelope(
+        """
+        {"type":"events_api","envelope_id":"%s","accepts_response_payload":false,
+         "payload":{"type":"event_callback","event":%s}}
+        """,
+        eventJson);
+  }
+
+  public String command(String channel, String text) {
+    return sendEnvelope(
+        """
+        {"type":"slash_commands","envelope_id":"%s","accepts_response_payload":true,"payload":%s}
+        """,
+        JSON.writeValueAsString(
+            Map.of(
+                "command",
+                "/digest",
+                "text",
+                text,
+                "channel_id",
+                channel,
+                "user_id",
+                ASKING_USER,
+                "response_url",
+                apiUrl() + PRIVATE_REPLY)));
+  }
+
+  private String sendEnvelope(String envelope, String content) {
     await().atMost(PATIENCE).until(() -> !socket.open().isEmpty());
     var envelopeId = "envelope-" + envelopes.incrementAndGet();
-    socket
-        .open()
-        .getLast()
-        .send(
-            """
-            {"type":"events_api","envelope_id":"%s","accepts_response_payload":false,
-             "payload":{"type":"event_callback","event":%s}}
-            """
-                .formatted(envelopeId, eventJson));
+    socket.open().getLast().send(envelope.formatted(envelopeId, content));
     sent.incrementAndGet();
     return envelopeId;
   }
@@ -329,7 +351,12 @@ public final class StandInSlack implements AutoCloseable {
 
   private void acknowledged(String message) {
     holdSocket();
-    actions.add(SlackAction.acknowledged(JSON.readTree(message).get("envelope_id").asString()));
+    var response = JSON.readTree(message);
+    var envelopeId = response.get("envelope_id").asString();
+    actions.add(
+        response.has("payload")
+            ? SlackAction.noted(envelopeId, response.at("/payload/text").asString())
+            : SlackAction.acknowledged(envelopeId));
   }
 
   private Refusal answer(Request request) {
@@ -337,10 +364,26 @@ public final class StandInSlack implements AutoCloseable {
     if (method.equals(UPLOAD)) {
       return uploaded(request);
     }
+    if (method.equals(PRIVATE_REPLY)) {
+      return told(request);
+    }
     var token = OPEN_CONNECTION.equals(method) ? APP_TOKEN : BOT_TOKEN;
     return ("Bearer " + token).equals(request.getHeader("Authorization"))
         ? reply(method, form(request.getBodyAsString()))
         : new Refusal(200, "{\"ok\":false,\"error\":\"invalid_auth\"}");
+  }
+
+  private Refusal told(Request request) {
+    var refusal = refusals.remove(PRIVATE_REPLY);
+    if (refusal != null) {
+      return refusal;
+    }
+    var body = JSON.readTree(request.getBodyAsString());
+    if (!"ephemeral".equals(body.path("response_type").asString())) {
+      return new Refusal(400, "not private");
+    }
+    actions.add(SlackAction.told(body.get("text").asString()));
+    return new Refusal(200, "ok");
   }
 
   private Refusal uploaded(Request request) {
@@ -411,7 +454,7 @@ public final class StandInSlack implements AutoCloseable {
         posted
             .computeIfAbsent(thread, _ -> new CopyOnWriteArrayList<>())
             .add(ownMessage(timestamp, form.get("text")));
-        blocks.add(form.getOrDefault("blocks", ""));
+        blocks.add(form.containsKey("blocks") ? JSON.readTree(form.get("blocks")).toString() : "");
         called(SlackAction.replied(form.get("channel"), thread, form.get("text")));
         return new Refusal(200, "{\"ok\":true,\"ts\":\"" + timestamp + "\"}");
       }

@@ -1,6 +1,8 @@
 package com.agentlab.platform.slack;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -16,18 +18,36 @@ public record SlackProperties(
     @DefaultValue("5s") Duration checkInterval,
     @DefaultValue("10s") Duration retryDelay,
     @DefaultValue("1s") Duration callRetryDelay,
-    @DefaultValue("30s") Duration callRetryMaxWait) {
+    @DefaultValue("30s") Duration callRetryMaxWait,
+    @DefaultValue("false") boolean optional,
+    @DefaultValue("") String variablePrefix) {
 
   public SlackProperties {
-    if (appToken.isBlank() != botToken.isBlank()) {
+    var missing = missing(variablePrefix, appToken, botToken);
+    if (!optional && missing.size() == 1) {
       throw new IllegalArgumentException(
-          (appToken.isBlank() ? "SLACK_APP_TOKEN" : "SLACK_BOT_TOKEN")
+          missing.getFirst()
               + " is missing; set both Slack tokens, or neither to run without Slack");
     }
   }
 
+  public List<String> missingTokens() {
+    return missing(variablePrefix, appToken, botToken);
+  }
+
   public boolean hasTokens() {
-    return !appToken.isBlank();
+    return missingTokens().isEmpty();
+  }
+
+  private static List<String> missing(String prefix, String appToken, String botToken) {
+    var missing = new ArrayList<String>();
+    if (appToken.isBlank()) {
+      missing.add(prefix + "SLACK_APP_TOKEN");
+    }
+    if (botToken.isBlank()) {
+      missing.add(prefix + "SLACK_BOT_TOKEN");
+    }
+    return List.copyOf(missing);
   }
 
   @Override

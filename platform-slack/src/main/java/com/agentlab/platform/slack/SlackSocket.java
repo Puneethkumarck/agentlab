@@ -7,11 +7,13 @@ import lombok.extern.slf4j.Slf4j;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.SmartLifecycle;
@@ -33,8 +35,12 @@ public class SlackSocket implements SmartLifecycle {
 
   @Override
   public void start() {
-    if (!properties.hasTokens()) {
-      log.warn("Not connected to Slack: SLACK_APP_TOKEN and SLACK_BOT_TOKEN are not set");
+    var missing = missing();
+    if (!missing.isEmpty()) {
+      log.warn(
+          "Not connected to Slack: {} {} not set",
+          String.join(" and ", missing),
+          missing.size() == 1 ? "is" : "are");
       return;
     }
     listener.starting();
@@ -55,6 +61,15 @@ public class SlackSocket implements SmartLifecycle {
   @Override
   public boolean isRunning() {
     return running;
+  }
+
+  public boolean isWanted() {
+    return missing().isEmpty();
+  }
+
+  private List<String> missing() {
+    return Stream.concat(properties.missingTokens().stream(), listener.missingSettings().stream())
+        .toList();
   }
 
   public boolean isConnected() {

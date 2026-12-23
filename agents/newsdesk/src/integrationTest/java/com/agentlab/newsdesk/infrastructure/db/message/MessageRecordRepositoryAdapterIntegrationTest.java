@@ -1,0 +1,119 @@
+package com.agentlab.newsdesk.infrastructure.db.message;
+
+import static java.time.ZoneOffset.UTC;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.agentlab.newsdesk.NewsdeskIntegrationTest;
+import com.agentlab.newsdesk.domain.message.MessageRecord;
+import com.agentlab.newsdesk.domain.message.MessageStarter;
+import com.agentlab.newsdesk.domain.message.Posting;
+import com.agentlab.platform.run.RunId;
+
+import java.sql.Date;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import org.jooq.DSLContext;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
+
+class MessageRecordRepositoryAdapterIntegrationTest extends NewsdeskIntegrationTest {
+
+  private static final Instant STARTED = Instant.parse("2026-02-11T08:00:00Z");
+  private static final Instant ENDED = STARTED.plusSeconds(2);
+  private static final MessageRecord MESSAGE =
+      new MessageRecord(
+          UUID.randomUUID(),
+          LocalDate.parse("2026-02-10"),
+          "C1",
+          MessageStarter.COMMAND,
+          RunId.random());
+
+  @Autowired private DSLContext sql;
+
+  private MessageRecordRepositoryAdapter messages;
+  private MessageRecordRepositoryAdapter later;
+
+  @BeforeEach
+  void startEmpty() {
+    sql.execute("TRUNCATE newsdesk.digest_message");
+    messages = new MessageRecordRepositoryAdapter(sql, Clock.fixed(STARTED, UTC));
+    later = new MessageRecordRepositoryAdapter(sql, Clock.fixed(ENDED, UTC));
+  }
+
+  static Stream<Arguments> endings() {
+    return Stream.of(
+        Arguments.of(new Posting.Sent("1766142999.000001", 2), "SENT", 2, "1766142999.000001"),
+        Arguments.of(new Posting.Refused("is_archived", 1), "REFUSED", 1, null),
+        Arguments.of(new Posting.Unknown("HTTP 500", 3), "UNKNOWN", 3, null));
+  }
+
+  @Test
+  void shouldWriteEverythingKnownBeforeTheMessageIsSent() {
+    // when
+    messages.begin(MESSAGE);
+
+    // then
+    var row = sql.fetchSingle("SELECT * FROM newsdesk.digest_message").intoMap();
+    var expected = new HashMap<String, Object>();
+    expected.put("id", MESSAGE.id());
+    expected.put("news_day", Date.valueOf(MESSAGE.newsDay()));
+    expected.put("channel", "C1");
+    expected.put("started_by", "COMMAND");
+    expected.put("status", "SENDING");
+    expected.put("attempts", 1);
+    expected.put("run_id", MESSAGE.runId().value());
+    expected.put("slack_message_id", null);
+    expected.put("created_at", OffsetDateTime.ofInstant(STARTED, ZoneId.systemDefault()));
+    expected.put("updated_at", OffsetDateTime.ofInstant(STARTED, ZoneId.systemDefault()));
+    assertThat(row).isEqualTo(expected);
+  }
+
+  @ParameterizedTest
+  @MethodSource("endings")
+  void shouldAddHowItEnded(Posting posting, String status, int attempts, String messageId) {
+    // given
+    messages.begin(MESSAGE);
+
+    // when
+    later.end(MESSAGE.id(), posting);
+
+    // then
+    var row =
+        sql.fetchSingle(
+            "SELECT status, attempts, slack_message_id, updated_at FROM newsdesk.digest_message");
+    assertThat(row.intoList())
+        .containsExactly(
+            status, attempts, messageId, OffsetDateTime.ofInstant(ENDED, ZoneId.systemDefault()));
+  }
+
+  @Test
+  void shouldEndAsUnknownOnlyWhatWasStillBeingSent() {
+    // given
+    var sent =
+        new MessageRecord(
+            UUID.randomUUID(), MESSAGE.newsDay(), "C1", MESSAGE.startedBy(), RunId.random());
+    messages.begin(sent);
+    messages.end(sent.id(), new Posting.Sent("1.1", 1));
+    messages.begin(MESSAGE);
+
+    // when
+    var ended = later.endInterrupted();
+
+    // then
+    assertThat(ended).isEqualTo(1);
+    assertThat(sql.fetch("SELECT id, status FROM newsdesk.digest_message").intoMap("id", "status"))
+        .isEqualTo(Map.of(sent.id(), "SENT", MESSAGE.id(), "UNKNOWN"));
+  }
+}

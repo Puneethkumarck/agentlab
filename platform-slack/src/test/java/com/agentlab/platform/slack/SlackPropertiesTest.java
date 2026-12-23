@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,7 +22,7 @@ class SlackPropertiesTest {
     // when/then
     assertThatThrownBy(() ->
             new SlackProperties(
-                "url", app, bot, SECOND, SECOND, SECOND, SECOND, SECOND, SECOND, SECOND))
+                "url", app, bot, SECOND, SECOND, SECOND, SECOND, SECOND, SECOND, SECOND, false, ""))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage(
             missing + " is missing; set both Slack tokens, or neither to run without Slack");
@@ -42,13 +43,44 @@ class SlackPropertiesTest {
             Duration.ofSeconds(5),
             Duration.ofSeconds(10),
             SECOND,
-            Duration.ofSeconds(30));
+            Duration.ofSeconds(30),
+            false,
+            "");
 
     // when
     var bound = nothing.bindOrCreate("application.slack", SlackProperties.class);
 
     // then
     assertThat(bound).isEqualTo(expected).returns(false, SlackProperties::hasTokens);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "'', '', 'NEWSDESK_SLACK_APP_TOKEN,NEWSDESK_SLACK_BOT_TOKEN'",
+    "xapp-secret, '', NEWSDESK_SLACK_BOT_TOKEN",
+    "'', xoxb-secret, NEWSDESK_SLACK_APP_TOKEN"
+  })
+  void shouldNameWhatIsMissingAsTheAgentCallsItWhenSlackIsOptional(
+      String app, String bot, String missing) {
+    // given
+    var settings =
+        new MapConfigurationPropertySource(
+            Map.of(
+                "application.slack.app-token",
+                app,
+                "application.slack.bot-token",
+                bot,
+                "application.slack.optional",
+                "true",
+                "application.slack.variable-prefix",
+                "NEWSDESK_"));
+
+    // when
+    var bound = new Binder(settings).bindOrCreate("application.slack", SlackProperties.class);
+
+    // then
+    assertThat(bound.missingTokens()).containsExactly(missing.split(","));
+    assertThat(bound.hasTokens()).isFalse();
   }
 
   @Test
@@ -65,7 +97,9 @@ class SlackPropertiesTest {
             SECOND,
             SECOND,
             SECOND,
-            SECOND);
+            SECOND,
+            false,
+            "");
 
     // when
     var printed = properties.toString();

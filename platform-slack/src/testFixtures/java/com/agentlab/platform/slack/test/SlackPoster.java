@@ -2,6 +2,7 @@ package com.agentlab.platform.slack.test;
 
 import com.agentlab.platform.slack.SlackAutoConfiguration;
 import com.agentlab.platform.slack.SlackCalls;
+import com.agentlab.platform.slack.SlackCommand;
 
 import com.slack.api.methods.MethodsClient;
 import com.slack.api.methods.SlackApiException;
@@ -21,12 +22,14 @@ public final class SlackPoster implements AutoCloseable {
   private final SlackCalls calls;
   private final MethodsClient slack;
   private final String address;
+  private final String replyAddress;
 
-  private SlackPoster(ConfigurableApplicationContext context, String address) {
+  private SlackPoster(ConfigurableApplicationContext context, String address, String replyAddress) {
     this.context = context;
     this.calls = context.getBean(SlackCalls.class);
     this.slack = context.getBean(MethodsClient.class);
     this.address = address;
+    this.replyAddress = replyAddress;
   }
 
   public static SlackPoster to(StandInSlack slack) {
@@ -35,7 +38,8 @@ public final class SlackPoster implements AutoCloseable {
             .web(WebApplicationType.NONE)
             .properties(SlackSettings.of(slack))
             .run(),
-        slack.apiUrl() + StandInSlack.UPLOAD);
+        slack.apiUrl() + StandInSlack.UPLOAD,
+        slack.apiUrl() + StandInSlack.PRIVATE_REPLY);
   }
 
   public void postOnce() {
@@ -52,6 +56,10 @@ public final class SlackPoster implements AutoCloseable {
 
   public void upload() {
     calls.upload(address, new byte[] {1});
+  }
+
+  public void replyPrivately() {
+    calls.replyPrivately(new SlackCommand("/digest", "", "C1", replyAddress), "Not today");
   }
 
   private ChatPostMessageResponse post() throws IOException, SlackApiException {

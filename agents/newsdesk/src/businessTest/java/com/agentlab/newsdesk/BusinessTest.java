@@ -55,6 +55,7 @@ abstract class BusinessTest {
   void startClean() {
     database.execute("DELETE FROM agentlab_checkpoints.run_claim");
     database.execute("DELETE FROM newsdesk.stored_digest");
+    database.execute("DELETE FROM newsdesk.digest_message");
     resetModel();
   }
 

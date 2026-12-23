@@ -1,5 +1,6 @@
 package com.agentlab.platform.slack.test;
 
+import com.agentlab.platform.slack.SlackCommand;
 import com.agentlab.platform.slack.SlackListener;
 
 import com.google.gson.JsonElement;
@@ -15,20 +16,39 @@ public final class RecordingListener implements SlackListener {
   private final List<String> told = new CopyOnWriteArrayList<>();
   private final List<JsonElement> events = new CopyOnWriteArrayList<>();
   private final List<Runnable> acknowledgements = new CopyOnWriteArrayList<>();
+  private final List<SlackCommand> commands = new CopyOnWriteArrayList<>();
   private final Consumer<RecordingListener> onStopping;
+  private final List<String> missing;
 
   public RecordingListener() {
     this(_ -> {});
   }
 
+  public RecordingListener(String missing) {
+    this.onStopping = _ -> {};
+    this.missing = List.of(missing);
+  }
+
   public RecordingListener(Consumer<RecordingListener> onStopping) {
     this.onStopping = onStopping;
+    this.missing = List.of();
   }
 
   @Override
   public void accept(JsonElement payload, Runnable acknowledge) {
     acknowledgements.add(acknowledge);
     events.add(payload.getAsJsonObject().get("event"));
+  }
+
+  @Override
+  public void command(SlackCommand command, Consumer<String> acknowledge) {
+    acknowledge.accept("On it");
+    commands.add(command);
+  }
+
+  @Override
+  public List<String> missingSettings() {
+    return missing;
   }
 
   @Override
@@ -59,6 +79,10 @@ public final class RecordingListener implements SlackListener {
 
   public void acknowledgeAll() {
     acknowledgements.forEach(Runnable::run);
+  }
+
+  public List<SlackCommand> commands() {
+    return List.copyOf(commands);
   }
 
   public List<String> told() {
