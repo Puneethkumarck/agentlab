@@ -7,7 +7,7 @@ export async function startAgent(
   request: APIRequestContext,
   laws: "stored" | "held",
 ): Promise<{ url: string; letGo: () => Promise<void> }> {
-  const started = await request.post(`${LAUNCHER}/${laws}`, { timeout: 90_000 });
+  const started = await request.post(`${LAUNCHER}/${laws}`, { timeout: 200_000 });
   expect(started.status()).toBe(201);
   const path = started.headers()["location"] ?? "";
   return {

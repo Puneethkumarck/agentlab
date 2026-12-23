@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { expectAccessible } from "./expectAccessible";
-import { expectNoUnscriptedCall } from "./scriptedModel";
+import { expectNoOtherModelCall } from "./scriptedModel";
 import { strictRefusal, strictSearch } from "./strictShapes";
 
 test("searches an act with the keyboard alone, and asks no model", async ({ page, request }) => {
@@ -35,7 +35,7 @@ test("searches an act with the keyboard alone, and asks no model", async ({ page
     search.getByRole("listitem").filter({ hasText: "test each paper lantern before its sale" }),
   ).not.toHaveCount(0);
   await expectAccessible(page);
-  await expectNoUnscriptedCall(request);
+  await expectNoOtherModelCall(request);
 });
 
 test("explains words that only the agent can refuse", async ({ page }) => {

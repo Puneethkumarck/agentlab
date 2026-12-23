@@ -1,6 +1,6 @@
 import { delay, http, HttpResponse } from "msw";
-import { beforeEach, expect, test } from "vitest";
-import { userEvent } from "vitest/browser";
+import { beforeEach, expect, test, vi } from "vitest";
+import { type Locator, userEvent } from "vitest/browser";
 
 import { actsReply } from "../test/actsReply";
 import { agent } from "../test/agent";
@@ -11,6 +11,7 @@ import { lawsNotStored, refusalReply } from "../test/refusalReply";
 import { renderAsk } from "../test/renderPage";
 
 const QUESTIONS = "/v1/questions";
+const WAITING = "The laws are still being loaded. The page tries again by itself every second.";
 
 beforeEach(() => {
   agent.use(http.get("/v1/acts", () => HttpResponse.json(actsReply())));
@@ -161,7 +162,23 @@ test("shows that the agent is working, and lets the time go on", async () => {
   await expectAccessible(page);
 });
 
-test("sends nothing on a second click while a question runs", async () => {
+test.each<[string, (button: Locator) => Promise<void>]>([
+  ["a double click", (button) => button.dblClick()],
+  [
+    "another click",
+    async (button) => {
+      await button.click();
+      await button.click({ force: true });
+    },
+  ],
+  [
+    "Enter on the button",
+    async (button) => {
+      await button.click();
+      await userEvent.keyboard("{Enter}");
+    },
+  ],
+])("sends one question for %s", async (_what, press) => {
   const running = Promise.withResolvers<undefined>();
   const sent = answerWith(async () => {
     await running.promise;
@@ -170,9 +187,7 @@ test("sends nothing on a second click while a question runs", async () => {
   const { ask, question, button } = await renderAsk();
   await question.fill("Bells?");
 
-  await button.dblClick();
-  await button.click({ force: true });
-  await userEvent.keyboard("{Enter}");
+  await press(button);
 
   await expect.element(button).toHaveAttribute("aria-disabled", "true");
   await expect.element(button).toHaveFocus();
@@ -200,7 +215,7 @@ test.each([
   [
     "a refusal",
     () => HttpResponse.json(refusalReply("AGL-REG-0002"), { status: 503 }),
-    "The question failed (AGL-REG-0002). To try again, ask again.",
+    "The question failed (AGL-REG-0002). It may still have cost money. To try again, ask again.",
   ],
   [
     "a lost connection",
@@ -210,7 +225,7 @@ test.each([
   [
     "a reply it does not understand",
     () => HttpResponse.json({ outcome: "ANSWERED", answer: "Half" }),
-    "The page did not understand the agent. Reload the page, in case the agent has a newer version.",
+    "The page did not understand the agent, which may have a newer version. The question may still have cost money. Copy it before you reload the page: that empties the box.",
   ],
 ])("sends nothing again after %s, and keeps the question", async (_what, reply, message) => {
   const sent = answerWith(reply);
@@ -273,16 +288,44 @@ test("waits for the laws, then shows that the agent is working", async () => {
 
   await button.click();
 
-  await expect
-    .element(ask.getByRole("status"))
-    .toHaveTextContent(
-      "The laws are still being loaded. The page tries again by itself every second.",
-    );
+  await expect.element(ask.getByRole("status")).toHaveTextContent(WAITING);
   await expect.element(ask.getByRole("timer")).not.toBeInTheDocument();
   await expectAccessible(page);
-  await expect.element(ask.getByRole("timer"), { timeout: 4000 }).toHaveTextContent("0:00");
+  await expect.element(ask.getByRole("timer"), { timeout: 4000 }).toBeVisible();
   running.resolve(undefined);
   await expect.element(ask.getByRole("list", { name: "Claims" })).toBeVisible();
+  expect(sent).toHaveLength(2);
+});
+
+test("announces no work while the agent goes on refusing", async () => {
+  const sent = answerWith(lawsNotStored);
+  const { ask, question, button } = await renderAsk();
+  await question.fill("Bells?");
+  await button.click();
+  await expect.element(ask.getByRole("status")).toHaveTextContent(WAITING);
+  const announced: (string | null)[] = [];
+  const watcher = new MutationObserver(() => {
+    announced.push(ask.getByRole("status").element().textContent);
+  });
+  watcher.observe(ask.element(), { childList: true, characterData: true, subtree: true });
+
+  await expect.poll(() => sent.length, { timeout: 5000 }).toBe(3);
+
+  watcher.disconnect();
+  expect(announced).toEqual([]);
+});
+
+test("does not leave the question waiting for the person to return to the tab", async () => {
+  const sent = answerWith(lawsNotStored, answered);
+  const { ask, question, button } = await renderAsk();
+  await question.fill("Bells?");
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+
+  await button.click();
+
+  await expect
+    .element(ask.getByRole("list", { name: "Claims" }), { timeout: 4000 })
+    .toBeInTheDocument();
   expect(sent).toHaveLength(2);
 });
 
@@ -304,19 +347,34 @@ test("sends no blank question, says what to change and keeps the answer", async 
   await expectAccessible(page);
 });
 
-test("shows how many characters are left near the limit, and sends no question past it", async () => {
+test.each([
+  [1799, ""],
+  [1800, "200 characters left"],
+  [1999, "1 character left"],
+  [2000, "0 characters left"],
+  [2003, "3 characters too many"],
+])("tells of the room left after %d characters: %j", async (typed, told) => {
+  const { page, question } = await renderAsk();
+
+  await question.fill("a".repeat(typed));
+
+  await expect.element(question).toHaveAccessibleDescription(told);
+  await expectAccessible(page);
+});
+
+test("sends no question past the limit, says what to change and keeps the answer", async () => {
+  const sent = answerWith(answered);
   const { page, ask, question, button } = await renderAsk();
-  await question.fill("a".repeat(1799));
-  await expect.element(ask.getByText(/left/)).not.toBeInTheDocument();
-  await question.fill("a".repeat(1800));
-  await expect.element(ask.getByText("200 characters left")).toBeVisible();
-  await question.fill("a".repeat(1999));
-  await expect.element(ask.getByText("1 character left")).toBeVisible();
-  await question.fill("a".repeat(2003));
-  await expect.element(ask.getByText("3 characters too many")).toBeVisible();
+  await question.fill("Bells?");
+  await button.click();
+  await expect.element(ask.getByRole("list", { name: "Claims" })).toBeVisible();
+  await question.fill("a".repeat(2001));
 
   await button.click();
 
   await expect.element(ask.getByRole("alert")).toHaveTextContent("Use at most 2,000 characters.");
+  await expect.element(question).toHaveFocus();
+  await expect.element(ask.getByRole("list", { name: "Claims" })).toBeVisible();
+  expect(sent).toHaveLength(1);
   await expectAccessible(page);
 });

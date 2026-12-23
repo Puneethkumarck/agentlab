@@ -1,7 +1,7 @@
 import { expect, type Response, test } from "@playwright/test";
 
 import { otherSite } from "./otherSite";
-import { expectNoUnscriptedCall } from "./scriptedModel";
+import { expectNoOtherModelCall } from "./scriptedModel";
 
 const CLOSED = {
   "content-security-policy":
@@ -85,7 +85,7 @@ test("takes no question from a script of another site", async ({ page, baseURL, 
 
     expect(outcome).toBe("refused by the browser");
     expect((await asked).failure()?.errorText).toBe("net::ERR_FAILED");
-    await expectNoUnscriptedCall(request);
+    await expectNoOtherModelCall(request);
   } finally {
     site.close();
   }

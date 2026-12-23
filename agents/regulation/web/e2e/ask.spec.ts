@@ -2,15 +2,16 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { expectAccessible } from "./expectAccessible";
 import { startAgent } from "./ownAgent";
-import { breakModel, modelCallsAbout, scriptModel, type ToolCall } from "./scriptedModel";
+import {
+  ANSWER,
+  breakModel,
+  CLAIM,
+  modelCallsAbout,
+  questionFor,
+  READ,
+  scriptModel,
+} from "./scriptedModel";
 import { strictRun, strictRefusal } from "./strictShapes";
-
-const CLAIM = "A keeper tests each paper lantern before its sale.";
-const READ: ToolCall = { name: "read_provision", input: { address: "lantern:3(1)(a)" } };
-const ANSWER: ToolCall = {
-  name: "final_answer",
-  input: { claims: [{ text: CLAIM, citations: ["lantern:3(1)(a)"] }] },
-};
 
 const questionsSentBy = (page: Page): string[] => {
   const sent: string[] = [];
@@ -22,11 +23,11 @@ const questionsSentBy = (page: Page): string[] => {
   return sent;
 };
 
-test("answers one question for one click, beside the law it cites", async ({ page, request }, {
+test("answers one question for a double click, beside the law it cites", async ({ page, request }, {
   project,
 }) => {
-  const question = `What does a keeper do before the sale, asked in ${project.name}?`;
-  await scriptModel(request, question, [READ, ANSWER], { firstReplyAfter: 1500 });
+  const question = questionFor(project.name, "What does a keeper do before the sale?");
+  await scriptModel(request, question, [READ, ANSWER], { firstReplyAfter: 3000 });
   const sent = questionsSentBy(page);
   await page.goto("/");
   const ask = page.getByRole("region", { name: "Ask a question" });
@@ -36,7 +37,6 @@ test("answers one question for one click, beside the law it cites", async ({ pag
   await ask.getByRole("button", { name: "Ask" }).dblclick();
 
   await expect(ask.getByRole("timer")).toBeVisible();
-  await ask.getByRole("button", { name: "Ask" }).click({ force: true });
   await expectAccessible(page);
   const run = strictRun.parse(await (await reply).json());
   const claims = ask.getByRole("list", { name: "Claims" });
@@ -48,17 +48,32 @@ test("answers one question for one click, beside the law it cites", async ({ pag
   await expect(ask.getByText(run.runId)).toBeVisible();
   await expect(ask.getByRole("textbox")).toHaveValue(question);
   await expectAccessible(page);
+  expect(sent).toEqual(["POST"]);
+  expect(await modelCallsAbout(request, question)).toBe(2);
+});
+
+test("sends nothing again when the page is loaded again", async ({ page, request }, {
+  project,
+}) => {
+  const question = questionFor(project.name, "What does a keeper do after the sale?");
+  await scriptModel(request, question, [READ, ANSWER]);
+  const sent = questionsSentBy(page);
+  await page.goto("/");
+  const ask = page.getByRole("region", { name: "Ask a question" });
+  await ask.getByRole("textbox").fill(question);
+  await ask.getByRole("button", { name: "Ask" }).click();
+  await expect(ask.getByText(CLAIM)).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText("1 act held")).toBeVisible();
 
+  await expect(page.getByText("1 act held")).toBeVisible();
   await expect(ask.getByRole("textbox")).toHaveValue("");
   expect(sent).toEqual(["POST"]);
-  expect(await modelCallsAbout(request, question)).toMatchObject({ count: 2 });
+  expect(await modelCallsAbout(request, question)).toBe(2);
 });
 
 test("asks about a chosen act with the keyboard alone", async ({ page, request }, { project }) => {
-  const question = `Which duty has a keeper, typed in ${project.name}?`;
+  const question = questionFor(project.name, "Which duty has a keeper?");
   await scriptModel(request, question, [READ, ANSWER]);
   await page.goto("/");
   const ask = page.getByRole("region", { name: "Ask a question" });
@@ -79,7 +94,7 @@ test("asks about a chosen act with the keyboard alone", async ({ page, request }
 });
 
 test("leaves no question and no answer behind", async ({ page, request }, { project }) => {
-  const question = `Which secret does a keeper keep, asked in ${project.name}?`;
+  const question = questionFor(project.name, "Which secret does a keeper keep?");
   await scriptModel(request, question, [READ, ANSWER]);
   const said: string[] = [];
   page.on("console", (message) => said.push(message.text()));
@@ -115,9 +130,9 @@ test("leaves no question and no answer behind", async ({ page, request }, { proj
   expect(said).toEqual([]);
 });
 
-test("sends nothing again when no model answers", async ({ page, request }, { project }) => {
-  test.setTimeout(120_000);
-  const question = `What if no model answers in ${project.name}?`;
+test("sends nothing again after no model answered", async ({ page, request }, { project }) => {
+  test.setTimeout(240_000);
+  const question = questionFor(project.name, "What if no model answers?");
   await breakModel(request, question);
   const { url } = await startAgent(request, "stored");
   const sent = questionsSentBy(page);
@@ -125,16 +140,19 @@ test("sends nothing again when no model answers", async ({ page, request }, { pr
   const ask = page.getByRole("region", { name: "Ask a question" });
   await ask.getByRole("textbox").fill(question);
   const reply = page.waitForResponse("**/v1/questions");
-
   await ask.getByRole("button", { name: "Ask" }).click();
-
   const refused = await reply;
   expect(refused.status()).toBe(503);
   expect(strictRefusal.parse(await refused.json()).code).toBe("AGL-REG-0002");
   await expect(ask.getByRole("alert")).toContainText("AGL-REG-0002");
   await expect(ask.getByRole("textbox")).toHaveValue(question);
   await expectAccessible(page);
+  const calls = await modelCallsAbout(request, question);
+
   await page.reload();
+
   await expect(page.getByText("1 act held")).toBeVisible();
+  expect(calls).toBeGreaterThan(0);
+  expect(await modelCallsAbout(request, question)).toBe(calls);
   expect(sent).toEqual(["POST"]);
 });

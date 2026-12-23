@@ -1,9 +1,17 @@
 import { type APIRequestContext, expect } from "@playwright/test";
+import { z } from "zod";
 
 const MODEL = `${process.env["MODEL_URL"]}/__admin`;
 
 /** One call of a tool, as the model writes it. */
-export type ToolCall = { name: string; input: Record<string, unknown> };
+type ToolCall = { name: string; input: Record<string, unknown> };
+
+export const CLAIM = "A keeper tests each paper lantern before its sale.";
+export const READ: ToolCall = { name: "read_provision", input: { address: "lantern:3(1)(a)" } };
+export const ANSWER: ToolCall = {
+  name: "final_answer",
+  input: { claims: [{ text: CLAIM, citations: ["lantern:3(1)(a)"] }] },
+};
 
 /** Every call to the model holds the question, so tests with questions of their own never meet. */
 const callsAbout = (question: string) => ({
@@ -75,13 +83,22 @@ export async function breakModel(request: APIRequestContext, question: string): 
 export async function modelCallsAbout(
   request: APIRequestContext,
   question: string,
-): Promise<unknown> {
+): Promise<number> {
   const counted = await request.post(`${MODEL}/requests/count`, { data: callsAbout(question) });
-  return counted.json();
+  return z.object({ count: z.number() }).parse(await counted.json()).count;
 }
 
-/** A call no test scripted: what a page that should ask no model must never cause. */
-export async function expectNoUnscriptedCall(request: APIRequestContext): Promise<void> {
-  const unmatched = await request.get(`${MODEL}/requests/unmatched`);
-  expect(await unmatched.json()).toMatchObject({ requests: [] });
+/** What only questions of these tests hold. */
+const MARK = "(asked by a browser test";
+
+/** Words of a question that no other test and no other project asks. */
+export const questionFor = (project: string, words: string): string =>
+  `${words} ${MARK}, ${project})`;
+
+/** What a page that should ask no model must never cause: a call that is about no such question. */
+export async function expectNoOtherModelCall(request: APIRequestContext): Promise<void> {
+  const counted = await request.post(`${MODEL}/requests/count`, {
+    data: { method: "ANY", urlPattern: ".*", bodyPatterns: [{ doesNotContain: MARK }] },
+  });
+  expect(await counted.json()).toMatchObject({ count: 0 });
 }
