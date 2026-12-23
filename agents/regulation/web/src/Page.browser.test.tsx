@@ -60,16 +60,17 @@ test("lets a screen reader jump between the views and to the answer", async () =
   await expectAccessible(page);
 });
 
-test("gives an ending without an answer a heading too", async () => {
+test("puts a heading above the reason why there is no answer", async () => {
   agent.use(
     http.post("/v1/questions", () => HttpResponse.json(endedReply("TIMEOUT", "AGL-REG-0008"))),
   );
 
   const page = await useEveryView();
 
-  await expect
-    .element(page.getByRole("heading", { level: 3, name: "No answer" }))
-    .toBeInTheDocument();
+  const heading = page.getByRole("heading", { level: 3, name: "No answer" });
+  await expect.element(heading).toBeInTheDocument();
+  const reason = page.getByText(/ran out of time/).element();
+  expect(heading.element().compareDocumentPosition(reason)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 });
 
 test.each([
