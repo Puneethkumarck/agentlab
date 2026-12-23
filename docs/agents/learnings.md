@@ -158,3 +158,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### A bean that starts by itself also starts in an agent's command-line tools
 
 #346, 2026-12-23. `LabelTool` of the news desk boots the agent lazily and without a database. A `SmartLifecycle` bean or a meter is created all the same, with everything it needs: the Slack connection pulled in the database, and the tool no longer started. The full gate found it, since the targeted runs named only new test classes. After adding such a bean, run the agent's whole `integrationTest` task, and leave the bean's auto-configuration out of tools that do not need it. Not a check because `LabelToolIntegrationTest` already is one; it only runs late.
+
+### A Spring Boot test with a Slack connection needs `@DirtiesContext`
+
+#347, 2026-12-23. Spring's test cache stops the beans of an application no test class is using, and starts them again when a class needs it. `SlackSocket` cannot start twice: "Failed to start bean 'slackSocket'", with a `RejectedExecutionException`. It shows only when several test classes run together, so the full gate found it. Extend `SlackBusinessTest` of the agent, which carries the annotation, and run the agent's whole `businessTest` task before the gate. Not a check because which application a class shares depends on its settings and on the order of the classes.
