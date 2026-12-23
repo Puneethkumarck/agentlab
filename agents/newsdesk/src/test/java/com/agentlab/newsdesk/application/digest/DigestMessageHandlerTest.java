@@ -5,11 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.never;
 
 import com.agentlab.newsdesk.domain.digest.DigestQuery;
 import com.agentlab.newsdesk.domain.digest.DigestResult;
 import com.agentlab.newsdesk.domain.digest.DigestRun;
 import com.agentlab.newsdesk.domain.message.DigestMessage;
+import com.agentlab.newsdesk.domain.message.MessageRecord;
 import com.agentlab.newsdesk.domain.message.MessageRecordRepository;
 import com.agentlab.newsdesk.domain.message.MessageStarter;
 import com.agentlab.newsdesk.domain.message.NewsChannel;
@@ -40,6 +42,7 @@ class DigestMessageHandlerTest {
   @Mock private NewsChannel channel;
   @Mock private MessageRecordRepository records;
   @Captor private ArgumentCaptor<UUID> id;
+  @Captor private ArgumentCaptor<MessageRecord> record;
   @Captor private ArgumentCaptor<Posting> posting;
   @InjectMocks private DigestMessageHandler handler;
 
@@ -54,7 +57,7 @@ class DigestMessageHandlerTest {
   void shouldEndAsUnknownWhenPostingFailsInAnUnforeseenWay() {
     // given
     var failure = new IllegalStateException("unreadable answer");
-    given(channel.post(new DigestMessage(DAY, RUN.digest()))).willThrow(failure);
+    given(channel.post(new DigestMessage.Stories(DAY, RUN.digest(), List.of()))).willThrow(failure);
 
     // when
     var result = handler.post(DAY, MessageStarter.COMMAND);
@@ -70,7 +73,7 @@ class DigestMessageHandlerTest {
   void shouldStillSayThatItWasSentWhenTheEndingIsNotRecorded() {
     // given
     var sent = new Posting.Sent("1.1", 1);
-    given(channel.post(new DigestMessage(DAY, RUN.digest()))).willReturn(sent);
+    given(channel.post(new DigestMessage.Stories(DAY, RUN.digest(), List.of()))).willReturn(sent);
     willThrow(new IllegalStateException("database away"))
         .given(records)
         .end(id.capture(), posting.capture());
@@ -80,5 +83,18 @@ class DigestMessageHandlerTest {
 
     // then
     assertThat(result).isEqualTo(new DigestMessageResult.Tried(RUN.runId(), sent));
+  }
+
+  @Test
+  void shouldNotPostForTheJobWhenTheDayWasSentMeanwhile() {
+    // given
+    given(records.beginUnlessSent(record.capture())).willReturn(false);
+
+    // when
+    var result = handler.post(DAY, MessageStarter.JOB);
+
+    // then
+    assertThat(result).isEqualTo(new DigestMessageResult.SentBefore());
+    then(channel).should(never()).post(new DigestMessage.Stories(DAY, RUN.digest(), List.of()));
   }
 }

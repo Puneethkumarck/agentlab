@@ -9,4 +9,6 @@ public sealed interface DigestMessageResult {
   record Tried(RunId runId, Posting posting) implements DigestMessageResult {}
 
   record NoDigest(DigestRun run) implements DigestMessageResult {}
+
+  record SentBefore() implements DigestMessageResult {}
 }

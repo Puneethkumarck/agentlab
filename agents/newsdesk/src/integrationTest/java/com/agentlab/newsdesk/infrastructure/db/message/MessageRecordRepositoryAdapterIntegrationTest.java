@@ -16,8 +16,13 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import org.jooq.DSLContext;
@@ -25,6 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -39,6 +45,10 @@ class MessageRecordRepositoryAdapterIntegrationTest extends NewsdeskIntegrationT
           "C1",
           MessageStarter.COMMAND,
           RunId.random());
+
+  private static final MessageRecord BY_THE_JOB =
+      new MessageRecord(
+          UUID.randomUUID(), MESSAGE.newsDay(), "C1", MessageStarter.JOB, RunId.random());
 
   @Autowired private DSLContext sql;
 
@@ -115,5 +125,61 @@ class MessageRecordRepositoryAdapterIntegrationTest extends NewsdeskIntegrationT
     assertThat(ended).isEqualTo(1);
     assertThat(sql.fetch("SELECT id, status FROM newsdesk.digest_message").intoMap("id", "status"))
         .isEqualTo(Map.of(sent.id(), "SENT", MESSAGE.id(), "UNKNOWN"));
+  }
+
+  @ParameterizedTest
+  @EnumSource(MessageStarter.class)
+  void shouldCountADayAsSentWhileItsMessageIsBeingSent(MessageStarter startedBy) {
+    // given
+    var other =
+        new MessageRecord(UUID.randomUUID(), MESSAGE.newsDay(), "C1", startedBy, RunId.random());
+
+    // when
+    messages.begin(other);
+
+    // then
+    assertThat(messages.isSent(MESSAGE.newsDay())).isTrue();
+    assertThat(messages.isSent(MESSAGE.newsDay().plusDays(1))).isFalse();
+    assertThat(messages.beginUnlessSent(BY_THE_JOB)).isFalse();
+  }
+
+  @ParameterizedTest
+  @MethodSource("endings")
+  void shouldBeginAgainOnlyAfterARefusal(
+      Posting posting, String status, int attempts, String messageId) {
+    // given
+    messages.begin(MESSAGE);
+    messages.end(MESSAGE.id(), posting);
+
+    // when
+    var begun = messages.beginUnlessSent(BY_THE_JOB);
+
+    // then
+    assertThat(begun).isEqualTo("REFUSED".equals(status));
+  }
+
+  @Test
+  void shouldBeginOneOfManyAtOnceForTheJob() throws InterruptedException {
+    // given
+    List<Callable<Boolean>> jobs =
+        IntStream.range(0, 20)
+            .<Callable<Boolean>>mapToObj(_ ->
+                () ->
+                    messages.beginUnlessSent(
+                        new MessageRecord(
+                            UUID.randomUUID(),
+                            MESSAGE.newsDay(),
+                            "C1",
+                            MessageStarter.JOB,
+                            RunId.random())))
+            .toList();
+
+    // when
+    try (var threads = Executors.newFixedThreadPool(4)) {
+      var begun = threads.invokeAll(jobs);
+
+      // then
+      assertThat(begun).extracting(Future::resultNow).filteredOn(begins -> begins).hasSize(1);
+    }
   }
 }

@@ -31,6 +31,8 @@ final class DigestBlocks {
 
   private static final int MAX_NAME_CHARS = 100;
   private static final int ROOM_FOR_THE_REST = 30;
+  private static final int ROOM_FOR_GAPS = 200;
+  private static final String GAPS = "Some news of this day may be missing. Feeds with a gap: ";
   private static final String BETWEEN = " · ";
   private static final String CUT = "…";
   private static final Pattern WEB_ADDRESS =
@@ -39,17 +41,40 @@ final class DigestBlocks {
       DateTimeFormatter.ofPattern("d MMMM uuuu", Locale.ENGLISH);
 
   static String title(DigestMessage message) {
-    return "Stablecoin news of " + DAY.format(message.newsDay());
+    var day = DAY.format(message.newsDay());
+    return switch (message) {
+      case DigestMessage.Stories _ -> "Stablecoin news of " + day;
+      case DigestMessage.NoNews _ -> "No stablecoin news on " + day + ".";
+    };
   }
 
   static List<LayoutBlock> of(DigestMessage message) {
+    return switch (message) {
+      case DigestMessage.Stories stories -> blocksOf(stories);
+      case DigestMessage.NoNews noNews -> List.of(section(plain(lineOf(noNews))));
+    };
+  }
+
+  private static List<LayoutBlock> blocksOf(DigestMessage.Stories message) {
     var blocks = new ArrayList<LayoutBlock>();
     blocks.add(HeaderBlock.builder().text(plain(title(message))).build());
     message.digest().stories().forEach(story -> blocks.addAll(blocksOf(story)));
     if (message.digest().storiesNotShown() > 0) {
       blocks.add(section(markdown(notShown(message.digest()))));
     }
+    if (!message.feedsWithGap().isEmpty()) {
+      blocks.add(section(plain(gapsOf(message))));
+    }
     return List.copyOf(blocks);
+  }
+
+  private static String lineOf(DigestMessage.NoNews message) {
+    var line = title(message);
+    return message.feedsWithGap().isEmpty() ? line : line + " " + gapsOf(message);
+  }
+
+  private static String gapsOf(DigestMessage message) {
+    return GAPS + cut(String.join(", ", message.feedsWithGap()), MAX_SECTION_CHARS - ROOM_FOR_GAPS);
   }
 
   private static List<LayoutBlock> blocksOf(Story story) {

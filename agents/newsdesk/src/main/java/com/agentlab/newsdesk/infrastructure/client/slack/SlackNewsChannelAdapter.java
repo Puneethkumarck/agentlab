@@ -5,6 +5,7 @@ import com.agentlab.newsdesk.domain.message.DigestMessage;
 import com.agentlab.newsdesk.domain.message.NewsChannel;
 import com.agentlab.newsdesk.domain.message.Posting;
 import com.agentlab.platform.slack.SlackCalls;
+import com.agentlab.platform.slack.SlackProperties;
 import com.agentlab.platform.slack.SlackRefusedException;
 import com.agentlab.platform.slack.SlackUnavailableException;
 
@@ -24,10 +25,16 @@ public class SlackNewsChannelAdapter implements NewsChannel {
   private final MethodsClient slack;
   private final SlackCalls calls;
   private final NewsChannelProperties properties;
+  private final SlackProperties slackProperties;
 
   @Override
   public String id() {
     return properties.channel();
+  }
+
+  @Override
+  public boolean isSetUp() {
+    return !properties.isMissing() && slackProperties.hasTokens();
   }
 
   @Override

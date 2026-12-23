@@ -46,6 +46,10 @@ newsdesk:
     # The ID (C...) of the one channel that gets digest messages and takes the command. Slack is on
     # when it and both tokens below are set.
     channel: ${NEWSDESK_SLACK_CHANNEL:}
+    # Digest commands taken per UTC day, whatever comes of them.
+    requests-per-day: 20
+    # How many ended news days back the daily message and a command without a date look.
+    days-back: 4
   prompts:
     relevance-rule: v4
     ranking-rule: v2
@@ -152,5 +156,12 @@ application:
     variable-prefix: NEWSDESK_
     # Without Slack, or with a setting missing, the HTTP API works all the same.
     optional: true
+  schedule:
+    # Sends the oldest recent news day that is ready and has no digest message yet, one each time.
+    sendDailyDigest:
+      initial-delay: PT1M
+      fixed-delay: PT30M
+      # UTC. Nothing is sent by itself before this time of day.
+      not-before: "07:00"
   api:
     error-docs-url: https://github.com/Puneethkumarck/agentlab/blob/main/agents/newsdesk/ERRORS.md

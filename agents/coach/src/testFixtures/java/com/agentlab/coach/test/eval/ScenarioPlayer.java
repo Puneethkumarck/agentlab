@@ -15,13 +15,13 @@ import com.agentlab.coach.domain.review.MarkingRun;
 import com.agentlab.coach.domain.session.Learner;
 import com.agentlab.coach.domain.session.StudySessionRepository;
 import com.agentlab.coach.test.config.CoachClient;
-import com.agentlab.coach.test.config.MovableClock;
 import com.agentlab.coach.test.config.StartedCoach;
 import com.agentlab.coach.test.eval.GradedAnswers.GradedAnswer;
 import com.agentlab.coach.test.eval.Scenario.ReviewAnswer;
 import com.agentlab.coach.test.eval.Scenario.Step;
 import com.agentlab.coach.test.eval.Scenario.StudySession;
 import com.agentlab.platform.eval.test.support.RecordingChatModel;
+import com.agentlab.platform.test.clock.MovableClock;
 
 import lombok.extern.slf4j.Slf4j;
 

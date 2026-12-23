@@ -12,8 +12,8 @@ import com.agentlab.coach.api.model.ApiError;
 import com.agentlab.coach.api.model.NextQuestionResponse;
 import com.agentlab.coach.api.model.NextQuestionResponse.AskedQuestionResponse;
 import com.agentlab.coach.api.model.ReviewResponse;
-import com.agentlab.coach.test.config.MovableClock;
 import com.agentlab.coach.test.config.MovableClockConfiguration;
+import com.agentlab.platform.test.clock.MovableClock;
 
 import java.time.Duration;
 import java.util.ArrayList;

@@ -7,6 +7,8 @@ description = 'Agent 2: stablecoin news desk (one digest, built six ways).'
 dependencies {
   implementation project(':platform-core')
   implementation project(':platform-slack')
+  implementation libs.shedlock.spring
+  implementation libs.shedlock.jdbc
   implementation libs.spring.boot.starter.webmvc
   implementation libs.spring.boot.starter.validation
   implementation libs.spring.boot.starter.actuator

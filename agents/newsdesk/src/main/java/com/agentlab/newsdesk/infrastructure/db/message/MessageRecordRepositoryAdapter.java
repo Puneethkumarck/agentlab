@@ -2,7 +2,10 @@ package com.agentlab.newsdesk.infrastructure.db.message;
 
 import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.name;
+import static org.jooq.impl.DSL.select;
+import static org.jooq.impl.DSL.selectOne;
 import static org.jooq.impl.DSL.table;
+import static org.jooq.impl.DSL.val;
 
 import com.agentlab.newsdesk.domain.message.MessageRecord;
 import com.agentlab.newsdesk.domain.message.MessageRecordRepository;
@@ -14,11 +17,13 @@ import lombok.RequiredArgsConstructor;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record;
+import org.jooq.Select;
 import org.jooq.Table;
 import org.springframework.stereotype.Component;
 
@@ -41,24 +46,30 @@ public class MessageRecordRepositoryAdapter implements MessageRecordRepository {
   private static final Field<OffsetDateTime> UPDATED_AT =
       field(name("updated_at"), OffsetDateTime.class);
 
+  private static final List<Field<?>> COLUMNS =
+      List.of(ID, NEWS_DAY, CHANNEL, STARTED_BY, STATUS, ATTEMPTS, RUN_ID, CREATED_AT, UPDATED_AT);
+
   private final DSLContext database;
   private final Clock clock;
 
   @Override
   public void begin(MessageRecord message) {
-    var now = OffsetDateTime.now(clock);
-    database
-        .insertInto(MESSAGES)
-        .set(ID, message.id())
-        .set(NEWS_DAY, message.newsDay())
-        .set(CHANNEL, message.channel())
-        .set(STARTED_BY, message.startedBy().name())
-        .set(STATUS, MessageStatus.SENDING.name())
-        .set(ATTEMPTS, 1)
-        .set(RUN_ID, message.runId().value())
-        .set(CREATED_AT, now)
-        .set(UPDATED_AT, now)
-        .execute();
+    database.insertInto(MESSAGES, COLUMNS).values(valuesOf(message)).execute();
+  }
+
+  @Override
+  public boolean beginUnlessSent(MessageRecord message) {
+    return database
+            .insertInto(MESSAGES, COLUMNS)
+            .select(select(valuesOf(message)).whereNotExists(sent(message.newsDay())))
+            .onConflictDoNothing()
+            .execute()
+        == 1;
+  }
+
+  @Override
+  public boolean isSent(LocalDate newsDay) {
+    return database.fetchExists(sent(newsDay));
   }
 
   @Override
@@ -81,5 +92,25 @@ public class MessageRecordRepositoryAdapter implements MessageRecordRepository {
         .set(UPDATED_AT, OffsetDateTime.now(clock))
         .where(STATUS.eq(MessageStatus.SENDING.name()))
         .execute();
+  }
+
+  private static Select<?> sent(LocalDate newsDay) {
+    return selectOne()
+        .from(MESSAGES)
+        .where(NEWS_DAY.eq(newsDay), STATUS.ne(MessageStatus.REFUSED.name()));
+  }
+
+  private List<Field<?>> valuesOf(MessageRecord message) {
+    var now = OffsetDateTime.now(clock);
+    return List.of(
+        val(message.id()),
+        val(message.newsDay()),
+        val(message.channel()),
+        val(message.startedBy().name()),
+        val(MessageStatus.SENDING.name()),
+        val(1),
+        val(message.runId().value()),
+        val(now),
+        val(now));
   }
 }

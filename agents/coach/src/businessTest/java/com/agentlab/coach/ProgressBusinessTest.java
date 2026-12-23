@@ -12,8 +12,8 @@ import com.agentlab.coach.api.model.ProgressResponse;
 import com.agentlab.coach.api.model.ProgressResponse.ConceptProgressResponse;
 import com.agentlab.coach.domain.mastery.KnowledgeTracing;
 import com.agentlab.coach.domain.review.Rating;
-import com.agentlab.coach.test.config.MovableClock;
 import com.agentlab.coach.test.config.MovableClockConfiguration;
+import com.agentlab.platform.test.clock.MovableClock;
 
 import tools.jackson.databind.json.JsonMapper;
 

@@ -38,7 +38,8 @@ class DigestCommandListenerTest {
 
   @BeforeEach
   void listen() {
-    listener = new DigestCommandListener(commands, slack, new NewsChannelProperties(CHANNEL));
+    listener =
+        new DigestCommandListener(commands, slack, new NewsChannelProperties(CHANNEL, 20, 4));
   }
 
   @Test

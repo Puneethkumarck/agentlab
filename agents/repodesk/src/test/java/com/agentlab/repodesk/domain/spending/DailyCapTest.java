@@ -7,8 +7,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 
+import com.agentlab.platform.test.clock.MovableClock;
 import com.agentlab.repodesk.domain.exceptions.DatabaseUnavailableException;
-import com.agentlab.repodesk.test.config.MovableClock;
 
 import java.math.BigDecimal;
 import java.time.Duration;

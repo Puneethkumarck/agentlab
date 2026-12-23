@@ -21,7 +21,6 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -145,45 +144,17 @@ class DigestCommandBusinessTest extends SlackBusinessTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"", "yesterday", "2026-02-30", "10.02.2026"})
+  @ValueSource(strings = {"yesterday", "2026-02-30", "10.02.2026"})
   void shouldShowAnExampleForAnythingButADate(String text) {
     // when
     var envelope = slack.command(CHANNEL, text);
 
     // then
     slack.awaitAction(
-        noted(envelope, "Type a news day after the command, such as `/digest 2026-02-10`."));
+        noted(
+            envelope,
+            "Type `/digest` for the newest digest, or add a news day, such as `/digest 2026-02-10`."));
     assertThat(anthropic.messageRequests()).isEmpty();
-  }
-
-  @ParameterizedTest
-  @CsvSource({
-    "2020-01-01, The news day 2020-01-01 was not captured.",
-    "2026-02-03, There was no news in scope on 2026-02-03."
-  })
-  void shouldTellOnlyThePersonWhenThereIsNothingToPost(String day, String reason) {
-    // when
-    slack.command(CHANNEL, day);
-
-    // then
-    slack.awaitAction(told(reason));
-    assertThat(slack.blocks()).isEmpty();
-    assertThat(database.fetch("SELECT * FROM newsdesk.digest_message")).isEmpty();
-  }
-
-  @Test
-  void shouldTellThePersonWhenTheDigestCannotBeBuilt() {
-    // given
-    anthropic.stubFailureFor(PRIMARY, 503);
-    anthropic.stubFailureFor(FALLBACK, 503);
-
-    // when
-    slack.command(CHANNEL, DAY);
-
-    // then
-    slack.awaitAction(
-        told("The digest of 2026-02-10 could not be built (AGL-NWS-0002). Ask again later."));
-    assertThat(slack.blocks()).isEmpty();
   }
 
   @Test

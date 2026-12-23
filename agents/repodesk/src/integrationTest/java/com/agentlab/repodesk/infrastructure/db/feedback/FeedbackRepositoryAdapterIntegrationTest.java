@@ -5,6 +5,7 @@ import static com.agentlab.repodesk.domain.feedback.Thumb.UP;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.platform.run.RunId;
+import com.agentlab.platform.test.clock.MovableClock;
 import com.agentlab.repodesk.AgentIntegrationTest;
 import com.agentlab.repodesk.domain.channel.Delivery;
 import com.agentlab.repodesk.domain.channel.DeliveryEnd;
@@ -15,7 +16,6 @@ import com.agentlab.repodesk.domain.channel.MessageRef;
 import com.agentlab.repodesk.domain.channel.Reaction;
 import com.agentlab.repodesk.domain.feedback.Disliked;
 import com.agentlab.repodesk.domain.feedback.FeedbackRepository;
-import com.agentlab.repodesk.test.config.MovableClock;
 
 import java.time.Duration;
 import java.time.Instant;

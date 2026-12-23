@@ -453,13 +453,26 @@ A day that is not captured, not ready yet or has too many gaps, and an unknown v
 
 ### In Slack
 
-Type `/digest 2026-02-10` in the news channel. You get a note at once that only you see, and then the digest is posted for everyone. When there is nothing to post, a private reply tells you why. Slack is on when these three are set; otherwise the log names what is missing and the HTTP API works as before.
+Type `/digest` in the news channel for the newest digest, or `/digest 2026-02-10` for a given news day. You get a note at once that only you see, and then the digest is posted for everyone. It names the feeds with a gap, and a day without news in scope is posted as one line. When nothing can be posted, a private reply tells you why and what to do. Slack is on when these three are set; otherwise the log names what is missing and the HTTP API works as before.
 
 | Setting | Environment variable | Holds |
 | --- | --- | --- |
 | `application.slack.app-token` | `NEWSDESK_SLACK_APP_TOKEN` | The app-level token (`xapp-`), with `connections:write` |
 | `application.slack.bot-token` | `NEWSDESK_SLACK_BOT_TOKEN` | The bot token (`xoxb-`), with `commands` and `chat:write` |
 | `newsdesk.slack.channel` | `NEWSDESK_SLACK_CHANNEL` | The ID (`C…`) of the news channel; invite the app to it |
+
+Without a date, the command takes the newest of the last 4 ended UTC days (`newsdesk.slack.days-back`) that can be asked for. The news desk takes 20 commands per UTC day (`newsdesk.slack.requests-per-day`), stored digests and refused days included. The count is kept in `newsdesk.digest_request_count`.
+
+The news desk also sends each news day by itself, once. Every 30 minutes it looks at the last 4 ended UTC days and sends the oldest one that can be asked for and has no digest message yet, never before 07:00 UTC. A day somebody asked for in Slack counts as sent, and so does one whose message has an unknown outcome. On the first start with Slack, up to 4 past days arrive this way.
+
+| Setting | Default | Holds |
+| --- | --- | --- |
+| `application.schedule.sendDailyDigest.initial-delay` | `PT1M` | The time from the start to the first look |
+| `application.schedule.sendDailyDigest.fixed-delay` | `PT30M` | The time between two looks |
+| `application.schedule.sendDailyDigest.not-before` | `07:00` | The UTC time of day before which nothing is sent by itself |
+| `newsdesk.slack.days-back` | `4` | How many ended days back it looks |
+
+One instance at a time does this (a lock in `newsdesk.shedlock`), and a unique index refuses a second daily message for a day.
 
 The app must be the news desk's own: two programs on one app take each other's commands. It needs Socket Mode and the command `/digest`, and no right to read messages.
 

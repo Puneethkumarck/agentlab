@@ -17,10 +17,10 @@ import com.agentlab.coach.api.model.AnswerResponse;
 import com.agentlab.coach.api.model.HintResponse;
 import com.agentlab.coach.api.model.ReviewResponse;
 import com.agentlab.coach.api.model.ReviewResponse.MadeResponse;
-import com.agentlab.coach.test.config.MovableClock;
 import com.agentlab.coach.test.config.MovableClockConfiguration;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.stage.StageHeaders;
+import com.agentlab.platform.test.clock.MovableClock;
 
 import java.time.Duration;
 import java.util.List;
