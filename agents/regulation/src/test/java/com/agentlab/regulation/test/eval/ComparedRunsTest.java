@@ -7,6 +7,9 @@ import static com.agentlab.regulation.test.fixtures.ComparisonFixtures.threeSave
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.agentlab.platform.eval.EvalDataset;
+import com.agentlab.platform.eval.EvalDatasets;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -73,6 +76,32 @@ class ComparedRunsTest {
             "The comparison takes 3 runs of the harder questions of each variant, but got 2 of"
                 + " langgraph");
     assertThat(Files.exists(file)).isFalse();
+  }
+
+  @Test
+  void shouldRefuseADatasetWithoutHarderQuestions() {
+    // given
+    var both = EvalDatasets.load(LANTERN.resolve("questions.yaml"));
+    var first =
+        new EvalDataset(
+            both.agent(),
+            both.threshold(),
+            both.costCapUsd(),
+            both.gate(),
+            both.judge(),
+            both.cases().subList(0, 3));
+    var key = AnswerKey.load(LANTERN.resolve("must-cite.yaml"));
+    var folders =
+        threeSavedRunsOfEachVariant(directory).stream()
+            .filter(folder -> !folder.getFileName().toString().contains("harder"))
+            .toList();
+
+    // when / then
+    assertThatThrownBy(() -> ComparedRuns.of(folders, first, key))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage(
+            "The comparison takes 3 runs of the harder questions of each variant, but got 0 of"
+                + " one-search");
   }
 
   @Test

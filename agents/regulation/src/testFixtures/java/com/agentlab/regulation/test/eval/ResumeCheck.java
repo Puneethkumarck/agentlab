@@ -94,11 +94,7 @@ public final class ResumeCheck {
       var model = modelOf(agent);
       var run = goOn(id, question, agent);
       var request = model.requests().getFirst();
-      if (!StoppableChatModel.sent(request).equals(StoppableChatModel.sent(stopped.request()))) {
-        throw new IllegalStateException(
-            "The resumed run of %s did not send what the stopped one was about to send"
-                .formatted(id));
-      }
+      requireSameRequest(id, stopped.request(), request);
       var pinned = agent.getBean(AgentModelProperties.class).pinnedId();
       var recording = model.recording();
       if (!recording.models().equals(List.of(pinned))) {
@@ -116,6 +112,14 @@ public final class ResumeCheck {
           model.requests().size(),
           stopped.cost().add(recording.cost()),
           cited(answered));
+    }
+  }
+
+  static void requireSameRequest(String id, List<Message> stopped, List<Message> resumed) {
+    if (!StoppableChatModel.sent(resumed).equals(StoppableChatModel.sent(stopped))) {
+      throw new IllegalStateException(
+          "The resumed run of %s did not send what the stopped one was about to send"
+              .formatted(id));
     }
   }
 

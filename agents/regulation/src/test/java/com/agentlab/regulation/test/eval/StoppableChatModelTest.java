@@ -23,12 +23,13 @@ class StoppableChatModelTest {
         List.<MessagePart>of(ReasoningPart.of("I read it."), TextPart.of("A keeper tests."));
     var without = AssistantMessage.builder().parts(text).build();
     var with = AssistantMessage.builder().parts(whole).build();
+    var sentWhole = StoppableChatModel.sent(List.of(ASKED, with));
 
     // when
     var sent = StoppableChatModel.sent(List.of(ASKED, without));
 
     // then
-    assertThat(sent).isNotEqualTo(StoppableChatModel.sent(List.of(ASKED, with)));
+    assertThat(sent).isNotEqualTo(sentWhole);
   }
 
   @Test

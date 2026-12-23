@@ -1,5 +1,6 @@
 package com.agentlab.regulation.test.eval;
 
+import static com.agentlab.regulation.test.fixtures.EvalFixtures.reasoned;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
@@ -8,6 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.ai.chat.messages.Message;
 
 class ResumeCheckTest {
 
@@ -18,6 +20,23 @@ class ResumeCheckTest {
 
     // then
     assertThat(question).contains("emt-interest");
+  }
+
+  @Test
+  void shouldFailWhenOnlyTheSignatureOfTheReasoningDiffers() {
+    // given
+    var stopped = List.<Message>of(reasoned("c2lnLTE="));
+    var resumed = List.<Message>of(reasoned("c2lnLTI="));
+
+    // when
+    var thrown =
+        catchThrowable(() -> ResumeCheck.requireSameRequest("emt-interest", stopped, resumed));
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage(
+            "The resumed run of emt-interest did not send what the stopped one was about to send");
   }
 
   @Test

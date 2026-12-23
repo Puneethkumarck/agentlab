@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import com.agentlab.platform.test.wiremock.AnthropicStubs;
 import com.agentlab.platform.test.wiremock.SharedWireMock;
+import com.agentlab.regulation.test.config.ScriptedModel;
 import com.agentlab.regulation.test.eval.ResumeCheck;
 
 import java.math.BigDecimal;
@@ -25,14 +26,7 @@ class ResumeCheckBusinessTest {
   private static final String OPUS = "claude-opus-5-5";
   private static final String SONNET = "claude-sonnet-5-5";
   private static final String QUESTION = "before-sale";
-  private static final String[] SCRIPTED_MODEL = {
-    "--spring.ai.anthropic.base-url=" + SharedWireMock.baseUrl(),
-    "--spring.ai.anthropic.api-key=test-key-not-real",
-    "--spring.ai.anthropic.max-retries=0",
-    "--agentlab.model.retry.delay=1ms",
-    "--agentlab.model.retry.max-delay=1ms",
-    "--management.tracing.export.enabled=false"
-  };
+  private static final String[] SCRIPTED_MODEL = ScriptedModel.settings();
 
   private final AnthropicStubs anthropic = new AnthropicStubs(SharedWireMock.server());
   private final ResumeCheck check = new ResumeCheck(MADE_UP, CORPUS);
@@ -113,6 +107,26 @@ class ResumeCheckBusinessTest {
         .isInstanceOf(IllegalStateException.class)
         .hasMessage(
             "The resumed run of before-sale was answered by [claude-opus-5-5, claude-sonnet-5-5],"
+                + " not by claude-opus-5-5 alone");
+  }
+
+  @Test
+  void shouldFailWhenTheReasoningToRestoreIsThatOfTheFallbackModel() {
+    // given
+    anthropic.stubFailureFor(OPUS, 500);
+    anthropic.stubConversationFor(
+        SONNET,
+        withThinking(read("toolu_1", "lantern:3(1)(a)"), "I read it.", "c2lnLTE="),
+        claims("toolu_2", "lantern:3(1)(a)"));
+
+    // when
+    var thrown = catchThrowable(() -> check.run(QUESTION, SCRIPTED_MODEL));
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage(
+            "The stopped run of before-sale was answered by [claude-opus-5-5, claude-sonnet-5-5],"
                 + " not by claude-opus-5-5 alone");
   }
 
