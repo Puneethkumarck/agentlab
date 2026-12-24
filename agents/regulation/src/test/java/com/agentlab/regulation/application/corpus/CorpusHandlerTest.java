@@ -114,12 +114,27 @@ class CorpusHandlerTest {
     var local = List.of(details("chimes"));
     given(repository.heldActs()).willReturn(held);
     given(files.localActs()).willReturn(local);
+    handler.load();
 
     // when
     var acts = handler.acts();
 
     // then
     assertThat(acts).isEqualTo(new ListedActs(held, local));
+  }
+
+  @Test
+  void shouldGoOnListingTheLocalActsOfTheStartWhenTheManifestChanges() {
+    // given
+    var local = List.of(details("chimes"));
+    given(files.localActs()).willReturn(local).willThrow(new IllegalStateException("half saved"));
+    handler.load();
+
+    // when
+    var acts = handler.acts();
+
+    // then
+    assertThat(acts).isEqualTo(new ListedActs(List.of(), local));
   }
 
   @Test

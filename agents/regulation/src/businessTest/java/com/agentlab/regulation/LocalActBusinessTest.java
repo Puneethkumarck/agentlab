@@ -1,14 +1,12 @@
 package com.agentlab.regulation;
 
+import static com.agentlab.regulation.test.fixtures.LocalActFixtures.chimeHeld;
 import static com.agentlab.regulation.test.fixtures.LocalActFixtures.localFolder;
 import static com.agentlab.regulation.test.fixtures.LocalActFixtures.putChimeInto;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.assertj.core.api.Assertions.tuple;
 
 import com.agentlab.platform.test.postgres.SharedPostgres;
-import com.agentlab.regulation.api.model.ActResponse;
-import com.agentlab.regulation.api.model.NotPresentActResponse;
 import com.agentlab.regulation.api.model.SearchResultResponse;
 import com.agentlab.regulation.test.config.OtherVariant;
 
@@ -24,32 +22,55 @@ class LocalActBusinessTest {
   @TempDir private Path local;
 
   @Test
-  void shouldHoldALocalActOnlyWhileItsFileIsPresent() throws IOException {
+  void shouldListALocalActWhoseFileIsPresent() {
     // given
+    putChimeInto(local);
     var database = SharedPostgres.newDatabase();
-    var file = putChimeInto(local);
-    try (var agent = OtherVariant.startOn(database, "search", localFolder(local))) {
-      assertThat(agent.acts().acts())
-          .extracting(ActResponse::key, ActResponse::local)
-          .containsExactly(tuple("lantern", false), tuple("chime", true));
-      assertThat(agent.acts().notPresent()).isEmpty();
-      assertThat(agent.searchFor("bell").results())
-          .extracting(SearchResultResponse::jurisdiction)
-          .contains("Chime Harbour");
-    }
-    Files.delete(file);
 
-    // when
     try (var agent = OtherVariant.startOn(database, "search", localFolder(local))) {
+      // when
+      var response = agent.acts();
 
       // then
-      assertThat(agent.acts().acts()).extracting(ActResponse::key).containsExactly("lantern");
-      assertThat(agent.acts().notPresent())
-          .extracting(NotPresentActResponse::key)
-          .containsExactly("chime");
-      assertThat(agent.searchFor("bell").results())
-          .extracting(SearchResultResponse::jurisdiction)
-          .doesNotContain("Chime Harbour");
+      assertThat(response.acts()).last().isEqualTo(chimeHeld());
+      assertThat(response.notPresent()).isEmpty();
+    }
+  }
+
+  @Test
+  void shouldFindTheProvisionsOfALocalActWhoseFileIsPresent() {
+    // given
+    putChimeInto(local);
+    var database = SharedPostgres.newDatabase();
+
+    try (var agent = OtherVariant.startOn(database, "search", localFolder(local))) {
+      // when
+      var response = agent.searchFor("bell");
+
+      // then
+      assertThat(response.results())
+          .extracting(SearchResultResponse::address)
+          .anyMatch(address -> address.startsWith("chime:"));
+    }
+  }
+
+  @Test
+  void shouldNoLongerHoldALocalActWhoseFileWasRemoved() throws IOException {
+    // given
+    var file = putChimeInto(local);
+    var database = SharedPostgres.newDatabase();
+    OtherVariant.startOn(database, "search", localFolder(local)).close();
+    Files.delete(file);
+
+    try (var agent = OtherVariant.startOn(database, "search", localFolder(local))) {
+      // when
+      var response = agent.searchFor("bell");
+
+      // then
+      assertThat(response.results())
+          .extracting(SearchResultResponse::address)
+          .isNotEmpty()
+          .noneMatch(address -> address.startsWith("chime:"));
     }
   }
 

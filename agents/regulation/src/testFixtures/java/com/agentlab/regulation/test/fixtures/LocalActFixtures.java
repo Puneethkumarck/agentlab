@@ -2,6 +2,7 @@ package com.agentlab.regulation.test.fixtures;
 
 import static lombok.AccessLevel.PRIVATE;
 
+import com.agentlab.regulation.api.model.ActResponse;
 import com.agentlab.regulation.domain.corpus.ActDetails;
 import com.agentlab.regulation.domain.corpus.ActFormat;
 
@@ -33,6 +34,22 @@ public final class LocalActFixtures {
         .missingAmendments(List.of())
         .format(ActFormat.CONSOLIDATED_EU_ACT)
         .build();
+  }
+
+  public static ActResponse chimeHeld() {
+    return new ActResponse(
+        "chime",
+        "Chime Charter",
+        "Charter on wind chimes, made up for tests",
+        "TEST-CHIME",
+        LocalDate.parse("2026-01-31"),
+        URI.create("https://example.org/chime"),
+        "Made up for tests, personal copy only",
+        1,
+        "Chime Harbour",
+        "The chime text is made up for tests and may not be passed on.",
+        List.of(),
+        true);
   }
 
   @SneakyThrows

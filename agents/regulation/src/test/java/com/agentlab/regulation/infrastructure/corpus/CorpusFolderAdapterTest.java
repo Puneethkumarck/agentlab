@@ -164,16 +164,27 @@ class CorpusFolderAdapterTest {
   }
 
   @Test
-  void shouldNameItsLocalActsWhetherPresentOrNot() {
-    // given
-    var missing = files.localActs();
-    putChimeInto(local);
-
+  void shouldNameItsLocalActs() {
     // when
-    var present = files.localActs();
+    var acts = files.localActs();
 
     // then
-    assertThat(present).isEqualTo(missing).containsExactly(chime());
+    assertThat(acts).containsExactly(chime());
+  }
+
+  @Test
+  void shouldRefuseALinkThatLeadsNowhereInsteadOfALocalFile() throws IOException {
+    // given
+    Files.createDirectories(local);
+    var link = Files.createSymbolicLink(local.resolve("chime.xhtml"), folder.resolve("moved-away"));
+
+    // when
+    var thrown = catchThrowable(files::hash);
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(CorpusUnreadableException.class)
+        .hasMessageContaining(link.toString());
   }
 
   @Test
