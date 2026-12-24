@@ -1,5 +1,7 @@
 package com.agentlab.regulation.domain.exceptions;
 
+import java.util.List;
+
 public class InvalidLookupException extends RuntimeException {
 
   private InvalidLookupException(String message) {
@@ -22,6 +24,11 @@ public class InvalidLookupException extends RuntimeException {
 
   public static InvalidLookupException term() {
     return new InvalidLookupException("term must hold at least one word");
+  }
+
+  public static InvalidLookupException jurisdiction(List<String> held) {
+    return new InvalidLookupException(
+        "jurisdiction must be one of those held: %s".formatted(String.join(", ", held)));
   }
 
   public static InvalidLookupException part(String address, int parts) {

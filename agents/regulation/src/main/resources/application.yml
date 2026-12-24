@@ -65,8 +65,8 @@ regulation:
   prompt:
     system-versions:
       one-search: v7
-      search: v6
-      graph: v5
+      search: v9
+      graph: v8
     question-version: v2
     provisions-version: v1
   tools:
