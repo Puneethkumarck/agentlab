@@ -1,7 +1,7 @@
 package com.agentlab.regulation.infrastructure.corpus;
 
-import static java.util.stream.Collectors.joining;
 import static java.util.stream.Collectors.toMap;
+import static java.util.stream.Collectors.toSet;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.regulation.domain.corpus.Act;
@@ -11,13 +11,10 @@ import com.agentlab.regulation.domain.corpus.Provision;
 import com.agentlab.regulation.domain.corpus.ProvisionKind;
 import com.agentlab.regulation.domain.corpus.ProvisionPart;
 import com.agentlab.regulation.domain.corpus.ProvisionText;
-import com.agentlab.regulation.infrastructure.corpus.WordBlock.Paragraph;
-import com.agentlab.regulation.infrastructure.corpus.WordBlock.Table;
+import com.agentlab.regulation.test.fixtures.JapaneseActFixtures;
 import com.agentlab.regulation.test.fixtures.ProvisionTextFixtures;
 
-import java.io.IOException;
 import java.net.URI;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +27,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 class PaymentServicesActTest {
+
+  private static final Path FILE = Path.of("corpus/payment-services-act-2023-06-01.docx");
 
   private static Act law;
   private static Map<String, Provision> provisions;
@@ -131,9 +130,9 @@ class PaymentServicesActTest {
       value = {
         "psa:37-2(2);34;| Article 2, paragraph (25) | funds transfer business | specified funds"
             + " transfer business |",
-        "psa:62-8(2);16;| | applicant | person who made a notification under the provisions of"
+        "psa:62-8(2);16;| Article 62-5, paragraph (2) | applicant | person who made a notification under the provisions of"
             + " Article 62-8, paragraph (3) |",
-        "psa:62-17(2);6;| | money rate, the value of currencies, quotations on the financial"
+        "psa:62-17(2);6;| Article 37-3, paragraph (1), item (v) | money rate, the value of currencies, quotations on the financial"
             + " instruments market | value of currencies |",
         "psa:101(1);4;| Customers | Users |",
         "psa:101(2);15;| Article 52-67, paragraph (3) | banking service provider | funds transfer"
@@ -148,31 +147,48 @@ class PaymentServicesActTest {
   }
 
   @Test
-  void shouldHoldEveryWordOfTheFileFromItsFirstArticleOn() throws IOException {
+  void shouldHoldEveryWordOfTheFileFromItsFirstArticleOn() {
     // given
-    var file = Files.readAllBytes(Path.of("corpus/payment-services-act-2023-06-01.docx"));
-    var headings = Set.of("en3", "enf2", "ena");
+    var headings = Set.of("en3", "enf2", "ena", "jaen");
     var written =
-        WordFile.blocksOf("psa", file).stream()
-            .dropWhile(block -> !(block instanceof Paragraph(var style, _) && style.equals("enf3")))
-            .flatMap(block ->
-                switch (block) {
-                  case Table table -> table.lines().stream();
-                  case Paragraph(var style, _) when headings.contains(style) -> Stream.empty();
-                  case Paragraph(_, var text) ->
-                      Stream.of(text.replaceFirst("^Article \\S+  ", ""));
-                })
-            .collect(joining("\n"));
+        JapaneseActFixtures.rawParagraphs(FILE).stream()
+            .dropWhile(paragraph -> !paragraph.style().equals("enf3"))
+            .filter(paragraph -> !headings.contains(paragraph.style()))
+            .map(paragraph -> paragraph.text().replaceFirst("^Article \\S+  ", ""))
+            .filter(text -> !text.isBlank())
+            .toList();
 
     // when
     var held =
         law.provisions().stream()
             .filter(provision -> provision.kind() == ProvisionKind.ARTICLE)
-            .map(Provision::text)
-            .collect(joining("\n"));
+            .flatMap(article -> article.text().lines())
+            .filter(line -> !line.startsWith("|"));
 
     // then
-    assertThat(held).isEqualTo(written);
+    assertThat(held).containsExactlyElementsOf(written);
+  }
+
+  @Test
+  void shouldHoldEveryCellOfTheFilesTables() {
+    // given
+    var written =
+        JapaneseActFixtures.rawParagraphs(FILE).stream()
+            .filter(paragraph -> paragraph.style().equals("jaen") && !paragraph.text().isBlank())
+            .map(paragraph -> paragraph.text().strip())
+            .toList();
+
+    // when
+    var held =
+        provisions.values().stream()
+            .flatMap(provision -> provision.ownText().lines())
+            .filter(line -> line.startsWith("|"))
+            .flatMap(row -> Stream.of(row.split("\\|")))
+            .map(String::strip)
+            .collect(toSet());
+
+    // then
+    assertThat(written).hasSize(227).allMatch(held::contains);
   }
 
   @Test

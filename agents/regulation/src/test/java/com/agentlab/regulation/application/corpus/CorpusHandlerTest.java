@@ -79,6 +79,8 @@ class CorpusHandlerTest {
     var first = new Embedding(List.of(1f, 0f));
     var second = new Embedding(List.of(0f, 1f));
     given(files.read()).willReturn(List.of(act));
+    given(files.hash()).willReturn("a hash");
+    given(embedder.version()).willReturn("a model");
     given(embedder.fits("Scope\nText of lamps:1(1)")).willReturn(false);
     given(embedder.fits("Scope\nText of")).willReturn(true);
     given(embedder.fits("Scope\nlamps:1(1)")).willReturn(true);
@@ -92,7 +94,11 @@ class CorpusHandlerTest {
     ArgumentCaptor<Supplier<List<SearchableAct>>> read = ArgumentCaptor.captor();
     then(repository)
         .should()
-        .replaceUnlessStored(assertArg(hash -> assertThat(hash).isNotBlank()), read.capture());
+        .replaceUnlessStored(
+            assertArg(hash ->
+                assertThat(hash)
+                    .isEqualTo("files a hash, search texts 2, embedding model a model")),
+            read.capture());
     assertThat(read.getValue().get().getFirst().entries())
         .containsExactly(
             Map.entry(

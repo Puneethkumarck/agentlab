@@ -42,13 +42,21 @@ class JapaneseActReaderTest {
     return Stream.of(
         Arguments.of("no Word file", "<html/>".getBytes(UTF_8), "beacon: it is no Word file"),
         Arguments.of("another ZIP file", zipped("a.txt", "x"), "beacon: it is no Word file"),
-        Arguments.of("no chapter", wordFile(""), "beacon has no article"),
-        Arguments.of("no article", act(), "beacon has no article"),
+        Arguments.of("an empty body", wordFile(""), "The act beacon has no article"),
+        Arguments.of("no article", act(), "The act beacon has no article"),
+        Arguments.of("no chapter", wordFile(one), "beacon: it has no chapter"),
         Arguments.of(
             "an article before the first chapter",
             wordFile(one + styled("en3", "Chapter I General Provisions") + one),
             "beacon: an article stands before the first chapter"),
-        Arguments.of("an article without a number", act(article("  Light it.")), "beacon"),
+        Arguments.of(
+            "an article without a number",
+            act(article("  Light it.")),
+            "beacon: \"Article   Light it.\" does not follow"),
+        Arguments.of(
+            "an article with an endless number",
+            act(article("99999999999  Light it.")),
+            "beacon: \"Article 99999999999  Light it.\" does not follow"),
         Arguments.of(
             "an article that is left out",
             act(one, article("3  Dim it.")),
@@ -64,23 +72,45 @@ class JapaneseActReaderTest {
         Arguments.of(
             "an article that starts with paragraph 2",
             act(article("1  (2) Light it.")),
-            "beacon:1"),
+            "beacon:1: \"(2) Light it.\" does not follow"),
         Arguments.of(
             "an item with the number of a paragraph",
             act(one, item("(2) Dim it.")),
             "beacon:1(1): \"(2) Dim it.\" does not follow"),
-        Arguments.of("a sub-item outside an item", act(one, subItem("(a) dim")), "beacon:1(1)"),
-        Arguments.of("a paragraph outside an article", act(paragraph("(1) Dim it.")), "beacon"),
-        Arguments.of("an item outside an article", act(item("(i) dim")), "beacon"),
-        Arguments.of("a table outside an article", act(table(row("a", "b"))), "beacon"),
         Arguments.of(
-            "a caption without an article", act(one, caption("Lights")), "the caption (Lights)"),
+            "a sub-item outside an item",
+            act(one, subItem("(a) dim")),
+            "beacon:1(1): \"(a) dim\" does not follow"),
         Arguments.of(
-            "two captions", act(caption("Lights"), caption("Fog"), one), "the caption (Lights)"),
+            "a paragraph outside an article",
+            act(paragraph("(1) Dim it.")),
+            "beacon: \"(1) Dim it.\" does not follow"),
+        Arguments.of(
+            "an item outside an article",
+            act(item("(i) dim")),
+            "beacon: \"(i) dim\" does not follow"),
+        Arguments.of(
+            "a table outside an article",
+            act(table(row("a", "b"))),
+            "beacon: a table stands outside an article"),
+        Arguments.of(
+            "a caption at the end", act(one, caption("Fog")), "the caption (Fog) has no article"),
+        Arguments.of(
+            "two captions",
+            act(caption("Lights"), caption("Fog"), one),
+            "the caption (Lights) has no article"),
+        Arguments.of(
+            "a caption before an item",
+            act(one, caption("Fog"), item("(i) dim")),
+            "the caption (Fog) has no article"),
+        Arguments.of(
+            "a caption before a table",
+            act(one, caption("Fog"), table(row("a", "b"))),
+            "the caption (Fog) has no article"),
         Arguments.of(
             "a caption at the end of a chapter",
             act(one, caption("Fog"), styled("en3", "Chapter II Fog"), article("2  Dim it.")),
-            "the caption (Fog)"),
+            "the caption (Fog) has no article"),
         Arguments.of(
             "a chapter that is left out",
             act(one, styled("en3", "Chapter III Fog"), article("2  Dim it.")),
@@ -90,25 +120,29 @@ class JapaneseActReaderTest {
             act(styled("enf2", "Section 2 Fog"), one),
             "\"Section 2 Fog\" does not follow"),
         Arguments.of(
-            "a chapter without a heading", act(one, styled("en3", "Chapter II")), "Chapter II"),
+            "a chapter without a heading",
+            act(one, styled("en3", "Chapter II")),
+            "\"Chapter II\" does not follow"),
         Arguments.of(
             "a style that is not known",
             act(one, styled("enf7", "Lost words")),
             "beacon:1(1): \"Lost words\" has the unknown style enf7"),
         Arguments.of(
-            "text without a style", act(one, "<w:p>" + run("Lost") + "</w:p>"), "beacon:1(1)"),
+            "text without a style",
+            act(one, "<w:p>" + run("Lost") + "</w:p>"),
+            "beacon:1(1): \"Lost\" has the unknown style none"),
         Arguments.of(
             "a cell with another style",
             act(one, table("<w:tr><w:tc>" + item("(i) x") + "</w:tc></w:tr>")),
-            "beacon: a table cell has an unknown style"),
+            "beacon: a table cell in block 6 has an unknown style"),
         Arguments.of(
             "an element that is not known",
             act(one, "<w:p><w:r><w:footnoteReference/></w:r></w:p>"),
-            "beacon: it holds the unknown element w:footnoteReference"),
+            "beacon: block 6 holds the unknown element w:footnoteReference"),
         Arguments.of(
             "a block that is not known",
             act(one, "<w:sdt>" + item("(i) x") + "</w:sdt>"),
-            "beacon: it holds the unknown element w:sdt"));
+            "beacon: block 6 holds the unknown element w:sdt"));
   }
 
   @Test
@@ -240,6 +274,49 @@ class JapaneseActReaderTest {
             | Article 2 | | fog |\
             """,
             Provision::text);
+  }
+
+  @Test
+  void shouldRepeatACellThatSpansRowsInEachOfThem() {
+    // given
+    var spanning = "<w:tc><w:tcPr><w:vMerge w:val=\"restart\"/></w:tcPr>%s</w:tc>";
+    var goingOn = "<w:tc><w:tcPr><w:vMerge/></w:tcPr>%s</w:tc>".formatted(styled("jaen", ""));
+    var plain = "<w:tc>%s</w:tc>";
+    var file =
+        act(
+            article("1  Read these words as follows:"),
+            table(
+                "<w:tr>"
+                    + spanning.formatted(styled("jaen", "Article 2"))
+                    + plain.formatted(styled("jaen", "lamp"))
+                    + "</w:tr>",
+                "<w:tr>" + goingOn + plain.formatted(styled("jaen", "horn")) + "</w:tr>",
+                "<w:tr>" + goingOn + plain.formatted(styled("jaen", "bell")) + "</w:tr>"));
+
+    // when
+    var act = reader.read(details(), file);
+
+    // then
+    assertThat(act.provisions().getFirst().text().lines().skip(1))
+        .containsExactly("| Article 2 | lamp |", "| Article 2 | horn |", "| Article 2 | bell |");
+  }
+
+  @Test
+  void shouldNumberItemsPastFortyAsTheLawDoes() {
+    // given
+    var numbers =
+        ("i ii iii iv v vi vii viii ix x xi xii xiii xiv xv xvi xvii xviii xix xx xxi xxii xxiii"
+                + " xxiv xxv xxvi xxvii xxviii xxix xxx xxxi xxxii xxxiii xxxiv xxxv xxxvi xxxvii"
+                + " xxxviii xxxix xl xli")
+            .split(" ");
+    var items = Stream.of(numbers).map(number -> item("(" + number + ") dim it;"));
+    var body = Stream.concat(Stream.of(article("1  A keeper shall:")), items);
+
+    // when
+    var act = reader.read(details(), act(body.toArray(String[]::new)));
+
+    // then
+    assertThat(act.provisions().getLast().address()).hasToString("beacon:1(1)(xli)");
   }
 
   @Test

@@ -9,6 +9,7 @@ import static com.agentlab.regulation.test.fixtures.ProvisionTextFixtures.duties
 import static com.agentlab.regulation.test.fixtures.ProvisionTextFixtures.heldProvision;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.agentlab.regulation.domain.exceptions.ActMalformedException;
 
@@ -97,6 +98,22 @@ class ProvisionTextTest {
     assertThat(parts)
         .extracting(ProvisionPart::text)
         .containsExactly("A keeper shall:\n(i) light it; and", "(ii) dim it.");
+  }
+
+  @Test
+  void shouldNotTakeALineOfItsOwnForAChildWithTheSameWords() {
+    // given
+    var paragraph = heldProvision("lantern:1(1)", "light it\n(a) light it", "light it");
+    var point = heldProvision("lantern:1(1)(a)", "light it");
+
+    // when
+    var parts = ProvisionText.of(List.of(paragraph, point)).parts(12);
+
+    // then
+    assertThat(parts)
+        .extracting(ProvisionPart::text, ProvisionPart::holds)
+        .containsExactly(
+            tuple("light it", List.of()), tuple("(a) light it", List.of(point.address())));
   }
 
   @Test

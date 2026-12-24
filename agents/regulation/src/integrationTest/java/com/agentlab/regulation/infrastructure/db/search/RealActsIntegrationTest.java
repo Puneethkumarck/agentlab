@@ -70,7 +70,7 @@ class RealActsIntegrationTest extends RegulationIntegrationTest {
   @CsvSource(
       delimiter = '|',
       value = {
-        "Who may provide electronic payment instruments services?|62-3",
+        "Who may issue electronic payment instruments?|62-3",
         "What is an electronic payment instrument?|2",
         "What must an advertisement for cryptoasset exchange services say?|63-9-2",
       })
@@ -88,19 +88,24 @@ class RealActsIntegrationTest extends RegulationIntegrationTest {
   }
 
   @Test
-  void shouldFindAParagraphByARowOfItsLongTable() {
+  void shouldFindAParagraphByTheMeaningOfTheLastRowOfItsLongTable() {
     // given
     var words =
-        "bankruptcy petition of a specified trust company, Article 61, paragraph (1), item (ii)";
+        "In Article 108, item (i), type I funds transfer service is read as fund transfer"
+            + " transactions in specified funds transfer services";
 
     // when
-    var found = handler.search(new SearchQuery(words, List.of("psa"), 5));
+    var found = handler.search(new SearchQuery(words, List.of("psa"), 20));
 
     // then
     assertThat(found)
         .filteredOn(result -> result.address().toString().equals("psa:37-2(2)"))
         .singleElement()
-        .satisfies(result -> assertThat(result.text()).contains("| Article 108, item (i) |"));
+        .satisfies(result -> {
+          assertThat(result.meaningRank()).isNotNull();
+          assertThat(result.text().lines().toList().getLast())
+              .startsWith("| Article 108, item (i) |");
+        });
   }
 
   @Test

@@ -11,8 +11,15 @@ import lombok.NoArgsConstructor;
 import lombok.SneakyThrows;
 
 import java.io.ByteArrayOutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.util.Arrays;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
 @NoArgsConstructor(access = PRIVATE)
@@ -92,5 +99,52 @@ public final class JapaneseActFixtures {
     return Arrays.stream(cells)
         .map(cell -> "<w:tc><w:tcPr/>%s</w:tc>".formatted(styled("jaen", cell)))
         .collect(joining("", "<w:tr>", "</w:tr>"));
+  }
+
+  @SneakyThrows
+  public static List<RawParagraph> rawParagraphs(Path file) {
+    try (var zip = new ZipFile(file.toFile())) {
+      var entry = zip.getEntry("word/document.xml");
+      var xml = new String(zip.getInputStream(entry).readAllBytes(), UTF_8);
+      return Pattern.compile("<w:p[ >].*?</w:p>", Pattern.DOTALL)
+          .matcher(xml)
+          .results()
+          .map(match -> RawParagraph.of(match.group()))
+          .toList();
+    }
+  }
+
+  @SneakyThrows
+  public static void writeCorpus(Path folder, byte[] act) {
+    Files.write(folder.resolve("beacon.docx"), act);
+    var digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(act));
+    Files.writeString(
+        folder.resolve("manifest.json"),
+        """
+        {"acts": [{"key": "beacon", "shortName": "Beacon Act", "title": "Act on beacons, made up",
+          "identifier": "TEST-BEACON", "version": "2026-01-31", "origin": "https://example.org/beacon",
+          "licence": "Made up for tests", "jurisdiction": "Beacon Bay",
+          "notice": "This is a reference translation.",
+          "missingAmendments": ["Act No. 9 of 2026"],
+          "format": "JAPANESE_ACT_IN_ENGLISH", "file": "beacon.docx", "sha256": "%s"}]}
+        """
+            .formatted(digest));
+  }
+
+  public record RawParagraph(String style, String text) {
+
+    private static final Pattern STYLE = Pattern.compile("<w:pStyle w:val=\"([^\"]+)\"");
+    private static final Pattern TEXT = Pattern.compile("<w:t(?: [^>]*)?>([^<]*)</w:t>");
+
+    private static RawParagraph of(String xml) {
+      var style = STYLE.matcher(xml);
+      var text = TEXT.matcher(xml).results().map(match -> match.group(1)).collect(joining());
+      return new RawParagraph(
+          style.find() ? style.group(1) : "",
+          text.replace("&lt;", "<")
+              .replace("&gt;", ">")
+              .replace("&quot;", "\"")
+              .replace("&amp;", "&"));
+    }
   }
 }
