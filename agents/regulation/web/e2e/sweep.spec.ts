@@ -3,7 +3,10 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { ANSWER, CLAIM, modelCallsAbout, questionFor, READ, scriptModel } from "./scriptedModel";
 import { strictActs, strictRun, strictSearch } from "./strictShapes";
 
-/** Goes one stop on, and expects to find it there with its whole outline inside the window. */
+/**
+ * Goes one stop on, and expects to find it there with its whole outline inside the window. A browser
+ * scrolls a text box only until its caret shows, so the lower edge of a tall one may stay below.
+ */
 const goOnTo = async (page: Page, stop: Locator): Promise<void> => {
   await page.keyboard.press("Tab");
   await expect(stop).toBeFocused();
@@ -18,7 +21,8 @@ const goOnTo = async (page: Page, stop: Locator): Promise<void> => {
         return (
           top >= reach &&
           left >= reach &&
-          bottom + reach <= document.documentElement.clientHeight &&
+          (element instanceof HTMLTextAreaElement ||
+            bottom + reach <= document.documentElement.clientHeight) &&
           right + reach <= document.documentElement.clientWidth
         );
       }),
