@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/knip/schema.json",
+  "entry": ["development.config.ts"],
   "project": ["src/**/*.{ts,tsx,css}", "e2e/**/*.ts", "*.ts"],
   "ignoreDependencies": ["oxfmt", "oxlint", "oxlint-tsgolint"]
 }

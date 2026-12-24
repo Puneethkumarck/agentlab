@@ -351,11 +351,13 @@ In the code: `RecordedReplyBusinessTest`, `AnswerEval`. The details: [Evals](#ev
 | `CorpusHandler` | Stores the acts when something changed | [3. How the law gets in](#3-how-the-law-gets-in) |
 | `OutsideActNames` | Finds how the law writes an outside law's name | [4. When the answer is not there](#4-when-the-answer-is-not-there) |
 
-The web page (`web/`, [ADR-0006](docs/adr/0006-a-web-page-served-by-the-agent.md)) is packed into the jar and opens at the agent's own address:
+The web page (`web/`, [ADR-0006](docs/adr/0006-a-web-page-served-by-the-agent.md)) is packed into the jar. [Open the page](#open-the-page) shows it and says how to work on it:
 
 | File | What it does |
 | --- | --- |
 | `web/src/Page.tsx` | Puts the views of the page together |
+| `web/src/ask/` | Asks a question and shows the answer beside the law, or why there is none |
+| `web/src/search/` | Searches the provisions |
 | `web/src/acts/` | Lists the acts the agent holds |
 | `web/src/shared/api/read.ts` | Asks the agent and checks the shape of the reply; nothing else calls it |
 | `web/src/test/` | What the component tests share: a stand-in for the agent and the accessibility check |
@@ -412,6 +414,44 @@ Outside Docker, it needs Postgres (`docker compose up -d --wait postgres`) and t
 | `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | The local stack's Postgres | Where the provisions are stored, in the schema `regulation` |
 
 The agent has no login, so keep its port on your own machine.
+
+## Open the page
+
+The agent serves a web page at its own address: <http://localhost:8083> once it runs in Docker as under [Start it](#start-it). `bootRun` leaves the page out, because only the jar holds it. On the page you can ask a question and read each claim beside the words of the law, search the provisions, and see which acts the agent holds. It is made for one person on their own machine.
+
+> **Each question costs money** when the agent has a key: about $0.04 on average. One click sends one question, and closing the page may not stop the cost. Searching and listing the acts are free.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/page-dark.png">
+  <img src="docs/images/page-light.png" width="820" alt="The page after a question: on the left the claim that a keeper tests each paper lantern before its sale, on the right the two provisions it cites, word for word. Below stand the act with its version, the notice that this is not legal advice, and the run's ID.">
+</picture>
+
+The picture shows the act made up for the tests, not a real law.
+
+### Work on the page
+
+Two commands, each in a terminal of its own, show every change to `web/` at once. No Node is needed, because the build brings its own.
+
+First start an agent to ask. This one is free: it needs Docker but no key, holds the made-up act and gives the same sample answer to every question that its guards let through. It refuses to start when it finds a provider's key, and Gradle takes the keys of your shell away.
+
+```sh
+export DOCKER_HOST=$(docker context inspect --format '{{.Endpoints.docker.Host}}')
+./gradlew :agents:regulation:webAgent
+```
+
+The first line tells the build which Docker to use. It is needed when Docker does not answer at `/var/run/docker.sock`.
+
+When it is ready, it prints a line that begins with `PAGE AGENT` and its address. Give that address to the development server, here with port 57580 as an example:
+
+```sh
+./gradlew :agents:regulation:webDev -Pagent=http://127.0.0.1:57580
+```
+
+Then open the address that Vite prints, usually <http://localhost:5173>. Ctrl+C stops either command.
+
+> **Without `-Pagent`, the page asks the agent of the local stack** at `http://localhost:8083`. When that one has a key, every question costs money.
+
+The rules for the page's code and tests are in the front-end standards, for [coding](../../docs/frontend/coding-standards.md) and [testing](../../docs/frontend/testing-standards.md). `make fast` and `make check` cover the page too.
 
 ## Ask a question
 
