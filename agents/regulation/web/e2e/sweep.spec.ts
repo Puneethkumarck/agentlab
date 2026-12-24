@@ -1,61 +1,72 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
-import { ANSWER, CLAIM, questionFor, READ, scriptModel } from "./scriptedModel";
+import { ANSWER, CLAIM, modelCallsAbout, questionFor, READ, scriptModel } from "./scriptedModel";
+import { strictActs, strictRun, strictSearch } from "./strictShapes";
 
-/** Goes one stop on, and names it once its outline can be seen. */
-const goOn = async (page: Page): Promise<string> => {
+/** Goes one stop on, and expects to find it there with its whole outline inside the window. */
+const goOnTo = async (page: Page, stop: Locator): Promise<void> => {
   await page.keyboard.press("Tab");
-  const focused = page.locator(":focus");
-  await expect(focused).toBeInViewport({ ratio: 1 });
-  await expect(focused).toHaveCSS("outline-style", "solid");
-  await expect(focused).toHaveCSS("outline-width", "3px");
-  return focused.evaluate((element) =>
-    element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement
-      ? (element.labels?.[0]?.textContent ?? "")
-      : element.textContent,
-  );
+  await expect(stop).toBeFocused();
+  await expect(stop).toHaveCSS("outline-style", "solid");
+  await expect(stop).toHaveCSS("outline-width", "3px");
+  await expect
+    .poll(() =>
+      stop.evaluate((element) => {
+        const { outlineWidth, outlineOffset } = getComputedStyle(element);
+        const reach = Number.parseFloat(outlineWidth) + Number.parseFloat(outlineOffset);
+        const { top, right, bottom, left } = element.getBoundingClientRect();
+        return (
+          top >= reach &&
+          left >= reach &&
+          bottom + reach <= document.documentElement.clientHeight &&
+          right + reach <= document.documentElement.clientWidth
+        );
+      }),
+    )
+    .toBe(true);
 };
 
-const goOnTo = async (page: Page, count: number): Promise<string[]> => {
-  const stops: string[] = [];
-  while (stops.length < count) {
-    stops.push(await goOn(page));
-  }
-  return stops;
-};
+for (const [size, viewport] of [
+  ["on a desk", { width: 1280, height: 720 }],
+  ["at 400 % zoom", { width: 320, height: 256 }],
+] as const) {
+  test(`leads through the question, the answer, the search and the acts by keyboard ${size}`, async ({
+    page,
+    request,
+  }, { project }) => {
+    const question = questionFor(project.name, `What can a keeper do without a mouse ${size}?`);
+    await scriptModel(request, question, [READ, ANSWER]);
+    await page.setViewportSize(viewport);
+    const held = page.waitForResponse("/v1/acts");
+    const asked = page.waitForResponse("/v1/questions");
+    const searched = page.waitForResponse("/v1/searches");
+    const ask = page.getByRole("region", { name: "Ask a question" });
+    const search = page.getByRole("region", { name: "Search the provisions" });
+    const acts = page.getByRole("region", { name: "Acts", exact: true });
+    await page.goto("/");
+    strictActs.parse(await (await held).json());
+    await expect(acts.getByText("1 act held")).toBeVisible();
 
-test("leads through the question, its answer, the search and the acts by keyboard", async ({
-  page,
-  request,
-}, { project }) => {
-  const question = questionFor(project.name, "What can a keeper do without a mouse?");
-  await scriptModel(request, question, [READ, ANSWER]);
-  await page.goto("/");
-  await expect(page.getByText("1 act held")).toBeVisible();
+    await goOnTo(page, ask.getByRole("textbox"));
+    await page.keyboard.type(question);
+    await goOnTo(page, ask.getByRole("checkbox"));
+    await goOnTo(page, ask.getByRole("button"));
+    await page.keyboard.press("Enter");
+    strictRun.parse(await (await asked).json());
+    await expect(ask.getByText(CLAIM)).toBeVisible();
+    await goOnTo(page, ask.getByRole("link"));
+    await goOnTo(page, search.getByRole("searchbox"));
+    await page.keyboard.type("lantern");
+    await goOnTo(page, search.getByRole("checkbox"));
+    await goOnTo(page, search.getByRole("button"));
+    await page.keyboard.press("Enter");
+    strictSearch.parse(await (await searched).json());
+    await expect(search.getByRole("status")).toContainText("found");
+    await goOnTo(page, acts.getByRole("link"));
 
-  const toTheQuestion = await goOnTo(page, 1);
-  await page.keyboard.type(question);
-  const toAsking = await goOnTo(page, 2);
-  await page.keyboard.press("Enter");
-  await expect(page.getByText(CLAIM)).toBeVisible();
-  const toTheWords = await goOnTo(page, 2);
-  await page.keyboard.type("lantern");
-  const toSearching = await goOnTo(page, 2);
-  await page.keyboard.press("Enter");
-  await expect(page.getByText(/\d provisions? found/)).toBeVisible();
-  const toTheActs = await goOnTo(page, 1);
-
-  expect([...toTheQuestion, ...toAsking, ...toTheWords, ...toSearching, ...toTheActs]).toEqual([
-    "Your question",
-    "Lantern Regulation",
-    "Ask",
-    "Official text of Lantern Regulation",
-    "Words to search for",
-    "Lantern Regulation",
-    "Search",
-    "Official text of Lantern Regulation",
-  ]);
-});
+    expect(await modelCallsAbout(request, question)).toBe(2);
+  });
+}
 
 test("moves nothing when the system asks for reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -65,9 +76,10 @@ test("moves nothing when the system asks for reduced motion", async ({ page }) =
   await button.evaluate((element: HTMLElement) => {
     element.style.animation = "spin 1s infinite";
     element.style.transition = "opacity 1s";
+    element.style.scrollBehavior = "smooth";
   });
 
   await expect(button).toHaveCSS("animation-name", "none");
   await expect(button).toHaveCSS("transition-property", "none");
-  await expect(page.locator("html")).toHaveCSS("scroll-behavior", "auto");
+  await expect(button).toHaveCSS("scroll-behavior", "auto");
 });

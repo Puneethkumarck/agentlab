@@ -5,10 +5,10 @@ A person SHALL be able to reach and use everything with the keyboard, in the ord
 
 #### Scenario: Keyboard alone
 - **WHEN** a person goes through the page with the Tab key, asks a question and searches
-- **THEN** the focus moves through the question, the answer, the search and the acts in this order, and has a visible outline inside the window at every stop
+- **THEN** the focus moves through the question, the answer, the search and the acts in this order, and has a visible outline inside the window at every stop, also at 400 % zoom
 
 #### Scenario: Longest provision on a small screen
-- **WHEN** a search at 320 by 256 pixels finds the longest provision of the real acts
+- **WHEN** a search at 320 by 256 pixels finds the longest provision that a search of the real acts can find
 - **THEN** all of it can be read by scrolling down only
 
 #### Scenario: Word wider than the screen

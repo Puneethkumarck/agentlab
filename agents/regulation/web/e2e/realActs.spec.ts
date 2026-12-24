@@ -5,9 +5,10 @@ import { expectAccessible } from "./expectAccessible";
 import { startAgent } from "./ownAgent";
 import { strictActs, strictSearch } from "./strictShapes";
 
+// RealActsIntegrationTest fails when a search can find a longer one.
 const LONGEST = "genius:4(a)";
 
-test("shows the longest provision of the real acts at 400 % zoom without cutting it off", async ({
+test("shows the longest provision a search finds in the real acts at 400 % zoom without cutting it off", async ({
   page,
   request,
 }) => {
@@ -34,6 +35,6 @@ test("shows the longest provision of the real acts at 400 % zoom without cutting
   await expect(search.getByRole("listitem").filter({ has: heading })).toContainText(
     longest?.text.slice(-200) ?? "not found",
   );
-  expect(await page.evaluate(cutOff)).toEqual([]);
+  await expect.poll(() => page.evaluate(cutOff)).toEqual([]);
   await expectAccessible(page);
 });

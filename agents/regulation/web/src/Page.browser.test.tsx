@@ -23,11 +23,6 @@ const useEveryView = async () => {
   return page;
 };
 
-const headings = (): string[] =>
-  Array.from(document.querySelectorAll("h1, h2, h3, h4, h5, h6")).map(
-    ({ tagName, textContent }) => `${tagName} ${textContent}`,
-  );
-
 beforeEach(async () => {
   // What a window of 1280 by 1024 becomes at 400 % zoom.
   await browser.viewport(320, 256);
@@ -47,7 +42,8 @@ test("lets a screen reader jump between the views and to the answer", async () =
   for (const name of ["Ask a question", "Search the provisions", "Acts"]) {
     await expect.element(main.getByRole("region", { name, exact: true })).toBeInTheDocument();
   }
-  expect(headings()).toEqual([
+  const headings = page.getByRole("heading").elements();
+  expect(headings.map(({ tagName, textContent }) => `${tagName} ${textContent}`)).toEqual([
     "H1 Regulation assistant",
     "H2 Ask a question",
     "H3 Answer",

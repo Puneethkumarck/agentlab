@@ -10,6 +10,7 @@ import com.agentlab.regulation.domain.search.SearchQuery;
 
 import java.util.List;
 
+import org.jooq.DSLContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -26,6 +27,7 @@ class RealActsIntegrationTest extends RegulationIntegrationTest {
 
   @Autowired private ProvisionLookup handler;
   @Autowired private LawStructure structure;
+  @Autowired private DSLContext dsl;
 
   @ParameterizedTest
   @CsvSource(
@@ -84,5 +86,20 @@ class RealActsIntegrationTest extends RegulationIntegrationTest {
     assertThat(references)
         .extracting(reference -> reference.from().toString())
         .contains("mica:50(1)");
+  }
+
+  @Test
+  void shouldHaveTheLongestProvisionASearchCanFindThatThePageIsTestedWith() {
+    // when
+    var longest =
+        dsl.fetchSingle(
+                """
+                SELECT address FROM regulation.provision
+                WHERE embedding IS NOT NULL ORDER BY length(text) DESC LIMIT 1
+                """)
+            .get("address", String.class);
+
+    // then
+    assertThat(longest).isEqualTo("genius:4(a)");
   }
 }
