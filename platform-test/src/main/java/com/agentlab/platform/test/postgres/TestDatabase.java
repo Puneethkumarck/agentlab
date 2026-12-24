@@ -11,9 +11,16 @@ public record TestDatabase(String host, int port, String name, String username, 
 
   public Map<String, String> settings() {
     return Map.of(
-        "spring.datasource.url", url(),
-        "spring.datasource.username", username,
-        "spring.datasource.password", password);
+        "spring.datasource.url",
+        url(),
+        "spring.datasource.username",
+        username,
+        "spring.datasource.password",
+        password,
+        "spring.datasource.hikari.minimum-idle",
+        "1",
+        "spring.datasource.hikari.idle-timeout",
+        "10000");
   }
 
   public Stream<String> arguments() {
