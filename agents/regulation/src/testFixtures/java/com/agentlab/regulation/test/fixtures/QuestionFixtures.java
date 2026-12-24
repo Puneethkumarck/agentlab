@@ -114,6 +114,16 @@ public final class QuestionFixtures {
         .toArray(String[]::new);
   }
 
+  public static String[] claimsAndNotFoundBy(String variant, String address, String missing) {
+    var replies = claimsReadBy(variant, address);
+    var both =
+        "{\"claims\":[{\"text\":\"%s\",\"citations\":[\"%s\"]}],\"notFound\":\"%s\"}"
+            .formatted(CLAIM, address, missing);
+    replies[replies.length - 1] =
+        variant.equals("one-search") ? endTurn(both) : toolUse("toolu_both", "final_answer", both);
+    return replies;
+  }
+
   public static String notFoundBy(String variant, String missing) {
     return variant.equals("one-search")
         ? endTurn("{\"notFound\":\"%s\"}".formatted(missing))

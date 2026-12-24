@@ -1,13 +1,18 @@
 package com.agentlab.regulation;
 
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.LANTERN_NOTICE;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.QUESTION;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.claimsAndNotFoundBy;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.claimsReadBy;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.ended;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.notFoundBy;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.searchFor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.platform.test.postgres.SharedPostgres;
+import com.agentlab.regulation.api.model.QuestionResponse;
 import com.agentlab.regulation.test.config.OtherVariant;
 import com.agentlab.regulation.test.config.TestProperties;
 
@@ -63,9 +68,13 @@ class JurisdictionsBusinessTest extends BusinessTest {
     var request = anthropic.messageRequests().getFirst();
     assertThat(request.get("system").toString())
         .contains(
-            "When the question names a jurisdiction",
-            "When it names none, answer for each jurisdiction whose acts say something about it",
-            "never give another jurisdiction's rule in its place");
+            "When the question asks about the law of one jurisdiction, answer for that one only",
+            "points to that jurisdiction, with all its acts",
+            "When it names none, answer for each jurisdiction whose acts answer it",
+            "Leave out, without notFound, one whose acts",
+            "keep their claims apart",
+            "never give another jurisdiction's rule in its place")
+        .doesNotContain("European Union", "United States", "Japan");
     assertThat(request.get("messages").toString())
         .contains(
             "- lantern: Lantern Regulation, law of Lantern Islands,",
@@ -85,8 +94,8 @@ class JurisdictionsBusinessTest extends BusinessTest {
     var response = agents.get(variant).ask(QUESTION, null, "lantern");
 
     // then
-    assertThat(response.outcome()).isEqualTo(RunOutcome.INVALID_ANSWER);
-    assertThat(response.answer()).isNull();
+    assertThat(response)
+        .isEqualTo(ended(response.runId(), RunOutcome.INVALID_ANSWER, "AGL-REG-0001"));
     assertThat(anthropic.messageRequests())
         .hasSize(tried.length + 1)
         .allSatisfy(request ->
@@ -112,22 +121,52 @@ class JurisdictionsBusinessTest extends BusinessTest {
             tuple("The law of lantern:3(1)(a).", List.of("Lantern Islands")),
             tuple("The law of bell:1.", List.of("Bell Republic")));
     assertThat(response.answer().acts())
-        .extracting(act -> act.jurisdiction())
-        .containsExactly("Lantern Islands", "Bell Republic");
+        .extracting(act -> act.jurisdiction(), act -> act.notice())
+        .containsExactly(
+            tuple("Lantern Islands", LANTERN_NOTICE),
+            tuple("Bell Republic", "The bell text is made up for tests, as adopted."));
   }
 
   @ParameterizedTest
   @ValueSource(strings = {"graph", "langgraph", "search", "one-search"})
-  void shouldGiveNoRuleForACountryWhoseLawIsNotHeld(String variant) {
+  void shouldGiveNoRuleOfAnotherJurisdictionForOneWhoseLawIsNotHeld(String variant) {
     // given
-    anthropic.stubConversation(notFoundBy(variant, "the law of Whistle Land, which is not held"));
+    var missing = "the law of Whistle Land, which is not held";
+    anthropic.stubConversation(
+        Stream.concat(
+                Stream.of(claimsAndNotFoundBy(variant, "bell:1", missing)),
+                Stream.of(notFoundBy(variant, missing)))
+            .toArray(String[]::new));
 
     // when
     var response = agents.get(variant).ask("What does a keeper in Whistle Land do before a sale?");
 
     // then
-    assertThat(response.outcome()).isEqualTo(RunOutcome.NOT_FOUND);
-    assertThat(response.missingPart()).isEqualTo("the law of Whistle Land, which is not held");
-    assertThat(response.answer()).isNull();
+    assertThat(response)
+        .isEqualTo(
+            QuestionResponse.builder()
+                .outcome(RunOutcome.NOT_FOUND)
+                .errorCode("AGL-REG-0005")
+                .runId(response.runId())
+                .missingPart(missing)
+                .build());
+    assertThat(anthropic.messageRequests().getLast().get("messages").toString())
+        .contains("The answer has both claims and notFound");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"graph", "langgraph", "search"})
+  void shouldSearchOnlyWithinTheLimit(String variant) {
+    // given
+    anthropic.stubConversation(
+        searchFor("toolu_1", "ring a bell before its sale"), notFoundBy(variant, "the bell"));
+
+    // when
+    agents.get(variant).ask(QUESTION, null, "lantern");
+
+    // then
+    assertThat(toolResult(1).get("results").valueStream())
+        .isNotEmpty()
+        .allSatisfy(result -> assertThat(result.get("address").asString()).startsWith("lantern:"));
   }
 }
