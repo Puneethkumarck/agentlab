@@ -128,11 +128,42 @@ public final class AnswerEval {
                 variant,
                 ofVariant.stream().map(run -> graded(run.saved(), run.questions())).toList()));
     var report = new ComparisonReport(new VariantRuns(key, reports), code());
-    var text = runs.introduction() + "\n\n" + report.text() + "\n";
+    write(file, runs.introduction() + "\n\n" + report.text() + "\n");
+  }
+
+  public void report(List<Path> before, List<Path> after, Path file) {
+    var runs = RepeatedRuns.of(before, after, dataset);
+    var report =
+        new RepeatReport(key, measured(runs.before()), measured(runs.after()), runs.tokenLimit());
+    write(file, runs.introduction() + "\n\n" + report.text() + "\n");
+  }
+
+  private List<MeasuredRun> measured(List<SavedRun> runs) {
+    return runs.stream()
+        .map(run ->
+            new MeasuredRun(
+                run.folder().getFileName().toString(),
+                run.about().day(),
+                graded(run, only(RepeatedRuns.asked(run, dataset))),
+                run.spent(dataset)))
+        .toList();
+  }
+
+  private EvalDataset only(List<EvalCase> questions) {
+    return new EvalDataset(
+        dataset.agent(),
+        dataset.threshold(),
+        dataset.costCapUsd(),
+        dataset.gate(),
+        dataset.judge(),
+        questions);
+  }
+
+  private static void write(Path file, String text) {
     try {
       Files.writeString(file, text);
     } catch (IOException failure) {
-      throw new UncheckedIOException("Cannot write the comparison to " + file, failure);
+      throw new UncheckedIOException("Cannot write the report to " + file, failure);
     }
   }
 

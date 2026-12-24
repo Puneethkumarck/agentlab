@@ -85,6 +85,18 @@ class SavedRunTest {
   }
 
   @Test
+  void shouldNameACaseThatEndedInAnErrorAndNotOneThatWasNeverAsked() {
+    // given
+    saved.save(new CaseResult(answered("two"), failed("0.10"), List.of()));
+
+    // when
+    var ended = saved.endedInError(datasetOf(answered("one"), answered("two")));
+
+    // then
+    assertThat(ended).containsExactly(answered("two"));
+  }
+
+  @Test
   void shouldCountWhatAFailedAttemptCost() {
     // given
     saved.save(new CaseResult(answered("two"), failed("0.10"), List.of()));
