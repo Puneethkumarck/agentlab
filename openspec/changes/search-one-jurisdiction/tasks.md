@@ -21,8 +21,8 @@
 
 ## 5. The second wording, at most $5 more
 
-- [ ] 5.1 Tests: the three points in the prompts of the variants that search; the versions
-- [ ] 5.2 `v10` and `v11`
+- [x] 5.1 Tests: the three points in the prompts of the variants that search; the versions
+- [x] 5.2 `v10` and `v11`
 - [ ] 5.3 The 23 questions three times, `giveaway-wallet` and `custody-anywhere` read by hand
 - [ ] 5.4 The five other questions three times
 
