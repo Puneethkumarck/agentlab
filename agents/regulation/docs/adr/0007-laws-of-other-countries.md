@@ -21,7 +21,7 @@ The owner asked for the laws of Japan and the Middle East beside those of the EU
 | Qatar Financial Centre, Digital Asset Regulations 2024 | No copying without written permission, except a few provisions as part of advice. English is the authoritative language; Article 9 names a stablecoin as an example of an excluded token | Local |
 | Bahrain, Central Bank, Stablecoin Issuance and Offering module | Not read: the site refuses programs | Local, until the terms are read |
 
-Jordan and Turkey also have rules on crypto-assets. Jordan's site did not answer, and no official English text of Turkey's law with its crypto-asset articles is confirmed. For Saudi Arabia, Kuwait, Oman, Israel and Egypt the search found no stablecoin law in force, only secondary reports of bans, plans or drafts.
+Jordan and Turkey also have rules on crypto-assets. Jordan's site did not answer, so its texts are unchecked. Turkey's Capital Markets Board publishes the Capital Markets Law in English with the crypto-asset amendments of Law No. 7518 of 2024; the terms for copying it are not stated on the pages read. For Saudi Arabia, Kuwait, Oman, Israel and Egypt the search found no stablecoin law in force, only secondary reports of bans, plans or drafts.
 
 ## Considered options
 
