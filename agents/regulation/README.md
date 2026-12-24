@@ -623,25 +623,27 @@ One search with the words of the question finds 5 of the 17 provisions these twe
 - **`unapproved-foreign-issuer` failed once.** That answer saw one paragraph of § 18 of the GENIUS Act in a search and never read § 18(a), which holds the way out of the penalty.
 - **The judge objects more often on Japan:** to 8 of 29 answers, against 25 of 138 on the earlier questions (23 of 138 before). An agent read its reasons, without checking each against the law. Most are about wording, but two are not. `jp-bank-own-coin` once said what an item covers that it had not read, and `jp-definition` once listed trust interests among the things the act leaves out.
 
-**Result of searching one jurisdiction at a time, on 24 December 2026** ([#402](https://github.com/Puneethkumarck/agentlab/issues/402)). A search ranks all acts together, so the acts of one jurisdiction can fill the results. Since then `search_provisions` takes a jurisdiction, and the prompt asks for a search in each one when the question points to none. `graph` answered the 23 questions that name no jurisdiction three times again:
+**Result of searching one jurisdiction at a time, on 24 December 2026** ([#402](https://github.com/Puneethkumarck/agentlab/issues/402)). A search ranks all acts together, so the acts of one jurisdiction can fill the results. Since then `search_provisions` takes a jurisdiction, and the prompt asks for a search in each one when the question points to none. The prompt was worded twice: the review of the first wording found three points where it worked against itself. `graph` answered the 23 questions that name no jurisdiction three times with each wording:
 
-| Measure | Before | Now |
-| --- | --- | --- |
-| Questions passed, of 23 | 23 | 23 |
-| Answers to `giveaway-wallet` that give the rule of the EU and of Japan | 1 of 3 | 3 of 3 |
-| Answers to `custody-anywhere` that give the rules of the EU, the US and Japan | 3 of 3 | 2 of 3 |
-| Cost per question, without the judge | $0.042 | $0.046 |
-| Median and highest tokens | 15,718 and 49,220 | 15,744 and 45,398 |
-| Median time | 8.5 s | 10.6 s |
+| Measure | Before | First wording | Now |
+| --- | --- | --- | --- |
+| Questions passed, of 23 | 23 | 23 | 23 |
+| Answers to `giveaway-wallet` that give the rule of the EU and of Japan | 1 of 3 | 3 of 3 | 3 of 3 |
+| Answers to `custody-anywhere` that give the rules of the EU, the US and Japan | 3 of 3 | 2 of 3 | 3 of 3 |
+| Cost per question, without the judge | $0.042 | $0.046 | $0.047 |
+| Median tokens | 15,718 | 15,744 | 16,563 |
+| Highest tokens | 49,220 | 45,398 | 50,966 |
+| Median time | 8.5 s | 10.6 s | 11.4 s |
+| Answers the judge objected to, of 66 | 12 | 14 | 15 |
 
-[`evals/search-one-jurisdiction.md`](evals/search-one-jurisdiction.md) has the acts each answer cites, before and after. The runs cost $3.50.
+With the wording of now, five other questions were asked three times too, and passed each time: two on a law that is not held, one that only mentions a firm's home, and two that compare two jurisdictions. The reports have the acts each answer cites: [first wording](evals/search-one-jurisdiction.md), [now](evals/search-one-jurisdiction-second.md). The runs cost $3.50 and $4.40.
 
-- **It is better on one question and worse on another.** Three answers per question are too few to say more.
-- **An answer can still leave a jurisdiction out without saying so** ([#405](https://github.com/Puneethkumarck/agentlab/issues/405)). `custody-anywhere` asks about "dollar stablecoins". Once the model searched only in the United States, most likely because it took the currency for a pointer to US law.
+- **What got better is one question.** `giveaway-wallet` now gives Japan's rule each time. Three answers per question are too few to say more, and it costs about a tenth more money and a third more time.
+- **A currency is no longer taken for a jurisdiction.** With the first wording, "dollar stablecoins" in `custody-anywhere` once led to a search in the United States only. The prompt now says that a home or a currency that is only mentioned points to none.
+- **An answer can still leave a jurisdiction out without saying so.** Six of the 23 questions hold no legal term that points to the EU. Four of them were searched in all three jurisdictions each time. `custodian-capital` and `significant-token-of-a-bank` were searched in the EU only, each time and with both wordings.
 - **No grader checks which jurisdictions an answer covers.** `custody-anywhere` fails when one is missing, because its key asks for a provision of each. `giveaway-wallet` passes with MiCA alone, and an agent read its answers.
 - **`custody-loss` still answers for the EU only,** which is right, as Japan's act has no rule on who answers for a loss. Before, no search had shown the model that act. Now each answer comes after a search in the US and Japan too.
-- **Most of the 23 questions hardly use the new search.** 17 hold a term that points to the EU. In the 18 answers to the other six, the model searched all three jurisdictions 11 times and only one 7 times: the EU for `custodian-capital` and `significant-token-of-a-bank`, and the US once for `custody-anywhere`.
-- **Not measured:** the other 38 questions, which name a jurisdiction and get the new prompt too, and the variants `search` and `langgraph`.
+- **Not measured:** the other 33 questions, which name a jurisdiction and get the new prompt too, and the variants `search` and `langgraph`.
 
 **Result of the four variants on 22 and 23 December 2026,** before Japan's act was held: three runs of each variant with Claude Opus 5.5 and all three acts. A question counts as passed when it passed in at least two of its three runs:
 

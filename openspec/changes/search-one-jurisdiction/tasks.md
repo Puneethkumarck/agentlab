@@ -23,9 +23,9 @@
 
 - [x] 5.1 Tests: the three points in the prompts of the variants that search; the versions
 - [x] 5.2 `v10` and `v11`
-- [ ] 5.3 The 23 questions three times, `giveaway-wallet` and `custody-anywhere` read by hand
-- [ ] 5.4 The five other questions three times
+- [x] 5.3 The 23 questions three times, `giveaway-wallet` and `custody-anywhere` read by hand
+- [x] 5.4 The five other questions three times
 
 ## 6. The result
 
-- [ ] 6.1 The report under `evals`, and the README's tool, rule, result and weaknesses
+- [x] 6.1 The report under `evals`, and the README's tool, rule, result and weaknesses
