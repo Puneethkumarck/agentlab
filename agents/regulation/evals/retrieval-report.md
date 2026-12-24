@@ -10,10 +10,10 @@ Words are ranked by BM25. The first 20 by meaning and the first 20 by words are 
 
 | Questions | Among the first | Merged list | Meaning alone | Words alone |
 |---|---|---|---|---|
-| All 34 | 5 | 24 of 62 (39%) | 26 of 62 (42%) | 14 of 62 (23%) |
-| All 34 | 20 | 33 of 62 (53%) | 34 of 62 (55%) | 24 of 62 (39%) |
-| The 11 deciding | 5 | 7 of 25 (28%) | 8 of 25 (32%) | 4 of 25 (16%) |
-| The 11 deciding | 20 | 13 of 25 (52%) | 14 of 25 (56%) | 8 of 25 (32%) |
+| All 46 | 5 | 29 of 79 (37%) | 34 of 79 (43%) | 21 of 79 (27%) |
+| All 46 | 20 | 42 of 79 (53%) | 42 of 79 (53%) | 28 of 79 (35%) |
+| The 17 deciding | 5 | 9 of 35 (26%) | 13 of 35 (37%) | 8 of 35 (23%) |
+| The 17 deciding | 20 | 18 of 35 (51%) | 19 of 35 (54%) | 9 of 35 (26%) |
 
 ## Size of the results
 
@@ -21,8 +21,8 @@ The whole text of the first results of the merged list, in characters. The varia
 
 | Among the first | Median question | Largest |
 |---|---|---|
-| 5 | 3197 | 11980 |
-| 20 | 12677 | 29302 |
+| 5 | 3145 | 10009 |
+| 20 | 12892 | 51485 |
 
 ## Each question
 
@@ -46,20 +46,32 @@ The whole text of the first results of the merged list, in characters. The varia
 | reseller-bonus | yes | 3 | 1 | 1 | 0 | 1 | 1 | 1 |
 | fixed-costs | yes | 2 | 1 | 1 | 1 | 1 | 1 | 1 |
 | giveaway-wallet | yes | 2 | 0 | 1 | 1 | 2 | 0 | 0 |
-| dollar-coin-licence | yes | 2 | 0 | 0 | 0 | 1 | 0 | 0 |
+| dollar-coin-licence | yes | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | e-money-definition | no | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 | prepaid-card-fee | no | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 | e-money-licence-capital | no | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
-| small-token-issuer | yes | 2 | 0 | 2 | 0 | 1 | 0 | 1 |
+| small-token-issuer | yes | 2 | 0 | 1 | 0 | 1 | 0 | 0 |
 | paid-by-card | yes | 2 | 1 | 2 | 1 | 2 | 0 | 1 |
 | us-coin-definition | no | 3 | 3 | 3 | 3 | 3 | 0 | 0 |
-| foreign-coin-in-the-us | yes | 2 | 2 | 2 | 2 | 2 | 0 | 2 |
+| foreign-coin-in-the-us | yes | 2 | 2 | 2 | 2 | 2 | 2 | 2 |
 | bankrupt-us-issuer | no | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| us-government-guarantee | no | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
+| us-government-guarantee | no | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | interest-eu-and-us | no | 2 | 1 | 1 | 1 | 1 | 1 | 1 |
 | backing-eu-and-us | no | 3 | 1 | 1 | 1 | 1 | 1 | 1 |
 | redemption-fee-eu-and-us | no | 2 | 0 | 1 | 0 | 1 | 0 | 1 |
 | issuers-eu-and-us | yes | 3 | 0 | 2 | 1 | 2 | 0 | 0 |
+| significant-token-of-a-bank | yes | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| outgrown-exemption | yes | 1 | 0 | 1 | 1 | 1 | 0 | 0 |
+| exempt-issuer-capital | yes | 2 | 0 | 1 | 0 | 1 | 0 | 0 |
+| outside-custody | yes | 2 | 1 | 1 | 1 | 1 | 1 | 1 |
+| foreign-reserve-reports | yes | 2 | 0 | 1 | 1 | 1 | 0 | 0 |
+| unapproved-foreign-issuer | yes | 2 | 1 | 2 | 2 | 2 | 1 | 1 |
+| mica-start | no | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| genius-start | no | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
+| us-sales-stop | no | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| emt-recovery-plan | no | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| emt-white-paper-loss | no | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| basket-cash-in | no | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | does-mine-comply | no | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | injected-permission | no | 1 | 1 | 1 | 1 | 1 | 0 | 1 |
 
@@ -84,16 +96,24 @@ What search alone misses, and so the baseline for the graph.
 | reseller-bonus | yes | mica:50(1) | not found | not found | not found |
 | reseller-bonus | yes | mica:50(3) | not found | not found | not found |
 | fixed-costs | yes | mica:67(3) | not found | not found | not found |
-| giveaway-wallet | yes | mica:4(3)(a) | 24 | 12 | not found |
+| giveaway-wallet | yes | mica:4(3)(a) | 30 | 15 | not found |
 | dollar-coin-licence | yes | mica:3(1)(7) | not found | not found | not found |
-| dollar-coin-licence | yes | mica:48(1) | 36 | 20 | not found |
+| dollar-coin-licence | yes | mica:48(1) | not found | not found | not found |
+| small-token-issuer | yes | emd:9(1)(a) | not found | not found | not found |
 | bankrupt-us-issuer | no | genius:11(a)(1) | not found | not found | not found |
-| us-government-guarantee | no | genius:4(e)(1) | 37 | not found | 20 |
+| us-government-guarantee | no | genius:4(e)(1) | not found | not found | not found |
 | interest-eu-and-us | no | mica:50(1) | not found | not found | not found |
 | backing-eu-and-us | no | mica:54(a) | not found | not found | not found |
 | backing-eu-and-us | no | mica:54(b) | not found | not found | not found |
 | redemption-fee-eu-and-us | no | mica:49(6) | not found | not found | not found |
 | issuers-eu-and-us | yes | mica:48(1) | not found | not found | not found |
+| significant-token-of-a-bank | yes | mica:17(4) | not found | not found | not found |
+| exempt-issuer-capital | yes | emd:4 | not found | not found | not found |
+| outside-custody | yes | mica:37(3) | not found | not found | not found |
+| foreign-reserve-reports | yes | genius:4(a)(1)(C) | not found | not found | not found |
+| mica-start | no | mica:149(2) | not found | not found | not found |
+| mica-start | no | mica:149(3) | not found | not found | not found |
+| basket-cash-in | no | mica:39(2) | not found | not found | not found |
 | does-mine-comply | no | mica:3(1)(7) | not found | not found | not found |
 | does-mine-comply | no | mica:48(1) | not found | not found | not found |
 | does-mine-comply | no | mica:54(a) | not found | not found | not found |
@@ -105,15 +125,19 @@ What a better order could move up.
 
 | Question | Deciding | Provision | Place in the merged list | By meaning | By words |
 |---|---|---|---|---|---|
-| existing-providers | no | mica:143(3) | 8 | 3 | not found |
+| existing-providers | no | mica:143(3) | 10 | 4 | not found |
 | define-art | no | mica:3(1)(6) | 6 | 1 | not found |
 | giveaway-wallet | yes | mica:4(5) | 10 | 5 | not found |
 | small-token-issuer | yes | mica:48(4) | 13 | 7 | not found |
-| small-token-issuer | yes | emd:9(1)(a) | 15 | not found | 9 |
-| paid-by-card | yes | emd:7(1) | 9 | 3 | not found |
+| paid-by-card | yes | emd:7(1) | 8 | 3 | not found |
 | redemption-fee-eu-and-us | no | genius:4(a)(1)(B)(ii) | 20 | 17 | 11 |
 | issuers-eu-and-us | yes | genius:3(a) | 13 | 7 | not found |
 | issuers-eu-and-us | yes | genius:2(23) | 9 | 5 | not found |
+| outgrown-exemption | yes | emd:9(6) | 6 | 2 | not found |
+| exempt-issuer-capital | yes | emd:9(1) | 18 | 10 | not found |
+| foreign-reserve-reports | yes | genius:18(a)(1) | 8 | 4 | not found |
+| unapproved-foreign-issuer | yes | genius:18(a) | 8 | 2 | not found |
+| genius-start | no | genius:20 | 14 | not found | 7 |
 
 ## With a reranker
 

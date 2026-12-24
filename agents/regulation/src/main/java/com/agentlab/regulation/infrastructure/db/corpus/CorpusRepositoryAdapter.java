@@ -1,5 +1,6 @@
 package com.agentlab.regulation.infrastructure.db.corpus;
 
+import static java.util.stream.Collectors.joining;
 import static org.jooq.impl.DSL.count;
 import static org.jooq.impl.DSL.currentOffsetDateTime;
 import static org.jooq.impl.DSL.field;
@@ -13,7 +14,6 @@ import com.agentlab.regulation.domain.corpus.HeldAct;
 import com.agentlab.regulation.domain.corpus.HeldProvision;
 import com.agentlab.regulation.domain.corpus.Provision;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
-import com.agentlab.regulation.domain.search.Embedding;
 import com.agentlab.regulation.domain.search.SearchEntry;
 import com.agentlab.regulation.domain.search.SearchableAct;
 
@@ -73,7 +73,7 @@ public class CorpusRepositoryAdapter implements CorpusRepository {
   private static final Field<String> TEXT = field(name("text"), String.class);
   private static final Field<String> OPENING = field(name("opening"), String.class);
   private static final Field<String> SEARCH_TEXT = field(name("search_text"), String.class);
-  private static final Field<String> EMBEDDING = field(name("embedding"), String.class);
+  private static final Field<String> EMBEDDINGS = field(name("embeddings"), String.class);
   private static final Field<Integer> HELD = field(name("held"), Integer.class);
 
   private final DSLContext database;
@@ -215,15 +215,17 @@ public class CorpusRepositoryAdapter implements CorpusRepository {
         .set(OPENING, provision.opening())
         .set(SEARCH_TEXT, entry.map(SearchEntry::text).orElse(null))
         .set(
-            EMBEDDING,
+            EMBEDDINGS,
             field(
-                "CAST(? AS public.vector)",
+                "CAST(? AS public.vector[])",
                 String.class,
-                entry
-                    .map(SearchEntry::embedding)
-                    .map(Embedding::values)
-                    .map(Object::toString)
-                    .orElse(null)));
+                entry.map(CorpusRepositoryAdapter::vectorsOf).orElse(null)));
+  }
+
+  private static String vectorsOf(SearchEntry entry) {
+    return entry.embeddings().stream()
+        .map(embedding -> "\"%s\"".formatted(embedding.values()))
+        .collect(joining(",", "{", "}"));
   }
 
   private static ActDetails details(Record row) {

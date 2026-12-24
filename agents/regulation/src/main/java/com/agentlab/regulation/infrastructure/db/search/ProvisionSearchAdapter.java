@@ -25,12 +25,13 @@ public class ProvisionSearchAdapter implements ProvisionSearch {
         SELECT CAST(? AS public.vector) AS embedding,
                tsvector_to_array(to_tsvector('english', ?)) AS terms
       ), candidate AS (
-        SELECT address, embedding, words
+        SELECT address, embeddings, words
         FROM regulation.provision
-        WHERE embedding IS NOT NULL AND (cardinality(CAST(? AS text[])) = 0 OR act = ANY (?))
+        WHERE embeddings IS NOT NULL AND (cardinality(CAST(? AS text[])) = 0 OR act = ANY (?))
       ), by_meaning AS (
-        SELECT address, row_number() OVER (ORDER BY c.embedding OPERATOR(public.<=>) q.embedding, address) AS place
-        FROM candidate c, question q
+        SELECT address, row_number() OVER (ORDER BY min(piece OPERATOR(public.<=>) q.embedding), address) AS place
+        FROM candidate c, question q, unnest(c.embeddings) piece
+        GROUP BY address
         ORDER BY place
         LIMIT 20
       ), occurrence AS (

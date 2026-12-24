@@ -62,12 +62,48 @@ class CorpusHandlerTest {
         .replaceUnlessStored(
             assertArg(hash ->
                 assertThat(hash)
-                    .isEqualTo("files a hash, search texts 1, embedding model a model")),
+                    .isEqualTo("files a hash, search texts 2, embedding model a model")),
             read.capture());
     assertThat(read.getValue().get())
         .containsExactly(
             new SearchableAct(
-                act, Map.of(act.provisions().get(1).address(), new SearchEntry(text, embedding))));
+                act,
+                Map.of(
+                    act.provisions().get(1).address(), new SearchEntry(text, List.of(embedding)))));
+  }
+
+  @Test
+  void shouldGiveALongTextTheVectorOfEachOfItsPieces() {
+    // given
+    var act = act("lamps");
+    var first = new Embedding(List.of(1f, 0f));
+    var second = new Embedding(List.of(0f, 1f));
+    given(files.read()).willReturn(List.of(act));
+    given(files.hash()).willReturn("a hash");
+    given(embedder.version()).willReturn("a model");
+    given(embedder.fits("Scope\nText of lamps:1(1)")).willReturn(false);
+    given(embedder.fits("Scope\nText of")).willReturn(true);
+    given(embedder.fits("Scope\nlamps:1(1)")).willReturn(true);
+    given(embedder.embedProvisions(List.of("Scope\nText of", "Scope\nlamps:1(1)")))
+        .willReturn(List.of(first, second));
+
+    // when
+    handler.load();
+
+    // then
+    ArgumentCaptor<Supplier<List<SearchableAct>>> read = ArgumentCaptor.captor();
+    then(repository)
+        .should()
+        .replaceUnlessStored(
+            assertArg(hash ->
+                assertThat(hash)
+                    .isEqualTo("files a hash, search texts 2, embedding model a model")),
+            read.capture());
+    assertThat(read.getValue().get().getFirst().entries())
+        .containsExactly(
+            Map.entry(
+                act.provisions().get(1).address(),
+                new SearchEntry("Scope\nText of lamps:1(1)", List.of(first, second))));
   }
 
   @Test

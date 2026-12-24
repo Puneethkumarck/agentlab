@@ -11,6 +11,7 @@ A reference is one place in a provision's own text that names another provision,
 | MiCA | 1073 | 870 | 38 | 151 | 10 | 4 | 53 |
 | E-Money Directive | 133 | 64 | 11 | 48 | 0 | 10 | 4 |
 | GENIUS Act | 306 | 204 | 0 | 82 | 0 | 20 | 39 |
+| Payment Services Act | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 ## Not understood
 

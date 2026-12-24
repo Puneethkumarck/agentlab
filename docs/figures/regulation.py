@@ -7,8 +7,8 @@ IMAGES = "agents/regulation/docs/images/"
 
 STORIES = {
     "basics": (
-        (rows("book:outside:Act", "flag:outside:MiCA", "flag:outside:E-Money Directive", "flag:outside:GENIUS Act"),
-         'One law in one dated version. The agent holds three, as unchanged official files.', '', 'Act'),
+        (rows("book:outside:Act", "flag:outside:MiCA", "flag:outside:E-Money Directive", "flag:outside:GENIUS Act", "flag:outside:Japan's act"),
+         'One law in one dated version. The agent holds four, as unchanged official files.', '', 'Act'),
         (rows("doc:data:Provision", "doc:plain:article", "doc:plain:paragraph", "doc:plain:point"),
          'One piece of an act that has an address of its own. A piece can hold smaller ones.', '', 'Provision'),
         (note("tag:data:Address", "mica:49(6)", "data"),
@@ -43,7 +43,7 @@ STORIES = {
          'The other article allows fees when the issuer is in trouble. An answer without it would be only half true.', ''),
     ),
     "how-built": (
-        (arrow("book:outside:Official file", "read by code", "layers:agent:2,633 provisions"),
+        (arrow("book:outside:Official file", "read by code", "layers:agent:3,764 provisions"),
          'Code cuts the acts along their own articles and points. No model took part.', ''),
         (rows("link:agent:Along the way", "link:agent:references", "pencil:agent:defined terms"),
          'It also reads which provision names which, and what each act defines.', ''),
@@ -122,7 +122,7 @@ STORIES = {
 
 
 def picture_map(path):
-    f = Figure(path, 1000, 715, "A map of the agent: the question, the loop of lookups, the three acts it holds, the "
+    f = Figure(path, 1000, 715, "A map of the agent: the question, the loop of lookups, the four acts it holds, the "
                                 "checked answer, and the outside world")
     f.stroke([(14, 228), (622, 228), (622, 548), (240, 548)], MUTED, 2.4, "2 9")
 
@@ -135,7 +135,7 @@ def picture_map(path):
          ("shield:safety:Guards", "gauge:safety:10 steps", "clock:safety:2 minutes"))
     area(f, 20, 250, 580, 278, "agent", "Look it up, as often as needed",
          ("lens:agent:Search", "doc:agent:Read", "link:agent:Follow", "pencil:agent:Define"),
-         ("book:data:MiCA", "book:data:Directive", "book:data:GENIUS", "database:data:Postgres"))
+         ("book:data:MiCA", "book:data:Directive", "book:data:GENIUS", "book:data:Japan", "database:data:Postgres"))
     area(f, 640, 250, 340, 278, "agent", "The answer", ("bubble:agent:Claims", "tag:data:Provisions"),
          ("check:safety:Checked", "cross:fail:Not found"))
     world(f, "brain:Claude", "book:EUR-Lex", "book:govinfo")

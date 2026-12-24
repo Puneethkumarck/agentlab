@@ -105,6 +105,9 @@ public final class ProvisionText {
   }
 
   private static List<Piece> pieces(HeldProvision provision, List<ProvisionText> children) {
+    if (children.size() == 1 && provision.text().equals(children.getFirst().text())) {
+      return List.of(new Below("", children.getFirst()));
+    }
     var lines = List.of(provision.text().split("\n", -1));
     var pieces = new ArrayList<Piece>();
     var next = 0;
@@ -131,9 +134,9 @@ public final class ProvisionText {
     if (end > lines.size()) {
       return Optional.empty();
     }
-    var number = NUMBER.matcher(lines.get(at));
-    return number.lookingAt()
-            && String.join("\n", lines.subList(at, end)).equals(number.group() + child.text())
+    var text = String.join("\n", lines.subList(at, end));
+    var number = NUMBER.matcher(text);
+    return number.lookingAt() && text.equals(number.group() + child.text())
         ? Optional.of(number.group())
         : Optional.empty();
   }

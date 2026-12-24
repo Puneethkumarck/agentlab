@@ -66,6 +66,48 @@ class RealActsIntegrationTest extends RegulationIntegrationTest {
         .contains(section);
   }
 
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "Who may issue electronic payment instruments?|62-3",
+        "What is an electronic payment instrument?|2",
+        "What must an advertisement for cryptoasset exchange services say?|63-9-2",
+      })
+  void shouldFindOnlyJapaneseLawWhenTheSearchIsLimitedToIt(String words, String article) {
+    // when
+    var found = handler.search(new SearchQuery(words, List.of("psa"), 5));
+
+    // then
+    assertThat(found)
+        .hasSize(5)
+        .allMatch(result -> result.pinpoint().startsWith("Payment Services Act Art. "))
+        .allMatch(result -> result.jurisdiction().equals("Japan"))
+        .extracting(result -> result.address().article())
+        .contains(article);
+  }
+
+  @Test
+  void shouldFindAParagraphByTheMeaningOfTheLastRowOfItsLongTable() {
+    // given
+    var words =
+        "In Article 108, item (i), type I funds transfer service is read as fund transfer"
+            + " transactions in specified funds transfer services";
+
+    // when
+    var found = handler.search(new SearchQuery(words, List.of("psa"), 20));
+
+    // then
+    assertThat(found)
+        .filteredOn(result -> result.address().toString().equals("psa:37-2(2)"))
+        .singleElement()
+        .satisfies(result -> {
+          assertThat(result.meaningRank()).isNotNull();
+          assertThat(result.text().lines().toList().getLast())
+              .startsWith("| Article 108, item (i) |");
+        });
+  }
+
   @Test
   void shouldFindWhereTheGeniusActNamesItsOwnProvision() {
     // when
@@ -95,7 +137,7 @@ class RealActsIntegrationTest extends RegulationIntegrationTest {
         dsl.fetchSingle(
                 """
                 SELECT address FROM regulation.provision
-                WHERE embedding IS NOT NULL ORDER BY length(text) DESC LIMIT 1
+                WHERE embeddings IS NOT NULL ORDER BY length(text) DESC LIMIT 1
                 """)
             .get("address", String.class);
 

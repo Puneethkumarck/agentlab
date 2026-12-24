@@ -27,15 +27,15 @@ All the acts together, as files kept unchanged from their publisher, with their 
 _Avoid_: knowledge base, dataset, library
 
 **Provision**:
-One addressable piece of an act: an article, a paragraph or a point of an EU act; a section, subsection, paragraph, subparagraph, clause, subclause or item of a US act. A provision sits inside the one above it, up to its act. Recitals are not held.
+One addressable piece of an act: an article, a paragraph or a point of an EU act; a section, subsection, paragraph, subparagraph, clause, subclause or item of a US act; an article, a paragraph, an item or a sub-item of a Japanese act. A provision sits inside the one above it, up to its act. Recitals are not held.
 _Avoid_: chunk, passage, node
 
 **Division**:
-A numbered part of an act that groups articles: a title, or a chapter of a title. The law refers to divisions as a whole ("this Title"), so a reference can lead to one. It has no text of its own.
+A numbered part of an act that groups articles: a title, or a chapter of a title; in a Japanese act a chapter, or a section of a chapter. The law refers to divisions as a whole ("this Title"), so a reference can lead to one. It has no text of its own.
 _Avoid_: section (a US act's word for an article), group
 
 **Pinpoint**:
-The written address of a provision, such as "MiCA Art. 36(1)(a)" or "GENIUS Act § 4(a)(1)". Code writes it, never the model.
+The written address of a provision, such as "MiCA Art. 36(1)(a)", "GENIUS Act § 4(a)(1)" or "Payment Services Act Art. 62-3(1)". Code writes it, never the model.
 _Avoid_: reference, link, citation (a citation points at a provision; the pinpoint is how it reads)
 
 **Reference**:

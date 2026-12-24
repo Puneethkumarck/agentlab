@@ -21,6 +21,7 @@ import com.agentlab.regulation.domain.search.SearchQuery;
 import com.agentlab.regulation.domain.search.SearchResult;
 import com.agentlab.regulation.domain.search.SearchableAct;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -57,13 +58,13 @@ class ProvisionSearchIntegrationTest extends RegulationIntegrationTest {
                 written(GLASS, ARTICLE, "glass", "glass"),
                 written(UNSEARCHED, ARTICLE, "oil", "oil")),
             Map.of(
-                OIL, new SearchEntry("Keepers store oil", atAngle(5)),
-                WICK, new SearchEntry("Keepers trim the wick", atAngle(10)),
-                GLASS, new SearchEntry("Glass is cleaned", atAngle(20))));
+                OIL, new SearchEntry("Keepers store oil", List.of(atAngle(5))),
+                WICK, new SearchEntry("Keepers trim the wick", List.of(atAngle(10))),
+                GLASS, new SearchEntry("Glass is cleaned", List.of(atAngle(20)))));
     var bells =
         new SearchableAct(
             actOf("bells", written(BRONZE, ARTICLE, "bronze", "bronze")),
-            Map.of(BRONZE, new SearchEntry("Bells are bronze", atAngle(20))));
+            Map.of(BRONZE, new SearchEntry("Bells are bronze", List.of(atAngle(20)))));
     sql.execute("DELETE FROM regulation.corpus");
     repository.replaceUnlessStored("by hand", () -> List.of(lamps, bells));
   }
@@ -115,6 +116,25 @@ class ProvisionSearchIntegrationTest extends RegulationIntegrationTest {
   }
 
   @Test
+  void shouldRankAProvisionOnceByTheClosestOfItsPieces() {
+    // given
+    var harbour = provisionsAt("harbour", 2);
+    var entries = new HashMap<>(harbour.entries());
+    var inPieces = ProvisionAddress.ofArticle("harbour", "2");
+    entries.put(inPieces, new SearchEntry("glass", List.of(atAngle(80), atAngle(0), atAngle(60))));
+    repository.replaceUnlessStored(
+        "in pieces", () -> List.of(new SearchableAct(harbour.act(), entries)));
+
+    // when
+    var found = provisions.search(new SearchQuery("quay", List.of("harbour"), 5), atAngle(0));
+
+    // then
+    assertThat(found)
+        .extracting(SearchResult::address, SearchResult::meaningRank)
+        .containsExactly(tuple(inPieces, 1), tuple(ProvisionAddress.ofArticle("harbour", "1"), 2));
+  }
+
+  @Test
   void shouldRankEqualDistancesByAddress() {
     // when
     var found = provisions.search(new SearchQuery("the", List.of(), 20), atAngle(20));
@@ -154,7 +174,7 @@ class ProvisionSearchIntegrationTest extends RegulationIntegrationTest {
     var words =
         new SearchableAct(
             actOf("words", written(byWordsOnly, ARTICLE, "oil", "oil")),
-            Map.of(byWordsOnly, new SearchEntry("Keepers store oil", atAngle(90))));
+            Map.of(byWordsOnly, new SearchEntry("Keepers store oil", List.of(atAngle(90)))));
     repository.replaceUnlessStored("tie", () -> List.of(words, provisionsAt("meaning", 20)));
 
     // when

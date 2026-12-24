@@ -61,8 +61,7 @@ class CorpusFolderAdapter implements CorpusFiles {
   }
 
   private Act act(Manifest.Entry entry) {
-    var file = new String(unchangedBytes(entry), UTF_8);
-    return readerOf(entry.format()).read(mapper.toDetails(entry), file);
+    return readerOf(entry.format()).read(mapper.toDetails(entry), unchangedBytes(entry));
   }
 
   private ActReader readerOf(ActFormat format) {

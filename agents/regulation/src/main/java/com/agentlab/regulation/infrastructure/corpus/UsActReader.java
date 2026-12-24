@@ -1,5 +1,7 @@
 package com.agentlab.regulation.infrastructure.corpus;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
 import com.agentlab.regulation.domain.corpus.Act;
 import com.agentlab.regulation.domain.corpus.ActDetails;
 import com.agentlab.regulation.domain.corpus.ActFormat;
@@ -25,8 +27,8 @@ class UsActReader implements ActReader {
   }
 
   @Override
-  public Act read(ActDetails details, String file) {
-    var parsed = new UsActParser(details.key()).parse(file);
+  public Act read(ActDetails details, byte[] file) {
+    var parsed = new UsActParser(details.key()).parse(new String(file, UTF_8));
     var references = new UsReferenceReader(details.shortName(), parsed).read();
     return new Act(
         details,

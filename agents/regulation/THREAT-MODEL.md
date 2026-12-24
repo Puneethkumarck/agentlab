@@ -4,7 +4,7 @@ Agent 4 answers one question about the law from the acts it holds. This page cov
 
 ## Assets and trust boundaries
 
-- **Untrusted in:** the question, and the text of the law, which is treated as data although a person chose the files. The US act is XML that names a schema and a style sheet; the parser fetches neither and resolves no external entity.
+- **Untrusted in:** the question, and the text of the law, which is treated as data although a person chose the files. The US act is XML that names a schema and a style sheet; the parser fetches neither and resolves no external entity. Japan's act is a Word file, of which only the text is read, and a file with an element that is not known is refused.
 - **Trusted:** the system prompt, the tool definitions, configuration, and the code that checks citations and writes the reply.
 - **The browser:** the web page sends only what a person types or chooses, and only to the agent. What comes back, the law, the model's words and an error, is untrusted text to the page. Other sites open in the same browser are outside the boundary.
 - **Out:** the HTTP response, logs, traces, metrics and the audit log.

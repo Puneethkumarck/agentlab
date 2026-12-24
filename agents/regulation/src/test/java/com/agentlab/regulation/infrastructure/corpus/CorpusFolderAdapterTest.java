@@ -102,6 +102,7 @@ class CorpusFolderAdapterTest {
     // given
     var hashed =
         "parser CONSOLIDATED_EU_ACT 3\nparser US_PUBLIC_LAW 1\n"
+            + "parser JAPANESE_ACT_IN_ENGLISH 1\n"
             + Files.readString(folder.resolve("manifest.json"));
     var expected =
         HexFormat.of()
@@ -210,7 +211,7 @@ class CorpusFolderAdapterTest {
   }
 
   @Test
-  void shouldHoldTheThreeActsInTheDefaultFolder() {
+  void shouldHoldTheFourActsInTheDefaultFolder() {
     // given
     var defaults = CorpusFolders.reading(Path.of("corpus"));
 
@@ -226,7 +227,8 @@ class CorpusFolderAdapterTest {
         .containsExactly(
             tuple("02023R1114-20240109", LocalDate.parse("2024-01-09"), "European Union"),
             tuple("02009L0110-20180113", LocalDate.parse("2018-01-13"), "European Union"),
-            tuple("Public Law 119-27", LocalDate.parse("2025-07-18"), "United States"));
+            tuple("Public Law 119-27", LocalDate.parse("2025-07-18"), "United States"),
+            tuple("Act No. 59 of 2009", LocalDate.parse("2023-06-01"), "Japan"));
   }
 
   @Test
@@ -242,6 +244,12 @@ class CorpusFolderAdapterTest {
         .satisfiesExactly(
             mica -> assertThat(mica).contains("no legal effect", "Official Journal", "authentic"),
             directive -> assertThat(directive).isEqualTo(notices.getFirst()),
-            genius -> assertThat(genius).contains("as enacted", "without later amendments"));
+            genius -> assertThat(genius).contains("as enacted", "without later amendments"),
+            japan ->
+                assertThat(japan)
+                    .contains(
+                        "reference translation",
+                        "Only the Japanese original has legal effect",
+                        "Supplementary provisions"));
   }
 }

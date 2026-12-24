@@ -208,7 +208,7 @@ class UsActReaderTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("unreadable")
-  void shouldRefuseAFileItCannotReadWhole(String reason, String file, String place) {
+  void shouldRefuseAFileItCannotReadWhole(String reason, byte[] file, String place) {
     // when
     var thrown = catchThrowable(() -> reader.read(details(), file));
 

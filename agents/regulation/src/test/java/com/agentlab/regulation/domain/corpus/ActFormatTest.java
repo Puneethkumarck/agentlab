@@ -15,6 +15,7 @@ class ActFormatTest {
         "CONSOLIDATED_EU_ACT|MiCA|mica:110a|MiCA Art. 110a",
         "US_PUBLIC_LAW|GENIUS Act|genius:4(a)(1)|GENIUS Act § 4(a)(1)",
         "US_PUBLIC_LAW|GENIUS Act|genius:20|GENIUS Act § 20",
+        "JAPANESE_ACT_IN_ENGLISH|Payment Services Act|psa:62-3(1)(i)|Payment Services Act Art. 62-3(1)(i)",
       })
   void shouldWriteAPinpointAsTheLawDoes(
       ActFormat format, String shortName, String address, String expected) {

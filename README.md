@@ -15,7 +15,7 @@ It is a learning project, built the way you would build for production. It is fo
 | Get a fact, the weather or an exchange rate, with its source | [Research assistant](agents/research/README.md) |
 | Read a day of stablecoin news as a short digest, on request or daily in a Slack channel | [Stablecoin news desk](agents/newsdesk/README.md) |
 | Let your team ask questions about its GitHub repository in Slack | [Team Slack agent](agents/repodesk/README.md) |
-| Ask what EU or US stablecoin law says, with the exact provision, on a web page or over HTTP | [Regulation assistant](agents/regulation/README.md) |
+| Ask what the stablecoin law of the EU, the US or Japan says, with the exact provision, on a web page or over HTTP | [Regulation assistant](agents/regulation/README.md) |
 | See what an agent did, how long it took and what it cost | [The dashboard](#see-what-happens) |
 
 **What every agent has in common:** hard limits on steps, tokens and time, sources for its answers, distrust of the text it reads, a trace of every run, and evals that measure how good it is.
@@ -47,7 +47,7 @@ Four are built and one partly. Who decides what happens next? **Each has its own
 | 1 | [Research assistant](agents/research/README.md) | Answers one factual question from Wikipedia, Open-Meteo and Frankfurter, with citations | `POST /v1/questions` | Built, with two interchangeable agent loops | [Its story](agents/research/README.md#the-story-in-pictures) |
 | 2 | [Stablecoin news desk](agents/newsdesk/README.md) | Turns one captured day of news feeds into a digest of stories about stablecoins and AI agents that handle money, and sends it to a Slack channel if you want | `POST /v1/digests`, Slack (`/digest` and a daily message) | All six variants built (`chain`, the default, `route`, `parallel`, `orchestrator-workers`, `evaluator-optimizer` and `baseline`) | [Its story](agents/newsdesk/README.md#the-story-in-pictures) |
 | 3 | [Team Slack agent](agents/repodesk/README.md) | Answers a team's questions in Slack threads from its GitHub repository, with links to the sources | Slack (Socket Mode) | Built; see its [go-live checklist](agents/repodesk/docs/go-live.md) before use | [Its story](agents/repodesk/README.md#the-story-in-pictures) |
-| 4 | [Regulation assistant](agents/regulation/README.md) | Answers questions about stablecoin law and cites the exact provisions | [Web page](agents/regulation/README.md#open-the-page), `POST /v1/questions` | Built, with four variants compared, one of them on LangGraph4j; it holds MiCA, the E-Money Directive and the US GENIUS Act | [Its story](agents/regulation/README.md#the-story-in-pictures) |
+| 4 | [Regulation assistant](agents/regulation/README.md) | Answers questions about stablecoin law and cites the exact provisions | [Web page](agents/regulation/README.md#open-the-page), `POST /v1/questions` | Built, with four variants compared, one of them on LangGraph4j; it holds MiCA, the E-Money Directive, the US GENIUS Act and Japan's Payment Services Act | [Its story](agents/regulation/README.md#the-story-in-pictures) |
 | 5 | [Study coach](agents/coach/README.md) | Teaches a course on building AI agents over many sessions, and remembers the learner | `POST /v1/learners/{learner}/sessions` | Built; it passed all 21 of its eval scenarios | [Its story](agents/coach/README.md#the-story-in-pictures) |
 
 Eight more are planned, each with something new to learn.

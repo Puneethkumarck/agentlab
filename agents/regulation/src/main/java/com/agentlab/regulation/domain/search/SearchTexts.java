@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 
 public final class SearchTexts {
 
-  public static final int VERSION = 1;
+  public static final int VERSION = 2;
 
   private final Map<ProvisionAddress, List<Provision>> children;
   private final Predicate<String> fits;
@@ -55,10 +55,14 @@ public final class SearchTexts {
 
   private SearchText ownWords(Provision provision) {
     var own = searchText(provision, provision.ownText());
-    if (!fits.test(own.text())) {
-      throw ActMalformedException.tooLongToSearch(provision.address().toString());
-    }
-    return own;
+    return fits.test(own.text())
+        ? own
+        : new SearchText(own.address(), own.text(), piecesOf(provision));
+  }
+
+  private List<String> piecesOf(Provision provision) {
+    return TextPieces.of(provision.articleTitle(), provision.ownText(), fits)
+        .orElseThrow(() -> ActMalformedException.tooLongToSearch(provision.address().toString()));
   }
 
   private List<Provision> childrenOf(Provision provision) {
@@ -66,6 +70,6 @@ public final class SearchTexts {
   }
 
   private static SearchText searchText(Provision provision, String text) {
-    return new SearchText(provision.address(), provision.articleTitle() + "\n" + text);
+    return SearchText.whole(provision.address(), provision.articleTitle() + "\n" + text);
   }
 }
