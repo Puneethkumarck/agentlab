@@ -56,17 +56,18 @@ record AgentsOnDemand(String jar, HttpServer control, Map<String, OwnAgent> star
 
   private void startOne(HttpExchange exchange) throws Exception {
     var laws = exchange.getRequestURI().getPath();
-    if (!Set.of("/held", "/stored").contains(laws)) {
+    if (!Set.of("/held", "/stored", "/real").contains(laws)) {
       exchange.sendResponseHeaders(404, -1);
       return;
     }
     var held = laws.equals("/held");
+    var corpus = laws.equals("/real") ? AgentProgram.REAL_ACTS : AgentProgram.MADE_UP_ACTS;
     var database = SharedPostgres.newDatabase();
     var lock = lock(database);
     if (!held) {
       lock.close();
     }
-    var agent = new OwnAgent(AgentProgram.start(jar, database), lock);
+    var agent = new OwnAgent(AgentProgram.start(jar, database, corpus), lock);
     var path = "/" + UUID.randomUUID();
     started.put(path, agent);
     var address = agent.program().address().get(1, MINUTES).getBytes(UTF_8);

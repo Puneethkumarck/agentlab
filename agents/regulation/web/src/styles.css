@@ -2,8 +2,24 @@
 
 :root {
   color-scheme: light dark;
+  /* Leaves room for the outline of what is scrolled into view. */
+  scroll-padding: 0.5rem;
 }
 
 body {
-  @apply bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100;
+  @apply bg-white wrap-anywhere text-slate-900 dark:bg-slate-950 dark:text-slate-100;
+}
+
+:focus-visible {
+  @apply outline-3 outline-offset-2 outline-blue-700 outline-solid dark:outline-blue-300;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

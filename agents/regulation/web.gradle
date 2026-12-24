@@ -198,6 +198,7 @@ check('webBrowserTest', 'Opens the page of the built jar in a browser; needs Doc
   inputs.files(agentJar)
   inputs.files(launcherClasspath).withNormalizer(ClasspathNormalizer)
   inputs.dir('src/testFixtures/corpus').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.dir('corpus').withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('realActs')
   inputs.property('providerKeys', providerKeys)
   // Playwright hands its own environment on, so the command itself drops the keys. Each run proves
   // it with made-up ones: the launcher refuses to start when a key reaches it.

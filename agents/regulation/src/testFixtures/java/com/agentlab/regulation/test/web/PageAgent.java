@@ -19,7 +19,7 @@ public final class PageAgent {
         .parent()
         .ifPresent(starter -> Thread.ofVirtual().start(() -> endWith(starter)));
     var postgres = SharedPostgres.forThisProgram();
-    var agent = AgentProgram.start(args[0], postgres.database());
+    var agent = AgentProgram.start(args[0], postgres.database(), AgentProgram.MADE_UP_ACTS);
     var more = AgentsOnDemand.serve(args[0]);
     Runtime.getRuntime()
         .addShutdownHook(

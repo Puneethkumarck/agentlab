@@ -30,7 +30,10 @@ record AgentProgram(Process process, CompletableFuture<String> address) implemen
       """;
   private static final Pattern PORT = Pattern.compile("Tomcat started on port (\\d+)");
 
-  static AgentProgram start(String jar, TestDatabase database) throws IOException {
+  static final String MADE_UP_ACTS = "src/testFixtures/corpus";
+  static final String REAL_ACTS = "corpus";
+
+  static AgentProgram start(String jar, TestDatabase database, String corpus) throws IOException {
     var command =
         Stream.of(
                 Stream.of(
@@ -44,7 +47,7 @@ record AgentProgram(Process process, CompletableFuture<String> address) implemen
                     jar,
                     "--server.port=0",
                     "--server.address=127.0.0.1",
-                    "--regulation.corpus.directory=src/testFixtures/corpus",
+                    "--regulation.corpus.directory=" + corpus,
                     "--management.otlp.metrics.export.enabled=false"),
                 Stream.of(ScriptedModel.settings()),
                 database.arguments())
