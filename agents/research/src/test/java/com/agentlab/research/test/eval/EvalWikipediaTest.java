@@ -22,7 +22,8 @@ class EvalWikipediaTest {
 
   private static final String USER_AGENT = "AgentLabResearchBot/0.1 (https://example.org)";
 
-  private final WireMockServer upstream = new WireMockServer(options().dynamicPort());
+  private final WireMockServer upstream =
+      new WireMockServer(options().dynamicPort().bindAddress("127.0.0.1"));
   private final HttpClient http = HttpClient.newHttpClient();
   private EvalWikipedia wikipedia;
 

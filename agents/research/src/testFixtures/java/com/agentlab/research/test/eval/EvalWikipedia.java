@@ -52,7 +52,9 @@ public final class EvalWikipedia implements AutoCloseable {
   }
 
   static EvalWikipedia proxying(String upstream) {
-    var server = new WireMockServer(options().dynamicPort().preserveUserAgentProxyHeader(true));
+    var server =
+        new WireMockServer(
+            options().dynamicPort().bindAddress("127.0.0.1").preserveUserAgentProxyHeader(true));
     server.start();
     server.stubFor(
         any(urlPathMatching(WikipediaStubs.BASE_PATH + "/.*"))
@@ -69,7 +71,7 @@ public final class EvalWikipedia implements AutoCloseable {
   }
 
   public String baseUrl() {
-    return server.baseUrl() + WikipediaStubs.BASE_PATH;
+    return "http://127.0.0.1:" + server.port() + WikipediaStubs.BASE_PATH;
   }
 
   public void apply(@Nullable String fixture) {
