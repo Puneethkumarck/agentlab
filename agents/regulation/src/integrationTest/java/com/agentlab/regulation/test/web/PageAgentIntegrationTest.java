@@ -40,4 +40,30 @@ class PageAgentIntegrationTest {
         .contains("unset NVIDIA_API_KEY")
         .doesNotContain("made-up-value", "testcontainers", "READY");
   }
+
+  @Test
+  @Timeout(value = 2, unit = TimeUnit.MINUTES)
+  void shouldEndWithAnErrorWhenItCannotStart(@TempDir Path folder) throws Exception {
+    // given
+    var program =
+        new ProcessBuilder(
+                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-Dsample-answer=true",
+                "-cp",
+                System.getProperty("java.class.path"),
+                PageAgent.class.getName(),
+                "no-such.jar")
+            .redirectErrorStream(true)
+            .redirectOutput(folder.resolve("printed.txt").toFile());
+    program.environment().remove("DOCKER_HOST");
+    var started = program.start();
+
+    // when
+    var ended = started.waitFor(1, TimeUnit.MINUTES);
+
+    // then
+    started.destroyForcibly();
+    assertThat(ended).isTrue();
+    assertThat(started.exitValue()).isEqualTo(1);
+  }
 }

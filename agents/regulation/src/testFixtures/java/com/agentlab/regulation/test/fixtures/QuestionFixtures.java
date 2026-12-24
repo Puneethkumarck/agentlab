@@ -42,6 +42,12 @@ public final class QuestionFixtures {
           "lantern:3(1)(a)",
           "Lantern Regulation Art. 3(1)(a)",
           "test each paper lantern before its sale;");
+  public static final CitationResponse RECORD_CITED =
+      new CitationResponse(
+          "lantern:3(1)(b)",
+          "Lantern Regulation Art. 3(1)(b)",
+          "keep a record that shows:\n(i) the date of the test; and\n(ii) the name of the person who"
+              + " tested it.");
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final String NOTICE =
