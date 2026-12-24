@@ -113,7 +113,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 
 ### The README drawings are generated: change `docs/figures/*.py`, never the SVG
 
-#239, 2026-12-22. The words in the drawings are outlined letters, so a search for text in the SVG files finds only the `aria-label`. The run edited six drawings by hand, and the next redraw would have brought the old words back. Change the module's file in `docs/figures/` and run `draw.py` with the Patrick Hand font, as its docstring says; an unchanged figure comes out byte for byte the same. Not a check because redrawing needs `uv` and a font that is not in the repository.
+#239, 2026-12-22. The words in the drawings are outlined letters, so a search for text in the SVG files finds only the `aria-label`. The run edited six drawings by hand, and the next redraw would have brought the old words back. Change the module's file in `docs/figures/` and run `draw.py` with the Patrick Hand font, as its docstring says; an unchanged figure comes out byte for byte the same. Without the font (#383), the committed SVGs hold every letter's outline and, in the `x` offsets, its width: a stand-in font built from them is right once all figures redraw unchanged. Not a check because redrawing needs `uv` and a font that is not in the repository.
 
 ### A clause added to a prompt rule needs an eval item that only this clause decides
 
