@@ -345,6 +345,13 @@ One command SHALL start a development server for the page that passes API calls 
 - **WHEN** the free agent finds no Docker
 - **THEN** it says so and ends with an error
 
+### Requirement: The page's tools are kept up to date
+The tool that updates the repository's other dependencies SHALL also update the page's packages, its Node and its pnpm, with pnpm's checksum for each platform.
+
+#### Scenario: New release of pnpm
+- **WHEN** a newer pnpm is old enough to be taken
+- **THEN** the update names it and its checksum for each platform the build knows
+
 ### Requirement: The README shows the page
 The assistant's README SHALL show the page with pictures of an answer beside the law, made with the made-up act, and SHALL say how to open it, what a question costs and how to work on it. The main README SHALL name the page.
 
