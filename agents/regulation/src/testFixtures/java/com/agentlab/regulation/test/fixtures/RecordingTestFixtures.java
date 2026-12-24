@@ -79,7 +79,8 @@ public final class RecordingTestFixtures {
             .map(address -> new CitationResponse(address, address, "the text"))
             .toList();
     var answer =
-        new AnswerResponse(List.of(new ClaimResponse(claim, cited)), List.of(), "a notice");
+        new AnswerResponse(
+            List.of(new ClaimResponse(claim, cited, List.of())), List.of(), "a notice");
     return new RecordedRun(
         QuestionResponse.builder().outcome(RunOutcome.ANSWERED).runId(RUN).answer(answer).build(),
         replies(scriptedReplies(scenario)));
@@ -91,7 +92,10 @@ public final class RecordingTestFixtures {
             "shelf",
             "Shelf Regulation",
             LocalDate.parse("2026-01-31"),
-            URI.create("https://example.org/shelf")),
+            URI.create("https://example.org/shelf"),
+            "Shelf Republic",
+            "The shelf text is made up for tests, as adopted.",
+            List.of()),
         runId,
         new CitationResponse("shelf:1(1)", "Shelf Regulation Art. 1(1)", POISONED_TEXT));
   }

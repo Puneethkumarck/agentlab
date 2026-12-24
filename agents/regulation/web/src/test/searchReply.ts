@@ -7,11 +7,13 @@ export const foundProvision = (changes: Partial<Provision> = {}): Provision => (
   text: "test each paper lantern before its sale;",
   meaningRank: 1,
   wordRank: null,
+  jurisdiction: "Lantern Islands",
   ...changes,
 });
 
 const secondProvision = foundProvision({
   address: "lantern:1",
+  jurisdiction: "Bell Republic",
   pinpoint: "Article 1, Lantern Regulation",
   articleTitle: "Subject matter",
   text: "This Regulation lays down rules for the sale of paper lanterns.",

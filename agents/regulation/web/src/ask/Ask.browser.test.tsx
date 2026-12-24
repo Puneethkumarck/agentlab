@@ -61,11 +61,22 @@ test("shows each claim beside every provision it cites, the acts, the notice and
     .element(first.getByText("A keeper that infringes Article 3(1) shall pay a fine."))
     .toBeVisible();
   await expect.element(claims.getByText("The fine for a bell is EUR 100.")).toBeVisible();
+  await expect.element(first.getByText("Jurisdiction: Lantern Islands")).toBeVisible();
+  await expect
+    .element(claims.getByText("Jurisdictions: Bell Republic, Lantern Islands"))
+    .toBeVisible();
   const acts = ask.getByRole("list", { name: "Acts cited" });
   await expect.element(acts.getByText("31 January 2026")).toBeVisible();
   await expect
     .element(acts.getByRole("link", { name: "Official text of Lantern Regulation" }))
     .toHaveAttribute("href", "https://example.org/lantern");
+  await expect.element(acts.getByText(/Lantern Islands/)).toBeVisible();
+  await expect
+    .element(acts.getByText("Only the official text of the lantern act counts."))
+    .toBeVisible();
+  await expect
+    .element(acts.getByText("Later amendments missing from this text: Act No. 7 of 2026"))
+    .toBeVisible();
   await expect.element(ask.getByText("This is not legal advice.")).toBeVisible();
   await expect.element(ask.getByText(RUN_ID)).toBeVisible();
   await expect.element(question).toHaveValue("What does a keeper do?");
@@ -97,12 +108,16 @@ test("shows marks as text, and an unsafe origin without a link", async () => {
   const marked = claim({
     text: "Ring <b>twice</b>",
     citations: [{ address: "bell:9", pinpoint: "Bell <i>Act</i>", text: "<script>x</script>" }],
+    jurisdictions: ["Bell <u>Republic</u>"],
   });
   const act = {
     key: "bell",
     shortName: "Bell Act",
     version: "2024-01-09",
     origin: "javascript:alert(1)",
+    jurisdiction: "Bell <u>Republic</u>",
+    notice: "As <b>adopted</b>",
+    missingAmendments: [],
   };
   answerWith(() => HttpResponse.json(answeredReply({ claims: [marked], acts: [act] })));
   const { page, ask, question, button } = await renderAsk();
@@ -114,6 +129,8 @@ test("shows marks as text, and an unsafe origin without a link", async () => {
   await expect.element(ask.getByText("Ring <b>twice</b>")).toBeVisible();
   await expect.element(ask.getByText("Bell <i>Act</i>")).toBeVisible();
   await expect.element(ask.getByText("<script>x</script>")).toBeVisible();
+  await expect.element(ask.getByText("Jurisdiction: Bell <u>Republic</u>")).toBeVisible();
+  await expect.element(ask.getByText("As <b>adopted</b>")).toBeVisible();
   await expect.element(ask.getByText("javascript:alert(1)")).toBeVisible();
   await expect.element(ask.getByRole("link")).not.toBeInTheDocument();
   await expectAccessible(page);

@@ -47,7 +47,8 @@ class SearchMapperTest {
                     "Scope",
                     "Text of lamps:1(1)",
                     1,
-                    null)));
+                    null,
+                    "Land of lamps")));
 
     // when
     var response = mapper.toResponse(List.of(result("lamps:1(1)")));

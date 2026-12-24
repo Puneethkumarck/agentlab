@@ -402,7 +402,7 @@ curl -s localhost:8083/v1/questions -H 'Content-Type: application/json' \
   -d '{"question":"Can e-money token holders earn interest?"}'
 ```
 
-The first reply lists each act with its version date, its origin and its number of provisions. The second is explained under [Search](#search), the third under [Ask a question](#ask-a-question). The first start takes some seconds longer than later ones, because it prepares the search.
+The first reply lists each act with its jurisdiction, its version date, its origin, its number of provisions and a notice that says what its text is worth. The second is explained under [Search](#search), the third under [Ask a question](#ask-a-question). The first start takes some seconds longer than later ones, because it prepares the search.
 
 Outside Docker, it needs Postgres (`docker compose up -d --wait postgres`) and then `./gradlew :agents:regulation:bootRun`.
 
@@ -417,13 +417,13 @@ The agent has no login, so keep its port on your own machine.
 
 ## Open the page
 
-The agent serves a web page at its own address: <http://localhost:8083> once it runs in Docker as under [Start it](#start-it). `bootRun` leaves the page out, because only the jar holds it. On the page you can ask a question and read each claim beside the words of the law, search the provisions, and see which acts the agent holds. It is made for one person on their own machine.
+The agent serves a web page at its own address: <http://localhost:8083> once it runs in Docker as under [Start it](#start-it). `bootRun` leaves the page out, because only the jar holds it. On the page you can ask a question and read each claim beside the words of the law, search the provisions, and see which acts the agent holds, grouped by jurisdiction. It is made for one person on their own machine.
 
 > **Each question costs money** when the agent has a key: about $0.04 on average. One click sends one question, and closing the page may not stop the cost. Searching and listing the acts are free.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/page-dark.png">
-  <img src="docs/images/page-light.png" width="820" alt="The page after a question: on the left the claim that a keeper tests each paper lantern before its sale, on the right the two provisions it cites, word for word. Below stand the act with its version, the notice that this is not legal advice, and the run's ID.">
+  <img src="docs/images/page-light.png" width="820" alt="The page after a question: on the left the claim that a keeper tests each paper lantern before its sale, on the right the two provisions it cites, word for word. Under the claim stands its jurisdiction. Below stand the act with its version, the amendment its text lacks and its notice, the notice that this is not legal advice, and the run's ID.">
 </picture>
 
 The picture shows the act made up for the tests, not a real law.
@@ -497,10 +497,18 @@ Following references into `mica:35(1)` also finds a provision that names only Ar
         "text": "An issuer of e-money tokens may not grant interest on them.",
         "citations": [
           { "address": "mica:50(1)", "pinpoint": "MiCA Art. 50(1)", "text": "Notwithstanding Article 12 of …" }
-        ]
+        ],
+        "jurisdictions": ["European Union"]
       }
     ],
-    "acts": [ { "key": "mica", "shortName": "MiCA", "version": "2024-01-09", "origin": "http://…" } ],
+    "acts": [
+      {
+        "key": "mica", "shortName": "MiCA", "version": "2024-01-09", "origin": "http://…",
+        "jurisdiction": "European Union",
+        "notice": "Consolidated EU texts are documentation and have no legal effect. …",
+        "missingAmendments": []
+      }
+    ],
     "notice": "This is not legal advice. …"
   },
   "missingPart": null,
@@ -508,7 +516,7 @@ Following references into `mica:35(1)` also finds a provision that names only Ar
 }
 ```
 
-The claims and `missingPart` are the model's words. Code writes the rest, so a citation always shows the text that is really in the law, and `outsideAct` is written as the law writes it.
+The claims and `missingPart` are the model's words. Code writes the rest, so a citation always shows the text that is really in the law, and `outsideAct` is written as the law writes it. Each claim names the jurisdictions whose law it cites. Each act cited brings its own notice, which says what its text is worth, and the later amendments the text lacks.
 
 **What it may cite.** Only a provision whose whole text the model was given during this question, before it answered. When it cites anything else, it is told so and may correct itself once. A second wrong answer is not returned; the run ends as `INVALID_ANSWER`. This proves that the model had the cited text, not that the claim is right: read the citation.
 
@@ -547,7 +555,7 @@ The command uses the same `DATABASE_*` settings as the agent, and the agent must
 
 ## Search
 
-`POST /v1/searches` takes `words` (at most 400 characters) and, optionally, `acts`, a list of at most 20 act keys such as `mica`. It returns up to 20 provisions, the best first. No model is called and nothing leaves your machine.
+`POST /v1/searches` takes `words` (at most 400 characters) and, optionally, `acts`, a list of at most 20 act keys such as `mica`. It returns up to 20 provisions, the best first, each with the jurisdiction of its act. No model is called and nothing leaves your machine.
 
 Each provision is found in two ways, and the two lists are merged:
 
@@ -690,11 +698,18 @@ A unit test fails when the committed report is out of date.
 
 ## The law it holds
 
-| Act | Official identifier | Version | Licence |
-| --- | --- | --- | --- |
-| MiCA, Regulation (EU) 2023/1114 | [CELEX 02023R1114-20240109](http://publications.europa.eu/resource/celex/02023R1114-20240109) | 2024-01-09 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| E-Money Directive, Directive 2009/110/EC | [CELEX 02009L0110-20180113](http://publications.europa.eu/resource/celex/02009L0110-20180113) | 2018-01-13 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| GENIUS Act, the Guiding and Establishing National Innovation for U.S. Stablecoins Act | [Public Law 119-27](https://www.govinfo.gov/content/pkg/PLAW-119publ27/uslm/PLAW-119publ27.xml) | 2025-07-18 | Public domain (17 U.S.C. 105) |
+| Act | Jurisdiction | Official identifier | Version | Licence |
+| --- | --- | --- | --- | --- |
+| MiCA, Regulation (EU) 2023/1114 | European Union | [CELEX 02023R1114-20240109](http://publications.europa.eu/resource/celex/02023R1114-20240109) | 2024-01-09 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| E-Money Directive, Directive 2009/110/EC | European Union | [CELEX 02009L0110-20180113](http://publications.europa.eu/resource/celex/02009L0110-20180113) | 2018-01-13 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| GENIUS Act, the Guiding and Establishing National Innovation for U.S. Stablecoins Act | United States | [Public Law 119-27](https://www.govinfo.gov/content/pkg/PLAW-119publ27/uslm/PLAW-119publ27.xml) | 2025-07-18 | Public domain (17 U.S.C. 105) |
+
+Each act brings its own notice, shown in the list of acts and with every answer that cites it:
+
+- **EU acts:** consolidated texts are documentation and have no legal effect. Only the acts published in the Official Journal of the European Union are authentic.
+- **US act:** it is shown as enacted, without later amendments.
+
+An act whose text is older than the law also names the amendments it lacks. None of these three does so today.
 
 **Attribution:** the EU acts are © European Union, 1998-2026, from [EUR-Lex](https://eur-lex.europa.eu), under CC BY 4.0. The US act comes from [govinfo](https://www.govinfo.gov) of the US Government Publishing Office. The files in [`corpus`](corpus) are unchanged. The agent cuts them into provisions and leaves out footnote marks, version markers, margin notes and page marks.
 
@@ -702,7 +717,7 @@ A unit test fails when the committed report is out of date.
 
 **When it is stored.** At the start, before the agent reports ready. Until then a question, a search and the list of acts get status 503 and [`AGL-REG-0203`](ERRORS.md#agl-reg-0203), so none is answered from missing or outdated laws. The agent compares a hash of the manifest, each parser's version, the way provisions are split for search and the embedding model with the stored one, and replaces everything in one transaction when they differ. A file whose SHA-256 is not the one in [`manifest.json`](corpus/manifest.json) stops the start.
 
-**To add or replace an act:** put the official file in `corpus`, add its entry to `manifest.json` with its SHA-256 (`shasum -a 256`) and its `format`, and raise the `VERSION` of the parser if that changed. There are two formats: `CONSOLIDATED_EU_ACT`, and `US_PUBLIC_LAW` for the USLM XML of a US public law from [govinfo](https://www.govinfo.gov). Consolidated EU acts come from the Publications Office:
+**To add or replace an act:** put the official file in `corpus`, add its entry to `manifest.json` with its SHA-256 (`shasum -a 256`), its `format`, its `jurisdiction`, a `notice` that says what the text is worth, and the `missingAmendments` that came after the text (`[]` when there are none), all required, and raise the `VERSION` of the parser if that changed. There are two formats: `CONSOLIDATED_EU_ACT`, and `US_PUBLIC_LAW` for the USLM XML of a US public law from [govinfo](https://www.govinfo.gov). Consolidated EU acts come from the Publications Office:
 
 ```sh
 curl -L -H 'Accept: application/xhtml+xml' -H 'Accept-Language: eng' \

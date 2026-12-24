@@ -1,5 +1,7 @@
 package com.agentlab.regulation.application.controller.mapper;
 
+import static java.util.stream.Collectors.joining;
+
 import com.agentlab.regulation.api.model.ActResponse;
 import com.agentlab.regulation.api.model.ActsResponse;
 import com.agentlab.regulation.domain.corpus.HeldAct;
@@ -12,13 +14,9 @@ import org.mapstruct.Mapping;
 @Mapper
 public interface ActMapper {
 
-  String NOTICE =
-      "Consolidated EU texts are documentation and have no legal effect. Only the acts published in"
-          + " the Official Journal of the European Union are authentic. US public laws are shown as enacted,"
-          + " without later amendments.";
-
   default ActsResponse toResponse(List<HeldAct> acts) {
-    return new ActsResponse(acts.stream().map(this::toResponse).toList(), NOTICE);
+    var notices = acts.stream().map(act -> act.details().notice()).distinct().collect(joining(" "));
+    return new ActsResponse(acts.stream().map(this::toResponse).toList(), notices);
   }
 
   @Mapping(target = ".", source = "details")

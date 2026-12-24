@@ -51,7 +51,8 @@ test("lets a screen reader jump between the views and to the answer", async () =
     "H2 Search the provisions",
     "H3 Article 3(1), point (a), Lantern Regulation",
     "H2 Acts",
-    "H3 Regulation on lanterns",
+    "H3 Lantern Islands",
+    "H4 Regulation on lanterns",
   ]);
   await expectAccessible(page);
 });
@@ -76,9 +77,23 @@ test.each([
       HttpResponse.json(
         answeredReply({
           claims: [
-            claim({ text: WIDE, citations: [{ address: "a", pinpoint: WIDE, text: WIDE }] }),
+            claim({
+              text: WIDE,
+              citations: [{ address: "a", pinpoint: WIDE, text: WIDE }],
+              jurisdictions: [WIDE],
+            }),
           ],
-          acts: [{ key: "a", shortName: WIDE, version: "2024-01-09", origin: WIDE }],
+          acts: [
+            {
+              key: "a",
+              shortName: WIDE,
+              version: "2024-01-09",
+              origin: WIDE,
+              jurisdiction: WIDE,
+              notice: WIDE,
+              missingAmendments: [WIDE],
+            },
+          ],
           notice: WIDE,
         }),
       ),
@@ -97,8 +112,21 @@ test.each([
 ])(
   "cuts nothing off at 320 pixels beside %s with words wider than the screen",
   async (_what, run) => {
-    const act = lanternAct({ shortName: WIDE, title: WIDE, identifier: WIDE, licence: WIDE });
-    const provision = foundProvision({ pinpoint: WIDE, articleTitle: WIDE, text: WIDE });
+    const act = lanternAct({
+      shortName: WIDE,
+      title: WIDE,
+      identifier: WIDE,
+      licence: WIDE,
+      jurisdiction: WIDE,
+      notice: WIDE,
+      missingAmendments: [WIDE],
+    });
+    const provision = foundProvision({
+      pinpoint: WIDE,
+      articleTitle: WIDE,
+      text: WIDE,
+      jurisdiction: WIDE,
+    });
     agent.use(
       http.get("/v1/acts", () => HttpResponse.json(actsReply([act]))),
       http.post("/v1/searches", () => HttpResponse.json(searchReply([provision]))),

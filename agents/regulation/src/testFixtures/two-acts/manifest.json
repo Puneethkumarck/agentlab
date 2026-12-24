@@ -8,6 +8,11 @@
       "version": "2026-01-31",
       "origin": "https://example.org/lantern",
       "licence": "Made up for tests",
+      "jurisdiction": "Lantern Islands",
+      "notice": "The lantern text is made up for tests and has no legal effect.",
+      "missingAmendments": [
+        "Act No. 7 of 2026 on lanterns"
+      ],
       "format": "CONSOLIDATED_EU_ACT",
       "file": "../corpus/lantern.xhtml",
       "sha256": "6a7bd603d9fad7a63ef52fc54a0aa5aa4fbcb095aeff7f219f748ad8fd02e2e5"
@@ -20,6 +25,9 @@
       "version": "2026-01-31",
       "origin": "https://example.org/bell",
       "licence": "Made up for tests",
+      "jurisdiction": "Bell Republic",
+      "notice": "The bell text is made up for tests, as adopted.",
+      "missingAmendments": [],
       "format": "CONSOLIDATED_EU_ACT",
       "file": "bell.xhtml",
       "sha256": "22e1ba89ed57bd3fc54c942fa55c1d24e7f8e53ede71aeea57bcfde880f11be3"

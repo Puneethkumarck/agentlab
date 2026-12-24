@@ -93,9 +93,11 @@ class ProvisionSearchIntegrationTest extends RegulationIntegrationTest {
     // then
     assertThat(found)
         .containsExactly(
-            new SearchResult(OIL, "The lamps act Art. 1", "Scope", "oil", 1, 1),
-            new SearchResult(WICK, "The lamps act Art. 2", "Scope", "wick", 2, null),
-            new SearchResult(GLASS, "The lamps act Art. 3", "Scope", "glass", 3, null));
+            new SearchResult(OIL, "The lamps act Art. 1", "Scope", "oil", 1, 1, "Land of lamps"),
+            new SearchResult(
+                WICK, "The lamps act Art. 2", "Scope", "wick", 2, null, "Land of lamps"),
+            new SearchResult(
+                GLASS, "The lamps act Art. 3", "Scope", "glass", 3, null, "Land of lamps"));
   }
 
   @Test
@@ -132,7 +134,8 @@ class ProvisionSearchIntegrationTest extends RegulationIntegrationTest {
     // then
     assertThat(found)
         .containsExactly(
-            new SearchResult(BRONZE, "The bells act Art. 1", "Scope", "bronze", 1, null));
+            new SearchResult(
+                BRONZE, "The bells act Art. 1", "Scope", "bronze", 1, null, "Land of bells"));
   }
 
   @Test

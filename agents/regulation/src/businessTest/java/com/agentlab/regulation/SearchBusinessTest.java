@@ -1,6 +1,7 @@
 package com.agentlab.regulation;
 
 import static com.agentlab.regulation.test.fixtures.ApiErrorFixtures.apiError;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.LANTERN_ISLANDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
@@ -35,6 +36,7 @@ class SearchBusinessTest extends BusinessTest {
             .text(
                 "A keeper that infringes Article 3(1), point (a), shall pay a fine of EUR 100.\n"
                     + "The fine is doubled for a second infringement.")
+            .jurisdiction(LANTERN_ISLANDS)
             .build();
 
     // when

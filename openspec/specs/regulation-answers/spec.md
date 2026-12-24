@@ -18,11 +18,23 @@ How a person asks the regulation assistant a question, what the model may look u
 - **THEN** the reply is status 400 with `AGL-REG-0200` and names the acts held, and no model was called
 
 ### Requirement: An answer cites provisions
-An answer SHALL hold one or more claims, each with its text and at least one citation. Code, not the model, SHALL write each citation's address, pinpoint and provision text, the short name, version date and origin of every cited act, and the notice that the answer is not legal advice.
+An answer SHALL hold one or more claims, each with its text and at least one citation. Code, not the model, SHALL write each citation's address, pinpoint and provision text, the short name, version date, origin, jurisdiction, notice and missing amendments of every cited act and of no other, the jurisdictions each claim is about, and the notice that the answer is not legal advice.
 
 #### Scenario: Answered
 - **WHEN** the model reads `lantern:3(1)(a)` and gives a claim that cites it
-- **THEN** the reply holds the claim, the pinpoint "Lantern Regulation Art. 3(1)(a)", the provision's text, the act's version date and the notice
+- **THEN** the reply holds the claim, the pinpoint "Lantern Regulation Art. 3(1)(a)", the provision's text, the act's version date, jurisdiction and notice, and the notice that this is not legal advice
+
+#### Scenario: Claim that rests on two jurisdictions
+- **WHEN** one claim cites acts of two jurisdictions and another claim cites one of them
+- **THEN** the first claim names both, each once, and the second only its own
+
+#### Scenario: Two acts held, one cited
+- **WHEN** the answer cites one of two acts held
+- **THEN** the reply holds the notice of that act only
+
+#### Scenario: Answer saved before
+- **WHEN** the ID of a run that was answered before acts had a jurisdiction is sent again
+- **THEN** the saved answer names the jurisdiction and the notice of each act it cites
 
 ### Requirement: Only what the model was given in full can be cited
 A citation SHALL be valid only when all of the provision's text was given to the model in this run, in a read, in a search result shown whole or with the question, before the reply that holds the answer. A shortened result, a provision only named, and the words above a provision SHALL NOT count. A provision inside one given whole SHALL count.

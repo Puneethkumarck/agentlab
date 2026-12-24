@@ -38,6 +38,7 @@ dependencies {
   testFixturesImplementation libs.langgraph4j.core
   testFixturesImplementation libs.langgraph4j.postgres.saver
   testFixturesImplementation libs.spring.boot.starter.jooq
+  testFixturesImplementation libs.spring.boot.starter.flyway
   testFixturesImplementation libs.opentelemetry.sdk.testing
   testFixturesImplementation libs.spring.boot.starter.webmvc
 }

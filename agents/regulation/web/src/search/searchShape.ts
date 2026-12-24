@@ -7,6 +7,7 @@ export const provisionShape = z.object({
   text: z.string(),
   meaningRank: z.int().nullish(),
   wordRank: z.int().nullish(),
+  jurisdiction: z.string(),
 });
 
 export const searchShape = z.object({ results: z.array(provisionShape) });

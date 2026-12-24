@@ -32,6 +32,7 @@ public final class SearchFixtures {
         .articleTitle("Scope")
         .text("Text of " + address)
         .meaningRank(1)
+        .jurisdiction("Land of lamps")
         .build();
   }
 

@@ -30,6 +30,7 @@ test("lists the provisions in the agent's order and announces their number", asy
   await expect
     .element(found.nth(0).getByRole("heading", { level: 3 }))
     .toHaveTextContent("Article 3(1), point (a), Lantern Regulation");
+  await expect.element(found.nth(0).getByText("Lantern Islands")).toBeVisible();
   await expect.element(found.nth(0).getByText("Duties of keepers")).toBeVisible();
   await expect
     .element(found.nth(0).getByText("test each paper lantern before its sale;"))
@@ -37,6 +38,7 @@ test("lists the provisions in the agent's order and announces their number", asy
   await expect
     .element(found.nth(1).getByRole("heading", { level: 3 }))
     .toHaveTextContent("Article 1, Lantern Regulation");
+  await expect.element(found.nth(1).getByText("Bell Republic")).toBeVisible();
   await expectAccessible(page);
 });
 

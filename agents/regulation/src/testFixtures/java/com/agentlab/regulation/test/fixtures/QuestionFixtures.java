@@ -49,6 +49,11 @@ public final class QuestionFixtures {
           "keep a record that shows:\n(i) the date of the test; and\n(ii) the name of the person who"
               + " tested it.");
 
+  public static final String LANTERN_ISLANDS = "Lantern Islands";
+  public static final String LANTERN_NOTICE =
+      "The lantern text is made up for tests and has no legal effect.";
+  public static final String LANTERN_AMENDMENT = "Act No. 7 of 2026 on lanterns";
+
   private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final String NOTICE =
       "This is not legal advice. It says what the cited provisions hold in the version named, not"
@@ -109,6 +114,9 @@ public final class QuestionFixtures {
         .version(LocalDate.parse("2026-01-31"))
         .origin(URI.create("https://example.org/lantern"))
         .licence("Made up for tests")
+        .jurisdiction(LANTERN_ISLANDS)
+        .notice(LANTERN_NOTICE)
+        .missingAmendments(List.of(LANTERN_AMENDMENT))
         .format(ActFormat.CONSOLIDATED_EU_ACT)
         .build();
   }
@@ -119,7 +127,10 @@ public final class QuestionFixtures {
             "lantern",
             "Lantern Regulation",
             LocalDate.parse("2026-01-31"),
-            URI.create("https://example.org/lantern")),
+            URI.create("https://example.org/lantern"),
+            LANTERN_ISLANDS,
+            LANTERN_NOTICE,
+            List.of(LANTERN_AMENDMENT)),
         runId,
         citations);
   }
@@ -131,7 +142,9 @@ public final class QuestionFixtures {
         .runId(runId)
         .answer(
             new AnswerResponse(
-                List.of(new ClaimResponse(CLAIM, List.of(citations))), List.of(act), NOTICE))
+                List.of(new ClaimResponse(CLAIM, List.of(citations), List.of(act.jurisdiction()))),
+                List.of(act),
+                NOTICE))
         .build();
   }
 

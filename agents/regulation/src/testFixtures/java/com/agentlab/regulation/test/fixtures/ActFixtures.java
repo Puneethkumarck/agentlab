@@ -38,6 +38,9 @@ public final class ActFixtures {
         .version(LocalDate.parse("2026-01-31"))
         .origin(URI.create("https://example.org/" + key))
         .licence("Made up for tests")
+        .jurisdiction("Land of " + key)
+        .notice("The " + key + " act is made up.")
+        .missingAmendments(List.of("Second act on " + key))
         .format(ActFormat.CONSOLIDATED_EU_ACT)
         .build();
   }

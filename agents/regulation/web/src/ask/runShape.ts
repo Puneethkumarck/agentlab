@@ -8,13 +8,20 @@ export const citationShape = z.object({
   text: z.string(),
 });
 
-export const claimShape = z.object({ text: z.string(), citations: z.array(citationShape) });
+export const claimShape = z.object({
+  text: z.string(),
+  citations: z.array(citationShape),
+  jurisdictions: z.array(z.string()),
+});
 
 export const citedActShape = actShape.pick({
   key: true,
   shortName: true,
   version: true,
   origin: true,
+  jurisdiction: true,
+  notice: true,
+  missingAmendments: true,
 });
 
 export const answerShape = z.object({

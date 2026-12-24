@@ -43,7 +43,9 @@ test("answers one question for a double click, beside the law it cites", async (
   await expect(claims.getByText(CLAIM)).toBeVisible();
   await expect(claims.getByText("Lantern Regulation Art. 3(1)(a)")).toBeVisible();
   await expect(claims.getByText("test each paper lantern before its sale;")).toBeVisible();
+  await expect(claims.getByText("Jurisdiction: Lantern Islands")).toBeVisible();
   await expect(ask.getByText("31 January 2026")).toBeVisible();
+  await expect(ask.getByText(/The lantern text is made up/)).toBeVisible();
   await expect(ask.getByText("This is not legal advice.")).toBeVisible();
   await expect(ask.getByText(run.runId)).toBeVisible();
   await expect(ask.getByRole("textbox")).toHaveValue(question);

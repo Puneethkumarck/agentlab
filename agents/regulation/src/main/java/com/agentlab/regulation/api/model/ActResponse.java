@@ -2,6 +2,7 @@ package com.agentlab.regulation.api.model;
 
 import java.net.URI;
 import java.time.LocalDate;
+import java.util.List;
 
 public record ActResponse(
     String key,
@@ -11,4 +12,7 @@ public record ActResponse(
     LocalDate version,
     URI origin,
     String licence,
-    int provisions) {}
+    int provisions,
+    String jurisdiction,
+    String notice,
+    List<String> missingAmendments) {}
