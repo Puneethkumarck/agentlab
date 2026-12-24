@@ -28,7 +28,8 @@ public class InvalidLookupException extends RuntimeException {
 
   public static InvalidLookupException jurisdiction(List<String> held) {
     return new InvalidLookupException(
-        "jurisdiction must be one of those held: %s".formatted(String.join(", ", held)));
+        "jurisdiction must be one of those held: %s; leave it out to search them all"
+            .formatted(String.join(", ", held)));
   }
 
   public static InvalidLookupException part(String address, int parts) {
