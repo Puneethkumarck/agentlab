@@ -54,7 +54,7 @@ class RepeatedRunsTest {
     assertThatThrownBy(() -> eval.report(List.of(), after, directory.resolve("report.md")))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage(
-            "The report takes 3 results of each question, but these have another number: {bell-before-sale=2}");
+            "Every question needs the same number of results, 3 here, but these have fewer: {bell-before-sale=2}");
   }
 
   @Test
@@ -68,6 +68,33 @@ class RepeatedRunsTest {
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageStartingWith(
             "The run in %s does not belong to the others: ".formatted(directory.resolve("old")));
+  }
+
+  @Test
+  void shouldTakeOneResultOfEachQuestion() {
+    // given
+    var after = threeSavedRuns(directory.resolve("after"), withJapan(), 5).subList(0, 1);
+    var file = directory.resolve("report.md");
+
+    // when
+    eval.report(List.of(), after, file);
+
+    // then
+    assertThat(file).content().contains("| bell-before-sale | near-miss | no | 0/1 |");
+  }
+
+  @Test
+  void shouldRefuseEarlierRunsThatDifferAmongThemselves() {
+    // given
+    var after = threeSavedRuns(directory.resolve("after"), withJapan(), 5);
+    var before = new ArrayList<>(threeSavedRuns(directory.resolve("before"), SETTINGS, 4));
+    before.set(2, savedRun(directory.resolve("other"), EvalVariant.GRAPH, withJapan(), 4));
+
+    // when / then
+    assertThatThrownBy(() -> eval.report(before, after, directory.resolve("report.md")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageStartingWith(
+            "The run in %s does not belong to the others: ".formatted(directory.resolve("other")));
   }
 
   @Test

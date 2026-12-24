@@ -19,14 +19,12 @@ class NamedJurisdictionTest {
         "Does MiCA cover it?",
         "Is it allowed in the EU?",
         "May it sell to Americans?",
-        "Does it need EUR 350 000?",
-        "How many euros does it need?",
+        "May it be used in the euro area?",
         "What happens in each member state?",
         "What does EBA decide?",
-        "May it hold my yen?",
         "What licence is needed in Singapore?"
       })
-  void shouldSeeTheNameOfACountryAUnionACurrencyAnAuthorityOrAnAct(String question) {
+  void shouldSeeTheNameOfACountryAUnionAnAuthorityOrAnAct(String question) {
     // when
     var names = NamedJurisdiction.in(question);
 
@@ -36,7 +34,12 @@ class NamedJurisdictionTest {
 
   @ParameterizedTest
   @ValueSource(
-      strings = {"May a neutral keeper use us as a museum?", "What about a dollar stablecoin?"})
+      strings = {
+        "May a neutral keeper use us as a museum?",
+        "What about a dollar stablecoin?",
+        "How many euros does it need?",
+        "May it hold my yen?"
+      })
   void shouldSeeNoneInOtherWords(String question) {
     // when
     var names = NamedJurisdiction.in(question);
@@ -77,9 +80,29 @@ class NamedJurisdictionTest {
             "small-token-issuer",
             "paid-by-card",
             "significant-token-of-a-bank",
+            "custodian-capital",
+            "bank-own-funds",
             "outside-custody",
             "emt-recovery-plan",
             "emt-white-paper-loss",
             "custody-anywhere");
+  }
+
+  @Test
+  void shouldFindTheTermOfOneJurisdiction() {
+    // when
+    var term = NamedJurisdiction.term("May the issuer of an e-money token charge a fee?");
+
+    // then
+    assertThat(term).contains("e-money");
+  }
+
+  @Test
+  void shouldFindNoTermInEverydayWords() {
+    // when
+    var term = NamedJurisdiction.term("My crypto custodian lost my coins. What does it owe me?");
+
+    // then
+    assertThat(term).isEmpty();
   }
 }

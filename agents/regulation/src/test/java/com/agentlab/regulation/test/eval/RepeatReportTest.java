@@ -57,7 +57,37 @@ class RepeatReportTest {
 
     // then
     assertThat(text)
-        .contains("60000", "| direct | 3/3 | 3/3 | 1000 | 1000 | mica; mica, psa; mica |");
+        .contains("60000", "| direct | 3/3 | 3/3 | 1000 | 1000 | mica; mica, psa; mica | - |");
+  }
+
+  @Test
+  void shouldMarkATermOfOneJurisdiction() {
+    // given
+    var asked = measured(result("direct", "May an e-money token earn interest?", true, "mica:1"));
+
+    // when
+    var text = new RepeatReport(KEY, List.of(), List.of(asked), "60000").text();
+
+    // then
+    assertThat(text).contains("| direct | - | 1/1 | - | 1000 | mica | e-money |");
+  }
+
+  @Test
+  void shouldCompareCostTokensAndTimeOfTheQuestionsAskedBothTimes() {
+    // given
+    var again = measured(result("direct", "Is it so in the EU?", true, "mica:1"));
+    var added = measured(result("deciding", "Is it so in Japan?", true, "psa:1"));
+
+    // when
+    var text = new RepeatReport(KEY, List.of(again), List.of(again, added), "60000").text();
+
+    // then
+    assertThat(text)
+        .contains(
+            "| Questions passed | 1/1 (100%) | 1/1 (100%) |",
+            "| Cost per question (USD, without the judge) | 0.0200 | 0.0200 |",
+            "| Tokens, median | 1000 | 1000 |",
+            "| Time, median | 4.0 s | 4.0 s |");
   }
 
   @Test
