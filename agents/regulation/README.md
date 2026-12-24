@@ -761,10 +761,10 @@ Adding or removing the file takes effect at the next start.
 
 **What a personal copy means here:**
 
-- Git and the image build ignore the folder, so the agent in Docker Compose never holds a local act. If you start both on one database, each start stores its own acts in place of the other's.
+- Git and the image build ignore the folder, so the agent in Docker Compose stores no local act. If it shares a database with an agent that has the file, both answer from what the last start stored, so give them a database each.
 - **Asking a question sends the provisions it needs to the model's provider,** as with any act. Check that the terms allow that before you ask about a local act.
 - Anyone who can reach the agent's port can read the provisions. Keep it on your own machine.
-- Do not commit an answer, a report or a picture that quotes a local act. A test fails when a committed report, eval file, recording or picture names one of its provisions, by address or by pinpoint. It cannot find a text copied without either.
+- Do not commit an answer, a report or a picture that quotes a local act. A test fails when a committed report, eval file or recording, the script that draws the pictures, or a picture description in this README names one of its provisions, by address or by pinpoint. It cannot read the rest of this README or a screenshot, or find a text copied without either.
 
 **What it leaves out:** recitals, annexes, footnotes, and anything after the version date. A directive binds the Member States, so what applies to a firm or a customer is the national law that carries it out, which the agent does not hold. Of US law it holds only this one act, not the rules that agencies issue under it, nor the laws it amends. The act does not apply from the day it was signed: § 20 sets when it takes effect.
 

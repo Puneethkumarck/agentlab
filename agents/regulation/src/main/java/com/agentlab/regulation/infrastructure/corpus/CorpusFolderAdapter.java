@@ -1,6 +1,7 @@
 package com.agentlab.regulation.infrastructure.corpus;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 import static java.util.Comparator.comparing;
 
 import com.agentlab.regulation.application.config.CorpusProperties;
@@ -73,7 +74,7 @@ class CorpusFolderAdapter implements CorpusFiles {
 
   private List<Manifest.Entry> present() {
     return manifest().acts().stream()
-        .filter(entry -> !entry.local() || Files.exists(fileOf(entry)))
+        .filter(entry -> !entry.local() || !Files.notExists(fileOf(entry), NOFOLLOW_LINKS))
         .toList();
   }
 

@@ -18,11 +18,11 @@
 
 **The hash gets a line for each local act that is present.** Without one, it is what it was, so nothing changes for anybody who has no local file, apart from the manifest's new field.
 
-**Which acts are local is not stored.** The list of acts takes what is held from the database and the rest from the manifest: held and local, or local and not held. So the database needs no change, and the list says what this agent can answer from, not what lies in the folder at the moment.
+**Which acts are local is not stored.** It is read once, at the start. The list of acts takes what is held from the database and the rest from the manifest: held and local, or local and not held. So the database needs no change, and the list says what this agent can answer from, not what lies in the folder at the moment.
 
-**Tests and reports never look into the owner's folder.** Whatever reads the real `corpus` in a test, a report, an eval or a recording is pointed at a local folder that does not exist. The checks therefore give the same result on every machine.
+**Tests and reports never look into the owner's folder.** Every test, report, eval and recording is pointed at a local folder that does not exist. The checks therefore give the same result on every machine.
 
-**The check of committed files looks for addresses and pinpoints.** `key:` followed by a place, and the short name followed by the format's sign ("Chime Charter Art."). It covers `evals`, the recordings, the pictures and the script that draws them. A text copied without either cannot be found without the file, and the README says so.
+**The check of committed files looks for addresses and pinpoints.** `key:` followed by a place, and the short name followed by the format's sign ("Chime Charter Art."). It covers `evals`, the recordings, the script that draws the pictures and the picture descriptions in the README; the pictures themselves hold no text that can be searched. A text copied without either cannot be found without the file, and the README says so.
 
 **git and Docker are asked, not trusted.** A test runs `git check-ignore` on a file in the folder, and `git ls-files` to see that none was added by force. The image build is tested by the rule in `.dockerignore`, as for `node_modules`; that the rule works is tried once by hand.
 

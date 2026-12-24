@@ -1,7 +1,7 @@
 package com.agentlab.regulation.test.corpus;
 
-import static java.nio.charset.StandardCharsets.ISO_8859_1;
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static java.util.stream.Collectors.joining;
 
 import com.agentlab.regulation.domain.corpus.ActDetails;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
@@ -17,18 +17,37 @@ import java.util.stream.Stream;
 
 public record LocalActMentions(List<ActDetails> localActs) {
 
-  private static final String PLACE = "[^\\s\"'<>|,;`]+";
+  private static final String START = "(?:(?<![\\w-])|(?<=\\\\[nrt]))";
+  private static final String SPACE = "(?:[\\s\\u00a0]|\\\\[nrt])";
+  private static final String PLACE = "[^\\s\\u00a0\\\\\"'<>|,;`\\]]+";
+  private static final Pattern PICTURE_DESCRIPTION =
+      Pattern.compile("!\\[([^\\]]*)\\]|alt=\"([^\"]*)\"");
 
   @SneakyThrows
   public List<String> under(Path path) {
     try (var files = Files.walk(path)) {
-      return files.filter(Files::isRegularFile).sorted().flatMap(this::in).toList();
+      return files
+          .filter(Files::isRegularFile)
+          .sorted()
+          .flatMap(file -> in(textOf(file), file))
+          .toList();
     }
   }
 
+  public List<String> inPictureDescriptions(Path file) {
+    return PICTURE_DESCRIPTION
+        .matcher(textOf(file))
+        .results()
+        .flatMap(picture -> in(picture.group(), file))
+        .toList();
+  }
+
   @SneakyThrows
-  private Stream<String> in(Path file) {
-    var text = new String(Files.readAllBytes(file), ISO_8859_1);
+  private static String textOf(Path file) {
+    return new String(Files.readAllBytes(file), UTF_8);
+  }
+
+  private Stream<String> in(String text, Path file) {
     return localActs.stream()
         .flatMap(act -> provisionsOf(act).matcher(text).results())
         .map(MatchResult::group)
@@ -36,12 +55,12 @@ public record LocalActMentions(List<ActDetails> localActs) {
   }
 
   private static Pattern provisionsOf(ActDetails act) {
-    var pinpoint = act.pinpoint(ProvisionAddress.ofArticle(act.key(), ""));
+    var pinpoint =
+        Stream.of(act.pinpoint(ProvisionAddress.ofArticle(act.key(), "")).split(" "))
+            .map(Pattern::quote)
+            .collect(joining(SPACE + "+"));
     return Pattern.compile(
-        "(?<![\\w:-])(?:%s|%s)%s".formatted(inLatin1(act.key() + ":"), inLatin1(pinpoint), PLACE));
-  }
-
-  private static String inLatin1(String words) {
-    return Pattern.quote(new String(words.getBytes(UTF_8), ISO_8859_1));
+        "%s(?:%s|%s%s*)%s"
+            .formatted(START, Pattern.quote(act.key() + ":"), pinpoint, SPACE, PLACE));
   }
 }

@@ -28,7 +28,7 @@ The manifest SHALL say of every act whether it is local. The file of a local act
 - **THEN** the start fails and names the file
 
 ### Requirement: A local act is never published
-Git and the image build SHALL ignore the local folder. No file of a local act SHALL be committed. No committed report, eval file, recording or picture SHALL name a provision of a local act, by address or by pinpoint. Reports, evals and recordings SHALL be made from committed acts only, and every check SHALL give the same result whether or not a local file is present.
+Git and the image build SHALL ignore the local folder. No file of a local act SHALL be committed. No committed report, eval file, recording or picture description SHALL name a provision of a local act, by address or by pinpoint. Reports, evals and recordings SHALL be made from committed acts only, and every check SHALL give the same result whether or not a local file is present.
 
 #### Scenario: File in the local folder
 - **WHEN** a file lies in the local folder
@@ -43,6 +43,17 @@ Git and the image build SHALL ignore the local folder. No file of a local act SH
 - **THEN** it finds nothing
 
 ## MODIFIED Requirements
+
+### Requirement: Acts are official files, kept unchanged
+The regulation assistant SHALL read its acts from a folder (`regulation.corpus.directory`) that holds a manifest and one file for each act. The manifest SHALL give each act a key, a short name, a title, an official identifier, a version date, an origin URL, a licence, whether it is local, and the file's SHA-256. The agent SHALL never write to the folder. The start SHALL fail, naming the file, when the file of an act that is not local is missing, or when a file's SHA-256 differs from the manifest's. A local act has its file in a folder of its own and may be missing ("An act can be held on one machine only").
+
+#### Scenario: MiCA in the default folder
+- **WHEN** the default folder is read
+- **THEN** it holds MiCA (CELEX 02023R1114-20240109), version 2024-01-09, licensed CC BY 4.0, and the file's SHA-256 is the manifest's
+
+#### Scenario: File changed by a byte
+- **WHEN** an act's file differs from the manifest's SHA-256
+- **THEN** the agent does not start, and the message names the file
 
 ### Requirement: A caller sees which acts are held
 Once the laws are stored, `GET /v1/acts` SHALL list each act held, in the manifest's order, with its key, short name, title, identifier, version date, origin, licence, number of provisions, jurisdiction, notice, missing amendments and whether it is held on this machine only. It SHALL also list each local act that is not held, with its key, short name, title, identifier, version date, origin, licence and jurisdiction. The list's own notice SHALL hold the notice of every act held, each once. A failure SHALL be an API error with an `AGL-REG` code.

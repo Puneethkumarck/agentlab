@@ -56,9 +56,9 @@ tasks.named('test') {
   // RecordingsTest reads the committed model recordings, once there are any.
   inputs.files(fileTree('src/businessTest/resources/recordings'))
   // LocalActsStayLocalTest looks for provisions of local acts in what is committed, and asks git.
-  inputs.files(fileTree('evals'), fileTree('docs/images'), rootProject.file('docs/figures/regulation.py'), rootProject.file('.gitignore'))
-  inputs.property('committedLocalActs', providers.exec {
-    commandLine 'git', 'ls-files', '--', file('corpus-local').path
+  inputs.files(fileTree('evals'), file('README.md'), rootProject.file('docs/figures/regulation.py'), rootProject.file('.gitignore'))
+  inputs.property('committedActs', providers.exec {
+    commandLine 'git', 'ls-files', '--', file('corpus').path, file('corpus-local').path
   }.standardOutput.asText)
 }
 
@@ -82,7 +82,6 @@ tasks.withType(Test).configureEach {
   // A developer's settings would point the tests at another corpus, or at the owner's database.
   environment.keySet().removeAll([
     'REGULATION_CORPUS_DIR',
-    'REGULATION_LOCAL_CORPUS_DIR',
     'DATABASE_HOST',
     'DATABASE_PORT',
     'DATABASE_NAME',
@@ -90,6 +89,8 @@ tasks.withType(Test).configureEach {
     'DATABASE_USERNAME',
     'DATABASE_PASSWORD'
   ])
+  // No test looks into the owner's folder of local acts, so each gives the same result everywhere.
+  environment 'REGULATION_LOCAL_CORPUS_DIR', 'build/no-local-acts'
 }
 
 // Programs that no gate runs: the paid eval and the free reports.
