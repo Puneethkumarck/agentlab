@@ -1,6 +1,7 @@
 package com.agentlab.regulation.test.eval;
 
 import static com.agentlab.regulation.test.fixtures.ComparisonFixtures.SETTINGS;
+import static com.agentlab.regulation.test.fixtures.ComparisonFixtures.endedInAnError;
 import static com.agentlab.regulation.test.fixtures.ComparisonFixtures.savedRun;
 import static com.agentlab.regulation.test.fixtures.ComparisonFixtures.threeSavedRuns;
 import static com.agentlab.regulation.test.fixtures.ComparisonFixtures.withJapan;
@@ -9,6 +10,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -36,6 +38,7 @@ class RepeatedRunsTest {
         .content()
         .contains(
             "Acts held before: lantern 2026-01-31. Acts held now: lantern 2026-01-31, bell 2026-01-31.",
+            "Runs from before: run-1, run-2, run-3.",
             "| run-1 | 2026-12-22 | 5 | 0.1000 |",
             "In all 0.3000 USD.",
             "| first | 3 | 0 | 0 |",
@@ -61,13 +64,16 @@ class RepeatedRunsTest {
   void shouldRefuseRunsWithDifferentActs() {
     // given
     var after = new ArrayList<>(threeSavedRuns(directory.resolve("after"), withJapan(), 5));
-    after.set(2, savedRun(directory.resolve("old"), EvalVariant.GRAPH, SETTINGS, 5));
+    var settings = new HashMap<>(withJapan());
+    settings.put("acts", SETTINGS.get("acts"));
+    after.set(2, savedRun(directory.resolve("old"), EvalVariant.GRAPH, settings, 5));
 
     // when / then
     assertThatThrownBy(() -> eval.report(List.of(), after, directory.resolve("report.md")))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageStartingWith(
-            "The run in %s does not belong to the others: ".formatted(directory.resolve("old")));
+        .hasMessage(
+            "The run in %s does not belong to the others: acts was lantern 2026-01-31, is lantern 2026-01-31, bell 2026-01-31"
+                .formatted(directory.resolve("old")));
   }
 
   @Test
@@ -93,8 +99,9 @@ class RepeatedRunsTest {
     // when / then
     assertThatThrownBy(() -> eval.report(before, after, directory.resolve("report.md")))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageStartingWith(
-            "The run in %s does not belong to the others: ".formatted(directory.resolve("other")));
+        .hasMessage(
+            "The run in %s does not belong to the others: acts was lantern 2026-01-31, bell 2026-01-31, is lantern 2026-01-31; answers was v2, is v1"
+                .formatted(directory.resolve("other")));
   }
 
   @Test
@@ -109,6 +116,32 @@ class RepeatedRunsTest {
         .hasMessage(
             "The run in %s was made with search on claude-opus-5-5, the later ones with graph on claude-opus-5-5"
                 .formatted(directory.resolve("search")));
+  }
+
+  @Test
+  void shouldRefuseARunWithAQuestionThatEndedInAnError() {
+    // given
+    var after = threeSavedRuns(directory.resolve("after"), withJapan(), 5);
+    endedInAnError(after.getFirst());
+
+    // when / then
+    assertThatThrownBy(() -> eval.report(List.of(), after, directory.resolve("report.md")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage(
+            "The questions [record] of the run in %s ended in an error; go on with that run"
+                .formatted(after.getFirst()));
+  }
+
+  @Test
+  void shouldRefuseLaterRunsThatLackAnEarlierQuestion() {
+    // given
+    var before = threeSavedRuns(directory.resolve("before"), SETTINGS, 4);
+    var after = threeSavedRuns(directory.resolve("after"), withJapan(), 3);
+
+    // when / then
+    assertThatThrownBy(() -> eval.report(before, after, directory.resolve("report.md")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("The later runs lack questions of the earlier ones: [seller-far-away]");
   }
 
   @Test

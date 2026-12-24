@@ -25,7 +25,7 @@ class RepeatReportTest {
 
     // then
     assertThat(text)
-        .contains("| first | 1 | 1 | 0 |", "| direct | first | no | 3/3 | 1/3 | not cited |");
+        .contains("| first | 1 | 1 | 0 |", "| direct | first | no | 3/3 | 1/3 | - | not cited |");
   }
 
   @Test
@@ -58,6 +58,19 @@ class RepeatReportTest {
     // then
     assertThat(text)
         .contains("60000", "| direct | 3/3 | 3/3 | 1000 | 1000 | mica; mica, psa; mica | - |");
+  }
+
+  @Test
+  void shouldNotCountAQuestionNewToItsSetAsFailedBefore() {
+    // given
+    var again = measured(result("direct", "Is it so in the EU?", true, "mica:1"));
+    var added = measured(result("deciding", "Is it so in the US?", true, "genius:1"));
+
+    // when
+    var text = new RepeatReport(KEY, List.of(again), List.of(again, added), "60000").text();
+
+    // then
+    assertThat(text).contains("| first | 2 | 1 of 1 | 2 |");
   }
 
   @Test

@@ -90,6 +90,24 @@ public final class ComparisonFixtures {
         .toList();
   }
 
+  public static void endedInAnError(Path folder) {
+    var run = asked(EvalVariant.GRAPH);
+    var failed =
+        new CaseRun(
+            SavedRun.ERROR,
+            null,
+            List.of(),
+            List.of(),
+            List.of(),
+            List.of(),
+            run.models(),
+            run.usage(),
+            run.cost(),
+            run.latency());
+    var question = result(LANTERN_IDS.get(1), LANTERN_QUESTIONS.get(1), false).evalCase();
+    new SavedRun(folder).save(new CaseResult(question, failed, List.of("error")));
+  }
+
   public static Map<String, String> withJapan() {
     var settings = new HashMap<>(SETTINGS);
     settings.put("acts", "lantern 2026-01-31, bell 2026-01-31");

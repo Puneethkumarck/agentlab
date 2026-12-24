@@ -20,6 +20,11 @@ class NamedJurisdictionTest {
         "Is it allowed in the EU?",
         "May it sell to Americans?",
         "May it be used in the euro area?",
+        "Does the European Union allow it?",
+        "What must a Member State do?",
+        "Is it legal under U.S. law?",
+        "Who may issue it in Dubai?",
+        "What does the Payment Services Act say?",
         "What happens in each member state?",
         "What does EBA decide?",
         "What licence is needed in Singapore?"
@@ -38,6 +43,8 @@ class NamedJurisdictionTest {
         "May a neutral keeper use us as a museum?",
         "What about a dollar stablecoin?",
         "How many euros does it need?",
+        "May the issuer of a coin pegged to the US dollar pay interest?",
+        "Is a coin backed by US Treasury bills safe?",
         "May it hold my yen?"
       })
   void shouldSeeNoneInOtherWords(String question) {
