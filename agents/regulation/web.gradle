@@ -211,7 +211,12 @@ check('webBrowserTest', 'Opens the page of the built jar in a browser; needs Doc
 }
 
 // Both run until they are stopped with Ctrl+C.
-tool('webDev', 'Serves the page for work on it; -Pagent=<address> names the agent it asks.', ['exec', 'vite']) {
+tool('webDev', 'Serves the page for work on it; -Pagent=<address> names the agent it asks.', [
+  'exec',
+  'vite',
+  '--config',
+  'development.config.ts'
+]) {
   group = 'application'
   environment 'AGENT_URL', providers.gradleProperty('agent').getOrElse('http://localhost:8083')
 }

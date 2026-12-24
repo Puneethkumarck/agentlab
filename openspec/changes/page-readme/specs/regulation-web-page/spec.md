@@ -1,15 +1,23 @@
 ## ADDED Requirements
 
 ### Requirement: A developer sees a change to the page at once
-One command SHALL start a development server for the page that passes API calls on to a running agent. A second command SHALL start an agent that needs no key and answers every question with a sample, so that trying the page costs nothing.
+One command SHALL start a development server for the page that passes API calls on to a running agent. A second command SHALL start an agent that needs no key and answers every question its guards let through with the same sample, so that trying the page costs nothing.
 
 #### Scenario: Page of the development server
 - **WHEN** a person opens the development server's address and asks a question
 - **THEN** the page shows the acts and the answer of the agent the server passes calls on to
 
 #### Scenario: Any question to the free agent
-- **WHEN** a person asks the free agent any question
+- **WHEN** a person asks the free agent a question that its guards let through
 - **THEN** it answers with a claim that cites a provision of the made-up act, and calls no paid model
+
+#### Scenario: Test without a prepared reply
+- **WHEN** a component test sends a call that no reply was prepared for
+- **THEN** the call reaches no agent, not even one that runs on the same machine
+
+#### Scenario: Free agent that cannot start
+- **WHEN** the free agent finds no Docker
+- **THEN** it says so and ends with an error
 
 ### Requirement: The page's tools are kept up to date
 The tool that updates the repository's other dependencies SHALL also update the page's packages, its Node and its pnpm, with pnpm's checksum for each platform.

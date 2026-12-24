@@ -417,7 +417,7 @@ The agent has no login, so keep its port on your own machine.
 
 ## Open the page
 
-The agent serves a web page at its own address: <http://localhost:8083> once it runs as under [Start it](#start-it). There you can ask a question and read each claim beside the words of the law, search the provisions, and see which acts the agent holds. It is made for one person on their own machine.
+The agent serves a web page at its own address: <http://localhost:8083> once it runs in Docker as under [Start it](#start-it). `bootRun` leaves the page out, because only the jar holds it. On the page you can ask a question and read each claim beside the words of the law, search the provisions, and see which acts the agent holds. It is made for one person on their own machine.
 
 > **Each question costs money** when the agent has a key: about $0.04 on average. One click sends one question, and closing the page may not stop the cost. Searching and listing the acts are free.
 
@@ -432,11 +432,14 @@ The picture shows the act made up for the tests, not a real law.
 
 Two commands, each in a terminal of its own, show every change to `web/` at once. No Node is needed, because the build brings its own.
 
-First start an agent to ask. This one is free: it needs Docker but no key, holds the made-up act and gives every question the same sample answer. It refuses to start when it finds a provider's key, and Gradle takes the keys of your shell away.
+First start an agent to ask. This one is free: it needs Docker but no key, holds the made-up act and gives the same sample answer to every question that its guards let through. It refuses to start when it finds a provider's key, and Gradle takes the keys of your shell away.
 
 ```sh
+export DOCKER_HOST=$(docker context inspect --format '{{.Endpoints.docker.Host}}')
 ./gradlew :agents:regulation:webAgent
 ```
+
+The first line tells the build which Docker to use. It is needed when Docker does not answer at `/var/run/docker.sock`.
 
 When it is ready, it prints a line that begins with `PAGE AGENT` and its address. Give that address to the development server, here with port 57580 as an example:
 
