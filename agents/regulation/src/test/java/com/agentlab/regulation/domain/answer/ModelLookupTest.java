@@ -161,7 +161,9 @@ class ModelLookupTest {
     // then
     assertThat(thrown)
         .isInstanceOf(InvalidLookupException.class)
-        .hasMessage("jurisdiction must be one of those held: Land of lamps, Land of bells");
+        .hasMessage(
+            "jurisdiction must be one of those held: Land of lamps, Land of bells; leave it out to"
+                + " search them all");
     then(provisions).should().heldActs();
     then(provisions).shouldHaveNoMoreInteractions();
   }

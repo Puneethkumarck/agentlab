@@ -30,6 +30,8 @@ The review found three points in `v8` where the prompt works against itself, and
 
 **The rule for the second result, fixed before its runs.** The change is merged when each of the 23 questions and of the five others passes in at least two of three results, and `giveaway-wallet` and `custody-anywhere` each give the rule of the EU and Japan, and `custody-anywhere` also that of the US, in at least two of three. A question that passes less often than before is named. Otherwise the owner decides. There is no third wording on this money.
 
+**The order of the runs.** First the five questions that are most likely to show a fault: `custodian-capital`, `custody-anywhere`, `giveaway-wallet`, `singapore-licence` and `jp-swiss-exchange`. The runs stop there, and the owner decides, if one uses more than 55,000 tokens, if a search for Singapore is an error, or if `custody-anywhere` is searched in one jurisdiction only. All 28 are asked once before any is asked again. If the money does not last for three results each, the owner decides too.
+
 The five are `singapore-licence` and `sale-tax` (a law that is not held), `jp-swiss-exchange` (a home that is only mentioned), `soliciting-eu-and-japan` and `backing-eu-and-us` (two compared). All five passed three of three before.
 
 ## Not measured

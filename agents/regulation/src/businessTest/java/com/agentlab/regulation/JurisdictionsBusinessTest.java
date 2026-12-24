@@ -243,6 +243,7 @@ class JurisdictionsBusinessTest extends BusinessTest {
                     "The home of a firm or a currency that is only mentioned points to none",
                     "begin with one search in each jurisdiction in the list, all in one step",
                     "search it again in other words when the results miss the point",
+                    "points to one or several in the list, search only in those",
                     "whose law is not in the list, search without a jurisdiction")
                 .map(prompt::contains))
         .containsOnly(searches);
