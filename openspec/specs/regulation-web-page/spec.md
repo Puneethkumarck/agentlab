@@ -22,11 +22,11 @@ The agent SHALL serve a web page at its own address, from its own jar. The API b
 - **THEN** the reply is a 404 with `AGL-REG-0003`, not the page
 
 ### Requirement: The page lists the acts
-The page SHALL list the acts that `GET /v1/acts` returns, in that order, each with its title, short name, identifier, version date, number of provisions, licence and origin, and SHALL show the agent's notice. An origin SHALL be a link only when it starts with `http://` or `https://`. Everything from the agent SHALL be shown as text.
+The page SHALL list the acts that `GET /v1/acts` returns, grouped under a heading for each jurisdiction, the jurisdictions and the acts of each in the agent's order, each act with its title, short name, identifier, version date, number of provisions, licence, origin and notice, and the later amendments its text lacks when there are any. An origin SHALL be a link only when it starts with `http://` or `https://`. Everything from the agent SHALL be shown as text.
 
 #### Scenario: Acts held
 - **WHEN** the page is open and the agent has replied
-- **THEN** each act shows its title, short name, identifier, version date, number of provisions, licence and a link to its origin, the number of acts is announced, and the notice is shown
+- **THEN** each act shows its title, short name, identifier, version date, number of provisions, licence and a link to its origin, its notice stands with it, and the number of acts is announced
 
 #### Scenario: No act held
 - **WHEN** the agent replies with an empty list
@@ -43,6 +43,14 @@ The page SHALL list the acts that `GET /v1/acts` returns, in that order, each wi
 #### Scenario: While the agent has not replied
 - **WHEN** the request for the acts is under way
 - **THEN** the page says that the acts are being loaded, and a screen reader is told
+
+#### Scenario: Acts of several jurisdictions
+- **WHEN** the acts held are of two jurisdictions
+- **THEN** each jurisdiction is a heading with its acts below it
+
+#### Scenario: Amendments missing
+- **WHEN** an act's text lacks later amendments
+- **THEN** they are listed with the act
 
 ### Requirement: The page says when the acts cannot be shown
 When the acts cannot be shown, the page SHALL say so in a sentence that tells the person what to do, and SHALL announce it. It SHALL show the agent's error code when there is one, except while the laws are being stored, which is no failure.
@@ -157,11 +165,11 @@ A page of another site SHALL NOT be able to start a question from a person's bro
 - **THEN** the agent does not allow it
 
 ### Requirement: A person can search the provisions
-The page SHALL search the provisions held for a few words, in the acts a person chooses, and show each provision found with its pinpoint, the title of its article and its words, in the agent's order and as text. It SHALL say that a search costs nothing, and announce how many provisions were found.
+The page SHALL search the provisions held for a few words, in the acts a person chooses, and show each provision found with its pinpoint, its jurisdiction, the title of its article and its words, in the agent's order and as text. It SHALL say that a search costs nothing, and announce how many provisions were found.
 
 #### Scenario: Provisions found
 - **WHEN** a person searches for some words
-- **THEN** the page lists the provisions in the agent's order and announces their number
+- **THEN** the page lists the provisions in the agent's order, each with its jurisdiction, and announces their number
 
 #### Scenario: Marks in a provision
 - **WHEN** a provision, a pinpoint or a title holds marks such as `<b>`
@@ -259,11 +267,11 @@ While a question runs, the page SHALL show the time passed, that it usually take
 - **THEN** the page shows these, and the time goes on
 
 ### Requirement: The answer stands beside the law
-The page SHALL show each claim with all its citations, each with pinpoint and words; the acts cited with version date and origin; the agent's notice; and the run's ID. Text SHALL be shown as text, and an origin as a link only when it is a web address.
+The page SHALL show each claim with all its citations, each with pinpoint and words, and the jurisdictions the claim is about, in words; the acts cited with version date, origin, jurisdiction, notice and the later amendments their text lacks; the agent's notice; and the run's ID. Text SHALL be shown as text, and an origin as a link only when it is a web address.
 
 #### Scenario: Answer
 - **WHEN** the agent answers
-- **THEN** the page shows the question asked, each claim beside the words of every provision it cites, the acts, the notice and the run's ID
+- **THEN** the page shows the question asked, each claim with its jurisdictions beside the words of every provision it cites, the acts with their notices, the agent's notice and the run's ID
 
 #### Scenario: Marks in an answer
 - **WHEN** a claim or a provision holds marks such as `<b>`, or an act's origin is no web address
