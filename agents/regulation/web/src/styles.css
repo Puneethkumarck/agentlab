@@ -2,6 +2,8 @@
 
 :root {
   color-scheme: light dark;
+  /* Leaves room for the outline of what is scrolled into view. */
+  scroll-padding: 0.5rem;
 }
 
 body {
