@@ -18,9 +18,10 @@ The owner asked for the laws of Japan and the Middle East beside those of the EU
 | UAE, Central Bank, Payment Token Services Regulation | Not read: the site refuses programs | Local, until the terms are read |
 | Dubai, VARA, Virtual Asset Issuance Rulebook | Copies for personal, non-commercial use only | Local |
 | Abu Dhabi Global Market, rules on fiat-referenced tokens | Personal use; no distribution without written consent | Local |
+| Qatar Financial Centre, Digital Asset Regulations 2024 | No copying without written permission, except a few provisions as part of advice. English is the authoritative language; Article 9 names a stablecoin as an example of an excluded token | Local |
 | Bahrain, Central Bank, Stablecoin Issuance and Offering module | Not read: the site refuses programs | Local, until the terms are read |
 
-Jordan, Turkey and the Qatar Financial Centre also have rules on crypto-assets, but their official English texts and terms are not checked yet. For Saudi Arabia, Kuwait, Oman, Israel and Egypt the search found no stablecoin law in force, only secondary reports of bans, plans or drafts.
+Jordan and Turkey also have rules on crypto-assets. Jordan's site did not answer, and no official English text of Turkey's law with its crypto-asset articles is confirmed. For Saudi Arabia, Kuwait, Oman, Israel and Egypt the search found no stablecoin law in force, only secondary reports of bans, plans or drafts.
 
 ## Considered options
 
