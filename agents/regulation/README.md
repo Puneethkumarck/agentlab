@@ -637,7 +637,7 @@ One search with the words of the question finds 5 of the 17 provisions these twe
 [`evals/search-one-jurisdiction.md`](evals/search-one-jurisdiction.md) has the acts each answer cites, before and after. The runs cost $3.50.
 
 - **It is better on one question and worse on another.** Three answers per question are too few to say more.
-- **An answer can still leave a jurisdiction out without saying so** ([#](https://github.com/Puneethkumarck/agentlab/issues/)). `custody-anywhere` asks about "dollar stablecoins". Once the model searched only in the United States, most likely because it took the currency for a pointer to US law.
+- **An answer can still leave a jurisdiction out without saying so** ([#405](https://github.com/Puneethkumarck/agentlab/issues/405)). `custody-anywhere` asks about "dollar stablecoins". Once the model searched only in the United States, most likely because it took the currency for a pointer to US law.
 - **No grader checks which jurisdictions an answer covers.** `custody-anywhere` fails when one is missing, because its key asks for a provision of each. `giveaway-wallet` passes with MiCA alone, and an agent read its answers.
 - **`custody-loss` is no longer partly luck.** It still answers for the EU only, but now after a search in the US and Japan too.
 - **The other 38 questions were not asked again.** They name a jurisdiction, and they get the new prompt too.
