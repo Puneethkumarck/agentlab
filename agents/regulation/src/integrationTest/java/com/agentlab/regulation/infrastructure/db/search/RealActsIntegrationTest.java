@@ -95,7 +95,7 @@ class RealActsIntegrationTest extends RegulationIntegrationTest {
         dsl.fetchSingle(
                 """
                 SELECT address FROM regulation.provision
-                WHERE embedding IS NOT NULL ORDER BY length(text) DESC LIMIT 1
+                WHERE embeddings IS NOT NULL ORDER BY length(text) DESC LIMIT 1
                 """)
             .get("address", String.class);
 

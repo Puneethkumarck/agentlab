@@ -58,7 +58,8 @@ public final class SearchFixtures {
                 toMap(
                     address -> address,
                     address ->
-                        new SearchEntry("glass", atAngle(Integer.parseInt(address.article())))));
+                        new SearchEntry(
+                            "glass", List.of(atAngle(Integer.parseInt(address.article()))))));
     return new SearchableAct(ActFixtures.actOf(act, provisions), entries);
   }
 
@@ -72,7 +73,7 @@ public final class SearchFixtures {
                     entry ->
                         new SearchEntry(
                             texts[Integer.parseInt(entry.getKey().article()) - 1],
-                            entry.getValue().embedding())));
+                            entry.getValue().embeddings())));
     return new SearchableAct(searched.act(), entries);
   }
 

@@ -4,6 +4,8 @@ import static com.agentlab.regulation.test.fixtures.ActFixtures.act;
 import static com.agentlab.regulation.test.fixtures.ActFixtures.details;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.assertArg;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
@@ -62,12 +64,39 @@ class CorpusHandlerTest {
         .replaceUnlessStored(
             assertArg(hash ->
                 assertThat(hash)
-                    .isEqualTo("files a hash, search texts 1, embedding model a model")),
+                    .isEqualTo("files a hash, search texts 2, embedding model a model")),
             read.capture());
     assertThat(read.getValue().get())
         .containsExactly(
             new SearchableAct(
-                act, Map.of(act.provisions().get(1).address(), new SearchEntry(text, embedding))));
+                act,
+                Map.of(
+                    act.provisions().get(1).address(), new SearchEntry(text, List.of(embedding)))));
+  }
+
+  @Test
+  void shouldGiveALongTextTheVectorOfEachOfItsPieces() {
+    // given
+    var act = act("lamps");
+    var first = new Embedding(List.of(1f, 0f));
+    var second = new Embedding(List.of(0f, 1f));
+    given(files.read()).willReturn(List.of(act));
+    given(embedder.fits(anyString()))
+        .willAnswer(asked -> asked.<String>getArgument(0).length() <= 16);
+    given(embedder.embedProvisions(List.of("Scope\nText of", "Scope\nlamps:1(1)")))
+        .willReturn(List.of(first, second));
+
+    // when
+    handler.load();
+
+    // then
+    ArgumentCaptor<Supplier<List<SearchableAct>>> read = ArgumentCaptor.captor();
+    then(repository).should().replaceUnlessStored(any(), read.capture());
+    assertThat(read.getValue().get().getFirst().entries())
+        .containsExactly(
+            Map.entry(
+                act.provisions().get(1).address(),
+                new SearchEntry("Scope\nText of lamps:1(1)", List.of(first, second))));
   }
 
   @Test
