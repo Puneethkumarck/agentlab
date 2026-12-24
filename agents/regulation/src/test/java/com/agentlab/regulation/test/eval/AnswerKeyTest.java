@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class AnswerKeyTest {
 
@@ -347,6 +348,32 @@ class AnswerKeyTest {
 
     // then
     assertThat(problems).contains("case one: its path names lamps:1 and lamps:1(1), which overlap");
+  }
+
+  @ParameterizedTest
+  @EnumSource(
+      value = QuestionSet.class,
+      names = {"FIRST", "HARDER"})
+  void shouldRefuseASetThatTheKindDecides(QuestionSet set) {
+    // given
+    var question =
+        new KeyedQuestion(
+            Kind.DIRECT,
+            false,
+            null,
+            List.of(new MustCite("lamps:1", "Text")),
+            List.of(),
+            List.of(),
+            List.of(),
+            set);
+    var key = new AnswerKey(Map.of("bank", question));
+
+    // when
+    var problems = key.problemsWith(datasetOf(evalCase("bank", "ANSWERED")));
+
+    // then
+    assertThat(problems)
+        .containsExactly("case bank: names the set %s, which its kind decides".formatted(set));
   }
 
   @Test
