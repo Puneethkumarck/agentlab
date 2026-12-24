@@ -1,5 +1,7 @@
 package com.agentlab.regulation.domain.answer;
 
+import com.agentlab.regulation.domain.corpus.ActDetails;
+import com.agentlab.regulation.domain.corpus.HeldAct;
 import com.agentlab.regulation.domain.corpus.HeldProvision;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.domain.exceptions.ActNotAllowedException;
@@ -23,7 +25,8 @@ public class ModelLookup {
 
   private final ProvisionLookup provisions;
 
-  public List<ShownProvision> search(@Nullable String words, Asking asking) {
+  public List<ShownProvision> search(
+      @Nullable String words, @Nullable String jurisdiction, Asking asking) {
     if (words == null
         || words.isBlank()
         || words.length() > MAX_WORDS_CHARS
@@ -31,7 +34,8 @@ public class ModelLookup {
       throw InvalidLookupException.words(MAX_WORDS_CHARS);
     }
     var room = new TextRoom(asking);
-    var query = new SearchQuery(words, asking.question().acts(), asking.sizes().results());
+    var query =
+        new SearchQuery(words, acts(jurisdiction, asking.question()), asking.sizes().results());
     return provisions.search(query).stream().map(result -> shown(result, room)).toList();
   }
 
@@ -52,6 +56,32 @@ public class ModelLookup {
     above.stream().map(HeldProvision::opening).forEach(asking.given()::addShown);
     asking.given().add(reading.text(), parts.get(number - 1), asking.step());
     return new ShownPart(reading.text().provision(), above, number, parts);
+  }
+
+  private List<String> acts(@Nullable String jurisdiction, Question question) {
+    if (jurisdiction == null || jurisdiction.isBlank()) {
+      return question.acts();
+    }
+    var wanted = jurisdiction.strip();
+    var held = provisions.heldActs().stream().map(HeldAct::details).toList();
+    var acts =
+        held.stream()
+            .filter(act -> act.jurisdiction().equalsIgnoreCase(wanted))
+            .map(ActDetails::key)
+            .filter(question::mayUse)
+            .toList();
+    if (!acts.isEmpty()) {
+      return acts;
+    }
+    var usable =
+        held.stream()
+            .filter(act -> question.mayUse(act.key()))
+            .map(ActDetails::jurisdiction)
+            .distinct()
+            .toList();
+    throw question.acts().isEmpty()
+        ? InvalidLookupException.jurisdiction(usable)
+        : ActNotAllowedException.jurisdiction(usable);
   }
 
   private ShownProvision shown(SearchResult result, TextRoom room) {

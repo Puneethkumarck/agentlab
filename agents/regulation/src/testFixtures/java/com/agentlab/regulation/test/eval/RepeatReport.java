@@ -142,6 +142,7 @@ record RepeatReport(
                     passesOf(after, question),
                     highestTokens(results(before, question)),
                     highestTokens(results(after, question)),
+                    results(before, question).isEmpty() ? NONE : acts(results(before, question)),
                     acts(results(after, question)),
                     NamedJurisdiction.term(question.question()).orElse(NONE)))
             .toList();
@@ -158,6 +159,7 @@ record RepeatReport(
                 "Passed now",
                 "Tokens before, highest",
                 "Tokens now, highest",
+                "Acts cited before, in each result",
                 "Acts cited now, in each result",
                 "Term of one jurisdiction"),
             rows);

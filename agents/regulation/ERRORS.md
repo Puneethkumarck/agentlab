@@ -20,6 +20,6 @@
 
 A code with status 200 is the `errorCode` of a run that ended without an answer.
 
-The model gets errors of its own from the tools, which no caller sees: `AGL-REG-0101` (wrong argument), `0102` (no such provision), `0106` (no such tool), `0107` (the tool failed), `0108` (the final answer broke the rules) and `0109` (an act outside the question's limit).
+The model gets errors of its own from the tools, which no caller sees: `AGL-REG-0101` (wrong argument), `0102` (no such provision), `0106` (no such tool), `0107` (the tool failed), `0108` (the final answer broke the rules) and `0109` (an act or a jurisdiction outside the question's limit).
 
 A corpus that cannot be read has no code: the agent does not start, and its log names the file.

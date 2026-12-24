@@ -81,7 +81,7 @@ class ModelCallsBusinessTest extends BusinessTest {
   }
 
   @ParameterizedTest
-  @CsvSource({"1,address direction", "2,term act", "3,address part", "4,words"})
+  @CsvSource({"1,address direction", "2,term act", "3,address part", "4,words jurisdiction"})
   void shouldLetOnlyTheLookupOfATermNameAnAct(int tool, String parameters) {
     // given
     anthropic.stubConversation(notFound("toolu_1", "the rest"));
@@ -139,7 +139,7 @@ class ModelCallsBusinessTest extends BusinessTest {
     assertThat(output.getOut())
         .contains("\"model\":\"" + FALLBACK + "\"")
         .contains("\"costUsd\":0.0008")
-        .contains("regulation-system@v5,regulation-question@v2");
+        .contains("regulation-system@v10,regulation-question@v2");
   }
 
   @Test

@@ -465,16 +465,16 @@ The rules for the page's code and tests are in the front-end standards, for [cod
 
 | How | What happens | Holds |
 | --- | --- | --- |
-| Name the jurisdiction in the question: "What must back a stablecoin in Japan?" | The model answers for that one only. Name two, and it compares them in one answer. Name none, and it answers for each whose acts answer it, and leaves out the others. A term that only one jurisdiction has, such as "asset-referenced token", counts as naming it. | in the prompt |
+| Name the jurisdiction in the question: "What must back a stablecoin in Japan?" | The model answers for that one only. Name two, and it compares them in one answer. Name none, and it searches each one on its own, answers for each whose acts answer it, and leaves out the others. A term that only one jurisdiction has, such as "asset-referenced token", counts as naming it. | in the prompt |
 | Give `acts`: `"acts": ["psa"]` | No other act can be looked up or cited, whatever the question says. The model isn't told that there are others. | in code |
 
-Each claim names its jurisdiction, either way. When you ask about a jurisdiction whose law isn't held, the answer should be "not found" and say so. That is in the prompt too: code makes sure that such an answer holds no claims, but can't tell which jurisdiction you meant. How well the model keeps to these rules isn't measured yet (#387).
+Each claim names its jurisdiction, either way. When you ask about a jurisdiction whose law isn't held, the answer should be "not found" and say so. That is in the prompt too: code makes sure that such an answer holds no claims, but can't tell which jurisdiction you meant. The [evals](#evals) show how well the model keeps to these rules.
 
 Claude Opus 5.5 gets four tools and decides itself what to look up and when it has enough. If that model fails, Claude Sonnet 5.5 takes over.
 
 | Tool | What it gives |
 | --- | --- |
-| `search_provisions` | The provisions that fit a few words, as under [Search](#search) |
+| `search_provisions` | The provisions that fit a few words, as under [Search](#search), of all jurisdictions or of one |
 | `read_provision` | One provision by its address |
 | `follow_references` | One step along [the law's own references](#the-laws-own-structure): what a provision refers to, or what refers to it |
 | `look_up_term` | The act's own definition of a term |
@@ -618,10 +618,32 @@ One search with the words of the question finds 5 of the 17 provisions these twe
 
 - **The earlier questions pass as before,** for about 13% more tokens. Both the acts and the prompt have changed since, so this does not say which of the two costs the tokens.
 - **A question that names no jurisdiction stays within the limit.** These were asked first, because they may now be answered for more of them. The highest took 49,220 of the 60,000 tokens a run may use. By the report's rule there are 23: 22 of the 49, where ADR-0007 counted twelve, and one on Japan. 17 of them hold a term that only one jurisdiction has, such as "e-money token".
-- **An answer can leave a jurisdiction out and still pass** ([#402](https://github.com/Puneethkumarck/agentlab/issues/402)). `giveaway-wallet` names no jurisdiction, and both the EU and Japan have a rule. One answer of three gave both. In the other two, one more search in general words found only MiCA, and the answer does not say that Japan is missing. `custody-anywhere` named the US, the EU and Japan in all three. `custody-loss` rightly stays with the EU, since Japan's act has no rule on who answers for a loss. But no search had shown the model that act, so this is partly luck.
+- **An answer could leave a jurisdiction out and still pass.** `giveaway-wallet` names no jurisdiction, and both the EU and Japan have a rule, but only one answer of three gave both. The agent has searched differently since, as the next result shows.
 - **`jp-bank-own-coin` is close to failing.** One answer ran out of tokens, at 60,100, and another used 59,232. The section it needs comes in three parts, each further lookup sends everything again, and these two looked up two things more than the third.
 - **`unapproved-foreign-issuer` failed once.** That answer saw one paragraph of § 18 of the GENIUS Act in a search and never read § 18(a), which holds the way out of the penalty.
 - **The judge objects more often on Japan:** to 8 of 29 answers, against 25 of 138 on the earlier questions (23 of 138 before). An agent read its reasons, without checking each against the law. Most are about wording, but two are not. `jp-bank-own-coin` once said what an item covers that it had not read, and `jp-definition` once listed trust interests among the things the act leaves out.
+
+**Result of searching one jurisdiction at a time, on 24 December 2026** ([#402](https://github.com/Puneethkumarck/agentlab/issues/402)). A search ranks all acts together, so the acts of one jurisdiction can fill the results. Since then `search_provisions` takes a jurisdiction, and the prompt asks for a search in each one when the question points to none. The prompt was worded twice: the review of the first wording found three points where it worked against itself. `graph` answered the 23 questions that name no jurisdiction three times with each wording:
+
+| Measure | Before | First wording | Now |
+| --- | --- | --- | --- |
+| Questions passed, of 23 | 23 | 23 | 23 |
+| Answers to `giveaway-wallet` that give the rule of the EU and of Japan | 1 of 3 | 3 of 3 | 3 of 3 |
+| Answers to `custody-anywhere` that give the rules of the EU, the US and Japan | 3 of 3 | 2 of 3 | 3 of 3 |
+| Cost per question, without the judge | $0.042 | $0.046 | $0.047 |
+| Median tokens | 15,718 | 15,744 | 16,563 |
+| Highest tokens | 49,220 | 45,398 | 50,966 |
+| Median time | 8.5 s | 10.6 s | 11.4 s |
+| Answers the judge objected to, of 66 | 12 | 14 | 15 |
+
+With the wording of now, five other questions were asked three times too, and passed each time: two on a law that is not held, one that only mentions a firm's home, and two that compare two jurisdictions. The reports have the acts each answer cites: [first wording](evals/search-one-jurisdiction.md), [now](evals/search-one-jurisdiction-second.md). The runs cost $3.50 and $4.40.
+
+- **What got better is one question.** `giveaway-wallet` now gives Japan's rule each time. Three answers per question are too few to say more, and it costs about a tenth more money and a third more time.
+- **A currency is no longer taken for a jurisdiction.** With the first wording, "dollar stablecoins" in `custody-anywhere` once led to a search in the United States only. The prompt now says that a home or a currency that is only mentioned points to none.
+- **An answer can still leave a jurisdiction out without saying so.** Six of the 23 questions hold no legal term that points to the EU. Four of them were searched in all three jurisdictions each time. `custodian-capital` and `significant-token-of-a-bank` were searched in the EU only, each time and with both wordings.
+- **No grader checks which jurisdictions an answer covers.** `custody-anywhere` fails when one is missing, because its key asks for a provision of each. `giveaway-wallet` passes with MiCA alone, and an agent read its answers.
+- **`custody-loss` still answers for the EU only,** which is right, as Japan's act has no rule on who answers for a loss. Before, no search had shown the model that act. Now each answer comes after a search in the US and Japan too.
+- **Not measured:** the other 33 questions, which name a jurisdiction and get the new prompt too, and the variants `search` and `langgraph`.
 
 **Result of the four variants on 22 and 23 December 2026,** before Japan's act was held: three runs of each variant with Claude Opus 5.5 and all three acts. A question counts as passed when it passed in at least two of its three runs:
 
@@ -646,7 +668,7 @@ What this result does not say:
 
 - **It cannot show what the graph could add.** The deciding questions of both sets were meant to need it, and several searches answer them all. The model also knows these laws from its training: it searches for "EUR 125 000" before any tool has shown it that figure. A law it knows less well could show a difference. The twelve harder questions were written without running a search or a variant on them, because choosing questions that `search` fails would decide the result.
 - **One question is about 2 points,** and 8 on the harder set, so one failure more or less means nothing.
-- **It is close to the best case** on the first 37: the prompts were improved on them. They have not changed since the harder ones were written.
+- **It is close to the best case** on the first 37: the prompts were improved on them. Between writing the harder ones and these runs they did not change.
 - **Code checks what is cited, not every claim.** The judge objected to 23 of 138 answers with `graph`, 29 of 138 with `langgraph`, 24 of 138 with `search` and 18 of 79 with `one-search`. An agent read its reasons for `graph` and `langgraph`, without checking each against the law. Most are about wording, or about an answer that says what an article is about when the source gives only its number. `mica-start` drew one in all three runs of `graph` and `search`: the provisions with the dates name Titles III and IV and not what they are about. Those that hold are listed below.
 
 Known failures and weaknesses:

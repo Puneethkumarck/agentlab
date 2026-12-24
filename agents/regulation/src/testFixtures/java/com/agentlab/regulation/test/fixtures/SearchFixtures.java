@@ -3,6 +3,10 @@ package com.agentlab.regulation.test.fixtures;
 import static java.util.stream.Collectors.toMap;
 import static lombok.AccessLevel.PRIVATE;
 
+import com.agentlab.regulation.domain.answer.Asking;
+import com.agentlab.regulation.domain.answer.GivenProvisions;
+import com.agentlab.regulation.domain.answer.LookupSizes;
+import com.agentlab.regulation.domain.answer.Question;
 import com.agentlab.regulation.domain.corpus.ActFormat;
 import com.agentlab.regulation.domain.corpus.Provision;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
@@ -43,6 +47,10 @@ public final class SearchFixtures {
   public static SearchResult ranked(
       String address, @Nullable Integer byMeaning, @Nullable Integer byWords) {
     return result(address).toBuilder().meaningRank(byMeaning).wordRank(byWords).build();
+  }
+
+  public static Asking askingWithin(List<String> acts, GivenProvisions given) {
+    return new Asking(new Question("?", acts), given, 1, new LookupSizes(110, 3, 2));
   }
 
   public static SearchableAct provisionsAt(String act, int count) {
