@@ -4,13 +4,18 @@ import static com.agentlab.regulation.test.fixtures.JapaneseActFixtures.act;
 import static com.agentlab.regulation.test.fixtures.JapaneseActFixtures.article;
 import static com.agentlab.regulation.test.fixtures.JapaneseActFixtures.details;
 import static com.agentlab.regulation.test.fixtures.JapaneseActFixtures.harbour;
+import static com.agentlab.regulation.test.fixtures.JapaneseActFixtures.item;
 import static com.agentlab.regulation.test.fixtures.JapaneseActFixtures.row;
+import static com.agentlab.regulation.test.fixtures.JapaneseActFixtures.subItem;
 import static com.agentlab.regulation.test.fixtures.JapaneseActFixtures.table;
 import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.term;
 import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.writtenFrom;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -56,7 +61,11 @@ class JapaneseReferencesTest {
         "4(1)|in this Chapter|Chapter II",
         "4(1)|under Section 1|Chapter II, Section 1",
         "4(1)|in this Section|Chapter II, Section 2",
-        "5(1)|under Article 3, Chapter I, and Article 4|3;Chapter I;4"
+        "5(1)|under Article 3, Chapter I, and Article 4|3;Chapter I;4",
+        "5(1)|under Articles 1 and 2 as applied mutatis mutandis|1;2",
+        "5(1)|under Articles 1 through 3 as they stand|1;2;2-2;3",
+        "5(1)|under Article 2 (excluding paragraph (2)) through Article 4|2;2-2;3;4;2(2)",
+        "5(1)|under paragraph (1) of Article 2 through paragraph (3) of Article 2|2(1);2(2);2(3)"
       })
   void shouldReadAPlaceByNumber(String from, String text, String expected) {
     // when
@@ -97,7 +106,13 @@ class JapaneseReferencesTest {
         "5(1)|Article 2, paragraph (2), items (i) and (ii) apply, and those items stay|2(2)(i);2(2)(ii);2(2)(i);2(2)(ii)",
         "5(1)|the first sentence of Article 4, paragraph (1) and Article 1, and in that Article|4(1);1;1",
         "5(1)|Article 2, paragraph (1) as applied mutatis mutandis pursuant to Article 4, paragraph (2), and that paragraph|2(1);4(2);2(1)",
-        "5(1)|Article 2, paragraph (1) (meaning the light in Article 4, paragraph (2)), and that Article|2(1);4(2);2"
+        "5(1)|Article 2, paragraph (1) (meaning the light in Article 4, paragraph (2)), and that Article|2(1);4(2);2",
+        "5(1)|under Article 4, paragraph (1); it is confirmed that paragraph (1) applies|4(1);5(1)",
+        "5(1)|under Article 1, under Article 9, paragraph (2), and in that Article|1;not understood: Article 9, paragraph (2);not understood: that Article",
+        "2(3)|under item (i) of the preceding paragraph through item (iii) of that paragraph|2(2)(i);2(2)(ii);2(2)(iii)",
+        "1(1)|in this Chapter and the following Chapter|Chapter I;Chapter II",
+        "4(1)|in the preceding Section and the preceding Chapter|Chapter II, Section 1;Chapter I",
+        "4(1)|in the following Chapter|not understood: following Chapter"
       })
   void shouldReadAPlaceByPosition(String from, String text, String expected) {
     // when
@@ -132,7 +147,9 @@ class JapaneseReferencesTest {
             + "|Act Regulating the Receipt of Contributions, the Receipt of Deposits, and Interest Rates;Banking Act",
         "5(1)|specified by Cabinet Office Order|Cabinet Office Order",
         "5(1)|by Cabinet Order, or order of the competent ministry|Cabinet Order;order of the competent ministry",
-        "5(1)|by Cabinet Office Order and Ministry of Justice Order|Cabinet Office Order;Ministry of Justice Order"
+        "5(1)|by Cabinet Office Order and Ministry of Justice Order|Cabinet Office Order;Ministry of Justice Order",
+        "5(1)|under the Lighthouse Act, as specified by Cabinet Order, and Article 5 of that Act|Lighthouse Act;Cabinet Order;Lighthouse Act: Article 5",
+        "5(1)|This Act does not apply. Any Act may. The Lighthouse Act does|Lighthouse Act"
       })
   void shouldNameWhatStandsOutside(String from, String text, String expected) {
     // when
@@ -160,7 +177,10 @@ class JapaneseReferencesTest {
         "5(1)|under that Article",
         "5(1)|under Chapter IX",
         "1(1)|in this Section",
-        "5(1)|under paragraph (1) of that Act"
+        "5(1)|under paragraph (1) of that Act",
+        "5(1)|under Article 3 of the Code of Civil Procedure",
+        "5(1)|under Article 2, paragraph (1) of the Order for Enforcement",
+        "5(1)|under a Medium Sized Enterprise. Cooperatives Act"
       })
   void shouldReportAPlaceTheActDoesNotHave(String from, String text) {
     // when
@@ -206,6 +226,41 @@ class JapaneseReferencesTest {
             "not understood: Article 4, paragraph (1)",
             "not understood: preceding Article",
             "2(3)");
+  }
+
+  @Test
+  void shouldReadASubItemWhoseLabelLooksLikeAnItems() {
+    // given
+    var subItems =
+        IntStream.rangeClosed(0, 8)
+            .mapToObj(place -> subItem("(%c) lamp".formatted('a' + place)))
+            .toArray(String[]::new);
+    var lines =
+        Stream.of(
+                Stream.of(article("1  Light:"), item("(i) a lamp;"), item("(ii) any of these:")),
+                Stream.of(subItems),
+                Stream.of(article("2  Under Article 1, item (ii), (i).")))
+            .flatMap(Function.identity())
+            .toArray(String[]::new);
+
+    // when
+    var act = reader.read(details(), act(lines));
+
+    // then
+    assertThat(writtenFrom(act, "2(1)")).containsExactly("1(1)(ii)(i)");
+  }
+
+  @Test
+  void shouldNameAnOrderInReplacementWordingButNotReadItsPlaces() {
+    // given
+    var text = "The words \"by Cabinet Order under Article 2\" are left out.";
+
+    // when
+    var act = reader.read(details(), harbour(Map.of("5(1)", text)));
+
+    // then
+    assertThat(writtenFrom(act, "5(1)"))
+        .containsExactly("Cabinet Order", "not understood: Article 2");
   }
 
   @Test

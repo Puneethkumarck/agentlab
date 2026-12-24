@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.agentlab.regulation.domain.corpus.Act;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -30,7 +31,7 @@ class PaymentServicesReferencesTest {
     var named =
         Pattern.compile(
             "(?i)\\b(?:articles? \\d|(?:paragraph|item)s? \\((?:\\d+|[ivxl]+|[a-z])\\)|article, paragraph \\d|chapter [IVX]+\\b"
-                + "|(?:preceding|following) (?:\\w+ )?(?:article|paragraph|item)\\b"
+                + "|(?:preceding|following) (?:\\w+ )?(?:article|paragraph|item|chapter|section)\\b"
                 + "|preceding (?:\\w+ )?(?:article|paragraph|item)s"
                 + "|(?:that|those) (?:article|paragraph|item)s?\\b)");
 
@@ -42,33 +43,46 @@ class PaymentServicesReferencesTest {
   }
 
   @Test
-  void shouldMissNoOrderTheActNamesInItsOwnWords() {
+  void shouldMissNoOrderTheActNames() {
     // given
     var named =
-        Pattern.compile(
-            "(?:(?:Cabinet|Office|Justice|Finance) Order|order of the competent ministry)"
-                + "(?=(?:[^\"\\n]*\"[^\"\\n]*\")*[^\"\\n]*(?:\\n|\\z))");
+        Pattern.compile("(?:Cabinet|Office|Justice|Finance) Order|order of the competent ministry");
 
     // when
-    var missed =
-        outsideAnyReference(law, named)
-            .filter(place -> !place.matches("psa:(?:37-2|62-8|62-17|101)\\(.*"));
+    var missed = outsideAnyReference(law, named);
 
     // then
     assertThat(missed).isEmpty();
   }
 
   @Test
-  void shouldDefineElectronicPaymentInstrumentsAndEachMeaningOfAComplaint() {
+  void shouldDefineEachTermWhereTheActDoes() {
+    // given
+    var expected =
+        List.of(
+            term("electronic payment instrument", "psa:2(5)"),
+            term("electronic payment instruments services", "psa:2(10)"),
+            term("exchange of electronic payment instruments, etc.", "psa:2(10)"),
+            term("management of electronic payment instruments", "psa:2(10)"),
+            term("Banking Act, etc.", "psa:2(31)"),
+            term("complaint processing measures", "psa:51-4(4)"),
+            term("complaint processing measures", "psa:62-16(4)"),
+            term("complaint processing measures", "psa:63-12(4)"));
+
     // when
     var terms = law.structure().terms();
 
     // then
-    assertThat(terms)
-        .contains(
-            term("electronic payment instrument", "psa:2(5)"),
-            term("Banking Act, etc.", "psa:2(31)"))
-        .hasSizeGreaterThan(30);
+    assertThat(terms).hasSize(57).containsAll(expected);
+  }
+
+  @Test
+  void shouldNotShortenANameThatAFullStopCutsInTwo() {
+    // when
+    var references = writtenFrom(law, "2(31)");
+
+    // then
+    assertThat(references).contains("not understood: Cooperatives Act");
   }
 
   @ParameterizedTest

@@ -53,16 +53,15 @@ class MentionTest {
 
     // then
     assertThat(mentions)
-        .extracting(Mention::words)
         .containsExactly(
-            "Article 5-2",
-            "paragraph (1)",
-            "item (ii)",
-            "preceding two paragraphs",
-            "this Chapter",
-            "that Article",
-            "following item",
-            "Chapter VIII");
+            new Mention("shop:4(1)", 0, "Article 5-2"),
+            new Mention("shop:4(1)", 13, "paragraph (1)"),
+            new Mention("shop:4(1)", 28, "item (ii)"),
+            new Mention("shop:4(1)", 45, "preceding two paragraphs"),
+            new Mention("shop:4(1)", 71, "this Chapter"),
+            new Mention("shop:4(1)(b)", 21, "that Article"),
+            new Mention("shop:4(1)(b)", 39, "following item"),
+            new Mention("shop:4(1)(b)", 58, "Chapter VIII"));
   }
 
   @Test
