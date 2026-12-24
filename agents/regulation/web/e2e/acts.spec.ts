@@ -13,9 +13,14 @@ test("shows the acts the agent holds", async ({ page }) => {
 
   const held = strictActs.parse(await (await reply).json());
   await expect(page).toHaveTitle("Regulation assistant");
-  await expect(page.getByRole("heading", { level: 3 })).toHaveText(held.acts.map((a) => a.title));
+  const acts = page.getByRole("region", { name: "Acts" });
+  await expect(acts.getByRole("heading", { level: 3 })).toHaveText(["Lantern Islands"]);
+  await expect(acts.getByRole("heading", { level: 4 })).toHaveText(held.acts.map((a) => a.title));
   await expect(page.getByText("1 act held")).toBeVisible();
-  await expect(page.getByText(held.notice)).toBeVisible();
+  for (const { notice, missingAmendments } of held.acts) {
+    await expect(acts.getByText(notice)).toBeVisible();
+    await expect(acts.getByText(missingAmendments.join())).toBeVisible();
+  }
   await expectAccessible(page);
   expect(errors).toEqual([]);
 });

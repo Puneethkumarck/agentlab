@@ -19,7 +19,7 @@ class ActMapperTest {
   private final ActMapper mapper = Mappers.getMapper(ActMapper.class);
 
   @Test
-  void shouldGiveEachActWithItsDetailsAndTheNotice() {
+  void shouldGiveEachActWithItsDetailsAndItsNotice() {
     // given
     var expected =
         new ActsResponse(
@@ -32,14 +32,31 @@ class ActMapperTest {
                     LocalDate.parse("2026-01-31"),
                     URI.create("https://example.org/lamps"),
                     "Made up for tests",
-                    2)),
-            "Consolidated EU texts are documentation and have no legal effect. Only the acts"
-                + " published in the Official Journal of the European Union are authentic. US public laws are shown as enacted, without later amendments.");
+                    2,
+                    "Land of lamps",
+                    "The lamps act is made up.",
+                    List.of("Second act on lamps"))),
+            "The lamps act is made up.");
 
     // when
     var response = mapper.toResponse(List.of(new HeldAct(details("lamps"), 2)));
 
     // then
     assertThat(response).isEqualTo(expected);
+  }
+
+  @Test
+  void shouldGiveTheNoticeOfEachActHeldOnce() {
+    // given
+    var lamps = new HeldAct(details("lamps"), 2);
+    var oil =
+        new HeldAct(details("oil").toBuilder().notice("The lamps act is made up.").build(), 1);
+    var bells = new HeldAct(details("bells"), 3);
+
+    // when
+    var response = mapper.toResponse(List.of(lamps, oil, bells));
+
+    // then
+    assertThat(response.notice()).isEqualTo("The lamps act is made up. The bells act is made up.");
   }
 }

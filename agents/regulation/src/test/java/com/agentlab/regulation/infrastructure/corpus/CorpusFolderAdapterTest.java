@@ -1,5 +1,8 @@
 package com.agentlab.regulation.infrastructure.corpus;
 
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.LANTERN_AMENDMENT;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.LANTERN_ISLANDS;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.LANTERN_NOTICE;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -50,6 +53,9 @@ class CorpusFolderAdapterTest {
             .version(LocalDate.parse("2026-01-31"))
             .origin(URI.create("https://example.org/lantern"))
             .licence("Made up for tests")
+            .jurisdiction(LANTERN_ISLANDS)
+            .notice(LANTERN_NOTICE)
+            .missingAmendments(List.of(LANTERN_AMENDMENT))
             .format(ActFormat.CONSOLIDATED_EU_ACT)
             .build();
 
@@ -151,11 +157,29 @@ class CorpusFolderAdapterTest {
         .hasMessageContaining("lantern.xhtml");
   }
 
-  @Test
-  void shouldRefuseAManifestThatLeavesOutTheLicence() throws IOException {
+  @ParameterizedTest
+  @ValueSource(strings = {"licence", "jurisdiction", "notice", "missingAmendments"})
+  void shouldRefuseAManifestThatLeavesOutAField(String field) throws IOException {
     // given
     var manifest = folder.resolve("manifest.json");
-    Files.writeString(manifest, Files.readString(manifest).replace("\"licence\"", "\"other\""));
+    var whole = Files.readString(manifest);
+    Files.writeString(manifest, whole.replace("\"" + field + "\"", "\"other\""));
+
+    // when
+    var thrown = catchThrowable(files::hash);
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(CorpusUnreadableException.class)
+        .hasMessageContaining("manifest.json");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {LANTERN_ISLANDS, LANTERN_NOTICE, LANTERN_AMENDMENT})
+  void shouldRefuseAManifestWithABlankInsteadOf(String words) throws IOException {
+    // given
+    var manifest = folder.resolve("manifest.json");
+    Files.writeString(manifest, Files.readString(manifest).replace(words, " "));
 
     // when
     var thrown = catchThrowable(files::hash);
@@ -194,10 +218,29 @@ class CorpusFolderAdapterTest {
 
     // then
     assertThat(acts)
-        .extracting(act -> act.details().identifier(), act -> act.details().version())
+        .extracting(
+            act -> act.details().identifier(),
+            act -> act.details().version(),
+            act -> act.details().jurisdiction())
         .containsExactly(
-            tuple("02023R1114-20240109", LocalDate.parse("2024-01-09")),
-            tuple("02009L0110-20180113", LocalDate.parse("2018-01-13")),
-            tuple("Public Law 119-27", LocalDate.parse("2025-07-18")));
+            tuple("02023R1114-20240109", LocalDate.parse("2024-01-09"), "European Union"),
+            tuple("02009L0110-20180113", LocalDate.parse("2018-01-13"), "European Union"),
+            tuple("Public Law 119-27", LocalDate.parse("2025-07-18"), "United States"));
+  }
+
+  @Test
+  void shouldSayWhatTheTextOfEachDefaultActIsWorth() {
+    // given
+    var defaults = CorpusFolders.reading(Path.of("corpus"));
+
+    // when
+    var notices = defaults.read().stream().map(act -> act.details().notice()).toList();
+
+    // then
+    assertThat(notices)
+        .satisfiesExactly(
+            mica -> assertThat(mica).contains("no legal effect", "Official Journal", "authentic"),
+            directive -> assertThat(directive).isEqualTo(notices.getFirst()),
+            genius -> assertThat(genius).contains("as enacted", "without later amendments"));
   }
 }

@@ -1,7 +1,7 @@
 import { delay, http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 
-import { actsReply, lanternAct } from "../test/actsReply";
+import { actsReply, bellAct, lanternAct } from "../test/actsReply";
 import { agent } from "../test/agent";
 import { expectAccessible } from "../test/expectAccessible";
 import { loseInternet } from "../test/loseInternet";
@@ -10,12 +10,12 @@ import { renderPage } from "../test/renderPage";
 
 const ACTS = "/v1/acts";
 
-test("lists each act with its version and origin, and the notice", async () => {
+test("lists each act with its version, origin and notice", async () => {
   agent.use(http.get(ACTS, () => HttpResponse.json(actsReply())));
 
   const page = await renderPage();
 
-  const lantern = page.getByRole("listitem").filter({ hasText: "Lantern Regulation" });
+  const lantern = page.getByRole("listitem").filter({ hasText: "Lantern Regulation" }).first();
   await expect
     .element(lantern.getByRole("heading", { name: "Regulation on lanterns" }))
     .toBeVisible();
@@ -26,19 +26,36 @@ test("lists each act with its version and origin, and the notice", async () => {
   const origin = lantern.getByRole("link", { name: "Official text of Lantern Regulation" });
   await expect.element(origin).toHaveAttribute("href", "https://example.org/lantern");
   await expect.element(origin).toHaveAttribute("rel", "noreferrer");
-  await expect.element(page.getByText("Only the official text counts.")).toBeVisible();
+  await expect
+    .element(lantern.getByText("Only the official text of the lantern act counts."))
+    .toBeVisible();
+  await expect.element(lantern.getByText("Later amendments missing from this text")).toBeVisible();
+  await expect.element(lantern.getByText("Act No. 7 of 2026")).toBeVisible();
+  const bell = page.getByRole("listitem").filter({ hasText: "Bell Act" });
+  await expect.element(bell.getByText("The bell act is shown as adopted.")).toBeVisible();
+  await expect
+    .element(bell.getByText("Later amendments missing from this text"))
+    .not.toBeInTheDocument();
   await expect.element(page.getByText("2 acts held")).toBeVisible();
   await expectAccessible(page);
 });
 
-test("keeps the agent's order", async () => {
-  agent.use(http.get(ACTS, () => HttpResponse.json(actsReply())));
+test("groups the acts by jurisdiction in the agent's order", async () => {
+  const lamp = lanternAct({ key: "lamp", title: "Regulation on lamps" });
+  agent.use(http.get(ACTS, () => HttpResponse.json(actsReply([lanternAct(), bellAct, lamp]))));
 
   const page = await renderPage();
 
-  const titles = page.getByRole("heading", { level: 3 });
-  await expect.element(titles.nth(0)).toHaveTextContent("Regulation on lanterns");
-  await expect.element(titles.nth(1)).toHaveTextContent("Act on bells");
+  await expect.element(page.getByText("3 acts held")).toBeVisible();
+  const headings = page.getByRole("region", { name: "Acts" }).getByRole("heading").elements();
+  expect(headings.map(({ tagName, textContent }) => `${tagName} ${textContent}`)).toEqual([
+    "H2 Acts",
+    "H3 Lantern Islands",
+    "H4 Regulation on lanterns",
+    "H4 Regulation on lamps",
+    "H3 Bell Republic",
+    "H4 Act on bells",
+  ]);
   await expectAccessible(page);
 });
 

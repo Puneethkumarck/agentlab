@@ -10,8 +10,11 @@ import static com.agentlab.regulation.test.fixtures.QuestionFixtures.notFound;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.read;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.searchFor;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.agentlab.platform.run.RunOutcome;
+import com.agentlab.regulation.api.model.SearchRequest;
+import com.agentlab.regulation.api.model.SearchResultResponse;
 import com.agentlab.regulation.test.config.TestProperties;
 
 import org.junit.jupiter.api.Test;
@@ -127,6 +130,35 @@ class ActLimitBusinessTest extends BusinessTest {
     assertThat(response.answer().acts())
         .extracting(act -> act.shortName())
         .containsExactly("Lantern Regulation", "Bell Regulation");
+    assertThat(response.answer().claims())
+        .singleElement()
+        .satisfies(claim ->
+            assertThat(claim.jurisdictions()).containsExactly("Lantern Islands", "Bell Republic"));
+  }
+
+  @Test
+  void shouldGiveTheNoticeOfTheActCitedAndOfNoOther() {
+    // given
+    anthropic.stubConversation(read("toolu_1", "bell:1"), claims("toolu_2", "bell:1"));
+
+    // when
+    var response = ask(QUESTION);
+
+    // then
+    assertThat(response.answer().acts())
+        .extracting(act -> act.jurisdiction(), act -> act.notice())
+        .containsExactly(tuple("Bell Republic", "The bell text is made up for tests, as adopted."));
+  }
+
+  @Test
+  void shouldNameTheJurisdictionOfEachProvisionFound() {
+    // when
+    var response = search(new SearchRequest("before its sale", null));
+
+    // then
+    assertThat(response.results())
+        .extracting(SearchResultResponse::jurisdiction)
+        .contains("Lantern Islands", "Bell Republic");
   }
 
   @Test

@@ -23,11 +23,13 @@ export const claim = (changes: Partial<Claim> = {}): Claim => ({
       text: "A keeper that infringes Article 3(1) shall pay a fine.",
     },
   ],
+  jurisdictions: ["Lantern Islands"],
   ...changes,
 });
 
 const secondClaim = claim({
   text: "The fine is EUR 100.",
+  jurisdictions: ["Bell Republic", "Lantern Islands"],
   citations: [
     { address: "bell:9", pinpoint: "Bell Act s. 9", text: "The fine for a bell is EUR 100." },
   ],
@@ -46,6 +48,9 @@ export const answeredReply = (changes: Partial<Answered["answer"]> = {}): Run =>
           shortName: "Lantern Regulation",
           version: "2026-01-31",
           origin: "https://example.org/lantern",
+          jurisdiction: "Lantern Islands",
+          notice: "Only the official text of the lantern act counts.",
+          missingAmendments: ["Act No. 7 of 2026"],
         },
       ],
       notice: "This is not legal advice.",

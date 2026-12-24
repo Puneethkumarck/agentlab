@@ -2,6 +2,7 @@ package com.agentlab.regulation.domain.answer;
 
 import static com.agentlab.regulation.test.fixtures.ActFixtures.details;
 import static com.agentlab.regulation.test.fixtures.AnswerFixtures.STEP_OF_THE_ANSWER;
+import static com.agentlab.regulation.test.fixtures.AnswerFixtures.claimCiting;
 import static com.agentlab.regulation.test.fixtures.AnswerFixtures.claiming;
 import static com.agentlab.regulation.test.fixtures.AnswerFixtures.givenTheTestAndTheOtherLaw;
 import static com.agentlab.regulation.test.fixtures.ProvisionTextFixtures.TEST;
@@ -49,5 +50,35 @@ class CitableActsTest {
 
     // then
     assertThat(pinpoint).isEqualTo("The harbour act § 4(a)(1)");
+  }
+
+  @Test
+  void shouldNameEachJurisdictionAClaimIsAboutOnce() {
+    // given
+    var both = claimCiting("lantern:1", "bell:1", "lantern:2");
+    var one = claimCiting("lantern:1");
+    var answered = new AnswerRun.Answered(RunId.random(), List.of(both, one), acts.acts());
+
+    // when
+    var jurisdictions = List.of(answered.jurisdictionsOf(both), answered.jurisdictionsOf(one));
+
+    // then
+    assertThat(jurisdictions)
+        .containsExactly(List.of("Land of bell", "Land of lantern"), List.of("Land of lantern"));
+  }
+
+  @Test
+  void shouldNameAJurisdictionOnceForTwoOfItsActs() {
+    // given
+    var lantern = details("lantern").toBuilder().jurisdiction("Land of bell").build();
+    var claim = claimCiting("lantern:1", "bell:1");
+    var answered =
+        new AnswerRun.Answered(RunId.random(), List.of(claim), List.of(details("bell"), lantern));
+
+    // when
+    var jurisdictions = answered.jurisdictionsOf(claim);
+
+    // then
+    assertThat(jurisdictions).containsExactly("Land of bell");
   }
 }
