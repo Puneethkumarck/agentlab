@@ -79,6 +79,7 @@ class CorpusHandlerTest {
     var first = new Embedding(List.of(1f, 0f));
     var second = new Embedding(List.of(0f, 1f));
     given(files.read()).willReturn(List.of(act));
+    given(embedder.fits("Scope\nText of lamps:1(1)")).willReturn(false);
     given(embedder.fits("Scope\nText of")).willReturn(true);
     given(embedder.fits("Scope\nlamps:1(1)")).willReturn(true);
     given(embedder.embedProvisions(List.of("Scope\nText of", "Scope\nlamps:1(1)")))
