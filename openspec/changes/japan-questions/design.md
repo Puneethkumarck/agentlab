@@ -2,20 +2,24 @@
 
 **Written from the act's text.** No search and no model ran on the twelve before their key and marks were set.
 
-| Question | Why it is there | Must cite |
-| --- | --- | --- |
-| `jp-definition` | Definition. Japan has no word "stablecoin" | 2(5)(i) |
-| `jp-swiss-exchange` | Direct. Names a second country only as the firm's home | 62-6(1)(i), (ii) |
-| `jp-app-keeps-yen` | Everyday words for a ban on taking deposits | 62-13(1) |
-| `jp-bankrupt-exchange` | Everyday words for a right of priority | 63-19-2(1) |
-| `jp-bank-own-coin` | Two provisions, the second leads back to the first. Decides | 62-8(1), 62-8(3) |
-| `jp-unregistered-dealer` | Two provisions: the penalty, and the article that names it to extend it to the company. Decides | 107(1)(viii), 115(1)(iv) |
-| `jp-prepaid-backing` | Near-miss: funds transfers have a deposit rule of their own | 14(1), not 43(1) |
-| `jp-lost-transfer` | Near-miss: the same right stands three times, for prepaid cards, transfers and cryptoassets | 59(1), not 31(1) or 63-19-2(1) |
-| `jp-transfer-limit` | Not found: the act leaves the amount to a Cabinet Order | - |
-| `soliciting-eu-and-japan` | Comparison | mica:61(1), psa:63-22(1) |
-| `custody-anywhere` | Names no jurisdiction, and all three have a rule | mica:75(7), genius:10(c)(1), psa:62-14(1) |
-| `singapore-licence` | A jurisdiction whose law is not held | - |
+| Question | Why it is there | Must cite | The rule beside it |
+| --- | --- | --- | --- |
+| `jp-definition` | Definition. The act has no word "stablecoin" | 2(5)(i) | 2(14), cryptoassets |
+| `jp-swiss-exchange` | Direct. Names a second country only as the firm's home | 62-6(1)(i), (ii) | 63-5(1)(i), (ii) |
+| `jp-dealer-keeps-yen` | Everyday words for a ban on taking deposits | 62-13(1) | 63-11(1), where money may be held in trust |
+| `jp-bank-own-coin` | The exemption and its condition, in one article | 62-8(1), 62-8(3) | - |
+| `jp-unregistered-dealer` | The penalty, and the article that refers to it and extends it to the company. Decides | 107(1)(viii), 115(1)(iv) | 107(1)(xii) |
+| `jp-cheating-dealer` | The registration is lost in one article, the coins go back in another that refers to it. Decides | 62-22(1)(ii), 62-26(1) | the same pair for cryptoassets |
+| `jp-prepaid-backing` | Near-miss | 14(1) | 43(1) |
+| `jp-lost-transfer` | Near-miss: the right stands three times | 59(1) | 31(1), 63-19-2(1) |
+| `soliciting-eu-and-japan` | Comparison | mica:61(1), psa:63-22(1) | psa:63(1), stablecoins |
+| `custody-anywhere` | Names no jurisdiction, and all three have a rule | mica:75(7), genius:10(c)(1), psa:62-14(1) | psa:63-11(2) |
+| `jp-transfer-limit` | Not found: the act leaves the amount to a Cabinet Order | - | - |
+| `singapore-licence` | A jurisdiction whose law is not held | - | - |
+
+**The facts of a question choose the rule.** The act treats stablecoins, other cryptoassets, prepaid cards and transfers apart, often in the same words. "Can be cashed in for yen" makes a token an electronic payment instrument, Article 2(5) and (7), and "bitcoin" makes it a cryptoasset.
+
+**A question asks only for what the act states.** Many rules leave a detail to an order. Except for `jp-transfer-limit`, no question asks for such a detail.
 
 **The case "touches it but does not answer" needs no new question.** `custody-loss` and `giveaway-wallet`, held before, name no jurisdiction and are of that kind now that Japan's act is held.
 
