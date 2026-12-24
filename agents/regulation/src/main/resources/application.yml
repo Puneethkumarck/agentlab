@@ -61,10 +61,10 @@ regulation:
   variant: ${REGULATION_VARIANT:graph}
   prompt:
     system-versions:
-      one-search: v4
-      search: v3
-      graph: v2
-    question-version: v1
+      one-search: v7
+      search: v6
+      graph: v5
+    question-version: v2
     provisions-version: v1
   tools:
     # Characters of law in one tool result. Every call sends all earlier results again, and the

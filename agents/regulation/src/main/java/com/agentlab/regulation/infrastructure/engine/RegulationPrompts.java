@@ -79,7 +79,7 @@ class RegulationPrompts {
   }
 
   private static String line(ActDetails act) {
-    return "- %s: %s, %s, as of %s"
-        .formatted(act.key(), act.shortName(), act.title(), act.version());
+    return "- %s: %s, law of %s, %s, as of %s"
+        .formatted(act.key(), act.shortName(), act.jurisdiction(), act.title(), act.version());
   }
 }
