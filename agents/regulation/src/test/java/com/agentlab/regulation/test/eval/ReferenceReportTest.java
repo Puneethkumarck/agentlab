@@ -74,7 +74,7 @@ class ReferenceReportTest {
             |---|---|
             | shop:4(1) | Article 5 \\| thereof |
 
-            ## Checked by hand
+            ## Checked by hand: The shop act
 
             4 mentions, drawn at random (seed 7) from the act's text and not from what the reader found, were checked by a tester. Of these, 2 were right at the first reading and 3 are right now.
 

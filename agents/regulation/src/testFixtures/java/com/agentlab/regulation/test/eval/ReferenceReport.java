@@ -64,7 +64,7 @@ public record ReferenceReport(List<Act> acts, List<ReferenceCheck> checks) {
 
     %s
 
-    %s
+    %s\
     """
         .formatted(
             table(TOTALS, acts.stream().map(ReferenceReport::totals)),

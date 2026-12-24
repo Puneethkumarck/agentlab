@@ -250,4 +250,3 @@ These lead nowhere. The reader reports what it cannot read whole and does not gu
 | psa:62-20(3) | that paragraph | psa:62-20(2) | psa:62-20(2) | yes |
 | psa:111(1) | that Article | psa:63-31(3) | psa:63-31(3) | yes |
 | psa:109(1)(iii) | item (i) | psa:45-2(1)(i) | psa:45-2(1)(i) | yes |
-
