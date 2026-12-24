@@ -8,6 +8,9 @@
       "version": "2024-01-09",
       "origin": "http://publications.europa.eu/resource/celex/02023R1114-20240109",
       "licence": "CC BY 4.0, © European Union, from EUR-Lex, unchanged",
+      "jurisdiction": "European Union",
+      "notice": "Consolidated EU texts are documentation and have no legal effect. Only the acts published in the Official Journal of the European Union are authentic.",
+      "missingAmendments": [],
       "format": "CONSOLIDATED_EU_ACT",
       "file": "mica-2024-01-09.xhtml",
       "sha256": "078da6ed766fe117be60ff63536f25101ec21f2dec175394eef7bf82c02ffe19"
@@ -20,6 +23,9 @@
       "version": "2018-01-13",
       "origin": "http://publications.europa.eu/resource/celex/02009L0110-20180113",
       "licence": "CC BY 4.0, © European Union, from EUR-Lex, unchanged",
+      "jurisdiction": "European Union",
+      "notice": "Consolidated EU texts are documentation and have no legal effect. Only the acts published in the Official Journal of the European Union are authentic.",
+      "missingAmendments": [],
       "format": "CONSOLIDATED_EU_ACT",
       "file": "emoney-directive-2018-01-13.xhtml",
       "sha256": "01184dc6854892bf295ed6ed2b0308f6b1d0b4992db47c1493ff3c2eb6a13e0b"
@@ -32,6 +38,9 @@
       "version": "2025-07-18",
       "origin": "https://www.govinfo.gov/content/pkg/PLAW-119publ27/uslm/PLAW-119publ27.xml",
       "licence": "Public domain (17 U.S.C. 105), from govinfo, unchanged",
+      "jurisdiction": "United States",
+      "notice": "US public laws are shown as enacted, without later amendments.",
+      "missingAmendments": [],
       "format": "US_PUBLIC_LAW",
       "file": "genius-act-2025-07-18.xml",
       "sha256": "9c7bf33496c2f65085234dbf7f5cecaa72919520912c43f9f7769264e261d282"

@@ -1,4 +1,4 @@
-import { ActOrigin, ActVersion } from "../shared/acts/ActFacts";
+import { ActNotice, ActOrigin, ActVersion } from "../shared/acts/ActFacts";
 import type { Answered, Claim } from "./runShape";
 
 export function AnswerView({ answer }: Pick<Answered, "answer">) {
@@ -12,11 +12,12 @@ export function AnswerView({ answer }: Pick<Answered, "answer">) {
       <h4 id="acts-cited" className="mt-4 font-semibold">
         Acts cited
       </h4>
-      <ul aria-labelledby="acts-cited" className="mt-1 text-sm">
+      <ul aria-labelledby="acts-cited" className="mt-1 grid gap-2 text-sm">
         {answer.acts.map((act) => (
           <li key={act.key}>
-            {act.shortName}, version of <ActVersion version={act.version} />,{" "}
+            {act.shortName} ({act.jurisdiction}), version of <ActVersion version={act.version} />,{" "}
             <ActOrigin origin={act.origin} shortName={act.shortName} />
+            <ActNotice notice={act.notice} missingAmendments={act.missingAmendments} />
           </li>
         ))}
       </ul>
@@ -33,7 +34,13 @@ function numbered(claims: Claim[]) {
 function ClaimBesideTheLaw({ claim }: { claim: Claim }) {
   return (
     <li className="grid gap-4 rounded-lg border border-slate-300 p-4 md:grid-cols-2 dark:border-slate-700">
-      <p className="whitespace-pre-line">{claim.text}</p>
+      <div>
+        <p className="whitespace-pre-line">{claim.text}</p>
+        <p className="mt-2 text-sm">
+          {claim.jurisdictions.length === 1 ? "Jurisdiction" : "Jurisdictions"}:{" "}
+          {claim.jurisdictions.join(", ")}
+        </p>
+      </div>
       <ul aria-label="Provisions cited" className="grid content-start gap-3 text-sm">
         {claim.citations.map((citation) => (
           <li

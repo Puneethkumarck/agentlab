@@ -74,7 +74,9 @@ test("shows each claim beside every provision it cites, the acts, the notice and
   await expect
     .element(acts.getByText("Only the official text of the lantern act counts."))
     .toBeVisible();
-  await expect.element(acts.getByText("Act No. 7 of 2026")).toBeVisible();
+  await expect
+    .element(acts.getByText("Later amendments missing from this text: Act No. 7 of 2026"))
+    .toBeVisible();
   await expect.element(ask.getByText("This is not legal advice.")).toBeVisible();
   await expect.element(ask.getByText(RUN_ID)).toBeVisible();
   await expect.element(question).toHaveValue("What does a keeper do?");

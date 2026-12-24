@@ -11,4 +11,5 @@ public record SearchResultResponse(
     String articleTitle,
     String text,
     @Nullable Integer meaningRank,
-    @Nullable Integer wordRank) {}
+    @Nullable Integer wordRank,
+    String jurisdiction) {}

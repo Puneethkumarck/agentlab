@@ -2,16 +2,11 @@ package com.agentlab.regulation.infrastructure.db;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.agentlab.platform.test.postgres.SharedPostgres;
-import com.agentlab.platform.test.postgres.TestDatabase;
 import com.agentlab.regulation.domain.answer.AnswerRun;
 import com.agentlab.regulation.infrastructure.db.run.OutcomeJson;
+import com.agentlab.regulation.test.db.MigratedDatabase;
 
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 class JurisdictionMigrationIntegrationTest {
 
@@ -26,28 +21,18 @@ class JurisdictionMigrationIntegrationTest {
          "format": "CONSOLIDATED_EU_ACT"}]}
       """;
 
-  private TestDatabase database;
-  private JdbcClient sql;
-
-  @BeforeEach
-  void migrateToTheVersionBefore() {
-    database = SharedPostgres.newDatabase();
-    sql =
-        JdbcClient.create(
-            new DriverManagerDataSource(database.url(), database.username(), database.password()));
-    migrateTo("9");
-  }
+  private final MigratedDatabase database = MigratedDatabase.at("9");
 
   @Test
   void shouldGiveTheActsOfAnAnswerSavedBeforeTheirJurisdictionAndNotice() {
     // given
-    save("before", ANSWERED_BEFORE);
+    database.saveOutcome("before", ANSWERED_BEFORE);
 
     // when
-    migrateTo("latest");
+    database.migrateTo("latest");
 
     // then
-    assertThat(((AnswerRun.Answered) OutcomeJson.read(outcomeOf("before"))).acts())
+    assertThat(((AnswerRun.Answered) OutcomeJson.read(database.outcomeOf("before"))).acts())
         .satisfiesExactly(
             genius -> {
               assertThat(genius.jurisdiction()).isEqualTo("United States");
@@ -66,57 +51,28 @@ class JurisdictionMigrationIntegrationTest {
     // given
     var stopped = "{\"kind\":\"stopped\",\"outcome\":\"TIMEOUT\"}";
     var withNul = "{\"kind\":\"answered\",\"claims\":[{\"text\":\"\\u0000\"}],\"acts\":[]}";
-    save("stopped", stopped);
-    save("unreadable", "{half");
-    save("nul", withNul);
+    database.saveOutcome("stopped", stopped);
+    database.saveOutcome("unreadable", "{half");
+    database.saveOutcome("nul", withNul);
 
     // when
-    migrateTo("latest");
+    database.migrateTo("latest");
 
     // then
-    assertThat(outcomeOf("stopped")).isEqualTo(stopped);
-    assertThat(outcomeOf("unreadable")).isEqualTo("{half");
-    assertThat(outcomeOf("nul")).isEqualTo(withNul);
+    assertThat(database.outcomeOf("stopped")).isEqualTo(stopped);
+    assertThat(database.outcomeOf("unreadable")).isEqualTo("{half");
+    assertThat(database.outcomeOf("nul")).isEqualTo(withNul);
   }
 
   @Test
   void shouldNameTheJurisdictionOfAnActStoredBefore() {
     // given
-    sql.sql(
-            "INSERT INTO regulation.act (key, position, short_name, title, identifier, version, origin, licence, format)"
-                + " VALUES ('genius', 0, 'G', 'G', 'G', '2025-07-18', 'https://example.org', 'None', 'US_PUBLIC_LAW')")
-        .update();
+    database.storeAUsAct("genius");
 
     // when
-    migrateTo("latest");
+    database.migrateTo("latest");
 
     // then
-    assertThat(sql.sql("SELECT jurisdiction FROM regulation.act").query(String.class).single())
-        .isEqualTo("United States");
-  }
-
-  private void migrateTo(String version) {
-    Flyway.configure()
-        .dataSource(database.url(), database.username(), database.password())
-        .locations("classpath:db/regulation")
-        .defaultSchema("regulation")
-        .table("regulation_schema_history")
-        .target(version)
-        .load()
-        .migrate();
-  }
-
-  private void save(String id, String outcome) {
-    sql.sql(
-            "INSERT INTO regulation.saved_run (id, question_hash, versions, outcome) VALUES (?, 'h', 'v', ?)")
-        .params(id, outcome)
-        .update();
-  }
-
-  private String outcomeOf(String id) {
-    return sql.sql("SELECT outcome FROM regulation.saved_run WHERE id = ?")
-        .param(id)
-        .query(String.class)
-        .single();
+    assertThat(database.jurisdictionOf("genius")).isEqualTo("United States");
   }
 }

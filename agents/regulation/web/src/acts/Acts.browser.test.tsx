@@ -29,13 +29,12 @@ test("lists each act with its version, origin and notice", async () => {
   await expect
     .element(lantern.getByText("Only the official text of the lantern act counts."))
     .toBeVisible();
-  await expect.element(lantern.getByText("Later amendments missing from this text")).toBeVisible();
-  await expect.element(lantern.getByText("Act No. 7 of 2026")).toBeVisible();
+  await expect
+    .element(lantern.getByText("Later amendments missing from this text: Act No. 7 of 2026"))
+    .toBeVisible();
   const bell = page.getByRole("listitem").filter({ hasText: "Bell Act" });
   await expect.element(bell.getByText("The bell act is shown as adopted.")).toBeVisible();
-  await expect
-    .element(bell.getByText("Later amendments missing from this text"))
-    .not.toBeInTheDocument();
+  await expect.element(bell.getByText(/Later amendments/)).not.toBeInTheDocument();
   await expect.element(page.getByText("2 acts held")).toBeVisible();
   await expectAccessible(page);
 });

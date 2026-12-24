@@ -14,6 +14,14 @@ _Avoid_: document, regulation (one kind of act), source
 The country, union or financial centre whose law an act is, such as the EU, the US or Japan. Every act has one, and two acts of different jurisdictions can answer the same question differently.
 _Avoid_: country (the EU and a financial centre are none), region
 
+**Notice of an act**:
+What the text of an act is worth: whether it has legal effect, and where the authentic text is. Every act has its own, and an answer shows the notice of each act it cites. The notice that an answer is not legal advice is another one.
+_Avoid_: disclaimer, warning
+
+**Missing amendment**:
+A later change of an act that its text here does not hold yet, because the text is older than the law. An answer that cites the act names them.
+_Avoid_: outdated act, gap
+
 **Corpus**:
 All the acts together, as files kept unchanged from their publisher, with their origin, version date and hash. A few can be missing on a machine, where the publisher's terms do not let the repository hold them. Only a person adds or replaces an act; the agent only reads.
 _Avoid_: knowledge base, dataset, library
@@ -61,7 +69,7 @@ A stretch of a provision too long for one lookup, cut only between its paragraph
 _Avoid_: chunk, page, section
 
 **Answer**:
-What the provisions say about the question, each claim with a citation, together with the version date of every act it cites and the notice that it is not legal advice. It says what the law requires and never whether someone complies.
+What the provisions say about the question, each claim with a citation, with the jurisdictions the claim is about, together with the version date and the notice of every act it cites and the notice that it is not legal advice. It says what the law requires and never whether someone complies.
 _Avoid_: advice, opinion, report (agent 1's word)
 
 **Claim**:

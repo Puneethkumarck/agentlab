@@ -9,6 +9,9 @@ export const actShape = z.object({
   origin: z.string(),
   licence: z.string(),
   provisions: z.int().nonnegative(),
+  jurisdiction: z.string(),
+  notice: z.string(),
+  missingAmendments: z.array(z.string()),
 });
 
 export const actsShape = z.object({ acts: z.array(actShape), notice: z.string() });

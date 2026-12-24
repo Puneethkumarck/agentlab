@@ -423,7 +423,7 @@ The agent serves a web page at its own address: <http://localhost:8083> once it 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/page-dark.png">
-  <img src="docs/images/page-light.png" width="820" alt="The page after a question: on the left the claim that a keeper tests each paper lantern before its sale, on the right the two provisions it cites, word for word. Below stand the act with its version, the notice that this is not legal advice, and the run's ID.">
+  <img src="docs/images/page-light.png" width="820" alt="The page after a question: on the left the claim that a keeper tests each paper lantern before its sale, on the right the two provisions it cites, word for word. Under the claim stands its jurisdiction. Below stand the act with its version, the amendment its text lacks and its notice, the notice that this is not legal advice, and the run's ID.">
 </picture>
 
 The picture shows the act made up for the tests, not a real law.
@@ -497,10 +497,18 @@ Following references into `mica:35(1)` also finds a provision that names only Ar
         "text": "An issuer of e-money tokens may not grant interest on them.",
         "citations": [
           { "address": "mica:50(1)", "pinpoint": "MiCA Art. 50(1)", "text": "Notwithstanding Article 12 of …" }
-        ]
+        ],
+        "jurisdictions": ["European Union"]
       }
     ],
-    "acts": [ { "key": "mica", "shortName": "MiCA", "version": "2024-01-09", "origin": "http://…" } ],
+    "acts": [
+      {
+        "key": "mica", "shortName": "MiCA", "version": "2024-01-09", "origin": "http://…",
+        "jurisdiction": "European Union",
+        "notice": "Consolidated EU texts are documentation and have no legal effect. …",
+        "missingAmendments": []
+      }
+    ],
     "notice": "This is not legal advice. …"
   },
   "missingPart": null,
@@ -508,7 +516,7 @@ Following references into `mica:35(1)` also finds a provision that names only Ar
 }
 ```
 
-The claims and `missingPart` are the model's words. Code writes the rest, so a citation always shows the text that is really in the law, and `outsideAct` is written as the law writes it.
+The claims and `missingPart` are the model's words. Code writes the rest, so a citation always shows the text that is really in the law, and `outsideAct` is written as the law writes it. Each claim names the jurisdictions whose law it cites. Each act cited brings its own notice, which says what its text is worth, and the later amendments the text lacks.
 
 **What it may cite.** Only a provision whose whole text the model was given during this question, before it answered. When it cites anything else, it is told so and may correct itself once. A second wrong answer is not returned; the run ends as `INVALID_ANSWER`. This proves that the model had the cited text, not that the claim is right: read the citation.
 
@@ -702,7 +710,7 @@ A unit test fails when the committed report is out of date.
 
 **When it is stored.** At the start, before the agent reports ready. Until then a question, a search and the list of acts get status 503 and [`AGL-REG-0203`](ERRORS.md#agl-reg-0203), so none is answered from missing or outdated laws. The agent compares a hash of the manifest, each parser's version, the way provisions are split for search and the embedding model with the stored one, and replaces everything in one transaction when they differ. A file whose SHA-256 is not the one in [`manifest.json`](corpus/manifest.json) stops the start.
 
-**To add or replace an act:** put the official file in `corpus`, add its entry to `manifest.json` with its SHA-256 (`shasum -a 256`) and its `format`, and raise the `VERSION` of the parser if that changed. There are two formats: `CONSOLIDATED_EU_ACT`, and `US_PUBLIC_LAW` for the USLM XML of a US public law from [govinfo](https://www.govinfo.gov). Consolidated EU acts come from the Publications Office:
+**To add or replace an act:** put the official file in `corpus`, add its entry to `manifest.json` with its SHA-256 (`shasum -a 256`), its `format`, its `jurisdiction`, a `notice` that says what the text is worth, and the `missingAmendments` that came after the text (`[]` when there are none), all required, and raise the `VERSION` of the parser if that changed. There are two formats: `CONSOLIDATED_EU_ACT`, and `US_PUBLIC_LAW` for the USLM XML of a US public law from [govinfo](https://www.govinfo.gov). Consolidated EU acts come from the Publications Office:
 
 ```sh
 curl -L -H 'Accept: application/xhtml+xml' -H 'Accept-Language: eng' \

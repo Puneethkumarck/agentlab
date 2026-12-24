@@ -58,6 +58,10 @@ public class CorpusRepositoryAdapter implements CorpusRepository {
   private static final Field<LocalDate> VERSION = field(name("version"), LocalDate.class);
   private static final Field<String> ORIGIN = field(name("origin"), String.class);
   private static final Field<String> LICENCE = field(name("licence"), String.class);
+  private static final Field<String> JURISDICTION = field(name("jurisdiction"), String.class);
+  private static final Field<String> NOTICE = field(name("notice"), String.class);
+  private static final Field<String[]> MISSING_AMENDMENTS =
+      field(name("missing_amendments"), String[].class);
   private static final Field<String> FORMAT = field(name("format"), String.class);
 
   private static final Table<Record> PROVISIONS = table(name(SCHEMA, "provision"));
@@ -101,7 +105,19 @@ public class CorpusRepositoryAdapter implements CorpusRepository {
             .where(ACT.eq(KEY))
             .<Integer>asField(HELD.getName());
     return database
-        .select(KEY, SHORT_NAME, TITLE, IDENTIFIER, VERSION, ORIGIN, LICENCE, FORMAT, held)
+        .select(
+            KEY,
+            SHORT_NAME,
+            TITLE,
+            IDENTIFIER,
+            VERSION,
+            ORIGIN,
+            LICENCE,
+            JURISDICTION,
+            NOTICE,
+            MISSING_AMENDMENTS,
+            FORMAT,
+            held)
         .from(ACTS)
         .orderBy(POSITION)
         .fetch(row -> new HeldAct(details(row), row.get(held)));
@@ -166,6 +182,9 @@ public class CorpusRepositoryAdapter implements CorpusRepository {
         .set(VERSION, details.version())
         .set(ORIGIN, details.origin().toString())
         .set(LICENCE, details.licence())
+        .set(JURISDICTION, details.jurisdiction())
+        .set(NOTICE, details.notice())
+        .set(MISSING_AMENDMENTS, details.missingAmendments().toArray(String[]::new))
         .set(FORMAT, details.format().name())
         .execute();
     var provisions = act.provisions();
@@ -216,6 +235,9 @@ public class CorpusRepositoryAdapter implements CorpusRepository {
         .version(row.get(VERSION))
         .origin(URI.create(row.get(ORIGIN)))
         .licence(row.get(LICENCE))
+        .jurisdiction(row.get(JURISDICTION))
+        .notice(row.get(NOTICE))
+        .missingAmendments(List.of(row.get(MISSING_AMENDMENTS)))
         .format(ActFormat.valueOf(row.get(FORMAT)))
         .build();
   }

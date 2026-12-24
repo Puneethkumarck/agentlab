@@ -1,4 +1,6 @@
-import type { Acts } from "../shared/acts/actsShape";
+import { Fragment } from "react";
+
+import type { Act, Acts } from "../shared/acts/actsShape";
 import { useActs } from "../shared/acts/useActs";
 import { explain } from "../shared/api/explain";
 import type { AgentFailure } from "../shared/api/read";
@@ -19,20 +21,22 @@ export function ActsView() {
         {acts.isPending ? waiting(acts.failureReason) : held(acts.data)}
       </output>
       {acts.error === null ? null : <ErrorMessage text={explain(acts.error.failure, ...FAILED)} />}
-      {acts.data === undefined ? null : (
-        <>
-          {acts.data.acts.length === 0 ? null : (
-            <ul className="mt-3 grid gap-3">
-              {acts.data.acts.map((act) => (
-                <ActCard key={act.key} act={act} />
-              ))}
-            </ul>
-          )}
-          <p className="mt-3 text-sm">{acts.data.notice}</p>
-        </>
-      )}
+      {byJurisdiction(acts.data?.acts ?? []).map(([jurisdiction, itsActs]) => (
+        <Fragment key={jurisdiction}>
+          <h3 className="mt-4 font-semibold">{jurisdiction}</h3>
+          <ul className="mt-2 grid gap-3">
+            {itsActs.map((act) => (
+              <ActCard key={act.key} act={act} />
+            ))}
+          </ul>
+        </Fragment>
+      ))}
     </section>
   );
+}
+
+function byJurisdiction(acts: Act[]) {
+  return [...Map.groupBy(acts, (act) => act.jurisdiction)];
 }
 
 function waiting(lastTry: AgentFailure | null): string {

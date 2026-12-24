@@ -4,14 +4,18 @@ import com.agentlab.regulation.api.model.AnswerResponse;
 import com.agentlab.regulation.api.model.AskQuestionRequest;
 import com.agentlab.regulation.api.model.CitationResponse;
 import com.agentlab.regulation.api.model.CitedActResponse;
+import com.agentlab.regulation.api.model.ClaimResponse;
 import com.agentlab.regulation.api.model.QuestionResponse;
 import com.agentlab.regulation.application.controller.ErrorCodes;
 import com.agentlab.regulation.domain.answer.AnswerRun;
 import com.agentlab.regulation.domain.answer.Citation;
+import com.agentlab.regulation.domain.answer.CitedClaim;
 import com.agentlab.regulation.domain.answer.Question;
 import com.agentlab.regulation.domain.answer.SavedRunId;
 import com.agentlab.regulation.domain.corpus.ActDetails;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
+
+import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 import org.mapstruct.Mapper;
@@ -46,8 +50,16 @@ public interface QuestionMapper {
     };
   }
 
-  @Mapping(target = "notice", constant = NOTICE)
-  AnswerResponse toAnswer(AnswerRun.Answered answered);
+  default AnswerResponse toAnswer(AnswerRun.Answered answered) {
+    return new AnswerResponse(
+        answered.claims().stream()
+            .map(claim -> toClaim(claim, answered.jurisdictionsOf(claim)))
+            .toList(),
+        answered.acts().stream().map(this::toAct).toList(),
+        NOTICE);
+  }
+
+  ClaimResponse toClaim(CitedClaim claim, List<String> jurisdictions);
 
   CitationResponse toCitation(Citation citation);
 

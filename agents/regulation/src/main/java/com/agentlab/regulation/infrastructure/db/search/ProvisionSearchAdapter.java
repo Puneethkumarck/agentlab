@@ -56,7 +56,7 @@ public class ProvisionSearchAdapter implements ProvisionSearch {
         ORDER BY place
         LIMIT 20
       )
-      SELECT address, a.short_name, a.format, p.article_title, p.text,
+      SELECT address, a.short_name, a.format, a.jurisdiction, p.article_title, p.text,
              CAST(m.place AS integer) AS meaning_rank, CAST(w.place AS integer) AS word_rank
       FROM by_meaning m
         FULL JOIN by_words w USING (address)
@@ -87,6 +87,7 @@ public class ProvisionSearchAdapter implements ProvisionSearch {
         .text(row.get("text", String.class))
         .meaningRank(row.get("meaning_rank", Integer.class))
         .wordRank(row.get("word_rank", Integer.class))
+        .jurisdiction(row.get("jurisdiction", String.class))
         .build();
   }
 }

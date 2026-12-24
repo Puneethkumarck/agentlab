@@ -22,6 +22,15 @@ public sealed interface AnswerRun {
       acts = List.copyOf(acts);
     }
 
+    public List<String> jurisdictionsOf(CitedClaim claim) {
+      var cited = claim.citations().stream().map(citation -> citation.address().act()).toList();
+      return acts.stream()
+          .filter(act -> cited.contains(act.key()))
+          .map(ActDetails::jurisdiction)
+          .distinct()
+          .toList();
+    }
+
     @Override
     public RunOutcome outcome() {
       return RunOutcome.ANSWERED;
