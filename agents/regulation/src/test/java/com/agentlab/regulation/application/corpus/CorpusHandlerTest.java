@@ -12,6 +12,7 @@ import static org.mockito.BDDMockito.willThrow;
 import com.agentlab.regulation.domain.corpus.CorpusFiles;
 import com.agentlab.regulation.domain.corpus.CorpusRepository;
 import com.agentlab.regulation.domain.corpus.HeldAct;
+import com.agentlab.regulation.domain.corpus.ListedActs;
 import com.agentlab.regulation.domain.exceptions.CorpusUnreadableException;
 import com.agentlab.regulation.domain.exceptions.LawsNotLoadedException;
 import com.agentlab.regulation.domain.search.Embedding;
@@ -107,16 +108,18 @@ class CorpusHandlerTest {
   }
 
   @Test
-  void shouldListTheActsTheRepositoryHolds() {
+  void shouldListTheActsTheRepositoryHoldsAndTheLocalOnesOfTheManifest() {
     // given
     var held = List.of(new HeldAct(details("lamps"), 2));
+    var local = List.of(details("chimes"));
     given(repository.heldActs()).willReturn(held);
+    given(files.localActs()).willReturn(local);
 
     // when
-    var acts = handler.heldActs();
+    var acts = handler.acts();
 
     // then
-    assertThat(acts).isEqualTo(held);
+    assertThat(acts).isEqualTo(new ListedActs(held, local));
   }
 
   @Test
@@ -126,7 +129,7 @@ class CorpusHandlerTest {
     willThrow(tooEarly).given(readiness).refuseUntilStored();
 
     // when
-    var thrown = catchThrowable(handler::heldActs);
+    var thrown = catchThrowable(handler::acts);
 
     // then
     assertThat(thrown).isSameAs(tooEarly);

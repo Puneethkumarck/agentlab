@@ -13,6 +13,7 @@
       "missingAmendments": [
         "Act No. 7 of 2026 on lanterns"
       ],
+      "local": false,
       "format": "CONSOLIDATED_EU_ACT",
       "file": "../corpus/lantern.xhtml",
       "sha256": "6a7bd603d9fad7a63ef52fc54a0aa5aa4fbcb095aeff7f219f748ad8fd02e2e5"
@@ -28,6 +29,7 @@
       "jurisdiction": "Shelf Republic",
       "notice": "The shelf text is made up for tests, as adopted.",
       "missingAmendments": [],
+      "local": false,
       "format": "CONSOLIDATED_EU_ACT",
       "file": "shelf.xhtml",
       "sha256": "68900521ad7b235f69f33a20b3ab29dc5a9aefe35f46191e2d21c9957bc0bf5f"
