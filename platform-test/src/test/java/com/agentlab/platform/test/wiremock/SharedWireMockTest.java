@@ -14,4 +14,13 @@ class SharedWireMockTest {
     // then
     assertThat(address).isEqualTo("127.0.0.1");
   }
+
+  @Test
+  void shouldGiveTheAddressItListensOnAndNotAName() {
+    // when
+    var url = SharedWireMock.baseUrl();
+
+    // then
+    assertThat(url).isEqualTo("http://127.0.0.1:" + SharedWireMock.server().port());
+  }
 }

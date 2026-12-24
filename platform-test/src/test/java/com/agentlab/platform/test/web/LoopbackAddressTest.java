@@ -26,18 +26,8 @@ class LoopbackAddressTest {
     }
   }
 
-  @Test
-  void shouldLeaveALoopbackAddressThatATestNames() {
-    // when
-    try (var started = agent.run("--server.address=::1")) {
-
-      // then
-      assertThat(started.getEnvironment().getProperty("server.address")).isEqualTo("::1");
-    }
-  }
-
   @ParameterizedTest
-  @ValueSource(strings = {"0.0.0.0", "::", "192.0.2.1", ""})
+  @ValueSource(strings = {"0.0.0.0", "::", "::1", "127.0.0.2", "192.0.2.1", ""})
   void shouldRefuseToStartAnAgentThatListensElsewhere(String address) {
     // when
     var thrown = catchThrowable(() -> agent.run("--server.address=" + address));
@@ -45,6 +35,8 @@ class LoopbackAddressTest {
     // then
     assertThat(thrown)
         .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining("server.address is '" + address + "'");
+        .hasMessage(
+            "server.address is '%s': an agent that a test starts listens on 127.0.0.1 only, or another program can answer in its place"
+                .formatted(address));
   }
 }
