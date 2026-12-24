@@ -1,5 +1,6 @@
 package com.agentlab.regulation.test.fixtures;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.stream.Collectors.joining;
 import static lombok.AccessLevel.PRIVATE;
 
@@ -49,13 +50,14 @@ public final class UsActFixtures {
         .build();
   }
 
-  public static String law(String... sections) {
+  public static byte[] law(String... sections) {
     return """
     <?xml version="1.0" encoding="UTF-8"?>
     <pLaw xmlns="http://schemas.gpo.gov/xml/uslm"><meta><title>Harbour Act</title></meta>
     <main><longTitle>An Act on harbours</longTitle>%s</main></pLaw>
     """
-        .formatted(String.join("", sections));
+        .formatted(String.join("", sections))
+        .getBytes(UTF_8);
   }
 
   public static String section(String number, String body) {
@@ -83,7 +85,7 @@ public final class UsActFixtures {
     return "<heading>" + text + "<inline>.—</inline></heading>";
   }
 
-  public static String harbourSaying(Map<String, String> texts) {
+  public static byte[] harbourSaying(Map<String, String> texts) {
     return law(
         HARBOUR.stream()
             .filter(level -> level.startsWith("section"))

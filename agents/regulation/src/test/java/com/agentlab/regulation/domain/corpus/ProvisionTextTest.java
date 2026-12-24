@@ -82,6 +82,24 @@ class ProvisionTextTest {
   }
 
   @Test
+  void shouldFindAParagraphThatShowsNoNumber() {
+    // given
+    var article =
+        heldProvision("lantern:1", "A keeper shall:\n(i) light it; and\n(ii) dim it.", "");
+    var paragraph = heldProvision("lantern:1(1)", article.text(), "A keeper shall:");
+    var light = heldProvision("lantern:1(1)(i)", "light it; and");
+    var dim = heldProvision("lantern:1(1)(ii)", "dim it.");
+
+    // when
+    var parts = ProvisionText.of(List.of(article, paragraph, light, dim)).parts(35);
+
+    // then
+    assertThat(parts)
+        .extracting(ProvisionPart::text)
+        .containsExactly("A keeper shall:\n(i) light it; and", "(ii) dim it.");
+  }
+
+  @Test
   void shouldNeverCutAPieceThatIsLongerThanThePart() {
     // given
     var text = duties();

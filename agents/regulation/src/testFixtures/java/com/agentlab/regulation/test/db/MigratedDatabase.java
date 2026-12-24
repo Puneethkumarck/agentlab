@@ -24,6 +24,19 @@ public record MigratedDatabase(TestDatabase database, JdbcClient sql) {
   public void takeBackToBeforeJurisdictions() {
     sql.sql(
             """
+            ALTER TABLE regulation.provision
+              DROP CONSTRAINT searched_by_both, ADD COLUMN embedding public.vector(384)
+            """)
+        .update();
+    sql.sql("UPDATE regulation.provision SET embedding = embeddings[1]").update();
+    sql.sql(
+            """
+            ALTER TABLE regulation.provision DROP COLUMN embeddings, ADD CONSTRAINT searched_by_both
+              CHECK ((search_text IS NULL) = (embedding IS NULL))
+            """)
+        .update();
+    sql.sql(
+            """
             ALTER TABLE regulation.act
               DROP COLUMN jurisdiction, DROP COLUMN notice, DROP COLUMN missing_amendments
             """)
@@ -35,7 +48,8 @@ public record MigratedDatabase(TestDatabase database, JdbcClient sql) {
             """)
         .update();
     sql.sql("UPDATE regulation.corpus SET hash = 'before'").update();
-    sql.sql("DELETE FROM regulation.regulation_schema_history WHERE version = '10'").update();
+    sql.sql("DELETE FROM regulation.regulation_schema_history WHERE version IN ('10', '11')")
+        .update();
   }
 
   public void migrateTo(String version) {
