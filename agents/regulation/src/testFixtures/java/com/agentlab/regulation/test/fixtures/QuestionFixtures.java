@@ -99,6 +99,27 @@ public final class QuestionFixtures {
     return endTurn("{\"notFound\":\"%s\",\"outsideAct\":\"%s\"}".formatted(missing, outsideAct));
   }
 
+  public static String[] claimsReadBy(String variant, String... addresses) {
+    var claims =
+        Stream.of(addresses)
+            .map("{\"text\":\"The law of %1$s.\",\"citations\":[\"%1$s\"]}"::formatted)
+            .collect(joining(",", "{\"claims\":[", "]}"));
+    if (variant.equals("one-search")) {
+      return new String[] {endTurn(claims)};
+    }
+    return Stream.concat(
+            Stream.of(addresses)
+                .map(address -> read("toolu_" + address.replaceAll("\\W", "_"), address)),
+            Stream.of(toolUse("toolu_answer", "final_answer", claims)))
+        .toArray(String[]::new);
+  }
+
+  public static String notFoundBy(String variant, String missing) {
+    return variant.equals("one-search")
+        ? endTurn("{\"notFound\":\"%s\"}".formatted(missing))
+        : notFound("toolu_answer", missing);
+  }
+
   public static String inOneReply(String first, String second) {
     var reply = (ObjectNode) JSON.readTree(first);
     ((ArrayNode) reply.get("content")).add(JSON.readTree(second).get("content").get(0));
