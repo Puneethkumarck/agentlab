@@ -32,9 +32,27 @@ class AnswerEvalTest {
     assertThat(thrown)
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage(
-            "The run in %s is a complete run of the first questions; ask the harder questions in a"
+            "The run in %s is a complete run of the first questions; ask the harder and Japan"
                     .formatted(folder)
-                + " run of their own, with --only");
+                + " questions in runs of their own, with --only");
+  }
+
+  @Test
+  void shouldNotAskJapansQuestionsInARunOfAllTheOthers() {
+    // given
+    var folder = savedRun(directory.resolve("before-japan"), EvalVariant.GRAPH, SETTINGS, 4);
+    var arguments = new EvalArguments(folder, List.of(), EvalVariant.GRAPH, false);
+
+    // when
+    var thrown = catchThrowable(() -> eval.run(arguments));
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage(
+            "The run in %s is a complete run of the first and harder questions; ask the Japan"
+                    .formatted(folder)
+                + " questions in runs of their own, with --only");
   }
 
   @Test
@@ -50,8 +68,8 @@ class AnswerEvalTest {
     assertThat(thrown)
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage(
-            "The run in %s is a complete run of the harder questions; ask the first questions in a"
+            "The run in %s is a complete run of the harder questions; ask the first and Japan"
                     .formatted(folder)
-                + " run of their own, with --only");
+                + " questions in runs of their own, with --only");
   }
 }

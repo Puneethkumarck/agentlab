@@ -13,11 +13,12 @@ import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.test.eval.AnswerKey;
 import com.agentlab.regulation.test.eval.KeyedQuestion;
 import com.agentlab.regulation.test.eval.KeyedQuestion.Kind;
+import com.agentlab.regulation.test.eval.QuestionSet;
 
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.Collections;
-import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -65,13 +66,10 @@ class CommittedKeyTest {
 
   @Test
   void shouldHoldTwelveHarderQuestionsOfWhichOnlySixDecide() {
-    // given
-    var harder = EnumSet.of(Kind.TWO_REFERENCES, Kind.DATE, Kind.NEAR_MISS);
-
     // when
     var marks =
         KEY.answers().values().stream()
-            .filter(answer -> harder.contains(answer.kind()))
+            .filter(answer -> QuestionSet.of(answer) == QuestionSet.HARDER)
             .collect(groupingBy(KeyedQuestion::kind, mapping(KeyedQuestion::decides, toList())));
 
     // then
@@ -120,6 +118,46 @@ class CommittedKeyTest {
     assertThat(actsOfEachAnswer)
         .filteredOn(acts -> acts.contains("mica") || acts.contains("emd"))
         .hasSizeGreaterThanOrEqualTo(3);
+  }
+
+  @Test
+  void shouldHoldTwelveQuestionsOnJapanOfWhichOnlyTwoDecide() {
+    // when
+    var marks =
+        KEY.answers().values().stream()
+            .filter(answer -> QuestionSet.of(answer) == QuestionSet.JAPAN)
+            .collect(groupingBy(KeyedQuestion::kind, mapping(KeyedQuestion::decides, toList())));
+
+    // then
+    assertThat(marks)
+        .isEqualTo(
+            Map.of(
+                Kind.DEFINITION, List.of(false),
+                Kind.DIRECT, Collections.nCopies(5, false),
+                Kind.SECOND_PROVISION, Collections.nCopies(2, true),
+                Kind.NEAR_MISS, Collections.nCopies(2, false),
+                Kind.NOT_FOUND, Collections.nCopies(2, false)));
+  }
+
+  @Test
+  void shouldAskAboutJapaneseLawAloneAndTogetherWithOtherLaw() {
+    // when
+    var actsOfEachAnswer =
+        KEY.answers().values().stream()
+            .map(answer ->
+                answer.mustCite().stream()
+                    .map(cited -> ProvisionAddress.parse(cited.provision()).act())
+                    .collect(toSet()))
+            .filter(acts -> acts.contains("psa"))
+            .collect(groupingBy(acts -> acts, counting()));
+
+    // then
+    assertThat(actsOfEachAnswer)
+        .isEqualTo(
+            Map.of(
+                Set.of("psa"), 8L,
+                Set.of("mica", "psa"), 1L,
+                Set.of("mica", "genius", "psa"), 1L));
   }
 
   @Test

@@ -21,3 +21,6 @@ cases:
   - id: seller-far-away
     question: Who keeps the record of a seller from far away?
     outcome: ANSWERED
+  - id: bell-before-sale
+    question: What does a seller in Japan do before the sale?
+    outcome: ANSWERED

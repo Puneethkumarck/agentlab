@@ -3,6 +3,7 @@ package com.agentlab.regulation.test.eval;
 import static com.agentlab.regulation.test.fixtures.ComparisonFixtures.SETTINGS;
 import static com.agentlab.regulation.test.fixtures.ComparisonFixtures.savedRun;
 import static com.agentlab.regulation.test.fixtures.ComparisonFixtures.savedRunOf;
+import static com.agentlab.regulation.test.fixtures.ComparisonFixtures.savedRunOnJapan;
 import static com.agentlab.regulation.test.fixtures.ComparisonFixtures.threeSavedRunsOfEachVariant;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -116,6 +117,20 @@ class ComparedRunsTest {
         .hasMessage(
             "The run in %s holds first and harder questions; each set needs runs of its own"
                 .formatted(directory.resolve("both")));
+  }
+
+  @Test
+  void shouldRefuseARunOnJapansQuestions() {
+    // given
+    var folders = new ArrayList<>(threeSavedRunsOfEachVariant(directory));
+    folders.add(savedRunOnJapan(directory.resolve("japan"), EvalVariant.GRAPH, SETTINGS));
+
+    // when / then
+    assertThatThrownBy(() -> eval.compare(folders, directory.resolve("comparison.md")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage(
+            "The run in %s holds the Japan questions, which the variants are not compared on"
+                .formatted(directory.resolve("japan")));
   }
 
   @Test

@@ -46,10 +46,12 @@ public final class ComparisonFixtures {
           "What does a keeper do before the sale?",
           "What does the record of a keeper show?",
           "May a keeper pay interest on e-money tokens?",
-          "Who keeps the record of a seller from far away?");
+          "Who keeps the record of a seller from far away?",
+          "What does a seller in Japan do before the sale?");
   private static final List<String> LANTERN_IDS =
-      List.of("before-sale", "record", "interest", "seller-far-away");
+      List.of("before-sale", "record", "interest", "seller-far-away", "bell-before-sale");
   private static final int FIRST = 3;
+  private static final int WITH_HARDER = 4;
 
   @SafeVarargs
   public static List<EvalReport> runs(EvalVariant variant, List<String>... passedInEach) {
@@ -80,7 +82,17 @@ public final class ComparisonFixtures {
   public static Path savedRunOfTheHarder(
       Path folder, EvalVariant variant, Map<String, String> settings) {
     return savedRunOf(
-        "claude-opus-5-5", folder, variant, settings, IntStream.range(FIRST, LANTERN_IDS.size()));
+        "claude-opus-5-5", folder, variant, settings, IntStream.range(FIRST, WITH_HARDER));
+  }
+
+  public static Path savedRunOnJapan(
+      Path folder, EvalVariant variant, Map<String, String> settings) {
+    return savedRunOf(
+        "claude-opus-5-5",
+        folder,
+        variant,
+        settings,
+        IntStream.range(WITH_HARDER, LANTERN_IDS.size()));
   }
 
   public static Path savedRun(
