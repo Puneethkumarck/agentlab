@@ -32,7 +32,7 @@ In the drawings, blue is you, green the agent, purple Claude and the official fi
 
 The agent's own words. The [glossary](CONTEXT.md) defines them exactly.
 
-![The agent's own words: 1. One law in one dated version. The agent holds three, as unchanged official files. 2. One piece of an act that has an address of its own. A piece can hold smaller ones. 3. Article 49, paragraph 6 of MiCA. Code gives every provision its address; the model uses it to look up and to cite. 4. Laws point to each other all the time. Code read these references, so the agent can follow them. 5. A word to which the act gives a meaning of its own. 6. One statement of an answer, always with the provision that says so.](docs/images/basics.svg)
+![The agent's own words: 1. One law in one dated version. The agent holds four, as unchanged official files. 2. One piece of an act that has an address of its own. A piece can hold smaller ones. 3. Article 49, paragraph 6 of MiCA. Code gives every provision its address; the model uses it to look up and to cite. 4. Laws point to each other all the time. Code read these references, so the agent can follow them. 5. A word to which the act gives a meaning of its own. 6. One statement of an answer, always with the provision that says so.](docs/images/basics.svg)
 
 In the lists below, **in code** means that a rule holds whatever the model writes. **In the prompt** means that the model is asked for it and usually does it.
 
@@ -735,7 +735,7 @@ curl -L -H 'Accept: application/xhtml+xml' -H 'Accept-Language: eng' \
 - **The orders it points to.** The act leaves many details to Cabinet Orders and Cabinet Office Orders, which are not held.
 - **Its references and defined terms,** for now ([#384](https://github.com/Puneethkumarck/agentlab/issues/384)). Search and reading work; `follow_references` and `look_up_term` find nothing in this act yet.
 
-Five tables in it say how other laws are to be read. Each is kept whole in its paragraph, one line for each row.
+Five tables in it say how other laws are to be read. Each is kept whole in its paragraph, one line for each row. A cell that spans rows is repeated in each of them, because the model reads a long table in parts, and a row must say which article it belongs to.
 
 **Countries without a law here.** For Saudi Arabia, Kuwait, Oman, Israel and Egypt, a search on 24 December 2026 found no stablecoin law in force. The rules of Dubai, Abu Dhabi, the central banks of the UAE and Bahrain, Qatar, Turkey and Jordan are not held either; [ADR-0007](docs/adr/0007-laws-of-other-countries.md) says why.
 

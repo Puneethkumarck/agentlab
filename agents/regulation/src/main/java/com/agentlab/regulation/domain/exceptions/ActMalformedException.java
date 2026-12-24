@@ -6,6 +6,15 @@ public class ActMalformedException extends InternalException {
     super(message);
   }
 
+  private ActMalformedException(String message, Throwable cause) {
+    super(message, cause);
+  }
+
+  public static ActMalformedException noWordFile(String act, Throwable cause) {
+    return new ActMalformedException(
+        "Could not read all of %s: it is no Word file".formatted(act), cause);
+  }
+
   public static ActMalformedException noArticle(String act) {
     return new ActMalformedException("The act %s has no article or section".formatted(act));
   }

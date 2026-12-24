@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.zip.ZipInputStream;
@@ -36,12 +37,17 @@ final class WordFile {
     if (body == null) {
       throw noWordFile(act);
     }
-    refuseUnknownElements(act, body);
-    return body.children().stream()
-        .filter(block -> block.nameIs(PARAGRAPH) || block.nameIs(TABLE))
-        .map(block -> block.nameIs(TABLE) ? table(act, block) : paragraph(block))
-        .filter(block -> !(block instanceof WordBlock.Paragraph(_, var text) && text.isBlank()))
-        .toList();
+    var blocks = new ArrayList<WordBlock>();
+    for (var element : body.children()) {
+      var place = "block " + (element.elementSiblingIndex() + 1);
+      refuseUnknownElements(act, place, List.of(element));
+      if (element.nameIs(TABLE)) {
+        blocks.add(table(act, place, element));
+      } else if (element.nameIs(PARAGRAPH) && !paragraph(element).text().isBlank()) {
+        blocks.add(paragraph(element));
+      }
+    }
+    return List.copyOf(blocks);
   }
 
   private static String documentIn(String act, byte[] file) {
@@ -51,48 +57,54 @@ final class WordFile {
           return new String(zip.readAllBytes(), UTF_8);
         }
       }
-    } catch (IOException _) {
-      throw noWordFile(act);
+    } catch (IOException broken) {
+      throw ActMalformedException.noWordFile(act, broken);
     }
     throw noWordFile(act);
   }
 
-  private static void refuseUnknownElements(String act, Element parent) {
-    for (var element : parent.children()) {
+  private static void refuseUnknownElements(String act, String place, List<Element> elements) {
+    for (var element : elements) {
       if (FORM.contains(element.tagName())) {
         continue;
       }
       if (!TEXT.contains(element.tagName())) {
         throw ActMalformedException.notReadWhole(
-            act, "it holds the unknown element " + element.tagName());
+            act, "%s holds the unknown element %s".formatted(place, element.tagName()));
       }
-      refuseUnknownElements(act, element);
+      refuseUnknownElements(act, place, element.children());
     }
   }
 
-  private static WordBlock table(String act, Element table) {
-    return new WordBlock.Table(
-        table.children().stream()
-            .filter(row -> row.nameIs("w:tr"))
-            .map(row -> cellsOf(act, row))
-            .toList());
+  private static WordBlock table(String act, String place, Element table) {
+    var rows = new ArrayList<List<String>>();
+    for (var row : table.select("> w|tr")) {
+      var cells = new ArrayList<String>();
+      for (var cell : row.select("> w|tc")) {
+        cells.add(
+            goesOnFromAbove(cell)
+                ? rows.getLast().get(cells.size())
+                : textOfCell(act, place, cell));
+      }
+      rows.add(cells);
+    }
+    return new WordBlock.Table(rows);
   }
 
-  private static List<String> cellsOf(String act, Element row) {
-    return row.children().stream()
-        .filter(cell -> cell.nameIs("w:tc"))
-        .map(cell -> textOfCell(act, cell))
-        .toList();
+  private static boolean goesOnFromAbove(Element cell) {
+    var merge = cell.selectFirst("> w|tcPr > w|vMerge");
+    return merge != null && !"restart".equals(merge.attr("w:val"));
   }
 
-  private static String textOfCell(String act, Element cell) {
+  private static String textOfCell(String act, String place, Element cell) {
     var paragraphs =
         cell.children().stream()
             .filter(block -> !FORM.contains(block.tagName()))
             .map(WordFile::paragraph)
             .toList();
     if (!paragraphs.stream().allMatch(paragraph -> CELL_STYLE.equals(paragraph.style()))) {
-      throw ActMalformedException.notReadWhole(act, "a table cell has an unknown style");
+      throw ActMalformedException.notReadWhole(
+          act, "a table cell in %s has an unknown style".formatted(place));
     }
     return paragraphs.stream()
         .map(WordBlock.Paragraph::text)

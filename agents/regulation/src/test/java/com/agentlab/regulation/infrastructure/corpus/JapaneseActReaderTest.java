@@ -101,11 +101,11 @@ class JapaneseActReaderTest {
             "the caption (Lights) has no article"),
         Arguments.of(
             "a caption before an item",
-            act(one, caption("Fog"), item("(i) dim")),
+            act(one, caption("Fog"), item("(i) dim"), article("2  Dim it.")),
             "the caption (Fog) has no article"),
         Arguments.of(
             "a caption before a table",
-            act(one, caption("Fog"), table(row("a", "b"))),
+            act(one, caption("Fog"), table(row("a", "b")), article("2  Dim it.")),
             "the caption (Fog) has no article"),
         Arguments.of(
             "a caption at the end of a chapter",

@@ -35,7 +35,7 @@ A numbered part of an act that groups articles: a title, or a chapter of a title
 _Avoid_: section (a US act's word for an article), group
 
 **Pinpoint**:
-The written address of a provision, such as "MiCA Art. 36(1)(a)" "GENIUS Act § 4(a)(1)" or "Payment Services Act Art. 62-3(1)". Code writes it, never the model.
+The written address of a provision, such as "MiCA Art. 36(1)(a)", "GENIUS Act § 4(a)(1)" or "Payment Services Act Art. 62-3(1)". Code writes it, never the model.
 _Avoid_: reference, link, citation (a citation points at a provision; the pinpoint is how it reads)
 
 **Reference**:

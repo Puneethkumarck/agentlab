@@ -188,7 +188,7 @@ class PaymentServicesActTest {
             .collect(toSet());
 
     // then
-    assertThat(written).hasSize(227).allMatch(held::contains);
+    assertThat(written).hasSize(207).allMatch(held::contains);
   }
 
   @Test

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: A Japanese act in English becomes provisions
-Every article, paragraph, item and sub-item of a Japanese act in the Word file of the Ministry of Justice's translation site SHALL become a provision. The level SHALL come from the paragraph's style and the number from its text. An unnumbered first paragraph SHALL be paragraph 1. The title of an article SHALL be its caption, or without one the heading of the section or chapter it stands in. Chapters and sections SHALL be divisions. A table SHALL be kept whole in the text of the provision it stands in, one line for each row. The name of the act, its contents and its supplementary provisions SHALL NOT be held.
+Every article, paragraph, item and sub-item of a Japanese act in the Word file of the Ministry of Justice's translation site SHALL become a provision. The level SHALL come from the paragraph's style and the number from its text. An unnumbered first paragraph SHALL be paragraph 1. The title of an article SHALL be its caption, or without one the heading of the section or chapter it stands in. Chapters and sections SHALL be divisions. A table SHALL be kept whole in the text of the provision it stands in, one line for each row, and a cell that spans rows SHALL be repeated in each. The name of the act, its contents and its supplementary provisions SHALL NOT be held.
 
 #### Scenario: Article with a number of two parts
 - **WHEN** Japan's Payment Services Act is read
@@ -13,7 +13,7 @@ Every article, paragraph, item and sub-item of a Japanese act in the Word file o
 
 #### Scenario: Table
 - **WHEN** Japan's Payment Services Act is read
-- **THEN** each of its five tables is in the text of one paragraph, with every row that has text
+- **THEN** each of its five tables is in the text of one paragraph, with every row that has text, and each row under a cell that spans rows starts with that cell's text
 
 ### Requirement: A Japanese file that cannot be read whole is refused
 Reading a Japanese act SHALL fail, naming the act and the place, when the file is no Word file, has no article, has a number that does not follow the one before it on its level, an item outside a paragraph, a sub-item outside an item, a caption without an article, or, after the first chapter begins, text whose style is not known.
@@ -53,3 +53,14 @@ The manifest SHALL give each act a format, one of a consolidated EU act, a US pu
 #### Scenario: One parser changed
 - **WHEN** the version of the parser for US public laws rises
 - **THEN** a corpus stored before is stored again
+
+### Requirement: The GENIUS Act is held
+The default corpus SHALL hold Public Law 119-27 of 2025-07-18 with the key `genius`, as the unchanged official XML from govinfo. Its jurisdiction SHALL be the United States, and its notice SHALL say that a US public law is held as enacted, without later amendments.
+
+#### Scenario: Three acts are listed
+- **WHEN** a caller lists the acts in the default folder
+- **THEN** the first three are MiCA, the E-Money Directive and the GENIUS Act in this order, the first two of the European Union and the third of the United States, and the list's notice speaks of both EU and US texts
+
+#### Scenario: Search limited to US law
+- **WHEN** a caller searches with the acts limited to `genius`
+- **THEN** every result is a provision of the GENIUS Act

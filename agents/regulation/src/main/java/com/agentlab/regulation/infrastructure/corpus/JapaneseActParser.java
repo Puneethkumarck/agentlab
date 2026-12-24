@@ -26,13 +26,13 @@ class JapaneseActParser {
   private static final String CAPTION = "ena";
   private static final String ARTICLE = "enf3";
   private static final Pattern CHAPTER_LINE =
-      Pattern.compile("Chapter (?<roman>[IVX]+)(?<inserted>(?:-\\d+)*) (?<heading>.+)");
+      Pattern.compile("Chapter (?<roman>[IVXLC]+)(?<inserted>(?:-\\d{1,4})*) (?<heading>.+)");
   private static final Pattern SECTION_LINE = Pattern.compile("Section (\\d+) (?<heading>.+)");
   private static final Pattern CAPTION_LINE = Pattern.compile("\\((?<caption>.+)\\)");
   private static final Pattern ARTICLE_LINE =
-      Pattern.compile("Article (?<number>\\d+(?:-\\d+)*)  (?<text>\\S.*)");
+      Pattern.compile("Article (?<number>\\d{1,4}(?:-\\d{1,4})*)  (?<text>\\S.*)");
   private static final Pattern NUMBERED = Pattern.compile("\\(\\d+\\) .*");
-  private static final int MOST_CHAPTERS = 39;
+  private static final int MOST_CHAPTERS = 99;
 
   private final ActDetails details;
   private final List<ProvisionDraft> articles = new ArrayList<>();
@@ -48,7 +48,7 @@ class JapaneseActParser {
         IntStream.range(0, blocks.size())
             .filter(index -> hasStyle(blocks.get(index), CHAPTER))
             .findFirst()
-            .orElseThrow(() -> ActMalformedException.noArticle(details.key()));
+            .orElseThrow(() -> withoutChapter(blocks));
     if (blocks.subList(0, start).stream().anyMatch(block -> hasStyle(block, ARTICLE))) {
       throw refused("an article stands before the first chapter");
     }
@@ -64,10 +64,16 @@ class JapaneseActParser {
             divisions.stream().map(OpenDivision::division).toList(), List.of(), List.of()));
   }
 
+  private ActMalformedException withoutChapter(List<WordBlock> blocks) {
+    return blocks.stream().anyMatch(block -> hasStyle(block, ARTICLE))
+        ? refused("it has no chapter")
+        : ActMalformedException.noArticle(details.key());
+  }
+
   private void add(WordBlock block) {
     switch (block) {
       case Table table when open.isEmpty() -> throw refused("a table stands outside an article");
-      case Table table -> open.getLast().draft.lines(table.lines());
+      case Table table -> addTable(table);
       case Paragraph(var style, var text) when CHAPTER.equals(style) -> addChapter(text);
       case Paragraph(var style, var text) when SECTION.equals(style) -> addSection(text);
       case Paragraph(var style, var text) when CAPTION.equals(style) -> addCaption(text);
@@ -79,6 +85,11 @@ class JapaneseActParser {
                       () -> refused("\"%s\" has the unknown style %s".formatted(text, style))),
               text);
     }
+  }
+
+  private void addTable(Table table) {
+    refuseOpenCaption();
+    open.getLast().draft.lines(table.lines());
   }
 
   private void addChapter(String line) {
@@ -152,6 +163,7 @@ class JapaneseActParser {
   }
 
   private void addBelowArticle(JapaneseLevel level, String line) {
+    refuseOpenCaption();
     if (open.size() < level.above()) {
       throw notFollowing(line);
     }
