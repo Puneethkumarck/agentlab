@@ -180,7 +180,7 @@ class ModelLookupTest {
     // then
     assertThat(thrown)
         .isInstanceOf(ActNotAllowedException.class)
-        .hasMessage(jurisdiction + " is outside the acts this question is limited to: lamps");
+        .hasMessage("jurisdiction must be one of those this question is limited to: Land of lamps");
     then(provisions).should().heldActs();
     then(provisions).shouldHaveNoMoreInteractions();
   }

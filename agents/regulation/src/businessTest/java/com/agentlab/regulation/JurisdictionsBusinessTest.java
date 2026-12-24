@@ -2,9 +2,11 @@ package com.agentlab.regulation;
 
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.LANTERN_NOTICE;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.QUESTION;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.claims;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.claimsAndNotFoundBy;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.claimsReadBy;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.ended;
+import static com.agentlab.regulation.test.fixtures.QuestionFixtures.inOneReply;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.notFoundBy;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.searchFor;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.searchIn;
@@ -219,7 +221,9 @@ class JurisdictionsBusinessTest extends BusinessTest {
     // then
     var result = toolResult(1);
     assertThat(result.get("error").get("code").asString()).isEqualTo("AGL-REG-0109");
-    assertThat(result.toString()).doesNotContain("bell:", "ring a bell");
+    assertThat(result.toString())
+        .contains("Lantern Islands")
+        .doesNotContain("bell:", "Bell Republic", "ring a bell");
   }
 
   @ParameterizedTest
@@ -235,5 +239,24 @@ class JurisdictionsBusinessTest extends BusinessTest {
     // then
     var prompt = anthropic.messageRequests().getFirst().get("system").toString();
     assertThat(prompt.contains("search once in each jurisdiction in the list")).isEqualTo(searches);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"graph", "langgraph", "search"})
+  void shouldSearchSeveralJurisdictionsInOneStep(String variant) {
+    // given
+    anthropic.stubConversation(
+        inOneReply(
+            searchIn("toolu_1", "Lantern Islands", "before its sale"),
+            searchIn("toolu_2", "Bell Republic", "before its sale")),
+        claims("toolu_3", "lantern:3(1)(a)", "bell:1"));
+
+    // when
+    var response = agents.get(variant).ask(QUESTION);
+
+    // then
+    assertThat(response.answer().claims())
+        .flatExtracting(claim -> claim.jurisdictions())
+        .containsExactlyInAnyOrder("Lantern Islands", "Bell Republic");
   }
 }
