@@ -3,6 +3,9 @@ package com.agentlab.regulation.test.eval;
 import static com.agentlab.regulation.test.fixtures.ReferenceFixtures.shopAct;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.agentlab.regulation.domain.corpus.Act;
+import com.agentlab.regulation.domain.corpus.ActFormat;
+
 import java.util.Map;
 import java.util.stream.LongStream;
 
@@ -30,6 +33,36 @@ class MentionTest {
             new Mention("shop:4(1)", 35, "this Title"),
             new Mention("shop:4(1)(b)", 4, "that Article"),
             new Mention("shop:4(1)(b)", 21, "Annex V"));
+  }
+
+  @Test
+  void shouldFindEachPlaceAJapaneseActNamesByNumberOrByPosition() {
+    // given
+    var shop =
+        shopAct(
+            Map.of(
+                "4(1)",
+                "Article 5-2, paragraph (1), item (ii) of the preceding two paragraphs, this Chapter,",
+                "4(1)(b)",
+                "the following items: that Article, the following item and Chapter VIII."));
+    var details = shop.details().toBuilder().format(ActFormat.JAPANESE_ACT_IN_ENGLISH).build();
+    var act = new Act(details, shop.provisions(), shop.structure());
+
+    // when
+    var mentions = Mention.allIn(act);
+
+    // then
+    assertThat(mentions)
+        .extracting(Mention::words)
+        .containsExactly(
+            "Article 5-2",
+            "paragraph (1)",
+            "item (ii)",
+            "preceding two paragraphs",
+            "this Chapter",
+            "that Article",
+            "following item",
+            "Chapter VIII");
   }
 
   @Test
