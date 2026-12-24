@@ -1,7 +1,7 @@
 ## 1. The report (free)
 
-- [ ] 1.1 Tests: which questions name a jurisdiction, the tables of the report, runs that do not belong together
-- [ ] 1.2 The report and the command `reportRuns`
+- [x] 1.1 Tests: which questions name a jurisdiction, the tables of the report, runs that do not belong together
+- [x] 1.2 The report and the command `reportRuns`
 
 ## 2. The paid runs, at most $15
 

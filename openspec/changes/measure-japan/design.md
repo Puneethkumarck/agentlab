@@ -16,7 +16,7 @@ The last comparison asked each of the 49 questions in three runs of each variant
 
 **The report takes any number of results, as long as it is the same for every question,** and a question passes when more than half of them passed. If the money ends early, there is still a report.
 
-**Which questions name no jurisdiction.** ADR-0007 counts twelve and does not list them. The report applies a rule that anyone can check: a question names a jurisdiction when it holds the name of a country, a union or its member states, an authority or an act. A currency does not count, because the prompt says that a home of a currency is only mentioned. By this rule 22 of the 49 and one on Japan name none. The prompt also lets a legal term that only one jurisdiction has point to it. 17 of the 23 hold such a term ("e-money token"), and the table marks them, so 6 are open to every jurisdiction.
+**Which questions name no jurisdiction.** ADR-0007 counts twelve and does not list them. The report applies a rule that anyone can check: a question names a jurisdiction when it holds the name of a country, a union or its member states, an authority or an act. A currency does not count, because the prompt counts the home of a currency as only mentioned. By this rule 22 of the 49 and one on Japan name none. The prompt also lets a legal term that only one jurisdiction has point to it. 17 of the 23 hold such a term ("e-money token"), and the table marks them, so 6 are open to every jurisdiction.
 
 **What the numbers cannot separate.** Since the last comparison both the acts and the prompt changed (#385). A difference can come from either, and the report says so.
 
