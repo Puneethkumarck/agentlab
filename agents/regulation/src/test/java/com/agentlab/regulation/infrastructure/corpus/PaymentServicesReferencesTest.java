@@ -133,6 +133,7 @@ class PaymentServicesReferencesTest {
         .containsExactly(
             "Banking Act: Article 2, paragraph (28) through Article 2, paragraph (32)",
             "Banking Act: Article 52-63 through Article 52-83",
+            "Banking Act",
             "101(2)",
             "101(2)");
   }

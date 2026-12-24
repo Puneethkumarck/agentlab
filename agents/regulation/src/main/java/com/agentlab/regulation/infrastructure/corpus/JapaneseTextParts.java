@@ -1,10 +1,11 @@
 package com.agentlab.regulation.infrastructure.corpus;
 
-import java.util.Optional;
 import java.util.regex.Pattern;
 
+import org.jspecify.annotations.Nullable;
+
 record JapaneseTextParts(
-    String prose, String firstColumn, String replacementWording, Optional<String> lawOfTheTable) {
+    String prose, String firstColumn, String replacementWording, @Nullable String lawOfTheTable) {
 
   private static final char LEFT_OUT = '\0';
   private static final String ROW = "|";
@@ -36,7 +37,7 @@ record JapaneseTextParts(
         prose.toString(),
         firstColumn.toString(),
         replacement.toString(),
-        law.find() ? Optional.ofNullable(law.group("law")) : Optional.empty());
+        law.find() ? law.group("law") : null);
   }
 
   private static void separateQuotes(

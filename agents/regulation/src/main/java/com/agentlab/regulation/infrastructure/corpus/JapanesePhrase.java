@@ -3,15 +3,21 @@ package com.agentlab.regulation.infrastructure.corpus;
 import java.util.List;
 import java.util.Optional;
 
+import org.jspecify.annotations.Nullable;
+
 sealed interface JapanesePhrase {
 
   record Law(JapaneseLawName name) implements JapanesePhrase {}
 
-  record Places(List<Member> members, Optional<JapaneseLawName> law, boolean isAppliedThrough)
+  record Places(List<Member> members, @Nullable JapaneseLawName law, boolean isAppliedThrough)
       implements JapanesePhrase {
 
     public Places {
       members = List.copyOf(members);
+    }
+
+    Optional<JapaneseLawName> itsLaw() {
+      return Optional.ofNullable(law);
     }
   }
 
@@ -31,12 +37,16 @@ sealed interface JapanesePhrase {
 
     int end();
 
-    Optional<Bracket> bracket();
+    @Nullable Bracket bracket();
+
+    default Optional<Bracket> itsBracket() {
+      return Optional.ofNullable(bracket());
+    }
 
     Member followedBy(Bracket bracket);
   }
 
-  record InDivision(String words, Link link, int start, int end, Optional<Bracket> bracket)
+  record InDivision(String words, Link link, int start, int end, @Nullable Bracket bracket)
       implements Member {
 
     @Override
@@ -46,7 +56,7 @@ sealed interface JapanesePhrase {
 
     @Override
     public InDivision followedBy(Bracket next) {
-      return new InDivision(words, link, start, end, Optional.of(next));
+      return new InDivision(words, link, start, end, next);
     }
   }
 
@@ -55,12 +65,16 @@ sealed interface JapanesePhrase {
       Link link,
       boolean opensAReference,
       int end,
-      Optional<InArticle> owner,
-      Optional<Bracket> bracket)
+      @Nullable InArticle owner,
+      @Nullable Bracket bracket)
       implements Member {
 
     public InArticle {
       steps = List.copyOf(steps);
+    }
+
+    Optional<InArticle> itsOwner() {
+      return Optional.ofNullable(owner);
     }
 
     @Override
@@ -70,11 +84,11 @@ sealed interface JapanesePhrase {
 
     @Override
     public InArticle followedBy(Bracket next) {
-      return new InArticle(steps, link, opensAReference, end, owner, Optional.of(next));
+      return new InArticle(steps, link, opensAReference, end, owner, next);
     }
 
     InArticle ownedBy(InArticle its, int upTo) {
-      return new InArticle(steps, link, opensAReference, upTo, Optional.of(its), bracket);
+      return new InArticle(steps, link, opensAReference, upTo, its, bracket);
     }
 
     InArticle endingAt(int upTo) {
@@ -83,12 +97,7 @@ sealed interface JapanesePhrase {
 
     InArticle upTo(int step) {
       return new InArticle(
-          steps.subList(0, step),
-          link,
-          opensAReference,
-          steps.get(step - 1).end(),
-          Optional.empty(),
-          Optional.empty());
+          steps.subList(0, step), link, opensAReference, steps.get(step - 1).end(), null, null);
     }
 
     InArticle from(int step) {

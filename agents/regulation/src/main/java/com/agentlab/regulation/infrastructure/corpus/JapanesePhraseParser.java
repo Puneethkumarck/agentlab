@@ -25,14 +25,16 @@ class JapanesePhraseParser {
   private static final List<String> COUNTS =
       List.of("two", "three", "four", "five", "six", "seven", "eight", "nine", "ten");
   private static final String DIVISION =
-      "\\b(?<division>(?:[Tt]his|that) (?:Chapter|Section)"
+      "\\b(?<division>(?:[Tt]his|that|[Pp]receding|[Ff]ollowing) (?:Chapter|Section)(?! [IVXLC\\d]+\\b)"
           + "|(?:Chapter [IVXLC]+(?:-\\d+)*|(?:Sub)?[Ss]ection \\d+)(?:, (?:Subs|S)ection \\d+)*"
           + "(?: of (?:the )?that Chapter)?)\\b";
   private static final String BY_NUMBER =
       "\\b(?:(?:[Aa]rticle(?<articles>s?) (?<article>\\d+(?:-\\d+)*)\\b)"
           + "|(?<word>[Pp]aragraph|[Ii]tem)s? \\((?<label>[0-9a-z]+)\\))";
   private static final String BY_POSITION =
-      "\\b(?![Ff]ollowing (?:items|paragraphs|Articles)\\b)(?<way>[Pp]receding|[Ff]ollowing|[Tt]hat|[Tt]hose) "
+      "\\b(?![Ff]ollowing (?:items|paragraphs|Articles)\\b)"
+          + "(?![Tt]hat (?:[Aa]rticle \\d|(?:[Pp]aragraph|[Ii]tem) \\((?:\\d+|[a-z]|[ivxl]+)\\)))"
+          + "(?<way>[Pp]receding|[Ff]ollowing|[Tt]hat|[Tt]hose) "
           + "(?:(?<count>%s) )?(?<level>[Aa]rticle|[Pp]aragraph|[Ii]tem)(?<many>s?)\\b"
               .formatted(String.join("|", COUNTS));
   private static final String SLIP = "\\b(?<slip>Article, paragraph \\d+(?:-\\d+)* \\(\\d+\\))";
@@ -43,7 +45,7 @@ class JapanesePhraseParser {
   private static final Pattern STEP = Pattern.compile(PLACE);
   private static final Pattern BARE = Pattern.compile("\\((?<label>[0-9a-z]+)\\)");
   private static final Pattern BARE_ARTICLE =
-      Pattern.compile("(?<article>\\d+(?:-\\d+)*)\\b(?! \\w+s\\b)");
+      Pattern.compile("(?<article>\\d+(?:-\\d+)*)\\b(?! (?!(?:as|is|has|was|does)\\b)\\w+s\\b)");
   private static final Pattern THIS =
       Pattern.compile("this (?<level>[Aa]rticle|[Pp]aragraph|[Ii]tem)\\b");
   private static final String PART =
@@ -57,6 +59,7 @@ class JapanesePhraseParser {
       Pattern.compile("(?:excluding|limited to) (?:the part pertaining to )?" + PART);
   private static final Pattern APPLIED_THROUGH =
       Pattern.compile("as applied mutatis mutandis pursuant to (?:the provisions of )?(?:the )?$");
+  private static final String FIRST_ITEM = "(i)";
   private static final Pattern ROMAN = Pattern.compile("[ivxl]+");
 
   private final String text;
@@ -72,7 +75,7 @@ class JapanesePhraseParser {
     while (start.region(at, to).find()) {
       if (start.group("law") != null || start.group("order") != null) {
         var name = start.group("law") != null ? start.group("law") : start.group("order");
-        phrases.add(new Law(new JapaneseLawName(name, start.start(), start.end())));
+        phrases.add(new Law(JapaneseLawName.startingAt(name, start.start(), start.end(), text)));
         at = start.end();
       } else {
         var group = new Group(start.start());
@@ -161,7 +164,7 @@ class JapanesePhraseParser {
       }
       law.ifPresent(name -> at = name.end());
       var before = text.substring(0, start);
-      return new Places(members, law, APPLIED_THROUGH.matcher(before).find());
+      return new Places(members, law.orElse(null), APPLIED_THROUGH.matcher(before).find());
     }
 
     private boolean readNext() {
@@ -185,8 +188,7 @@ class JapanesePhraseParser {
         return false;
       }
       if (place.group("division") != null || place.group("slip") != null) {
-        members.add(
-            new InDivision(place.group(), link, place.start(), place.end(), Optional.empty()));
+        members.add(new InDivision(place.group(), link, place.start(), place.end(), null));
         at = place.end();
         return true;
       }
@@ -198,14 +200,14 @@ class JapanesePhraseParser {
     private void readSteps(Step first, Link link, boolean opens) {
       var steps = chainFrom(first);
       at = steps.getLast().end();
-      members.add(new InArticle(steps, link, opens, at, Optional.empty(), Optional.empty()));
+      members.add(new InArticle(steps, link, opens, at, null, null));
     }
 
     private boolean readBare(Link link) {
       if (!(members.getLast() instanceof InArticle last)) {
         return false;
       }
-      var opens = last.bracket().isPresent() && link != Link.THROUGH;
+      var opens = last.itsBracket().isPresent() && link != Link.THROUGH;
       var article = matcherAt(BARE_ARTICLE, at);
       if (listsArticles
           && last.steps().getLast().level() == JapanesePlaceLevel.ARTICLE
@@ -265,8 +267,8 @@ class JapanesePhraseParser {
             Link.FIRST,
             true,
             above.map(InArticle::end).orElse(end),
-            above,
-            Optional.empty());
+            above.orElse(null),
+            null);
       });
     }
 
@@ -276,10 +278,13 @@ class JapanesePhraseParser {
       var index = members.size() - 1;
       while (index >= 0
           && members.get(index) instanceof InArticle member
-          && member.owner().isEmpty()
+          && member.itsOwner().isEmpty()
           && countAtOrAbove(member, level) == 0) {
         members.set(
-            index, member.opensAReference() ? member.ownedBy(owner, end) : member.endingAt(end));
+            index,
+            member.opensAReference() || isOwned(index - 1)
+                ? member.ownedBy(owner, end)
+                : member.endingAt(end));
         end = index == 0 ? 0 : members.get(index - 1).end();
         index--;
       }
@@ -287,11 +292,18 @@ class JapanesePhraseParser {
           index == members.size() - 1 || (index >= 0 && !members.get(index + 1).opensAReference());
       if (isInsideAReference
           && members.get(index) instanceof InArticle member
+          && countAtOrAbove(member, level) > 0
           && countAtOrAbove(member, level) < member.steps().size()) {
         var above = countAtOrAbove(member, level);
         members.set(index, member.from(above).ownedBy(owner, end));
         members.add(index, member.upTo(above));
       }
+    }
+
+    private boolean isOwned(int index) {
+      return index >= 0
+          && members.get(index) instanceof InArticle member
+          && member.itsOwner().isPresent();
     }
 
     private void readBrackets() {
@@ -308,7 +320,7 @@ class JapanesePhraseParser {
 
     private List<JapanesePhrase> merged(List<JapanesePhrase> phrases) {
       var all = new ArrayList<JapanesePhrase>();
-      members.getLast().bracket().ifPresent(bracket -> all.addAll(bracket.phrases()));
+      members.getLast().itsBracket().ifPresent(bracket -> all.addAll(bracket.phrases()));
       all.addAll(phrases);
       return all;
     }
@@ -340,11 +352,14 @@ class JapanesePhraseParser {
     }
     var end = above.end();
     var isBehindAComma = text.startsWith(", ", end);
+    var isFirstSubItem =
+        above.level() == JapanesePlaceLevel.ITEM && text.startsWith(FIRST_ITEM, end + 2);
+    var last = isFirstSubItem ? JapanesePlaceLevel.SUB_ITEM : above.level();
     var next =
         isBehindAComma
             ? stepAt(end + 2)
                 .filter(step -> step.way() == Way.NUMBER)
-                .or(() -> bareAt(end + 2, above.level()))
+                .or(() -> bareAt(end + 2, last))
             : bareAt(end + 1, above.level())
                 .filter(
                     _ -> text.startsWith(" ", end) && above.level() == JapanesePlaceLevel.ARTICLE);

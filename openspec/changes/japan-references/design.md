@@ -15,7 +15,7 @@ The EU reader resolves "paragraph 1 of this Article", the US reader climbs by le
 - **"That" takes the last one named before it in the same provision,** with its law. When that one is a range, or there is none, it is not understood.
 - **A bare item or paragraph directly behind "excluding" or "limited to"** belongs to the place in front of the bracket. Any other bare one is read from where it stands.
 - **Table rows:** the first column names provisions, of the law whose provisions the paragraph says the table is about, else of this act. Later columns are replacement wording.
-- **Slips stay slips.** "Article 2, paragraph (xviii)" is reported, not repaired.
+- **Slips stay slips.** "Article 2, paragraph (xviii)" is reported, not repaired. "Article 940, (1)" is read: a number in brackets behind an article can only be its paragraph.
 - **The forty are drawn and labelled before the reader exists,** by a rule for this act's wording, because the rule for EU acts knows neither "item" nor "preceding". The rule for MiCA is not touched.
 
 ## Risks / Trade-offs

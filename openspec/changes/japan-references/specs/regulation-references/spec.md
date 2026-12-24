@@ -20,15 +20,15 @@ In a Japanese act in English, the reader SHALL read a place from the article dow
 - **THEN** it refers to Article 41 and to `41(1)` and `41(2)`, not to paragraphs of its own article
 
 ### Requirement: References of a Japanese act by position
-The reader SHALL resolve "the preceding" and "the following" article, paragraph and item, with a number of them where one is given, in the order of the act and from the article, paragraph or item the words stand in. "Of the preceding Article", "of the following Article", "of that Article" and "of that paragraph" SHALL own the places in front of them. "That" SHALL name the last one of its kind named before it in the same provision, together with its law. A place named only in a bracket that has ended, or behind "as applied mutatis mutandis pursuant to", SHALL not be the one "that" names.
+The reader SHALL resolve "the preceding" and "the following" article, paragraph and item, with a number of them where one is given, in the order of the act and from the article, paragraph or item the words stand in. "Of the preceding Article", "of the following Article", "of that Article" and "of that paragraph" SHALL own the places in front of them. "That" SHALL name the last one of its kind named before it in the same provision, together with its law. "The preceding" and "the following" chapter and section SHALL be read the same way. Of a place named behind "as applied mutatis mutandis pursuant to", and of one named only in a bracket that belongs to another place and has ended, "that" SHALL not take its place. When the last one named could not be read, "that" SHALL be not understood as well.
 
 #### Scenario: Preceding paragraph from an item
-- **WHEN** an item of `5(2)` says "the preceding paragraph"
-- **THEN** it refers to `5(1)`
+- **WHEN** an item of `3(2)` says "the preceding paragraph"
+- **THEN** it refers to `3(1)`
 
 #### Scenario: Neighbour of an inserted article
-- **WHEN** Article 62-2 says "paragraph (1) of the following Article"
-- **THEN** it refers to `62-3(1)`
+- **WHEN** `63-24(2)(i)` says "paragraph (2) of the following Article"
+- **THEN** it refers to `63-25(2)`, and "the following Article" said in Article 62-2 would be 62-3
 
 #### Scenario: Several at once
 - **WHEN** item (iv) says "the preceding three items"
@@ -43,7 +43,7 @@ The reader SHALL resolve "the preceding" and "the following" article, paragraph 
 - **THEN** the reference is reported as not understood
 
 ### Requirement: Other laws and orders in a Japanese act
-A law named behind a place or a list of places SHALL own all of them, also where brackets stand between them. "That Act" SHALL be the last law named before it in the same provision. A law named without a place, and an order such as a Cabinet Office Order, SHALL be a reference to an outside act with its name.
+A law named behind a place or a list of places SHALL own all of them, also where brackets stand between them. "That Act" SHALL be the last law, not an order, named before it in the same provision. A place of a law whose name the reader cannot read SHALL be not understood, and so SHALL a law's name that a full stop cuts in two. A law named without a place, and an order such as a Cabinet Office Order, SHALL be a reference to an outside act with its name.
 
 #### Scenario: List of another law
 - **WHEN** Article 101 says "Article 2, paragraph (28) through Article 2, paragraph (32) and Article 52-63 through Article 52-83 of the Banking Act"
@@ -58,7 +58,7 @@ A law named behind a place or a list of places SHALL own all of them, also where
 - **THEN** it refers to the outside act "Cabinet Office Order"
 
 ### Requirement: Replacement wording is not read from where it is quoted
-A place named inside quotation marks, or in any but the first column of a table, SHALL be reported as not understood. The first column SHALL name provisions of the law whose provisions the table is about.
+A place named inside quotation marks, or in any but the first column of a table, SHALL be reported as not understood. A law or an order named there without a place SHALL be a reference to an outside act. The first column SHALL name provisions of the law whose provisions the table is about.
 
 #### Scenario: Quoted phrase
 - **WHEN** Article 41(2) says that a phrase is replaced with "any of the items of Article 40, paragraph (1)"
@@ -69,7 +69,7 @@ A place named inside quotation marks, or in any but the first column of a table,
 - **THEN** it names the Banking Act's article
 
 ### Requirement: Nothing named in a Japanese act is dropped
-Each place that a Japanese act's text names SHALL be in a reference: to a provision, a division or an outside act, or as not understood. A place the act does not have SHALL be not understood.
+Each place that a Japanese act's text names SHALL be in a reference: to a provision, a division or an outside act, or as not understood. A place the act does not have SHALL be not understood. Where only the word "paragraph" or a comma is missing, as in "Article 940, (1)", the place SHALL be read.
 
 #### Scenario: Slip in the translation
 - **WHEN** Article 63-23(1) names "Article 2, paragraph (xviii)", which does not exist

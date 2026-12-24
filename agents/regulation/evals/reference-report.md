@@ -11,7 +11,7 @@ A reference is one place in a provision's own text that names another provision,
 | MiCA | 1073 | 870 | 38 | 151 | 10 | 4 | 53 |
 | E-Money Directive | 133 | 64 | 11 | 48 | 0 | 10 | 4 |
 | GENIUS Act | 306 | 204 | 0 | 82 | 0 | 20 | 39 |
-| Payment Services Act | 1653 | 958 | 59 | 533 | 0 | 103 | 57 |
+| Payment Services Act | 1669 | 958 | 60 | 547 | 0 | 104 | 57 |
 
 ## Not understood
 
@@ -53,6 +53,7 @@ These lead nowhere. The reader reports what it cannot read whole and does not gu
 | genius:11(e)(2) | paragraph (10)(C) |
 | genius:11(e)(3) | paragraph (10) |
 | genius:11(e)(3) | section 362 |
+| psa:2(31) | Cooperatives Act |
 | psa:37-2(2) | Article 37 |
 | psa:37-2(2) | paragraph (1) of the following Article |
 | psa:37-2(2) | Article 37-2, paragraph (3) |

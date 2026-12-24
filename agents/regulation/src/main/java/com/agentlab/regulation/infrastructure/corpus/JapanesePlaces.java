@@ -110,6 +110,21 @@ class JapanesePlaces {
     return divisionOf(place, true);
   }
 
+  Optional<Division> beside(Division here, int distance) {
+    var alike = divisions.stream().filter(division -> isAlike(division, here)).toList();
+    var place = alike.indexOf(here) + distance;
+    return place < 0 || place >= alike.size() ? Optional.empty() : Optional.of(alike.get(place));
+  }
+
+  private static boolean isAlike(Division one, Division other) {
+    return chapterIn(one).equals(chapterIn(other));
+  }
+
+  private static String chapterIn(Division division) {
+    var section = division.name().indexOf(", ");
+    return section < 0 ? "" : division.name().substring(0, section);
+  }
+
   private Optional<Division> divisionOf(JapanesePlace place, boolean isSection) {
     return divisions.stream()
         .filter(division -> division.name().contains(", ") == isSection)

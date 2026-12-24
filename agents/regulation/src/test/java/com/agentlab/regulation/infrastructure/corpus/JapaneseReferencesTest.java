@@ -193,6 +193,20 @@ class JapaneseReferencesTest {
   @ParameterizedTest
   @ValueSource(
       strings = {
+        "under Article 2 (excluding paragraph (2)) of the Code of Civil Procedure",
+        "under the preceding two Articles (excluding paragraph (1))"
+      })
+  void shouldNotReadABracketAboutAPlaceItCannotTell(String text) {
+    // when
+    var act = reader.read(details(), harbour(Map.of("5(1)", text)));
+
+    // then
+    assertThat(writtenFrom(act, "5(1)")).last().asString().startsWith("not understood: paragraph");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
         "the following items",
         "this Article",
         "this paragraph, this item and this Act",

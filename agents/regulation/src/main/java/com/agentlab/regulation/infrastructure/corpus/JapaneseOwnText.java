@@ -24,8 +24,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
+import org.jspecify.annotations.Nullable;
 
 class JapaneseOwnText {
 
@@ -50,11 +54,12 @@ class JapaneseOwnText {
 
   List<Reference> references() {
     var parts = JapaneseTextParts.of(text);
-    new Reading(JapanesePlace.THIS_ACT, new Antecedents(Optional.empty()))
-        .read(phrasesOf(parts.prose()));
-    var lawOfTheTable = parts.lawOfTheTable().map(this::ownOrOther).orElse(JapanesePlace.THIS_ACT);
-    new Reading(lawOfTheTable, new Antecedents(Optional.empty()))
-        .read(phrasesOf(parts.firstColumn()));
+    new Reading(JapanesePlace.THIS_ACT, new Antecedents(null)).read(phrasesOf(parts.prose()));
+    var lawOfTheTable =
+        Optional.ofNullable(parts.lawOfTheTable())
+            .map(this::ownOrOther)
+            .orElse(JapanesePlace.THIS_ACT);
+    new Reading(lawOfTheTable, new Antecedents(null)).read(phrasesOf(parts.firstColumn()));
     phrasesOf(parts.replacementWording()).forEach(this::notUnderstood);
     return found.stream().sorted(Comparator.comparingInt(Reference::position)).toList();
   }
@@ -64,15 +69,25 @@ class JapaneseOwnText {
   }
 
   private void notUnderstood(JapanesePhrase phrase) {
-    if (phrase instanceof Places group) {
-      references(group)
-          .forEach(members -> {
-            add(members, group, List.of());
-            members.forEach(member ->
-                member
-                    .bracket()
-                    .ifPresent(bracket -> bracket.phrases().forEach(this::notUnderstood)));
-          });
+    switch (phrase) {
+      case Law(var name) -> add(name);
+      case Places group ->
+          references(group)
+              .forEach(members -> {
+                add(members, group, List.of());
+                members.forEach(member ->
+                    member
+                        .itsBracket()
+                        .ifPresent(bracket -> bracket.phrases().forEach(this::notUnderstood)));
+              });
+    }
+  }
+
+  private void add(JapaneseLawName law) {
+    if (law.isUnknown()) {
+      add(law.start(), law.end(), List.of(new NotUnderstood()));
+    } else if (!ownOrOther(law.name()).equals(JapanesePlace.THIS_ACT)) {
+      add(law.start(), law.end(), List.of(new ToOutsideAct(law.name(), "")));
     }
   }
 
@@ -90,9 +105,9 @@ class JapaneseOwnText {
   private void add(List<? extends Member> members, Places group, List<ReferenceTarget> targets) {
     var last = members.getLast();
     var isBehindTheGroup =
-        last.start() == group.members().getLast().start() && last.bracket().isEmpty();
+        last.start() == group.members().getLast().start() && last.itsBracket().isEmpty();
     var end =
-        group.law().filter(_ -> isBehindTheGroup).map(JapaneseLawName::end).orElse(last.end());
+        group.itsLaw().filter(_ -> isBehindTheGroup).map(JapaneseLawName::end).orElse(last.end());
     add(
         members.getFirst().start(),
         end,
@@ -121,16 +136,16 @@ class JapaneseOwnText {
     }
 
     private void read(List<JapanesePhrase> phrases) {
-      phrases.forEach(phrase -> read(phrase, Optional.empty()));
+      phrases.forEach(phrase -> read(phrase, null));
     }
 
-    private void read(JapanesePhrase phrase, Optional<JapanesePlace> before) {
+    private void read(JapanesePhrase phrase, @Nullable JapanesePlace before) {
       switch (phrase) {
         case Law(var name) -> {
-          lastLaw = ownOrOther(name.name());
-          if (!lastLaw.equals(JapanesePlace.THIS_ACT)) {
-            add(name.start(), name.end(), List.of(new ToOutsideAct(lastLaw, "")));
+          if (!name.isAnOrder()) {
+            lastLaw = ownOrOther(name.name());
           }
+          add(name);
         }
         case Places group -> {
           if (ROW_OF_A_TABLE
@@ -149,15 +164,16 @@ class JapaneseOwnText {
 
     private final Reading reading;
     private final Places group;
-    private final Optional<JapanesePlace> before;
-    private final Optional<String> law;
-    private Optional<Named> previous = Optional.empty();
+    private final @Nullable JapanesePlace before;
+    private final @Nullable String law;
+    private @Nullable Named previous;
+    private boolean isEndingARange;
 
-    private GroupReading(Reading reading, Places group, Optional<JapanesePlace> before) {
+    private GroupReading(Reading reading, Places group, @Nullable JapanesePlace before) {
       this.reading = reading;
       this.group = group;
       this.before = before;
-      this.law = group.law().map(name -> lawNamed(name.name()));
+      this.law = group.itsLaw().map(name -> lawNamed(name.name())).orElse(null);
     }
 
     private String lawNamed(String name) {
@@ -169,21 +185,21 @@ class JapaneseOwnText {
 
     private Optional<String> lastNamedBefore() {
       return group.members().stream()
-          .flatMap(member -> member.bracket().stream())
+          .flatMap(member -> member.itsBracket().stream())
           .flatMap(bracket -> bracket.phrases().stream())
           .flatMap(phrase ->
               switch (phrase) {
-                case Law(var name) -> Stream.of(name.name());
-                case Places(_, var behind, _) -> behind.map(JapaneseLawName::name).stream();
+                case Law(var name) -> Stream.of(name);
+                case Places places -> places.itsLaw().stream();
               })
-          .filter(name -> !name.equals(JapaneseLawName.THAT_ACT))
+          .filter(name -> !name.isThatAct() && !name.isAnOrder())
           .reduce((_, last) -> last)
-          .map(JapaneseOwnText.this::ownOrOther);
+          .map(name -> ownOrOther(name.name()));
     }
 
     private boolean isOfAnUnknownLaw() {
-      return group.law().filter(name -> name.name().equals(JapaneseLawName.THAT_ACT)).isPresent()
-          && law.orElse("").isEmpty();
+      return group.itsLaw().filter(name -> name.isThatAct() || name.isUnknown()).isPresent()
+          && lawOfTheGroup().equals(JapanesePlace.THIS_ACT);
     }
 
     private void read() {
@@ -194,7 +210,9 @@ class JapaneseOwnText {
           readPlaces(members.stream().map(InArticle.class::cast).toList());
         }
       }
-      group.law().filter(_ -> !isOfAnUnknownLaw()).ifPresent(_ -> lastLaw = law.orElseThrow());
+      if (group.itsLaw().filter(name -> !name.isAnOrder()).isPresent()) {
+        lastLaw = lawOfTheGroup();
+      }
     }
 
     private void readDivision(InDivision division) {
@@ -204,8 +222,8 @@ class JapaneseOwnText {
               ? divisionNamed(words).map(named -> new ToDivision(named.act(), named.name()))
               : Optional.of(new ToOutsideAct(lawOfTheGroup(), words));
       add(List.of(division), group, target.filter(_ -> !isOfAnUnknownLaw()).stream().toList());
-      readBracket(division, Optional.empty());
-      previous = Optional.empty();
+      division.itsBracket().ifPresent(bracket -> readBracket(bracket, null));
+      previous = null;
     }
 
     private Optional<Division> divisionNamed(String words) {
@@ -217,20 +235,30 @@ class JapaneseOwnText {
       return switch (words.toLowerCase(Locale.ROOT)) {
         case "this chapter" -> places.chapterOf(standing);
         case "this section" -> places.sectionOf(standing);
+        case "preceding chapter" ->
+            places.chapterOf(standing).flatMap(here -> places.beside(here, -1));
+        case "following chapter" ->
+            places.chapterOf(standing).flatMap(here -> places.beside(here, 1));
+        case "preceding section" ->
+            places.sectionOf(standing).flatMap(here -> places.beside(here, -1));
+        case "following section" ->
+            places.sectionOf(standing).flatMap(here -> places.beside(here, 1));
         default -> words.equals(THAT_CHAPTER) ? Optional.empty() : places.division(words);
       };
     }
 
     private String lawOfTheGroup() {
-      return law.orElse(reading.law);
+      return law == null ? reading.law : law;
     }
 
     private void readPlaces(List<InArticle> members) {
       var targets = new ArrayList<ReferenceTarget>();
       var named = new ArrayList<Named>();
       var isWhole = !isOfAnUnknownLaw();
-      Optional<Named> last = Optional.empty();
+      var fronts = new ArrayList<Optional<JapanesePlace>>();
+      @Nullable Named last = null;
       for (var member : members) {
+        isEndingARange = member.link() == Link.THROUGH;
         var read = read(member);
         var into =
             member.link() == Link.THROUGH && !targets.isEmpty()
@@ -238,37 +266,61 @@ class JapaneseOwnText {
                 : targetsOf(read);
         isWhole = isWhole && !into.isEmpty();
         targets.addAll(into);
-        if (member.link() == Link.THROUGH && last.isPresent()) {
-          named.addAll(behind(last.get(), read));
+        if (member.link() == Link.THROUGH && last != null) {
+          named.addAll(behind(last, read));
         } else {
           named.addAll(read);
         }
-        last = read.size() == 1 ? Optional.of(read.getFirst()) : Optional.empty();
+        last = read.size() == 1 ? read.getFirst() : null;
+        fronts.add(Optional.ofNullable(last).map(Named::place));
         previous = last;
       }
-      if (members.stream().anyMatch(member -> member.owner().isPresent())) {
-        previous = Optional.empty();
+      if (members.stream().anyMatch(member -> member.itsOwner().isPresent())) {
+        previous = null;
       }
       add(members, group, isWhole ? targets : List.of());
-      if (isWhole && !group.isAppliedThrough()) {
-        reading.antecedents.add(named);
+      if (!group.isAppliedThrough()) {
+        if (isWhole) {
+          reading.antecedents.add(named);
+        } else {
+          reading.antecedents.addUnread(levelsOf(members));
+        }
       }
-      var front = last.map(Named::place);
-      members.forEach(member -> readBracket(member, front));
+      for (var index = 0; index < members.size(); index++) {
+        var front = fronts.get(index).filter(_ -> !isOfAnUnknownLaw()).orElse(null);
+        members.get(index).itsBracket().ifPresent(bracket -> readBracketOfAPlace(bracket, front));
+      }
     }
 
-    private void readBracket(Member member, Optional<JapanesePlace> front) {
-      member.bracket().ifPresent(bracket -> readBracket(bracket, front));
+    private static Set<JapanesePlaceLevel> levelsOf(List<InArticle> members) {
+      return members.stream()
+          .flatMap(member ->
+              Stream.iterate(
+                  Optional.of(member),
+                  Optional::isPresent,
+                  one -> one.flatMap(InArticle::itsOwner)))
+          .flatMap(Optional::stream)
+          .flatMap(member -> member.steps().stream())
+          .map(Step::level)
+          .collect(Collectors.toUnmodifiableSet());
     }
 
-    private void readBracket(Bracket bracket, Optional<JapanesePlace> front) {
+    private void readBracketOfAPlace(Bracket bracket, @Nullable JapanesePlace front) {
+      if (bracket.isAboutThePlaceBefore() && front == null) {
+        bracket.phrases().forEach(JapaneseOwnText.this::notUnderstood);
+      } else {
+        readBracket(bracket, front);
+      }
+    }
+
+    private void readBracket(Bracket bracket, @Nullable JapanesePlace front) {
       var inside =
           new Reading(
               bracket.isAboutThePlaceBefore() ? lawOfTheGroup() : JapanesePlace.THIS_ACT,
-              new Antecedents(Optional.of(reading.antecedents)));
-      var about = front.filter(_ -> bracket.isAboutThePlaceBefore());
+              new Antecedents(reading.antecedents));
+      var about = bracket.isAboutThePlaceBefore() ? front : null;
       for (var index = 0; index < bracket.phrases().size(); index++) {
-        inside.read(bracket.phrases().get(index), index == 0 ? about : Optional.empty());
+        inside.read(bracket.phrases().get(index), index == 0 ? about : null);
       }
     }
 
@@ -290,11 +342,11 @@ class JapaneseOwnText {
     }
 
     private List<ReferenceTarget> range(
-        List<ReferenceTarget> targets, Optional<Named> first, List<Named> read) {
-      if (first.isEmpty() || read.size() != 1) {
+        List<ReferenceTarget> targets, @Nullable Named first, List<Named> read) {
+      if (first == null || read.size() != 1) {
         return List.of();
       }
-      var from = first.get().place();
+      var from = first.place();
       var to = read.getFirst().place();
       targets.removeLast();
       if (!from.isInThisAct()) {
@@ -319,7 +371,7 @@ class JapaneseOwnText {
     private List<Named> read(InArticle member) {
       var first = member.steps().getFirst();
       if (first.way() != Way.NUMBER) {
-        return member.owner().isPresent() ? List.of() : byPosition(first);
+        return member.itsOwner().isPresent() ? List.of() : byPosition(first);
       }
       return baseOf(member, first.level())
           .map(base -> new Named(withSteps(base.place(), member), base.from()))
@@ -336,19 +388,18 @@ class JapaneseOwnText {
     }
 
     private Optional<Named> baseOf(InArticle member, JapanesePlaceLevel level) {
-      if (member.owner().isPresent()) {
-        var owner = read(member.owner().get());
+      if (member.owner() != null) {
+        var owner = read(member.owner());
         return owner.size() == 1 ? Optional.of(owner.getFirst()) : Optional.empty();
       }
       if (level == JapanesePlaceLevel.ARTICLE) {
         return Optional.of(new Named(JapanesePlace.in(lawOfTheGroup()), level));
       }
-      var isUnderTheOneBefore = previous.filter(named -> named.place().names(level)).isPresent();
-      if (isUnderTheOneBefore) {
-        return previous.map(named -> new Named(named.place().above(level), named.from()));
+      if (previous != null && previous.place().names(level)) {
+        return Optional.of(new Named(previous.place().above(level), previous.from()));
       }
-      if (before.isPresent()) {
-        return before.map(place -> new Named(place.above(level), JapanesePlaceLevel.ARTICLE));
+      if (before != null) {
+        return Optional.of(new Named(before.above(level), JapanesePlaceLevel.ARTICLE));
       }
       return Optional.of(new Named(standing.above(level), level))
           .filter(_ -> lawOfTheGroup().equals(JapanesePlace.THIS_ACT));
@@ -356,6 +407,9 @@ class JapaneseOwnText {
 
     private List<Named> byPosition(Step step) {
       var level = step.level();
+      if (step.way() == Way.THAT && isEndingARange && previous != null && previous.names(level)) {
+        return List.of(new Named(previous.place().upTo(level), previous.from()));
+      }
       if (step.way() == Way.THAT || step.way() == Way.THOSE) {
         return reading.antecedents.last(level, step.way() == Way.THOSE);
       }
