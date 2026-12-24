@@ -26,7 +26,7 @@ class GeniusActTest {
 
   @BeforeAll
   static void read() {
-    law = CorpusFolders.reading(Path.of("corpus")).read().getLast();
+    law = CorpusFolders.reading(Path.of("corpus")).read().get(2);
     provisions =
         law.provisions().stream()
             .collect(toMap(provision -> provision.address().toString(), provision -> provision));

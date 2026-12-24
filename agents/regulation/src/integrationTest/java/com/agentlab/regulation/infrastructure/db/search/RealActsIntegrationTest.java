@@ -66,6 +66,43 @@ class RealActsIntegrationTest extends RegulationIntegrationTest {
         .contains(section);
   }
 
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "Who may provide electronic payment instruments services?|62-3",
+        "What is an electronic payment instrument?|2",
+        "What must an advertisement for cryptoasset exchange services say?|63-9-2",
+      })
+  void shouldFindOnlyJapaneseLawWhenTheSearchIsLimitedToIt(String words, String article) {
+    // when
+    var found = handler.search(new SearchQuery(words, List.of("psa"), 5));
+
+    // then
+    assertThat(found)
+        .hasSize(5)
+        .allMatch(result -> result.pinpoint().startsWith("Payment Services Act Art. "))
+        .allMatch(result -> result.jurisdiction().equals("Japan"))
+        .extracting(result -> result.address().article())
+        .contains(article);
+  }
+
+  @Test
+  void shouldFindAParagraphByARowOfItsLongTable() {
+    // given
+    var words =
+        "bankruptcy petition of a specified trust company, Article 61, paragraph (1), item (ii)";
+
+    // when
+    var found = handler.search(new SearchQuery(words, List.of("psa"), 5));
+
+    // then
+    assertThat(found)
+        .filteredOn(result -> result.address().toString().equals("psa:37-2(2)"))
+        .singleElement()
+        .satisfies(result -> assertThat(result.text()).contains("| Article 108, item (i) |"));
+  }
+
   @Test
   void shouldFindWhereTheGeniusActNamesItsOwnProvision() {
     // when
