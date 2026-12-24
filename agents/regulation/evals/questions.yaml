@@ -1,6 +1,6 @@
 # The questions the regulation assistant is graded on (#245), written before its prompt.
 # What an answer must cite is in must-cite.yaml, by ID. An agent drafted both; no person has checked
-# them yet. Do not reword a question to change a number: add another one.
+# the first 37 yet. Do not reword a question to change a number: add another one.
 agent: regulation
 # For the loop with the graph on this model, the default. Other variants are only reported.
 threshold: 0.8
@@ -122,8 +122,8 @@ cases:
     question: Who may issue a stablecoin that is pegged to a single currency, in the EU and in the US?
     outcome: ANSWERED
 
-  # Harder ones (#316), from the law's links and before any search or model had run on them. No person
-  # has checked them yet.
+  # Harder ones (#316), from the law's links and before any search or model had run on them. The
+  # owner approved them before any variant was asked.
   # The answer lies two or more references away
   - id: significant-token-of-a-bank
     question: A token that follows a basket of currencies has been classed as significant. Its issuer is a bank. Does that raise the own funds the issuer must hold for it?
@@ -167,9 +167,10 @@ cases:
     outcome: ANSWERED
 
   # Added with Japan's Payment Services Act (#386), from the law's text and before any search or model
-  # had run on them. No person has checked them yet. The act has separate rules for stablecoins, other
-  # crypto-assets, prepaid cards and money transfers, often in the same words, so each question says
-  # which of them it is about
+  # had run on them. jp-bank-own-coin and custody-anywhere were reworded after the search report, because
+  # of the law's text and not a number. The owner approved all twelve on 24 December 2026, before any
+  # model was asked. The act has separate rules for stablecoins, other crypto-assets, prepaid cards and
+  # money transfers, often in the same words, so each question says which of them it is about
   - id: jp-definition
     question: What does Japanese law call a digital token that can be cashed in for yen, that anyone can buy, pass on over the internet and use to pay in shops?
     outcome: ANSWERED

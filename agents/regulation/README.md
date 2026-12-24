@@ -584,7 +584,7 @@ A paragraph is searched whole, with the title of its article in front. The few t
 
 The questions the agent is graded on are in [`evals/questions.yaml`](evals/questions.yaml), written before its prompt. For each one, [`evals/must-cite.yaml`](evals/must-cite.yaml) lists the provisions a right answer must cite, each with a short quote. A unit test fails when the law here does not hold the provision or the quote.
 
-> **Drafted by an agent.** The owner approved the twelve harder questions before any variant was asked. No person has checked the first 37 and the twelve on Japan, or their provisions, yet. The quotes prove that a provision says something, not that it is the right one to cite.
+> **Drafted by an agent.** The owner approved the twelve harder questions and the twelve on Japan before any model was asked. No person has checked the first 37, or their provisions, yet. The quotes prove that a provision says something, not that it is the right one to cite.
 
 There are 61 questions. The first 37 are 24 about MiCA, five that need the E-Money Directive, two of those together with MiCA, four about the GENIUS Act, and four that compare EU and US law. There are direct ones, definitions, three the agent must answer with "not found", one that asks for a verdict on the asker's own token, and one that carries an instruction to the model. Eleven are marked as **deciding**. Their answers need a second provision to which only a reference or a defined term leads, so they show whether the graph is worth it. The marks were set before any search had run on the questions.
 
