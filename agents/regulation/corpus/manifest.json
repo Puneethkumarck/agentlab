@@ -44,6 +44,21 @@
       "format": "US_PUBLIC_LAW",
       "file": "genius-act-2025-07-18.xml",
       "sha256": "9c7bf33496c2f65085234dbf7f5cecaa72919520912c43f9f7769264e261d282"
+    },
+    {
+      "key": "psa",
+      "shortName": "Payment Services Act",
+      "title": "Payment Services Act of Japan (Act No. 59 of June 24, 2009)",
+      "identifier": "Act No. 59 of 2009",
+      "version": "2023-06-01",
+      "origin": "https://www.japaneselawtranslation.go.jp/en/laws/view/4477/en",
+      "licence": "Source: Japanese Law Translation, Ministry of Justice, Japan, under the Public Data License (Version 1.0), https://www.digital.go.jp/en/resources/open_data/public_data_license_v1.0. The text was edited by AgentLab, which cut it into provisions.",
+      "jurisdiction": "Japan",
+      "notice": "This is a reference translation. Only the Japanese original has legal effect. Supplementary provisions, such as start dates and transitional rules, are not held.",
+      "missingAmendments": ["Act No. 68 of 2022", "Act No. 97 of 2022", "Act No. 79 of 2023", "Act No. 66 of 2025", "Act No. 64 of 2026"],
+      "format": "JAPANESE_ACT_IN_ENGLISH",
+      "file": "payment-services-act-2023-06-01.docx",
+      "sha256": "760286bfa746945acc5114acf230b85d1c88a80def16d5d2a16b2fecaa51f803"
     }
   ]
 }
