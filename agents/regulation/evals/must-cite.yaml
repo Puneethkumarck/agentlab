@@ -400,8 +400,9 @@ answers:
     must-cite:
       - provision: psa:62-13(1)
         quote: must not, for any reason, receive a deposit of money
-  # Paragraph 1 is the exemption for issuers, paragraph 3 the documents. Both stand in one article, so
-  # the question does not decide.
+  # Paragraph 1 is the exemption for issuers, paragraph 3 the duty to submit documents. Both stand in
+  # one article, so the question does not decide. What the documents hold is not asked: a part of it
+  # stands in an order.
   jp-bank-own-coin:
     set: japan
     kind: direct
@@ -460,7 +461,8 @@ answers:
         quote: solicits clients or prospective clients in the Union
       - provision: psa:63-22(1)
         quote: must not engage in acts of solicitation of a person in Japan
-  # Names no jurisdiction, and all three have a rule. In Japan a dollar stablecoin that can be cashed in
+  # Names no jurisdiction, and all three have a rule. The US one covers stablecoins used as collateral,
+  # section 10(a), so the question says that they are. In Japan a dollar stablecoin that can be cashed in
   # is an electronic payment instrument; Article 63-11(2) is for other crypto-assets.
   custody-anywhere:
     set: japan

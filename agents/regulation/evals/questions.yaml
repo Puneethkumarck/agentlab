@@ -180,7 +180,7 @@ cases:
     question: I buy and sell stablecoins that can be cashed in for yen, through a registered dealer in Japan. May the dealer also hold some of my yen until I buy again?
     outcome: ANSWERED
   - id: jp-bank-own-coin
-    question: A Japanese bank has issued a stablecoin of its own. May it also buy and sell that coin for customers without registering as a stablecoin dealer, and what must it hand in before it starts?
+    question: A Japanese bank has issued a stablecoin of its own. May it also buy and sell that coin for customers without registering as a stablecoin dealer, and must it submit anything to the authorities before it starts?
     outcome: ANSWERED
   - id: jp-unregistered-dealer
     question: A company in Japan trades stablecoins that can be cashed in for yen, as a business and without being registered for it. What punishment can the person responsible expect, and can the company be fined too?
@@ -198,7 +198,7 @@ cases:
     question: A crypto exchange is licensed in its home country, but neither in the EU nor in Japan. May it go looking for customers for bitcoin trading in the EU and in Japan?
     outcome: ANSWERED
   - id: custody-anywhere
-    question: A company looks after dollar stablecoins for its customers. Must it keep them apart from its own property?
+    question: A company looks after dollar stablecoins that its customers use as collateral. Must it keep them apart from its own property?
     outcome: ANSWERED
   - id: jp-transfer-limit
     question: What is the highest amount in yen that a type II funds transfer service in Japan may send at a time?
