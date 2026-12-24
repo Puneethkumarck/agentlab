@@ -23,6 +23,15 @@
       depNameTemplate: 'com.google.googlejavaformat:google-java-format',
       datasourceTemplate: 'maven',
     },
+    {
+      // The build downloads pnpm itself: one line for each platform, with the tag and the checksum.
+      customType: 'regex',
+      managerFilePatterns: ['/^agents/[^/]+/web\\.gradle$/'],
+      matchStrings: ["'(?:darwin|linux)-(?:arm64|x64)': '(?<currentValue>v\\S+) (?<currentDigest>[0-9a-f]{64})'"],
+      depNameTemplate: 'pnpm/pnpm',
+      datasourceTemplate: 'github-release-attachments',
+      versioningTemplate: 'semver',
+    },
   ],
   packageRules: [
     {
