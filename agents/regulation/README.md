@@ -2,9 +2,9 @@
 
 The regulation assistant answers questions about stablecoin law. Every claim in an answer cites the exact provision that says so. When the law it holds does not answer the question, it says "not found" and names what is missing.
 
-It holds three acts: **MiCA**, the EU regulation on markets in crypto-assets, the **E-Money Directive**, to which MiCA leaves some of the rules for e-money tokens, and the US **GENIUS Act** on payment stablecoins. So one question can be answered from EU and US law side by side. The acts are cut into 2,633 provisions: every article or section and every numbered or lettered part below it, each with its own address.
+It holds four acts: **MiCA**, the EU regulation on markets in crypto-assets, the **E-Money Directive**, to which MiCA leaves some of the rules for e-money tokens, the US **GENIUS Act** on payment stablecoins, and Japan's **Payment Services Act**, which calls stablecoins electronic payment instruments. So one question can be answered from the law of the EU, the US and Japan side by side. The acts are cut into 3,764 provisions: every article or section and every numbered or lettered part below it, each with its own address.
 
-> **Not legal advice.** The EU texts here are consolidated versions. They are documentation and have no legal effect; only the acts published in the Official Journal of the European Union are authentic. The US act is the text as enacted on 18 July 2025, without any later amendment.
+> **Not legal advice.** The EU texts here are consolidated versions. They are documentation and have no legal effect; only the acts published in the Official Journal of the European Union are authentic. The US act is the text as enacted on 18 July 2025, without any later amendment. The Japanese act is a reference translation as of 1 June 2023, and five later amendments are missing from it; only the Japanese original has legal effect.
 
 Its [words](CONTEXT.md), [error codes](ERRORS.md), [threat model](THREAT-MODEL.md) and [decisions](docs/adr) have their own pages.
 
@@ -12,7 +12,7 @@ Its [words](CONTEXT.md), [error codes](ERRORS.md), [threat model](THREAT-MODEL.m
 
 > **In one line:** ask about stablecoin law in plain words, and get an answer in which every statement names the provision behind it.
 
-![A map of the agent: you ask, the model looks things up in three acts as often as needed and within limits, and every claim of the answer names its provision](docs/images/map.svg)
+![A map of the agent: you ask, the model looks things up in four acts as often as needed and within limits, and every claim of the answer names its provision](docs/images/map.svg)
 
 In the drawings, blue is you, green the agent, purple Claude and the official files, amber limits and checks, yellow the law and the answers, and red what is missing or refused.
 
@@ -112,14 +112,15 @@ The acts are official files, kept unchanged in the repository. At the first star
 
 **Numbers to remember**
 
-- **3** acts, **2,633** provisions
+- **4** acts, **3,764** provisions
 
 **Good to know**
 
 - Recitals, annexes and later amendments are not in it.
 - Of US law it holds the GENIUS Act only, without the rules that agencies issue under it.
+- Japan's act is an English translation from its Ministry of Justice, and older than the law in force.
 
-In the code: `CorpusHandler`, `EuActParser`, `UsActParser`. The details: [The law it holds](#the-law-it-holds).
+In the code: `CorpusHandler`, `EuActParser`, `UsActParser`, `JapaneseActParser`. The details: [The law it holds](#the-law-it-holds).
 
 ### 4. When the answer is not there
 
@@ -703,21 +704,23 @@ A unit test fails when the committed report is out of date.
 | MiCA, Regulation (EU) 2023/1114 | European Union | [CELEX 02023R1114-20240109](http://publications.europa.eu/resource/celex/02023R1114-20240109) | 2024-01-09 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | E-Money Directive, Directive 2009/110/EC | European Union | [CELEX 02009L0110-20180113](http://publications.europa.eu/resource/celex/02009L0110-20180113) | 2018-01-13 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | GENIUS Act, the Guiding and Establishing National Innovation for U.S. Stablecoins Act | United States | [Public Law 119-27](https://www.govinfo.gov/content/pkg/PLAW-119publ27/uslm/PLAW-119publ27.xml) | 2025-07-18 | Public domain (17 U.S.C. 105) |
+| Payment Services Act | Japan | [Act No. 59 of 2009](https://www.japaneselawtranslation.go.jp/en/laws/view/4477/en) | 2023-06-01 | [Public Data License 1.0](https://www.digital.go.jp/en/resources/open_data/public_data_license_v1.0) |
 
 Each act brings its own notice, shown in the list of acts and with every answer that cites it:
 
 - **EU acts:** consolidated texts are documentation and have no legal effect. Only the acts published in the Official Journal of the European Union are authentic.
 - **US act:** it is shown as enacted, without later amendments.
+- **Japan's act:** it is a reference translation. Only the Japanese original has legal effect. Supplementary provisions, such as start dates and transitional rules, are not held.
 
-An act whose text is older than the law also names the amendments it lacks. None of these three does so today.
+An act whose text is older than the law also names the amendments it lacks. Japan's lacks five: Acts No. 68 and No. 97 of 2022, No. 79 of 2023, No. 66 of 2025 and No. 64 of 2026.
 
-**Attribution:** the EU acts are © European Union, 1998-2026, from [EUR-Lex](https://eur-lex.europa.eu), under CC BY 4.0. The US act comes from [govinfo](https://www.govinfo.gov) of the US Government Publishing Office. The files in [`corpus`](corpus) are unchanged. The agent cuts them into provisions and leaves out footnote marks, version markers, margin notes and page marks.
+**Attribution:** the EU acts are © European Union, 1998-2026, from [EUR-Lex](https://eur-lex.europa.eu), under CC BY 4.0. The US act comes from [govinfo](https://www.govinfo.gov) of the US Government Publishing Office. Japan's act comes from [Japanese Law Translation](https://www.japaneselawtranslation.go.jp) of the Ministry of Justice, Japan, under the Public Data License (Version 1.0); AgentLab edited the text by cutting it into provisions. The files in [`corpus`](corpus) are unchanged. The agent cuts them into provisions and leaves out footnote marks, version markers, margin notes and page marks.
 
-**How a provision is addressed.** `mica:36(1)(a)` is point (a) of paragraph 1 of Article 36, and `genius:4(a)(1)` is paragraph (1) of section 4(a), written "GENIUS Act § 4(a)(1)". Capital and small letters are different labels. A paragraph's text includes its points and the unnumbered sentences after it, so each provision can be read alone. What an act inserts into other laws, as Articles 146 and 147 of MiCA and Articles 19 and 20 of the directive and sections 11 and 17 of the GENIUS Act do, is text of those articles or sections, not provisions of its own.
+**How a provision is addressed.** `mica:36(1)(a)` is point (a) of paragraph 1 of Article 36, and `genius:4(a)(1)` is paragraph (1) of section 4(a), written "GENIUS Act § 4(a)(1)". `psa:62-3(1)` is the first paragraph of Article 62-3 of Japan's act, an article that was inserted after Article 62; a paragraph that shows no number, because it is the only one, is paragraph 1. Capital and small letters are different labels. A paragraph's text includes its points and the unnumbered sentences after it, so each provision can be read alone. What an act inserts into other laws, as Articles 146 and 147 of MiCA and Articles 19 and 20 of the directive and sections 11 and 17 of the GENIUS Act do, is text of those articles or sections, not provisions of its own.
 
 **When it is stored.** At the start, before the agent reports ready. Until then a question, a search and the list of acts get status 503 and [`AGL-REG-0203`](ERRORS.md#agl-reg-0203), so none is answered from missing or outdated laws. The agent compares a hash of the manifest, each parser's version, the way provisions are split for search and the embedding model with the stored one, and replaces everything in one transaction when they differ. A file whose SHA-256 is not the one in [`manifest.json`](corpus/manifest.json) stops the start.
 
-**To add or replace an act:** put the official file in `corpus`, add its entry to `manifest.json` with its SHA-256 (`shasum -a 256`), its `format`, its `jurisdiction`, a `notice` that says what the text is worth, and the `missingAmendments` that came after the text (`[]` when there are none), all required, and raise the `VERSION` of the parser if that changed. There are two formats: `CONSOLIDATED_EU_ACT`, and `US_PUBLIC_LAW` for the USLM XML of a US public law from [govinfo](https://www.govinfo.gov). Consolidated EU acts come from the Publications Office:
+**To add or replace an act:** put the official file in `corpus`, add its entry to `manifest.json` with its SHA-256 (`shasum -a 256`), its `format`, its `jurisdiction`, a `notice` that says what the text is worth, and the `missingAmendments` that came after the text (`[]` when there are none), all required, and raise the `VERSION` of the parser if that changed. There are three formats: `CONSOLIDATED_EU_ACT`, `US_PUBLIC_LAW` for the USLM XML of a US public law from [govinfo](https://www.govinfo.gov), and `JAPANESE_ACT_IN_ENGLISH` for the Word file of an act from [Japanese Law Translation](https://www.japaneselawtranslation.go.jp). Consolidated EU acts come from the Publications Office:
 
 ```sh
 curl -L -H 'Accept: application/xhtml+xml' -H 'Accept-Language: eng' \
@@ -725,6 +728,16 @@ curl -L -H 'Accept: application/xhtml+xml' -H 'Accept-Language: eng' \
 ```
 
 **What it leaves out:** recitals, annexes, footnotes, and anything after the version date. A directive binds the Member States, so what applies to a firm or a customer is the national law that carries it out, which the agent does not hold. Of US law it holds only this one act, not the rules that agencies issue under it, nor the laws it amends. The act does not apply from the day it was signed: § 20 sets when it takes effect.
+
+**What is missing of Japan's act:**
+
+- **Supplementary provisions,** which hold start dates and transitional rules. So the agent cannot say from when a rule applies.
+- **The orders it points to.** The act leaves many details to Cabinet Orders and Cabinet Office Orders, which are not held.
+- **Its references and defined terms,** for now ([#384](https://github.com/Puneethkumarck/agentlab/issues/384)). Search and reading work; `follow_references` and `look_up_term` find nothing in this act yet.
+
+Five tables in it say how other laws are to be read. Each is kept whole in its paragraph, one line for each row.
+
+**Countries without a law here.** For Saudi Arabia, Kuwait, Oman, Israel and Egypt, a search on 24 December 2026 found no stablecoin law in force. The rules of Dubai, Abu Dhabi, the central banks of the UAE and Bahrain, Qatar, Turkey and Jordan are not held either; [ADR-0007](docs/adr/0007-laws-of-other-countries.md) says why.
 
 ## Rules that apply (agent 4's subset)
 

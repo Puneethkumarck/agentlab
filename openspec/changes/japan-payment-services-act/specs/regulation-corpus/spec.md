@@ -13,7 +13,7 @@ Every article, paragraph, item and sub-item of a Japanese act in the Word file o
 
 #### Scenario: Table
 - **WHEN** Japan's Payment Services Act is read
-- **THEN** each of its five tables is in the text of one paragraph, with every row
+- **THEN** each of its five tables is in the text of one paragraph, with every row that has text
 
 ### Requirement: A Japanese file that cannot be read whole is refused
 Reading a Japanese act SHALL fail, naming the act and the place, when the file is no Word file, has no article, has a number that does not follow the one before it on its level, an item outside a paragraph, a sub-item outside an item, a caption without an article, or, after the first chapter begins, text whose style is not known.
