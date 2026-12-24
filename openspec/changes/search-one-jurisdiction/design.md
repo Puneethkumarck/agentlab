@@ -18,6 +18,20 @@
 - **Better** is read from the acts cited: `giveaway-wallet` by hand, and the other questions without a term of one jurisdiction from the table. No grader checks it, so the README says what was counted.
 - **No second try at the prompt within the $5.** The first run's three questions count as part of the first pass.
 
+## The second wording, `v10` for `graph` and `v11` for `search`
+
+The review found three points in `v8` where the prompt works against itself, and the owner approved a second wording and at most $5 more on 2026-12-24.
+
+- **A home or a currency that is only mentioned points to no jurisdiction.** With `v8`, "dollar stablecoins" once led to a search in the US only.
+- **A first search that misses is no reason to leave a jurisdiction out.** Its law may use other words, as Japan's does.
+- **The search for a jurisdiction that is not held names none.** Naming it is always an error.
+
+`v8` stays, because the first measurement was made with it. `v9` was never asked and is removed.
+
+**The rule for the second result, fixed before its runs.** The change is merged when each of the 23 questions and of the five others passes in at least two of three results, and `giveaway-wallet` and `custody-anywhere` each give the rule of the EU and Japan, and `custody-anywhere` also that of the US, in at least two of three. A question that passes less often than before is named. Otherwise the owner decides. There is no third wording on this money.
+
+The five are `singapore-licence` and `sale-tax` (a law that is not held), `jp-swiss-exchange` (a home that is only mentioned), `soliciting-eu-and-japan` and `backing-eu-and-us` (two compared). All five passed three of three before.
+
 ## Not measured
 
-The 38 questions that name a jurisdiction get the new prompt too and are not asked again. The README says so.
+The other 33 questions that name a jurisdiction, and the variants `search` and `langgraph`. The README says so.

@@ -238,7 +238,14 @@ class JurisdictionsBusinessTest extends BusinessTest {
 
     // then
     var prompt = anthropic.messageRequests().getFirst().get("system").toString();
-    assertThat(prompt.contains("search once in each jurisdiction in the list")).isEqualTo(searches);
+    assertThat(
+            Stream.of(
+                    "The home of a firm or a currency that is only mentioned points to none",
+                    "begin with one search in each jurisdiction in the list, all in one step",
+                    "search it again in other words when the results miss the point",
+                    "whose law is not in the list, search without a jurisdiction")
+                .map(prompt::contains))
+        .containsOnly(searches);
   }
 
   @ParameterizedTest

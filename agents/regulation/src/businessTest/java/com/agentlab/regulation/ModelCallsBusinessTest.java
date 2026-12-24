@@ -139,7 +139,7 @@ class ModelCallsBusinessTest extends BusinessTest {
     assertThat(output.getOut())
         .contains("\"model\":\"" + FALLBACK + "\"")
         .contains("\"costUsd\":0.0008")
-        .contains("regulation-system@v8,regulation-question@v2");
+        .contains("regulation-system@v10,regulation-question@v2");
   }
 
   @Test
