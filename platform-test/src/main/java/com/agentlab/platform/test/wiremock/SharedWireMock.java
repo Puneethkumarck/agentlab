@@ -20,7 +20,9 @@ public final class SharedWireMock {
   }
 
   private static WireMockServer start() {
-    var server = new WireMockServer(options().dynamicPort().extensions(new StageReplies()));
+    var server =
+        new WireMockServer(
+            options().dynamicPort().bindAddress("127.0.0.1").extensions(new StageReplies()));
     server.start();
     Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
     return server;

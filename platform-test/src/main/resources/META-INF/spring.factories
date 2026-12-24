@@ -1,0 +1,5 @@
+org.springframework.boot.EnvironmentPostProcessor=\
+com.agentlab.platform.test.web.LoopbackAddressEnvironmentPostProcessor
+
+org.springframework.context.ApplicationListener=\
+com.agentlab.platform.test.web.LoopbackAddressCheck

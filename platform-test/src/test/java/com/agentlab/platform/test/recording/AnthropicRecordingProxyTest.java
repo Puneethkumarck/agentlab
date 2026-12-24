@@ -31,7 +31,8 @@ class AnthropicRecordingProxyTest {
       toolUse("toolu_1", "weather", "{\"place\":\"Lisbon\"}").replace("msg_scripted", "msg_01AbC");
   private static final String SECOND = endTurn("It is 14 °C.").replace("msg_scripted", "msg_02XyZ");
 
-  private final WireMockServer api = new WireMockServer(options().dynamicPort());
+  private final WireMockServer api =
+      new WireMockServer(options().dynamicPort().bindAddress("127.0.0.1"));
   private final HttpClient http = HttpClient.newHttpClient();
   private AnthropicRecordingProxy proxy;
 

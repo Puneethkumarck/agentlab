@@ -25,3 +25,10 @@ The start of an agent with `platform-test` on its classpath SHALL fail when its 
 #### Scenario: Empty address
 - **WHEN** a test starts an agent with an empty `server.address`, which means all addresses
 - **THEN** the start fails
+
+### Requirement: The stand-in servers of tests listen on the loopback address only
+The shared WireMock server, and every other server a test starts to stand in for an outside service, SHALL listen on `127.0.0.1`.
+
+#### Scenario: Shared model stub
+- **WHEN** a test asks for the shared WireMock server
+- **THEN** it listens on `127.0.0.1`

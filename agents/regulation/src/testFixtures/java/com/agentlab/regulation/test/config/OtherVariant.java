@@ -66,7 +66,6 @@ public final class OtherVariant implements AutoCloseable {
     var settings =
         Stream.of(
             "--server.port=0",
-            "--server.address=127.0.0.1",
             "--spring.profiles.active=test",
             "--management.otlp.metrics.export.enabled=false");
     return agent.run(

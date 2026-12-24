@@ -30,7 +30,8 @@ class StageRepliesTest {
 
   private final AnthropicStubs stubs = new AnthropicStubs(SharedWireMock.server());
   private final HttpClient http = HttpClient.newHttpClient();
-  private final WireMockServer plain = new WireMockServer(options().dynamicPort());
+  private final WireMockServer plain =
+      new WireMockServer(options().dynamicPort().bindAddress("127.0.0.1"));
 
   @BeforeEach
   void resetWireMock() {
