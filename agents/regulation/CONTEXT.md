@@ -10,8 +10,12 @@ Agent 4 answers one question about stablecoin and crypto-asset law from the acts
 One law the regulation assistant holds, in one dated version, such as MiCA as it stood on 9 January 2024. It has a short name used in every pinpoint.
 _Avoid_: document, regulation (one kind of act), source
 
+**Jurisdiction**:
+The country, union or financial centre whose law an act is, such as the EU, the US or Japan. Every act has one, and two acts of different jurisdictions can answer the same question differently.
+_Avoid_: country (the EU and a financial centre are none), region
+
 **Corpus**:
-All the acts together, as official files kept unchanged with their origin, version date and hash. Only a person adds or replaces an act; the agent only reads.
+All the acts together, as files kept unchanged from their publisher, with their origin, version date and hash. A few can be missing on a machine, where the publisher's terms do not let the repository hold them. Only a person adds or replaces an act; the agent only reads.
 _Avoid_: knowledge base, dataset, library
 
 **Provision**:
