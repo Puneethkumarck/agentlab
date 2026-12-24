@@ -3,10 +3,13 @@ package com.agentlab.regulation.infrastructure.db;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.regulation.domain.answer.AnswerRun;
+import com.agentlab.regulation.domain.corpus.ActDetails;
 import com.agentlab.regulation.infrastructure.db.run.OutcomeJson;
 import com.agentlab.regulation.test.db.MigratedDatabase;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class JurisdictionMigrationIntegrationTest {
 
@@ -46,14 +49,33 @@ class JurisdictionMigrationIntegrationTest {
             });
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {"a NUL \\u0000 here", "its escape \\\\u0000 here", "ein Schlüssel – 鍵"})
+  void shouldKeepTheTextOfAnAnswerSavedBeforeToTheLetter(String text) {
+    // given
+    var before =
+        ANSWERED_BEFORE.replace(
+            "\"claims\": []", "\"claims\": [{\"text\": \"" + text + "\", \"citations\": []}]");
+    database.saveOutcome("before", before);
+
+    // when
+    database.migrateTo("latest");
+
+    // then
+    var answered = (AnswerRun.Answered) OutcomeJson.read(database.outcomeOf("before"));
+    assertThat(answered.claims())
+        .isEqualTo(((AnswerRun.Answered) OutcomeJson.read(before)).claims());
+    assertThat(answered.acts())
+        .extracting(ActDetails::jurisdiction)
+        .containsExactly("United States", "European Union");
+  }
+
   @Test
   void shouldLeaveEveryOtherOutcomeAsItIs() {
     // given
     var stopped = "{\"kind\":\"stopped\",\"outcome\":\"TIMEOUT\"}";
-    var withNul = "{\"kind\":\"answered\",\"claims\":[{\"text\":\"\\u0000\"}],\"acts\":[]}";
     database.saveOutcome("stopped", stopped);
     database.saveOutcome("unreadable", "{half");
-    database.saveOutcome("nul", withNul);
 
     // when
     database.migrateTo("latest");
@@ -61,7 +83,6 @@ class JurisdictionMigrationIntegrationTest {
     // then
     assertThat(database.outcomeOf("stopped")).isEqualTo(stopped);
     assertThat(database.outcomeOf("unreadable")).isEqualTo("{half");
-    assertThat(database.outcomeOf("nul")).isEqualTo(withNul);
   }
 
   @Test

@@ -10,12 +10,32 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 public record MigratedDatabase(TestDatabase database, JdbcClient sql) {
 
   public static MigratedDatabase at(String version) {
-    var database = SharedPostgres.newDatabase();
-    var source =
-        new DriverManagerDataSource(database.url(), database.username(), database.password());
-    var migrated = new MigratedDatabase(database, JdbcClient.create(source));
+    var migrated = of(SharedPostgres.newDatabase());
     migrated.migrateTo(version);
     return migrated;
+  }
+
+  public static MigratedDatabase of(TestDatabase database) {
+    var source =
+        new DriverManagerDataSource(database.url(), database.username(), database.password());
+    return new MigratedDatabase(database, JdbcClient.create(source));
+  }
+
+  public void takeBackToBeforeJurisdictions() {
+    sql.sql(
+            """
+            ALTER TABLE regulation.act
+              DROP COLUMN jurisdiction, DROP COLUMN notice, DROP COLUMN missing_amendments
+            """)
+        .update();
+    sql.sql(
+            """
+            UPDATE regulation.saved_run SET outcome = (CAST(outcome AS jsonb)
+              #- '{acts,0,jurisdiction}' #- '{acts,0,notice}' #- '{acts,0,missingAmendments}')::text
+            """)
+        .update();
+    sql.sql("UPDATE regulation.corpus SET hash = 'before'").update();
+    sql.sql("DELETE FROM regulation.regulation_schema_history WHERE version = '10'").update();
   }
 
   public void migrateTo(String version) {

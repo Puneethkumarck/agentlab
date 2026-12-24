@@ -157,8 +157,9 @@ class ActLimitBusinessTest extends BusinessTest {
 
     // then
     assertThat(response.results())
-        .extracting(SearchResultResponse::jurisdiction)
-        .contains("Lantern Islands", "Bell Republic");
+        .extracting(result -> result.address().split(":")[0], SearchResultResponse::jurisdiction)
+        .contains(tuple("lantern", "Lantern Islands"), tuple("bell", "Bell Republic"))
+        .doesNotContain(tuple("lantern", "Bell Republic"), tuple("bell", "Lantern Islands"));
   }
 
   @Test
