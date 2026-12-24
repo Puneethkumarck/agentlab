@@ -102,7 +102,7 @@ class CorpusFolderAdapterTest {
     // given
     var hashed =
         "parser CONSOLIDATED_EU_ACT 3\nparser US_PUBLIC_LAW 1\n"
-            + "parser JAPANESE_ACT_IN_ENGLISH 1\n"
+            + "parser JAPANESE_ACT_IN_ENGLISH 2\n"
             + Files.readString(folder.resolve("manifest.json"));
     var expected =
         HexFormat.of()

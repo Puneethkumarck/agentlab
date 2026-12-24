@@ -1,0 +1,212 @@
+# Forty mentions of Japan's Payment Services Act drawn at random from its text (#384), and what each
+# one names. The keys are those of reference-check.yaml. The forty were drawn and labelled before
+# the reader of this act's references was written.
+# Do not draw again after a fix, and do not change a label to fit the reader.
+seed: 384
+checked-by: a fresh agent that read the law before the reader existed; no person has checked them
+references:
+  - from: "psa:62-8(2)"
+    position: 1427
+    words: "paragraph (1)"
+    names:
+      - "psa:62-5(1)(i)"
+  - from: "psa:108(1)(v)"
+    position: 59
+    words: "paragraph (1)"
+    names:
+      - "psa:63-11(1)"
+  - from: "psa:101(2)"
+    position: 4129
+    words: "item (vii)"
+    names:
+      - "not understood"
+  - from: "psa:101(2)"
+    position: 3712
+    words: "paragraph (1)"
+    names:
+      - "not understood"
+  - from: "psa:43(2)"
+    position: 488
+    words: "this Chapter"
+    names:
+      - "Chapter III"
+  - from: "psa:37-2(3)"
+    position: 114
+    words: "paragraph (1)"
+    names:
+      - "psa:37-2(1)"
+  - from: "psa:112(1)(i)"
+    position: 147
+    words: "paragraph (2)"
+    names:
+      - "psa:5(2)"
+  - from: "psa:63-24(1)"
+    position: 60
+    words: "preceding Article"
+    names:
+      - "psa:63-23"
+  - from: "psa:59(6)"
+    position: 31
+    words: "paragraph (2)"
+    names:
+      - "psa:59(2)"
+      - "psa:59(3)"
+      - "psa:59(4)"
+      - "psa:59(5)"
+  - from: "psa:62-17(2)"
+    position: 1351
+    words: "paragraph (31)"
+    names:
+      - "not understood"
+  - from: "psa:62-17(1)"
+    position: 231
+    words: "Article 37-2"
+    names:
+      - "Financial Instruments and Exchange Act: Article 37-2"
+  - from: "psa:2(29)(xi)"
+    position: 80
+    words: "paragraph (1)"
+    names:
+      - "Fisheries Cooperatives Act: Article 11, paragraph (1), item (iv)"
+  - from: "psa:63-24(2)(i)"
+    position: 101
+    words: "following Article"
+    names:
+      - "psa:63-25(2)"
+  - from: "psa:62-16(3)(ii)"
+    position: 764
+    words: "paragraph (1)"
+    names:
+      - "psa:100(1)"
+  - from: "psa:101(2)"
+    position: 4214
+    words: "item (vii)"
+    names:
+      - "not understood"
+  - from: "psa:20(4)"
+    position: 109
+    words: "paragraph (3)"
+    names:
+      - "Companies Act: Article 940, paragraph (3)"
+  - from: "psa:45-2(4)"
+    position: 267
+    words: "preceding Article"
+    names:
+      - "psa:45(1)"
+  - from: "psa:58-2(1)"
+    position: 2918
+    words: "paragraph (2)"
+    names:
+      - "psa:45(2)(i)"
+  - from: "psa:41(2)"
+    position: 335
+    words: "paragraph (2)"
+    names:
+      - "psa:38(2)"
+  - from: "psa:63-5(1)(ix)"
+    position: 138
+    words: "paragraph (1)"
+    names:
+      - "psa:62-22(1)"
+  - from: "psa:109(1)(ix)"
+    position: 178
+    words: "Article 62-17"
+    names:
+      - "psa:62-17(1)"
+  - from: "psa:63-5(1)(xii)(e)"
+    position: 79
+    words: "Article 63-2"
+    names:
+      - "psa:63-2"
+  - from: "psa:30(3)"
+    position: 141
+    words: "preceding paragraph"
+    names:
+      - "psa:30(2)"
+  - from: "psa:63(1)"
+    position: 203
+    words: "paragraph (10)"
+    names:
+      - "psa:2(10)"
+  - from: "psa:63-12(3)(i)"
+    position: 673
+    words: "paragraph (1)"
+    names:
+      - "psa:100(1)"
+  - from: "psa:37-2(2)"
+    position: 579
+    words: "Article 54"
+    names:
+      - "psa:54"
+      - "psa:55"
+      - "psa:56(1)"
+  - from: "psa:63-12(1)(i)"
+    position: 508
+    words: "paragraph (1)"
+    names:
+      - "psa:99(1)(viii)"
+  - from: "psa:3(8)(i)"
+    position: 590
+    words: "Article 11-2"
+    names:
+      - "psa:11-2(1)(i)"
+  - from: "psa:109(1)(x)"
+    position: 44
+    words: "Article 63-9-3"
+    names:
+      - "psa:63-9-3"
+  - from: "psa:114(1)(iii)"
+    position: 29
+    words: "Article 955"
+    names:
+      - "Companies Act: Article 955, paragraph (1)"
+  - from: "psa:62-8(2)"
+    position: 1606
+    words: "item (ii)"
+    names:
+      - "psa:62-5(1)(ii)"
+  - from: "psa:62-17(2)"
+    position: 862
+    words: "Article 2"
+    names:
+      - "not understood"
+  - from: "psa:20(4)"
+    position: 208
+    words: "Article 955"
+    names:
+      - "Companies Act: Article 955"
+  - from: "psa:34(1)"
+    position: 255
+    words: "paragraph (2)"
+    names:
+      - "psa:33(2)"
+  - from: "psa:51-4(3)(i)"
+    position: 227
+    words: "paragraph (1)"
+    names:
+      - "psa:51-4(1)(ii)"
+  - from: "psa:59(2)"
+    position: 715
+    words: "that paragraph"
+    names:
+      - "psa:59(1)"
+  - from: "psa:62-25(7)"
+    position: 80
+    words: "item (i)"
+    names:
+      - "Companies Act: Article 940, paragraph (1), item (i)"
+  - from: "psa:62-20(3)"
+    position: 244
+    words: "that paragraph"
+    names:
+      - "psa:62-20(2)"
+  - from: "psa:111(1)"
+    position: 174
+    words: "that Article"
+    names:
+      - "psa:63-31(3)"
+  - from: "psa:109(1)(iii)"
+    position: 206
+    words: "item (i)"
+    names:
+      - "psa:45-2(1)(i)"

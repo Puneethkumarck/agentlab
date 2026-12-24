@@ -39,11 +39,11 @@ The written address of a provision, such as "MiCA Art. 36(1)(a)", "GENIUS Act §
 _Avoid_: reference, link, citation (a citation points at a provision; the pinpoint is how it reads)
 
 **Reference**:
-A place where the text of one provision names another, in the same act or another one. It is resolved when the corpus holds the provision or division it names. One the code cannot read whole is not understood: it is reported and leads nowhere.
+A place where the text of one provision names another, by its number or by its position ("the preceding paragraph"), in the same act or another one. It is resolved when the corpus holds the provision or division it names. One the code cannot read whole is not understood: it is reported and leads nowhere.
 _Avoid_: edge, link, citation
 
 **Outside act**:
-A law that a held act refers to but the corpus does not hold. Its name is known, its text is not, so a question that needs its text is not found.
+A law, or an order made under one, that a held act refers to but the corpus does not hold. Its name is known, its text is not, so a question that needs its text is not found.
 _Avoid_: missing act, external document
 
 **Defined term**:

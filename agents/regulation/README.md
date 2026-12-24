@@ -688,8 +688,9 @@ The law says which provision refers to which, and what its terms mean. The agent
 - **Defined terms:** "distributed ledger technology" and "DLT" both lead to the definition in MiCA's Article 3(1)(1). "Electronic money" is defined in both acts, and both definitions come back.
 
 - **US law** is read by a reader of its own, because it refers by the name of a level: "clause (i)" is one in the same subparagraph, and "section 5" is one of the act only when no other law is named behind it. Its definitions are marked in the official file. Of the 20 references it could not read, one is the law's own slip: § 4(a)(3)(A) names a "paragraph (1)(D)" that the act does not have.
+- **Japanese law** has a third reader, because it points by position: "the preceding paragraph", "paragraph (1) of the following Article". Position is taken from the act's own order, so the article after 62-2 is 62-3. A law named behind a list owns the whole list: "Article 2, paragraph (28) … of the Banking Act" does not lead to this act's own Article 2. Laws and orders it names, such as a Cabinet Office Order, are outside acts. Its terms come from "The term … as used in this Act means".
 
-**What the code could not read** is in [`evals/reference-report.md`](evals/reference-report.md), with a check of 40 references picked at random. An agent did that check, reading the law without seeing what the code had made of it; no person has checked it. The 40 come from the two EU acts. For the GENIUS Act, two agents each compared all of its about 330 references with the text, this time seeing what the code had made of them. That found two under the wrong law's name, since corrected, and none that leads to a wrong provision. To write the report again, which is free and needs neither a key nor Docker:
+**What the code could not read** is in [`evals/reference-report.md`](evals/reference-report.md), with a check of 40 references picked at random. An agent did that check, reading the law without seeing what the code had made of it; no person has checked it. The 40 come from MiCA. For the GENIUS Act, two agents each compared all of its about 330 references with the text, this time seeing what the code had made of them. That found two under the wrong law's name, since corrected, and none that leads to a wrong provision. For Japan's act, another agent labelled 40 before the reader existed, and all 40 match. It reports 104 of 1,669 as not understood: 98 are replacement wording, which belongs to another provision and is not read from where it is quoted, and most of the rest are slips of the translation. To write the report again, which is free and needs neither a key nor Docker:
 
 ```sh
 ./gradlew :agents:regulation:referenceReport
@@ -733,7 +734,7 @@ curl -L -H 'Accept: application/xhtml+xml' -H 'Accept-Language: eng' \
 
 - **Supplementary provisions,** which hold start dates and transitional rules. So the agent cannot say from when a rule applies.
 - **The orders it points to.** The act leaves many details to Cabinet Orders and Cabinet Office Orders, which are not held.
-- **Its references and defined terms,** for now ([#384](https://github.com/Puneethkumarck/agentlab/issues/384)). Search and reading work; `follow_references` and `look_up_term` find nothing in this act yet.
+- **Terms coined in passing.** "Hereinafter referred to as …" is not read as a definition, so `look_up_term` does not find such a term; search does.
 
 Five tables in it say how other laws are to be read. Each is kept whole in its paragraph, one line for each row. A cell that spans rows is repeated in each of them, because the model reads a long table in parts, and a row must say which article it belongs to.
 

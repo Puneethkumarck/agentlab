@@ -178,3 +178,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 ### TanStack Query pauses a retry while the tab is hidden, also with `networkMode: "always"`
 
 #359, 2026-12-24. Its retry waits until the page is visible, so coming back to the tab sends the call. For a call that costs money the page waits by itself (`useAsking.ts`). Such a wait outlives the component: a component test that ends while one runs sends its next try into the following test, so let the call finish first. Not a check for every call, because free calls may rest in a hidden tab; the question has a test.
+
+### A completeness test that shares the reader's word list misses what the reader misses
+
+#384, 2026-12-24. The reader of Japan's act, the test that it drops no place and the rule that draws the forty samples all left out "the following Chapter", so all three agreed. Take the test's pattern from the text (list every word that follows "preceding" or "following"), not from the reader. After a change to a reader, also print every reference of all acts with the old and the new code and read the difference. Not a check because no tool knows which words a law may use.
