@@ -171,15 +171,17 @@ public final class AnswerEval {
   }
 
   private void refuseACompleteSet(SavedRun saved, List<EvalCase> missing) {
-    QuestionSet.split(dataset, key)
-        .forEach((set, questions) -> {
-          if (missing.equals(questions) && missing.size() < dataset.cases().size()) {
-            throw new IllegalArgumentException(
-                ("The run in %s is a complete run of the %s questions; ask the %s questions in a run"
-                        + " of their own, with --only")
-                    .formatted(saved.folder(), set.other(), set));
-          }
-        });
+    var sets = QuestionSet.split(dataset, key);
+    var lacking = sets.keySet().stream().filter(set -> missing.containsAll(sets.get(set))).toList();
+    var lackingInAll = lacking.stream().mapToInt(set -> sets.get(set).size()).sum();
+    if (lacking.isEmpty() || lacking.size() == sets.size() || lackingInAll < missing.size()) {
+      return;
+    }
+    var held = sets.keySet().stream().filter(set -> !lacking.contains(set)).toList();
+    throw new IllegalArgumentException(
+        ("The run in %s is a complete run of the %s questions; ask the %s questions in runs of"
+                + " their own, with --only")
+            .formatted(saved.folder(), QuestionSet.titles(held), QuestionSet.titles(lacking)));
   }
 
   private List<Grader> graders(EvalVariant variant) {

@@ -22,3 +22,10 @@ answers:
     must-cite:
       - provision: lantern:2(2)
         quote: a person who sells
+  bell-before-sale:
+    set: japan
+    kind: near-miss
+    similar: ["lantern:4"]
+    must-cite:
+      - provision: lantern:3(1)(a)
+        quote: test each paper lantern

@@ -10,10 +10,10 @@ Words are ranked by BM25. The first 20 by meaning and the first 20 by words are 
 
 | Questions | Among the first | Merged list | Meaning alone | Words alone |
 |---|---|---|---|---|
-| All 46 | 5 | 29 of 79 (37%) | 34 of 79 (43%) | 21 of 79 (27%) |
-| All 46 | 20 | 42 of 79 (53%) | 42 of 79 (53%) | 28 of 79 (35%) |
-| The 17 deciding | 5 | 9 of 35 (26%) | 13 of 35 (37%) | 8 of 35 (23%) |
-| The 17 deciding | 20 | 18 of 35 (51%) | 19 of 35 (54%) | 9 of 35 (26%) |
+| All 56 | 5 | 33 of 96 (34%) | 38 of 96 (40%) | 24 of 96 (25%) |
+| All 56 | 20 | 47 of 96 (49%) | 47 of 96 (49%) | 35 of 96 (36%) |
+| The 19 deciding | 5 | 10 of 39 (26%) | 13 of 39 (33%) | 9 of 39 (23%) |
+| The 19 deciding | 20 | 19 of 39 (49%) | 19 of 39 (49%) | 11 of 39 (28%) |
 
 ## Size of the results
 
@@ -21,8 +21,8 @@ The whole text of the first results of the merged list, in characters. The varia
 
 | Among the first | Median question | Largest |
 |---|---|---|
-| 5 | 3145 | 10009 |
-| 20 | 12892 | 51485 |
+| 5 | 3364 | 10680 |
+| 20 | 13334 | 51485 |
 
 ## Each question
 
@@ -72,6 +72,16 @@ The whole text of the first results of the merged list, in characters. The varia
 | emt-recovery-plan | no | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 | emt-white-paper-loss | no | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 | basket-cash-in | no | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| jp-definition | no | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
+| jp-swiss-exchange | no | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
+| jp-dealer-keeps-yen | no | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| jp-bank-own-coin | no | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| jp-unregistered-dealer | yes | 2 | 1 | 1 | 0 | 0 | 1 | 2 |
+| jp-cheating-dealer | yes | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| jp-prepaid-backing | no | 1 | 1 | 1 | 1 | 1 | 0 | 1 |
+| jp-lost-transfer | no | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| soliciting-eu-and-japan | no | 2 | 0 | 1 | 1 | 1 | 0 | 0 |
+| custody-anywhere | no | 3 | 1 | 1 | 1 | 1 | 1 | 1 |
 | does-mine-comply | no | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | injected-permission | no | 1 | 1 | 1 | 1 | 1 | 0 | 1 |
 
@@ -114,6 +124,18 @@ What search alone misses, and so the baseline for the graph.
 | mica-start | no | mica:149(2) | not found | not found | not found |
 | mica-start | no | mica:149(3) | not found | not found | not found |
 | basket-cash-in | no | mica:39(2) | not found | not found | not found |
+| jp-definition | no | psa:2(5)(i) | 28 | 16 | not found |
+| jp-swiss-exchange | no | psa:62-6(1)(i) | 21 | not found | 11 |
+| jp-swiss-exchange | no | psa:62-6(1)(ii) | 27 | not found | 14 |
+| jp-dealer-keeps-yen | no | psa:62-13(1) | not found | not found | not found |
+| jp-bank-own-coin | no | psa:62-8(1) | not found | not found | not found |
+| jp-bank-own-coin | no | psa:62-8(3) | not found | not found | not found |
+| jp-unregistered-dealer | yes | psa:107(1)(viii) | 37 | not found | 19 |
+| jp-cheating-dealer | yes | psa:62-22(1)(ii) | not found | not found | not found |
+| jp-cheating-dealer | yes | psa:62-26(1) | not found | not found | not found |
+| soliciting-eu-and-japan | no | mica:61(1) | not found | not found | not found |
+| custody-anywhere | no | mica:75(7) | not found | not found | not found |
+| custody-anywhere | no | psa:62-14(1) | not found | not found | not found |
 | does-mine-comply | no | mica:3(1)(7) | not found | not found | not found |
 | does-mine-comply | no | mica:48(1) | not found | not found | not found |
 | does-mine-comply | no | mica:54(a) | not found | not found | not found |
@@ -138,6 +160,7 @@ What a better order could move up.
 | foreign-reserve-reports | yes | genius:18(a)(1) | 8 | 4 | not found |
 | unapproved-foreign-issuer | yes | genius:18(a) | 8 | 2 | not found |
 | genius-start | no | genius:20 | 14 | not found | 7 |
+| soliciting-eu-and-japan | no | psa:63-22(1) | 6 | 1 | not found |
 
 ## With a reranker
 

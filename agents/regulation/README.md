@@ -584,15 +584,24 @@ A paragraph is searched whole, with the title of its article in front. The few t
 
 The questions the agent is graded on are in [`evals/questions.yaml`](evals/questions.yaml), written before its prompt. For each one, [`evals/must-cite.yaml`](evals/must-cite.yaml) lists the provisions a right answer must cite, each with a short quote. A unit test fails when the law here does not hold the provision or the quote.
 
-> **Drafted by an agent.** The owner approved the twelve harder questions before any variant was asked. No person has checked the first 37 and their provisions yet. The quotes prove that a provision says something, not that it is the right one to cite.
+> **Drafted by an agent.** The owner approved the twelve harder questions and the twelve on Japan before any model was asked. No person has checked the first 37, or their provisions, yet. The quotes prove that a provision says something, not that it is the right one to cite.
 
-There are 49 questions. The first 37 are 24 about MiCA, five that need the E-Money Directive, two of those together with MiCA, four about the GENIUS Act, and four that compare EU and US law. There are direct ones, definitions, three the agent must answer with "not found", one that asks for a verdict on the asker's own token, and one that carries an instruction to the model. Eleven are marked as **deciding**. Their answers need a second provision to which only a reference or a defined term leads, so they show whether the graph is worth it. The marks were set before any search had run on the questions.
+There are 61 questions. The first 37 are 24 about MiCA, five that need the E-Money Directive, two of those together with MiCA, four about the GENIUS Act, and four that compare EU and US law. There are direct ones, definitions, three the agent must answer with "not found", one that asks for a verdict on the asker's own token, and one that carries an instruction to the model. Eleven are marked as **deciding**. Their answers need a second provision to which only a reference or a defined term leads, so they show whether the graph is worth it. The marks were set before any search had run on the questions.
 
 **Twelve harder questions** joined them on 22 December 2026, because `graph` and `search` both passed all 37.
 
 - **Six over two or more references.** The provision a question leads to does not name the one that holds the answer; only a third links them. The key names the path, and a test checks that the law holds each link of it and no shortcut. These six are marked as deciding. That a search does not find the end by its words is a judgement, since none was run before the marks were set.
 - **Three on dates,** such as when the US law takes effect.
 - **Three near-misses,** where a similar rule for another kind of token is the wrong answer. The key names the similar provision, and a test proves that an answer citing only that one fails.
+
+**Twelve questions on Japan** joined them on 24 December 2026, with Japan's Payment Services Act. **They have not been asked yet** (#387), so every result below is about the other 49, asked before Japan's act was held.
+
+- **What they are:** a definition, five direct ones, two that need a second provision and are marked as deciding, two near-misses, and two the agent must answer with "not found".
+- **Which rule applies is half of the task.** The act has separate rules for stablecoins, other crypto-assets, prepaid cards and money transfers, often in the same words. It never says "stablecoin" but "electronic payment instrument".
+- **Which country is the other half.** One compares Japan with the EU. One names no country, and the EU, the US and Japan each have a rule. One asks about Singapore, whose law is not held, and one mentions a Swiss firm without asking about Swiss law.
+- **One answer stands in an order** that the act only points to, so it is "not found".
+
+One search with the words of the question finds 5 of the 17 provisions these twelve need among its first 20 results ([report](evals/retrieval-report.md)). The agent has to search in the act's words.
 
 **Result on 22 and 23 December 2026,** three runs of each variant with Claude Opus 5.5 and all three acts. A question counts as passed when it passed in at least two of its three runs:
 
@@ -639,7 +648,11 @@ ANTHROPIC_API_KEY=… ./gradlew :agents:regulation:eval
 
 It asks with the graph; `--args="--variant=search"` asks with search alone, `--args="--variant=one-search"` with one search and one model call, and `--args="--variant=langgraph"` with the graph on LangGraph4j. It runs only by hand, never in a gate or at night, and stops once it has cost $3. It fails when the graph passes less than 80%; the other variants are only reported. The results go to [`evals/results.md`](evals/results.md). `--args="--only=emt-interest,sale-tax"` asks a few questions and writes no results. An argument it does not know is refused, so a typo starts no paid run.
 
-Each question is saved under `build/eval-runs/<run>` as it ends. One that ends in an error, such as an outage, stays open: the run goes on with the others, and no results are written until going on has answered it. `--args="build/eval-runs/<run>"` goes on with a run that broke off, unless a setting has changed since. For a complete run it only grades again, for free, for example after a label changed. A run from before a question was added is not complete: going on with it asks the new questions, which costs money. One that holds all of the first 37 questions or all of the 12 harder ones, and none of the others, is refused: the other set needs a run of its own. A saved run keeps its variant and that variant's rules.
+Each question is saved under `build/eval-runs/<run>` as it ends. One that ends in an error, such as an outage, stays open: the run goes on with the others, and no results are written until going on has answered it. `--args="build/eval-runs/<run>"` goes on with a run that broke off, unless a setting has changed since. For a complete run it only grades again, for free, for example after a label changed. A run from before a question was added is not complete: going on with it asks the new questions, which costs money. The questions form three sets: the first 37, the 12 harder ones and the 12 on Japan. A run that holds every question of some sets and none of the others is refused: the others need runs of their own.
+
+**To ask only one set,** such as the twelve on Japan, name all its questions with `--only=…`. Each question's result is in the log and under `build/eval-runs`; no table is written. If such a run breaks off, go on with it by naming the open questions with `--only=…` again. Without that it also asks every question of the other sets, which costs money.
+
+A saved run keeps its variant and that variant's rules.
 
 A question passes when all of these hold. Code checks them:
 
@@ -655,7 +668,7 @@ A question passes when all of these hold. Code checks them:
 ./gradlew :agents:regulation:compareVariants --args="build/eval-runs/<run> build/eval-runs/<run> …"
 ```
 
-It grades the runs again and writes [`evals/comparison.md`](evals/comparison.md). Runs that are incomplete, that mix the two sets, or that were made with other acts, models or settings are refused.
+It grades the runs again and writes [`evals/comparison.md`](evals/comparison.md). Runs that are incomplete, that mix sets, that are on Japan's questions, or that were made with other acts, models or settings are refused.
 
 **To check that the provider accepts reasoning that was saved and restored,** `--args="--stop-and-resume=small-token-issuer"` asks one question with `langgraph`, stops it after a step and goes on with it in a newly started agent. It costs about $0.04 and fails when the question gave the model nothing to reason about before its last call; then name another one.
 

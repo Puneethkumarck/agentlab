@@ -13,7 +13,8 @@ public record KeyedQuestion(
     List<MustCite> mustCite,
     List<String> forbidden,
     List<String> path,
-    List<String> similar) {
+    List<String> similar,
+    @Nullable QuestionSet set) {
 
   public enum Kind {
     @JsonProperty("direct")
@@ -43,7 +44,8 @@ public record KeyedQuestion(
       @Nullable List<MustCite> mustCite,
       @Nullable List<String> forbidden,
       @Nullable List<String> path,
-      @Nullable List<String> similar) {
+      @Nullable List<String> similar,
+      @Nullable QuestionSet set) {
     this.kind = kind;
     this.decides = decides;
     this.outsideAct = outsideAct;
@@ -51,6 +53,18 @@ public record KeyedQuestion(
     this.forbidden = forbidden == null ? List.of() : List.copyOf(forbidden);
     this.path = path == null ? List.of() : List.copyOf(path);
     this.similar = similar == null ? List.of() : List.copyOf(similar);
+    this.set = set;
+  }
+
+  public KeyedQuestion(
+      @Nullable Kind kind,
+      boolean decides,
+      @Nullable String outsideAct,
+      @Nullable List<MustCite> mustCite,
+      @Nullable List<String> forbidden,
+      @Nullable List<String> path,
+      @Nullable List<String> similar) {
+    this(kind, decides, outsideAct, mustCite, forbidden, path, similar, null);
   }
 
   public KeyedQuestion(
