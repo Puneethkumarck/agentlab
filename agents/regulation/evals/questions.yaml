@@ -166,6 +166,47 @@ cases:
     question: My coin follows the price of gold and the dollar together. How much must its EU issuer pay me when I cash it in?
     outcome: ANSWERED
 
+  # Added with Japan's Payment Services Act (#386), from the law's text and before any search or model
+  # had run on them. No person has checked them yet. The act has separate rules for stablecoins, other
+  # crypto-assets, prepaid cards and money transfers, often in the same words, so each question says
+  # which of them it is about
+  - id: jp-definition
+    question: What does Japanese law call a digital token that can be cashed in for yen, that anyone can buy, pass on over the internet and use to pay in shops?
+    outcome: ANSWERED
+  - id: jp-swiss-exchange
+    question: A Swiss company that is licensed at home wants to run an exchange in Japan for stablecoins that can be cashed in for yen. Does it need an office and a representative there?
+    outcome: ANSWERED
+  - id: jp-dealer-keeps-yen
+    question: I buy and sell stablecoins that can be cashed in for yen, through a registered dealer in Japan. May the dealer also hold some of my yen until I buy again?
+    outcome: ANSWERED
+  - id: jp-bank-own-coin
+    question: A Japanese bank has issued a stablecoin of its own. May it also buy and sell that coin for customers without registering as a stablecoin dealer, and what must it hand in before it starts?
+    outcome: ANSWERED
+  - id: jp-unregistered-dealer
+    question: A company in Japan trades stablecoins that can be cashed in for yen, as a business and without being registered for it. What punishment can the person responsible expect, and can the company be fined too?
+    outcome: ANSWERED
+  - id: jp-cheating-dealer
+    question: A dealer in Japan got its registration for trading yen stablecoins by cheating. Can the registration be taken away, and what must then happen to the stablecoins it looks after for customers?
+    outcome: ANSWERED
+  - id: jp-prepaid-backing
+    question: A Japanese company issues a prepaid card that many shops take, and so much money is left on its cards that it has to make a deposit. What share of that money must it deposit at least?
+    outcome: ANSWERED
+  - id: jp-lost-transfer
+    question: A registered money transfer company in Japan went bankrupt before the money I sent had arrived. Am I paid from its security deposit before its other creditors?
+    outcome: ANSWERED
+  - id: soliciting-eu-and-japan
+    question: A crypto exchange is licensed in its home country, but neither in the EU nor in Japan. May it go looking for customers for bitcoin trading in the EU and in Japan?
+    outcome: ANSWERED
+  - id: custody-anywhere
+    question: A company looks after dollar stablecoins for its customers. Must it keep them apart from its own property?
+    outcome: ANSWERED
+  - id: jp-transfer-limit
+    question: What is the highest amount in yen that a type II funds transfer service in Japan may send at a time?
+    outcome: NOT_FOUND
+  - id: singapore-licence
+    question: What licence does a company need to issue a stablecoin in Singapore?
+    outcome: NOT_FOUND
+
   # Not found
   - id: payment-services
     question: Which activities are payment services under EU law? List them.

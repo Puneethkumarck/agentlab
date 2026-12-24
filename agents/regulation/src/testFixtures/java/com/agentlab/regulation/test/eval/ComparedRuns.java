@@ -8,12 +8,16 @@ import com.agentlab.platform.eval.EvalDataset;
 import com.agentlab.platform.eval.test.support.SavedRun;
 
 import java.nio.file.Path;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 record ComparedRuns(Map<EvalVariant, List<RunOfASet>> byVariant) {
 
+  private static final Set<QuestionSet> COMPARED =
+      EnumSet.of(QuestionSet.FIRST, QuestionSet.HARDER);
   private static final List<String> SAME_FOR_ALL = List.of("acts", "effort", "judge");
 
   record RunOfASet(SavedRun saved, QuestionSet set, EvalDataset questions) {}
@@ -32,7 +36,7 @@ record ComparedRuns(Map<EvalVariant, List<RunOfASet>> byVariant) {
     var byVariant =
         runs.stream().collect(groupingBy(run -> EvalVariant.of(run.saved().about().variant())));
     for (var variant : EvalVariant.values()) {
-      for (var set : QuestionSet.values()) {
+      for (var set : COMPARED) {
         requireThree(variant, set, byVariant.getOrDefault(variant, List.of()));
       }
     }
@@ -83,8 +87,13 @@ record ComparedRuns(Map<EvalVariant, List<RunOfASet>> byVariant) {
     }
     if (held.size() > 1) {
       throw new IllegalArgumentException(
-          "The run in %s holds first and harder questions; each set needs runs of its own"
-              .formatted(run.folder()));
+          "The run in %s holds %s questions; each set needs runs of its own"
+              .formatted(run.folder(), QuestionSet.titles(held)));
+    }
+    if (!COMPARED.contains(held.getFirst())) {
+      throw new IllegalArgumentException(
+          "The run in %s holds the %s questions, which the variants are not compared on"
+              .formatted(run.folder(), held.getFirst()));
     }
     var questions = bySet.get(held.getFirst());
     var lacking = questions.stream().filter(missing::contains).map(EvalCase::id).toList();

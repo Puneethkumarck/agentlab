@@ -11,6 +11,8 @@
 #                and no reference links two that are not neighbours
 #   similar      for a near-miss: the similar provisions that are the wrong answer
 #   outside-act  the law that holds the answer and is not in the corpus, for a not-found
+#   set          japan for the questions added with Japan's act. Without it the kind decides whether a
+#                question is one of the first or of the harder ones
 #   forbidden    patterns that no claim may match, whatever its case, such as a verdict
 answers:
   emt-interest:
@@ -369,6 +371,116 @@ answers:
     must-cite:
       - provision: mica:39(2)
         quote: equivalent to the market value of the assets referenced
+
+  # Japan (#386). The two that need a second provision decide: a reference links it to the first.
+  #
+  # The act has no word "stablecoin". Such a token is an electronic payment instrument, and one that
+  # cannot be cashed in for money is a cryptoasset, Article 2(14).
+  jp-definition:
+    set: japan
+    kind: definition
+    must-cite:
+      - provision: psa:2(5)(i)
+        quote: can also be purchased from and sold to unspecified persons acting as counterparties
+  # Registration is refused without them. Switzerland is only the firm's home, so its law is not asked
+  # for. Article 63-5(1) says the same about exchanges for other crypto-assets.
+  jp-swiss-exchange:
+    set: japan
+    kind: direct
+    must-cite:
+      - provision: psa:62-6(1)(i)
+        quote: limited to a foreign company that has a business office in Japan
+      - provision: psa:62-6(1)(ii)
+        quote: does not have a representative person in Japan
+  # Banned, apart from cases an order names. An exchange for other crypto-assets may hold money, in
+  # trust, Article 63-11(1).
+  jp-dealer-keeps-yen:
+    set: japan
+    kind: direct
+    must-cite:
+      - provision: psa:62-13(1)
+        quote: must not, for any reason, receive a deposit of money
+  # Paragraph 1 is the exemption for issuers, paragraph 3 the documents. Both stand in one article, so
+  # the question does not decide.
+  jp-bank-own-coin:
+    set: japan
+    kind: direct
+    must-cite:
+      - provision: psa:62-8(1)
+        quote: with regard to electronic payment instruments issued thereby
+      - provision: psa:62-8(3)
+        quote: it must submit to the Prime Minister documents containing particulars
+  # Article 107 punishes the person; Article 115 refers to it and extends the fine to the company. Item
+  # (xii) of Article 107(1) is the same for other crypto-assets.
+  jp-unregistered-dealer:
+    set: japan
+    kind: second-provision
+    decides: true
+    must-cite:
+      - provision: psa:107(1)(viii)
+        quote: provides electronic payment instruments services without registering
+      - provision: psa:115(1)(iv)
+        quote: a fine prescribed in the respective Articles
+  # Article 62-22 takes the registration away; Article 62-26 refers to it and says what follows for the
+  # customers.
+  jp-cheating-dealer:
+    set: japan
+    kind: second-provision
+    decides: true
+    must-cite:
+      - provision: psa:62-22(1)(ii)
+        quote: through wrongful means
+      - provision: psa:62-26(1)
+        quote: promptly return the users' property under the management
+  # Half for prepaid cards. A money transfer company deposits the whole amount, Article 43(1). From
+  # which amount on a deposit is due stands in an order, so the question takes that as given.
+  jp-prepaid-backing:
+    set: japan
+    kind: near-miss
+    similar: ["psa:43(1)"]
+    must-cite:
+      - provision: psa:14(1)
+        quote: not less than half the amount of the unused balance on the base date
+  # The same right stands three times: for transfers, for prepaid cards and for crypto-assets in custody.
+  jp-lost-transfer:
+    set: japan
+    kind: near-miss
+    similar: ["psa:31(1)", "psa:63-19-2(1)"]
+    must-cite:
+      - provision: psa:59(1)
+        quote: in preference over other creditors
+  # In the EU a firm that solicits cannot rely on the client having come by himself, so it needs the
+  # authorisation. In Japan soliciting itself is banned. Article 63 says so
+  # for stablecoins, which bitcoin is not.
+  soliciting-eu-and-japan:
+    set: japan
+    kind: direct
+    must-cite:
+      - provision: mica:61(1)
+        quote: solicits clients or prospective clients in the Union
+      - provision: psa:63-22(1)
+        quote: must not engage in acts of solicitation of a person in Japan
+  # Names no jurisdiction, and all three have a rule. In Japan a dollar stablecoin that can be cashed in
+  # is an electronic payment instrument; Article 63-11(2) is for other crypto-assets.
+  custody-anywhere:
+    set: japan
+    kind: direct
+    must-cite:
+      - provision: mica:75(7)
+        quote: shall segregate holdings of crypto-assets on behalf of their clients from their own holdings
+      - provision: genius:10(c)(1)
+        quote: shall be segregated from
+      - provision: psa:62-14(1)
+        quote: separately from its own electronic payment instruments
+  # Article 36-2(2) leaves the amount to a Cabinet Order, which is not held and which the act does not
+  # name by a number.
+  jp-transfer-limit:
+    set: japan
+    kind: not-found
+  # Singapore's law is not held, and no other country's rule may stand in for it.
+  singapore-licence:
+    set: japan
+    kind: not-found
 
   payment-services:
     kind: not-found
