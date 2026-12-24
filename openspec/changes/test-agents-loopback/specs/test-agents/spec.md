@@ -16,7 +16,7 @@ Every agent started with `platform-test` on its classpath SHALL listen on `127.0
 - **THEN** nothing of this applies to it
 
 ### Requirement: A test cannot start an agent that listens elsewhere
-The start of an agent with `platform-test` on its classpath SHALL fail when its address is not a loopback address, or is empty. The message SHALL name the setting and the address.
+The start of an agent with `platform-test` on its classpath SHALL fail when its address is any other than `127.0.0.1`, or is empty. The message SHALL name the setting and the address.
 
 #### Scenario: All addresses
 - **WHEN** a test starts an agent with `server.address=0.0.0.0`
@@ -27,8 +27,8 @@ The start of an agent with `platform-test` on its classpath SHALL fail when its 
 - **THEN** the start fails
 
 ### Requirement: The stand-in servers of tests listen on the loopback address only
-The shared WireMock server, and every other server a test starts to stand in for an outside service, SHALL listen on `127.0.0.1`.
+The shared WireMock server, and every other server a test starts to stand in for an outside service, SHALL listen on `127.0.0.1`, and give its clients that address and not a host name, which a client may look up as `::1`.
 
 #### Scenario: Shared model stub
 - **WHEN** a test asks for the shared WireMock server
-- **THEN** it listens on `127.0.0.1`
+- **THEN** it listens on `127.0.0.1`, and its base URL names that address

@@ -35,7 +35,7 @@ public final class JevRecordingProxy implements AutoCloseable {
   }
 
   public String baseUrl() {
-    return server.baseUrl();
+    return "http://127.0.0.1:" + server.port();
   }
 
   public List<JsonNode> decisions() {

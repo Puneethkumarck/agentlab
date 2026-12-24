@@ -10,7 +10,7 @@ Agents are started in tests by `@SpringBootTest` base classes in each module, by
 
 ## Decisions
 
-**A default and a check, both in `platform-test`.** An environment post-processor adds `server.address=127.0.0.1` below every other setting. A listener looks at the final environment just before the context is refreshed, and refuses an address that is missing or not a loopback one. Without the default each module would have to remember the setting; without the check a module's own setting could quietly undo it.
+**A default and a check, both in `platform-test`.** An environment post-processor adds `server.address=127.0.0.1` below every other setting. A listener looks at the final environment just before the context is refreshed, and refuses any other, or an empty one. Without the default each module would have to remember the setting; without the check a module's own setting could quietly undo it.
 
 **Not a Gradle setting.** A system property or an environment variable in the root build would miss tests started from an IDE, and the eval programs.
 

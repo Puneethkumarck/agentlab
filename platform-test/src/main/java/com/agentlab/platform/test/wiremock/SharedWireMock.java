@@ -16,7 +16,7 @@ public final class SharedWireMock {
   }
 
   public static String baseUrl() {
-    return SERVER.baseUrl();
+    return "http://127.0.0.1:" + SERVER.port();
   }
 
   private static WireMockServer start() {

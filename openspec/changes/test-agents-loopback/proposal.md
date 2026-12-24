@@ -5,7 +5,7 @@ The agents that tests start listen on all addresses at a random port. macOS can 
 ## What Changes
 
 - `platform-test` gives every agent started with it on the classpath the address `127.0.0.1`: `@SpringBootTest` classes, agents a fixture starts, and the eval and recording programs.
-- `platform-test` refuses the start of an agent whose settings name an address other than a loopback one.
+- `platform-test` refuses the start of an agent whose settings name any other address.
 - The shared WireMock server and the others that tests start bind to `127.0.0.1` as well.
 - The settings that `OtherVariant` and `BranchingAgent` make for themselves go away.
 - The entry on #312 in `docs/agents/learnings.md` is deleted.

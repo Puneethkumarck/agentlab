@@ -10,6 +10,7 @@ import org.springframework.core.env.MapPropertySource;
 public class LoopbackAddressEnvironmentPostProcessor implements EnvironmentPostProcessor {
 
   static final String ADDRESS = "server.address";
+  static final String LOOPBACK = "127.0.0.1";
   private static final String SOURCE = "agentlabTestAddress";
 
   @Override
@@ -17,6 +18,6 @@ public class LoopbackAddressEnvironmentPostProcessor implements EnvironmentPostP
       ConfigurableEnvironment environment, SpringApplication application) {
     environment
         .getPropertySources()
-        .addLast(new MapPropertySource(SOURCE, Map.of(ADDRESS, "127.0.0.1")));
+        .addLast(new MapPropertySource(SOURCE, Map.of(ADDRESS, LOOPBACK)));
   }
 }

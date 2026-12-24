@@ -71,7 +71,7 @@ public final class EvalWikipedia implements AutoCloseable {
   }
 
   public String baseUrl() {
-    return server.baseUrl() + WikipediaStubs.BASE_PATH;
+    return "http://127.0.0.1:" + server.port() + WikipediaStubs.BASE_PATH;
   }
 
   public void apply(@Nullable String fixture) {
