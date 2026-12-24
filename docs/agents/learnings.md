@@ -145,7 +145,7 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 
 ### A dropped connection to an agent a test started can be another program on the same port
 
-#312, 2026-12-22. "header parser received no bytes" came from OrbStack: it listened on 127.0.0.1:49158, and macOS gave the agent the same port on all addresses, so `localhost` reached OrbStack. The agent's log showed no request. `OtherVariant` of the regulation assistant now binds to 127.0.0.1, which makes the system pick a free port; the `@SpringBootTest` agents do not yet. Compare `lsof -nP -iTCP:<port>` before calling such a failure flaky. Not a check because it depends on what else runs on the machine.
+#312, 2026-12-22. "header parser received no bytes" came from OrbStack: it listened on 127.0.0.1:49158, and macOS gave the agent the same port on all addresses, so `localhost` reached OrbStack. The agent's log showed no request. `OtherVariant` of the regulation assistant now binds to 127.0.0.1, which makes the system pick a free port; the `@SpringBootTest` agents do not yet. It happened again in #385: a coach test got `text/plain` from another program on 127.0.0.1. Compare `lsof -nP -iTCP:<port>` before calling such a failure flaky. check pending: #398
 
 ### Postgres refuses text that holds the character NUL
 

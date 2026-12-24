@@ -54,6 +54,7 @@ You hold e-money tokens and wonder whether they can earn interest. You don't kno
 | Accepts a citation only of a provision that the model was given whole, for this question | in code |
 | Copies the law's words into the answer from the database | in code |
 | Says what the law requires, and not whether you comply | in the prompt |
+| Answers for the jurisdiction you name, or for each one whose law has an answer | in the prompt |
 
 **Numbers to remember**
 
@@ -458,6 +459,15 @@ The rules for the page's code and tests are in the front-end standards, for [cod
 
 `POST /v1/questions` takes a `question` (at most 2,000 characters) and, optionally, `acts`, the keys of the acts it may use. Without `acts` it may use all of them.
 
+**Two ways to limit a question to a jurisdiction,** such as the EU, the US or Japan:
+
+| How | What happens | Holds |
+| --- | --- | --- |
+| Name the jurisdiction in the question: "What must back a stablecoin in Japan?" | The model answers for that one only. Name two, and it compares them in one answer. Name none, and it answers for each whose acts answer it, and leaves out the others. A term that only one jurisdiction has, such as "asset-referenced token", counts as naming it. | in the prompt |
+| Give `acts`: `"acts": ["psa"]` | No other act can be looked up or cited, whatever the question says. The model isn't told that there are others. | in code |
+
+Each claim names its jurisdiction, either way. When you ask about a jurisdiction whose law isn't held, the answer should be "not found" and say so. That is in the prompt too: code makes sure that such an answer holds no claims, but can't tell which jurisdiction you meant. How well the model keeps to these rules isn't measured yet (#387).
+
 Claude Opus 5.5 gets four tools and decides itself what to look up and when it has enough. If that model fails, Claude Sonnet 5.5 takes over.
 
 | Tool | What it gives |
@@ -678,7 +688,9 @@ ANTHROPIC_API_KEY=... ./gradlew :agents:regulation:recordModelReplies --args="no
 
 It needs Docker, should cost under $1 for all seven, and the owner approves each run. A run that ends otherwise, needs a repair or a reminder, or is answered by the second model is not recorded: the earlier file stays, the log says why, and the task fails after the other scenarios. No gate runs the task, and it is skipped without a key.
 
-Record again after a change of the model, a prompt or a tool, an upgrade of Spring AI or the Anthropic SDK, or a change of a scenario's question or act. Then run the business tests and commit the files; the tests need no edit. Stop and fault paths stay scripted.
+**The committed recordings were made with the prompts before jurisdictions** (`regulation-system` v2 to v4). Replies are replayed in their order, whatever the prompt says, so the tests still pass. They show that code handles such replies, not that the model gives them with today's prompt. Recording again is still open.
+
+In general, record again after a change of the model, a prompt or a tool, an upgrade of Spring AI or the Anthropic SDK, or a change of a scenario's question or act. Then run the business tests and commit the files; the tests need no edit. Stop and fault paths stay scripted.
 
 ## The law's own structure
 
