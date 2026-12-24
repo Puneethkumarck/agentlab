@@ -18,6 +18,9 @@ public final class PageAgent {
     ProcessHandle.current()
         .parent()
         .ifPresent(starter -> Thread.ofVirtual().start(() -> endWith(starter)));
+    if (Boolean.getBoolean("sample-answer")) {
+      SampleAnswer.toEveryQuestion(SharedWireMock.server());
+    }
     var postgres = SharedPostgres.forThisProgram();
     var agent = AgentProgram.start(args[0], postgres.database(), AgentProgram.MADE_UP_ACTS);
     var more = AgentsOnDemand.serve(args[0]);

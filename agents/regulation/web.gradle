@@ -5,16 +5,17 @@ import javax.inject.Inject
 
 // The web page (web/, ADR-0006). pnpm comes from its GitHub release and brings the Node that
 // web/package.json names, so no machine needs a Node of its own.
-def pnpmVersion = '12.30.1'
-def pnpmChecksums = [
-  'darwin-arm64': 'b122680cd2a0c6278567d03318348d4bc7236f59d51b4e875ee433386a6df747',
-  'darwin-x64': '5b56f33892e5d6434375d93cab0b010333f169f4379605541867fcaafb79240c',
-  'linux-arm64': '678a1e17b3c7e2c47222b6b0c64e461bac9aa5a392c093fe86842591a9c48322',
-  'linux-x64': '49bb526fbc273538be733746d044ac016f20b12c74bf57dd35f5296c433ca2c2'
+// The release's tag and the checksum of its archive, on one line: Renovate updates both together.
+def pnpmReleases = [
+  'darwin-arm64': 'v12.30.1 b122680cd2a0c6278567d03318348d4bc7236f59d51b4e875ee433386a6df747',
+  'darwin-x64': 'v12.30.1 5b56f33892e5d6434375d93cab0b010333f169f4379605541867fcaafb79240c',
+  'linux-arm64': 'v12.30.1 678a1e17b3c7e2c47222b6b0c64e461bac9aa5a392c093fe86842591a9c48322',
+  'linux-x64': 'v12.30.1 49bb526fbc273538be733746d044ac016f20b12c74bf57dd35f5296c433ca2c2'
 ]
 def system = System.getProperty('os.name').startsWith('Mac') ? 'darwin' : 'linux'
 def processor = System.getProperty('os.arch') in ['aarch64', 'arm64'] ? 'arm64' : 'x64'
 def platformName = "${system}-${processor}".toString()
+def (pnpmTag, pnpmChecksum) = pnpmReleases[platformName].split(' ')
 
 abstract class InstallPnpm extends DefaultTask {
 
@@ -73,11 +74,11 @@ abstract class InstallPnpm extends DefaultTask {
   }
 }
 
-def pnpmFolder = new File(gradle.gradleUserHomeDir, "agentlab/pnpm/${pnpmVersion}-${platformName}")
+def pnpmFolder = new File(gradle.gradleUserHomeDir, "agentlab/pnpm/${pnpmTag.substring(1)}-${platformName}")
 def installPnpm = tasks.register('installPnpm', InstallPnpm) {
   description = 'Downloads the pinned pnpm once per machine.'
-  address = "https://github.com/pnpm/pnpm/releases/download/v${pnpmVersion}/pnpm-${platformName}.tar.gz"
-  checksum = pnpmChecksums[platformName]
+  address = "https://github.com/pnpm/pnpm/releases/download/${pnpmTag}/pnpm-${platformName}.tar.gz"
+  checksum = pnpmChecksum
   folder = pnpmFolder
 }
 
@@ -121,7 +122,7 @@ tasks.register('webInstall', Exec) {
   environment.keySet().removeAll(providerKeys)
   environment 'CI', 'true'
   inputs.files('web/package.json', 'web/pnpm-lock.yaml')
-  inputs.property('pnpm', pnpmVersion)
+  inputs.property('pnpm', pnpmTag)
   outputs.file('web/node_modules/.pnpm/lock.yaml')
   commandLine "${pnpmFolder}/pnpm", 'install', '--frozen-lockfile'
 }
@@ -207,6 +208,24 @@ check('webBrowserTest', 'Opens the page of the built jar in a browser; needs Doc
   }
   def withoutKeys = providerKeys.collect { "-u ${it}" }.join(' ')
   environment 'PAGE_AGENT_COMMAND', "exec env ${withoutKeys} '${launcher.get().executablePath}' '@${launcherArguments.get().asFile}'"
+}
+
+// Both run until they are stopped with Ctrl+C.
+tool('webDev', 'Serves the page for work on it; -Pagent=<address> names the agent it asks.', ['exec', 'vite']) {
+  group = 'application'
+  environment 'AGENT_URL', providers.gradleProperty('agent').getOrElse('http://localhost:8083')
+}
+tasks.register('webAgent', JavaExec) {
+  group = 'application'
+  description = 'Starts an agent with a made-up act and a sample answer; needs Docker, no key.'
+  dependsOn agentJar
+  classpath = launcherClasspath
+  mainClass = 'com.agentlab.regulation.test.web.PageAgent'
+  javaLauncher = launcher
+  environment.keySet().removeAll(providerKeys)
+  jvmArgs '--enable-native-access=ALL-UNNAMED'
+  systemProperty 'sample-answer', 'true'
+  args agentJar.get().asFile, *providerKeys
 }
 
 tasks.named('check') {

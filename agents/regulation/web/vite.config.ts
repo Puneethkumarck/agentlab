@@ -6,6 +6,8 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Gradle's webDev names the agent; without one, it is the agent of the local stack.
+  server: { proxy: { "/v1": process.env["AGENT_URL"] ?? "http://localhost:8083" } },
   build: {
     outDir: "../build/web/dist",
     emptyOutDir: true,
