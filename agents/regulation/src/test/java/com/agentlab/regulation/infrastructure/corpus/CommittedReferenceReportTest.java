@@ -22,6 +22,9 @@ class CommittedReferenceReportTest {
   private static final ReferenceCheck CHECK =
       ReferenceCheck.load(EVALS.resolve("reference-check.yaml"));
 
+  private static final ReferenceCheck CHECK_OF_JAPAN =
+      ReferenceCheck.load(EVALS.resolve("reference-check-japan.yaml"));
+
   private static List<Act> acts;
 
   @BeforeAll
@@ -32,7 +35,7 @@ class CommittedReferenceReportTest {
   @Test
   void shouldBeWhatTheReaderMakesOfTheCorpusToday() throws IOException {
     // when
-    var report = new ReferenceReport(acts, CHECK).asMarkdown();
+    var report = new ReferenceReport(acts, List.of(CHECK, CHECK_OF_JAPAN)).asMarkdown();
 
     // then
     assertThat(Files.readString(EVALS.resolve("reference-report.md"))).isEqualTo(report);
@@ -45,5 +48,14 @@ class CommittedReferenceReportTest {
 
     // then
     assertThat(CHECK.references()).extracting(CheckedReference::mention).isEqualTo(drawn);
+  }
+
+  @Test
+  void shouldCheckTheFortyMentionsOfJapansActItsSeedDraws() {
+    // when
+    var drawn = Mention.draw(acts.getLast(), CHECK_OF_JAPAN.seed(), 40);
+
+    // then
+    assertThat(CHECK_OF_JAPAN.references()).extracting(CheckedReference::mention).isEqualTo(drawn);
   }
 }

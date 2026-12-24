@@ -17,6 +17,8 @@ import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
+import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -39,6 +41,32 @@ public final class JapaneseActFixtures {
             + styled("enc", "Supplementary Provisions")
             + styled("en3", "Chapter I General Provisions")
             + String.join("", body));
+  }
+
+  public static byte[] harbour(Map<String, String> texts) {
+    UnaryOperator<String> at = place -> texts.getOrDefault(place, "Keep it lit.");
+    return act(
+        article("1  " + at.apply("1(1)")),
+        item("(i) " + at.apply("1(1)(i)")),
+        item("(ii) " + at.apply("1(1)(ii)")),
+        article("2  (1) " + at.apply("2(1)")),
+        paragraph("(2) " + at.apply("2(2)")),
+        item("(i) " + at.apply("2(2)(i)")),
+        item("(ii) " + at.apply("2(2)(ii)")),
+        item("(iii) " + at.apply("2(2)(iii)")),
+        item("(iv) " + at.apply("2(2)(iv)")),
+        subItem("(a) " + at.apply("2(2)(iv)(a)")),
+        subItem("(b) " + at.apply("2(2)(iv)(b)")),
+        paragraph("(3) " + at.apply("2(3)")),
+        article("2-2  (1) " + at.apply("2-2(1)")),
+        paragraph("(2) " + at.apply("2-2(2)")),
+        styled("en3", "Chapter II Harbours"),
+        styled("enf2", "Section 1 Piers"),
+        article("3  " + at.apply("3(1)")),
+        styled("enf2", "Section 2 Buoys"),
+        article("4  (1) " + at.apply("4(1)")),
+        paragraph("(2) " + at.apply("4(2)")),
+        article("5  " + at.apply("5(1)")));
   }
 
   public static byte[] wordFile(String body) {

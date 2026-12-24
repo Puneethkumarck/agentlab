@@ -2,6 +2,7 @@ package com.agentlab.regulation.test.eval;
 
 import com.agentlab.platform.eval.MarkdownTable;
 import com.agentlab.regulation.domain.corpus.Act;
+import com.agentlab.regulation.domain.corpus.ActDetails;
 import com.agentlab.regulation.domain.corpus.Reference;
 import com.agentlab.regulation.domain.corpus.ReferenceTarget;
 import com.agentlab.regulation.domain.corpus.ReferenceTarget.NotUnderstood;
@@ -14,7 +15,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-public record ReferenceReport(List<Act> acts, ReferenceCheck check) {
+public record ReferenceReport(List<Act> acts, List<ReferenceCheck> checks) {
 
   private static final String NOTHING = "nothing";
   private static final MarkdownTable TOTALS =
@@ -39,7 +40,7 @@ public record ReferenceReport(List<Act> acts, ReferenceCheck check) {
     return switch (target) {
       case ToProvision(var address) -> address.toString();
       case ToDivision(var act, var name) -> name;
-      case ToOutsideAct(var act, var place) -> act + ": " + place;
+      case ToOutsideAct(var act, var place) -> place.isEmpty() ? act : act + ": " + place;
       case ToAnnex(var annex) -> annex;
       case NotUnderstood() -> "not understood";
     };
@@ -63,10 +64,6 @@ public record ReferenceReport(List<Act> acts, ReferenceCheck check) {
 
     %s
 
-    ## Checked by hand
-
-    %d mentions, drawn at random (seed %d) from the act's text and not from what the reader found, were checked by %s. Of these, %d were right at the first reading and %d are right now.
-
     %s
     """
         .formatted(
@@ -74,6 +71,19 @@ public record ReferenceReport(List<Act> acts, ReferenceCheck check) {
             table(
                 NOT_UNDERSTOOD,
                 all().filter(ReferenceReport::isNotUnderstood).map(ReferenceReport::unread)),
+            checks.stream().map(this::checked).collect(Collectors.joining("\n")));
+  }
+
+  private String checked(ReferenceCheck check) {
+    return """
+    ## Checked by hand: %s
+
+    %d mentions, drawn at random (seed %d) from the act's text and not from what the reader found, were checked by %s. Of these, %d were right at the first reading and %d are right now.
+
+    %s
+    """
+        .formatted(
+            nameOfTheActOf(check),
             check.references().size(),
             check.seed(),
             check.checkedBy(),
@@ -82,6 +92,16 @@ public record ReferenceReport(List<Act> acts, ReferenceCheck check) {
                 .count(),
             check.references().stream().filter(this::isRight).count(),
             table(CHECKED, check.references().stream().map(this::verdict)));
+  }
+
+  private String nameOfTheActOf(ReferenceCheck check) {
+    var from = check.references().getFirst().from();
+    return acts.stream()
+        .map(Act::details)
+        .filter(details -> from.startsWith(details.key() + ":"))
+        .map(ActDetails::shortName)
+        .findFirst()
+        .orElseThrow();
   }
 
   private static List<String> totals(Act act) {

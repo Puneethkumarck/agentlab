@@ -20,7 +20,7 @@ In a Japanese act in English, the reader SHALL read a place from the article dow
 - **THEN** it refers to Article 41 and to `41(1)` and `41(2)`, not to paragraphs of its own article
 
 ### Requirement: References of a Japanese act by position
-The reader SHALL resolve "the preceding" and "the following" article, paragraph and item, with a number of them where one is given, in the order of the act and from the article, paragraph or item the words stand in. "Of the preceding Article", "of the following Article", "of that Article" and "of that paragraph" SHALL own the places in front of them. "That" SHALL name the last one of its kind named before it in the same provision, together with its law.
+The reader SHALL resolve "the preceding" and "the following" article, paragraph and item, with a number of them where one is given, in the order of the act and from the article, paragraph or item the words stand in. "Of the preceding Article", "of the following Article", "of that Article" and "of that paragraph" SHALL own the places in front of them. "That" SHALL name the last one of its kind named before it in the same provision, together with its law. A place named only in a bracket that has ended, or behind "as applied mutatis mutandis pursuant to", SHALL not be the one "that" names.
 
 #### Scenario: Preceding paragraph from an item
 - **WHEN** an item of `5(2)` says "the preceding paragraph"
@@ -33,6 +33,10 @@ The reader SHALL resolve "the preceding" and "the following" article, paragraph 
 #### Scenario: Several at once
 - **WHEN** item (iv) says "the preceding three items"
 - **THEN** it refers to items (i), (ii) and (iii) of the same paragraph
+
+#### Scenario: That paragraph after a place it is applied through
+- **WHEN** a text says "Article 955, paragraph (1) of the Companies Act as applied mutatis mutandis pursuant to Article 20, paragraph (4), … in that paragraph"
+- **THEN** the last one is Article 955, paragraph (1) of the Companies Act
 
 #### Scenario: First and last place
 - **WHEN** the first paragraph of an article says "the preceding paragraph", or the last article says "the following Article"

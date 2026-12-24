@@ -48,7 +48,7 @@ class ReferenceReportTest {
                     "shop:4(1)", 300, "Article 9", List.of("nothing"), List.of())));
 
     // when
-    var text = new ReferenceReport(List.of(act), check).asMarkdown();
+    var text = new ReferenceReport(List.of(act), List.of(check)).asMarkdown();
 
     // then
     assertThat(text)
