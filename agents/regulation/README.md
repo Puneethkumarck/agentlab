@@ -630,7 +630,7 @@ One search with the words of the question finds 5 of the 17 provisions these twe
 | Questions passed, of 23 | 23 | 23 |
 | Answers to `giveaway-wallet` that give the rule of the EU and of Japan | 1 of 3 | 3 of 3 |
 | Answers to `custody-anywhere` that give the rules of the EU, the US and Japan | 3 of 3 | 2 of 3 |
-| Cost per question, without the judge | $0.043 | $0.046 |
+| Cost per question, without the judge | $0.042 | $0.046 |
 | Median and highest tokens | 15,718 and 49,220 | 15,744 and 45,398 |
 | Median time | 8.5 s | 10.6 s |
 
@@ -639,8 +639,9 @@ One search with the words of the question finds 5 of the 17 provisions these twe
 - **It is better on one question and worse on another.** Three answers per question are too few to say more.
 - **An answer can still leave a jurisdiction out without saying so** ([#405](https://github.com/Puneethkumarck/agentlab/issues/405)). `custody-anywhere` asks about "dollar stablecoins". Once the model searched only in the United States, most likely because it took the currency for a pointer to US law.
 - **No grader checks which jurisdictions an answer covers.** `custody-anywhere` fails when one is missing, because its key asks for a provision of each. `giveaway-wallet` passes with MiCA alone, and an agent read its answers.
-- **`custody-loss` is no longer partly luck.** It still answers for the EU only, but now after a search in the US and Japan too.
-- **The other 38 questions were not asked again.** They name a jurisdiction, and they get the new prompt too.
+- **`custody-loss` still answers for the EU only,** which is right, as Japan's act has no rule on who answers for a loss. Before, no search had shown the model that act. Now each answer comes after a search in the US and Japan too.
+- **Most of the 23 questions hardly use the new search.** 17 hold a term that points to the EU. In the 18 answers to the other six, the model searched all three jurisdictions 11 times and only one 7 times: the EU for `custodian-capital` and `significant-token-of-a-bank`, and the US once for `custody-anywhere`.
+- **Not measured:** the other 38 questions, which name a jurisdiction and get the new prompt too, and the variants `search` and `langgraph`.
 
 **Result of the four variants on 22 and 23 December 2026,** before Japan's act was held: three runs of each variant with Claude Opus 5.5 and all three acts. A question counts as passed when it passed in at least two of its three runs:
 

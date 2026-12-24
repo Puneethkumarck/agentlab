@@ -73,11 +73,15 @@ public class ModelLookup {
     if (!acts.isEmpty()) {
       return acts;
     }
-    if (!question.acts().isEmpty()) {
-      throw ActNotAllowedException.of(wanted, question.acts());
-    }
-    throw InvalidLookupException.jurisdiction(
-        held.stream().map(ActDetails::jurisdiction).distinct().toList());
+    var usable =
+        held.stream()
+            .filter(act -> question.mayUse(act.key()))
+            .map(ActDetails::jurisdiction)
+            .distinct()
+            .toList();
+    throw question.acts().isEmpty()
+        ? InvalidLookupException.jurisdiction(usable)
+        : ActNotAllowedException.jurisdiction(usable);
   }
 
   private ShownProvision shown(SearchResult result, TextRoom room) {

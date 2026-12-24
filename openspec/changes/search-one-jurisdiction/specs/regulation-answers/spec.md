@@ -16,7 +16,7 @@ The tool `search_provisions` SHALL return the 8 best provisions for some words, 
 - **THEN** it gets `AGL-REG-0101` with the names of the jurisdictions held, and nothing is searched
 
 ### Requirement: The limit to acts is code's
-In every variant, when a question names acts, every lookup SHALL use only them, the model SHALL be told of no other, and no other SHALL be cited. Reading, following from, or looking up a term in another act SHALL be tool error `AGL-REG-0109` without its text. A reference into another held act SHALL be shown as its address only, and a provision of another act that refers here SHALL be neither shown nor counted. Only `look_up_term` SHALL take an act and only `search_provisions` a jurisdiction, and both can only narrow the limit. A jurisdiction without an act within the limit SHALL be `AGL-REG-0109`, whether or not it is held.
+In every variant, when a question names acts, every lookup SHALL use only them, the model SHALL be told of no other, and no other SHALL be cited. Reading, following from, or looking up a term in another act SHALL be tool error `AGL-REG-0109` without its text. A reference into another held act SHALL be shown as its address only, and a provision of another act that refers here SHALL be neither shown nor counted. Only `look_up_term` SHALL take an act and only `search_provisions` a jurisdiction, and both can only narrow the limit. A jurisdiction without an act within the limit SHALL be `AGL-REG-0109`, whether or not it is held, and the message SHALL name only the jurisdictions of the acts within the limit.
 
 #### Scenario: The model tries another act
 - **WHEN** a question is limited to `lantern` and the model reads a provision of another held act, or adds that act to a search

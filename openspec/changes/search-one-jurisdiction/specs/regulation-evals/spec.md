@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Searching one jurisdiction at a time is measured
-The default variant SHALL be asked the 23 questions that name no jurisdiction three times, for at most $5 in all, the two that use the most tokens and `giveaway-wallet` first. A run that could pass that sum SHALL not be started. The committed report and the README SHALL give what passes, the acts cited and the tokens before and after, how many of the three answers to `giveaway-wallet` give the rule of the EU and of Japan, and that the other questions were not asked again. They SHALL say so when it is no better.
+The default variant SHALL be asked the 23 questions that name no jurisdiction three times, for at most $5 in all, the two that use the most tokens and `giveaway-wallet` first. A run that could pass that sum SHALL not be started. The committed report and the README SHALL together give what passes, the acts cited and the tokens before and after, how many of the three answers to `giveaway-wallet` give the rule of the EU and of Japan, and that the other questions were not asked again. They SHALL say so when it is no better.
 
 #### Scenario: Reader asks whether an answer can leave out a jurisdiction
 - **WHEN** someone reads the README's evals chapter
