@@ -15,7 +15,7 @@ The country, union or financial centre whose law an act is, such as the EU, the 
 _Avoid_: country (the EU and a financial centre are none), region
 
 **Corpus**:
-All the acts together, as official files kept unchanged with their origin, version date and hash. Only a person adds or replaces an act; the agent only reads.
+All the acts together, as files kept unchanged from their publisher, with their origin, version date and hash. A few can be missing on a machine, where the publisher's terms do not let the repository hold them. Only a person adds or replaces an act; the agent only reads.
 _Avoid_: knowledge base, dataset, library
 
 **Provision**:
