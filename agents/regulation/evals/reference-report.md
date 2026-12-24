@@ -11,7 +11,7 @@ A reference is one place in a provision's own text that names another provision,
 | MiCA | 1073 | 870 | 38 | 151 | 10 | 4 | 53 |
 | E-Money Directive | 133 | 64 | 11 | 48 | 0 | 10 | 4 |
 | GENIUS Act | 306 | 204 | 0 | 82 | 0 | 20 | 39 |
-| Payment Services Act | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Payment Services Act | 1653 | 958 | 59 | 533 | 0 | 103 | 57 |
 
 ## Not understood
 
@@ -53,8 +53,111 @@ These lead nowhere. The reader reports what it cannot read whole and does not gu
 | genius:11(e)(2) | paragraph (10)(C) |
 | genius:11(e)(3) | paragraph (10) |
 | genius:11(e)(3) | section 362 |
+| psa:37-2(2) | Article 37 |
+| psa:37-2(2) | paragraph (1) of the following Article |
+| psa:37-2(2) | Article 37-2, paragraph (3) |
+| psa:37-2(2) | paragraph (1) of the preceding Article |
+| psa:37-2(2) | Article 37-2, paragraph (3) |
+| psa:37-2(2) | Article 38, paragraph (1), item (viii) |
+| psa:37-2(2) | Article 38, paragraph (1) |
+| psa:37-2(2) | Article 39, paragraph (1), item (i) |
+| psa:37-2(2) | item (vii) of that paragraph |
+| psa:37-2(2) | item (iii) or (iv) |
+| psa:37-2(2) | Article 37 |
+| psa:37-2(2) | that paragraph |
+| psa:37-2(2) | Article 56, paragraph (1) or (2) |
+| psa:37-2(2) | Article 56, paragraph (1) |
+| psa:37-2(2) | Article 59, paragraph (2), item (ii) |
+| psa:37-2(2) | Article 37 |
+| psa:37-2(2) | Article 2, paragraph (6) of the Trust Business Act |
+| psa:37-2(2) | following paragraph |
+| psa:37-2(2) | Article 37 |
+| psa:37-2(2) | Article 56, paragraph (1) or (2) |
+| psa:37-2(2) | Article 56, paragraph (1) |
+| psa:37-2(2) | Article 2, paragraph (28) |
+| psa:37-2(2) | Article 36-2, paragraph (1) |
+| psa:37-2(2) | Article 36-2, paragraph (4) |
+| psa:37-2(2) | Article 2, paragraph (31) |
+| psa:37-2(2) | Article 52-73, paragraph (3), item (ii) |
+| psa:37-2(2) | Article 36-2, paragraph (1) |
+| psa:37-2(2) | that paragraph |
+| psa:41(2) | Article 40, paragraph (1) |
+| psa:41(2) | Article 40, paragraph (1) |
+| psa:41(2) | items (i), (ii) and (vi) through (xi) |
+| psa:41(2) | Article 40, paragraph (1) |
+| psa:41(2) | items (i), (ii) and (vi) through (xi) |
+| psa:51-4(3)(ii) | that item of Article 52-83, paragraph (1) of the Banking Act |
+| psa:58-2(1) | Article 43, paragraph (1) |
+| psa:58-2(1) | Article 43, paragraph (1) |
+| psa:62-7(2) | Article 62-6, paragraph (1) |
+| psa:62-7(2) | Article 62-6, paragraph (1) |
+| psa:62-7(2) | items (i), (ii) and (vii) through (xii) |
+| psa:62-7(2) | paragraph (1), item (vii) of the preceding Article |
+| psa:62-7(2) | items (i), (ii) and (vii) through (xii) |
+| psa:62-8(2) | Article 62-3 |
+| psa:62-8(2) | paragraph (1) of the following Article |
+| psa:62-8(2) | Article 62-8, paragraph (3) |
+| psa:62-8(2) | paragraph (1) of the preceding Article |
+| psa:62-8(2) | paragraph (1) of the preceding Article |
+| psa:62-8(2) | item (ix) |
+| psa:62-8(2) | Article 62-8, paragraph (3) |
+| psa:62-8(2) | paragraph (1) |
+| psa:62-8(2) | item (x) |
+| psa:62-8(2) | item (x) |
+| psa:62-8(2) | Article 62-4, paragraph (1) |
+| psa:62-8(2) | Article 62-4, paragraph (1) |
+| psa:62-8(2) | item (ix) |
+| psa:62-8(2) | Article 62-5, paragraph (1) |
+| psa:62-8(2) | Article 37, paragraph (1), item (ii) |
+| psa:62-8(2) | Article 37-3, paragraph (1), item (ii) of that Act |
+| psa:62-8(2) | Article 62-8, paragraph (3) of the Payment Services Act |
+| psa:62-8(2) | item (iii) |
+| psa:62-8(2) | Article 62-3 |
+| psa:62-8(2) | Article 62-3 |
+| psa:62-8(2) | Article 62-3 |
+| psa:62-17(2) | Article 2, paragraph (8) |
+| psa:62-17(2) | Article 62-17, paragraph (1) of the Payment Services Act |
+| psa:62-17(2) | Article 2, paragraph (31), item (iv) |
+| psa:62-17(2) | Article 2, paragraph (31), item (iv) |
+| psa:63-5(1)(xii)(e) | Article 36-17, paragraph (1) or (2) |
+| psa:63-23(1) | Article 2, paragraph (xviii) |
+| psa:63-41(1)(ii) | preceding paragraph |
+| psa:101(2) | Article 36-2, paragraph (1) of the Payment Services Act |
+| psa:101(2) | following paragraph |
+| psa:101(2) | Article 2, paragraph (10) of that Act |
+| psa:101(2) | following paragraph |
+| psa:101(2) | Article 2, paragraph (15) of that Act |
+| psa:101(2) | following paragraph |
+| psa:101(2) | Article 2, paragraph (25) of the Payment Services Act |
+| psa:101(2) | Article 52-73, paragraph (3), item (ii) |
+| psa:101(2) | Article 2, paragraph (25) of the Payment Services Act |
+| psa:101(2) | that item |
+| psa:101(2) | Article 2, paragraph (25) |
+| psa:101(2) | that paragraph |
+| psa:101(2) | that item |
+| psa:101(2) | Article 99, paragraph (1), item (viii) of the Payment Services Act |
+| psa:101(2) | Article 52-65, paragraph (2) |
+| psa:101(2) | Article 52-67, paragraph (3) |
+| psa:101(2) | Article 52-79, item (i) |
+| psa:101(2) | Paragraph (1) of the preceding Article |
+| psa:101(2) | Article 99, paragraph (1) of the Payment Services Act |
+| psa:101(2) | Paragraph (1), item (iii) of the preceding Article |
+| psa:101(2) | Article 99, paragraph (1), item (iii) of the Payment Services Act |
+| psa:101(2) | Paragraph (2) of the preceding Article |
+| psa:101(2) | Article 99, paragraph (2) of the Payment Services Act |
+| psa:101(2) | Article 52-62, paragraph (1) |
+| psa:101(2) | Article 52-84, paragraph (1) |
+| psa:101(2) | Article 99, paragraph (1) of the Payment Services Act |
+| psa:101(2) | Article 100, paragraph (1) of that Act |
+| psa:101(2) | Article 52-84, paragraph (3) |
+| psa:101(2) | Article 100, paragraph (3) of that Act |
+| psa:101(2) | Article 52-62, paragraph (1), item (v) through item (vii) |
+| psa:101(2) | Article 99, paragraph (1), item (v) through item (vii) of the Payment Services Act |
+| psa:101(2) | Article 52-62, paragraph (1), item (v) |
+| psa:101(2) | Article 99, paragraph (1), item (v) of that Act |
+| psa:114(1)(iii) | Article, paragraph 63-20 (7) |
 
-## Checked by hand
+## Checked by hand: MiCA
 
 40 mentions, drawn at random (seed 248) from the act's text and not from what the reader found, were checked by a fresh agent that read the law and did not see what the reader had made of it; no person has checked them. Of these, 40 were right at the first reading and 40 are right now.
 
@@ -100,3 +203,51 @@ These lead nowhere. The reader reports what it cannot read whole and does not gu
 | mica:84(1) | Article 83 | mica:83(4) | mica:83(4) | yes |
 | mica:11(2) | Article 12 | mica:12 | mica:12 | yes |
 | mica:35(1) | point (b) | mica:35(1)(b) | mica:35(1)(b) | yes |
+
+## Checked by hand: Payment Services Act
+
+40 mentions, drawn at random (seed 384) from the act's text and not from what the reader found, were checked by a fresh agent that read the law before the reader existed; no person has checked them. Of these, 40 were right at the first reading and 40 are right now.
+
+| Provision | Words drawn | What it names | What the reader made of it | Right |
+|---|---|---|---|---|
+| psa:62-8(2) | paragraph (1) | psa:62-5(1)(i) | psa:62-5(1)(i) | yes |
+| psa:108(1)(v) | paragraph (1) | psa:63-11(1) | psa:63-11(1) | yes |
+| psa:101(2) | item (vii) | not understood | not understood | yes |
+| psa:101(2) | paragraph (1) | not understood | not understood | yes |
+| psa:43(2) | this Chapter | Chapter III | Chapter III | yes |
+| psa:37-2(3) | paragraph (1) | psa:37-2(1) | psa:37-2(1) | yes |
+| psa:112(1)(i) | paragraph (2) | psa:5(2) | psa:5(2) | yes |
+| psa:63-24(1) | preceding Article | psa:63-23 | psa:63-23 | yes |
+| psa:59(6) | paragraph (2) | psa:59(2); psa:59(3); psa:59(4); psa:59(5) | psa:59(2); psa:59(3); psa:59(4); psa:59(5) | yes |
+| psa:62-17(2) | paragraph (31) | not understood | not understood | yes |
+| psa:62-17(1) | Article 37-2 | Financial Instruments and Exchange Act: Article 37-2 | Financial Instruments and Exchange Act: Article 37-2 | yes |
+| psa:2(29)(xi) | paragraph (1) | Fisheries Cooperatives Act: Article 11, paragraph (1), item (iv) | Fisheries Cooperatives Act: Article 11, paragraph (1), item (iv) | yes |
+| psa:63-24(2)(i) | following Article | psa:63-25(2) | psa:63-25(2) | yes |
+| psa:62-16(3)(ii) | paragraph (1) | psa:100(1) | psa:100(1) | yes |
+| psa:101(2) | item (vii) | not understood | not understood | yes |
+| psa:20(4) | paragraph (3) | Companies Act: Article 940, paragraph (3) | Companies Act: Article 940, paragraph (3) | yes |
+| psa:45-2(4) | preceding Article | psa:45(1) | psa:45(1) | yes |
+| psa:58-2(1) | paragraph (2) | psa:45(2)(i) | psa:45(2)(i) | yes |
+| psa:41(2) | paragraph (2) | psa:38(2) | psa:38(2) | yes |
+| psa:63-5(1)(ix) | paragraph (1) | psa:62-22(1) | psa:62-22(1) | yes |
+| psa:109(1)(ix) | Article 62-17 | psa:62-17(1) | psa:62-17(1) | yes |
+| psa:63-5(1)(xii)(e) | Article 63-2 | psa:63-2 | psa:63-2 | yes |
+| psa:30(3) | preceding paragraph | psa:30(2) | psa:30(2) | yes |
+| psa:63(1) | paragraph (10) | psa:2(10) | psa:2(10) | yes |
+| psa:63-12(3)(i) | paragraph (1) | psa:100(1) | psa:100(1) | yes |
+| psa:37-2(2) | Article 54 | psa:54; psa:55; psa:56(1) | psa:54; psa:55; psa:56(1) | yes |
+| psa:63-12(1)(i) | paragraph (1) | psa:99(1)(viii) | psa:99(1)(viii) | yes |
+| psa:3(8)(i) | Article 11-2 | psa:11-2(1)(i) | psa:11-2(1)(i) | yes |
+| psa:109(1)(x) | Article 63-9-3 | psa:63-9-3 | psa:63-9-3 | yes |
+| psa:114(1)(iii) | Article 955 | Companies Act: Article 955, paragraph (1) | Companies Act: Article 955, paragraph (1) | yes |
+| psa:62-8(2) | item (ii) | psa:62-5(1)(ii) | psa:62-5(1)(ii) | yes |
+| psa:62-17(2) | Article 2 | not understood | not understood | yes |
+| psa:20(4) | Article 955 | Companies Act: Article 955 | Companies Act: Article 955 | yes |
+| psa:34(1) | paragraph (2) | psa:33(2) | psa:33(2) | yes |
+| psa:51-4(3)(i) | paragraph (1) | psa:51-4(1)(ii) | psa:51-4(1)(ii) | yes |
+| psa:59(2) | that paragraph | psa:59(1) | psa:59(1) | yes |
+| psa:62-25(7) | item (i) | Companies Act: Article 940, paragraph (1), item (i) | Companies Act: Article 940, paragraph (1), item (i) | yes |
+| psa:62-20(3) | that paragraph | psa:62-20(2) | psa:62-20(2) | yes |
+| psa:111(1) | that Article | psa:63-31(3) | psa:63-31(3) | yes |
+| psa:109(1)(iii) | item (i) | psa:45-2(1)(i) | psa:45-2(1)(i) | yes |
+

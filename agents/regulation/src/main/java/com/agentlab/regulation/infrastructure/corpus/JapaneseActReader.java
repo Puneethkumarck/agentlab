@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 @Component
 class JapaneseActReader implements ActReader {
 
-  private static final int VERSION = 1;
+  private static final int VERSION = 2;
 
   @Override
   public ActFormat format() {
@@ -23,6 +23,7 @@ class JapaneseActReader implements ActReader {
 
   @Override
   public Act read(ActDetails details, byte[] file) {
-    return new JapaneseActParser(details).parse(WordFile.blocksOf(details.key(), file));
+    var parsed = new JapaneseActParser(details).parse(WordFile.blocksOf(details.key(), file));
+    return new JapaneseReferenceReader(parsed).withReferencesAndTerms();
   }
 }
