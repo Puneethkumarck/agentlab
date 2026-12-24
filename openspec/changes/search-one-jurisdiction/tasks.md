@@ -15,10 +15,10 @@
 
 ## 4. The paid runs, at most $5
 
-- [ ] 4.1 `emt-deposits`, `custodian-capital` and `giveaway-wallet`, and their tokens against the limit
-- [ ] 4.2 The other questions, until each has three results
-- [ ] 4.3 `giveaway-wallet` read by hand
+- [x] 4.1 `emt-deposits`, `custodian-capital` and `giveaway-wallet`, and their tokens against the limit
+- [x] 4.2 The other questions, until each has three results
+- [x] 4.3 `giveaway-wallet` read by hand
 
 ## 5. The result
 
-- [ ] 5.1 The report under `evals`, and the README's tool, rule, result and weaknesses
+- [x] 5.1 The report under `evals`, and the README's tool, rule, result and weaknesses
