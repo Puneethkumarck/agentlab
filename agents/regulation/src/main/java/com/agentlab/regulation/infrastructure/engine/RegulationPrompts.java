@@ -12,6 +12,8 @@ import com.agentlab.regulation.domain.search.SearchResult;
 import lombok.RequiredArgsConstructor;
 
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
@@ -24,7 +26,7 @@ class RegulationPrompts {
   private static final String QUESTION = "regulation-question";
   private static final String PROVISIONS = "regulation-provisions";
   private static final String PROVISIONS_SLOT = "%PROVISIONS%";
-  private static final String ACTS_SLOT = "%ACTS%";
+  private static final Pattern LINE_OF_AN_ACT = Pattern.compile("(?m)^.*%KEY%.*$");
   private static final String QUESTION_SLOT = "%QUESTION%";
 
   private final PromptRegistry prompts;
@@ -35,15 +37,10 @@ class RegulationPrompts {
   }
 
   String user(Question question, CitableActs acts) {
-    var usable =
-        acts.acts().stream()
-            .filter(act -> question.mayUse(act.key()))
-            .map(RegulationPrompts::line)
-            .collect(Collectors.joining("\n"));
-    return prompts
-        .load(QUESTION, properties.prompt().questionVersion())
-        .text()
-        .replace(ACTS_SLOT, usable)
+    var template = prompts.load(QUESTION, properties.prompt().questionVersion()).text();
+    return LINE_OF_AN_ACT
+        .matcher(template)
+        .replaceAll(line -> Matcher.quoteReplacement(listed(line.group(), question, acts)))
         .replace(QUESTION_SLOT, Fence.escape(question.text()));
   }
 
@@ -78,8 +75,18 @@ class RegulationPrompts {
             provision.address(), provision.pinpoint(), provision.articleTitle(), provision.text());
   }
 
-  private static String line(ActDetails act) {
-    return "- %s: %s, law of %s, %s, as of %s"
-        .formatted(act.key(), act.shortName(), act.jurisdiction(), act.title(), act.version());
+  private static String listed(String line, Question question, CitableActs acts) {
+    return acts.acts().stream()
+        .filter(act -> question.mayUse(act.key()))
+        .map(act -> filled(line, act))
+        .collect(Collectors.joining("\n"));
+  }
+
+  private static String filled(String line, ActDetails act) {
+    return line.replace("%KEY%", act.key())
+        .replace("%ACT%", act.shortName())
+        .replace("%JURISDICTION%", act.jurisdiction())
+        .replace("%TITLE%", act.title())
+        .replace("%VERSION%", act.version().toString());
   }
 }

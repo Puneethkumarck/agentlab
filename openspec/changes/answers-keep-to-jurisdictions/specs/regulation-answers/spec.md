@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: An answer keeps to the jurisdictions asked about
-In every variant, the prompt SHALL tell the model to answer only for the jurisdictions a question names, by their name, an act or a term that only one of them has; to answer for each jurisdiction whose acts say something about it when the question names none; to keep the claims of several jurisdictions apart; and to report the part about a country whose law is not held as not found, without another country's rule. The list of acts that goes with a question SHALL name the jurisdiction of each act.
+In every variant, the prompt SHALL tell the model to answer only for the jurisdictions a question names, by their name, an act or a term that only one of them has; to answer for each jurisdiction whose acts answer it when the question names none, and to leave out the others without calling them missing; to keep the claims of several jurisdictions apart; and to report a jurisdiction that is asked about, not only mentioned, and whose law is not held as not found, without another jurisdiction's rule. The list of acts that goes with a question SHALL name the jurisdiction of each act.
 
 #### Scenario: The rule in every variant
 - **WHEN** a question is asked with each of the four variants
@@ -11,9 +11,9 @@ In every variant, the prompt SHALL tell the model to answer only for the jurisdi
 - **WHEN** a question asks how two jurisdictions treat the same thing, and the model gives a claim for each
 - **THEN** one answer holds both claims, each with its own jurisdiction, and the notices of both acts
 
-#### Scenario: Country not held
-- **WHEN** a question asks about a country whose law is not held, and the model names that law as missing
-- **THEN** the outcome is `NOT_FOUND` with that part, and the reply holds no claim and no act
+#### Scenario: Jurisdiction not held
+- **WHEN** a question asks about a jurisdiction whose law is not held, and the model names that law as missing but adds a claim from another act
+- **THEN** the model gets the error once; when it then gives only what is missing, the outcome is `NOT_FOUND` with that part, and the reply holds no claim and no act
 
 ## MODIFIED Requirements
 

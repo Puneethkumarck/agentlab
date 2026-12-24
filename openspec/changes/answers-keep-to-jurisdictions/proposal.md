@@ -4,7 +4,7 @@ The assistant holds the law of three jurisdictions, but nothing tells the model 
 
 ## What Changes
 
-- A new version of the system prompt, for all variants: answer for the jurisdictions a question names; when it names none, for each one whose acts say something about it; and report a country whose law is not held as not found, without another country's rule in its place.
+- A new version of the system prompt, for all variants: answer for the jurisdictions a question names; when it names none, for each one whose acts answer it; and report a country whose law is not held as not found, without another country's rule in its place.
 - The list of acts the model gets names the jurisdiction of each (a new version of the question prompt).
 - The limit to the acts a question names stays in code. It gets business tests for every variant.
 - The README explains both ways to limit a question.
