@@ -113,17 +113,21 @@ record RepeatReport(
                     yesOrNo(key.of(question).decides()),
                     passesOf(before, question),
                     passesOf(after, question),
-                    reasons(
-                        Stream.concat(
-                                results(before, question).stream(),
-                                results(after, question).stream())
-                            .toList())))
+                    reasons(results(before, question)),
+                    reasons(results(after, question))))
             .toList();
     return rows.isEmpty()
         ? "## Questions that did not pass each time\n\nEvery question passed each time."
         : section(
             "Questions that did not pass each time",
-            List.of("Question", "Set", "Deciding", "Before", "Now", "Why it failed"),
+            List.of(
+                "Question",
+                "Set",
+                "Deciding",
+                "Before",
+                "Now",
+                "Why it failed before",
+                "Why it failed now"),
             rows);
   }
 
@@ -205,10 +209,15 @@ record RepeatReport(
     return share(again.stream().filter(question -> passed(runs, question)).count(), again.size());
   }
 
-  private String passes(List<MeasuredRun> runs, List<EvalCase> questions) {
-    return questions.stream().allMatch(question -> results(runs, question).isEmpty())
-        ? NONE
-        : String.valueOf(questions.stream().filter(question -> passed(runs, question)).count());
+  private static String passes(List<MeasuredRun> runs, List<EvalCase> questions) {
+    var asked = questions.stream().filter(question -> !results(runs, question).isEmpty()).toList();
+    if (asked.isEmpty()) {
+      return NONE;
+    }
+    var passed = asked.stream().filter(question -> passed(runs, question)).count();
+    return asked.size() < questions.size()
+        ? "%d of %d".formatted(passed, asked.size())
+        : String.valueOf(passed);
   }
 
   private static boolean passed(List<MeasuredRun> runs, EvalCase question) {

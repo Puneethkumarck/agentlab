@@ -94,6 +94,12 @@ public record SavedRun(Path folder) {
     return dataset.cases().stream().filter(evalCase -> !hasEnded(evalCase)).toList();
   }
 
+  public List<EvalCase> endedInError(EvalDataset dataset) {
+    return dataset.cases().stream()
+        .filter(evalCase -> holds(evalCase) && !hasEnded(evalCase))
+        .toList();
+  }
+
   public BigDecimal spent(EvalDataset dataset) {
     return dataset.cases().stream()
         .filter(this::holds)

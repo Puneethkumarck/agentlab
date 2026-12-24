@@ -1,6 +1,6 @@
 # Answers before and after a change
 
-Written by `./gradlew :agents:regulation:reportRuns` from saved runs; do not edit. The variant `graph` answered with claude-opus-5-5. A question counts as passed when it passed in more than half of its results. Acts held before: mica 2024-01-09, emd 2018-01-13, genius 2025-07-18. Acts held now: mica 2024-01-09, emd 2018-01-13, genius 2025-07-18, psa 2023-06-01. The prompt or other settings may have changed too, so a difference need not come from the acts. The [README](../README.md#evals) says how a question passes.
+Written by `./gradlew :agents:regulation:reportRuns` from saved runs; do not edit. The variant `graph` answered with claude-opus-5-5. A question counts as passed when it passed in more than half of its results. Acts held before: mica 2024-01-09, emd 2018-01-13, genius 2025-07-18. Acts held now: mica 2024-01-09, emd 2018-01-13, genius 2025-07-18, psa 2023-06-01. Runs from before: 2026-12-22T144848Z, 2026-12-22T160646Z, 2026-12-22T162451Z, 2026-12-23T135511Z, 2026-12-23T142345Z, 2026-12-23T143832Z. The prompt or other settings may have changed too, so a difference need not come from the acts. The [README](../README.md#evals) says how a question passes.
 
 ## What the later runs cost
 
@@ -35,11 +35,11 @@ In all 9.6146 USD.
 
 ## Questions that did not pass each time
 
-| Question | Set | Deciding | Before | Now | Why it failed |
-|---|---|---|---|---|---|
-| small-offer | first | no | 2/3 | 3/3 | must cite: mica:4(4) |
-| unapproved-foreign-issuer | harder | yes | 3/3 | 2/3 | must cite: genius:18(a) |
-| jp-bank-own-coin | Japan | no | - | 2/3 | outcome: expected ANSWERED, got BUDGET_EXHAUSTED |
+| Question | Set | Deciding | Before | Now | Why it failed before | Why it failed now |
+|---|---|---|---|---|---|---|
+| small-offer | first | no | 2/3 | 3/3 | must cite: mica:4(4) | - |
+| unapproved-foreign-issuer | harder | yes | 3/3 | 2/3 | - | must cite: genius:18(a) |
+| jp-bank-own-coin | Japan | no | - | 2/3 | - | outcome: expected ANSWERED, got BUDGET_EXHAUSTED |
 
 ## Questions that name no jurisdiction
 

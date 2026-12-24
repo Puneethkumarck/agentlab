@@ -326,12 +326,13 @@ Two kinds of proof: free tests on every change, and a paid exam with the real mo
 **Numbers to remember**
 
 - **One** miss with the graph, in three runs over 49 questions, 2026-12-22 and 2026-12-23
-- **About $2.40** for one exam with the graph: $1.69 for the first 37 questions and $0.71 for the harder 12, on average, with the model that judges the answers
+- **Two** misses in three runs over all 61 questions, once Japan's act was held, 2026-12-24
+- **About $3.20** for one exam over all 61 questions with the graph, with the model that judges the answers. That is more than the $3 at which an exam stops, so it is asked in two parts
 
 **Good to know**
 
 - The prompt was improved on the first 37 questions, so expect less on new ones.
-- The one miss was an answer that left out one of the provisions it needed.
+- Two of the three misses were answers that left out a provision they needed. The third ran out of tokens.
 
 In the code: `RecordedReplyBusinessTest`, `AnswerEval`. The details: [Evals](#evals).
 
@@ -616,11 +617,11 @@ One search with the words of the question finds 5 of the 17 provisions these twe
 [`evals/with-japan.md`](evals/with-japan.md) has each question on Japan, every question that failed once, and the cost of each run: $9.61 in all.
 
 - **The earlier questions pass as before,** for about 13% more tokens. Both the acts and the prompt have changed since, so this does not say which of the two costs the tokens.
-- **A question that names no country stays within the limit.** These were asked first, because they may now be answered for more countries. The highest took 49,220 of the 60,000 tokens a run may use.
-- **An answer can leave a country out and still pass** ([#402](https://github.com/Puneethkumarck/agentlab/issues/402)). `giveaway-wallet` names no country, and both the EU and Japan have a rule. One answer of three gave both. In the other two, a second search in general words found only MiCA, and the answer does not say that Japan is missing. `custody-anywhere` named the US, the EU and Japan in all three. `custody-loss` rightly stays with the EU: Japan's act has no rule on who answers for a loss.
-- **`jp-bank-own-coin` ran out of tokens once,** at 60,100. The section it needs comes in three parts, and each further lookup sends everything again.
-- **`unapproved-foreign-issuer` failed once.** That answer never opened § 18 of the GENIUS Act, which holds the way out of the penalty.
-- **The judge objected to 33 of 167 answers,** about as often as before (23 of 138). Most objections are about wording again. An agent read them, without checking each against the law.
+- **A question that names no jurisdiction stays within the limit.** These were asked first, because they may now be answered for more of them. The highest took 49,220 of the 60,000 tokens a run may use. By the report's rule there are 23: 22 of the 49, where ADR-0007 counted twelve, and one on Japan. 17 of them hold a term that only one jurisdiction has, such as "e-money token".
+- **An answer can leave a jurisdiction out and still pass** ([#402](https://github.com/Puneethkumarck/agentlab/issues/402)). `giveaway-wallet` names no jurisdiction, and both the EU and Japan have a rule. One answer of three gave both. In the other two, one more search in general words found only MiCA, and the answer does not say that Japan is missing. `custody-anywhere` named the US, the EU and Japan in all three. `custody-loss` rightly stays with the EU, since Japan's act has no rule on who answers for a loss. But no search had shown the model that act, so this is partly luck.
+- **`jp-bank-own-coin` is close to failing.** One answer ran out of tokens, at 60,100, and another used 59,232. The section it needs comes in three parts, each further lookup sends everything again, and these two looked up two things more than the third.
+- **`unapproved-foreign-issuer` failed once.** That answer saw one paragraph of § 18 of the GENIUS Act in a search and never read § 18(a), which holds the way out of the penalty.
+- **The judge objects more often on Japan:** to 8 of 29 answers, against 25 of 138 on the earlier questions (23 of 138 before). An agent read its reasons, without checking each against the law. Most are about wording, but two are not. `jp-bank-own-coin` once said what an item covers that it had not read, and `jp-definition` once listed trust interests among the things the act leaves out.
 
 **Result of the four variants on 22 and 23 December 2026,** before Japan's act was held: three runs of each variant with Claude Opus 5.5 and all three acts. A question counts as passed when it passed in at least two of its three runs:
 
@@ -687,7 +688,7 @@ A question passes when all of these hold. Code checks them:
 ./gradlew :agents:regulation:reportRuns --args="--before=build/eval-runs/<run>,<run> --after=build/eval-runs/<run>,<run> --file=evals/with-japan.md"
 ```
 
-Each question needs the same number of results on its side, spread over any runs; `--before` may be left out. Runs that were made with different acts, models or settings on the same side are refused. The report also shows every question that names no country, with the acts each answer cites. That is the place to look for a country that was left out, since no check does.
+Each question needs the same number of results on its side, spread over any runs; `--before` may be left out. Runs that were made with different acts, models or settings on the same side are refused, and so is a run in which a question ended in an error. The report also shows every question that names no jurisdiction, with the acts each answer cites. That is the place to look for one that was left out, since no check does.
 
 **To compare the four variants,** save three runs of each on the first 37 questions and three on the 12 harder ones, each set in runs of its own, with `--variant=…` and `--only=…` naming all questions of the set. Then give the 24 folders to a task that is free and needs neither a key nor Docker:
 

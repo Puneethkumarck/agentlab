@@ -31,6 +31,7 @@ record RepeatedRuns(List<SavedRun> before, List<SavedRun> after) {
     }
     var runs = new RepeatedRuns(alike(before, dataset), alike(after, dataset));
     runs.requireOneVariant();
+    runs.requireTheEarlierQuestions(dataset);
     return runs;
   }
 
@@ -46,11 +47,12 @@ record RepeatedRuns(List<SavedRun> before, List<SavedRun> after) {
 
     Written by `./gradlew :agents:regulation:reportRuns` from saved runs; do not edit. The \
     variant `%s` answered with %s. A question counts as passed when it passed in more than half \
-    of its results. Acts held before: %s. Acts held now: %s. The prompt or other settings may \
+    of its results. Acts held before: %s. Acts held now: %s. \
+    Runs from before: %s. The prompt or other settings may \
     have changed too, so a difference need not come from the acts. The \
     [README](../README.md#evals) says how a question passes.\
     """
-        .formatted(about.variant(), about.model(), acts(before), acts(after));
+        .formatted(about.variant(), about.model(), acts(before), acts(after), names(before));
   }
 
   String tokenLimit() {
@@ -69,6 +71,36 @@ record RepeatedRuns(List<SavedRun> before, List<SavedRun> after) {
               "The run in %s was made with %s, the later ones with %s"
                   .formatted(run.folder(), madeWith(run.about()), madeWith(now)));
         });
+  }
+
+  private void requireTheEarlierQuestions(EvalDataset dataset) {
+    var later = after.stream().flatMap(run -> asked(run, dataset).stream()).toList();
+    var lacking =
+        before.stream()
+            .flatMap(run -> asked(run, dataset).stream())
+            .distinct()
+            .filter(question -> !later.contains(question))
+            .map(EvalCase::id)
+            .toList();
+    if (!lacking.isEmpty()) {
+      throw new IllegalArgumentException(
+          "The later runs lack questions of the earlier ones: " + lacking);
+    }
+  }
+
+  private static void requireNoError(SavedRun run, EvalDataset dataset) {
+    var open = run.endedInError(dataset).stream().map(EvalCase::id).toList();
+    if (!open.isEmpty()) {
+      throw new IllegalArgumentException(
+          "The questions %s of the run in %s ended in an error; go on with that run"
+              .formatted(open, run.folder()));
+    }
+  }
+
+  private static String names(List<SavedRun> runs) {
+    return runs.isEmpty()
+        ? NONE
+        : runs.stream().map(run -> run.folder().getFileName().toString()).collect(joining(", "));
   }
 
   private static String madeWith(SavedRun.About about) {
@@ -95,6 +127,7 @@ record RepeatedRuns(List<SavedRun> before, List<SavedRun> after) {
                 .formatted(run.folder(), String.join("; ", differences)));
       }
     }
+    runs.forEach(run -> requireNoError(run, dataset));
     requireTheSameNumber(runs, dataset);
     return runs;
   }

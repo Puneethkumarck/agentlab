@@ -14,8 +14,10 @@ final class NamedJurisdiction {
 
   private static final Pattern NAME =
       Pattern.compile(
-          "\\b(EU|EBA|ESMA|MiCA|US|GENIUS|United States|Americans?|Japan|Japanese|Singapore|Germany"
-              + "|member states?|euro area)\\b");
+          "\\bU\\.S\\.|\\bUS\\b(?! (dollars?|Treasury)\\b)|\\b(EU|European Union|[Mm]ember [Ss]tates?|euro area"
+              + "|EBA|ESMA|MiCA|E-Money Directive|GENIUS|United States|Americans?"
+              + "|Japan|Japanese|Payment Services Act|Singapore|Germany"
+              + "|UAE|United Arab Emirates|Dubai|VARA|Abu Dhabi|ADGM)\\b");
   private static final Pattern TERM_OF_ONE =
       Pattern.compile(
           "\\b(e-money|electronic money|asset-referenced token|retail holder)",

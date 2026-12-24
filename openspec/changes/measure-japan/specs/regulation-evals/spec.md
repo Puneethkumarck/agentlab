@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: A free report sets repeated runs before and after a change side by side
-One command SHALL write a report from saved runs, without a key, Docker or a model call. It takes the runs from before a change and those from after it. Every question SHALL have the same number of results, and it passes when it passed in more than half of them. The report SHALL name the acts held before and after, the cost of each later run and their total. For each set it SHALL give the questions passed before and after. It SHALL list, with the reasons, every question that did not pass each time.
+One command SHALL write a report from saved runs, without a key, Docker or a model call. It takes the runs from before a change and those from after it. Every question SHALL have the same number of results, and it passes when it passed in more than half of them. The report SHALL name the earlier runs, the acts held before and after, the cost of each later run and their total. For each set it SHALL give the questions passed before and after. It SHALL list, with the reasons, every question that did not pass each time.
 
 #### Scenario: Question that passes less often
 - **WHEN** a question passed in all three runs before and in one of three after
@@ -12,7 +12,7 @@ One command SHALL write a report from saved runs, without a key, Docker or a mod
 - **THEN** the report shows it in a table of its own, with its kind, whether it decides, how often it passed, the acts it cited, its cost and its tokens
 
 #### Scenario: Runs that do not belong together
-- **WHEN** the later runs differ in model, variant, settings or acts, the earlier ones differ among themselves, or the questions have different numbers of results
+- **WHEN** the later runs differ in model, variant, settings or acts, the earlier ones differ among themselves, the questions have different numbers of results, a question ended in an error, or the later runs lack a question of the earlier ones
 - **THEN** no report is written, and the message names the run or the questions
 
 ### Requirement: Questions that name no jurisdiction are shown on their own
