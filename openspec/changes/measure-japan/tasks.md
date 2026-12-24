@@ -5,10 +5,10 @@
 
 ## 2. The paid runs, at most $15
 
-- [ ] 2.1 The questions that name no jurisdiction, and their tokens against the limit
-- [ ] 2.2 The other questions, until each has three results
-- [ ] 2.3 `custody-loss` and `giveaway-wallet` read by hand
+- [x] 2.1 The questions that name no jurisdiction, and their tokens against the limit
+- [x] 2.2 The other questions, until each has three results
+- [x] 2.3 `custody-loss` and `giveaway-wallet` read by hand
 
 ## 3. The result
 
-- [ ] 3.1 `evals/with-japan.md`, and the README's result, weaknesses and commands
+- [x] 3.1 `evals/with-japan.md`, and the README's result, weaknesses and commands

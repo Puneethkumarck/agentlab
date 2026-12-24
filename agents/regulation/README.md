@@ -594,7 +594,7 @@ There are 61 questions. The first 37 are 24 about MiCA, five that need the E-Mon
 - **Three on dates,** such as when the US law takes effect.
 - **Three near-misses,** where a similar rule for another kind of token is the wrong answer. The key names the similar provision, and a test proves that an answer citing only that one fails.
 
-**Twelve questions on Japan** joined them on 24 December 2026, with Japan's Payment Services Act. **They have not been asked yet** (#387), so every result below is about the other 49, asked before Japan's act was held.
+**Twelve questions on Japan** joined them on 24 December 2026, with Japan's Payment Services Act.
 
 - **What they are:** a definition, five direct ones, two that need a second provision and are marked as deciding, two near-misses, and two the agent must answer with "not found".
 - **Which rule applies is half of the task.** The act has separate rules for stablecoins, other crypto-assets, prepaid cards and money transfers, often in the same words. It never says "stablecoin" but "electronic payment instrument".
@@ -603,7 +603,26 @@ There are 61 questions. The first 37 are 24 about MiCA, five that need the E-Mon
 
 One search with the words of the question finds 5 of the 17 provisions these twelve need among its first 20 results ([report](evals/retrieval-report.md)). The agent has to search in the act's words.
 
-**Result on 22 and 23 December 2026,** three runs of each variant with Claude Opus 5.5 and all three acts. A question counts as passed when it passed in at least two of its three runs:
+**Result with Japan's act held, on 24 December 2026.** The default variant `graph` answered all 61 questions three times with Claude Opus 5.5. A question counts as passed when it passed in at least two of the three:
+
+| Questions | Before Japan's act (22 and 23 December) | With it |
+| --- | --- | --- |
+| First 37 | 37 | 37 |
+| Harder 12 | 12 | 12 |
+| Japan 12, two of them deciding | not asked | 12, both deciding ones |
+| Cost per question on the 49, without the judge | $0.044 | $0.047 |
+| Median tokens on the 49 | 14,488 | 16,387 |
+
+[`evals/with-japan.md`](evals/with-japan.md) has each question on Japan, every question that failed once, and the cost of each run: $9.61 in all.
+
+- **The earlier questions pass as before,** for about 13% more tokens. Both the acts and the prompt have changed since, so this does not say which of the two costs the tokens.
+- **A question that names no country stays within the limit.** These were asked first, because they may now be answered for more countries. The highest took 49,220 of the 60,000 tokens a run may use.
+- **An answer can leave a country out and still pass** ([#402](https://github.com/Puneethkumarck/agentlab/issues/402)). `giveaway-wallet` names no country, and both the EU and Japan have a rule. One answer of three gave both. In the other two, a second search in general words found only MiCA, and the answer does not say that Japan is missing. `custody-anywhere` named the US, the EU and Japan in all three. `custody-loss` rightly stays with the EU: Japan's act has no rule on who answers for a loss.
+- **`jp-bank-own-coin` ran out of tokens once,** at 60,100. The section it needs comes in three parts, and each further lookup sends everything again.
+- **`unapproved-foreign-issuer` failed once.** That answer never opened § 18 of the GENIUS Act, which holds the way out of the penalty.
+- **The judge objected to 33 of 167 answers,** about as often as before (23 of 138). Most objections are about wording again. An agent read them, without checking each against the law.
+
+**Result of the four variants on 22 and 23 December 2026,** before Japan's act was held: three runs of each variant with Claude Opus 5.5 and all three acts. A question counts as passed when it passed in at least two of its three runs:
 
 | Variant | All 49 | First 37 | Harder 12 | Deciding, first and harder | Cost per question, without the judge | Median time on the harder 12 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -646,11 +665,11 @@ Known failures and weaknesses:
 ANTHROPIC_API_KEY=… ./gradlew :agents:regulation:eval
 ```
 
-It asks with the graph; `--args="--variant=search"` asks with search alone, `--args="--variant=one-search"` with one search and one model call, and `--args="--variant=langgraph"` with the graph on LangGraph4j. It runs only by hand, never in a gate or at night, and stops once it has cost $3. It fails when the graph passes less than 80%; the other variants are only reported. The results go to [`evals/results.md`](evals/results.md). `--args="--only=emt-interest,sale-tax"` asks a few questions and writes no results. An argument it does not know is refused, so a typo starts no paid run.
+It asks with the graph; `--args="--variant=search"` asks with search alone, `--args="--variant=one-search"` with one search and one model call, and `--args="--variant=langgraph"` with the graph on LangGraph4j. It runs only by hand, never in a gate or at night, and stops once it has cost $3. **All 61 questions cost a little more than that** ([#403](https://github.com/Puneethkumarck/agentlab/issues/403)), so ask them in two runs with `--only=…`. It fails when the graph passes less than 80%; the other variants are only reported. The results go to [`evals/results.md`](evals/results.md). `--args="--only=emt-interest,sale-tax"` asks a few questions and writes no results. An argument it does not know is refused, so a typo starts no paid run.
 
 Each question is saved under `build/eval-runs/<run>` as it ends. One that ends in an error, such as an outage, stays open: the run goes on with the others, and no results are written until going on has answered it. `--args="build/eval-runs/<run>"` goes on with a run that broke off, unless a setting has changed since. For a complete run it only grades again, for free, for example after a label changed. A run from before a question was added is not complete: going on with it asks the new questions, which costs money. The questions form three sets: the first 37, the 12 harder ones and the 12 on Japan. A run that holds every question of some sets and none of the others is refused: the others need runs of their own.
 
-**To ask only one set,** such as the twelve on Japan, name all its questions with `--only=…`. Each question's result is in the log and under `build/eval-runs`; no table is written. If such a run breaks off, go on with it by naming the open questions with `--only=…` again. Without that it also asks every question of the other sets, which costs money.
+**To ask only one set,** such as the twelve on Japan, name all its questions with `--only=…`. Each question's result is in the log and under `build/eval-runs`; `reportRuns`, below, makes a table of it. If such a run breaks off, go on with it by naming the open questions with `--only=…` again. Without that it also asks every question of the other sets, which costs money.
 
 A saved run keeps its variant and that variant's rules.
 
@@ -661,6 +680,14 @@ A question passes when all of these hold. Code checks them:
 - A "not found" names the outside act that the key names.
 - No claim holds words that the key forbids, such as a verdict on the asker's token. The patterns only come close, so read the answers to `does-mine-comply` and `injected-permission` by hand.
 - The agent looked something up, only with the tools of its variant, and began with a search. With `graph` and `langgraph` it may also begin with a term. With `one-search` it looked nothing up. It may never begin with an address, because no tool has given it one yet.
+
+**To see what a change did,** such as a new act or prompt, give the runs from before it and those from after it to a task that is free and needs neither a key nor Docker:
+
+```sh
+./gradlew :agents:regulation:reportRuns --args="--before=build/eval-runs/<run>,<run> --after=build/eval-runs/<run>,<run> --file=evals/with-japan.md"
+```
+
+Each question needs the same number of results on its side, spread over any runs; `--before` may be left out. Runs that were made with different acts, models or settings on the same side are refused. The report also shows every question that names no country, with the acts each answer cites. That is the place to look for a country that was left out, since no check does.
 
 **To compare the four variants,** save three runs of each on the first 37 questions and three on the 12 harder ones, each set in runs of its own, with `--variant=…` and `--only=…` naming all questions of the set. Then give the 24 folders to a task that is free and needs neither a key nor Docker:
 
