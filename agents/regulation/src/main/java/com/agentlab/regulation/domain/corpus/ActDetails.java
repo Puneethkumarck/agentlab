@@ -20,6 +20,10 @@ public record ActDetails(
     List<String> missingAmendments,
     ActFormat format) {
 
+  public ActDetails {
+    missingAmendments = List.copyOf(missingAmendments);
+  }
+
   public String pinpoint(ProvisionAddress address) {
     return format.pinpoint(shortName, address);
   }

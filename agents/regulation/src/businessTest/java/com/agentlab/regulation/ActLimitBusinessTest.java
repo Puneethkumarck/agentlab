@@ -15,6 +15,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import com.agentlab.platform.run.RunOutcome;
 import com.agentlab.regulation.api.model.SearchRequest;
 import com.agentlab.regulation.api.model.SearchResultResponse;
+import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.test.config.TestProperties;
 
 import org.junit.jupiter.api.Test;
@@ -157,7 +158,9 @@ class ActLimitBusinessTest extends BusinessTest {
 
     // then
     assertThat(response.results())
-        .extracting(result -> result.address().split(":")[0], SearchResultResponse::jurisdiction)
+        .extracting(
+            result -> ProvisionAddress.parse(result.address()).act(),
+            SearchResultResponse::jurisdiction)
         .contains(tuple("lantern", "Lantern Islands"), tuple("bell", "Bell Republic"))
         .doesNotContain(tuple("lantern", "Bell Republic"), tuple("bell", "Lantern Islands"));
   }

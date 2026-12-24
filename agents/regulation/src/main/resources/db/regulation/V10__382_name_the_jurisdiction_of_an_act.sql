@@ -13,10 +13,14 @@ ALTER TABLE act
     ALTER COLUMN notice SET NOT NULL,
     ALTER COLUMN missing_amendments DROP DEFAULT;
 
--- An answer saved before holds the acts it cites. One that is no JSON, or holds the character NUL,
--- which jsonb refuses, stays as it is. CASE keeps the cast from being tried on those.
-UPDATE saved_run
-SET outcome = jsonb_set(CAST(outcome AS jsonb), '{acts}', (
+-- An answer saved before holds the acts it cites. jsonb refuses the character NUL, so the
+-- noncharacter FDD0, which no text holds, stands in for it on the way. What is no JSON stays as it is.
+WITH saved AS MATERIALIZED (
+    SELECT id, CAST(replace(outcome, '\u0000', '\ufdd0') AS jsonb) AS run
+    FROM saved_run
+    WHERE outcome IS JSON OBJECT
+), filled AS (
+    SELECT id, jsonb_set(run, '{acts}', (
     SELECT coalesce(jsonb_agg(cited.act || CASE cited.act ->> 'format'
         WHEN 'US_PUBLIC_LAW' THEN jsonb_build_object(
             'jurisdiction', 'United States',
@@ -27,7 +31,11 @@ SET outcome = jsonb_set(CAST(outcome AS jsonb), '{acts}', (
             'notice', 'Consolidated EU texts are documentation and have no legal effect. Only the acts published in the Official Journal of the European Union are authentic.',
             'missingAmendments', jsonb_build_array())
         END ORDER BY cited.place), '[]')
-    FROM jsonb_array_elements(CAST(outcome AS jsonb) -> 'acts') WITH ORDINALITY AS cited (act, place)))::text
-WHERE CASE WHEN outcome IS JSON OBJECT AND position('\u0000' IN outcome) = 0
-    THEN CAST(outcome AS jsonb) ->> 'kind' = 'answered'
-    ELSE false END;
+    FROM jsonb_array_elements(run -> 'acts') WITH ORDINALITY AS cited (act, place)))::text AS outcome
+    FROM saved
+    WHERE run ->> 'kind' = 'answered'
+)
+UPDATE saved_run
+SET outcome = replace(replace(filled.outcome, U&'\FDD0', '\u0000'), '\ufdd0', '\u0000')
+FROM filled
+WHERE saved_run.id = filled.id;

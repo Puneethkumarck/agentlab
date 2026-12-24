@@ -402,7 +402,7 @@ curl -s localhost:8083/v1/questions -H 'Content-Type: application/json' \
   -d '{"question":"Can e-money token holders earn interest?"}'
 ```
 
-The first reply lists each act with its version date, its origin and its number of provisions. The second is explained under [Search](#search), the third under [Ask a question](#ask-a-question). The first start takes some seconds longer than later ones, because it prepares the search.
+The first reply lists each act with its jurisdiction, its version date, its origin, its number of provisions and a notice that says what its text is worth. The second is explained under [Search](#search), the third under [Ask a question](#ask-a-question). The first start takes some seconds longer than later ones, because it prepares the search.
 
 Outside Docker, it needs Postgres (`docker compose up -d --wait postgres`) and then `./gradlew :agents:regulation:bootRun`.
 
@@ -417,7 +417,7 @@ The agent has no login, so keep its port on your own machine.
 
 ## Open the page
 
-The agent serves a web page at its own address: <http://localhost:8083> once it runs in Docker as under [Start it](#start-it). `bootRun` leaves the page out, because only the jar holds it. On the page you can ask a question and read each claim beside the words of the law, search the provisions, and see which acts the agent holds. It is made for one person on their own machine.
+The agent serves a web page at its own address: <http://localhost:8083> once it runs in Docker as under [Start it](#start-it). `bootRun` leaves the page out, because only the jar holds it. On the page you can ask a question and read each claim beside the words of the law, search the provisions, and see which acts the agent holds, grouped by jurisdiction. It is made for one person on their own machine.
 
 > **Each question costs money** when the agent has a key: about $0.04 on average. One click sends one question, and closing the page may not stop the cost. Searching and listing the acts are free.
 
@@ -555,7 +555,7 @@ The command uses the same `DATABASE_*` settings as the agent, and the agent must
 
 ## Search
 
-`POST /v1/searches` takes `words` (at most 400 characters) and, optionally, `acts`, a list of at most 20 act keys such as `mica`. It returns up to 20 provisions, the best first. No model is called and nothing leaves your machine.
+`POST /v1/searches` takes `words` (at most 400 characters) and, optionally, `acts`, a list of at most 20 act keys such as `mica`. It returns up to 20 provisions, the best first, each with the jurisdiction of its act. No model is called and nothing leaves your machine.
 
 Each provision is found in two ways, and the two lists are merged:
 
@@ -698,11 +698,18 @@ A unit test fails when the committed report is out of date.
 
 ## The law it holds
 
-| Act | Official identifier | Version | Licence |
-| --- | --- | --- | --- |
-| MiCA, Regulation (EU) 2023/1114 | [CELEX 02023R1114-20240109](http://publications.europa.eu/resource/celex/02023R1114-20240109) | 2024-01-09 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| E-Money Directive, Directive 2009/110/EC | [CELEX 02009L0110-20180113](http://publications.europa.eu/resource/celex/02009L0110-20180113) | 2018-01-13 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| GENIUS Act, the Guiding and Establishing National Innovation for U.S. Stablecoins Act | [Public Law 119-27](https://www.govinfo.gov/content/pkg/PLAW-119publ27/uslm/PLAW-119publ27.xml) | 2025-07-18 | Public domain (17 U.S.C. 105) |
+| Act | Jurisdiction | Official identifier | Version | Licence |
+| --- | --- | --- | --- | --- |
+| MiCA, Regulation (EU) 2023/1114 | European Union | [CELEX 02023R1114-20240109](http://publications.europa.eu/resource/celex/02023R1114-20240109) | 2024-01-09 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| E-Money Directive, Directive 2009/110/EC | European Union | [CELEX 02009L0110-20180113](http://publications.europa.eu/resource/celex/02009L0110-20180113) | 2018-01-13 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| GENIUS Act, the Guiding and Establishing National Innovation for U.S. Stablecoins Act | United States | [Public Law 119-27](https://www.govinfo.gov/content/pkg/PLAW-119publ27/uslm/PLAW-119publ27.xml) | 2025-07-18 | Public domain (17 U.S.C. 105) |
+
+Each act brings its own notice, shown in the list of acts and with every answer that cites it:
+
+- **EU acts:** consolidated texts are documentation and have no legal effect. Only the acts published in the Official Journal of the European Union are authentic.
+- **US act:** it is shown as enacted, without later amendments.
+
+An act whose text is older than the law also names the amendments it lacks. None of these three does so today.
 
 **Attribution:** the EU acts are © European Union, 1998-2026, from [EUR-Lex](https://eur-lex.europa.eu), under CC BY 4.0. The US act comes from [govinfo](https://www.govinfo.gov) of the US Government Publishing Office. The files in [`corpus`](corpus) are unchanged. The agent cuts them into provisions and leaves out footnote marks, version markers, margin notes and page marks.
 

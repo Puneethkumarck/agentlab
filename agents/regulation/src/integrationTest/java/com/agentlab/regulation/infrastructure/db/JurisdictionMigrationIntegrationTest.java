@@ -7,6 +7,8 @@ import com.agentlab.regulation.domain.corpus.ActDetails;
 import com.agentlab.regulation.infrastructure.db.run.OutcomeJson;
 import com.agentlab.regulation.test.db.MigratedDatabase;
 
+import tools.jackson.databind.json.JsonMapper;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -23,6 +25,8 @@ class JurisdictionMigrationIntegrationTest {
          "version": "2024-01-09", "origin": "https://example.org/mica", "licence": "CC BY 4.0",
          "format": "CONSOLIDATED_EU_ACT"}]}
       """;
+
+  private static final JsonMapper JSON = new JsonMapper();
 
   private final MigratedDatabase database = MigratedDatabase.at("9");
 
@@ -62,10 +66,9 @@ class JurisdictionMigrationIntegrationTest {
     database.migrateTo("latest");
 
     // then
-    var answered = (AnswerRun.Answered) OutcomeJson.read(database.outcomeOf("before"));
-    assertThat(answered.claims())
-        .isEqualTo(((AnswerRun.Answered) OutcomeJson.read(before)).claims());
-    assertThat(answered.acts())
+    var after = database.outcomeOf("before");
+    assertThat(JSON.readTree(after).get("claims")).isEqualTo(JSON.readTree(before).get("claims"));
+    assertThat(((AnswerRun.Answered) OutcomeJson.read(after)).acts())
         .extracting(ActDetails::jurisdiction)
         .containsExactly("United States", "European Union");
   }
