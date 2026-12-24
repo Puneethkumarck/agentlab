@@ -7,4 +7,6 @@ public interface CorpusFiles {
   String hash();
 
   List<Act> read();
+
+  List<ActDetails> localActs();
 }

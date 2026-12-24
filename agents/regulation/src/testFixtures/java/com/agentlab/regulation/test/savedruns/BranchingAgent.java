@@ -12,7 +12,6 @@ public record BranchingAgent(
       List.of(
           "--regulation.variant=langgraph",
           "--server.port=0",
-          "--server.address=127.0.0.1",
           "--application.schedule.deleteOldRuns.initial-delay=PT24H",
           "--management.otlp.metrics.export.enabled=false",
           "--logging.level.root=ERROR");

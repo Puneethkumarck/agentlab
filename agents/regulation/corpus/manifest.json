@@ -11,6 +11,7 @@
       "jurisdiction": "European Union",
       "notice": "Consolidated EU texts are documentation and have no legal effect. Only the acts published in the Official Journal of the European Union are authentic.",
       "missingAmendments": [],
+      "local": false,
       "format": "CONSOLIDATED_EU_ACT",
       "file": "mica-2024-01-09.xhtml",
       "sha256": "078da6ed766fe117be60ff63536f25101ec21f2dec175394eef7bf82c02ffe19"
@@ -26,6 +27,7 @@
       "jurisdiction": "European Union",
       "notice": "Consolidated EU texts are documentation and have no legal effect. Only the acts published in the Official Journal of the European Union are authentic.",
       "missingAmendments": [],
+      "local": false,
       "format": "CONSOLIDATED_EU_ACT",
       "file": "emoney-directive-2018-01-13.xhtml",
       "sha256": "01184dc6854892bf295ed6ed2b0308f6b1d0b4992db47c1493ff3c2eb6a13e0b"
@@ -41,6 +43,7 @@
       "jurisdiction": "United States",
       "notice": "US public laws are shown as enacted, without later amendments.",
       "missingAmendments": [],
+      "local": false,
       "format": "US_PUBLIC_LAW",
       "file": "genius-act-2025-07-18.xml",
       "sha256": "9c7bf33496c2f65085234dbf7f5cecaa72919520912c43f9f7769264e261d282"
@@ -56,6 +59,7 @@
       "jurisdiction": "Japan",
       "notice": "This is a reference translation. Only the Japanese original has legal effect. Supplementary provisions, such as start dates and transitional rules, are not held.",
       "missingAmendments": ["Act No. 68 of 2022", "Act No. 97 of 2022", "Act No. 79 of 2023", "Act No. 66 of 2025", "Act No. 64 of 2026"],
+      "local": false,
       "format": "JAPANESE_ACT_IN_ENGLISH",
       "file": "payment-services-act-2023-06-01.docx",
       "sha256": "760286bfa746945acc5114acf230b85d1c88a80def16d5d2a16b2fecaa51f803"

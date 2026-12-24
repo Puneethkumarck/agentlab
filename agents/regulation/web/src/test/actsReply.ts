@@ -1,4 +1,4 @@
-import { actsShape, type Act, type Acts } from "../shared/acts/actsShape";
+import { actsShape, type Act, type Acts, type NotPresentAct } from "../shared/acts/actsShape";
 
 export const lanternAct = (changes: Partial<Act> = {}): Act => ({
   key: "lantern",
@@ -12,6 +12,7 @@ export const lanternAct = (changes: Partial<Act> = {}): Act => ({
   jurisdiction: "Lantern Islands",
   notice: "Only the official text of the lantern act counts.",
   missingAmendments: ["Act No. 7 of 2026"],
+  local: false,
   ...changes,
 });
 
@@ -25,5 +26,18 @@ export const bellAct = lanternAct({
   missingAmendments: [],
 });
 
-export const actsReply = (acts: Act[] = [lanternAct(), bellAct]): Acts =>
-  actsShape.parse({ acts, notice: "Only the official text counts." });
+export const chimeAct: NotPresentAct = {
+  key: "chime",
+  shortName: "Chime Charter",
+  title: "Charter on wind chimes",
+  identifier: "TEST-CHIME",
+  version: "2026-01-31",
+  origin: "https://example.org/chime",
+  licence: "Personal copy only",
+  jurisdiction: "Chime Harbour",
+};
+
+export const actsReply = (
+  acts: Act[] = [lanternAct(), bellAct],
+  notPresent: NotPresentAct[] = [],
+): Acts => actsShape.parse({ acts, notPresent, notice: "Only the official text counts." });

@@ -143,10 +143,6 @@ At most **40 entries** (`harness.md` may set another number). Every agent reads 
 
 #311, 2026-12-22. The saved run had a format number so that an old one starts anew, but the code read the state first and compared second. LangGraph4j's store decodes every step of a run at once, so after a library upgrade the read itself would have failed and the number would never have been looked at. Both reviewers found it. Keep what decides (question, versions, outcome) in a row of your own, and test with a state that cannot be read. Not a check because no tool knows which read comes too early.
 
-### A dropped connection to an agent a test started can be another program on the same port
-
-#312, 2026-12-22. "header parser received no bytes" came from OrbStack: it listened on 127.0.0.1:49158, and macOS gave the agent the same port on all addresses, so `localhost` reached OrbStack. The agent's log showed no request. `OtherVariant` of the regulation assistant now binds to 127.0.0.1, which makes the system pick a free port; the `@SpringBootTest` agents do not yet. It happened again in #385: a coach test got `text/plain` from another program on 127.0.0.1. Compare `lsof -nP -iTCP:<port>` before calling such a failure flaky. check pending: #398
-
 ### Postgres refuses text that holds the character NUL
 
 #314, 2026-12-22. JSON may carry `\u0000`, and no request check stops it, so storing a question as `text` would have turned such a question into a server error on a path that worked before. The code review found it; no test had tried. When text from outside goes into a `text` or `jsonb` column for the first time, take the character out or refuse the request, and test with it. Not a check because no tool knows which text comes from outside.

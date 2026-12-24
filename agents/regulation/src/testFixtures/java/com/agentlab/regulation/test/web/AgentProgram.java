@@ -6,6 +6,7 @@ import static org.awaitility.Awaitility.await;
 
 import com.agentlab.platform.test.postgres.TestDatabase;
 import com.agentlab.regulation.test.config.ScriptedModel;
+import com.agentlab.regulation.test.config.TestProperties;
 
 import java.io.IOException;
 import java.net.URI;
@@ -47,6 +48,7 @@ record AgentProgram(Process process, CompletableFuture<String> address) implemen
                     jar,
                     "--server.port=0",
                     "--server.address=127.0.0.1",
+                    "--" + TestProperties.COMMITTED_ACTS_ONLY,
                     "--regulation.corpus.directory=" + corpus,
                     "--management.otlp.metrics.export.enabled=false"),
                 Stream.of(ScriptedModel.settings()),

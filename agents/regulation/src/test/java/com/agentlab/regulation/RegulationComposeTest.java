@@ -98,7 +98,7 @@ class RegulationComposeTest {
 
     // then
     assertThat(ignored)
-        .filteredOn(line -> !line.startsWith("#"))
+        .filteredOn(line -> !line.startsWith("#") && !line.endsWith("/corpus-local/"))
         .isNotEmpty()
         .noneMatch(line -> line.matches(".*(agents/regulation|corpus).*"));
   }

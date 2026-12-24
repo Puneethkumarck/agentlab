@@ -1,11 +1,11 @@
 import { Fragment } from "react";
 
-import type { Act, Acts } from "../shared/acts/actsShape";
+import type { Act, Acts, NotPresentAct } from "../shared/acts/actsShape";
 import { useActs } from "../shared/acts/useActs";
 import { explain } from "../shared/api/explain";
 import type { AgentFailure } from "../shared/api/read";
 import { ErrorMessage } from "../shared/ErrorMessage";
-import { ActCard } from "./ActCard";
+import { ActCard, NotPresentCard } from "./ActCard";
 
 const FAILED = ["The acts could not be loaded", "reload the page"] as const;
 
@@ -31,7 +31,25 @@ export function ActsView() {
           </ul>
         </Fragment>
       ))}
+      <NotPresent acts={acts.data?.notPresent ?? []} />
     </section>
+  );
+}
+
+function NotPresent({ acts }: { acts: NotPresentAct[] }) {
+  return acts.length === 0 ? null : (
+    <>
+      <h3 className="mt-4 font-semibold">Not present here</h3>
+      <p className="mt-1 text-sm">
+        These acts may not be passed on, and their files are not on the agent&apos;s machine. No
+        answer uses them.
+      </p>
+      <ul className="mt-2 grid gap-3">
+        {acts.map((act) => (
+          <NotPresentCard key={act.key} act={act} />
+        ))}
+      </ul>
+    </>
   );
 }
 

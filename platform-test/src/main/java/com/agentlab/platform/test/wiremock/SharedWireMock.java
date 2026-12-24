@@ -16,11 +16,13 @@ public final class SharedWireMock {
   }
 
   public static String baseUrl() {
-    return SERVER.baseUrl();
+    return "http://127.0.0.1:" + SERVER.port();
   }
 
   private static WireMockServer start() {
-    var server = new WireMockServer(options().dynamicPort().extensions(new StageReplies()));
+    var server =
+        new WireMockServer(
+            options().dynamicPort().bindAddress("127.0.0.1").extensions(new StageReplies()));
     server.start();
     Runtime.getRuntime().addShutdownHook(new Thread(server::stop));
     return server;

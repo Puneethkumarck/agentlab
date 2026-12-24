@@ -7,6 +7,9 @@ __pycache__/
 .env
 *.local.yml
 /infra/data/
+
+# Acts that may not be passed on: each owner downloads them (agents/regulation/docs/adr/0007).
+corpus-local/
 out/
 
 # Local copy of the engineering standards (Claude artifacts); bin/save-standards.py writes it.

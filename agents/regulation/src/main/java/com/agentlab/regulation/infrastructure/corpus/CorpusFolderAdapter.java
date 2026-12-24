@@ -1,10 +1,12 @@
 package com.agentlab.regulation.infrastructure.corpus;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 import static java.util.Comparator.comparing;
 
 import com.agentlab.regulation.application.config.CorpusProperties;
 import com.agentlab.regulation.domain.corpus.Act;
+import com.agentlab.regulation.domain.corpus.ActDetails;
 import com.agentlab.regulation.domain.corpus.ActFormat;
 import com.agentlab.regulation.domain.corpus.CorpusFiles;
 import com.agentlab.regulation.domain.exceptions.CorpusUnreadableException;
@@ -42,22 +44,43 @@ class CorpusFolderAdapter implements CorpusFiles {
 
   @Override
   public String hash() {
-    manifest().acts().forEach(this::unchangedBytes);
+    var present = present();
+    present.forEach(this::unchangedBytes);
     var digest = sha256();
     readers.stream()
         .sorted(comparing(ActReader::format))
         .map(reader -> "parser %s %d\n".formatted(reader.format(), reader.version()))
         .forEach(line -> digest.update(line.getBytes(UTF_8)));
     digest.update(bytes(properties.directory().resolve(MANIFEST)));
+    present.stream()
+        .filter(Manifest.Entry::local)
+        .map(entry -> "local act %s\n".formatted(entry.key()))
+        .forEach(line -> digest.update(line.getBytes(UTF_8)));
     return HexFormat.of().formatHex(digest.digest());
   }
 
   @Override
   public List<Act> read() {
-    var acts = manifest().acts().stream().map(this::act).toList();
+    var acts = present().stream().map(this::act).toList();
     return acts.stream()
         .map(act -> readerOf(act.details().format()).withReferencesInto(acts, act))
         .toList();
+  }
+
+  @Override
+  public List<ActDetails> localActs() {
+    return manifest().acts().stream().filter(Manifest.Entry::local).map(mapper::toDetails).toList();
+  }
+
+  private List<Manifest.Entry> present() {
+    return manifest().acts().stream()
+        .filter(entry -> !entry.local() || !Files.notExists(fileOf(entry), NOFOLLOW_LINKS))
+        .toList();
+  }
+
+  private Path fileOf(Manifest.Entry entry) {
+    var folder = entry.local() ? properties.localDirectory() : properties.directory();
+    return folder.resolve(entry.file());
   }
 
   private Act act(Manifest.Entry entry) {
@@ -78,7 +101,7 @@ class CorpusFolderAdapter implements CorpusFiles {
   }
 
   private byte[] unchangedBytes(Manifest.Entry entry) {
-    var file = properties.directory().resolve(entry.file());
+    var file = fileOf(entry);
     var bytes = bytes(file);
     if (!HexFormat.of().formatHex(sha256().digest(bytes)).equals(entry.sha256())) {
       throw CorpusUnreadableException.changed(file);

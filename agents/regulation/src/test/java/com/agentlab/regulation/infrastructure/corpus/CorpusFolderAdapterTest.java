@@ -1,5 +1,7 @@
 package com.agentlab.regulation.infrastructure.corpus;
 
+import static com.agentlab.regulation.test.fixtures.LocalActFixtures.chime;
+import static com.agentlab.regulation.test.fixtures.LocalActFixtures.putChimeInto;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.LANTERN_AMENDMENT;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.LANTERN_ISLANDS;
 import static com.agentlab.regulation.test.fixtures.QuestionFixtures.LANTERN_NOTICE;
@@ -33,13 +35,15 @@ class CorpusFolderAdapterTest {
 
   @TempDir private Path folder;
 
+  private Path local;
   private CorpusFolderAdapter files;
 
   @BeforeEach
   void copyTheLanternRegulation() throws IOException {
     Files.copy(LANTERN.resolve("manifest.json"), folder.resolve("manifest.json"));
     Files.copy(LANTERN.resolve("lantern.xhtml"), folder.resolve("lantern.xhtml"));
-    files = CorpusFolders.reading(folder);
+    local = folder.resolve("local");
+    files = CorpusFolders.reading(folder, local);
   }
 
   @Test
@@ -146,6 +150,89 @@ class CorpusFolderAdapterTest {
   }
 
   @Test
+  void shouldReadALocalActWhoseFileIsPresent() {
+    // given
+    putChimeInto(local);
+
+    // when
+    var acts = files.read();
+
+    // then
+    assertThat(acts)
+        .extracting(act -> act.details().key(), act -> act.provisions().isEmpty())
+        .containsExactly(tuple("lantern", false), tuple("chime", false));
+  }
+
+  @Test
+  void shouldNameItsLocalActs() {
+    // when
+    var acts = files.localActs();
+
+    // then
+    assertThat(acts).containsExactly(chime());
+  }
+
+  @Test
+  void shouldRefuseALinkThatLeadsNowhereInsteadOfALocalFile() throws IOException {
+    // given
+    Files.createDirectories(local);
+    var link = Files.createSymbolicLink(local.resolve("chime.xhtml"), folder.resolve("moved-away"));
+
+    // when
+    var thrown = catchThrowable(files::hash);
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(CorpusUnreadableException.class)
+        .hasMessageContaining(link.toString());
+  }
+
+  @Test
+  void shouldChangeItsHashWhenALocalFileIsAddedAndGoBackWhenItIsRemoved() throws IOException {
+    // given
+    var without = files.hash();
+    var file = putChimeInto(local);
+    var with = files.hash();
+    Files.delete(file);
+
+    // when
+    var again = files.hash();
+
+    // then
+    assertThat(again).isEqualTo(without).isNotEqualTo(with);
+  }
+
+  @Test
+  void shouldRefuseALocalFileThatDiffersFromItsManifest() throws IOException {
+    // given
+    var file = putChimeInto(local);
+    Files.writeString(file, "another text");
+
+    // when
+    var thrown = catchThrowable(files::hash);
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(CorpusUnreadableException.class)
+        .hasMessageContaining(file.toString())
+        .hasMessageContaining("SHA-256");
+  }
+
+  @Test
+  void shouldRefuseALocalFileItCannotRead() throws IOException {
+    // given
+    var file = Files.createDirectories(local.resolve("chime.xhtml"));
+
+    // when
+    var thrown = catchThrowable(files::hash);
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(CorpusUnreadableException.class)
+        .hasMessageContaining(file.toString());
+  }
+
+  @Test
   void shouldRefuseAMissingFile() throws IOException {
     // given
     Files.delete(folder.resolve("lantern.xhtml"));
@@ -160,7 +247,7 @@ class CorpusFolderAdapterTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"licence", "jurisdiction", "notice", "missingAmendments"})
+  @ValueSource(strings = {"licence", "jurisdiction", "notice", "missingAmendments", "local"})
   void shouldRefuseAManifestThatLeavesOutAField(String field) throws IOException {
     // given
     var manifest = folder.resolve("manifest.json");

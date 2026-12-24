@@ -55,6 +55,11 @@ tasks.named('test') {
   inputs.dir('src/main').withPathSensitivity(PathSensitivity.RELATIVE)
   // RecordingsTest reads the committed model recordings, once there are any.
   inputs.files(fileTree('src/businessTest/resources/recordings'))
+  // LocalActsStayLocalTest looks for provisions of local acts in what is committed, and asks git.
+  inputs.files(fileTree('evals'), file('README.md'), rootProject.file('docs/figures/regulation.py'), rootProject.file('.gitignore'))
+  inputs.property('committedActs', providers.exec {
+    commandLine 'git', 'ls-files', '--', file('corpus').path, file('corpus-local').path
+  }.standardOutput.asText)
 }
 
 // The embedding model loads native libraries (ONNX Runtime and the tokenizer); the image's Dockerfile allows it too.
@@ -84,6 +89,8 @@ tasks.withType(Test).configureEach {
     'DATABASE_USERNAME',
     'DATABASE_PASSWORD'
   ])
+  // No test looks into the owner's folder of local acts, so each gives the same result everywhere.
+  environment 'REGULATION_LOCAL_CORPUS_DIR', 'build/no-local-acts'
 }
 
 // Programs that no gate runs: the paid eval and the free reports.

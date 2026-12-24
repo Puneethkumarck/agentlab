@@ -4,6 +4,7 @@ import static lombok.AccessLevel.PRIVATE;
 
 import com.agentlab.platform.test.postgres.TestDatabase;
 import com.agentlab.regulation.RegulationApplication;
+import com.agentlab.regulation.test.config.TestProperties;
 
 import lombok.NoArgsConstructor;
 
@@ -29,6 +30,7 @@ final class EvalAgent {
             "--management.otlp.metrics.export.enabled=false",
             "--spring.ai.model.chat=anthropic",
             "--regulation.variant=" + variant,
+            "--" + TestProperties.COMMITTED_ACTS_ONLY,
             "--regulation.corpus.directory=" + corpus);
     return new SpringApplicationBuilder(RegulationApplication.class, watching)
         .run(
