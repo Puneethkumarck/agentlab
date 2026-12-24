@@ -57,7 +57,9 @@ class RepeatReportTest {
 
     // then
     assertThat(text)
-        .contains("60000", "| direct | 3/3 | 3/3 | 1000 | 1000 | mica; mica, psa; mica | - |");
+        .contains(
+            "60000",
+            "| direct | 3/3 | 3/3 | 1000 | 1000 | mica; mica; mica | mica; mica, psa; mica | - |");
   }
 
   @Test
@@ -82,7 +84,7 @@ class RepeatReportTest {
     var text = new RepeatReport(KEY, List.of(), List.of(asked), "60000").text();
 
     // then
-    assertThat(text).contains("| direct | - | 1/1 | - | 1000 | mica | e-money |");
+    assertThat(text).contains("| direct | - | 1/1 | - | 1000 | - | mica | e-money |");
   }
 
   @Test

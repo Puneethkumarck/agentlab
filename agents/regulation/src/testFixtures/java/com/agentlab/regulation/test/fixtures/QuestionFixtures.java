@@ -71,6 +71,13 @@ public final class QuestionFixtures {
     return toolUse(id, "search_provisions", "{\"words\":\"" + words + "\"}");
   }
 
+  public static String searchIn(String id, String jurisdiction, String words) {
+    return toolUse(
+        id,
+        "search_provisions",
+        "{\"words\":\"%s\",\"jurisdiction\":\"%s\"}".formatted(words, jurisdiction));
+  }
+
   public static String claims(String id, String... citations) {
     var cited = Stream.of(citations).map("\"%s\""::formatted).collect(joining(",", "[", "]"));
     return toolUse(

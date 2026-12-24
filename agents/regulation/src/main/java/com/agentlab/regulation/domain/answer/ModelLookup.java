@@ -23,7 +23,8 @@ public class ModelLookup {
 
   private final ProvisionLookup provisions;
 
-  public List<ShownProvision> search(@Nullable String words, Asking asking) {
+  public List<ShownProvision> search(
+      @Nullable String words, @Nullable String jurisdiction, Asking asking) {
     if (words == null
         || words.isBlank()
         || words.length() > MAX_WORDS_CHARS

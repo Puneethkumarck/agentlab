@@ -1,13 +1,17 @@
 package com.agentlab.regulation.domain.answer;
 
+import static com.agentlab.regulation.test.fixtures.ActFixtures.details;
 import static com.agentlab.regulation.test.fixtures.ProvisionTextFixtures.DUTIES;
 import static com.agentlab.regulation.test.fixtures.ProvisionTextFixtures.duties;
 import static com.agentlab.regulation.test.fixtures.ProvisionTextFixtures.heldProvision;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.lenient;
 
+import com.agentlab.regulation.domain.corpus.HeldAct;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.domain.corpus.ProvisionText;
 import com.agentlab.regulation.domain.exceptions.ActNotAllowedException;
@@ -15,6 +19,7 @@ import com.agentlab.regulation.domain.exceptions.InvalidLookupException;
 import com.agentlab.regulation.domain.search.ProvisionLookup;
 import com.agentlab.regulation.domain.search.ProvisionReading;
 import com.agentlab.regulation.domain.search.SearchQuery;
+import com.agentlab.regulation.domain.search.SearchResult;
 import com.agentlab.regulation.test.fixtures.SearchFixtures;
 
 import java.util.List;
@@ -23,6 +28,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -40,6 +46,15 @@ class ModelLookupTest {
           List.of(
               heldProvision("lantern:3", "Duties", ""),
               heldProvision("lantern:3(1)", "text", "Under the Securities Act of 1933:")));
+
+  private static final List<HeldAct> HELD =
+      List.of(
+          new HeldAct(details("lamps"), 2),
+          new HeldAct(details("bells"), 3),
+          new HeldAct(details("oil").toBuilder().jurisdiction("Land of lamps").build(), 1));
+  private static final SearchResult FOUND = SearchFixtures.saying("aa");
+  private static final ProvisionText WHOLE =
+      ProvisionText.of(List.of(heldProvision(FOUND.address().toString(), FOUND.text())));
 
   private final GivenProvisions given = new GivenProvisions();
   private final Asking asking =
@@ -64,7 +79,8 @@ class ModelLookupTest {
 
     // when
     var shown =
-        lookup.search("stock", new Asking(new Question("?", List.of("lamps")), given, 1, sizes));
+        lookup.search(
+            "stock", null, new Asking(new Question("?", List.of("lamps")), given, 1, sizes));
 
     // then
     assertThat(shown)
@@ -85,11 +101,71 @@ class ModelLookupTest {
   @MethodSource("wordsItCannotTake")
   void shouldRefuseWordsItCannotSearchWith(String words) {
     // when
-    var thrown = catchThrowable(() -> lookup.search(words, asking));
+    var thrown = catchThrowable(() -> lookup.search(words, null, asking));
 
     // then
     assertThat(thrown).isInstanceOf(InvalidLookupException.class);
     then(provisions).shouldHaveNoInteractions();
+  }
+
+  static Stream<Arguments> jurisdictionsAndTheActsTheyStandFor() {
+    return Stream.of(
+        arguments(List.of(), "Land of lamps", List.of("lamps", "oil")),
+        arguments(List.of(), " land of LAMPS ", List.of("lamps", "oil")),
+        arguments(List.of(), "Land of bells", List.of("bells")),
+        arguments(List.of("oil", "bells"), "Land of lamps", List.of("oil")),
+        arguments(List.of("oil"), " ", List.of("oil")),
+        arguments(List.of(), "", List.of()));
+  }
+
+  @ParameterizedTest
+  @MethodSource("jurisdictionsAndTheActsTheyStandFor")
+  void shouldSearchOnlyTheActsOfTheJurisdictionWithinTheLimit(
+      List<String> limit, String jurisdiction, List<String> searched) {
+    // given
+    lenient().when(provisions.heldActs()).thenReturn(HELD);
+    given(provisions.search(new SearchQuery("stock", searched, 3))).willReturn(List.of(FOUND));
+    given(provisions.text(FOUND.address())).willReturn(WHOLE);
+
+    // when
+    var shown = lookup.search("stock", jurisdiction, limitedTo(limit));
+
+    // then
+    assertThat(shown).containsExactly(new ShownProvision(FOUND, false));
+  }
+
+  @Test
+  void shouldListTheJurisdictionsHeldWhenOneIsNot() {
+    // given
+    given(provisions.heldActs()).willReturn(HELD);
+
+    // when
+    var thrown = catchThrowable(() -> lookup.search("stock", "Whistle Land", limitedTo(List.of())));
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(InvalidLookupException.class)
+        .hasMessage("jurisdiction must be one of those held: Land of lamps, Land of bells");
+    then(provisions).should().heldActs();
+    then(provisions).shouldHaveNoMoreInteractions();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"Land of bells", "Whistle Land"})
+  void shouldRefuseAJurisdictionOutsideTheLimitWhetherItIsHeldOrNot(String jurisdiction) {
+    // given
+    given(provisions.heldActs()).willReturn(HELD);
+
+    // when
+    var thrown =
+        catchThrowable(() -> lookup.search("stock", jurisdiction, limitedTo(List.of("lamps"))));
+
+    // then
+    assertThat(thrown)
+        .isInstanceOf(ActNotAllowedException.class)
+        .hasMessage(jurisdiction + " is outside the acts this question is limited to: lamps");
+    then(provisions).should().heldActs();
+    then(provisions).shouldHaveNoMoreInteractions();
   }
 
   @Test
@@ -157,5 +233,9 @@ class ModelLookupTest {
         .isInstanceOf(ActNotAllowedException.class)
         .hasMessage("bell:1 is outside the acts this question is limited to: lantern");
     then(provisions).shouldHaveNoInteractions();
+  }
+
+  private Asking limitedTo(List<String> acts) {
+    return new Asking(new Question("?", acts), given, 1, new LookupSizes(110, 3, 2));
   }
 }

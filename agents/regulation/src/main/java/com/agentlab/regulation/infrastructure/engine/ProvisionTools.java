@@ -41,7 +41,7 @@ public class ProvisionTools {
               description = "What the provision is about, in a few words, at most 400 characters")
           @Nullable String words,
       ToolContext context) {
-    var shown = lookup.search(words, asking(context));
+    var shown = lookup.search(words, null, asking(context));
     return new SearchToolResult(
         shown.stream().map(mapper::toResult).toList(),
         shown.stream().anyMatch(ShownProvision::shortened) ? READ_BEFORE_CITING : null);
