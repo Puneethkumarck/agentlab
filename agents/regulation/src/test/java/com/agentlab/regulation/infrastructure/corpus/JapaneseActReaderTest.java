@@ -52,7 +52,7 @@ class JapaneseActReaderTest {
         Arguments.of(
             "an article that is left out",
             act(one, article("3  Dim it.")),
-            "beacon:1: \"Article 3  Dim it.\" does not follow"),
+            "beacon:1(1): \"Article 3  Dim it.\" does not follow"),
         Arguments.of(
             "a paragraph that is left out",
             act(article("1  (1) Light it."), paragraph("(3) Dim it.")),
@@ -100,7 +100,7 @@ class JapaneseActReaderTest {
         Arguments.of(
             "a cell with another style",
             act(one, table("<w:tr><w:tc>" + item("(i) x") + "</w:tc></w:tr>")),
-            "beacon:1(1)"),
+            "beacon: a table cell has an unknown style"),
         Arguments.of(
             "an element that is not known",
             act(one, "<w:p><w:r><w:footnoteReference/></w:r></w:p>"),

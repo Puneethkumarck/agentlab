@@ -114,7 +114,7 @@ class ProvisionDraft {
 
     @Override
     public String text() {
-      return number + " " + draft.text();
+      return number.isEmpty() ? draft.text() : number + " " + draft.text();
     }
   }
 }

@@ -12,7 +12,7 @@ interface ActReader {
 
   int version();
 
-  Act read(ActDetails details, String file);
+  Act read(ActDetails details, byte[] file);
 
   default Act withReferencesInto(List<Act> held, Act act) {
     return act;

@@ -131,9 +131,12 @@ public final class ProvisionText {
     if (end > lines.size()) {
       return Optional.empty();
     }
-    var number = NUMBER.matcher(lines.get(at));
-    return number.lookingAt()
-            && String.join("\n", lines.subList(at, end)).equals(number.group() + child.text())
+    var text = String.join("\n", lines.subList(at, end));
+    if (text.equals(child.text())) {
+      return Optional.of("");
+    }
+    var number = NUMBER.matcher(text);
+    return number.lookingAt() && text.equals(number.group() + child.text())
         ? Optional.of(number.group())
         : Optional.empty();
   }

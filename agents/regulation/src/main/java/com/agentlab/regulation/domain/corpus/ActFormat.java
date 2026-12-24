@@ -5,7 +5,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum ActFormat {
   CONSOLIDATED_EU_ACT("Art."),
-  US_PUBLIC_LAW("§");
+  US_PUBLIC_LAW("§"),
+  JAPANESE_ACT_IN_ENGLISH("Art.");
 
   private final String sign;
 
