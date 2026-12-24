@@ -1,5 +1,6 @@
 package com.agentlab.regulation;
 
+import static com.agentlab.regulation.test.fixtures.LocalActFixtures.localFolder;
 import static com.agentlab.regulation.test.fixtures.LocalActFixtures.putChimeInto;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -27,7 +28,7 @@ class LocalActBusinessTest {
     // given
     var database = SharedPostgres.newDatabase();
     var file = putChimeInto(local);
-    try (var agent = OtherVariant.startOn(database, "search", folder())) {
+    try (var agent = OtherVariant.startOn(database, "search", localFolder(local))) {
       assertThat(agent.acts().acts())
           .extracting(ActResponse::key, ActResponse::local)
           .containsExactly(tuple("lantern", false), tuple("chime", true));
@@ -39,7 +40,7 @@ class LocalActBusinessTest {
     Files.delete(file);
 
     // when
-    try (var agent = OtherVariant.startOn(database, "search", folder())) {
+    try (var agent = OtherVariant.startOn(database, "search", localFolder(local))) {
 
       // then
       assertThat(agent.acts().acts()).extracting(ActResponse::key).containsExactly("lantern");
@@ -61,13 +62,9 @@ class LocalActBusinessTest {
     // when
     var thrown =
         catchThrowable(
-            () -> OtherVariant.startOn(SharedPostgres.newDatabase(), "search", folder()));
+            () -> OtherVariant.startOn(SharedPostgres.newDatabase(), "search", localFolder(local)));
 
     // then
     assertThat(thrown).hasStackTraceContaining(file.toString());
-  }
-
-  private String folder() {
-    return "--regulation.corpus.local-directory=" + local;
   }
 }

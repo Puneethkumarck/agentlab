@@ -6,6 +6,7 @@ import com.agentlab.platform.test.recording.AnthropicRecordingProxy;
 import com.agentlab.regulation.RegulationApplication;
 import com.agentlab.regulation.api.model.AskQuestionRequest;
 import com.agentlab.regulation.api.model.QuestionResponse;
+import com.agentlab.regulation.test.config.TestProperties;
 import com.agentlab.regulation.test.recording.RecordedScenario.Setting;
 
 import lombok.RequiredArgsConstructor;
@@ -103,6 +104,7 @@ public final class ModelReplyRecorder {
             "--spring.ai.model.chat=anthropic",
             "--spring.ai.anthropic.base-url=" + claude.baseUrl(),
             "--regulation.variant=" + setting.variant(),
+            "--" + TestProperties.COMMITTED_ACTS_ONLY,
             "--regulation.corpus.directory=" + setting.acts());
     return new SpringApplicationBuilder(RegulationApplication.class)
         .run(

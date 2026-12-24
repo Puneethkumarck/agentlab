@@ -15,4 +15,5 @@ public record ActResponse(
     int provisions,
     String jurisdiction,
     String notice,
-    List<String> missingAmendments) {}
+    List<String> missingAmendments,
+    boolean local) {}

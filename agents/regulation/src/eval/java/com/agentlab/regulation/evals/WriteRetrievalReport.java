@@ -5,6 +5,7 @@ import com.agentlab.platform.test.postgres.SharedPostgres;
 import com.agentlab.regulation.RegulationApplication;
 import com.agentlab.regulation.domain.search.ProvisionLookup;
 import com.agentlab.regulation.domain.search.SearchQuery;
+import com.agentlab.regulation.test.config.TestProperties;
 import com.agentlab.regulation.test.eval.AnswerKey;
 import com.agentlab.regulation.test.eval.RetrievalReport;
 
@@ -35,6 +36,7 @@ public final class WriteRetrievalReport {
                     postgres.arguments(
                         "--server.port=0",
                         "--management.otlp.metrics.export.enabled=false",
+                        "--" + TestProperties.COMMITTED_ACTS_ONLY,
                         "--regulation.corpus.directory=corpus"))) {
       var handler = context.getBean(ProvisionLookup.class);
       var report =

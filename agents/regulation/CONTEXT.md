@@ -22,6 +22,10 @@ _Avoid_: disclaimer, warning
 A later change of an act that its text here does not hold yet, because the text is older than the law. An answer that cites the act names them.
 _Avoid_: outdated act, gap
 
+**Local act**:
+An act whose publisher allows only a personal copy, so its file is on the owner's machine and never in the repository. It is held only where the file is; elsewhere the list of acts names it as not present.
+_Avoid_: private act, secret act
+
 **Corpus**:
 All the acts together, as files kept unchanged from their publisher, with their origin, version date and hash. A few can be missing on a machine, where the publisher's terms do not let the repository hold them. Only a person adds or replaces an act; the agent only reads.
 _Avoid_: knowledge base, dataset, library

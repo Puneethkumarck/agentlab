@@ -20,6 +20,7 @@ record Manifest(List<Entry> acts) {
       String jurisdiction,
       String notice,
       List<String> missingAmendments,
+      boolean local,
       ActFormat format,
       String file,
       String sha256) {

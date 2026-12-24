@@ -40,4 +40,8 @@ public final class LocalActFixtures {
     Files.createDirectories(localFolder);
     return Files.copy(SAME_TEXT, localFolder.resolve("chime.xhtml"));
   }
+
+  public static String localFolder(Path folder) {
+    return "--regulation.corpus.local-directory=" + folder;
+  }
 }

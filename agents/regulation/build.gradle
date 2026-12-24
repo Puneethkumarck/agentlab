@@ -55,6 +55,11 @@ tasks.named('test') {
   inputs.dir('src/main').withPathSensitivity(PathSensitivity.RELATIVE)
   // RecordingsTest reads the committed model recordings, once there are any.
   inputs.files(fileTree('src/businessTest/resources/recordings'))
+  // LocalActsStayLocalTest looks for provisions of local acts in what is committed, and asks git.
+  inputs.files(fileTree('evals'), fileTree('docs/images'), rootProject.file('docs/figures/regulation.py'), rootProject.file('.gitignore'))
+  inputs.property('committedLocalActs', providers.exec {
+    commandLine 'git', 'ls-files', '--', file('corpus-local').path
+  }.standardOutput.asText)
 }
 
 // The embedding model loads native libraries (ONNX Runtime and the tokenizer); the image's Dockerfile allows it too.
@@ -77,6 +82,7 @@ tasks.withType(Test).configureEach {
   // A developer's settings would point the tests at another corpus, or at the owner's database.
   environment.keySet().removeAll([
     'REGULATION_CORPUS_DIR',
+    'REGULATION_LOCAL_CORPUS_DIR',
     'DATABASE_HOST',
     'DATABASE_PORT',
     'DATABASE_NAME',

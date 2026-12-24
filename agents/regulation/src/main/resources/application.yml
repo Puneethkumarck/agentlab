@@ -54,6 +54,9 @@ regulation:
   corpus:
     # The folder with manifest.json and the acts' official files, relative to the module.
     directory: ${REGULATION_CORPUS_DIR:corpus}
+    # The folder with the files of local acts, which may not be passed on (docs/adr/0007). Git and the
+    # image build ignore it, and a missing file only leaves its act out.
+    local-directory: ${REGULATION_LOCAL_CORPUS_DIR:corpus-local}
   # How it looks things up: graph (search, read, follow references, look up terms), search (only
   # the first two) or one-search (code searches once, the model has no tools). Each has a prompt that
   # names its own tools (docs/adr/0002). langgraph is graph, prompt included, with the loop run by

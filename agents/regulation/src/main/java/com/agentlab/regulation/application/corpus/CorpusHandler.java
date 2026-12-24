@@ -3,7 +3,7 @@ package com.agentlab.regulation.application.corpus;
 import com.agentlab.regulation.domain.corpus.Act;
 import com.agentlab.regulation.domain.corpus.CorpusFiles;
 import com.agentlab.regulation.domain.corpus.CorpusRepository;
-import com.agentlab.regulation.domain.corpus.HeldAct;
+import com.agentlab.regulation.domain.corpus.ListedActs;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.domain.search.SearchEntry;
 import com.agentlab.regulation.domain.search.SearchTexts;
@@ -14,7 +14,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.HashMap;
-import java.util.List;
 
 import org.springframework.stereotype.Service;
 
@@ -52,8 +51,8 @@ public class CorpusHandler {
     return new SearchableAct(act, entries);
   }
 
-  public List<HeldAct> heldActs() {
+  public ListedActs acts() {
     readiness.refuseUntilStored();
-    return repository.heldActs();
+    return new ListedActs(repository.heldActs(), files.localActs());
   }
 }
