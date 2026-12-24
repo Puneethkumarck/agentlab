@@ -4,8 +4,6 @@ import static com.agentlab.regulation.test.fixtures.ActFixtures.act;
 import static com.agentlab.regulation.test.fixtures.ActFixtures.details;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.assertArg;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
@@ -81,8 +79,8 @@ class CorpusHandlerTest {
     var first = new Embedding(List.of(1f, 0f));
     var second = new Embedding(List.of(0f, 1f));
     given(files.read()).willReturn(List.of(act));
-    given(embedder.fits(anyString()))
-        .willAnswer(asked -> asked.<String>getArgument(0).length() <= 16);
+    given(embedder.fits("Scope\nText of")).willReturn(true);
+    given(embedder.fits("Scope\nlamps:1(1)")).willReturn(true);
     given(embedder.embedProvisions(List.of("Scope\nText of", "Scope\nlamps:1(1)")))
         .willReturn(List.of(first, second));
 
@@ -91,7 +89,9 @@ class CorpusHandlerTest {
 
     // then
     ArgumentCaptor<Supplier<List<SearchableAct>>> read = ArgumentCaptor.captor();
-    then(repository).should().replaceUnlessStored(any(), read.capture());
+    then(repository)
+        .should()
+        .replaceUnlessStored(assertArg(hash -> assertThat(hash).isNotBlank()), read.capture());
     assertThat(read.getValue().get().getFirst().entries())
         .containsExactly(
             Map.entry(

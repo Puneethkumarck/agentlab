@@ -22,6 +22,8 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 
 class JurisdictionUpgradeBusinessTest extends BusinessTest {
 
+  private static final String FILL_THE_GAP = "--spring.flyway.out-of-order=true";
+
   private TestDatabase database;
 
   JurisdictionUpgradeBusinessTest(@LocalServerPort int port) {
@@ -40,7 +42,8 @@ class JurisdictionUpgradeBusinessTest extends BusinessTest {
   @Test
   void shouldGiveAnAnswerSavedBeforeWithTheJurisdictionAndNoticeOfItsActs() {
     // when
-    var response = OtherVariant.askOnce(database, "langgraph", QUESTION, "saved-before", null);
+    var response =
+        OtherVariant.askOnce(database, "langgraph", QUESTION, "saved-before", null, FILL_THE_GAP);
 
     // then
     assertThat(response.answer().claims())
@@ -57,7 +60,7 @@ class JurisdictionUpgradeBusinessTest extends BusinessTest {
   @Test
   void shouldStoreACorpusStoredBeforeAnewWithItsJurisdiction() {
     // when
-    try (var agent = OtherVariant.startOn(database, "langgraph")) {
+    try (var agent = OtherVariant.startOn(database, "langgraph", FILL_THE_GAP)) {
       // then
       assertThat(agent.acts().acts())
           .extracting(ActResponse::jurisdiction)

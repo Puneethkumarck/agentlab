@@ -135,7 +135,7 @@ class SearchTextsTest {
             written(PARAGRAPH_1, PARAGRAPH, words, words));
 
     // when
-    var texts = SearchTexts.of(act, text -> text.length() <= 30);
+    var texts = SearchTexts.of(act, text -> text.length() <= 29);
 
     // then
     assertThat(texts)
