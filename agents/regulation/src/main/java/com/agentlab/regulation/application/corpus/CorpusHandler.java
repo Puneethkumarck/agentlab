@@ -1,9 +1,10 @@
 package com.agentlab.regulation.application.corpus;
 
 import com.agentlab.regulation.domain.corpus.Act;
+import com.agentlab.regulation.domain.corpus.ActDetails;
 import com.agentlab.regulation.domain.corpus.CorpusFiles;
 import com.agentlab.regulation.domain.corpus.CorpusRepository;
-import com.agentlab.regulation.domain.corpus.HeldAct;
+import com.agentlab.regulation.domain.corpus.ListedActs;
 import com.agentlab.regulation.domain.corpus.ProvisionAddress;
 import com.agentlab.regulation.domain.search.SearchEntry;
 import com.agentlab.regulation.domain.search.SearchTexts;
@@ -27,6 +28,7 @@ public class CorpusHandler {
   private final TextEmbedder embedder;
   private final CorpusRepository repository;
   private final CorpusReadiness readiness;
+  private volatile List<ActDetails> localActs = List.of();
 
   public void load() {
     var hash =
@@ -35,6 +37,7 @@ public class CorpusHandler {
     var stored =
         repository.replaceUnlessStored(
             hash, () -> files.read().stream().map(this::searchable).toList());
+    localActs = files.localActs();
     log.info("Corpus {} hash={}", stored ? "stored" : "already stored", hash);
   }
 
@@ -52,8 +55,8 @@ public class CorpusHandler {
     return new SearchableAct(act, entries);
   }
 
-  public List<HeldAct> heldActs() {
+  public ListedActs acts() {
     readiness.refuseUntilStored();
-    return repository.heldActs();
+    return new ListedActs(repository.heldActs(), localActs);
   }
 }

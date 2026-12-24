@@ -66,7 +66,7 @@ for (const [size, viewport] of [
     await page.keyboard.press("Enter");
     strictSearch.parse(await (await searched).json());
     await expect(search.getByRole("status")).toContainText("found");
-    await goOnTo(page, acts.getByRole("link"));
+    await goOnTo(page, acts.getByRole("link", { name: "Official text of Lantern Regulation" }));
 
     expect(await modelCallsAbout(request, question)).toBe(2);
   });

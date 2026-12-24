@@ -22,7 +22,7 @@ The agent SHALL serve a web page at its own address, from its own jar. The API b
 - **THEN** the reply is a 404 with `AGL-REG-0003`, not the page
 
 ### Requirement: The page lists the acts
-The page SHALL list the acts that `GET /v1/acts` returns, grouped under a heading for each jurisdiction, the jurisdictions and the acts of each in the agent's order, each act with its title, short name, identifier, version date, number of provisions, licence, origin and notice, and the later amendments its text lacks when there are any. An origin SHALL be a link only when it starts with `http://` or `https://`. Everything from the agent SHALL be shown as text.
+The page SHALL list the acts that `GET /v1/acts` returns, grouped under a heading for each jurisdiction, the jurisdictions and the acts of each in the agent's order, each act with its title, short name, identifier, version date, number of provisions, licence, origin and notice, and the later amendments its text lacks when there are any. An act held on this machine only SHALL be marked as such. The acts not present SHALL be listed after those held, under a heading of their own, each with its title, jurisdiction, licence and origin, and SHALL NOT be counted as held or offered for a question or a search. An origin SHALL be a link only when it starts with `http://` or `https://`. Everything from the agent SHALL be shown as text.
 
 #### Scenario: Acts held
 - **WHEN** the page is open and the agent has replied
@@ -51,6 +51,18 @@ The page SHALL list the acts that `GET /v1/acts` returns, grouped under a headin
 #### Scenario: Amendments missing
 - **WHEN** an act's text lacks later amendments
 - **THEN** they are listed with the act
+
+#### Scenario: Local act
+- **WHEN** an act is held on this machine only
+- **THEN** the page says so with the act, and says nothing of the kind with the others
+
+#### Scenario: Acts not present
+- **WHEN** the agent names acts that are not present here
+- **THEN** the page lists them under a heading of their own with title, jurisdiction, licence and origin, and does not count them as held
+
+#### Scenario: No act missing
+- **WHEN** every act is held
+- **THEN** the page shows no such heading
 
 ### Requirement: The page says when the acts cannot be shown
 When the acts cannot be shown, the page SHALL say so in a sentence that tells the person what to do, and SHALL announce it. It SHALL show the agent's error code when there is one, except while the laws are being stored, which is no failure.

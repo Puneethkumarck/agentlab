@@ -12,9 +12,15 @@ import java.util.List;
 @NoArgsConstructor(access = PRIVATE)
 final class CorpusFolders {
 
+  private static final Path NO_LOCAL_ACTS = Path.of("build/no-local-acts");
+
   static CorpusFolderAdapter reading(Path folder) {
+    return reading(folder, NO_LOCAL_ACTS);
+  }
+
+  static CorpusFolderAdapter reading(Path folder, Path local) {
     return new CorpusFolderAdapter(
-        new CorpusProperties(folder),
+        new CorpusProperties(folder, local),
         List.of(
             new EuActReader(new EuActParser(), new EuDivisionParser()),
             new UsActReader(),

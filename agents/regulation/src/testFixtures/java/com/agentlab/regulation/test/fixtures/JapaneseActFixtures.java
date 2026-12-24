@@ -153,7 +153,7 @@ public final class JapaneseActFixtures {
           "identifier": "TEST-BEACON", "version": "2026-01-31", "origin": "https://example.org/beacon",
           "licence": "Made up for tests", "jurisdiction": "Beacon Bay",
           "notice": "This is a reference translation.",
-          "missingAmendments": ["Act No. 9 of 2026"],
+          "missingAmendments": ["Act No. 9 of 2026"], "local": false,
           "format": "JAPANESE_ACT_IN_ENGLISH", "file": "beacon.docx", "sha256": "%s"}]}
         """
             .formatted(digest));

@@ -21,6 +21,6 @@ public class ActController {
 
   @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
   public ActsResponse acts() {
-    return mapper.toResponse(handler.heldActs());
+    return mapper.toResponse(handler.acts());
   }
 }

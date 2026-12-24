@@ -9,4 +9,4 @@ import org.springframework.validation.annotation.Validated;
 
 @Validated
 @ConfigurationProperties("regulation.corpus")
-public record CorpusProperties(@NotNull Path directory) {}
+public record CorpusProperties(@NotNull Path directory, @NotNull Path localDirectory) {}

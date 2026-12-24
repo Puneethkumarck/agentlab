@@ -19,6 +19,9 @@ public final class TestProperties {
   public static final String POISONED_ACT =
       "regulation.corpus.directory=src/testFixtures/poisoned-act";
 
+  public static final String COMMITTED_ACTS_ONLY =
+      "regulation.corpus.local-directory=build/no-local-acts";
+
   public static void registerModel(DynamicPropertyRegistry registry) {
     registry.add("spring.ai.anthropic.base-url", SharedWireMock::baseUrl);
     registry.add("spring.ai.anthropic.api-key", () -> "test-key-not-real");

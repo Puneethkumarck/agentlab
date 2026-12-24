@@ -1,7 +1,7 @@
 import { delay, http, HttpResponse } from "msw";
 import { expect, test } from "vitest";
 
-import { actsReply, bellAct, lanternAct } from "../test/actsReply";
+import { actsReply, bellAct, chimeAct, lanternAct } from "../test/actsReply";
 import { agent } from "../test/agent";
 import { expectAccessible } from "../test/expectAccessible";
 import { loseInternet } from "../test/loseInternet";
@@ -55,6 +55,43 @@ test("groups the acts by jurisdiction in the agent's order", async () => {
     "H3 Bell Republic",
     "H4 Act on bells",
   ]);
+  await expectAccessible(page);
+});
+
+test("marks an act that is held on this machine only", async () => {
+  const lamp = lanternAct({ key: "lamp", title: "Regulation on lamps", local: true });
+  agent.use(http.get(ACTS, () => HttpResponse.json(actsReply([lamp, bellAct]))));
+
+  const page = await renderPage();
+
+  const local = page.getByRole("listitem").filter({ hasText: "Regulation on lamps" });
+  await expect.element(local.getByText("Held on this machine only")).toBeVisible();
+  const bell = page.getByRole("listitem").filter({ hasText: "Bell Act" });
+  await expect.element(bell.getByText("Held on this machine only")).not.toBeInTheDocument();
+  await expect
+    .element(page.getByRole("heading", { name: "Not present here" }))
+    .not.toBeInTheDocument();
+  await expectAccessible(page);
+});
+
+test("names the acts that are not present here, and does not count or offer them", async () => {
+  agent.use(http.get(ACTS, () => HttpResponse.json(actsReply([bellAct], [chimeAct]))));
+
+  const page = await renderPage();
+
+  await expect.element(page.getByText("1 act held")).toBeVisible();
+  await expect
+    .element(page.getByRole("heading", { level: 3, name: "Not present here" }))
+    .toBeVisible();
+  const chime = page.getByRole("listitem").filter({ hasText: "Charter on wind chimes" });
+  await expect.element(chime.getByText("Chime Harbour", { exact: true })).toBeVisible();
+  await expect.element(chime.getByText("Personal copy only", { exact: true })).toBeVisible();
+  await expect
+    .element(chime.getByRole("link", { name: "Official text of Chime Charter" }))
+    .toHaveAttribute("href", "https://example.org/chime");
+  await expect
+    .element(page.getByRole("checkbox", { name: "Chime Charter" }))
+    .not.toBeInTheDocument();
   await expectAccessible(page);
 });
 

@@ -412,6 +412,7 @@ Outside Docker, it needs Postgres (`docker compose up -d --wait postgres`) and t
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | none | Needed to answer questions |
 | `REGULATION_CORPUS_DIR` | `corpus` | The folder with the acts |
+| `REGULATION_LOCAL_CORPUS_DIR` | `corpus-local` | The folder with the files of [acts held on one machine only](#acts-held-on-one-machine-only) |
 | `REGULATION_VARIANT` | `graph` | How it looks things up: `graph`, `search`, `one-search` or `langgraph`, see [Ask a question](#ask-a-question). `compose.yaml` does not pass it on |
 | `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | The local stack's Postgres | Where the provisions are stored, in the schema `regulation` |
 
@@ -733,12 +734,37 @@ An act whose text is older than the law also names the amendments it lacks. Japa
 
 **When it is stored.** At the start, before the agent reports ready. Until then a question, a search and the list of acts get status 503 and [`AGL-REG-0203`](ERRORS.md#agl-reg-0203), so none is answered from missing or outdated laws. The agent compares a hash of the manifest, each parser's version, the way provisions are split for search and the embedding model with the stored one, and replaces everything in one transaction when they differ. A file whose SHA-256 is not the one in [`manifest.json`](corpus/manifest.json) stops the start.
 
-**To add or replace an act:** put the official file in `corpus`, add its entry to `manifest.json` with its SHA-256 (`shasum -a 256`), its `format`, its `jurisdiction`, a `notice` that says what the text is worth, and the `missingAmendments` that came after the text (`[]` when there are none), all required, and raise the `VERSION` of the parser if that changed. There are three formats: `CONSOLIDATED_EU_ACT`, `US_PUBLIC_LAW` for the USLM XML of a US public law from [govinfo](https://www.govinfo.gov), and `JAPANESE_ACT_IN_ENGLISH` for the Word file of an act from [Japanese Law Translation](https://www.japaneselawtranslation.go.jp). Consolidated EU acts come from the Publications Office:
+**To add or replace an act:** put the official file in `corpus`, add its entry to `manifest.json` with its SHA-256 (`shasum -a 256`), `"local": false`, its `format`, its `jurisdiction`, a `notice` that says what the text is worth, and the `missingAmendments` that came after the text (`[]` when there are none), all required, and raise the `VERSION` of the parser if that changed. There are three formats: `CONSOLIDATED_EU_ACT`, `US_PUBLIC_LAW` for the USLM XML of a US public law from [govinfo](https://www.govinfo.gov), and `JAPANESE_ACT_IN_ENGLISH` for the Word file of an act from [Japanese Law Translation](https://www.japaneselawtranslation.go.jp). Consolidated EU acts come from the Publications Office:
 
 ```sh
 curl -L -H 'Accept: application/xhtml+xml' -H 'Accept-Language: eng' \
   -o corpus/<name>.xhtml http://publications.europa.eu/resource/celex/<consolidated CELEX number>
 ```
+
+### Acts held on one machine only
+
+Some publishers allow a personal copy of their rules, but not passing them on. This repository is public, so the file of such an act is not in it ([ADR-0007](docs/adr/0007-laws-of-other-countries.md)). The manifest names the act with `"local": true`, its origin, its terms (`licence`) and its SHA-256. The agent holds the act only where the file is. No real act is local yet.
+
+**To add the file on your machine:**
+
+1. Read the publisher's terms at the act's `origin`. The list of acts shows both for each act under "Not present here". They bind you, not this repository.
+2. Download the file yourself and put it into `agents/regulation/corpus-local`, under the name the manifest gives as `file`. Create the folder if it is not there.
+3. Start the agent with `./gradlew :agents:regulation:bootRun`.
+
+| The file is | What happens |
+| --- | --- |
+| there, with the manifest's SHA-256 | The act is held, and the list of acts marks it as held on this machine only |
+| missing | The agent starts without the act, and the list names it as not present here |
+| there, but different | The agent does not start, and names the file. Publishers change their rules: a new version needs a new entry |
+
+Adding or removing the file takes effect at the next start.
+
+**What a personal copy means here:**
+
+- Git and the image build ignore the folder, so the agent in Docker Compose stores no local act. If it shares a database with an agent that has the file, both answer from what the last start stored, so give them a database each.
+- **Asking a question sends the provisions it needs to the model's provider,** as with any act. Check that the terms allow that before you ask about a local act.
+- Anyone who can reach the agent's port can read the provisions. Keep it on your own machine.
+- Do not commit an answer, a report or a picture that quotes a local act. A test fails when a committed report, eval file or recording, the script that draws the pictures, or a picture description in this README names one of its provisions, by address or by pinpoint. It cannot read the rest of this README or a screenshot, or find a text copied without either.
 
 **What it leaves out:** recitals, annexes, footnotes, and anything after the version date. A directive binds the Member States, so what applies to a firm or a customer is the national law that carries it out, which the agent does not hold. Of US law it holds only this one act, not the rules that agencies issue under it, nor the laws it amends. The act does not apply from the day it was signed: § 20 sets when it takes effect.
 

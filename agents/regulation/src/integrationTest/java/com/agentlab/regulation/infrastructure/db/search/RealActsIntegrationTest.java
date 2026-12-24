@@ -23,6 +23,7 @@ class RealActsIntegrationTest extends RegulationIntegrationTest {
   @DynamicPropertySource
   static void realActs(DynamicPropertyRegistry registry) {
     registry.add("regulation.corpus.directory", () -> "corpus");
+    registry.add("regulation.corpus.local-directory", () -> "build/no-local-acts");
   }
 
   @Autowired private ProvisionLookup handler;

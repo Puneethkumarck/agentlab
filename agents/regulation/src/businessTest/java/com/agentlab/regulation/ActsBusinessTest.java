@@ -7,6 +7,7 @@ import static com.agentlab.regulation.test.fixtures.QuestionFixtures.LANTERN_NOT
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.agentlab.regulation.api.model.ActResponse;
+import com.agentlab.regulation.api.model.NotPresentActResponse;
 
 import java.net.URI;
 import java.time.LocalDate;
@@ -43,7 +44,19 @@ class ActsBusinessTest extends BusinessTest {
                 14,
                 LANTERN_ISLANDS,
                 LANTERN_NOTICE,
-                List.of(LANTERN_AMENDMENT)));
+                List.of(LANTERN_AMENDMENT),
+                false));
+    assertThat(response.notPresent())
+        .containsExactly(
+            new NotPresentActResponse(
+                "chime",
+                "Chime Charter",
+                "Charter on wind chimes, made up for tests",
+                "TEST-CHIME",
+                LocalDate.parse("2026-01-31"),
+                URI.create("https://example.org/chime"),
+                "Made up for tests, personal copy only",
+                "Chime Harbour"));
     assertThat(response.notice()).isEqualTo(LANTERN_NOTICE);
   }
 
