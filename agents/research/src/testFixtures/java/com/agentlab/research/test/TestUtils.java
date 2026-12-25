@@ -1,5 +1,6 @@
 package com.agentlab.research.test;
 
+import static com.agentlab.research.test.fixtures.ModelRequestFixtures.conversation;
 import static com.agentlab.research.test.fixtures.ModelRequestFixtures.ephemeral;
 import static lombok.AccessLevel.PRIVATE;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,10 +37,10 @@ public final class TestUtils {
   }
 
   public static void assertMessagesExtend(JsonNode first, JsonNode second) {
-    List<JsonNode> earlier = first.get("messages").valueStream().toList();
-    List<JsonNode> later = second.get("messages").valueStream().toList();
-    assertThat(later).hasSizeGreaterThan(earlier.size());
-    assertThat(later.subList(0, earlier.size())).isEqualTo(earlier);
+    var earlier = conversation(first);
+    assertThat(conversation(second))
+        .hasSizeGreaterThan(earlier.size())
+        .startsWith(earlier.toArray(JsonNode[]::new));
   }
 
   public static SpanData only(List<SpanData> spans, String name) {

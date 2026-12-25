@@ -66,10 +66,10 @@ STORIES = {
          "The answer gives each part with its own source.", "agent:ANSWERED"),
     ),
     "limits-1": (
-        (turn("step 3 sends\nsteps 1 and 2\nagain", "data", "181, 303,\n501 new\ntokens", "fail", ""),
+        (turn("step 3 sends\nsteps 1 and 2\nagain", "data", "more tokens\neach time", "fail", ""),
          "Each step sends all that came before it. So each one is bigger.", ""),
-        (arrow("doc:data:2,233 tokens", "a twentieth", "database:outside:Cache"),
-         "The rules and tools are the same each time. They are read from a cache at a twentieth of the price.", "agent:cheaper"),
+        (arrow("doc:data:Sent before", "a twentieth\nof the price", "database:outside:Cache"),
+         "What was sent before is read from a cache. Only what is new costs the full price.", "agent:cheaper"),
     ),
     "limits-2": (
         (rows("gauge:safety:One run", "flag:safety:10 steps", "clock:safety:120 seconds", "coin:safety:60,000 tokens"),

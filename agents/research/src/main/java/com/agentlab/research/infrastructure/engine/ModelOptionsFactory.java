@@ -17,8 +17,11 @@ public class ModelOptionsFactory {
 
   private static final String ANTHROPIC = "anthropic";
 
-  private static final AnthropicCacheOptions STABLE_PREFIX =
-      AnthropicCacheOptions.builder().strategy(AnthropicCacheStrategy.SYSTEM_AND_TOOLS).build();
+  private static final AnthropicCacheOptions WHOLE_CONVERSATION =
+      AnthropicCacheOptions.builder()
+          .strategy(AnthropicCacheStrategy.CONVERSATION_HISTORY)
+          .cacheToolResults(true)
+          .build();
 
   private final AgentModelProperties model;
   private final String modelId;
@@ -39,7 +42,7 @@ public class ModelOptionsFactory {
           .maxTokens(model.maxTokens())
           .effort(OutputConfig.Effort.of(model.effort()))
           .toolChoice(ToolChoice.ofAuto(ToolChoiceAuto.builder().build()))
-          .cacheOptions(STABLE_PREFIX);
+          .cacheOptions(WHOLE_CONVERSATION);
     }
     return ToolCallingChatOptions.builder().model(modelId).maxTokens(model.maxTokens());
   }
