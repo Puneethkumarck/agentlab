@@ -36,12 +36,11 @@ public final class ModelRequestFixtures {
         .toList();
   }
 
-  public static List<String> conversation(JsonNode request) {
+  public static List<JsonNode> conversation(JsonNode request) {
     return request
         .get("messages")
         .valueStream()
-        .flatMap(message ->
-            blocks(message).map(block -> message.get("role").asString() + " " + unmarked(block)))
+        .map(ModelRequestFixtures::unmarkedMessage)
         .toList();
   }
 
@@ -87,14 +86,19 @@ public final class ModelRequestFixtures {
     return content.isString() ? Stream.of(content) : content.valueStream();
   }
 
-  private static String unmarked(JsonNode block) {
+  private static JsonNode unmarkedMessage(JsonNode message) {
+    var copy = (ObjectNode) message.deepCopy();
+    var content = copy.putArray("content");
+    blocks(message).map(ModelRequestFixtures::unmarked).forEach(content::add);
+    return copy;
+  }
+
+  private static JsonNode unmarked(JsonNode block) {
     if (block.isString()) {
-      return block.asString();
+      return JSON.createObjectNode().put("type", "text").put("text", block.asString());
     }
     var copy = (ObjectNode) block.deepCopy();
     copy.remove(MARK);
-    return "text".equals(copy.path("type").asString(""))
-        ? copy.get("text").asString()
-        : copy.toString();
+    return copy;
   }
 }

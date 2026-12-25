@@ -20,8 +20,8 @@ Every request agent 1 sends to an Anthropic model SHALL carry an ephemeral promp
 - **THEN** the run's cost counts each at its own price, and the token budget counts all of them
 
 #### Scenario: Owner eval run
-- **WHEN** the eval of agent 1 runs with an API key
-- **THEN** the transcripts show cache-read tokens on the second and later calls of a run
+- **WHEN** the owner runs `./gradlew :agents:research:eval` with an API key (never an agent run or a gate)
+- **THEN** the transcripts show cache-read tokens on the second and later calls of a run, and `results.md` and the README record the new cost per task
 
 #### Scenario: Other provider
 - **WHEN** the configured provider is not Anthropic

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Keeps the stable start of every model request (system prompt and tool definitions) in Anthropic's prompt cache, so later calls of a run do not pay full price for it again.
+Keeps what every call of a run sends again (the system prompt, the tool definitions and the conversation so far) in Anthropic's prompt cache, so later calls do not pay full price for it.
 
 ## Requirements
 

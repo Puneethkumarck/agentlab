@@ -154,7 +154,7 @@ Each run has a limit on steps, tokens and time. Whichever comes first ends it.
 
 **Why long runs get dear**
 
-![Why long runs get dear: 1. Each step sends all that came before it. So each one is bigger. 2. The rules and tools are the same each time. They are read from a cache at a twentieth of the price.](docs/images/limits-1.svg)
+![Why long runs get dear: 1. Each step sends all that came before it. So each one is bigger. 2. What was sent before is read from a cache. Only what is new costs the full price.](docs/images/limits-1.svg)
 
 **What ends a run**
 

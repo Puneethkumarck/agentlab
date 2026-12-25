@@ -40,7 +40,7 @@ public final class TestUtils {
     var earlier = conversation(first);
     assertThat(conversation(second))
         .hasSizeGreaterThan(earlier.size())
-        .startsWith(earlier.toArray(String[]::new));
+        .startsWith(earlier.toArray(JsonNode[]::new));
   }
 
   public static SpanData only(List<SpanData> spans, String name) {

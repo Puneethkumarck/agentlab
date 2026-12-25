@@ -65,7 +65,11 @@ class RunLimitsBusinessTest extends BusinessTest {
     var response = ask(QUESTION);
 
     // then
-    assertThat(response.outcome()).isEqualTo(RunOutcome.BUDGET_EXHAUSTED);
+    assertThat(response)
+        .usingRecursiveComparison()
+        .isEqualTo(
+            new ResearchResponse(
+                RunOutcome.BUDGET_EXHAUSTED, "AGL-RES-0007", response.runId(), null, null));
     assertThat(anthropic.messageRequests()).hasSize(1);
   }
 
