@@ -1,5 +1,6 @@
 package com.agentlab.research;
 
+import static com.agentlab.platform.test.wiremock.AnthropicStubs.withCacheUsage;
 import static com.agentlab.platform.test.wiremock.AnthropicStubs.withUsage;
 import static com.agentlab.research.test.fixtures.WikipediaFixtures.wikiSearch;
 import static com.agentlab.research.test.stubs.wikipedia.WikipediaStubs.hit;
@@ -52,6 +53,20 @@ class RunLimitsBusinessTest extends BusinessTest {
             "{\"event\":\"run_stopped\",\"runId\":\""
                 + response.runId()
                 + "\",\"outcome\":\"STEP_LIMIT\",\"steps\":3,");
+  }
+
+  @Test
+  void shouldCountCachedTokensInTokenBudget() {
+    // given
+    anthropic.stubConversation(
+        withCacheUsage(wikiSearch("toolu_1", "Lisbon Oceanarium"), 800, 200));
+
+    // when
+    var response = ask(QUESTION);
+
+    // then
+    assertThat(response.outcome()).isEqualTo(RunOutcome.BUDGET_EXHAUSTED);
+    assertThat(anthropic.messageRequests()).hasSize(1);
   }
 
   @Test

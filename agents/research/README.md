@@ -460,7 +460,7 @@ With `ANTHROPIC_API_KEY` set:
 RESEARCH_LOOP=hand-written ./gradlew :agents:research:eval  # Claude, hand-written loop
 ```
 
-Requests to Claude mark the system prompt and tool definitions for Anthropic's prompt cache, so the second and later calls of a run read them at the cache rate (AG-M10); a transcript's `cacheReadTokens` shows it.
+Requests to Claude mark the system prompt, the tool definitions, the question and the newest tool result for Anthropic's prompt cache, so the second and later calls of a run read all that was sent before at the cache rate (AG-M10); a transcript's `cacheReadTokens` shows it. The costs above were measured on 2026-12-18, when only the system prompt and the tools were cached.
 
 Without the key the task is skipped with a message. Each run also writes one transcript per case, every model call with its full request and reply, to `build/eval-transcripts/<loop>/<case-id>.json` (not committed), and for each answered case the judge's input (the answer and its cited sources with their tool results), verdict, reason and prompt version to `<case-id>.judge.json` beside it, the material for #34's labels. It calls the paid model and the live tool APIs, so neither `make fast` nor `make check` runs it. It rewrites its row in `evals/results.md`, logs each failed case with its reasons, lists their ids in `build/eval-transcripts/<loop>/failed-cases.txt`, and fails when the gated row is under the threshold or the run passes its cost cap. A pull request that changes the prompts, tools, loop or model commits the new `results.md` and updates this table.
 

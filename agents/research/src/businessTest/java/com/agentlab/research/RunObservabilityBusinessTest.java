@@ -170,7 +170,7 @@ class RunObservabilityBusinessTest extends BusinessTest {
     assertThat(summary.get("cacheReadTokens").asLong()).isEqualTo(2_300);
     assertThat(summary.get("cacheWriteTokens").asLong()).isEqualTo(2_300);
     assertThat(summary.get("model").asString()).isEqualTo(PRIMARY);
-    assertThat(summary.get("costUsd").decimalValue()).isPositive();
+    assertThat(summary.get("costUsd").decimalValue()).isEqualByComparingTo("0.01356");
     assertThat(runs(meters, RunOutcome.ANSWERED.name())).isEqualTo(answeredBefore + 1);
     assertThat(toolCalls(meters, "research", "exchange_rate", "success"))
         .isEqualTo(exchangeRatesBefore + 1);

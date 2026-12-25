@@ -22,7 +22,7 @@ class ModelOptionsFactoryTest {
       Map.of("anthropic", "claude-opus-5-5", "ollama", "qwen3:8b");
 
   @Test
-  void shouldSetPinnedModelMaxTokensEffortAutoToolChoiceAndPrefixCachingForAnthropic() {
+  void shouldSetPinnedModelMaxTokensEffortAutoToolChoiceAndConversationCachingForAnthropic() {
     // given
     var factory = new ModelOptionsFactory(modelOn("anthropic", PINNED_IDS));
     var expected =
@@ -33,7 +33,8 @@ class ModelOptionsFactoryTest {
             .toolChoice(ToolChoice.ofAuto(ToolChoiceAuto.builder().build()))
             .cacheOptions(
                 AnthropicCacheOptions.builder()
-                    .strategy(AnthropicCacheStrategy.SYSTEM_AND_TOOLS)
+                    .strategy(AnthropicCacheStrategy.CONVERSATION_HISTORY)
+                    .cacheToolResults(true)
                     .build())
             .build();
 

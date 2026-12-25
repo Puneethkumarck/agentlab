@@ -31,7 +31,8 @@ class DefaultChatModelIntegrationTest extends ResearchIntegrationTest {
             .toolChoice(ToolChoice.ofAuto(ToolChoiceAuto.builder().build()))
             .cacheOptions(
                 AnthropicCacheOptions.builder()
-                    .strategy(AnthropicCacheStrategy.SYSTEM_AND_TOOLS)
+                    .strategy(AnthropicCacheStrategy.CONVERSATION_HISTORY)
+                    .cacheToolResults(true)
                     .build())
             .build();
 
